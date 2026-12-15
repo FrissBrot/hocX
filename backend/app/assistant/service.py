@@ -380,6 +380,11 @@ def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: st
     """Verlauf (1630): Frage und gezeigte Antwort speichern, wenn die Organisation einen Verlauf hat."""
     if days <= 0 or result.kind == "cancelled":
         return result
+    # Zwischen Beginn und Ende der Frage kann die Organisation den Verlauf ausgeschaltet bzw. die Person
+    # die Unterhaltung gelöscht haben: Frist neu lesen, Unterhaltung gesperrt neu laden
+    if history.retention_days(db, user.current_tenant_id) <= 0:
+        return result
+    conversation = history.lock_conversation(db, user, conversation)
     row_id = None
     if result.question_id is not None:
         row_id = db.scalar(select(AssistantQuestion.id).where(AssistantQuestion.public_id == result.question_id,
@@ -611,7 +616,10 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
     try:
         result = data_service.run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                                   platform=platform, access=access, anon=anon, usage=usage, account=account,
-                                  confidential=confirmed is not None, progress=progress, cancel=cancel, context=context,
+                                  # Stufe «vertraulich» für die Werkzeuge nur, wenn die Bestätigung vertrauliche
+                                  # Objekte nennt (signiert); eine Bestätigung nur für frühere vertrauliche Paare
+                                  # der Unterhaltung lässt die Werkzeuge bei «intern»
+                                  confidential=bool(confirmed), progress=progress, cancel=cancel, context=context,
                                   context_withheld=context_withheld, context_bind=context_bind)
     except data_service.Cancelled:
         usage.credits = 0

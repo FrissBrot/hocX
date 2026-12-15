@@ -168,7 +168,13 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
     if history_max_days is not None:
         if history_max_days not in HISTORY_DAYS:
             raise ValueError("history_max_days")
+        lowered = history_max_days < int(row.history_max_days if row.history_max_days is not None else 30)
         row.history_max_days = history_max_days
+        if lowered:
+            db.flush()
+            from app.assistant import history
+
+            history.purge_all(db, history_max_days)
     row.user_per_minute = user_per_minute
     row.max_question_chars = max_question_chars
     row.models = models.model_dump()

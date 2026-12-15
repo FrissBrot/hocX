@@ -46,9 +46,9 @@ def _assert_upgraded(engine, ids: dict) -> None:
             assert conn.execute(text("SELECT relrowsecurity FROM pg_class WHERE relname = :n"), {"n": table}).scalar() is True
             assert conn.execute(text("SELECT count(*) FROM pg_policies WHERE tablename = :n"), {"n": table}).scalar() == 1
             for role in ("hocx_connector", "hocx_assistant"):
-                exists = conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": role}).scalar()
-                if exists:
-                    assert conn.execute(text("SELECT has_table_privilege(:r, :n, 'SELECT')"), {"r": role, "n": table}).scalar() is False
+                assert conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": role}).scalar() == 1, role
+                assert conn.execute(text("SELECT has_table_privilege(:r, :n, 'SELECT, INSERT, UPDATE, DELETE')"),
+                                    {"r": role, "n": table}).scalar() is False
         other = conn.execute(text(
             "INSERT INTO app_user (tenant_id, display_name, login_enabled) VALUES (:t, 'Andere 1630', FALSE) RETURNING id"
         ), {"t": ids["tenant"]}).scalar_one()
