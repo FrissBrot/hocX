@@ -143,7 +143,6 @@ export const AREA_NAMESPACES = {
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage (Texte unter events.attendance)
   myEvents: ["events"],
-  tools: ["files", "photos", "protocols", "sharedLinks", "templates", "todos", "tools", "uploads"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,
   // app/website/terms, app/website/subprocessors)

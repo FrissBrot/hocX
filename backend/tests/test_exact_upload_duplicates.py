@@ -4,7 +4,6 @@ import hashlib
 from unittest.mock import AsyncMock
 
 import pytest
-from fastapi import HTTPException
 
 from app.models import StoredFile
 from app.services import file_service as module
@@ -52,13 +51,3 @@ def test_original_hash_detects_converted_photo(db):
     files, warnings = FileService()._filter_exact_duplicates(db, tenant.id, [('photo.heic', b'original HEIC')])
     assert not files and len(warnings) == 1
 
-
-def test_word_import_duplicate_skips_scanner(db, monkeypatch):
-    tenant = make_tenant(db)
-    existing_file(db, tenant.id)
-    def fail_scan(*args, **kwargs):
-        pytest.fail('duplicate reached ClamAV')
-    monkeypatch.setattr(module.scanner, 'scan_bytes', fail_scan)
-    with pytest.raises(HTTPException, match='Duplikat') as exc:
-        FileService().save_word_import_document(db, tenant_id=tenant.id, filename='again.pdf', content=PDF)
-    assert exc.value.status_code == 409

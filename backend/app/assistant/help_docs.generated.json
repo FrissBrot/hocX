@@ -1654,7 +1654,7 @@
    "anchor": "schritte",
    "page_title": "Einrichtung",
    "heading": "Die Schritte",
-   "text": "Hand erfassen oder – sobald verfügbar – aus MiData, JublaDB oder Cevi-DB übernehmen. · \n · · Rollen · Standardrollen prüfen, bei Bedarf eigene Rollen. · \n · · Team einladen · Logins verschicken, zweiten Faktor verlangen. · \n · Sitzungen und Termine · Jahreszyklus · Wann euer Jahr beginnt (siehe unten). · \n · · Protokollvorlage · Mit einer Vorlage beginnen: Leitersitzung, Vorstandssitzung, Generalversammlung oder leer. Alternativ eine bestehende Word-Vorlage importieren (Word-Import). · \n · · Termine · Jahresplan aus Excel/CSV importieren, Feiertage und Schulferien holen (Kantone wählt ihr in der Quelle), eCamp verbinden; Link zu Einstellungen › Termine für die Spezialfelder. · \n · · Aufgabenpakete · Vorlagen «Sommerlager», «Geschäftsjahr» und «Elternabend» übernehmen. · \n · Ablage · Ablage · Tags für Dateien festlegen, Dateien aus Google Drive, OneDrive oder ZIP übernehmen. · \n · · Fotos · Fotos landen automatisch beim passenden Termin (Aufnahmedatum). Teilen nur mit dem Modul «Fotos teilen». · \n · Zusatzmodule · Kasse, Abgabebox, Eigene Domain, Claude-Zugriff · Nur, wenn das Modul im Abo ist. Fehlt es, steht der Schritt unter «Nicht in eurem Abo». · \n · Für dich · Zweiter Faktor, ",
+   "text": "Hand erfassen oder – sobald verfügbar – aus MiData, JublaDB oder Cevi-DB übernehmen. · \n · · Rollen · Standardrollen prüfen, bei Bedarf eigene Rollen. · \n · · Team einladen · Logins verschicken, zweiten Faktor verlangen. · \n · Sitzungen und Termine · Jahreszyklus · Wann euer Jahr beginnt (siehe unten). · \n · · Protokollvorlage · Mit einer Vorlage beginnen: Leitersitzung, Vorstandssitzung, Generalversammlung oder leer. · \n · · Termine · Jahresplan aus Excel/CSV importieren, Feiertage und Schulferien holen (Kantone wählt ihr in der Quelle), eCamp verbinden; Link zu Einstellungen › Termine für die Spezialfelder. · \n · · Aufgabenpakete · Vorlagen «Sommerlager», «Geschäftsjahr» und «Elternabend» übernehmen. · \n · Ablage · Ablage · Tags für Dateien festlegen, Dateien aus Google Drive, OneDrive oder ZIP übernehmen. · \n · · Fotos · Fotos landen automatisch beim passenden Termin (Aufnahmedatum). Teilen nur mit dem Modul «Fotos teilen». · \n · Zusatzmodule · Kasse, Abgabebox, Eigene Domain, Claude-Zugriff · Nur, wenn das Modul im Abo ist. Fehlt es, steht der Schritt unter «Nicht in eurem Abo». · \n · Für dich · Zweiter Faktor, Kalender aufs Handy, Profil, Benachrichtigungen · Persönliche Schri",
    "part": 1
   },
   {
@@ -1663,7 +1663,7 @@
    "anchor": "schritte",
    "page_title": "Einrichtung",
    "heading": "Die Schritte",
-   "text": "Kalender aufs Handy, Profil, Benachrichtigungen · Persönliche Schritte jeder Person. · \nViele Schritte gelten automatisch als erledigt, sobald die Daten da sind – zum Beispiel\n«Mitglieder», wenn mindestens zwei Personen erfasst sind, oder «Jahreszyklus», sobald es einen\nJahreszyklus gibt. Was ihr nicht braucht, markiert ihr als Nicht nötig.",
+   "text": "tte jeder Person. · \nViele Schritte gelten automatisch als erledigt, sobald die Daten da sind – zum Beispiel\n«Mitglieder», wenn mindestens zwei Personen erfasst sind, oder «Jahreszyklus», sobald es einen\nJahreszyklus gibt. Was ihr nicht braucht, markiert ihr als Nicht nötig.",
    "part": 2
   },
   {
@@ -2293,7 +2293,7 @@
    "anchor": "kategorie",
    "page_title": "Feiertage und Schulferien",
    "heading": "Kategorie «Ferien & Feiertage»",
-   "text": "Termine dieser Kategorie sind nur zur Information:\n · Bereich · Wirkung · \n · Terminliste · sichtbar mit Kennzeichen, in der Seitenleiste als eigener Eintrag filterbar, mit «Ferien & Feiertage zeigen» ausblendbar · \n · Protokolle: Terminliste, Sitzungsdatum, Matrix, «Pro Termin» · nur, wenn im Baustein «Ferien & Feiertage einbeziehen» gewählt ist · \n · Document Studio: Terminliste, Kalender, Agenda · nur mit «Ferien & Feiertage einbeziehen» · \n · Kalender-Abo · nur mit «Ferien & Feiertage mitliefern» (Mein Profil › Verbindungen) · \n · Fotos · keine automatische Zuordnung über das Datum · \n · Statistik, Anwesenheit, Bussen · zählen nicht · \n · Zyklen · bekommen keine Zyklus-Zuordnung · \n · Dashboard «Nächste Termine», Fälligkeiten, Abgaben, Aufgabenpakete, Word-Import · erscheinen nicht ·",
+   "text": "Termine dieser Kategorie sind nur zur Information:\n · Bereich · Wirkung · \n · Terminliste · sichtbar mit Kennzeichen, in der Seitenleiste als eigener Eintrag filterbar, mit «Ferien & Feiertage zeigen» ausblendbar · \n · Protokolle: Terminliste, Sitzungsdatum, Matrix, «Pro Termin» · nur, wenn im Baustein «Ferien & Feiertage einbeziehen» gewählt ist · \n · Document Studio: Terminliste, Kalender, Agenda · nur mit «Ferien & Feiertage einbeziehen» · \n · Kalender-Abo · nur mit «Ferien & Feiertage mitliefern» (Mein Profil › Verbindungen) · \n · Fotos · keine automatische Zuordnung über das Datum · \n · Statistik, Anwesenheit, Bussen · zählen nicht · \n · Zyklen · bekommen keine Zyklus-Zuordnung · \n · Dashboard «Nächste Termine», Fälligkeiten, Abgaben, Aufgabenpakete · erscheinen nicht ·",
    "part": 0
   },
   {
@@ -3274,7 +3274,7 @@
    "anchor": "erstellen",
    "page_title": "Protokolle",
    "heading": "Protokoll erstellen",
-   "text": "utomatisch, erscheinen darunter die Felder\n Nummer und Titel zum Ausfüllen. Ist eine eingetragene Nummer schon vergeben, sagt das\n der Dialog direkt am Feld.\n4. Protokoll erstellen legt das Protokoll an und öffnet es.\nGibt es für das gewählte Datum schon ein Protokoll derselben Vorlage, weist der Dialog darauf hin\n(«Für den … gibt es schon ein Protokoll dieser Vorlage.») und bietet Öffnen an; erstellen lässt\nsich erst nach einem anderen Datum. Unten links führt Word-Dokument importieren zum\nWord-Import. Auf dem Smartphone erscheint derselbe Dialog als Blatt von unten, die Vorlagen immer\nals Liste.\nWird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die\nNummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.\nAbgeschlossene Protokolle werden nie umnummeriert.\nÄltere Protokolle aus Word-Dateien übernimmt der Word-Import.\n Seit 1.16 gehört jedes Protokoll zu genau einem Termin; höchstens ein Protokoll\n je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen\n Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst\n du das Datum des Protokolls, wandert ein",
+   "text": "utomatisch, erscheinen darunter die Felder\n Nummer und Titel zum Ausfüllen. Ist eine eingetragene Nummer schon vergeben, sagt das\n der Dialog direkt am Feld.\n4. Protokoll erstellen legt das Protokoll an und öffnet es.\nGibt es für das gewählte Datum schon ein Protokoll derselben Vorlage, weist der Dialog darauf hin\n(«Für den … gibt es schon ein Protokoll dieser Vorlage.») und bietet Öffnen an; erstellen lässt\nsich erst nach einem anderen Datum. Unten links führt Word-Dokument importieren zum\nWord-Import. Auf dem Smartphone erscheint derselbe Dialog als Blatt von unten, die Vorlagen immer\nals Liste.\nWird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die\nNummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.\nAbgeschlossene Protokolle werden nie umnummeriert.\nÄltere Protokolle aus Word-Dateien legst du vorerst unter Dateien ab; der Word-Import wird neu gebaut.\n Seit 1.16 gehört jedes Protokoll zu genau einem Termin; höchstens ein Protokoll\n je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen\n Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst\n",
    "part": 1
   },
   {
@@ -3283,7 +3283,7 @@
    "anchor": "erstellen",
    "page_title": "Protokolle",
    "heading": "Protokoll erstellen",
-   "text": " Termin mit, der nur zu diesem Protokoll gehört. Der\n Block «Nächste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen\n abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet\n hocX diesen.",
+   "text": " du das Datum des Protokolls, wandert ein Termin mit, der nur zu diesem Protokoll gehört. Der\n Block «Nächste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen\n abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet\n hocX diesen.",
    "part": 2
   },
   {
@@ -3751,7 +3751,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "· Bereich · Berechtigung · Erlaubt · \n · Sitzungen & Protokolle · Sitzungen ansehen · Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export · \n · · Entwürfe ansehen · Auch nicht abgeschlossene Protokolle · \n · · Sitzungen bearbeiten · Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import · \n · · Protokolle freigeben · Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) · \n · · Alle Pendenzen sehen · Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe Pendenzen) · \n · · Anwesenheit erfassen · Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) · \n · · Eigene Pendenzen erledigen · Status der eigenen Pendenzen setzen; ohne dieses Recht ist ",
+   "text": "· Bereich · Berechtigung · Erlaubt · \n · Sitzungen & Protokolle · Sitzungen ansehen · Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export · \n · · Entwürfe ansehen · Auch nicht abgeschlossene Protokolle · \n · · Sitzungen bearbeiten · Termine, Protokolle, Traktanden, Aufgaben, Listen · \n · · Protokolle freigeben · Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) · \n · · Alle Pendenzen sehen · Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe Pendenzen) · \n · · Anwesenheit erfassen · Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) · \n · · Eigene Pendenzen erledigen · Status der eigenen Pendenzen setzen; ohne dieses Recht ist ein Konto rei",
    "part": 0
   },
   {
@@ -3760,7 +3760,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · E-Mail-Adressen ansehen · E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») · \n · · Kontaktdaten ansehen · Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk nur Admin); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die ",
+   "text": "n lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · E-Mail-Adressen ansehen · E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») · \n · · Kontaktdaten ansehen · Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk nur Admin); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n ",
    "part": 1
   },
   {
@@ -3769,7 +3769,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebox · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit diese",
+   "text": "· Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebox · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit dieser Berechtigun",
    "part": 2
   },
   {
@@ -3778,7 +3778,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "r Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet, mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
+   "text": "g nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet, mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
    "part": 3
   },
   {
@@ -3904,7 +3904,7 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste, Word-Import)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Mat",
+   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die ",
    "part": 2
   },
   {
@@ -3913,7 +3913,7 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "rix (und die Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "text": "Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
    "part": 3
   },
   {
@@ -4498,7 +4498,7 @@
    "anchor": "liste",
    "page_title": "Upload-Verlauf",
    "heading": "Liste der Uploads",
-   "text": "Je Upload siehst du Zeitpunkt, Person (bzw. «Abgabebox», «Persönlicher Link», «Plattform-Import»),\nden Weg (Foto-Upload, Ablage, Pendenz, Datei-Import, Word-Import, Abgabe …), den Bezug (Termin,\nAbgabe, Zyklus, Protokoll) und das Ergebnis, z. B. «48 hochgeladen · 3 Duplikate · 1 abgelehnt».\n- Meine / Alle: Alle Uploads siehst du mit dem Recht des Bereichs (Fotos bzw. Ablage verwalten).\n Ohne dieses Recht siehst du nur deine eigenen.\n- Weg, Zeitraum, nur mit Problemen grenzen die Liste ein. «Mehr laden» holt ältere Uploads.\n- Abgabebox und persönliche Abgabe-Links sehen die Verantwortlichen der Abgabe (Leserecht der\n Abgaben, bei «nur zugewiesene» nur ihre Abgaben). Protokollbilder erscheinen nur, wenn du\n ausdrücklich nach ihnen filterst; je Protokoll und Tag gibt es einen Upload.",
+   "text": "Je Upload siehst du Zeitpunkt, Person (bzw. «Abgabebox», «Persönlicher Link», «Plattform-Import»),\nden Weg (Foto-Upload, Ablage, Pendenz, Datei-Import, Abgabe …; ältere Einträge auch «Word-Import»), den Bezug (Termin,\nAbgabe, Zyklus, Protokoll) und das Ergebnis, z. B. «48 hochgeladen · 3 Duplikate · 1 abgelehnt».\n- Meine / Alle: Alle Uploads siehst du mit dem Recht des Bereichs (Fotos bzw. Ablage verwalten).\n Ohne dieses Recht siehst du nur deine eigenen.\n- Weg, Zeitraum, nur mit Problemen grenzen die Liste ein. «Mehr laden» holt ältere Uploads.\n- Abgabebox und persönliche Abgabe-Links sehen die Verantwortlichen der Abgabe (Leserecht der\n Abgaben, bei «nur zugewiesene» nur ihre Abgaben). Protokollbilder erscheinen nur, wenn du\n ausdrücklich nach ihnen filterst; je Protokoll und Tag gibt es einen Upload.",
    "part": 0
   },
   {
@@ -4730,45 +4730,18 @@
    "id": "word-import##0",
    "page": "benutzer/word-import/",
    "anchor": null,
-   "page_title": "Word-Import",
-   "heading": "Word-Import",
-   "text": "Altprotokolle als .docx oder .pdf (auch als .zip mit mehreren Dateien)\neinlesen und daraus neue, echte hocX-Protokolle anlegen – statt sie manuell\nnachzutippen.",
+   "page_title": "Word-Import (entfernt)",
+   "heading": "Word-Import (entfernt)",
+   "text": "Den bisherigen Word-Import-Assistenten für Altprotokolle gibt es seit hocX 1.17 nicht mehr. Er\nerkannte nur Dokumente, die schon zu einer bestehenden Vorlage passten, und konnte Inhalte\nunbemerkt auslassen. Der Word-Import wird neu gebaut: Altprotokolle sollen vollständig\nübernommen werden, und aus dem eigenen Word-Dokument soll eine passende Protokollvorlage\nentstehen.\nBis dahin legst du Altprotokolle als Datei ab: unter Dateien hochladen (einzeln\noder als ganzer Ordner). Ihr Text ist dort durchsuchbar.",
    "part": 0
   },
   {
-   "id": "word-import#ablauf#1",
+   "id": "word-import#was-mit-bisherigen-importen-passiert-ist#1",
    "page": "benutzer/word-import/",
-   "anchor": "ablauf",
-   "page_title": "Word-Import",
-   "heading": "Ablauf",
-   "text": "1. Datei(en) unter Tools → Word-Protokoll-Import (/tools/word-import) hochladen.\n2. hocX analysiert den Text automatisch und schlägt vor:\n - Anwesenheit (wer war da / entschuldigt / unentschuldigt)\n - Termine (nächste Sitzung, weitere erwähnte Daten)\n - Listen-Zuordnungen (z. B. Zeilen aus einer zentralen Liste)\n - Matrizen und Freitext-Abschnitte (inkl. Fett-/Kursiv-Formatierung und\n Absätze aus dem Originaldokument)\n3. Ein Review-Wizard zeigt alle Vorschläge zur Kontrolle. Unklare Abschnitte werden als\n \"Unvollständig\" markiert statt geraten – sie lassen sich manuell korrigieren oder\n bewusst ignorieren.\n4. Erst nach Bestätigung wird daraus ein reguläres Protokoll erzeugt (Vorlage und\n Teilnehmerkreis werden vorher ausgewählt).",
-   "part": 0
-  },
-  {
-   "id": "word-import#warteschlange-fur-mehrere-dokumente#2",
-   "page": "benutzer/word-import/",
-   "anchor": "warteschlange-fur-mehrere-dokumente",
-   "page_title": "Word-Import",
-   "heading": "Warteschlange für mehrere Dokumente",
-   "text": "Unter Tools → Import (/tools/import) lassen sich mehrere Altprotokolle sammeln und\nnacheinander abarbeiten. Jeder bestätigte Import analysiert die restlichen, noch offenen\nDokumente in der Warteschlange automatisch neu, um deren Vorschläge zu verbessern –\nbereits vorgenommene manuelle Korrekturen bleiben dabei erhalten.",
-   "part": 0
-  },
-  {
-   "id": "word-import#historische-listen#3",
-   "page": "benutzer/word-import/",
-   "anchor": "historische-listen",
-   "page_title": "Word-Import",
-   "heading": "Historische Listen",
-   "text": "Bestätigte Listenwerte bleiben im importierten Protokoll gespeichert. Für abgeschlossene\nZyklen ergänzt der Import außerdem fehlende Stände in der historischen Listenansicht.\nEntscheidend ist das bestätigte Protokolldatum, nicht das Upload-Datum.\nWenn mehrere alte Protokolle denselben Zyklus betreffen, verwendet die automatisch\nergänzte Historie den neuesten Protokollstand. Bereits vorhandene reguläre oder manuell\nbearbeitete historische Werte werden geschützt. Bei gleichem Datum bleibt der erste\nbestätigte Stand erhalten. Aktuelle Live-Listen werden dabei nicht verändert.",
-   "part": 0
-  },
-  {
-   "id": "word-import#grenzen#4",
-   "page": "benutzer/word-import/",
-   "anchor": "grenzen",
-   "page_title": "Word-Import",
-   "heading": "Grenzen",
-   "text": "Der Import ist eine Hilfestellung, kein Automatismus ohne Kontrolle: Er ersetzt nicht\ndas Gegenlesen vor dem Abschliessen des Protokolls. Layout-Elemente, die im Originaldokument\nnicht eindeutig einem Blocktyp der Vorlage zuordenbar sind, werden als Freitext übernommen.",
+   "anchor": "was-mit-bisherigen-importen-passiert-ist",
+   "page_title": "Word-Import (entfernt)",
+   "heading": "Was mit bisherigen Importen passiert ist",
+   "text": "- Bereits importierte Protokolle sind normale Protokolle; ihr Inhalt bleibt unverändert.\n- Die Originaldatei eines importierten Protokolls hängt jetzt an diesem Protokoll: im Abschnitt\n «Word-Original» am Ende, als Link zum Öffnen. Sie sehen genau die Personen, die das Protokoll lesen\n dürfen (auch bei einem Lesekreis). Im PDF des Protokolls erscheint der Abschnitt nicht.\n- Noch nicht importierte Originale (aus der Warteschlange) liegen unter Dateien,\n mit dem Tag «Word-Import» und als vertraulich eingestuft. Wer sie breiter zeigen will, stuft sie\n über die Klassifizierung herab.\n- Alle Originale tragen den Tag «Word-Import». Der Claude-Zugriff und der KI-Assistent bekommen sie nie.\n- Gelernte Zuordnungen und Analysen des Assistenten sind gelöscht.",
    "part": 0
   },
   {

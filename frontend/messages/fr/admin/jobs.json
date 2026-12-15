@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "Pipeline de fichiers",
-    "description": "Où en sont les fichiers de toutes les voies de dépôt (image de procès-verbal, galerie, import Word, Abgabebox) - résultat du scan et origine par fichier, actualisé toutes les 15 secondes.",
+    "description": "Où en sont les fichiers de toutes les voies de dépôt (image de procès-verbal, galerie, Abgabebox) - résultat du scan et origine par fichier, actualisé toutes les 15 secondes.",
     "noUploadsYet": "Aucun dépôt pour le moment.",
     "tenantLabel": "Organisation",
     "originLabel": "Origine",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Nouvelle analyse des téléversements internes",
-        "description": "Analyse à nouveau les images de procès-verbaux, les téléversements de galerie et les imports Word qui n'ont pas pu être analysés lors du téléversement."
+        "description": "Analyse à nouveau les images de procès-verbaux et les téléversements de galerie qui n'ont pas pu être analysés lors du téléversement."
       },
       "abgabebox_rescan": {
         "title": "Nouvelle analyse Abgabebox",

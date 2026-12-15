@@ -116,9 +116,6 @@ from app.models.entities import (
     UserProtocolScroll,
     UserMfaFactor,
     UserTemplateAccess,
-    WordImportDocument,
-    WordImportProfile,
-    WordImportSuggestionOutcome,
 )
 
 __all__ = [
@@ -239,9 +236,6 @@ __all__ = [
     "UserProtocolScroll",
     "UserMfaFactor",
     "UserTemplateAccess",
-    "WordImportDocument",
-    "WordImportProfile",
-    "WordImportSuggestionOutcome",
 ]
 
 from app.models.storage_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0113/0114

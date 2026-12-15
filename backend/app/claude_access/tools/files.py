@@ -25,7 +25,7 @@ class FilesSearchInput(BaseModel):
 
     query: SearchText | None = None
     tags: list[TagText] = Field(default_factory=list, max_length=10)
-    source: Literal["gallery_upload", "word_import", "protocol_image", "submission_upload"] | None = None
+    source: Literal["gallery_upload", "protocol_image", "submission_upload"] | None = None
     date_from: date | None = None
     date_to: date | None = None
     cursor: Cursor | None = None

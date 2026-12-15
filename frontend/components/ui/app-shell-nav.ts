@@ -232,8 +232,6 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "history" as const }] : []),
         // Sicherheit & Anmeldungen: eigenes Recht security.read (Standardrolle admin, Admin-Redesign Phase E)
         ...(can(session, "security.read") ? [{ href: "/tenant-settings/security", labelKey: "securityLogins", icon: "lock" as const }] : []),
-        // Wie bisher nur in der Administration sichtbar (Navigation wie vor RBAC: Rolle admin).
-        ...(managesTemplates ? [{ href: "/tools/import", labelKey: "import", icon: "import" as const, match: ["/tools"] }] : []),
       ],
     },
   ];

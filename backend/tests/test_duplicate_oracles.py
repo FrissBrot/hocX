@@ -4,7 +4,7 @@ Security-Review V-1/V-2, 1.5.1):
 - persönlicher Abgabe-Link (ohne Anmeldung): jede Einreichung wird gespeichert, nie
   «übersprungen» mit fremder ID oder Duplikat-Text;
 - Galerie-Upload-Job: Sichtbarkeit wie beim Auftraggeber, unsichtbare Duplikate werden Kopien;
-- Protokollbild und Word-Import: 409 nur für sichtbare Duplikate, sonst eigene Kopie.
+- Protokollbild: 409 nur für sichtbare Duplikate, sonst eigene Kopie.
 """
 from __future__ import annotations
 
@@ -220,22 +220,6 @@ def test_protocol_image_ignores_foreign_tenant_duplicate(db):
         service.save_protocol_image(db, protocol_element_block=_make_block(db, protocol.id), file=_upload_file(content), viewer=make_current_user(tenant.id))
     )
     assert stored is not None
-
-
-# --- Word-Import ------------------------------------------------------------------------------
-
-
-def test_word_import_409_only_for_visible_duplicates(db, monkeypatch):
-    monkeypatch.setattr(file_service_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")
-    tenant = make_tenant(db)
-    hidden = _store_document(db, tenant.id)
-
-    copy = service.save_word_import_document(db, tenant_id=tenant.id, filename="import.pdf", content=PDF, viewer=_without_files_read(tenant.id))
-    assert copy.id != hidden.id
-
-    with pytest.raises(HTTPException) as exc_info:
-        service.save_word_import_document(db, tenant_id=tenant.id, filename="import2.pdf", content=PDF, viewer=make_current_user(tenant.id))
-    assert exc_info.value.status_code == 409
 
 
 def test_personal_link_silently_skips_duplicate_within_the_same_element(db, box, monkeypatch):

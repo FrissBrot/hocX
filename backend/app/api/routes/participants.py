@@ -80,8 +80,7 @@ def _get_participant_or_404(db: Session, participant_id: uuid.UUID, user: Curren
         raise HTTPException(status_code=404, detail="Participant not found")
     return participant
 
-# Participant CSV imports are small by nature (one row per person); unlike word_import.py's
-# uploads there was no limit at all here before this fix - an arbitrarily large "CSV" body
+# Participant CSV imports are small by nature (one row per person); there was no limit at all here before this fix - an arbitrarily large "CSV" body
 # was read fully into memory (audit finding, 2026-08-25).
 MAX_PARTICIPANT_CSV_BYTES = MAX_TABULAR_IMPORT_BYTES  # 5 MB (CSV und XLSX)
 

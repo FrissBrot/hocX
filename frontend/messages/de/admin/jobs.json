@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "Datei-Pipeline",
-    "description": "Wo Dateien aus allen Upload-Wegen (Protokollbild, Galerie, Word-Import, Abgabebox) gerade stehen - Scan-Ergebnis und Herkunft je Datei, aktualisiert alle 15 Sekunden.",
+    "description": "Wo Dateien aus allen Upload-Wegen (Protokollbild, Galerie, Abgabebox) gerade stehen - Scan-Ergebnis und Herkunft je Datei, aktualisiert alle 15 Sekunden.",
     "noUploadsYet": "Noch keine Uploads.",
     "tenantLabel": "Mandant",
     "originLabel": "Herkunft",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Nachprüfung interner Uploads",
-        "description": "Prüft Protokollbilder, Galerie-Uploads und Word-Importe erneut, die beim Hochladen nicht auf Viren geprüft werden konnten."
+        "description": "Prüft Protokollbilder und Galerie-Uploads erneut, die beim Hochladen nicht auf Viren geprüft werden konnten."
       },
       "abgabebox_rescan": {
         "title": "Nachprüfung Abgabebox",

@@ -29,7 +29,6 @@ const SOURCES: { value: SourceFilter; key: string }[] = [
   { value: "protocol_image", key: "protocols" },
   { value: "submission_upload", key: "submissions" },
   { value: "gallery_upload", key: "uploads" },
-  { value: "word_import", key: "wordImport" },
   { value: "protocol_export", key: "protocolExports" },
 ];
 const SORTS = [
