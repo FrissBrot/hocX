@@ -384,6 +384,31 @@
     "field_value_too_long": "Il testo è troppo lungo.",
     "field_option_unknown": "Questa opzione non esiste più. Ricarica la pagina.",
     "field_option_duplicate": "Due opzioni hanno lo stesso nome.",
-    "field_config_invalid": "Le impostazioni della colonna non sono valide."
+    "field_config_invalid": "Le impostazioni della colonna non sono valide.",
+    "list_profile_label_missing": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di testo come denominazione.",
+    "list_profile_person_missing": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di persone.",
+    "list_profile_column_invalid": "Per il profilo contano solo le colonne di persone di questa lista.",
+    "list_profile_since_invalid": "«Valido dal» richiede una colonna di data di questa lista.",
+    "list_system_profile_required": "La lista delle funzioni appare sempre nel profilo.",
+    "list_system_active_required": "La lista delle funzioni non può essere disattivata.",
+    "list_system_column_protected": "Questa colonna appartiene alla lista delle funzioni: non eliminabile, tipo e ruolo restano.",
+    "list_system_protected": "La lista delle funzioni non può essere eliminata. In Impostazioni › Persone un'altra lista può assumerne il ruolo."
+  },
+  "profile": {
+    "title": "Profilo",
+    "show": "Mostra nel profilo",
+    "showHelp": "Tutti i membri vedono nel profilo a quale voce è assegnata una persona – solo la denominazione, nessun'altra colonna. hocX ne conserva lo storico.",
+    "systemHelp": "Questa è la lista delle funzioni dell'organizzazione: appare sempre nel profilo e non può essere eliminata. In Impostazioni › Persone un'altra lista può assumerne il ruolo.",
+    "systemActiveHelp": "La lista delle funzioni resta sempre attiva.",
+    "systemBadge": "Lista delle funzioni",
+    "label": "Denominazione nel profilo",
+    "labelPlaceholder": "ad es. Commissione",
+    "personColumns": "Conta per il profilo",
+    "personColumnsHelp": "Senza scelta conta la colonna con il ruolo «Responsabili». Se ne contano più, il titolo della colonna segue la voce tra parentesi.",
+    "since": "Valido dal",
+    "sinceNone": "Nessuna colonna",
+    "sinceHelp": "Una data in questa colonna vale come inizio dell'assegnazione (retrodatare). Altrimenti conta il giorno della modifica.",
+    "notReady": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di testo come denominazione e di una colonna di persone.",
+    "protectedColumn": "Colonna principale della lista delle funzioni: tipo fisso, non eliminabile"
   }
 }

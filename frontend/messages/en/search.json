@@ -76,7 +76,8 @@
     "tenant-settings-search": "search synonyms keywords search terms equivalent words",
     "claudeAccess": "Claude AI assistant MCP connector Anthropic",
     "setup": "Setup onboarding first steps assistant getting started remind team checklist",
-    "users-reading-circles": "reading circle read access protocols circle board confidential"
+    "users-reading-circles": "reading circle read access protocols circle board confidential",
+    "peopleSettings": "people functions function offices board profile function list"
   },
   "blockIn": "Block in «{element}»",
   "roleLabel": "Role",

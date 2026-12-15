@@ -15,6 +15,15 @@ const FIELD_ERROR_CODES = new Set([
   "field_option_unknown",
   "field_option_duplicate",
   "field_config_invalid",
+  // Profil aus Listen und Funktions-Liste (1.17, P3)
+  "list_profile_label_missing",
+  "list_profile_person_missing",
+  "list_profile_column_invalid",
+  "list_profile_since_invalid",
+  "list_system_profile_required",
+  "list_system_active_required",
+  "list_system_column_protected",
+  "list_system_protected",
 ]);
 
 /** `t` aus useTranslations("lists"); Texte unter `errors.<code>`. */

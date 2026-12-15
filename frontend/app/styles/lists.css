@@ -236,6 +236,9 @@
 .list-definition-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .list-definition-side-section { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
 .list-definition-side-title { margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.list-definition-profile { display: grid; gap: var(--space-3); }
+.list-definition-profile-columns { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; }
+.list-definition-protected { display: inline-flex; align-items: center; justify-content: center; min-width: var(--button-height); min-height: var(--button-height); }
 .list-definition-side .list-definition-preview { overflow-x: auto; }
 .list-definition-side .list-definition-preview table { table-layout: auto; min-width: 100%; }
 .list-definition-preview-head { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }

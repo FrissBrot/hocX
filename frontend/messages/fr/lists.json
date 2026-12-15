@@ -384,6 +384,31 @@
     "field_value_too_long": "Le texte est trop long.",
     "field_option_unknown": "Cette option n’existe plus. Veuillez recharger la page.",
     "field_option_duplicate": "Deux options portent le même nom.",
-    "field_config_invalid": "Les paramètres de la colonne ne sont pas valables."
+    "field_config_invalid": "Les paramètres de la colonne ne sont pas valables.",
+    "list_profile_label_missing": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de texte comme intitulé.",
+    "list_profile_person_missing": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de personnes.",
+    "list_profile_column_invalid": "Seules les colonnes de personnes de cette liste peuvent compter pour le profil.",
+    "list_profile_since_invalid": "«Valable depuis» nécessite une colonne de date de cette liste.",
+    "list_system_profile_required": "La liste des fonctions apparaît toujours dans le profil.",
+    "list_system_active_required": "La liste des fonctions ne peut pas être désactivée.",
+    "list_system_column_protected": "Cette colonne appartient à la liste des fonctions : non supprimable, le type et le rôle restent.",
+    "list_system_protected": "La liste des fonctions ne peut pas être supprimée. Dans Paramètres › Personnes, une autre liste peut reprendre son rôle."
+  },
+  "profile": {
+    "title": "Profil",
+    "show": "Afficher dans le profil",
+    "showHelp": "Tous les membres voient dans le profil à quelle entrée une personne est attribuée – uniquement l'intitulé, aucune autre colonne. hocX en conserve l'historique.",
+    "systemHelp": "C'est la liste des fonctions de l'organisation : elle apparaît toujours dans le profil et ne peut pas être supprimée. Dans Paramètres › Personnes, une autre liste peut reprendre son rôle.",
+    "systemActiveHelp": "La liste des fonctions reste toujours active.",
+    "systemBadge": "Liste des fonctions",
+    "label": "Intitulé dans le profil",
+    "labelPlaceholder": "p. ex. Commission",
+    "personColumns": "Compte pour le profil",
+    "personColumnsHelp": "Sans choix, la colonne avec le rôle «Responsables» compte. Si plusieurs comptent, le titre de la colonne suit l'entrée entre parenthèses.",
+    "since": "Valable depuis",
+    "sinceNone": "Aucune colonne",
+    "sinceHelp": "Une date dans cette colonne vaut début de l'attribution (antidater). Sinon, c'est le jour de la modification qui compte.",
+    "notReady": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de texte comme intitulé et d'une colonne de personnes.",
+    "protectedColumn": "Colonne principale de la liste des fonctions : type fixe, non supprimable"
   }
 }

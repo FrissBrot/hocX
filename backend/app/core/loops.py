@@ -575,6 +575,15 @@ async def circle_source_sync_loop() -> None:
     await run_advisory_locked_loop(name="circle_source_sync", interval_seconds=24 * 60 * 60, task=circle_source_service.run_job)
 
 
+async def list_assignment_sync_loop() -> None:
+    """Zuweisungs-Journal (1.17, P3, services/list_profile_service.py): täglicher Abgleich der
+    Profil-Listen je Mandant und Funktions-Liste sicherstellen. Idempotent; korrigiert nur
+    Abweichungen und zählt sie für /admin/jobs."""
+    from app.services import list_profile_service
+
+    await run_advisory_locked_loop(name="list_assignment_sync", interval_seconds=24 * 60 * 60, task=list_profile_service.run_job)
+
+
 async def publication_consistency_loop() -> None:
     """Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, services/publication.py): tägliche
     Prüfung aller Veröffentlichungen je Mandant. Idempotent; zieht nur zurück, was nicht (mehr)
@@ -750,6 +759,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,
+    list_assignment_sync_loop,
     publication_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,

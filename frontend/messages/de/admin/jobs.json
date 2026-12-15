@@ -419,6 +419,10 @@
       "contact_history_purge": {
         "title": "Verlauf der Kontaktdaten aufräumen",
         "description": "Täglich: löscht alte Werte im Verlauf der Kontaktdaten, sobald die von der Organisation eingestellte Frist abgelaufen ist. Ohne Frist (ab Werk) bleibt der Verlauf unbegrenzt."
+      },
+      "list_assignment_sync": {
+        "title": "Abgleich der Zuweisungen aus Listen",
+        "description": "Gleicht täglich das Zuweisungs-Journal aller Listen mit «Im Profil zeigen» ab und legt eine fehlende Funktions-Liste an. Jede Listenänderung gleicht schon beim Speichern ab."
       }
     },
     "kpis": {

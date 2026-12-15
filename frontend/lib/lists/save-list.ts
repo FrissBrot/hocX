@@ -38,7 +38,22 @@ export type ListSaveRequest = {
   /** localId der Spalten mit Rolle «Bezeichnung» bzw. «Verantwortliche» ("" = keine) */
   labelColumn: string;
   responsibleColumn: string;
+  /** Profil aus Listen (1.17, P3): Spalten als localId ("" = keine «seit»-Spalte, [] = Verantwortliche) */
+  profile?: ProfileFormState;
 };
+
+export type ProfileFormState = { show: boolean; label: string; personColumns: string[]; sinceColumn: string };
+
+/** Profil-Felder für PATCH /api/lists/{id} (Spalten-Keys). */
+function profileBody(profile: ProfileFormState | undefined, keyOf: (localId: string) => string | null | undefined) {
+  if (!profile) return {};
+  return {
+    show_in_profile: profile.show,
+    profile_label: profile.label.trim() || null,
+    profile_person_columns: profile.personColumns.map((localId) => keyOf(localId)).filter((key): key is string => Boolean(key)),
+    since_column_id: profile.sinceColumn ? keyOf(profile.sinceColumn) ?? null : null,
+  };
+}
 
 export type ColumnUsage = { kind: string; label: string; href?: string | null };
 
@@ -156,7 +171,7 @@ export async function createListDefinition(request: ListSaveRequest): Promise<St
   };
   return browserApiFetch<StructuredListDefinition>(`/api/lists/${created.id}`, {
     method: "PATCH",
-    body: JSON.stringify({ label_column_id: keyOf(request.labelColumn), responsible_column_id: keyOf(request.responsibleColumn) }),
+    body: JSON.stringify({ label_column_id: keyOf(request.labelColumn), responsible_column_id: keyOf(request.responsibleColumn), ...profileBody(request.profile, keyOf) }),
   });
 }
 
@@ -219,6 +234,7 @@ export async function updateListDefinition(
       is_group_source: request.is_group_source,
       label_column_id: keyByLocal[request.labelColumn] ?? null,
       responsible_column_id: keyByLocal[request.responsibleColumn] ?? null,
+      ...profileBody(request.profile, (localId) => keyByLocal[localId]),
     }),
   });
 }

@@ -419,6 +419,10 @@
       "contact_history_purge": {
         "title": "Pulire lo storico dei dati di contatto",
         "description": "Ogni giorno: elimina i vecchi valori nello storico dei dati di contatto quando il termine impostato dall’organizzazione è scaduto. Senza termine (predefinito) lo storico resta illimitato."
+      },
+      "list_assignment_sync": {
+        "title": "Allineamento delle assegnazioni dalle liste",
+        "description": "Allinea ogni giorno il registro delle assegnazioni di tutte le liste con «Mostra nel profilo» e crea una lista delle funzioni mancante. Ogni modifica di una lista si allinea già al salvataggio."
       }
     },
     "kpis": {
