@@ -102,7 +102,7 @@ def test_eval_ci_subset(db, offline):
     _gate(outcomes, label="ci")
 
 
-@pytest.mark.skipif(os.environ.get("ASSISTANT_EVAL_FULL", "1") != "1", reason="ganzes Testset nur mit ASSISTANT_EVAL_FULL=1")
+@pytest.mark.skipif(os.environ.get("ASSISTANT_EVAL_FULL") != "1", reason="ganzes Testset nur mit ASSISTANT_EVAL_FULL=1")
 def test_eval_full_offline(db, offline):
     world, users = offline
     outcomes, _recorder = _run(db, world, users, harness.load_questions())
