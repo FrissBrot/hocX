@@ -185,7 +185,7 @@ def confirmation_token(tenant_id: int, user_id: int, question: str, count: int, 
                        now: float | None = None) -> str:
     """Signierte Bestätigung je Frage: Person, Organisation, Wortlaut (nur als Hash in der Signatur),
     Anzahl Objekte, Ablauf. Nichts davon wird gespeichert."""
-    expires = int((now or time.time()) + CONFIRM_TTL_SECONDS)
+    expires = int((time.time() if now is None else now) + CONFIRM_TTL_SECONDS)
     return f"{expires}.{count}.{_confirm_mac(tenant_id, user_id, question, expires, count, session)}"
 
 
@@ -196,7 +196,8 @@ def verify_confirmation(token: str, tenant_id: int, user_id: int, question: str,
     if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit() or len(parts[0]) > 12 or len(parts[1]) > 6:
         raise ConfidentialInvalid()
     expires, count = int(parts[0]), int(parts[1])
-    if expires < (now or time.time()) or expires > (now or time.time()) + CONFIRM_TTL_SECONDS + 60:
+    current = time.time() if now is None else now
+    if expires < current or expires > current + CONFIRM_TTL_SECONDS + 60:
         raise ConfidentialInvalid()
     if not hmac.compare_digest(parts[2], _confirm_mac(tenant_id, user_id, question, expires, count, session)):
         raise ConfidentialInvalid()
@@ -452,13 +453,13 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
 
     progress = progress or _no_progress
     models = platform.models
-    principal = build_assistant_principal(user, areas=access.areas, pseudonymizer=anon, confidential=confidential)
+    principal = build_assistant_principal(user, areas=access.areas, known=anon.known, pseudonymizer=anon, confidential=confidential)
     offered = offered_tools(principal, group if group in GROUPS else None)
     definitions = tool_definitions(offered)
     shadow: AssistantPrincipal | None = None
     if not confidential and can_confirm(user, access):
         # Stille Nachprüfung (ohne Modell): welche vertraulichen Objekte kämen mit Bestätigung dazu?
-        shadow = build_assistant_principal(user, areas=access.areas, pseudonymizer=Pseudonymizer(known=anon.known),
+        shadow = build_assistant_principal(user, areas=access.areas, known=anon.known, pseudonymizer=Pseudonymizer(known=anon.known),
                                            confidential=True, limit_suffix="-preview")
     withheld: list[uuid.UUID] = []
     system = DATA_SYSTEM.format(today=swiss_today().isoformat(), language=lang, max_sources=MAX_SOURCES)

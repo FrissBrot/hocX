@@ -227,7 +227,7 @@ def _flat_numbers(numbers: dict[str, Any], prefix: str = "") -> dict[str, float 
     return flat
 
 
-def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], known: KnownEntities | None = None,
+def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], known: KnownEntities,
                               blocked_reason: str | None = None, pseudonymizer: Pseudonymizer | None = None,
                               confidential: bool = False, limit_suffix: str = "") -> AssistantPrincipal:
     """Kontext aus der Sitzung (``full_user`` frisch aus ``build_current_user``). ``areas``: von der
@@ -236,9 +236,10 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
     sonst kennte ANON Kontaktdaten und Partner nicht). Werkzeuge laufen nur in ``tool_db_role.tool_session``
     (``executor.run_tool`` lehnt sonst ab)."""
     if pseudonymizer is None:
-        if known is None:
-            raise ValueError("build_assistant_principal: known oder pseudonymizer ist Pflicht")
         pseudonymizer = Pseudonymizer(known=known)
+    elif pseudonymizer.known is not known:
+        # Ein mitgegebener Pseudonymisierer (z. B. der der Frage) muss dieselben bekannten Daten tragen
+        raise ValueError("build_assistant_principal: pseudonymizer passt nicht zu known")
     user = cut_user(full_user, allowlist=ASSISTANT_READ_ALLOWLIST, channel="assistant")
     level = 1
     if confidential:

@@ -151,7 +151,7 @@ class AssistantQuestion(Base):
     stage: Mapped[str | None] = mapped_column(Text)
     tool_calls: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
-    placeholders: Mapped[dict[str, int] | None] = mapped_column(JSONB)
+    placeholders: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class AssistantUsageMonth(Base):

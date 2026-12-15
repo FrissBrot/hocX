@@ -142,7 +142,8 @@ def test_data_off_without_opt_in_or_permission_uses_no_tools(db, areas, fake_pro
     assert result.kind == "data_off" and result.data_reason == "platform_off"
     assert not fake_provider.tool_requests
     # Plattform an, Organisation aus
-    _ready(db, tenant, anna, data=True)
+    settings_service.update_platform(db, admin_id=None, availability="all", paused=False, user_per_minute=60, max_question_chars=2000,
+                                     models=settings_service.DEFAULT_MODELS, data_availability="all")
     settings_service.set_tenant_data(db, tenant.id, enabled=False, areas=[], confidential=False, actor_user_id=anna.id)
     fake_provider.replies = {"einordnung": [json.dumps(ROUTER_DATA)]}
     assert service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de").data_reason == "tenant_disabled"

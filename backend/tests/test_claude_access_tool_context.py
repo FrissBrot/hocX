@@ -297,6 +297,8 @@ def test_parity_todo_stats(db, areas):  # noqa: F811
     token = _connector_token(db, areas)
     connector = _payload(_call(db, token, "todo_stats", {}))["zahlen"]
     assistant = _payload(_run(db, _assistant(db, areas), "todo_stats", {}))["zahlen"]
+    # A2: der Assistent gibt jedem Zahlenblock eine Kennung je Frage (Zahlen-Karte), sonst gleich
+    assert assistant.pop("kennung") == "z1"
     assert connector == assistant and assistant["gesamt"] >= 1
 
 

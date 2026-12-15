@@ -38,7 +38,8 @@ def test_role_is_read_only_and_nologin(db):
         "SELECT c.relname, a.privilege_type FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, aclexplode(c.relacl) a "
         "WHERE n.nspname = 'public' AND a.grantee = CAST(:role AS regrole) AND a.privilege_type <> 'SELECT'"
     ), {"role": ROLE}).all()
-    assert {(row.relname, row.privilege_type) for row in writes} <= {("system_error_log", "INSERT")}
+    # INSERT ins Fehlerprotokoll braucht die Sequenz der ID
+    assert {(row.relname, row.privilege_type) for row in writes} <= {("system_error_log", "INSERT"), ("system_error_log_id_seq", "USAGE")}
 
 
 def test_read_grants_match_the_connector(db):
