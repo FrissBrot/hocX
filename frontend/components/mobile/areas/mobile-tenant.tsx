@@ -17,7 +17,7 @@ import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURE_ICONS, subscriptionCostRp, SubscriptionDiscountNote, useTenantSubscriptionData } from "@/components/settings/tenant-subscription-view";
 import { MobileTenantCharges } from "@/components/settings/tenant-charges";
 import { TenantStorageTab } from "@/components/settings/tenant-storage-tab";
-import { TenantAssistantTab } from "@/components/settings/tenant-assistant-tab";
+import { LazyTenantAssistantTab } from "@/components/settings/package-request-lazy";
 import { Badge } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-field";
 import { DomainWizardModal } from "@/components/ui/domain-wizard-modal";
@@ -279,7 +279,7 @@ export function MobileTenantSubscription({
       <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} canRequestPackages={canApplyNonprofit} />
 
       {/* 1.17 B2: Kontingent des KI-Assistenten, Pakete und «Paket anfragen» (settings.manage) */}
-      {canApplyNonprofit ? <TenantAssistantTab /> : null}
+      {canApplyNonprofit ? <LazyTenantAssistantTab /> : null}
 
       <MobileGroupCard label={t("includedModulesEyebrow")}>
         {subscription.features.length === 0 ? (
