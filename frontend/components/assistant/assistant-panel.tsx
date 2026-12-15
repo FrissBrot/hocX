@@ -388,7 +388,7 @@ export function AssistantPanel({
     const dataReason = DATA_REASONS.find((key) => key === answer.data_reason) ?? "platform_off";
     const fixed =
       answer.kind === "greeting" ? t("answer.greeting")
-        : answer.kind === "refused" ? t("answer.refused")
+        : answer.kind === "refused" ? t(answer.notice === "advice" ? "answer.refusedAdvice" : "answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
             : answer.kind === "data_paused" ? t("answer.dataPaused")
               : answer.kind === "no_source" ? t("answer.noSource")

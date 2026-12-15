@@ -239,6 +239,27 @@ class OpenAICompatibleProvider:
         return data
 
 
+def parse_json_object(text: str) -> dict | None:
+    """JSON-Objekt aus einer Modellantwort, tolerant gegenüber Kleinigkeiten: Zeilenumbrüche und Tabs in
+    Zeichenketten (``strict=False``), Codezaun (```json) und Text vor/nach dem Objekt. None, wenn nichts
+    Brauchbares drinsteht (nie ein Inhalt im Fehler)."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    candidates = [raw]
+    start, end = raw.find("{"), raw.rfind("}")
+    if 0 <= start < end:
+        candidates.append(raw[start:end + 1])
+    for candidate in candidates:
+        try:
+            data = json.loads(candidate, strict=False)
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            return data
+    return None
+
+
 def parse_tool_calls(raw: Any) -> list[ToolCall]:
     """Werkzeugaufrufe aus der Antwort des Anbieters (OpenAI-Format). Unbrauchbare Einträge werden
     zu einem Aufruf mit leerem Namen (hocX antwortet darauf mit «ungültig»), höchstens

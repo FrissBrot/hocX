@@ -1,0 +1,5 @@
+---
+rubrik: Behoben
+---
+- **Bildverarbeitung unter Last.** Bei vielen gleichzeitigen Bildaufträgen lehnte der Bilddienst Anfragen mit «zu viele Verbindungen» ab. Aufträge warten jetzt kurz in einer Warteschlange, jeder Dienst schickt nur wenige gleichzeitig und versucht es bei Auslastung nach kurzen Pausen erneut. Ein Ausfall erscheint im Fehlerprotokoll nur noch einmal je Viertelstunde statt aus jedem Dienst einzeln, und gescheiterte Foto-Analyseaufträge einer Organisation werden je Fehlerart zu einem Eintrag zusammengefasst.
+- **Uploads hängen bei ausgelastetem Bilddienst nicht mehr.** Optionale Bildauswertungen während eines Uploads (Ähnlichkeitsprüfung, Vorschau, Qualität, Metadaten), auch in der Abgabebox, warten höchstens wenige Sekunden auf den Bilddienst. Ist er ausgelastet, wird die Datei sofort ohne dieses Ergebnis gespeichert; Vorschau und Metadaten holt ein Hintergrundlauf nach. Hintergrundläufe warten weiterhin länger. Die Sicherung prüft ihre Sicht unter der Mandantentrennung jetzt über alle geschützten Tabellen.

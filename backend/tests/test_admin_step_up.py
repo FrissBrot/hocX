@@ -71,6 +71,8 @@ def test_create_admin_requires_bound_step_up(db):
 
     missing = _post_admin(client, body)
     assert missing.status_code == 403 and missing.json()["detail"]["code"] == "admin_step_up_required"
+    # Zweck in der Antwort: der API-Client des Admin-Panels startet damit die Passkey-Abfrage (1.17)
+    assert missing.json()["detail"]["purpose"] == "admin-manage"
     assert _post_admin(client, body, {"X-Hocx-Step-Up": "kaputt"}).status_code == 403
 
     # Bestätigung für einen anderen Body (anderes Konto) gilt nicht

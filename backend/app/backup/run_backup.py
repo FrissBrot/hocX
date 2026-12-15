@@ -66,6 +66,7 @@ from app.core.objstore_client import (
     backup_hold_key,
     validate_key,
 )
+from app.core.tenant_scope import bind_connection_system_scope, bind_system_scope
 from app.models import BackupJob, BackupSet, StorageGeneration, StorageMigration, StorageProfile, StorageState
 
 _logger = logging.getLogger("hocx.backup.run")
@@ -311,6 +312,55 @@ def capture(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_i
         pg_tools.close()
 
 
+SNAPSHOT_SCOPE = "worker:backup_snapshot"
+
+# Sieht diese Transaktion alle Zeilen? Superuser/BYPASSRLS und die Eigentümerin einer Tabelle ohne
+# FORCE umgehen die Row-Level-Security; jede andere Rolle nur mit wirksamem Systemkontext
+# (hocx_rls_tenant() IS NULL: hocx_app/hocx_connector mit app.rls_system, oder Rückfall «open»).
+# Der Eigentümer-Zweig gilt nur, wenn die Rolle ALLE Tabellen mit RLS besitzt und keine FORCE trägt
+# (Security-Review T1, vorher nur «tenant»: eine Kindtabelle mit FORCE oder anderem Eigentümer läse
+# sonst still leer). Hinweis: geprüft wird current_user, hocx_rls_tenant() wertet session_user aus -
+# im Backup gleichwertig (kein SET ROLE); bei SET LOCAL ROLE könnten beide auseinanderfallen.
+_UNRESTRICTED = text("""
+    SELECT r.rolsuper OR r.rolbypassrls OR public.hocx_rls_tenant() IS NULL
+           OR COALESCE(bool_and(c.relowner = r.oid AND NOT c.relforcerowsecurity), true)
+    FROM pg_catalog.pg_roles r
+    LEFT JOIN pg_catalog.pg_class c
+      ON c.relnamespace = CAST('public' AS regnamespace) AND c.relrowsecurity AND c.relkind IN ('r', 'p')
+    WHERE r.rolname = current_user
+    GROUP BY r.rolsuper, r.rolbypassrls
+""")
+
+
+def bind_snapshot_scope(conn: Any) -> None:
+    """Systemkontext der Snapshot-Transaktion (SECURITY-RULES 1.5) und Nachweis, dass sie unter der
+    Row-Level-Security alles sieht. Ohne Kontext lieferte eine Laufzeitrolle seit 1.14 (fail-closed)
+    keine Mandanten und keine Verweise - die Sicherung wäre still unvollständig (Mandantenliste der
+    Wiederherstellung, Prüfung fehlender Objekte). Darum lieber laut scheitern."""
+    bind_connection_system_scope(conn, SNAPSHOT_SCOPE)
+    assert_snapshot_unrestricted(conn)
+
+
+def assert_snapshot_unrestricted(conn: Any) -> None:
+    if not conn.execute(_UNRESTRICTED).scalar():
+        raise jobs.JobFailure("rls_scope_missing",
+                              "Die Datenbankrolle des Backups sieht unter der Row-Level-Security nicht alle Mandanten")
+
+
+def snapshot_tenants(conn: Any) -> list[dict[str, Any]]:
+    """Alle Mandanten mit Konten- und Objektzahlen im Snapshot (Metadaten der Sicherung)."""
+    return [dict(row._mapping) for row in conn.execute(text(r"""
+        WITH usage AS (
+          SELECT CAST(substring(key from '(?:^|/)tenant-([0-9]+)/') AS bigint) AS tenant_id,
+                 COUNT(*) AS objects, COALESCE(SUM(size_bytes), 0) AS bytes
+          FROM storage_object WHERE status = 'active' AND key ~ '(^|/)tenant-[0-9]+/' GROUP BY 1)
+        SELECT t.id, CAST(t.public_id AS text) AS public_id, t.name,
+               (SELECT COUNT(*) FROM app_user u WHERE u.tenant_id = t.id) AS users,
+               COALESCE(usage.objects, 0) AS objects, COALESCE(usage.bytes, 0) AS bytes
+        FROM tenant t LEFT JOIN usage ON usage.tenant_id = t.id ORDER BY t.name
+    """))]
+
+
 def _log_chain_heads(conn: Any) -> dict[str, dict[str, Any]] | None:
     """Kopf (Seq, Siegel-Hash) jeder Kette aus log_seal; None vor Migration 0950."""
     if conn.execute(text("SELECT to_regclass('public.log_seal')")).scalar() is None:
@@ -328,9 +378,7 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
         transaction = conn.begin()
         try:
             conn.execute(text("SET TRANSACTION READ ONLY"))
-            # Systempfad (mandantenübergreifende Übersicht je Organisation): ausdrücklicher Kontext für
-            # den Fall, dass die Engine nicht die Eigentümerrolle ist (RLS fail-closed, 1.14)
-            conn.execute(text("SELECT set_config('app.rls_system', 'worker:backup_snapshot', true)"))
+            bind_snapshot_scope(conn)
             snapshot_id = conn.execute(text("SELECT pg_export_snapshot()")).scalar_one()
             check = conn.execute(text("""
                 SELECT s.backup_hold_id, s.backup_hold_generation, s.active_generation, s.active_profile_id, p.name, p.provider
@@ -373,17 +421,11 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
                     unhashed += 0 if row.sha256 else 1
                     if count % 20000 == 0:
                         ctx.check()
-            tenants = [dict(row._mapping) for row in conn.execute(text(r"""
-                WITH usage AS (
-                  SELECT CAST(substring(key from '(?:^|/)tenant-([0-9]+)/') AS bigint) AS tenant_id,
-                         COUNT(*) AS objects, COALESCE(SUM(size_bytes), 0) AS bytes
-                  FROM storage_object WHERE status = 'active' AND key ~ '(^|/)tenant-[0-9]+/' GROUP BY 1)
-                SELECT t.id, CAST(t.public_id AS text) AS public_id, t.name,
-                       (SELECT COUNT(*) FROM app_user u WHERE u.tenant_id = t.id) AS users,
-                       COALESCE(usage.objects, 0) AS objects, COALESCE(usage.bytes, 0) AS bytes
-                FROM tenant t LEFT JOIN usage ON usage.tenant_id = t.id ORDER BY t.name
-            """))]
+            tenants = snapshot_tenants(conn)
             with Session(bind=conn) as session:
+                # Eigene Bindung der Session: ihr after_begin markierte die Verbindung sonst als «ohne
+                # Kontext» (Messung M15), obwohl die Transaktion den Systemkontext trägt.
+                bind_system_scope(session, SNAPSHOT_SCOPE)
                 dangling = _dangling_references(session, conn)
             dump_thread.join()
             if dump_thread_error:

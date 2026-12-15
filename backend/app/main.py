@@ -302,6 +302,11 @@ app = FastAPI(
     openapi_url=None if settings.is_production else "/openapi.json",
 )
 
+# Ganz innen: optionale Parser-Aufrufe (pHash, Vorschau, Metadaten) einer Anfrage laufen mit kurzem
+# Gesamtbudget statt minutenlang auf den Parser-Dienst zu warten (1.17, Security-Review M1).
+from app.parser.client import InteractiveParserMiddleware
+app.add_middleware(InteractiveParserMiddleware)
+
 # Innerste Schicht: NUL-Zeichen in Pfad, Query und JSON-Body als Eingabefehler (422) statt
 # DataError in der Datenbank (500/Fehlerprotokoll). Der Body ist dann schon durch
 # RequestBodyLimitMiddleware (weiter aussen) begrenzt.

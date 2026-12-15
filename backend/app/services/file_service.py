@@ -1193,15 +1193,24 @@ class FileService:
         Plattform-Administration Fehler beim Verarbeiten nicht vertrauenswürdiger Bilder nur im
         Container-Log. Ein Auftrag erscheint höchstens einmal: bereits gemeldete (gleiche
         Fehlerart-Klasse, Auftrags-ID in der Meldung) werden übersprungen. Ins Protokoll gehen
-        nur Auftrags-ID, Mandant und Fehlerart, nie Dateinamen oder der Fehlertext."""
+        nur Auftrags-IDs, Mandant und Fehlerart, nie Dateinamen oder der Fehlertext.
+
+        1.17: ein Eintrag je Mandant und Fehlerart und Lauf (mit allen Auftrags-IDs), nicht einer je
+        Auftrag - bei einem Ausfall (z. B. Parser-Dienst überlastet) scheitern mehrere Aufträge
+        derselben Organisation zugleich, und das Protokoll füllte sich alle 15 Minuten mit Einträgen
+        zum selben Ereignis. Gibt die Zahl der gemeldeten Aufträge zurück."""
         now = datetime.now(UTC)
+        job_id_text = cast(PhotoAnalysisJob.id, Text)
         already_reported = (
             select(SystemErrorLog.id)
             .where(
                 SystemErrorLog.error_type == PhotoAnalysisJobFailed.__name__,
                 SystemErrorLog.created_at >= now - PHOTO_ANALYSIS_FAILURE_DEDUP,
-                # ganze Wendung, nicht nur die Zahl (Auftrag 12 ist nicht «in» Auftrag 123)
-                SystemErrorLog.error_message.contains(func.concat("Foto-Analyseauftrag ", cast(PhotoAnalysisJob.id, Text), " fehlgeschlagen")),
+                or_(
+                    # ganze Wendung, nicht nur die Zahl (Auftrag 12 ist nicht «in» Auftrag 123)
+                    SystemErrorLog.error_message.contains(func.concat("Foto-Analyseauftrag ", job_id_text, " fehlgeschlagen")),
+                    SystemErrorLog.error_message.contains(func.concat("#", job_id_text, ";")),
+                ),
             )
             .exists()
         )
@@ -1215,8 +1224,15 @@ class FileService:
             .order_by(PhotoAnalysisJob.finished_at)
             .limit(PHOTO_ANALYSIS_FAILURE_BATCH)
         ).all()
+        groups: dict[tuple[int, str], list[int]] = {}
         for job_id, tenant_id, error in failed:
-            exc = PhotoAnalysisJobFailed(f"Foto-Analyseauftrag {job_id} fehlgeschlagen (Fehlerart: {photo_analysis_error_kind(error)})")
+            groups.setdefault((tenant_id, photo_analysis_error_kind(error)), []).append(job_id)
+        for (tenant_id, kind), job_ids in groups.items():
+            # «#<id>;» je Auftrag: eindeutig auffindbar für die Doppelmeldungs-Prüfung oben
+            listed = " ".join(f"#{job_id};" for job_id in job_ids)
+            exc = PhotoAnalysisJobFailed(
+                f"Foto-Analyseaufträge fehlgeschlagen (Fehlerart: {kind}, Anzahl: {len(job_ids)}): {listed}"
+            )
             record_system_error(db, exc=exc, tenant_id=tenant_id)
         return len(failed)
 
