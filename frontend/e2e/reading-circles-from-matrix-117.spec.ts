@@ -96,7 +96,7 @@ test("Lesekreis aus Matrix: binden, Zeile ändern, abschliessen", async ({ page,
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto("/users/reading-circles");
     await page.getByRole("button", { name: circleName, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Personen aus der Liste" })).toContainText(person.display_name);
+    await expect(page.getByRole("list", { name: "Mitglieder mit Herkunft" })).toContainText(person.display_name);
     await expect(page.getByText(/Stand aus Protokoll/)).toBeVisible();
     for (const theme of ["light", "dark"]) {
       await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);

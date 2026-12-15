@@ -324,7 +324,8 @@ def switch_preview(db: Session, tenant_id: int, list_id: uuid.UUID) -> dict[str,
     """Zahlen für die Rückfrage beim Wechsel der Funktions-Liste (1.18, nur lesend): Einträge der Liste,
     Personen, die danach in ihrem Profil die Einträge dieser Liste sehen, und die Lesekreise, die an
     der Liste hängen (sie bleiben an ihr gebunden, nur das Kennzeichen wandert)."""
-    from app.models import Circle, CircleSource
+    from app.models import Circle
+    from app.models.entities import CircleSource
 
     target = db.scalar(select(ListDefinition).where(ListDefinition.public_id == list_id, ListDefinition.tenant_id == tenant_id))
     if target is None:
