@@ -1,6 +1,0 @@
----
-rubrik: Geändert
----
-- **Termin-Dialog neu gestaltet.** Kopf mit Datum, Zeit, Standort und Chips für Tag, Stufe und «Abgesagt» (Klick auf die Stufe öffnet «Stufe ändern»); bei «Nicht gespeichert» sendet **Nochmals** erneut. Die Übersicht zeigt links Beschreibung und Programm, rechts die Eckdaten (Zeitraum, Standort, Tag, Zyklus, Teilnehmeranzahl, Herkunft), die beim Scrollen stehen bleiben. «Teilnehmer & Status» heisst jetzt **Personen**: Rollen als Zeilen, die Auswahl klappt in der Zeile auf; «Abgesagt» steht nur noch im Menü. **Weitere Felder** sind nach Zeiten, Zahlen und Texten gruppiert. Neue Termine legt **Termin erstellen** unten an; die übrigen Reiter öffnen sich danach. Ist die Anwesenheit abgeschlossen, schlägt die Teilnehmeranzahl die Zahl der Anwesenden vor (von Hand überschreibbar).
-- **Reiter «Anwesenheit» neu gegliedert.** Aus: Schalter mit drei Schritten. An: Einstellungen in einer Zeile (aufklappbar), Zahlen mit Balken, eigene Rückmeldung, Liste mit Filter und Suche. Ab Beginn setzt du den Status mit vier Knöpfen je Person (per Tastatur mit Pfeiltasten, auf dem Handy als Kürzel); abgeschlossen bzw. im Protokoll erfasst zeigt ein Hinweis den Stand. Beim Abmelden wählst du den Grund per Knopf, auch stellvertretend.
-- Die Terminseite nennt «Termine dieser Organisation · … kommend».
