@@ -274,7 +274,10 @@ def _sync_merge_block_config(old: dict, fresh: dict, element_type_code: str | No
         if key in old:
             merged[key] = old[key]
     if element_type_code == "form":
-        if old.get("linked_list_id") == fresh.get("linked_list_id") and "list_snapshot" in old:
+        # Personen-Block (1.17, P4): Momentaufnahme nur behalten, wenn der Block die Art nicht wechselt
+        # (sonst blieben Kontaktdaten unter einem Block, den die Klassifizierung nicht mehr erkennt)
+        same_kind = (old.get("people_block") is True) == (fresh.get("people_block") is True)
+        if same_kind and old.get("linked_list_id") == fresh.get("linked_list_id") and "list_snapshot" in old:
             merged["list_snapshot"] = old["list_snapshot"]
         merged["rows"] = _sync_merge_form_rows(old.get("rows") or [], fresh.get("rows") or [])
     elif element_type_code == "matrix":

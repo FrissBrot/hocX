@@ -248,6 +248,22 @@ def protect_config(previous: dict[str, Any], incoming: Any) -> Any:
     return result
 
 
+def check_template_blocks(db: Session, actor: Any, blocks: Any, stored: Any = None) -> None:
+    """Sitzungsvorlage speichern (Konzept 5.3): Einstellungen eines Personen-Blocks gelten nur, wenn die
+    speichernde Person sie selbst wählen dürfte (Listen, Kreis, Kontaktspalten). Unveränderte
+    Kontaktspalten eines gespeicherten Blocks (gleiche ID) bleiben auch ohne Recht erlaubt."""
+    stored_by_id = {
+        str(block.get("id")): (block.get("configuration_json") or {}) for block in (stored or []) if isinstance(block, dict)
+    }
+    for block in blocks or []:
+        data = block if isinstance(block, dict) else block.model_dump()
+        config = data.get("configuration_json") or {}
+        if not is_people_block(config):
+            continue
+        raw = {key.removeprefix("people_"): config.get(key) for key in SETTING_KEYS if config.get(key) is not None}
+        clean_settings(db, actor, raw, stored_by_id.get(str(data.get("id")), {}))
+
+
 # ── Momentaufnahme berechnen ─────────────────────────────────────────────────────────────────
 
 
@@ -281,7 +297,7 @@ def _text(value: str | None) -> dict[str, str]:
 
 
 def _people_for_source(db: Session, protocol: Protocol, config: dict[str, Any], actor: Any, as_of: date,
-                       assignments: dict[int, list[ListAssignment]]) -> list[int] | None:
+                       assignments: dict[int, list[ListAssignment]], previous: Any = None) -> list[int] | None:
     """Interne IDs der Personen nach «Wer». None = nicht berechenbar (Kreis ohne Recht): bisheriger
     Stand bleibt."""
     tenant_id = protocol.tenant_id
@@ -300,6 +316,9 @@ def _people_for_source(db: Session, protocol: Protocol, config: dict[str, Any], 
         return ids
     if source == "circle":
         if actor is not None and not may_use_circles(actor):
+            return None
+        if actor is None and isinstance(previous, dict):
+            # Ohne Person (Abschluss) nie weiter als der letzte Stand einer berechtigten Person
             return None
         circle_ref = _uuid(config.get("people_circle_id"))
         circle = db.scalar(select(Circle).where(Circle.tenant_id == tenant_id, Circle.public_id == circle_ref)) if circle_ref else None
@@ -378,7 +397,11 @@ def compute_snapshot(db: Session, protocol: Protocol, config: dict[str, Any], *,
     as_of = protocol.protocol_date
     language = list_profile_service._language(db, tenant_id)
     titles = _TITLES.get(language, _TITLES["de"])
-    visible = _visible_profile_lists(db, actor) if actor is not None else None
+    visible: Any = _visible_profile_lists(db, actor) if actor is not None else None
+    if actor is None and isinstance(previous, dict):
+        # Ohne Person (Abschluss): nur Listen, die der letzte Stand schon zeigte - nie mehr
+        known = (previous.get("people_meta") or {}).get("lists") if isinstance(previous.get("people_meta"), dict) else None
+        visible = {_uuid(ref) for ref in known if _uuid(ref)} if isinstance(known, list) else set()
 
     def usable_list(ref: Any) -> ListDefinition | None:
         definition = _profile_list(db, tenant_id, ref)
@@ -404,7 +427,7 @@ def compute_snapshot(db: Session, protocol: Protocol, config: dict[str, Any], *,
     if source_list is not None:
         list_ids.add(source_list.id)
     assignments = _assignments_at(db, tenant_id, list_ids, as_of)
-    person_ids = _people_for_source(db, protocol, config, actor, as_of, assignments)
+    person_ids = _people_for_source(db, protocol, config, actor, as_of, assignments, previous)
     if person_ids is None:
         return None
     people = db.scalars(
@@ -537,6 +560,8 @@ def compute_snapshot(db: Session, protocol: Protocol, config: dict[str, Any], *,
             "group_column": GROUP_KEY if group_list is not None else None,
             "display": display,
             "truncated": len(set(person_ids)) > MAX_PEOPLE,
+            # Verwendete Profil-Listen: Grenze für spätere Berechnungen ohne Person (Abschluss)
+            "lists": sorted(str(definition.public_id) for definition in (*column_lists.values(), group_list, source_list) if definition is not None),
         },
     }
 

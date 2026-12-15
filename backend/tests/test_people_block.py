@@ -282,3 +282,40 @@ def test_protocol_from_template_computes_with_creator_rights(db, org):
     assert _value(hidden, "Anna Muster", f"list:{org.functions.public_id}") == {"text_value": "Kassier"}
     full = create("P-91", org.admin)
     assert _value(full, "Anna Muster", "phone") == {"text_value": "+41 79 123 45 67"}
+
+
+def test_template_save_checks_people_settings(db, org):
+    from app.api.routes import templates as template_routes
+    from app.schemas.template import ElementDefinitionCreate
+    from tests.test_protocol_editor_blocks import _definition_block
+
+    block = _definition_block(db, "Personen", "form")
+    block["configuration_json"] = {**people_block_service.default_config(), "block_kind": "form", "rows": [], "people_columns": ["address"]}
+    payload = ElementDefinitionCreate(title="Personen", blocks=[block])
+    editor = _user(org.tenant.id, EDIT | {P.TEMPLATES_EDIT})
+    assert _code(lambda: template_routes.create_element_definition(payload, db=db, user=editor)) == (403, "contact_details_required")
+    block["configuration_json"] = {**block["configuration_json"], "people_columns": [], "people_source": "circle",
+                                   "people_circle_id": str(org.foreign_circle.public_id)}
+    assert _code(lambda: template_routes.create_element_definition(ElementDefinitionCreate(title="P", blocks=[block]), db=db, user=editor))[0] == 403
+
+
+def test_close_without_person_never_widens(db, org):
+    circle = Circle(tenant_id=org.tenant.id, name="Leitung")
+    db.add(circle)
+    db.flush()
+    db.add(CircleMember(tenant_id=org.tenant.id, circle_id=circle.id, kind="user", user_id=org.ben.id))
+    manager = _user(org.tenant.id, EDIT | {P.READING_CIRCLES_MANAGE})
+    block = _create(db, org, manager, {"source": "circle", "circle_id": str(circle.public_id)})
+    db.add(CircleMember(tenant_id=org.tenant.id, circle_id=circle.id, kind="user", user_id=org.anna.id))
+    db.flush()
+    people_block_service.freeze_for_protocol(db, org.protocol)
+    assert _names(block.configuration_snapshot_json["list_snapshot"]) == ["Ben Keller"]
+
+
+def test_template_sync_drops_snapshot_when_block_kind_changes():
+    from app.services.protocol_service import _sync_merge_block_config
+
+    old = {"people_block": True, "rows": [], "list_snapshot": {"entries": [{"values": {"phone": {"text_value": "+41"}}}]}}
+    merged = _sync_merge_block_config(old, {"rows": []}, "form")
+    assert "list_snapshot" not in merged
+    assert "list_snapshot" in _sync_merge_block_config(old, {"people_block": True, "rows": []}, "form")
