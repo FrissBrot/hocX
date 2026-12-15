@@ -59,6 +59,7 @@ import type {
 const STATUS_FLOW = ["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"] as const;
 // «Protokoll abschliessen» (Design 1.17): derselbe Dialog wie am Desktop, als Bottom-Sheet, erst beim Klick geladen
 type FinishDialogComponent = typeof import("@/components/protocol/finish-protocol-dialog").FinishProtocolDialog;
+type CloseCheckPanelComponent = typeof import("@/components/protocol/close-check/close-check-panel").CloseCheckPanel;
 const ATTENDANCE_STATUSES = ["present", "late", "excused", "absent"] as const;
 type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 // Blocktypen, die mobil bearbeitet oder sinnvoll gelesen werden koennen; alles andere zeigt
@@ -369,6 +370,27 @@ export function MobileProtocolEditor({
 
   const [FinishDialog, setFinishDialog] = useState<FinishDialogComponent | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
+  // «Protokoll prüfen» (Abschluss-Check, 1.18): Vollbild-Bereich, erst beim Öffnen nachgeladen
+  const [CheckPanel, setCheckPanel] = useState<CloseCheckPanelComponent | null>(null);
+  const [checkOpen, setCheckOpen] = useState(false);
+  async function openCheck() {
+    try {
+      if (!CheckPanel) {
+        const loaded = await import("@/components/protocol/close-check/close-check-panel");
+        setCheckPanel(() => loaded.CloseCheckPanel);
+      }
+      setCheckOpen(true);
+    } catch {
+      showToast(t("editor.statusFailed"), "error");
+    }
+  }
+  /** «Zur Stelle springen»: Dialog und Bereich schliessen, den Punkt ins Bild holen */
+  function jumpToFinding(finding: { element_id: string | null }) {
+    setFinishOpen(false);
+    setCheckOpen(false);
+    const index = sections.findIndex((section) => section.element.id === finding.element_id);
+    if (index >= 0) window.setTimeout(() => sectionRefs.current[index]?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }), 200);
+  }
 
   /** Statuswechsel nach der Rückfrage; false = unverändert (Meldung gezeigt). */
   async function commitStatus(next: string): Promise<boolean> {
@@ -496,7 +518,9 @@ export function MobileProtocolEditor({
         <div className="mobile-editor-topbar-end">
           <ActionMenu
             ariaLabel={t("editor.more")}
+            data-help-id="protocols.close_check"
             items={[
+              ...(isReadOnly ? [] : [{ label: tProtocols("editor.header.closeCheckItem"), onClick: () => void openCheck() }]),
               { label: t("editor.exportPdf"), onClick: () => void openOrGeneratePdf(protocol) },
               { label: t("editor.statusTitle"), onClick: () => setSheet({ kind: "status" }) },
             ]}
@@ -755,6 +779,9 @@ export function MobileProtocolEditor({
         </Modal>
       ) : null}
       {sheet?.kind === "photo" ? <PhotoSheet onPick={(file, includeGps) => void uploadPhoto(sheet.blockId, file, includeGps)} onClose={() => setSheet(null)} /> : null}
+      {CheckPanel && checkOpen ? (
+        <CheckPanel protocolId={protocol.id} host={{ onJump: jumpToFinding, onChanged: () => void resyncFromServer() }} onClose={() => setCheckOpen(false)} />
+      ) : null}
       {FinishDialog ? (
         <FinishDialog
           open={finishOpen}
@@ -764,6 +791,8 @@ export function MobileProtocolEditor({
           otherEditors={presenceNames}
           todos={protocolTodos}
           onFinish={() => commitStatus("abgeschlossen")}
+          onJumpToFinding={jumpToFinding}
+          onCheckChanged={() => void resyncFromServer()}
           onCancel={() => setFinishOpen(false)}
           onDone={() => {
             setFinishOpen(false);

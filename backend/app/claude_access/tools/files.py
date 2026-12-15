@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.claude_access.constants import FILE_TEXT_CHUNK
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
-from app.claude_access.search_text import excerpt, resolve_query, terms
+from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms
 from app.claude_access.sources import files as source
 from app.claude_access.tools.common import (
     SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref,
@@ -41,6 +41,11 @@ class FilesSearchInput(BaseModel):
         "Sucht Dokumente (keine Fotos) des Vereins, die diese Verbindung freigibt (neueste zuerst): ID, Name, Typ, Datum, "
         "Quelle, Tags. Filter: query (Dateiname; bei Namensmaskierung nicht verfügbar), tags (alle müssen passen), source, "
         "date_from/date_to. Den Text liefert file_get_text."
+    ),
+    assistant_description=(
+        "Listet Dokumente (neueste zuerst) mit ID, Name, Datum; eine Suche im Dateinamen gibt es hier nicht. Für den "
+        "Inhalt eines Dokuments (Reglement, Packliste, Elternbrief, Jahresbericht) zuerst file_text_search mit einem "
+        "Stichwort, sonst files_search und dann file_get_text."
     ),
 )
 def files_search(db, principal: ToolContext, args: FilesSearchInput) -> Output:
@@ -84,6 +89,10 @@ class FileTextInput(BaseModel):
         "weiterlesen (next_offset). Namen je nach Verbindung maskiert. Ohne Text (z. B. gescanntes PDF ohne Texterkennung) "
         "kommt nur der Status. Die Originaldatei selbst ist nie abrufbar."
     ),
+    assistant_description=(
+        "Text eines Dokuments lesen (file_id aus files_search oder file_text_search). Für Regeln, Zeiten, Listen und "
+        "Zahlen, die in Reglementen, Packlisten, Briefen oder Berichten stehen."
+    ),
 )
 def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
     stored_file = source.get_file(db, principal, args.file_id)
@@ -126,12 +135,20 @@ class FileTextSearchInput(BaseModel):
         "Alle Wörter von query müssen vorkommen. Jeder Treffer: Datei (ID, Name, Datum) und ein kurzer Auszug. Bei "
         "Namensmaskierung Personen nur als Platzhalter («Person 3») suchen. Weiterlesen mit file_get_text."
     ),
+    assistant_description=(
+        "Stichwortsuche im Text aller Dokumente (Reglemente, Packliste, Elternbriefe, Jahresberichte). Erstes "
+        "Werkzeug für Fragen wie «Was gilt im Lager …», «Was muss ins Gepäck», «Was steht im Elternbrief». 1 bis 2 "
+        "Stichwörter, die wörtlich im Dokument stehen dürften; findet hocX mit allen Wörtern nichts, sucht es einzeln "
+        "weiter. Beispiele: «Wann ist im Lager Nachtruhe?» -> query=«Nachtruhe»; «Brauchen die Kinder einen "
+        "Schlafsack?» -> query=«Schlafsack»."
+    ),
 )
 def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> Output:
     offset = offset_of(args.cursor)
     resolved = resolve_query(db, principal, "files", args.query)
     words = terms(resolved)
-    hits = source.text_search(db, principal, words, offset=offset, limit=args.limit)
+    hits, relaxed_used = relaxed(lambda chosen: source.text_search(db, principal, chosen, offset=offset, limit=args.limit),
+                                 words, args.query, offset=offset)
     masker = principal.masker(db) if principal.mask_names_for("files") else None
     locate = terms(args.query) + words
     items = [
@@ -143,7 +160,7 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
                               FILES_PATH)}
         for hit in hits
     ]
-    return Output(
-        data={"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
-        area="files", items=[("files", hit.file_id) for hit in hits],
-    )
+    data = {"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    if relaxed_used:
+        data["hinweis"] = RELAXED_HINT
+    return Output(data=data, area="files", items=[("files", hit.file_id) for hit in hits])
