@@ -431,6 +431,10 @@
       "assistant_models_check": {
         "title": "Assistente: controllo elenco modelli",
         "description": "Verifica ogni giorno i modelli della tabella con l'elenco del fornitore (prezzo, beta, rimosso)."
+      },
+      "close_check_rule_review": {
+        "title": "Controllo di chiusura: adeguare le regole",
+        "description": "Verifica ogni giorno quante volte i suggerimenti del controllo di chiusura vengono applicati o ignorati (solo contatori, nessun contenuto). Una regola ignorata oltre il 60 % su almeno 30 casi diventa più discreta, la seconda volta viene disattivata."
       }
     },
     "kpis": {
