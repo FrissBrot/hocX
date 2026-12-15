@@ -1588,7 +1588,9 @@ Ausserhalb der Entwicklung startet die API ohne `TRAEFIK_ADMIN_DOMAIN` und `ADMI
   ohne Passkey 7 Tage. Der Systemcheck «Admin-Konten ohne Passkey» warnt nach 24 h und zählt
   abgelaufene Fristen. Auch das Bootstrap-Konto aus `INITIAL_ADMIN_PASSWORD` hat die Frist ab dem
   ersten Start: bei einer neuen Installation innerhalb von 72 h anmelden, sonst zuerst
-  `allow-passkey-setup`.
+  `allow-passkey-setup`. Seit 1.17 meldet jede Ersteinrichtung sich sofort bei allen anderen
+  Owner-Personen (Admin-Alarm «Passkey hinzugefügt», Mail und ntfy); unerwartet → Konto deaktivieren
+  und `reset-passkeys`.
 - **Weitere Passkeys** (empfohlen: zweites Gerät oder Sicherheitsschlüssel): Profil-Dialog
   (`/admin/security`). Der letzte Passkey lässt sich nicht entfernen. Sicherheitsschlüssel ohne
   PIN/Biometrie funktionieren nicht - die Nutzerverifikation ist Pflicht.

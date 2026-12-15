@@ -6,7 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { EventActivitiesTab, useEventActivities } from "@/components/events/event-activities-tab";
-import { EventAttendanceTab, attendancePresentCount, attendanceTabCount, useEventAttendance } from "@/components/events/event-attendance-tab";
+import { attendancePresentCount, attendanceTabCount, useEventAttendance } from "@/components/events/event-attendance-data";
 import { EventIcon } from "@/components/events/event-icons";
 import { EventClassificationDialog } from "@/components/events/event-classification-dialog";
 import { eventLevel, fallbackTagColor } from "@/components/events/event-utils";
@@ -47,6 +47,9 @@ export const EVENT_PARTICIPANT_COUNT_MAX = 2_147_483_647;
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 type TextField = "title" | "description" | "program" | "location" | "spezial_text1" | "spezial_text2" | "spezial_text3";
 type TimeField = "start_time" | "end_time" | "spezial_time1" | "spezial_time2";
+// Reiter «Anwesenheit» (Filter, Statusknöpfe, Abmelden-Dialog) erst laden, wenn er im Dialog erscheint
+type AttendanceTabComponent = typeof import("@/components/events/event-attendance-tab").EventAttendanceTab;
+
 type TabId = "overview" | "participants" | "extra" | "activities" | "attendance";
 
 /** Personen je Rolle, bevor «+N» erscheint (Reiter «Personen»). */
@@ -419,6 +422,18 @@ export function EventDialog({
   }, [activeTab, showActivities, activities]);
   // Reiter «Anwesenheit» (1.16): für bestehende Termine; Rechte und Sicht prüft das Backend
   const attendance = useEventAttendance(creating ? null : current.id, open);
+  const showAttendance = !creating && !!attendance.data && (attendance.data.attendance_enabled || attendance.data.can_manage);
+  const [AttendanceTab, setAttendanceTab] = useState<AttendanceTabComponent | null>(null);
+  useEffect(() => {
+    if (!showAttendance || AttendanceTab) return;
+    let cancelled = false;
+    void import("@/components/events/event-attendance-tab").then((loaded) => {
+      if (!cancelled) setAttendanceTab(() => loaded.EventAttendanceTab);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showAttendance, AttendanceTab]);
   const levelKey = !creating && event ? classificationKey(eventLevel(event)) : null;
   const levelName = levelKey ? tLevel(levelKey) : "";
 
@@ -950,7 +965,6 @@ export function EventDialog({
     const value = current[field];
     return value !== null && value !== undefined && value !== "";
   }).length;
-  const showAttendance = !creating && !!attendance.data && (attendance.data.attendance_enabled || attendance.data.can_manage);
 
   return (
     <>
@@ -981,7 +995,7 @@ export function EventDialog({
                   id: "attendance",
                   label: t("attendance.tab"),
                   count: attendanceTabCount(attendance.data, t("attendance.tabOff")),
-                  content: <EventAttendanceTab eventId={current.id} tag={current.tag} data={attendance.data} setData={attendance.setData} reload={attendance.reload} />,
+                  content: AttendanceTab ? <AttendanceTab eventId={current.id} tag={current.tag} data={attendance.data} setData={attendance.setData} reload={attendance.reload} /> : null,
                 }]
                 : []),
             { id: "extra", label: t("detailForm.extraFieldsTab"), count: creating ? null : filledExtra, content: extra, disabled: creating },

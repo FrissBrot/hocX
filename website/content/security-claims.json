@@ -1510,10 +1510,10 @@
         "it": "Azione delicata"
       },
       "text": {
-        "de": "Rollen, Exporte, Sicherheitseinstellungen",
-        "en": "roles, exports, security settings",
-        "fr": "rôles, exports, paramètres de sécurité",
-        "it": "ruoli, esportazioni, impostazioni di sicurezza"
+        "de": "Rollen, Exporte, Sicherheitseinstellungen, Buchungen ändern oder löschen",
+        "en": "roles, exports, security settings, changing or deleting bookings",
+        "fr": "rôles, exports, paramètres de sécurité, modifier ou supprimer des écritures",
+        "it": "ruoli, esportazioni, impostazioni di sicurezza, modificare o eliminare registrazioni"
       },
       "outcome": {
         "de": "Erneut bestätigen: Passkey, App-Code oder Passwort (Verwaltung: nur Passkey)",
@@ -1527,6 +1527,11 @@
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
           "symbol": "def require_recent_auth"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_step_up.py",
+          "test": "test_changing_or_deleting_a_booking_needs_a_fresh_confirmation"
         },
         {
           "type": "test",
@@ -3477,10 +3482,10 @@
         "it": "Passkey per l’amministrazione"
       },
       "text": {
-        "de": "Plattform-Admins melden sich mit Passwort und Passkey an. Neue Admin-Konten richten den Passkey in einer zeitlich begrenzten Ersteinrichtung ein, die sich noch auf das Passwort stützt. Heikle Verwaltungsaktionen bestätigen sie mit dem Passkey, gebunden an genau diese Aktion.",
-        "en": "Platform admins sign in with password and passkey. New admin accounts set up the passkey in a time-limited initial setup that still relies on the password. They confirm sensitive administrative actions with the passkey, bound to exactly that action.",
-        "fr": "Les admins de la plateforme se connectent avec mot de passe et passkey. Les nouveaux comptes admin configurent la passkey lors d’une configuration initiale limitée dans le temps, qui s’appuie encore sur le mot de passe. Ils confirment les actions sensibles avec la passkey, liée exactement à cette action.",
-        "it": "Gli admin della piattaforma accedono con password e passkey. I nuovi account admin configurano la passkey in una configurazione iniziale limitata nel tempo, che si basa ancora sulla password. Confermano le azioni amministrative delicate con la passkey, legata proprio a quell’azione."
+        "de": "Plattform-Admins melden sich mit Passwort und Passkey an. Neue Admin-Konten richten den Passkey in einer zeitlich begrenzten Ersteinrichtung ein, die sich noch auf das Passwort stützt; jede Ersteinrichtung meldet sich sofort bei den anderen Owner-Personen. Heikle Verwaltungsaktionen bestätigen sie mit dem Passkey, gebunden an genau diese Aktion.",
+        "en": "Platform admins sign in with password and passkey. New admin accounts set up the passkey in a time-limited initial setup that still relies on the password; every initial setup is reported immediately to the other owners. They confirm sensitive administrative actions with the passkey, bound to exactly that action.",
+        "fr": "Les admins de la plateforme se connectent avec mot de passe et passkey. Les nouveaux comptes admin configurent la passkey lors d’une configuration initiale limitée dans le temps, qui s’appuie encore sur le mot de passe ; chaque configuration initiale est signalée immédiatement aux autres owners. Ils confirment les actions sensibles avec la passkey, liée exactement à cette action.",
+        "it": "Gli admin della piattaforma accedono con password e passkey. I nuovi account admin configurano la passkey in una configurazione iniziale limitata nel tempo, che si basa ancora sulla password; ogni configurazione iniziale viene segnalata subito agli altri owner. Confermano le azioni amministrative delicate con la passkey, legata proprio a quell’azione."
       },
       "evidence": [
         {
@@ -3497,6 +3502,11 @@
           "type": "test",
           "path": "backend/tests/test_admin_step_up.py",
           "test": "test_step_up_start_route_binds_purpose_and_request"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_first_setup_hardening.py",
+          "test": "test_platform_admin_first_setup_alerts_the_other_owners"
         },
         {
           "type": "register",
