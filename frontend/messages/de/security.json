@@ -193,6 +193,7 @@
     "step_up_method_unavailable": "Diese Bestätigung ist für dein Konto nicht möglich.",
     "email_code_invalid": "Der Code ist nicht gültig. Bitte prüfe die E-Mail und versuche es erneut.",
     "verification_unavailable": "Der Code konnte nicht verschickt werden. Bitte später erneut versuchen.",
+    "tenant_locked": "Diese Organisation ist gesperrt. Eine Anmeldung ist nicht möglich.",
     "login_denied": "Anmeldung von dieser Verbindung ist vorübergehend nicht möglich. Bitte versuche es später oder von deinem gewohnten Gerät.",
     "source_blocked": "Von dieser Verbindung sind Anmeldungen vorübergehend gesperrt.",
     "auth_temporarily_unavailable": "Anmeldung vorübergehend nicht möglich. Bitte in einigen Minuten erneut versuchen.",
