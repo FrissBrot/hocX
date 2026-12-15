@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
-from app.claude_access.search_text import excerpt, resolve_query, terms
+from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms
 from app.claude_access.sources import protocol_search as search_source
 from app.claude_access.sources import protocols as source
 from app.claude_access.tools.common import (
@@ -44,6 +44,11 @@ class ProtocolsListInput(BaseModel):
         "Listet abgeschlossene Sitzungsprotokolle des Vereins, die diese Verbindung freigibt (neueste zuerst): "
         "ID, Nummer, Titel, Datum, Vorlage. Filter: template_id, date_from/date_to (JJJJ-MM-TT), query (Nummer/Titel, bei Namensmaskierung nur Nummer). "
         "Mit cursor aus next_cursor weiterblättern. Den Inhalt liefert protocol_get."
+    ),
+    assistant_description=(
+        "Abgeschlossene Protokolle (Nummer, Titel, Datum), neueste zuerst; Filter date_from/date_to (JJJJ-MM-TT). Für "
+        "«letztes Protokoll» oder ein Protokoll eines bestimmten Datums/Monats; danach protocol_get. Für Beschlüsse "
+        "und Inhalte zu einem Thema protocol_search, für Anzahlen stats_overview."
     ),
 )
 def protocols_list(db, principal: ToolContext, args: ProtocolsListInput) -> Output:
@@ -82,6 +87,10 @@ class ProtocolGetInput(BaseModel):
         "Bilder erscheinen als Verweis mit photo_id (abrufbar mit photo_get_image, falls Fotos freigegeben). "
         "Optional section: nur Traktanden, deren Titel diesen Text enthält (bei Namensmaskierung im maskierten Titel)."
     ),
+    assistant_description=(
+        "Ganzer Text eines Protokolls (protocol_id aus protocols_list oder protocol_search). Für «Fasse die Sitzung … "
+        "zusammen» oder «Was wurde am … besprochen/beschlossen»."
+    ),
 )
 def protocol_get(db, principal: ToolContext, args: ProtocolGetInput) -> Output:
     protocol, template = source.get_protocol(db, principal, args.protocol_id)
@@ -116,13 +125,23 @@ class ProtocolSearchInput(BaseModel):
         "(ID, Nummer, Datum), Traktandum, Block und einen kurzen Auszug. Bei Namensmaskierung Personen nur als Platzhalter "
         "(«Person 3») suchen. Filter: template_id, date_from/date_to. Den ganzen Text liefert protocol_get."
     ),
+    assistant_description=(
+        "Hauptwerkzeug für Beschlüsse und alles, was an Sitzungen besprochen wurde (Orte, Daten, Wahlen, Regeln, "
+        "Zuständigkeiten, Planungen). query: 1 bis 3 Stichwörter zum Thema, die im Protokoll stehen dürften - ohne "
+        "Wörter wie «Beschluss» oder «beschlossen». Jeder Treffer nennt Protokoll und Datum (Fundstelle): nenne "
+        "beides in der Antwort. Findet hocX mit allen Wörtern nichts, sucht es einzeln weiter. Beispiele: «Was wurde "
+        "zum Jahresbeitrag beschlossen?» -> query=«Jahresbeitrag»; «Wer wurde 2026 als Kassierin gewählt?» -> "
+        "query=«Kassierin»; «Wo findet das Sommerlager 2027 statt?» -> query=«Sommerlager 2027»."
+    ),
 )
 def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Output:
     offset = offset_of(args.cursor)
     resolved = resolve_query(db, principal, "protocols", args.query)
     words = terms(resolved)
-    hits = search_source.search(db, principal, words, date_from=args.date_from, date_to=args.date_to,
-                                template_id=args.template_id, offset=offset, limit=args.limit)
+    hits, relaxed_used = relaxed(lambda chosen: search_source.search(db, principal, chosen, date_from=args.date_from,
+                                                                     date_to=args.date_to, template_id=args.template_id,
+                                                                     offset=offset, limit=args.limit),
+                                 words, args.query, offset=offset)
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort als «Person 3»)
     locate = terms(args.query) + words
@@ -135,7 +154,7 @@ def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Ou
          "quelle": _source(hit.protocol, masker)}
         for hit in hits
     ]
-    return Output(
-        data={"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
-        area="protocols", items=[("protocols", hit.protocol.public_id) for hit in hits],
-    )
+    data = {"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    if relaxed_used:
+        data["hinweis"] = RELAXED_HINT
+    return Output(data=data, area="protocols", items=[("protocols", hit.protocol.public_id) for hit in hits])

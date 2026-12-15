@@ -102,6 +102,7 @@ type BlockDialogsComponent = typeof import("@/components/protocol/protocol-block
 type SearchModalComponent = typeof import("@/components/protocol/protocol-search").ProtocolSearchModal;
 // «Protokoll abschliessen» (Design 1.17) lädt erst beim Klick (Budget der Protokollseite)
 type FinishDialogComponent = typeof import("@/components/protocol/finish-protocol-dialog").FinishProtocolDialog;
+type CloseCheckPanelComponent = typeof import("@/components/protocol/close-check/close-check-panel").CloseCheckPanel;
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -695,6 +696,40 @@ export function ProtocolEditor({
   // «Protokoll abschliessen» hat einen eigenen Dialog mit Vorlagen-Änderungen und Fortschritt.
   const [FinishDialog, setFinishDialog] = useState<FinishDialogComponent | null>(null);
   const [finishDialogOpen, setFinishDialogOpen] = useState(false);
+  // «Protokoll prüfen» (Abschluss-Check, 1.18): Seitenbereich, erst beim Öffnen nachgeladen
+  const [CheckPanel, setCheckPanel] = useState<CloseCheckPanelComponent | null>(null);
+  const [checkPanelOpen, setCheckPanelOpen] = useState(false);
+  async function openCheckPanel() {
+    try {
+      if (!CheckPanel) {
+        const loaded = await import("@/components/protocol/close-check/close-check-panel");
+        setCheckPanel(() => loaded.CloseCheckPanel);
+      }
+      setCheckPanelOpen(true);
+    } catch {
+      showToast(t("statusChangeFailed"), "error");
+    }
+  }
+  // «Zur Stelle springen»: Dialog schliesst sich, der Punkt kommt ins Bild und der Block blinkt kurz; der
+  // Seitenbereich bleibt am Desktop offen, mobil (Vollbild) schliesst er sich
+  function jumpToFinding(finding: { element_id: string | null; block_id: string | null }) {
+    setFinishDialogOpen(false);
+    if (window.matchMedia("(max-width: 640px)").matches) setCheckPanelOpen(false);
+    if (finding.element_id) focusElement(finding.element_id);
+    window.setTimeout(() => {
+      const target = finding.block_id
+        ? documentRef.current?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(finding.block_id)}"]`)
+        : finding.element_id ? document.getElementById(`protocol-element-${finding.element_id}`) : null;
+      if (!target) return;
+      const previous = target.style.outline;
+      target.style.outline = "2px solid var(--accent)";
+      target.style.outlineOffset = "2px";
+      window.setTimeout(() => {
+        target.style.outline = previous;
+        target.style.outlineOffset = "";
+      }, 2200);
+    }, 450);
+  }
   const transitionStatus = () => {
     const next = workflowMeta[protocolStatus]?.nextStatus;
     if (!next || transitioningStatus) return;
@@ -1467,6 +1502,12 @@ export function ProtocolEditor({
       eventsReloadTimerRef.current = undefined;
       void reloadEventsFromServer();
     }, 400);
+  }
+
+  /** Der Abschluss-Check hat etwas angelegt (Pendenz, Termin, Stufe): Punkte, Pendenzen und Termine neu laden */
+  function checkChanged() {
+    void reloadElementsFromServer();
+    void reloadEventsFromServer();
   }
 
   async function reloadEventsFromServer() {
@@ -2890,6 +2931,7 @@ export function ProtocolEditor({
     setTrackChangesEnabled: (enabled: boolean) => void setTrackChangesEnabled(enabled),
     reloadFromTemplate: () => void reloadFromTemplate(),
     openSearch: () => setSearchOpen(true),
+    openCheck: () => void openCheckPanel(),
     openPdf: () => openOrGeneratePdf(protocol),
     showSaveError: () => {
       const element = errorBlockId ? visibleElements.find((item) => item.blocks.some((block) => block.id === errorBlockId)) : null;
@@ -2958,7 +3000,11 @@ export function ProtocolEditor({
         readingCircle={readingCircleControl}
         classification={classificationControl}
         canDesign={canDesign}
+        onCheck={headerHandlers.openCheck}
       />
+      {CheckPanel && checkPanelOpen ? (
+        <CheckPanel protocolId={protocol.id} host={{ onJump: jumpToFinding, onChanged: checkChanged }} onClose={() => setCheckPanelOpen(false)} />
+      ) : null}
 
       <StatusTransitionDialog
         open={transitionDialogOpen}
@@ -2981,6 +3027,8 @@ export function ProtocolEditor({
           otherEditors={collab.otherPresence.map((user) => user.display_name)}
           todos={Object.values(todosByBlock).flat()}
           onFinish={() => commitStatusTransition("abgeschlossen")}
+          onJumpToFinding={jumpToFinding}
+          onCheckChanged={checkChanged}
           onCancel={() => setFinishDialogOpen(false)}
           onDone={() => {
             setFinishDialogOpen(false);

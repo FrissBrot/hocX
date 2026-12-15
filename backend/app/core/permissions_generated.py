@@ -23,6 +23,7 @@ class P(StrEnum):
     PARTICIPANTS_EXPORT = "participants.export"
     FINANCES_READ = "finances.read"
     FINANCES_MANAGE = "finances.manage"
+    FINANCES_CLOSE = "finances.close"
     FINES_MANAGE = "fines.manage"
     REPORTS_PERSONAL = "reports.personal"
     FILES_READ = "files.read"
@@ -78,6 +79,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.FINANCES_READ: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=()),
     P.FINANCES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),
+    P.FINANCES_CLOSE: PermissionDef(area="finances", feature="accounting", requires_mfa=True, implies=(P.FINANCES_READ,), requires_passkey=True),
     P.FINES_MANAGE: PermissionDef(area="finances", feature="fines", requires_mfa=False, implies=(P.FINANCES_READ,)),
     P.REPORTS_PERSONAL: PermissionDef(area="reports", feature=None, requires_mfa=False, implies=()),
     P.FILES_READ: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),

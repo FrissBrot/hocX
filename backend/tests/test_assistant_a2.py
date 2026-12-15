@@ -185,8 +185,10 @@ def test_data_answer_pseudonymized_with_sources_and_number_card(db, areas, fake_
     sent = _sent(fake_provider)
     for secret in ("Anna Muster", "Muster", "Claudeverein", "anna-claude@example.com"):
         assert secret not in sent, secret
-    # Nur die Werkzeuge der Gruppe aus R
-    assert {tool["function"]["name"] for tool in fake_provider.tool_requests[0].tools} == {"todos_list", "todo_stats"}
+    # 1.18: alle Werkzeuge der erlaubten Bereiche, die der Gruppe aus R zuerst; Beschreibung für den Assistenten
+    offered = [tool["function"]["name"] for tool in fake_provider.tool_requests[0].tools]
+    assert offered[:2] == ["todos_list", "todo_stats"] and "protocol_search" in offered
+    assert "overdue" in next(tool for tool in fake_provider.tool_requests[0].tools if tool["function"]["name"] == "todos_list")["function"]["description"]
     # Name wieder eingesetzt und markiert; Zahl von hocX; Satz mit erfundenem Platzhalter verworfen; kein Link
     assert "Anna Muster bestellt das Zelt." in result.text
     assert {"text": "Anna Muster", "inserted": True} in result.segments
@@ -204,15 +206,70 @@ def test_data_answer_pseudonymized_with_sources_and_number_card(db, areas, fake_
     assert row.placeholders.get("Person", 0) >= 1 and not row.confidential
 
 
-def test_source_requirement_without_valid_source_charges_nothing(db, areas, fake_provider):  # noqa: F811
+def test_source_requirement_without_tool_result_charges_nothing(db, areas, fake_provider):  # noqa: F811
+    """Ohne ein einziges Werkzeugergebnis keine Quelle: das Modell antwortet zweimal ohne Werkzeug (beim ersten
+    Mal schickt hocX es einmal zurück an die Werkzeuge, 1.18) und mit einer erfundenen Kennung."""
     tenant, anna = areas["tenant"], areas["anna"]
     _ready(db, tenant, anna)
     fake_provider.replies = {"einordnung": [json.dumps(ROUTER_DATA)]}
-    fake_provider.tool_replies = [[("todos_list", {})], _final("Es gibt viele Pendenzen.", sources=["q42"])]
+    fake_provider.tool_replies = [_final("Es gibt viele Pendenzen.", sources=["q42"]), _final("Es gibt viele Pendenzen.", sources=["q42"])]
     result = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de")
     assert result.kind == "data_no_source" and result.charged == 0
+    assert fake_provider.tool_requests[1].messages[-1]["content"] == data_service.TOOL_NUDGE
     month = _month(db, tenant.id)
     assert (month.booked, month.reserved) == (0, 0)
+
+
+def test_sources_and_card_without_model_ids(db, areas, fake_provider):  # noqa: F811
+    """1.18: das Modell nennt keine Kennungen und schreibt die Zahl frei - hocX setzt Quellen aus dem
+    gelieferten Werkzeugergebnis, wählt die Zahlen-Karte und ersetzt die freie Zahl durch den Wert."""
+    tenant, anna = areas["tenant"], areas["anna"]
+    _ready(db, tenant, anna)
+    fake_provider.replies = {"einordnung": [json.dumps({**ROUTER_DATA, "group": "todos"})]}
+    fake_provider.tool_replies = [[("todos_list", {})], [("todo_stats", {})],
+                                  _final("Es sind 977 Pendenzen offen. Sie stehen in der Liste.")]
+    result = service.ask(db, _user(db, anna), question="Wie viele Pendenzen sind offen?", area="todos", locale="de")
+    assert result.kind == "data_answer", result
+    assert "977" not in result.text and re.search(r"Es sind \d+ Pendenzen offen", result.text)
+    assert result.data_sources and all(chip["path"].startswith("/todos") for chip in result.data_sources)
+    assert result.number_card["tool"] == "todo_stats" and result.number_card["values"][0]["key"] == "offen"
+    assert f"Es sind {result.number_card['values'][0]['value']} Pendenzen offen" in result.text
+
+
+def test_invalid_final_answer_uses_fallback_model_without_extra_charge(db, areas, fake_provider):  # noqa: F811
+    tenant, anna = areas["tenant"], areas["anna"]
+    _ready(db, tenant, anna)
+    models = settings_service.DEFAULT_MODELS
+    fake_provider.replies = {"einordnung": [json.dumps(ROUTER_DATA)]}
+    fake_provider.tool_replies = [[("todos_list", {})], "kein json", "immer noch kein json",
+                                  _final("Die Pendenzen stehen in der Liste.")]
+    result = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de")
+    assert result.kind == "data_answer" and result.charged == models.M.tariff
+    assert [request.model for request in fake_provider.tool_requests][-2:] == [models.M.model, models.M.fallback]
+    month = _month(db, tenant.id)
+    assert month.booked == models.M.tariff
+
+
+def test_help_answer_without_json_uses_fallback_model(db, areas, fake_provider):  # noqa: F811
+    """Echter Lauf 15.12.: viele Hilfe- und Ablehnungsfragen endeten mit ``bad_response``. Jetzt nachsichtig
+    gelesen (Codeblock) und bei ungültiger Antwort einmal das Ersatzmodell."""
+    tenant, anna = areas["tenant"], areas["anna"]
+    _ready(db, tenant, anna)
+    models = settings_service.DEFAULT_MODELS
+    fenced = "```json\n" + json.dumps({"path": "off_topic", "language": "de", "confidence": "high", "search_de": "x"}) + "\n```"
+    fake_provider.replies = {"einordnung": [fenced]}
+    result = service.ask(db, _user(db, anna), question="Wer gewinnt die nächste WM?", area="other", locale="de")
+    assert result.kind == "refused"
+    fake_provider.requests.clear()
+    fake_provider.replies = {"einordnung": ["Das ist keine JSON-Antwort.",
+                                            json.dumps({"path": "off_topic", "language": "de", "confidence": "high", "search_de": "x"})]}
+    result = service.ask(db, _user(db, anna), question="Empfiehl mir ein Restaurant.", area="other", locale="de")
+    assert result.kind == "refused"
+    assert [request.model for request in fake_provider.requests] == [models.R.model, models.R.fallback]
+    fake_provider.requests.clear()
+    fake_provider.replies = {"einordnung": ["kein json", "auch kein json"]}
+    with pytest.raises(provider.ProviderError):
+        service.ask(db, _user(db, anna), question="Empfiehl mir ein Hotel.", area="other", locale="de")
 
 
 def test_tool_outside_offer_or_rights_is_refused(db, areas, fake_provider):  # noqa: F811
@@ -224,7 +281,8 @@ def test_tool_outside_offer_or_rights_is_refused(db, areas, fake_provider):  # n
                                   _final("nichts", found=False)]
     result = service.ask(db, _user(db, anna), question="Zeig mir alle Abgaben", area="todos", locale="de")
     tool_texts = [m["content"] for m in fake_provider.tool_requests[-1].messages if m["role"] == "tool"]
-    assert tool_texts[0] == "[hocX] Unbekanntes Werkzeug." and tool_texts[1].startswith("[hocX] Ungültige Eingabe")
+    assert tool_texts[0].startswith("[hocX] Unbekanntes Werkzeug. Verfügbar: todos_list, todo_stats")
+    assert "submissions_list" not in tool_texts[0] and tool_texts[1].startswith("[hocX] Ungültige Eingabe")
     assert "Text der Abgabe" not in _sent(fake_provider)
     assert result.kind in ("data_no_source", "data_unfinished")
 

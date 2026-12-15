@@ -129,4 +129,19 @@ describe("ProtocolHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nicht gespeichert – zum Block" }));
     expect(props.onShowSaveError).toHaveBeenCalled();
   });
+  it("bietet «Protokoll prüfen» im Menü «⋯» nur im offenen, bearbeitbaren Protokoll an (Abschluss-Check)", () => {
+    const onCheck = vi.fn();
+    setup({ onCheck });
+    fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items).toEqual(["Protokoll prüfen", "Hilfe zum Ablauf"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Protokoll prüfen" }));
+    expect(onCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it("zeigt «Protokoll prüfen» nicht, wenn nur lesend oder abgeschlossen", () => {
+    setup({ onCheck: vi.fn(), isReadOnly: true, status: "abgeschlossen", ctaLabel: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+    expect(screen.queryByRole("menuitem", { name: "Protokoll prüfen" })).toBeNull();
+  });
 });

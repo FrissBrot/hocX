@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { AdminCloseCheckRules } from "@/components/admin/admin-close-check-rules";
 import { MetricHistory, type MetricDef } from "@/components/admin/metric-history";
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -28,7 +29,7 @@ import { formatDateTime, formatInteger, formatRappen } from "@/lib/utils/format"
 
 const STAGES = ASSISTANT_STAGES;
 const AVAILABILITY = ["none", "pilot", "all"] as const;
-const TABS = ["overview", "config", "billing", "packages", "stats"] as const;
+const TABS = ["overview", "config", "billing", "packages", "stats", "closeCheck"] as const;
 const CHECK_VARIANT = { ok: "success", attention: "warning", not_configured: "neutral", error: "danger", format_unknown: "neutral" } as const;
 const EMPTY_PACKAGE = { code: "", name: "", credits: "", monthly: "", yearly: "", sort: "0", bookable: true };
 
@@ -778,6 +779,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           { id: "billing", label: t("tabs.billing"), content: billingTab, count: overview.checks.consumptions.open || overview.checks.models.open ? 1 : null },
           { id: "packages", label: t("tabs.packages"), content: packagesTab, count: overview.requests_open || null },
           { id: "stats", label: t("tabs.stats"), content: statsTab },
+          { id: "closeCheck", label: t("tabs.closeCheck"), content: <AdminCloseCheckRules /> },
         ]}
       />
     </div>

@@ -235,7 +235,8 @@
     "fines": "Fines",
     "todo_fines": "Task fines",
     "claude_access": "Claude access",
-    "assistant": "AI assistant"
+    "assistant": "AI assistant",
+    "accounting": "Accounting"
   },
   "featureDescriptions": {
     "finance": "Cash book and fines",
@@ -249,7 +250,8 @@
     "fines": "Fines for attendance and tasks with rates, fine list and collection",
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
     "claude_access": "Members can connect selected organisation data, read-only, to their own Claude",
-    "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation."
+    "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation.",
+    "accounting": "Double-entry accounting with chart of accounts, journal and annual accounts"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",

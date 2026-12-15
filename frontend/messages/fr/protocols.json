@@ -305,7 +305,8 @@
       "backShort": "Procès-verbaux",
       "searchShort": "Rechercher",
       "outlineToggle": "Plan",
-      "designChange": "Modifier la mise en page"
+      "designChange": "Modifier la mise en page",
+      "closeCheckItem": "Vérifier le procès-verbal"
     },
     "frozenBannerTitle": "Clôturé",
     "frozenBannerText": "Ces données sont figées et en lecture seule. Le PDF signé a été généré.",
@@ -727,6 +728,136 @@
         "pdfDone": "PDF créé",
         "pdfBackground": "Le PDF est créé en arrière-plan et classé avec le procès-verbal",
         "hint": "Tu peux laisser la fenêtre ouverte – cela prend généralement quelques secondes."
+      }
+    },
+    "closeCheck": {
+      "title": "Vérifier le procès-verbal",
+      "summary": "{count, plural, one {# remarque} other {# remarques}}",
+      "summaryNone": "Aucune remarque ouverte",
+      "part": {
+        "incomplete": "{count} incomplet(s)",
+        "suggestion": "{count, plural, one {# suggestion} other {# suggestions}}"
+      },
+      "noteDialog": "Simples recommandations – vous pouvez quand même clôturer.",
+      "noteEditor": "Simples recommandations – vous pouvez continuer à écrire.",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "loading": "Vérification du procès-verbal",
+      "loadingNote": "Vous pouvez quand même clôturer.",
+      "loadingNoteEditor": "Vous pouvez continuer à écrire.",
+      "error": "La vérification n’est pas possible pour le moment.",
+      "unavailable": "Ce procès-verbal ne peut pas être vérifié (droit manquant ou déjà clôturé).",
+      "again": "Vérifier à nouveau",
+      "checkedAt": "Vérification de {time} · recommandations uniquement",
+      "clean": {
+        "title": "Rien à signaler",
+        "text": "Tâches, présences, rendez-vous et texte ont été vérifiés.",
+        "titleOpen": "Tout ce qui était ouvert est traité ou ignoré"
+      },
+      "group": {
+        "incomplete": "Incomplet",
+        "suggestion": "Suggestions"
+      },
+      "more": "{count, plural, one {Afficher # autre} other {Afficher # autres}}",
+      "fewer": "Afficher moins",
+      "undo": "Annuler",
+      "ignored": {
+        "title": "{count} ignoré(s)",
+        "by": "ignoré par {name}, {date}",
+        "byYou": "ignoré, {date}",
+        "note": "Une remarque ignorée ne revient que si le passage change nettement."
+      },
+      "muted": {
+        "title": "Types désactivés pour vous",
+        "enable": "Réactiver"
+      },
+      "action": {
+        "ignore": "Ignorer",
+        "jump": "Aller au passage",
+        "createTodo": "Créer comme tâche",
+        "createEvent": "Créer comme rendez-vous",
+        "linkEvent": "Lier au rendez-vous",
+        "raise": "Rendre le procès-verbal confidentiel",
+        "edit": "Modifier",
+        "editDone": "Terminé",
+        "menu": "Autres actions pour « {title} »",
+        "mute": "Ne plus suggérer ce type",
+        "muteScope": "Valable uniquement pour vous, dans tous les procès-verbaux."
+      },
+      "field": {
+        "task": "Tâche",
+        "assignee": "Responsable",
+        "due": "Échéance",
+        "title": "Titre",
+        "date": "Date",
+        "time": "Heure",
+        "noTime": "pas d’heure"
+      },
+      "kinds": {
+        "phone": "numéro de téléphone",
+        "email": "adresse e-mail",
+        "address": "adresse"
+      },
+      "ai": {
+        "both": "aussi trouvé par l’IA",
+        "suggested": "suggéré par l’IA"
+      },
+      "toast": {
+        "ignored": "Remarque ignorée.",
+        "muted": "Ce type ne vous sera plus suggéré.",
+        "changed": "La remarque a changé entre-temps.",
+        "failed": "Cela n’a pas fonctionné.",
+        "todoCreated": "Tâche créée.",
+        "eventCreated": "Rendez-vous « {title} » du {date} créé.",
+        "eventLinked": "Lié au rendez-vous.",
+        "classified": "Le procès-verbal est maintenant confidentiel.",
+        "undoRefused": "Le rendez-vous a été modifié entre-temps et reste dans le calendrier."
+      },
+      "rule": {
+        "todo_no_due": "Tâche sans échéance",
+        "todo_no_assignee": "Tâche sans responsable",
+        "todo_due_past": "Échéance de la tâche dépassée",
+        "todo_assignee_absent": "Le responsable était absent",
+        "todo_assignee_left": "Le responsable a quitté l’organisation",
+        "todo_duplicate": "Tâche similaire déjà ouverte",
+        "todos_not_discussed": "Tâches échues non discutées",
+        "event_no_time": "Rendez-vous sans heure",
+        "event_overlap": "Rendez-vous qui se chevauchent",
+        "attendance_missing": "Présences non saisies",
+        "agenda_empty": "Point vide",
+        "series_no_next_event": "Pas de prochain rendez-vous de la série",
+        "reading_circle_empty": "Cercle de lecture sans autres membres",
+        "person_not_in_circle": "Personne absente du cercle de lecture",
+        "attachment_missing": "Pièce jointe manquante",
+        "placeholder_text": "Texte provisoire",
+        "contacts_in_text": "Coordonnées dans le texte",
+        "text_event": "Rendez-vous dans le texte",
+        "text_todo": "Tâche dans le texte",
+        "text_confidential": "Contenu confidentiel dans le texte",
+        "unknown": "Remarque"
+      },
+      "reason": {
+        "todo_no_due": "Sans échéance, hocX ne rappelle rien à personne.",
+        "todo_no_assignee": "Sans responsable, on ne sait pas qui fait la tâche.",
+        "todo_due_past": "L’échéance ({due_date}) est déjà passée.",
+        "todo_assignee_absent": "{person} était absent(e) à cette séance.",
+        "todo_assignee_left": "{person} a quitté l’organisation et ne peut plus faire la tâche.",
+        "todo_duplicate": "Une tâche similaire est déjà ouverte : « {other_task} ».",
+        "todos_not_discussed": "{count, plural, one {Une tâche échue d’une séance précédente n’a} other {# tâches échues de séances précédentes n’ont}} pas été discutée(s) dans ce procès-verbal.",
+        "event_no_time": "Le rendez-vous du {event_date} n’a pas d’heure.",
+        "event_overlap": "Chevauche « {other_title} » le {event_date}.",
+        "attendance_missing": "Qui était présent apparaîtra plus tard dans le PDF et les statistiques.",
+        "agenda_empty": "Le point « {title} » est vide.",
+        "series_no_next_event": "Aucun prochain rendez-vous n’est encore créé pour cette série de séances.",
+        "reading_circle_empty": "Le cercle de lecture n’a pas d’autres membres. Choisissez un autre cercle de lecture dans l’en-tête.",
+        "person_not_in_circle": "{person} est nommé(e) dans le texte mais ne fait pas partie du cercle de lecture.",
+        "attachment_missing": "Le texte renvoie à une pièce jointe, mais aucune n’est jointe.",
+        "placeholder_text": "Il reste ici un texte provisoire.",
+        "contacts_in_text": "Le texte contient des coordonnées ({kinds}). Dans un procès-verbal interne, toutes les personnes avec droit de lecture les voient.",
+        "text_event": "La date et l’heure figurent dans le texte, mais il n’y a pas de rendez-vous correspondant.",
+        "text_event_link": "Il y a déjà un rendez-vous le {event_date} dans le calendrier. Vous pouvez le lier au procès-verbal.",
+        "text_todo": "On dirait une tâche, mais ce n’est pas une tâche enregistrée.",
+        "text_confidential": "Cela semble confidentiel, mais le procès-verbal n’est pas classé comme confidentiel."
       }
     }
   },
