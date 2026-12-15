@@ -44,6 +44,29 @@
         "default": "ab Werk",
         "auto": "automatisch",
         "console": "Konsole"
+      },
+      "rules": {
+        "todo_no_due": "Pendenz ohne Frist",
+        "todo_no_assignee": "Pendenz ohne verantwortliche Person",
+        "todo_due_past": "Frist der Pendenz vorbei",
+        "todo_assignee_absent": "Verantwortliche Person war abwesend",
+        "todo_assignee_left": "Verantwortliche Person ausgetreten",
+        "todo_duplicate": "Ähnliche Pendenz schon offen",
+        "todos_not_discussed": "Fällige Pendenzen nicht besprochen",
+        "event_no_time": "Termin ohne Uhrzeit",
+        "event_overlap": "Termine überschneiden sich",
+        "attendance_missing": "Anwesenheit nicht erfasst",
+        "agenda_empty": "Leeres Traktandum",
+        "series_no_next_event": "Kein nächster Termin der Serie",
+        "reading_circle_empty": "Lesekreis ohne weitere Mitglieder",
+        "person_not_in_circle": "Person nicht im Lesekreis",
+        "attachment_missing": "Anhang fehlt",
+        "placeholder_text": "Platzhaltertext",
+        "contacts_in_text": "Kontaktdaten im Text",
+        "text_event": "Termin im Text",
+        "text_todo": "Pendenz im Text",
+        "text_confidential": "Vertrauliches im Text",
+        "unknown": "Hinweis"
       }
     }
   }

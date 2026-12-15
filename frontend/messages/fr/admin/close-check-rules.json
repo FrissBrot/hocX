@@ -44,6 +44,29 @@
         "default": "d’origine",
         "auto": "automatique",
         "console": "console"
+      },
+      "rules": {
+        "todo_no_due": "Tâche sans échéance",
+        "todo_no_assignee": "Tâche sans responsable",
+        "todo_due_past": "Échéance de la tâche dépassée",
+        "todo_assignee_absent": "Le responsable était absent",
+        "todo_assignee_left": "Le responsable a quitté l’organisation",
+        "todo_duplicate": "Tâche similaire déjà ouverte",
+        "todos_not_discussed": "Tâches échues non discutées",
+        "event_no_time": "Rendez-vous sans heure",
+        "event_overlap": "Rendez-vous qui se chevauchent",
+        "attendance_missing": "Présences non saisies",
+        "agenda_empty": "Point vide",
+        "series_no_next_event": "Pas de prochain rendez-vous de la série",
+        "reading_circle_empty": "Cercle de lecture sans autres membres",
+        "person_not_in_circle": "Personne absente du cercle de lecture",
+        "attachment_missing": "Pièce jointe manquante",
+        "placeholder_text": "Texte provisoire",
+        "contacts_in_text": "Coordonnées dans le texte",
+        "text_event": "Rendez-vous dans le texte",
+        "text_todo": "Tâche dans le texte",
+        "text_confidential": "Contenu confidentiel dans le texte",
+        "unknown": "Remarque"
       }
     }
   }

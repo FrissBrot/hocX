@@ -44,6 +44,29 @@
         "default": "default",
         "auto": "automatic",
         "console": "console"
+      },
+      "rules": {
+        "todo_no_due": "Todo without due date",
+        "todo_no_assignee": "Todo without responsible person",
+        "todo_due_past": "Todo due date has passed",
+        "todo_assignee_absent": "Responsible person was absent",
+        "todo_assignee_left": "Responsible person has left",
+        "todo_duplicate": "Similar todo already open",
+        "todos_not_discussed": "Due todos not discussed",
+        "event_no_time": "Event without time",
+        "event_overlap": "Events overlap",
+        "attendance_missing": "Attendance not recorded",
+        "agenda_empty": "Empty agenda item",
+        "series_no_next_event": "No next event in the series",
+        "reading_circle_empty": "Reading circle without other members",
+        "person_not_in_circle": "Person not in reading circle",
+        "attachment_missing": "Attachment missing",
+        "placeholder_text": "Placeholder text",
+        "contacts_in_text": "Contact details in text",
+        "text_event": "Event in text",
+        "text_todo": "Todo in text",
+        "text_confidential": "Confidential content in text",
+        "unknown": "Note"
       }
     }
   }

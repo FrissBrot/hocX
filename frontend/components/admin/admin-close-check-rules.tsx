@@ -38,7 +38,6 @@ const MODE_VARIANT: Record<Mode, BadgeVariant> = { active: "success", quiet: "wa
 
 export function AdminCloseCheckRules() {
   const t = useTranslations("admin.assistant.closeCheck");
-  const tRule = useTranslations("protocols.editor.closeCheck.rule");
   const locale = useLocale();
   const showToast = useToast();
   const [rules, setRules] = useState<Rule[] | null>(null);
@@ -69,7 +68,7 @@ export function AdminCloseCheckRules() {
 
   // Nenner = angezeigt; Schattenregeln zeigen nichts an, darum «–» statt 0 %
   const percent = (part: number, shown: number, mode: Mode) => (mode === "shadow" || shown === 0 ? "–" : `${Math.round((part / shown) * 100)} %`);
-  const ruleName = (code: string) => (tRule.has(code) ? tRule(code) : code);
+  const ruleName = (code: string) => (t.has(`rules.${code}`) ? t(`rules.${code}`) : code);
   const hasNumbers = (rules ?? []).some((row) => row.last_30_days.shown + row.last_30_days.shadow > 0);
 
   return (

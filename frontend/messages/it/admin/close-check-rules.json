@@ -44,6 +44,29 @@
         "default": "di fabbrica",
         "auto": "automatico",
         "console": "console"
+      },
+      "rules": {
+        "todo_no_due": "Compito senza scadenza",
+        "todo_no_assignee": "Compito senza responsabile",
+        "todo_due_past": "Scadenza del compito superata",
+        "todo_assignee_absent": "Il responsabile era assente",
+        "todo_assignee_left": "Il responsabile è uscito",
+        "todo_duplicate": "Compito simile già aperto",
+        "todos_not_discussed": "Compiti scaduti non discussi",
+        "event_no_time": "Appuntamento senza ora",
+        "event_overlap": "Appuntamenti sovrapposti",
+        "attendance_missing": "Presenze non registrate",
+        "agenda_empty": "Punto vuoto",
+        "series_no_next_event": "Nessun prossimo appuntamento della serie",
+        "reading_circle_empty": "Cerchia di lettura senza altri membri",
+        "person_not_in_circle": "Persona non nella cerchia di lettura",
+        "attachment_missing": "Allegato mancante",
+        "placeholder_text": "Testo segnaposto",
+        "contacts_in_text": "Dati di contatto nel testo",
+        "text_event": "Appuntamento nel testo",
+        "text_todo": "Compito nel testo",
+        "text_confidential": "Contenuto riservato nel testo",
+        "unknown": "Avviso"
       }
     }
   }
