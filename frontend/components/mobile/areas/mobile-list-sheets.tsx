@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { ListColumnSettings } from "@/components/lists/list-column-settings";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { MobileSwitch } from "@/components/mobile/mobile-ui";
@@ -38,6 +39,7 @@ function emptyValue(type: StructuredListValueType): Value {
 export function ListFormSheet({ list, entries = [], onClose, onSaved }: { list: StructuredListDefinition | null; entries?: StructuredListEntry[]; onClose: () => void; onSaved: (list: StructuredListDefinition, created: boolean) => void }) {
   const t = useTranslations("lists");
   const showToast = useToast();
+  const boundListError = useBoundListErrorMessage();
   const confirm = useConfirm();
   const optionUsage = (columnId: string, optionId: string) => entries.filter((entry) => entry.values?.[columnId]?.option_id === optionId).length;
   const [form, setForm] = useState(() => ({
@@ -91,7 +93,7 @@ export function ListFormSheet({ list, entries = [], onClose, onSaved }: { list: 
       showToast(list ? t("toasts.listSaved") : t("toasts.listCreated"), "success");
       onSaved(saved, !list);
     } catch (error) {
-      showToast(listFieldErrorMessage(error, list?.columns ?? [], t) ?? (error instanceof Error ? error.message : t("toasts.listSaveFailed")), "error");
+      showToast(boundListError(error) ?? listFieldErrorMessage(error, list?.columns ?? [], t) ?? (error instanceof Error ? error.message : t("toasts.listSaveFailed")), "error");
     } finally {
       setSaving(false);
     }
@@ -302,6 +304,7 @@ export function EntrySheet({
   const tMobile = useTranslations("mobile");
   const confirm = useConfirm();
   const showToast = useToast();
+  const boundListError = useBoundListErrorMessage();
   const [values, setValues] = useState<Record<string, Value>>(() =>
     Object.fromEntries(orderedColumns(list).map((column) => {
       const stored = entry?.values?.[column.id];
@@ -336,7 +339,7 @@ export function EntrySheet({
       showToast(entry ? t("toasts.entrySaved") : t("toasts.entryCreated"), "success");
       onSaved(saved, !entry);
     } catch (error) {
-      showToast(listFieldErrorMessage(error, list.columns, t) ?? (error instanceof Error ? error.message : entry ? t("toasts.entrySaveFailed") : t("toasts.entryCreateFailed")), "error");
+      showToast(boundListError(error) ?? listFieldErrorMessage(error, list.columns, t) ?? (error instanceof Error ? error.message : entry ? t("toasts.entrySaveFailed") : t("toasts.entryCreateFailed")), "error");
     } finally {
       setSaving(false);
     }
@@ -349,7 +352,7 @@ export function EntrySheet({
       showToast(t("toasts.entryDeleted"), "success");
       onDeleted(entry.id);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.entryDeleteFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entryDeleteFailed")), "error");
     }
   }
 
