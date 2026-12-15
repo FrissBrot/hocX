@@ -249,6 +249,11 @@ def _tool_role(db):
         db.info.pop("tool_db_level", None)
         if nested.is_active:
             nested.rollback()
+        # Die Test-Session hat eine äussere Transaktion: ein SET LOCAL aus der Werkzeug-Phase kann darin
+        # über einen freigegebenen Savepoint (Commit im Werkzeug) stehen bleiben - hier ausdrücklich zurück
+        # auf die Test-Rolle (in Produktion endet SET LOCAL mit der Transaktion der eigenen Werkzeug-Session)
+        db.execute(text("RESET ROLE"))
+        db.execute(text("RESET statement_timeout"))
 
 
 PARITY_CASES = [
