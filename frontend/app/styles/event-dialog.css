@@ -294,7 +294,10 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 
 .event-dialog-chip-button {
   display: inline-flex;
+  width: auto;
+  min-height: 0;
   padding: 0;
+  box-shadow: none;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -347,7 +350,7 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 /* Reiter Übersicht: links Beschreibung und Programm, rechts Eckdaten (bleiben beim Scrollen stehen) */
 .event-dialog-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   align-items: start;
   gap: var(--space-5);
   padding: var(--space-5);
@@ -411,7 +414,7 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 
 .event-dialog-period {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 112px;
+  grid-template-columns: auto minmax(0, 1fr) 136px;
   align-items: center;
   gap: var(--space-2);
 }
