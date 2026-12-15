@@ -126,8 +126,8 @@ class ConnectionPrincipal:
         UND je Verbindung (Step-up, Hinweis auf Verarbeitung ausserhalb der EU), nur hier über eine
         eigene Obergrenze statt des Katalogwerts, dazu die RESTRICTIVE-Policies der Rolle
         ``hocx_connector`` (Migrationen 1220, 1240) anpassen und die Sicherheitsseite nachführen; der
-        KI-Assistent nutzt dieselbe Rolle als zweite Linie (``tool_db_role``, 1.17) und bräuchte dann
-        eine eigene Rolle -
+        KI-Assistent hat seit 1.17 eine eigene Rolle (``hocx_assistant``, Migration 1620) und ist davon
+        nicht betroffen -
         Finanzen und Personendaten bleiben auch dann ausgeschlossen (Allowlist)."""
         from app.services.content_access import clearance_for
 
@@ -355,7 +355,12 @@ def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
     if anon is not None and output.images:
         # Bilder lassen sich nicht pseudonymisieren - der Kanal assistant gibt keine aus
         raise ToolDenied("anon_images", "Bilder sind für Datenfragen nicht verfügbar.")
-    data = anon.mask_data(output.data) if anon is not None else output.data
+    data = output.data
+    annotate = getattr(principal, "annotate_output", None) if anon is not None else None
+    if annotate is not None:
+        # A2: Kennungen je Frage für Quellen-Chips und Zahlen-Karte (vor ANON, siehe annotate_output)
+        data = annotate(data)
+    data = anon.mask_data(data) if anon is not None else data
     content_markdown = output.content_markdown
     if anon is not None and content_markdown is not None:
         content_markdown = anon.mask(content_markdown)

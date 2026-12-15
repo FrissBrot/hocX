@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1086 (Plattform-Admin: 252)
-- Mandanten-Routen mit Rechteprüfung: 686
+- Routen gesamt: 1088 (Plattform-Admin: 252)
+- Mandanten-Routen mit Rechteprüfung: 688
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 139
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
-- Routen, die Dateiinhalt ausliefern: 42
+- Routen, die Dateiinhalt ausliefern: 43
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -44,6 +44,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
 | `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
+| `POST /api/assistant/ask/stream` | assistant.ask_assistant_stream | assistant.use |
 | `ANY /api/caldav` | caldav.caldav_root | meetings.read |
 | `ANY /api/caldav/{path:path}` | caldav.caldav_endpoint | meetings.read |
 | `GET /api/document-assets/{asset_id}/content` | document_studio.get_document_asset_content | meetings.read |
@@ -248,10 +249,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/agenda-items/{item_id}` | meetings.edit |
 | `POST /api/agenda-items/{item_id}/postpone` | meetings.edit |
 | `POST /api/assistant/ask` | assistant.use |
+| `POST /api/assistant/ask/stream` | assistant.use |
 | `POST /api/assistant/feedback` | assistant.use |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
+| `PUT /api/assistant/tenant/data` | settings.manage · Feature assistant |
 | `GET /api/attendance/circles` | attendance.manage oder templates.edit oder templates.manage |
 | `GET /api/attendance/people` | attendance.manage oder meetings.read |
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |

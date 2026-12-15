@@ -96,13 +96,104 @@ def image_level(db: Session, protocol_id: int) -> int:
 
 def people_contact_level(db: Session, protocol_id: int) -> int:
     """Adresse, Telefon oder Geburtsdatum in einem Block «Personen anzeigen» (1.17, P4): «vertraulich»
-    ohne Ausnahme der Organisation/Vorlage, wie vertrauliche Bilder. Die SQL-Funktion
+    ohne Ausnahme der Organisation/Vorlage, wie vertrauliche Bilder - und zwar sofort, nicht erst beim
+    Abschluss (``sync_contact_level``). Die SQL-Funktion
     hocx_protocol_content_reasons erkennt nur Elementtypen und bleibt unverändert; ein eigener Grund in
     der Übersicht «Klassifizierungs-Abweichungen» entfällt, weil ohne Ausnahme keine Abweichung
     entstehen kann (die Mindeststufe deckt den Inhalt immer)."""
     from app.services import people_block_service
 
     return people_block_service.contact_level(db, protocol_id)
+
+
+def _open_floor(db: Session, protocol: Protocol) -> int:
+    """Untergrenze beim Zurückfallen (zusätzlich zur Stufe vor der Anhebung): Inhaltsstufe des letzten
+    Abschlusses (``classification_content`` mit der Ausnahme der Organisation/Vorlage, nur Protokolle
+    ab 1.15) und vertrauliche Bilder."""
+    floor = content_access.PUBLIC
+    if protocol.classification_auto and int(protocol.classification_content or 0) > content_access.PUBLIC:
+        tenant_allows, template_allows = _exception_flags(db, protocol)
+        floor = content_access.content_minimum(
+            [int(protocol.classification_content)], tenant_allows_internal=tenant_allows, template_allows_internal=template_allows,
+        )
+    images = image_level(db, protocol.id)
+    if images > content_access.INTERNAL:
+        floor = max(floor, images)
+    return floor
+
+
+RAISED_ACTION = "protocol.classification_min_raised"
+RESTORED_ACTION = "protocol.classification_min_restored"
+
+
+def _last_contact_raise(db: Session, protocol: Protocol) -> dict | None:
+    """Letzte automatische Anhebung wegen Kontaktdaten (Audit, append-only), sofern seither nicht
+    zurückgenommen: ``{"before": …, "level": …}``. Ohne Eintrag (Bestand, Import, bereinigtes Protokoll)
+    None - dann senkt ``sync_contact_level`` nie."""
+    row = db.execute(
+        text(
+            "SELECT action, details_json FROM audit_log WHERE tenant_id = :t AND entity_type = 'protocol' AND entity_id = :p "
+            "AND action IN (:raised, :restored) ORDER BY id DESC LIMIT 1"
+        ),
+        {"t": protocol.tenant_id, "p": protocol.id, "raised": RAISED_ACTION, "restored": RESTORED_ACTION},
+    ).first()
+    if row is None or row.action != RAISED_ACTION or not isinstance(row.details_json, dict):
+        return None
+    return row.details_json
+
+
+def sync_contact_level(db: Session, protocol_id: int, *, removed: bool) -> None:
+    """Kontaktdaten im Block «Personen anzeigen» stufen das OFFENE Protokoll sofort (1.17, P4-Folge,
+    Nutzer-Entscheid 15.12.2026): ``classification_min`` mindestens «vertraulich», solange ein
+    Personen-Block Kontaktspalten (oder eine Momentaufnahme damit) hat. Alle Lesewege lesen
+    ``GREATEST(classification, classification_min)``, darum gilt die Stufe sofort für Liste, Suche,
+    PDF, Connector/Assistent und Postfach - ohne Migration.
+
+    Jede Anhebung steht im Audit (``protocol.classification_min_raised`` mit der Mindeststufe davor).
+    ``removed``: in dieser Transaktion verschwanden Kontaktspalten (Einstellung, Rückgängig, Block
+    oder Traktandum gelöscht). Nur dann und nur, wenn die letzte Anhebung von hier stammt, fällt die
+    Mindeststufe zurück - auf die Stufe vor der Anhebung, mindestens ``_open_floor`` (früherer
+    Abschluss, vertrauliche Bilder). Ohne solchen Eintrag senkt der Hook nie (Herabstufen bleibt dem
+    bestehenden Weg mit Begründung und zweitem Faktor). Die gewählte Stufe bleibt unberührt;
+    abgeschlossene Protokolle regelt ``apply_at_close``.
+
+    Läuft aus dem Session-Hook ``protocol_contact_level`` vor dem Commit; sperrt die Protokollzeile,
+    damit zwei gleichzeitige Änderungen nacheinander rechnen."""
+    from app.services.audit_service import AuditService
+
+    protocol = db.scalar(
+        select(Protocol).where(Protocol.id == protocol_id).with_for_update().execution_options(populate_existing=True)
+    )
+    if protocol is None or protocol.status == FINAL_PROTOCOL_STATUS:
+        return
+    current = int(protocol.classification_min or 0)
+    contacts = people_contact_level(db, protocol.id)
+    if contacts > content_access.INTERNAL:
+        if current >= contacts:
+            return
+        if protocol.published_at is not None:
+            # Veröffentlicht (K9): mit Audit und Hinweis zurückziehen statt still über den Trigger
+            from app.services import publication
+
+            publication.withdraw_for_level(db, protocol, level=contacts)
+        protocol.classification_min = contacts
+        action, details = RAISED_ACTION, {"reason": "person_contacts", "before": current, "level": contacts}
+    elif removed:
+        raised = _last_contact_raise(db, protocol)
+        if raised is None or int(raised.get("level") or 0) != current:
+            return
+        target = max(int(raised.get("before") or 0), _open_floor(db, protocol))
+        if target >= current:
+            return
+        protocol.classification_min = target
+        action, details = RESTORED_ACTION, {"reason": "person_contacts", "before": current, "level": target}
+    else:
+        return
+    db.add(protocol)
+    AuditService().log(
+        db, action=action, tenant_id=protocol.tenant_id, entity_type="protocol", entity_id=protocol.id, details=details, commit=False,
+    )
+    _neutralize_copies(db, protocol)
 
 
 def apply_at_close(db: Session, protocol: Protocol) -> None:

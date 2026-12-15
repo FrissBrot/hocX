@@ -21,7 +21,8 @@
   "person": {
     "description": "Soprannome, indirizzo, telefono e data di nascita. Visibili solo con il diritto «Vedere i dati di contatto» e in una sessione confermata con il secondo fattore.",
     "empty": "Nessun dato di contatto registrato.",
-    "readOnly": "Possono modificarli le persone che hanno anche «Gestire i partecipanti»."
+    "readOnly": "Possono modificarli le persone che hanno anche «Gestire i partecipanti».",
+    "note": "Visibile solo con «Vedere i dati di contatto» e un secondo fattore"
   },
   "profile": {
     "description": "Il tuo indirizzo, i numeri di telefono, la data di nascita e il soprannome. Puoi modificarli tu stesso; il soprannome è visibile a tutti i membri, il resto solo alle persone con il diritto «Vedere i dati di contatto»."
@@ -31,7 +32,8 @@
     "stillMissing": "La sessione non è ancora confermata con il secondo fattore. Configura un codice o una passkey in «Il mio profilo › Sicurezza» e conferma.",
     "confirm": "Conferma con il secondo fattore",
     "setup": "Configura il secondo fattore",
-    "stepUpDescription": "Indirizzo, telefono e data di nascita sono particolarmente protetti. Conferma con il tuo codice o la tua passkey."
+    "stepUpDescription": "Indirizzo, telefono e data di nascita sono particolarmente protetti. Conferma con il tuo codice o la tua passkey.",
+    "title": "Protetto dal secondo fattore"
   },
   "actions": {
     "edit": "Modifica",
@@ -119,5 +121,6 @@
     "listLink": "Lista ›",
     "openList": "Apri la lista «{list}»",
     "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}"
-  }
+  },
+  "age": "{years, plural, one {# anno} other {# anni}}"
 }

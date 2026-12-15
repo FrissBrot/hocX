@@ -850,14 +850,9 @@ def _preference_or_default(db: Session, user: CurrentUser, errors: list[tuple[st
 def apply_statement_timeout(db: Session) -> None:
     """Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren.
 
-    Ohne JIT (1.17, TTFB): die Sichtbarkeitsbedingungen der Dateiliste (Klassifizierung K5,
-    korrelierte EXISTS) heben die geschätzten Kosten über ``jit_above_cost``; PostgreSQL übersetzte
-    die Abfrage dann bei jedem Aufruf neu - gemessen 190 ms JIT bei 45 ms eigentlicher Laufzeit.
-    Die Übersicht stellt nur kleine Ausschnitte zusammen, JIT lohnt dort nie."""
-    db.execute(
-        text("SELECT set_config('statement_timeout', :ms, true), set_config('jit', 'off', true)"),
-        {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)},
-    )
+    JIT ist seit 1.17 für jede Verbindung der App aus (``app.core.db.APP_CONNECTION_OPTIONS``); das
+    frühere ``set_config('jit', 'off', true)`` je Transaktion (TTFB-Fix) ist damit überflüssig."""
+    db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
 
 
 def _is_timeout(exc: Exception) -> bool:

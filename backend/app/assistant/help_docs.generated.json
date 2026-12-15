@@ -385,7 +385,7 @@
    "anchor": null,
    "page_title": "KI-Assistent",
    "heading": "KI-Assistent",
-   "text": "Der Assistent hilft bei der Bedienung von hocX: Er beantwortet Fragen wie «Wie lege ich eine\nPendenz an?», zeigt den Weg zur passenden Seite und erklärt, warum du etwas nicht siehst. Er kennt\ndie hocX-Hilfe (diese Benutzerdoku), aber keine Inhalte eurer Organisation – keine Pendenzen,\nProtokolle, Personen oder Dateien. Fragen zu euren Inhalten beantwortet er noch nicht; er nennt dann\ndie Seite, auf der du sie findest.\nDer Assistent ist standardmässig aus. Er erscheint erst, wenn hocX ihn freigegeben hat, er im Abo\neurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.",
+   "text": "Der Assistent hilft bei der Bedienung von hocX: Er beantwortet Fragen wie «Wie lege ich eine\nPendenz an?», zeigt den Weg zur passenden Seite und erklärt, warum du etwas nicht siehst. Dafür kennt\ner die hocX-Hilfe (diese Benutzerdoku), aber keine Inhalte eurer Organisation.\nHat eure Organisation zusätzlich Fragen zu euren Daten eingeschaltet (siehe\nunten), beantwortet er auch Fragen wie «Welche Pendenzen sind überfällig?» oder «Was wurde\nzum Budget beschlossen?» – nur mit dem, was du selbst sehen darfst, und höchstens bis zur Stufe\n«intern». Sonst nennt er bei solchen Fragen die Seite, auf der du die Inhalte findest.\nDer Assistent ist standardmässig aus. Er erscheint erst, wenn hocX ihn freigegeben hat, er im Abo\neurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.",
    "part": 0
   },
   {
@@ -425,16 +425,52 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#5",
+   "id": "assistent#daten#5",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. Findet der Assistent nichts, was du sehen darfst, sagt\n er «Dazu finde ich nichts, was du sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle",
+   "part": 0
+  },
+  {
+   "id": "assistent#daten#6",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": " (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher und sagt das in der Antwort («Gründlicher beantwortet – zählt wie\n 25 Fragen»). Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "part": 1
+  },
+  {
+   "id": "assistent#vertraulich#7",
+   "page": "benutzer/assistent/",
+   "anchor": "vertraulich",
+   "page_title": "KI-Assistent",
+   "heading": "Vertrauliche Inhalte",
+   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort Mit vertraulichen Inhalten fragen? mit der Liste dieser Inhalte\n(Titel anonymisiert). Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
+   "part": 0
+  },
+  {
+   "id": "assistent#einschalten#8",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.",
+   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter Protokolle bzw. Termine). Der Schalter Vertrauliche Inhalte mit\nBestätigung je Frage hat einen eigenen Hinweis und eine eigene Bestätigung.\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Ro",
    "part": 0
   },
   {
-   "id": "assistent#kontingent#6",
+   "id": "assistent#einschalten#9",
+   "page": "benutzer/assistent/",
+   "anchor": "einschalten",
+   "page_title": "KI-Assistent",
+   "heading": "Einschalten für die Organisation",
+   "text": "llen mit «Assistent nutzen».",
+   "part": 1
+  },
+  {
+   "id": "assistent#kontingent#10",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -443,7 +479,7 @@
    "part": 0
   },
   {
-   "id": "assistent#kontingent#7",
+   "id": "assistent#kontingent#11",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -452,7 +488,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#8",
+   "id": "assistent#monatsgrenze#12",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -461,22 +497,31 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#9",
+   "id": "assistent#datenschutz#13",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "- An den Anbieter gehen nur die Frage (pseudonymisiert, siehe unten), der Bereich der Seite (z. B.\n «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe. Keine Namen, keine Inhalte eurer\n Organisation, keine Kennung von Person oder Organisation.\n- Pseudonymisierung (immer an): Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen\n (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, E-Mail-Adressen,\n Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und\n AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und künftig für alle Daten,\n die der Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem A",
+   "text": "- Nur Hilfe (Fragen zu euren Daten aus): An den Anbieter gehen nur die Frage (pseudonymisiert,\n siehe unten), der Bereich der Seite (z. B. «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe.\n Keine Namen, keine Inhalte eurer Organisation, keine Kennung von Person oder Organisation.\n- Mit Fragen zu euren Daten: Zusätzlich gehen Auszüge aus den Inhalten, die der Assistent für die\n Frage nachliest (Titel, Datum, Status, Textauszüge, Zahlen), an den Anbieter – nur was die fragende\n Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer\n pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.\n- Pseudonymisierung (immer an): Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen\n (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, E-Mail-Adressen,\n Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und\n AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, ",
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#10",
+   "id": "assistent#datenschutz#14",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "rtikel («im Wald») stehen.\n- Fragen und Antworten werden in hocX weder gespeichert noch protokolliert. hocX zählt je Frage nur\n Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …), Verbrauch und\n die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen.",
+   "text": "Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Fragen, Antworten und nachgelesene Inhalte werden in hocX weder gespeichert noch protokolliert. hocX\n zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen aussc",
    "part": 1
+  },
+  {
+   "id": "assistent#datenschutz#15",
+   "page": "benutzer/assistent/",
+   "anchor": "datenschutz",
+   "page_title": "KI-Assistent",
+   "heading": "Datenschutz",
+   "text": "hliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "part": 2
   },
   {
    "id": "aufgabenpakete##0",
@@ -484,7 +529,7 @@
    "anchor": null,
    "page_title": "Aufgabenpakete",
    "heading": "Aufgabenpakete",
-   "text": "Ein Aufgabenpaket bündelt wiederkehrende Aufgaben, die in jedem Zyklus wieder anfallen –\nzum Beispiel «Sommerlager» mit «Lagerplatz reservieren», «Anmeldung verschicken» und\n«Lagerbericht schreiben». Weist du das Paket einem Zyklus zu, entstehen daraus in\njedem Zyklus automatisch echte Pendenzen. Die Verantwortlichen kommen auf Wunsch\ndirekt aus einer Liste wie der Ämtliliste.\nEingerichtet wird alles unter Aufgabenpakete in der Navigation.\n Aufgabenpakete ansehen und verwalten braucht «Vorlagen verwalten» (Admin, Schreiber). Die\n erzeugten Pendenzen bearbeitest du wie alle anderen Pendenzen. Siehe\n Rollen & Berechtigungen.",
+   "text": "Ein Aufgabenpaket bündelt wiederkehrende Aufgaben, die in jedem Zyklus wieder anfallen –\nzum Beispiel «Sommerlager» mit «Lagerplatz reservieren», «Anmeldung verschicken» und\n«Lagerbericht schreiben». Weist du das Paket einem Zyklus zu, entstehen daraus in\njedem Zyklus automatisch echte Pendenzen. Die Verantwortlichen kommen auf Wunsch\ndirekt aus einer Liste wie der Funktionsliste.\nEingerichtet wird alles unter Aufgabenpakete in der Navigation.\n Aufgabenpakete ansehen und verwalten braucht «Vorlagen verwalten» (Admin, Schreiber). Die\n erzeugten Pendenzen bearbeitest du wie alle anderen Pendenzen. Siehe\n Rollen & Berechtigungen.",
    "part": 0
   },
   {
@@ -556,7 +601,7 @@
    "anchor": "verantwortliche-aus-listen",
    "page_title": "Aufgabenpakete",
    "heading": "Verantwortliche aus Listen",
-   "text": "Unter Verantwortlich gibt es zwei Arten von Einträgen, die du mischen kannst:\n- + Aus Liste: eine Zeile aus einer Liste (z. B. das Ämtli «Kassier» aus der\n Ämtliliste). Verantwortlich sind die Personen, die dort eingetragen sind. In Frage kommen\n Listen mit einer Text- und einer Personenspalte.\n- + Person: eine feste Person, die immer gleich bleibt.\nÄndert sich die Liste, passen sich die offenen Pendenzen des laufenden Zyklus an.\nPendenzen vergangener Zyklen bleiben, wie sie waren. Neu verantwortliche Personen werden\nbenachrichtigt.",
+   "text": "Unter Verantwortlich gibt es zwei Arten von Einträgen, die du mischen kannst:\n- + Aus Liste: eine Zeile aus einer Liste (z. B. die Funktion «Kassier» aus der\n Funktionsliste). Verantwortlich sind die Personen, die dort eingetragen sind. In Frage kommen\n Listen mit einer Text- und einer Personenspalte.\n- + Person: eine feste Person, die immer gleich bleibt.\nÄndert sich die Liste, passen sich die offenen Pendenzen des laufenden Zyklus an.\nPendenzen vergangener Zyklen bleiben, wie sie waren. Neu verantwortliche Personen werden\nbenachrichtigt.",
    "part": 0
   },
   {
@@ -2842,7 +2887,7 @@
    "anchor": null,
    "page_title": "Listen",
    "heading": "Listen",
-   "text": "Unter Ablage → Listen pflegt die Organisation frei aufgebaute Tabellen mit bis zu 20 Spalten,\nz. B. eine Vorstandsliste (Funktion, Person), eine Ämtliliste oder ein Inventar. Die Seite steht\nallen offen, die Protokolle bearbeiten dürfen.",
+   "text": "Unter Ablage → Listen pflegt die Organisation frei aufgebaute Tabellen mit bis zu 20 Spalten,\nz. B. eine Vorstandsliste (Funktion, Person), eine Funktionsliste oder ein Inventar. Die Seite steht\nallen offen, die Protokolle bearbeiten dürfen.",
    "part": 0
   },
   {
@@ -3071,25 +3116,43 @@
    "part": 0
   },
   {
-   "id": "mitglieder#kontaktdaten#2",
+   "id": "mitglieder#personenseite#2",
    "page": "benutzer/mitglieder/",
-   "anchor": "kontaktdaten",
+   "anchor": "personenseite",
    "page_title": "Mitglieder & Logins",
-   "heading": "Kontaktdaten",
-   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 555 00 11, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werd",
+   "heading": "Die Personenseite",
+   "text": "Ein Klick auf eine Person öffnet ihre Personenseite. Oben stehen Name (mit Übername), E-Mail-Adresse\n(mit Knopf zum Kopieren) und Kurzangaben: Status (Aktiv seit Monat und Jahr bzw. Austritt),\nLogin und Rollen. Mit Ansehen als … siehst du, was das Konto sieht (Rollen);\ndas Menü daneben enthält die Datenauskunft und Login entziehen. Die Reiter Übersicht,\nKontaktdaten, Funktionen, Mitgliedschaft, Login & Rollen und Bussen springen zur\njeweiligen Karte; was du nicht sehen darfst, hat keinen Reiter. Auf dem Smartphone stehen die Karten\nuntereinander.\n- Lesen zuerst: Die Karten Stammdaten, Mitgliedschaft und Bussen zeigen die Werte als\n Text. Bearbeiten öffnet nur diese Karte; Speichern und Abbrechen gelten für sie allein.\n Eine Änderung in einer anderen Karte bleibt dabei unberührt.\n- Links stehen Stammdaten, Kontaktdaten und Funktionen und Zuweisungen, rechts\n Mitgliedschaft, Login & Rollen und Bussen (nur mit Bussen im Abo und dem Recht\n «Finanzen ansehen»).\n- Login & Rollen fasst Login, zweiten Faktor und Rollen zusammen. Verwalten › (mit «Benutzer &\n Rollen verwalten») öffnet darunter den ganzen Bereich mit Einladung, Rollen und Rechten; geänderte\n Rollen speicherst du mit der Leis",
    "part": 0
   },
   {
-   "id": "mitglieder#kontaktdaten#3",
+   "id": "mitglieder#personenseite#3",
+   "page": "benutzer/mitglieder/",
+   "anchor": "personenseite",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Die Personenseite",
+   "text": "te unten.\n- Ganz unten stehen, wann die Person erfasst und zuletzt geändert wurde, und Mitglied löschen.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#kontaktdaten#4",
    "page": "benutzer/mitglieder/",
    "anchor": "kontaktdaten",
    "page_title": "Mitglieder & Logins",
    "heading": "Kontaktdaten",
-   "text": "en gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
+   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf (oben in der Karte) gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 555 00 11, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Wer",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#kontaktdaten#5",
+   "page": "benutzer/mitglieder/",
+   "anchor": "kontaktdaten",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Kontaktdaten",
+   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
    "part": 1
   },
   {
-   "id": "mitglieder#mitgliedschaft#4",
+   "id": "mitglieder#mitgliedschaft#6",
    "page": "benutzer/mitglieder/",
    "anchor": "mitgliedschaft",
    "page_title": "Mitglieder & Logins",
@@ -3098,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#hitobito#5",
+   "id": "mitglieder#hitobito#7",
    "page": "benutzer/mitglieder/",
    "anchor": "hitobito",
    "page_title": "Mitglieder & Logins",
@@ -3107,16 +3170,16 @@
    "part": 0
   },
   {
-   "id": "mitglieder#funktionen#6",
+   "id": "mitglieder#funktionen#8",
    "page": "benutzer/mitglieder/",
    "anchor": "funktionen",
    "page_title": "Mitglieder & Logins",
    "heading": "Funktionen und Zuweisungen",
-   "text": "Auf der Personenseite steht der Abschnitt Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
+   "text": "Auf der Personenseite steht die Karte Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
    "part": 0
   },
   {
-   "id": "mitglieder#funktions-liste#7",
+   "id": "mitglieder#funktions-liste#9",
    "page": "benutzer/mitglieder/",
    "anchor": "funktions-liste",
    "page_title": "Mitglieder & Logins",
@@ -3125,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login#8",
+   "id": "mitglieder#login#10",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3134,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#9",
+   "id": "mitglieder#einladung#11",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3143,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#10",
+   "id": "mitglieder#login-entziehen#12",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3152,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#11",
+   "id": "mitglieder#import#13",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
@@ -3161,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#12",
+   "id": "mitglieder#loeschen#14",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3170,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#13",
+   "id": "mitglieder#datenauskunft#15",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -3382,7 +3445,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum wird das Protokoll beim Abschliessen\n vertraulich – ohne Ausnahme der Organisation oder Vorlage; der Dialog zeigt das schon beim\n Wählen («Mit «Telefon» wird dieses Protokoll beim Abschliessen vertraulich.»). Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht h",
+   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort\n vertraulich – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der\n Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit\n Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis enthält\n Kontaktdaten. Ab dann sehe",
    "part": 4
   },
   {
@@ -3391,7 +3454,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "at, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für",
+   "text": "n Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder\n in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise\n im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,\n ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden /",
    "part": 5
   },
   {
@@ -3400,7 +3463,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": " alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten da",
+   "text": " Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Ti",
    "part": 6
   },
   {
@@ -3409,11 +3472,20 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "rf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "text": "tel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Tra",
    "part": 7
   },
   {
-   "id": "protokolle#vorlage-neu-laden#26",
+   "id": "protokolle#bloecke#26",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "ktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "part": 8
+  },
+  {
+   "id": "protokolle#vorlage-neu-laden#27",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3422,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#27",
+   "id": "protokolle#mehrbenutzer#28",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3431,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#28",
+   "id": "protokolle#mehrbenutzer#29",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3440,7 +3512,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#29",
+   "id": "protokolle#mehrbenutzer#30",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3449,7 +3521,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#30",
+   "id": "protokolle#pdf#31",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3458,7 +3530,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#31",
+   "id": "protokolle#design#32",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3467,7 +3539,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#32",
+   "id": "protokolle#design#33",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3476,7 +3548,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#33",
+   "id": "protokolle#klassifizierung#34",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3485,7 +3557,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#34",
+   "id": "protokolle#klassifizierung#35",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3494,7 +3566,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#35",
+   "id": "protokolle#historisch#36",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3503,7 +3575,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#36",
+   "id": "protokolle#loeschen#37",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3512,7 +3584,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#37",
+   "id": "protokolle#rechte#38",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3521,7 +3593,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#38",
+   "id": "protokolle#rechte#39",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3530,7 +3602,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#39",
+   "id": "protokolle#lesekreis-stand#40",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3539,7 +3611,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#40",
+   "id": "protokolle#lesekreis-stand#41",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3548,7 +3620,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#41",
+   "id": "protokolle#matrix-lesekreis#42",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -3557,7 +3629,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#42",
+   "id": "protokolle#faq#43",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3724,7 +3796,7 @@
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Ansehen als …",
-   "text": "Auf der Personenseite (Abschnitt «Login & Rollen») zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken e",
+   "text": "Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken",
    "part": 0
   },
   {
@@ -3733,7 +3805,7 @@
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Ansehen als …",
-   "text": "rst, wenn das Modul\ngebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)\nsind immer zugänglich.",
+   "text": " erst, wenn das Modul\ngebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)\nsind immer zugänglich.",
    "part": 1
   },
   {

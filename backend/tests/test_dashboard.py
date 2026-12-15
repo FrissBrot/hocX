@@ -712,7 +712,8 @@ def test_dashboard_sends_server_timing_per_widget(db):
 
 def test_dashboard_runs_without_jit(db, monkeypatch):
     """JIT übersetzte die Dateiliste (hohe Kostenschätzung durch die K5-Bedingungen) bei jedem
-    Aufruf neu (gemessen 190 ms bei 45 ms Laufzeit); die Übersicht schaltet ihn je Transaktion ab."""
+    Aufruf neu (gemessen 190 ms bei 45 ms Laufzeit); seit 1.17 ist er für jede App-Verbindung aus
+    (Verbindungsparameter des Engines, test_db_connection_options)."""
     from sqlalchemy import text as sql_text
 
     tenant = make_tenant(db)

@@ -892,6 +892,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
           pageLabel={activeCrumb.label}
           area={pageArea(pathname)}
           maxChars={assistantStatus.max_question_chars}
+          dataAvailable={Boolean(assistantStatus.data_available)}
+          dataConfidential={Boolean(assistantStatus.data_confidential)}
           initialQuestion={assistantQuestion}
           onNavigate={navigateFromAssistant}
         />

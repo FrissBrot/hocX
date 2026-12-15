@@ -321,6 +321,13 @@
       "feature": "assistant",
       "requires_mfa": false,
       "implies": []
+    },
+    {
+      "key": "assistant.data",
+      "area": "administration",
+      "feature": "assistant",
+      "requires_mfa": false,
+      "implies": []
     }
   ],
   "system_roles": [
@@ -348,6 +355,7 @@
         "photos.read",
         "submissions.read",
         "assistant.use",
+        "assistant.data",
         "attendance.manage"
       ]
     },
@@ -376,6 +384,7 @@
         "submissions.review",
         "submissions.manage",
         "assistant.use",
+        "assistant.data",
         "attendance.manage"
       ],
       "max_classification": 1
@@ -392,7 +401,8 @@
         "fines.manage",
         "reports.personal",
         "submissions.read",
-        "assistant.use"
+        "assistant.use",
+        "assistant.data"
       ],
       "max_classification": 2
     },
@@ -402,7 +412,8 @@
       "permissions": [
         "meetings.read",
         "todos.complete_own",
-        "assistant.use"
+        "assistant.use",
+        "assistant.data"
       ],
       "max_classification": 1
     }
