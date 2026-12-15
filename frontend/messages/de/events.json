@@ -82,9 +82,9 @@
       "idle": "Änderungen werden automatisch gespeichert.",
       "saving": "Speichert…",
       "saved": "Alle Änderungen gespeichert",
-      "error": "Nicht gespeichert – bitte erneut versuchen."
+      "error": "Nicht gespeichert"
     },
-    "fieldSettingsHint": "Die Felder «Spezial» lassen sich umbenennen oder ausblenden.",
+    "fieldSettingsHint": "Die Namen dieser Felder legst du in den Einstellungen fest. Ausgeblendete Felder erscheinen hier nicht.",
     "fieldSettingsLink": "Zu den Einstellungen",
     "startTimeLabel": "Beginn",
     "endTimeLabel": "Ende",
@@ -96,7 +96,8 @@
     "specialFieldTitle": "Spezialfeld: Name und Sichtbarkeit lassen sich in den Einstellungen anpassen.",
     "specialCount1Label": "Spezial Zahl 1",
     "specialCount2Label": "Spezial Zahl 2",
-    "specialCount3Label": "Spezial Zahl 3"
+    "specialCount3Label": "Spezial Zahl 3",
+    "peopleTab": "Personen"
   },
   "detailModal": {
     "fallbackTitle": "Termin"
@@ -218,8 +219,8 @@
     "title": "Terminübersicht",
     "untitledEvent": "Termin ohne Titel"
   },
-  "pageDescriptionEmpty": "Alle Termine und Anlässe dieses Mandanten.",
-  "pageSummary": "{total, plural, one {# Termin} other {# Termine}} dieses Mandanten · {upcoming} kommend",
+  "pageDescriptionEmpty": "Alle Termine und Anlässe dieser Organisation.",
+  "pageSummary": "Termine dieser Organisation · {upcoming} kommend",
   "pageTitle": "Termine",
   "pickerModal": {
     "fallbackTitle": "Teilnehmer wählen",
@@ -295,17 +296,17 @@
     "endTimeBeforeStart": "Zeile {row}: Ende liegt vor dem Beginn"
   },
   "dialog": {
-    "moreActions": "Mehr: Löschen, Abgesagt markieren",
+    "moreActions": "Mehr: Abgesagt markieren, Stufe ändern, Löschen",
     "createHint": "Titel und Datum ausfüllen, dann erstellen",
     "from": "Von",
     "until": "Bis",
     "sameDay": "gleicher Tag",
-    "periodHint": "Enddatum nur bei mehrtägigen Terminen setzen. Zeiten sind optional.",
-    "exactlyOneTag": "Genau ein Tag",
+    "periodHint": "Enddatum nur bei mehrtägigen Terminen.",
+    "exactlyOneTag": "Genau ein Tag – danach filtern Protokoll-Blöcke und Abgaben.",
     "participantCountHint": "Für Statistik und Protokoll",
     "decrease": "Weniger",
     "increase": "Mehr",
-    "addPeople": "+ Hinzufügen",
+    "addPeople": "Hinzufügen",
     "editPeople": "Bearbeiten",
     "chooseRole": "{role} wählen",
     "searchPlaceholder": "Suchen…",
@@ -320,7 +321,23 @@
     "settlement": "Abrechnung",
     "originPrefix": "Angelegt in Protokoll",
     "originHidden": "Angelegt in einem Protokoll",
-    "originTitleDate": "{title} vom {date}"
+    "originTitleDate": "{title} vom {date}",
+    "deleteEvent": "Termin löschen",
+    "factsLabel": "Eckdaten",
+    "changeLevelOf": "Stufe ändern (jetzt: {level})",
+    "viewOnly": "Nur Ansicht",
+    "retry": "Nochmals",
+    "cancel": "Abbrechen",
+    "countFromAttendance": "Aus der Anwesenheit: {count} anwesend. Von Hand überschreibbar.",
+    "useAttendanceCount": "{count} übernehmen",
+    "peopleTitle": "Wer ist dabei",
+    "peopleIntro": "Rollen des Termins.",
+    "peopleIntroSettings": "Spezialfelder benennst du unter <link>Einstellungen › Termine</link>.",
+    "removePerson": "{name} entfernen",
+    "morePeople": "+{count}",
+    "extraTimes": "Zeiten",
+    "extraCounts": "Zahlen",
+    "extraTexts": "Texte"
   },
   "holidays": {
     "label": "Ferien & Feiertage",
@@ -457,7 +474,8 @@
         "holiday": "Ferien",
         "health": "Krankheit/Unfall",
         "other": "Anderes"
-      }
+      },
+      "visibilityFor": "Den Grund sehen nur die Person und wer die Anwesenheit erfasst – nie im Protokoll, PDF oder in der Statistik."
     },
     "my": {
       "title": "Meine Termine",
@@ -482,7 +500,52 @@
     },
     "saveAsTagDefault": "Als Vorgabe für den Tag «{tag}» speichern",
     "tagDefaultSaved": "Vorgabe für «{tag}» gespeichert",
-    "tagDefaultFailed": "Die Vorgabe konnte nicht gespeichert werden (Recht «Vorlagen verwalten» nötig)."
+    "tagDefaultFailed": "Die Vorgabe konnte nicht gespeichert werden (Recht «Vorlagen verwalten» nötig).",
+    "tabOff": "aus",
+    "defaultTemplateShort": "Sitzungsvorlage «{name}»",
+    "defaultTagShort": "Tag «{name}»",
+    "defaultNoneShort": "Keine",
+    "summaryDefault": "Vorgabe",
+    "summaryCircle": "Kreis «{name}» · {count, plural, one {# Person} other {# Personen}}",
+    "summaryPeople": "{count, plural, one {# Person} other {# Personen}}",
+    "summaryDeadline": "{deadline} · {at}",
+    "settingsButton": "Einstellungen",
+    "settingsDone": "Fertig",
+    "onlyThisEvent": "Gilt nur für diesen Termin.",
+    "tagDefaultQuestion": "Sollen alle Termine mit dem Tag «{tag}» so erfasst werden?",
+    "steps": {
+      "inviteTitle": "Einladen",
+      "inviteText": "Ein Kreis bestimmt, wer eingeladen ist.",
+      "respondTitle": "Rückmeldungen",
+      "respondText": "Eingeladene sagen zu oder melden sich ab – mit Frist.",
+      "recordTitle": "Erfassen",
+      "recordText": "Ab Beginn: anwesend, verspätet, entschuldigt. Danach abschliessen."
+    },
+    "bigAccepted": "von {invited} zugesagt",
+    "bigRecorded": "von {invited} erfasst",
+    "bigPresent": "von {invited} anwesend",
+    "recordHint": "Abgemeldete sind nicht automatisch entschuldigt – du entscheidest pro Person.",
+    "filterLabel": "Liste filtern",
+    "filterAll": "Alle",
+    "filterUnrecorded": "Noch offen",
+    "filterRecorded": "Erfasst",
+    "searchPlaceholder": "Person suchen",
+    "colPerson": "Person",
+    "colRsvp": "Rückmeldung",
+    "noResults": "Keine Personen für diese Auswahl.",
+    "showAll": "Alle {count} anzeigen",
+    "startAt": "{date} {time}",
+    "startHint": "Ab Beginn ({at}) hältst du hier fest, wer da war.",
+    "inProtocolTitle": "Die Anwesenheit wird im Protokoll erfasst",
+    "inProtocolText": "Hier siehst du die Rückmeldungen. Wer da war, hältst du im Protokoll fest.",
+    "closedText": "Die Liste ändert sich nicht mehr und zählt in der Statistik.",
+    "memberQuestion": "Kommst du an «{title}»?",
+    "statusShort": {
+      "present": "A",
+      "late": "V",
+      "excused": "E",
+      "absent": "U"
+    }
   },
   "classification": {
     "change": "Stufe ändern",

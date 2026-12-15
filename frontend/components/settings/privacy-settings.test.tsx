@@ -11,7 +11,7 @@ import type { DpaState } from "./dpa-section";
 import type { RetentionProposal } from "./retention-settings";
 
 const initialState = { statistics_per_person_public: false, privacy_notice_url: null };
-const policy = { submissions_months: 12, unlinked_gallery_years: null, auto_apply: false };
+const policy = { submissions_months: 12, unlinked_gallery_years: null, contact_history_months: null, auto_apply: false };
 const proposal = (id: string, kind: RetentionProposal["kind"] = "submission_upload"): RetentionProposal => ({
   id, kind, label: `Eintrag ${id}`, reference_date: "2025-08-31", created_at: "2026-11-30T03:00:00Z",
 });
@@ -97,7 +97,7 @@ describe("PrivacySettings › Bereiche", () => {
     const contract = tabs[0];
     expect(contract).toHaveAttribute("aria-selected", "true");
     expect(contract).toHaveTextContent("Noch nicht angenommen");
-    expect(tabs[2]).toHaveTextContent("1 von 2 Fristen aktiv");
+    expect(tabs[2]).toHaveTextContent("1 von 3 Fristen aktiv");
     expect(tabs[2]).toHaveTextContent("2 Vorschläge offen");
     expect(tabs.filter((tab) => tab.tabIndex === 0)).toHaveLength(1);
 

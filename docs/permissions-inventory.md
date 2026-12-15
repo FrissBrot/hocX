@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1080 (Plattform-Admin: 252)
-- Mandanten-Routen mit Rechteprüfung: 681
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 138
+- Routen gesamt: 1084 (Plattform-Admin: 252)
+- Mandanten-Routen mit Rechteprüfung: 684
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 139
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
 
@@ -193,6 +193,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/assignments` | eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto |
 | `GET /api/users/me/contact` | eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto |
 | `PATCH /api/users/me/contact` | eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit |
 | `POST /api/users/me/contact/erase` | eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto |
@@ -659,6 +660,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
+| `GET /api/participants/{participant_id}/assignments` | participants.read |
 | `GET /api/participants/{participant_id}/contact` | participants.contact_details |
 | `PATCH /api/participants/{participant_id}/contact` | participants.contact_details, participants.manage |
 | `POST /api/participants/{participant_id}/contact/erase` | participants.contact_details, participants.manage |
@@ -823,6 +825,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/search` | files.read oder meetings.edit oder participants.read oder photos.read oder templates.edit |
 | `GET /api/search-synonyms` | settings.manage |
 | `PUT /api/search-synonyms` | settings.manage |
+| `GET /api/settings/function-list` | meetings.edit, settings.manage |
+| `PUT /api/settings/function-list` | meetings.edit, settings.manage |
 | `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
 | `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
 | `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |
@@ -1012,6 +1016,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/assignments` | eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto |
 | `GET /api/users/me/contact` | eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto |
 | `PATCH /api/users/me/contact` | eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit |
 | `POST /api/users/me/contact/erase` | eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto |

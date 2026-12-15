@@ -2656,6 +2656,14 @@
         "writer"
       ]
     },
+    "GET /api/participants/{participant_id}/assignments": {
+      "handler": "list_profiles.get_participant_assignments",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
     "GET /api/participants/{participant_id}/contact": {
       "handler": "person_contacts.get_participant_contact",
       "allowed": [
@@ -3685,6 +3693,18 @@
     },
     "PUT /api/search-synonyms": {
       "handler": "search_synonyms.put_search_synonyms",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/settings/function-list": {
+      "handler": "list_profiles.get_function_list",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/settings/function-list": {
+      "handler": "list_profiles.put_function_list",
       "allowed": [
         "admin"
       ]

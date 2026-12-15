@@ -190,6 +190,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Verlauf der Kontaktdaten (1.17, P1, Migration 1500, services/person_contact_service.py): alte
     # Verlaufszeilen nach der Frist der Organisation löschen (nur mit gesetzter Frist). 202601500 nach der Migrationsnummer.
     "contact_history_purge": 202601500,
+    # Zuweisungs-Journal (1.17, P3, Migration 1520, services/list_profile_service.py): nächtlicher
+    # Abgleich der Profil-Listen und Funktions-Liste je Mandant. 202601520 nach der Migrationsnummer.
+    "list_assignment_sync": 202601520,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

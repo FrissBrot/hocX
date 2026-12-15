@@ -1,0 +1,123 @@
+{
+  "title": "Kontaktdaten",
+  "emptyValue": "–",
+  "updatedAt": "Zuletzt geändert am {date}",
+  "nicknameQuoted": "«{nickname}»",
+  "fields": {
+    "nickname": "Übername",
+    "birthdate": "Geburtsdatum",
+    "phone_mobile": "Mobile",
+    "phone_other": "Weitere Nummer",
+    "address_extra": "Adresszusatz",
+    "street": "Strasse und Nr.",
+    "zip": "PLZ",
+    "town": "Ort",
+    "country": "Land"
+  },
+  "labels": {
+    "address": "Adresse",
+    "phone": "Telefon"
+  },
+  "person": {
+    "description": "Übername, Adresse, Telefon und Geburtsdatum. Sichtbar nur mit dem Recht «Kontaktdaten ansehen» und in einer Sitzung mit zweitem Faktor.",
+    "empty": "Noch keine Kontaktdaten erfasst.",
+    "readOnly": "Ändern dürfen Personen, die zusätzlich «Teilnehmende verwalten» haben."
+  },
+  "profile": {
+    "description": "Deine Adresse, Telefonnummern, dein Geburtsdatum und Übername. Du kannst sie selbst ändern; der Übername ist für alle Mitglieder sichtbar, der Rest nur für Personen mit dem Recht «Kontaktdaten ansehen»."
+  },
+  "mfa": {
+    "message": "Kontaktdaten sind nur in einer Sitzung mit zweitem Faktor sichtbar. Bestätige dich mit deinem Code oder Passkey.",
+    "stillMissing": "Die Sitzung ist noch nicht mit dem zweiten Faktor bestätigt. Richte unter «Mein Profil › Sicherheit» einen Code oder Passkey ein und bestätige dich damit.",
+    "confirm": "Mit zweitem Faktor bestätigen",
+    "setup": "Zweiten Faktor einrichten",
+    "stepUpDescription": "Adresse, Telefon und Geburtsdatum sind besonders geschützt. Bestätige dich mit Code oder Passkey."
+  },
+  "actions": {
+    "edit": "Bearbeiten",
+    "history": "Verlauf",
+    "historyOwn": "Mein Verlauf"
+  },
+  "edit": {
+    "titleFor": "Kontaktdaten von {name}",
+    "titleOwn": "Meine Kontaktdaten",
+    "descriptionOther": "Leere Felder entfernen den Wert. Der alte Wert bleibt im Verlauf.",
+    "descriptionOwn": "Änderungen gelten sofort. Leere Felder entfernen den Wert; der alte Wert bleibt in deinem Verlauf.",
+    "nameGroup": "Person",
+    "nicknameHelp": "Für alle Mitglieder sichtbar, steht beim Namen.",
+    "addressExtraHelp": "z. B. c/o, Postfach oder Wohnung",
+    "countryNone": "Kein Land",
+    "countryPlaceholder": "{country} (Vorgabe)",
+    "countrySearch": "Land suchen",
+    "countryEmpty": "Kein Land gefunden.",
+    "countryHelp": "Ohne Angabe gilt {country}.",
+    "phoneHelp": "In beliebiger Schreibweise, z. B. 079 123 45 67 oder +49 30 1234567. Ohne Landesvorwahl gilt die Schweiz.",
+    "historyNote": "Jede Änderung steht mit dem alten Wert im Verlauf.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "savedToast": "Kontaktdaten gespeichert.",
+    "failed": "Kontaktdaten konnten nicht gespeichert werden."
+  },
+  "history": {
+    "titleFor": "Verlauf der Kontaktdaten von {name}",
+    "titleOwn": "Verlauf meiner Kontaktdaten",
+    "descriptionOther": "Frühere Werte mit Datum, wer sie geändert hat und über welchen Weg.",
+    "descriptionOwn": "Deine früheren Werte mit Datum, wer sie geändert hat und über welchen Weg.",
+    "columns": {
+      "when": "Geändert am",
+      "field": "Feld",
+      "old": "Vorher",
+      "new": "Nachher",
+      "by": "Durch"
+    },
+    "empty": "Noch keine Änderungen.",
+    "emptyValue": "(leer)",
+    "byActor": "{name} ({source})",
+    "source": {
+      "self": "selbst",
+      "manual": "Verwaltung",
+      "import": "Import",
+      "hitobito": "Mitgliederdatenbank",
+      "retention": "Aufbewahrung"
+    },
+    "retentionNote": "Wie lange alte Werte bleiben, legt die Organisation unter Einstellungen › Datenschutz › Aufbewahrung fest."
+  },
+  "erase": {
+    "title": "Wert samt Verlauf entfernen",
+    "help": "Für ein Löschbegehren: leert das Feld und löscht alle früheren Werte dieses Felds. Das lässt sich nicht rückgängig machen.",
+    "choose": "Feld wählen",
+    "search": "Feld suchen",
+    "none": "Nichts zu entfernen.",
+    "action": "Wert samt Verlauf entfernen",
+    "confirmTitle": "«{field}» samt Verlauf entfernen?",
+    "confirmMessage": "{count, plural, =0 {«{field}» wird geleert. Im Verlauf steht dazu nichts.} one {«{field}» wird geleert und # früherer Eintrag im Verlauf gelöscht. Das lässt sich nicht rückgängig machen.} other {«{field}» wird geleert und # frühere Einträge im Verlauf gelöscht. Das lässt sich nicht rückgängig machen.}}",
+    "confirmLabel": "Endgültig entfernen",
+    "doneToast": "{count, plural, =0 {«{field}» entfernt.} one {«{field}» und # Verlaufseintrag entfernt.} other {«{field}» und # Verlaufseinträge entfernt.}}",
+    "failed": "Entfernen fehlgeschlagen."
+  },
+  "errors": {
+    "contact_details_mfa_required": "Kontaktdaten sind nur in einer Sitzung mit zweitem Faktor sichtbar.",
+    "contact_phone_invalid": "{field}: Diese Telefonnummer ist ungültig.",
+    "contact_country_invalid": "Unbekanntes Land.",
+    "contact_birthdate_invalid": "Das Geburtsdatum muss zwischen 1900 und heute liegen.",
+    "contact_invalid_characters": "{field}: enthält unzulässige Zeichen.",
+    "contact_too_long": "{field}: zu lang.",
+    "contact_unknown_field": "Unbekanntes Feld.",
+    "contact_zip_invalid": "Die PLZ in der Schweiz und in Liechtenstein hat vier Ziffern.",
+    "contact_invalid": "Ein Wert ist ungültig. Bitte prüfe die Eingaben."
+  },
+  "assignments": {
+    "title": "Funktionen und Zuweisungen",
+    "description": "Woher: Listen mit «Im Profil zeigen». Je Eintrag nur seine Bezeichnung; bearbeitet wird in der Liste.",
+    "descriptionOwn": "Deine Funktionen und Zuweisungen aus den Listen der Organisation. Ändern kann sie, wer die Liste bearbeitet.",
+    "empty": "Keine laufenden Funktionen oder Zuweisungen.",
+    "since": "seit {date}",
+    "period": "{from} – {to}",
+    "until": "bis {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Ohne Bezeichnung",
+    "listLink": "Liste ›",
+    "openList": "Liste «{list}» öffnen",
+    "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}"
+  }
+}

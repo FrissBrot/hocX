@@ -29,12 +29,14 @@ export const HELP_TARGETS = {
   "access_who_missing": { kind: "action", route: "/users" },
   "reading_circles.from_list": { kind: "action", route: "/users/reading-circles" },
   "reading_circles.from_matrix": { kind: "action", route: "/users/reading-circles" },
+  "people_settings": { kind: "setting", route: "/tenant-settings/people" },
   "tenant_profile": { kind: "setting", route: "/tenant-settings" },
   "subscription": { kind: "setting", route: "/tenant-settings/abo" },
   "privacy": { kind: "setting", route: "/tenant-settings/privacy" },
   "assistant_settings": { kind: "setting", route: "/tenant-settings/assistant" },
   "security": { kind: "setting", route: "/tenant-settings/security" },
   "profile": { kind: "page", route: "/profile" },
+  "profile.contact": { kind: "action", route: "/profile" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

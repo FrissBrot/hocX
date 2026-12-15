@@ -194,6 +194,7 @@ class TenantCloneService:
         # moment later - just never wired back into anything pointing at it.
         list_definition_map = self._clone_list_definitions(db, source.id, new_tenant.id)
         self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map={})
+        self._clone_list_profile(db, new_tenant.id)
         element_definition_map = self._clone_element_definitions(
             db, source.id, new_tenant.id,
             participant_map={}, event_map={}, list_definition_map=list_definition_map, list_entry_map={},
@@ -262,6 +263,7 @@ class TenantCloneService:
             db, list_definition_map=list_definition_map, participant_map=participant_map, event_map=event_map
         )
         self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map=list_entry_map)
+        self._clone_list_profile(db, new_tenant.id)
         finance_account_map = self._clone_finance_accounts(db, source.id, new_tenant.id)
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
         # Abgabe-Element references ("event-<public_id>"/"entry-<public_id>" in
@@ -631,6 +633,20 @@ class TenantCloneService:
             id_map[row.id] = new_row.id
         db.commit()
         return id_map
+
+    def _clone_list_profile(self, db: Session, new_tenant_id: int) -> None:
+        """Profil aus Listen (1.17, P3): Profil-Felder und Funktions-Kennzeichen reisen mit der Liste
+        (Spalten-Keys bleiben gleich). Das Journal wird nicht kopiert - der Klon ist eine neue
+        Organisation: laufende Zuweisungen entstehen neu «seit unbekannt» (bzw. aus «Seit»). Fehlt der
+        Quelle die Funktions-Liste, bekommt der Klon die leere System-Liste."""
+        from app.services import list_profile_service
+
+        for definition in db.scalars(
+            select(ListDefinition).where(ListDefinition.tenant_id == new_tenant_id, ListDefinition.show_in_profile.is_(True))
+        ).all():
+            list_profile_service.sync_definition(db, definition, initial=True)
+        list_profile_service.ensure_function_list(db, new_tenant_id)
+        db.commit()
 
     def _clone_fine_tariff(self, db: Session, source_tenant_id: int, new_tenant_id: int, finance_account_map: dict[int, int]) -> None:
         tariff = db.get(FineTariff, source_tenant_id)

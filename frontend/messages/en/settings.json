@@ -205,6 +205,9 @@
       },
       "assistant": {
         "description": "Turn the AI assistant on or off for the organisation."
+      },
+      "peopleSettings": {
+        "description": "Choose the function list: functions appear in the members' profile."
       }
     }
   },

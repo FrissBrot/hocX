@@ -410,7 +410,15 @@
     "field_value_too_long": "The text is too long.",
     "field_option_unknown": "This option no longer exists. Please reload the page.",
     "field_option_duplicate": "Two options have the same name.",
-    "field_config_invalid": "The column settings are invalid."
+    "field_config_invalid": "The column settings are invalid.",
+    "list_profile_label_missing": "For «Show in profile» the list needs a text column as label.",
+    "list_profile_person_missing": "For «Show in profile» the list needs a person column.",
+    "list_profile_column_invalid": "Only person columns of this list can count for the profile.",
+    "list_profile_since_invalid": "«Valid from» needs a date column of this list.",
+    "list_system_profile_required": "The function list always appears in the profile.",
+    "list_system_active_required": "The function list cannot be deactivated.",
+    "list_system_column_protected": "This column belongs to the function list: it cannot be deleted, its type and role stay.",
+    "list_system_protected": "The function list cannot be deleted. Under Settings › People another list can take over its role."
   },
   "conversion": {
     "failed": "The conversion preview could not be loaded.",
@@ -439,5 +447,22 @@
       "date": "This column looks like dates – convert?"
     },
     "convertTo": "Convert to {type}"
+  },
+  "profile": {
+    "title": "Profile",
+    "show": "Show in profile",
+    "showHelp": "All members see in the profile which entry a person is assigned to – only the label, no other columns. hocX keeps the history.",
+    "systemHelp": "This is the organisation's function list: it always appears in the profile and cannot be deleted. Under Settings › People another list can take over its role.",
+    "systemActiveHelp": "The function list always stays active.",
+    "systemBadge": "Function list",
+    "label": "Label in profile",
+    "labelPlaceholder": "e.g. Committee",
+    "personColumns": "Counts for the profile",
+    "personColumnsHelp": "Without a choice, the column with the role «Responsible» counts. If several count, the column title follows the entry in brackets.",
+    "since": "Valid from",
+    "sinceNone": "No column",
+    "sinceHelp": "A date in this column counts as the start of the assignment (backdating). Otherwise the day of the change counts.",
+    "notReady": "For «Show in profile» the list needs a text column as label and a person column.",
+    "protectedColumn": "Core column of the function list: fixed type, cannot be deleted"
   }
 }

@@ -410,7 +410,15 @@
     "field_value_too_long": "Der Text ist zu lang.",
     "field_option_unknown": "Diese Option gibt es nicht mehr. Bitte die Seite neu laden.",
     "field_option_duplicate": "Zwei Optionen heissen gleich.",
-    "field_config_invalid": "Die Einstellungen der Spalte sind ungültig."
+    "field_config_invalid": "Die Einstellungen der Spalte sind ungültig.",
+    "list_profile_label_missing": "Für «Im Profil zeigen» braucht die Liste eine Textspalte als Bezeichnung.",
+    "list_profile_person_missing": "Für «Im Profil zeigen» braucht die Liste eine Personenspalte.",
+    "list_profile_column_invalid": "Fürs Profil zählen nur Personenspalten dieser Liste.",
+    "list_profile_since_invalid": "«Gültig seit» braucht eine Datumsspalte dieser Liste.",
+    "list_system_profile_required": "Die Funktions-Liste erscheint immer im Profil.",
+    "list_system_active_required": "Die Funktions-Liste lässt sich nicht deaktivieren.",
+    "list_system_column_protected": "Diese Spalte gehört zur Funktions-Liste: nicht löschbar, Typ und Rolle bleiben.",
+    "list_system_protected": "Die Funktions-Liste lässt sich nicht löschen. In den Einstellungen › Personen kann eine andere Liste ihre Rolle übernehmen."
   },
   "conversion": {
     "failed": "Vorschau der Umwandlung konnte nicht geladen werden.",
@@ -439,5 +447,22 @@
       "date": "Diese Spalte sieht nach Daten aus – umwandeln?"
     },
     "convertTo": "In {type} umwandeln"
+  },
+  "profile": {
+    "title": "Profil",
+    "show": "Im Profil zeigen",
+    "showHelp": "Alle Mitglieder sehen im Profil, welchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine anderen Spalten. hocX führt dazu den Verlauf.",
+    "systemHelp": "Das ist die Funktions-Liste der Organisation: Sie erscheint immer im Profil und lässt sich nicht löschen. In den Einstellungen › Personen kann eine andere Liste ihre Rolle übernehmen.",
+    "systemActiveHelp": "Die Funktions-Liste bleibt immer aktiv.",
+    "systemBadge": "Funktions-Liste",
+    "label": "Bezeichnung im Profil",
+    "labelPlaceholder": "z. B. Kommission",
+    "personColumns": "Zählt fürs Profil",
+    "personColumnsHelp": "Ohne Wahl zählt die Spalte mit der Rolle «Verantwortliche». Zählen mehrere, steht der Spaltentitel in Klammern hinter dem Eintrag.",
+    "since": "Gültig seit",
+    "sinceNone": "Keine Spalte",
+    "sinceHelp": "Ein Datum in dieser Spalte gilt als Beginn der Zuweisung (Rückdatieren). Sonst zählt der Tag der Änderung.",
+    "notReady": "Für «Im Profil zeigen» braucht die Liste eine Textspalte als Bezeichnung und eine Personenspalte.",
+    "protectedColumn": "Kernspalte der Funktions-Liste: Typ fest, nicht löschbar"
   }
 }

@@ -422,6 +422,7 @@ export function ListManager({
               onClick={() => { setSelectedListId(definition.id); setSearch(""); setOnlyUnassigned(false); setOnlyIncomplete(false); setTypeFilter(""); setSort(null); }}>
               {definition.name} <span className="muted">{(entriesByList[definition.id] ?? []).length}</span>
               {!definition.is_active && <Badge variant="neutral">{t("inactive")}</Badge>}
+              {definition.system_key ? <Badge variant="info">{t("profile.systemBadge")}</Badge> : null}
               <span className="list-manager-dot" aria-hidden="true" />
             </button>
           ))}
@@ -522,7 +523,8 @@ export function ListManager({
                     { label: t("export"), onClick: () => setExportOpen(true) },
                     { label: t("import.action"), onClick: () => void openImport() },
                     { label: t("edit"), onClick: () => openEdit(selectedList) },
-                    { label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) },
+                    // Funktions-Liste (1.17, P3): nicht löschbar, Rolle wandert in den Einstellungen
+                    ...(selectedList.system_key ? [] : [{ label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) }]),
                   ]} /></span>}
                       </>
                     }

@@ -419,6 +419,10 @@
       "contact_history_purge": {
         "title": "Clean up contact details history",
         "description": "Daily: deletes old values in the contact details history once the period set by the organisation has expired. Without a period (default) the history is kept indefinitely."
+      },
+      "list_assignment_sync": {
+        "title": "Sync of assignments from lists",
+        "description": "Daily reconciles the assignment journal of all lists with «Show in profile» and creates a missing function list. Every list change already syncs when it is saved."
       }
     },
     "kpis": {
