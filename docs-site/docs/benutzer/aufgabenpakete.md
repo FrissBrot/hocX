@@ -4,7 +4,7 @@ Ein **Aufgabenpaket** bündelt wiederkehrende Aufgaben, die in jedem Zyklus wied
 zum Beispiel «Sommerlager» mit «Lagerplatz reservieren», «Anmeldung verschicken» und
 «Lagerbericht schreiben». Weist du das Paket einem [Zyklus](zyklen.md) zu, entstehen daraus in
 jedem Zyklus automatisch echte [Pendenzen](todos.md). Die Verantwortlichen kommen auf Wunsch
-direkt aus einer Liste wie der Ämtliliste.
+direkt aus einer Liste wie der Funktionsliste.
 
 Eingerichtet wird alles unter **Aufgabenpakete** in der Navigation.
 
@@ -125,8 +125,8 @@ die am 03.08. fällig ist.
 
 Unter **Verantwortlich** gibt es zwei Arten von Einträgen, die du mischen kannst:
 
-- **+ Aus Liste**: eine Zeile aus einer [Liste](listen.md) (z. B. das Ämtli «Kassier» aus der
-  Ämtliliste). Verantwortlich sind die Personen, die dort eingetragen sind. In Frage kommen
+- **+ Aus Liste**: eine Zeile aus einer [Liste](listen.md) (z. B. die Funktion «Kassier» aus der
+  Funktionsliste). Verantwortlich sind die Personen, die dort eingetragen sind. In Frage kommen
   Listen mit einer Text- und einer Personenspalte.
 - **+ Person**: eine feste Person, die immer gleich bleibt.
 

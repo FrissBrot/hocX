@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
-import { ContactFacts } from "@/components/contacts/contact-facts";
 import { useContactDialogs } from "@/components/contacts/contact-dialogs";
 import { useContact } from "@/components/contacts/use-contact";
 import { LoadState } from "@/components/ui/load-state";
-import { StatusBanner } from "@/components/ui/status-banner";
+import { PersonCard } from "@/components/participants/person-card";
+import { ExtraIcon, type ExtraIconName } from "@/components/participants/person-icons-extra";
 import { requestStepUp } from "@/lib/api/client";
-import { hasContactDetails, type PersonContact } from "@/lib/contacts/contact-format";
+import { addressLines, formatPhone, hasContactDetails, type PersonContact } from "@/lib/contacts/contact-format";
 import { formatDate } from "@/lib/utils/format";
 
 type Props = {
@@ -28,8 +28,20 @@ type Props = {
  * MFA-Nachweis der Sitzung meldet das Backend 403 contact_details_mfa_required: dann ein Hinweis mit
  * Bestätigung über den zweiten Faktor (Step-up) statt der Daten.
  */
+/** Alter in vollen Jahren aus einem ISO-Datum (JJJJ-MM-TT), sonst null */
+function ageInYears(iso: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return null;
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const birthdayPending = month < Number(match[2]) || (month === Number(match[2]) && now.getDate() < Number(match[3]));
+  const years = now.getFullYear() - Number(match[1]) - (birthdayPending ? 1 : 0);
+  return Math.max(years, 0) === years && Math.min(years, 130) === years ? years : null;
+}
+
 export function PersonContactSection({ personId, displayName, canEdit, onNicknameChange }: Props) {
   const t = useTranslations("contactDetails");
+  const locale = useLocale();
   const path = `/api/participants/${encodeURIComponent(personId)}/contact`;
   const { load, reload, set } = useContact(path);
   const dialogs = useContactDialogs();
@@ -53,43 +65,70 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
   }
 
   const contact = load.state === "ready" ? load.contact : null;
+  const empty = t("emptyValue");
+  const address = contact ? addressLines(contact, locale) : [];
+  const age = contact?.birthdate ? ageInYears(contact.birthdate) : null;
+  const rows: { key: string; icon: ExtraIconName; label: string; value: ReactNode }[] = contact ? [
+    { key: "address", icon: "home", label: t("labels.address"), value: address.length ? address.map((line) => <span key={line}>{line}</span>) : empty },
+    {
+      key: "phone_mobile", icon: "phone", label: t("fields.phone_mobile"),
+      value: contact.phone_mobile ? <a href={`tel:${contact.phone_mobile}`}>{formatPhone(contact.phone_mobile)}</a> : empty,
+    },
+    {
+      key: "phone_other", icon: "phone", label: t("fields.phone_other"),
+      value: contact.phone_other ? <a href={`tel:${contact.phone_other}`}>{formatPhone(contact.phone_other)}</a> : empty,
+    },
+    {
+      key: "birthdate", icon: "cake", label: t("fields.birthdate"),
+      value: contact.birthdate ? <span className="num">{formatDate(contact.birthdate)}{age !== null ? <span className="pp-note">{t("age", { years: age })}</span> : null}</span> : empty,
+    },
+  ] : [];
+
+  const actions = contact && canEdit ? (
+    <>
+      <button type="button" className="button-ghost" onClick={() => void dialogs.show("history")}>
+        <ExtraIcon name="history" size={14} /> {t("actions.history")}
+      </button>
+      <button type="button" className="button-secondary button-ghost" onClick={() => void dialogs.show("edit")}>{t("actions.edit")}</button>
+    </>
+  ) : null;
 
   return (
-    <section className="card section-card person-card" aria-labelledby="person-contact" data-testid="person-contact-section">
-      <div className="person-card-intro">
-        <h2 id="person-contact" className="person-section-title">{t("title")}</h2>
-        <p className="person-card-description">{t("person.description")}</p>
-        {contact?.updated_at ? <p className="person-card-description">{t("updatedAt", { date: formatDate(contact.updated_at) })}</p> : null}
-      </div>
-      <div className="person-card-body">
-        {load.state === "loading" || load.state === "failed" ? (
-          <LoadState failed={load.state === "failed"} onRetry={() => void reload()} />
-        ) : load.state === "mfa" ? (
-          <div className="field-stack" data-testid="person-contact-mfa">
-            <StatusBanner tone="info" message={stepUpFailed ? t("mfa.stillMissing") : t("mfa.message")} />
-            <div className="table-actions table-actions-start">
-              <button type="button" className="button-secondary" onClick={() => void confirmFactor()}>{t("mfa.confirm")}</button>
-              <Link href="/profile/security" className="person-section-link">{t("mfa.setup")}</Link>
-            </div>
+    <PersonCard id="person-contact" icon={<ExtraIcon name="phone" />} title={t("title")} actions={actions} testId="person-contact-section">
+      {load.state === "loading" || load.state === "failed" ? (
+        <LoadState failed={load.state === "failed"} onRetry={() => void reload()} />
+      ) : load.state === "mfa" ? (
+        <div className="pp-lock" data-testid="person-contact-mfa">
+          <span className="pp-lock-icon"><ExtraIcon name="lock" size={18} /></span>
+          <div>
+            <strong>{t("mfa.title")}</strong>
+            <p role="status">{stepUpFailed ? t("mfa.stillMissing") : t("mfa.message")}</p>
+            <Link href="/profile/security" className="person-section-link">{t("mfa.setup")}</Link>
           </div>
-        ) : contact ? (
-          <>
-            {hasContactDetails(contact) || contact.nickname ? (
-              <ContactFacts contact={contact} />
-            ) : (
-              <p className="muted">{t("person.empty")}</p>
-            )}
-            {canEdit ? (
-              <div className="table-actions table-actions-start">
-                <button type="button" className="button-secondary" onClick={() => void dialogs.show("edit")}>{t("actions.edit")}</button>
-                <button type="button" className="button-ghost" onClick={() => void dialogs.show("history")}>{t("actions.history")}</button>
-              </div>
-            ) : (
-              <p className="field-help">{t("person.readOnly")}</p>
-            )}
-          </>
-        ) : null}
-      </div>
+          <button type="button" className="button-secondary" onClick={() => void confirmFactor()}>{t("mfa.confirm")}</button>
+        </div>
+      ) : contact ? (
+        <>
+          {hasContactDetails(contact) ? (
+            <ul className="pp-contact-list">
+              {rows.map((row) => (
+                <li key={row.key} data-testid={`contact-fact-${row.key}`}>
+                  <span className="pp-contact-icon"><ExtraIcon name={row.icon} size={14} /></span>
+                  <span className="pp-contact-key">{row.label}</span>
+                  <span className="pp-contact-value">{row.value}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{t("person.empty")}</p>
+          )}
+          <p className="pp-foot">
+            <ExtraIcon name="info" size={13} />
+            <span>{canEdit ? t("person.note") : t("person.readOnly")}</span>
+            {contact.updated_at ? <span>{t("updatedAt", { date: formatDate(contact.updated_at) })}</span> : null}
+          </p>
+        </>
+      ) : null}
 
       {contact && dialogs.Edit ? (
         <dialogs.Edit
@@ -111,6 +150,6 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
           onErased={() => void reload()}
         />
       ) : null}
-    </section>
+    </PersonCard>
   );
 }

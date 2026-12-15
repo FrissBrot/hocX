@@ -1,7 +1,7 @@
 # Listen
 
 Unter *Ablage → Listen* pflegt die Organisation frei aufgebaute Tabellen mit bis zu 20 Spalten,
-z. B. eine Vorstandsliste (Funktion, Person), eine Ämtliliste oder ein Inventar. Die Seite steht
+z. B. eine Vorstandsliste (Funktion, Person), eine Funktionsliste oder ein Inventar. Die Seite steht
 allen offen, die Protokolle bearbeiten dürfen.
 
 ## Liste anlegen {#anlegen}

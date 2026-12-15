@@ -21,7 +21,8 @@
   "person": {
     "description": "Surnom, adresse, téléphone et date de naissance. Visibles uniquement avec le droit « Voir les coordonnées » et dans une session confirmée par le deuxième facteur.",
     "empty": "Aucune coordonnée saisie.",
-    "readOnly": "Les personnes qui ont aussi « Gérer les participants » peuvent les modifier."
+    "readOnly": "Les personnes qui ont aussi « Gérer les participants » peuvent les modifier.",
+    "note": "Visible uniquement avec « Voir les coordonnées » et un deuxième facteur"
   },
   "profile": {
     "description": "Ton adresse, tes numéros de téléphone, ta date de naissance et ton surnom. Tu peux les modifier toi-même ; le surnom est visible par tous les membres, le reste uniquement par les personnes ayant le droit « Voir les coordonnées »."
@@ -31,7 +32,8 @@
     "stillMissing": "La session n’est pas encore confirmée par le deuxième facteur. Configure un code ou une passkey sous « Mon profil › Sécurité » et confirme avec.",
     "confirm": "Confirmer avec le deuxième facteur",
     "setup": "Configurer le deuxième facteur",
-    "stepUpDescription": "L’adresse, le téléphone et la date de naissance sont particulièrement protégés. Confirme avec ton code ou ta passkey."
+    "stepUpDescription": "L’adresse, le téléphone et la date de naissance sont particulièrement protégés. Confirme avec ton code ou ta passkey.",
+    "title": "Protégé par un deuxième facteur"
   },
   "actions": {
     "edit": "Modifier",
@@ -119,5 +121,6 @@
     "listLink": "Liste ›",
     "openList": "Ouvrir la liste «{list}»",
     "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}"
-  }
+  },
+  "age": "{years, plural, one {# an} other {# ans}}"
 }
