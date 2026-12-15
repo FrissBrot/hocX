@@ -66,6 +66,7 @@ USER_ID_COLUMNS: dict[str, list[str]] = {
     "protocol": ["created_by"],
     "stored_file": ["created_by", "estimated_taken_set_by", "capture_corrected_set_by", "deleted_by"],
     "gallery_image": ["created_by"],
+    # Nur noch für ältere Exporte (Word-Import entfernt in 1.17): created_by der Originaldatei
     "word_import_document": ["created_by", "imported_by"],
     "protocol_todo": ["assigned_user_id", "created_by"],
     "agenda_item": ["created_by"],
@@ -391,7 +392,7 @@ def _as_int(value: Any) -> Any:
 
 
 def remap_list_value(
-    value_type: str | None, raw: dict | None, participant_map: dict[int, int], event_map: dict[int, int]
+    value_type: str | None, raw: dict | None, participant_map: dict[int, int], event_map: dict[int, int], *, config: dict | None = None
 ) -> dict:
     """Remaps participant/event ids embedded in a list_entry value.
 
@@ -401,6 +402,12 @@ def remap_list_value(
     naive id passthrough would leave the entry pointing at an unrelated row (or nothing) in
     the target tenant.
     """
+    from app.services import field_values
+
+    if value_type in field_values.SCALAR_TYPES:
+        # Text, Zahl, Datum, Auswahl, Ja/Nein: nur gültige Werte (Datei ist benutzerkontrolliert;
+        # Auswahl nur mit einer Option DIESER Spalte)
+        return field_values.sanitize_stored(field_values.Field(value_type=value_type, config=config or {}), raw)
     value = copy.deepcopy(raw or {})
     if value_type == "participant" and "participant_id" in value:
         value["participant_id"] = participant_map.get(value["participant_id"])
@@ -408,6 +415,8 @@ def remap_list_value(
         value["participant_ids"] = [participant_map[i] for i in value["participant_ids"] if i in participant_map]
     elif value_type == "event" and "event_id" in value:
         value["event_id"] = event_map.get(value["event_id"])
+    if value_type in field_values.REFERENCE_TYPES and field_values.is_empty(field_values.Field(value_type=value_type), value):
+        return {}
     return value
 
 
@@ -616,7 +625,7 @@ def replace_public_ids(value: Any, public_id_map: dict[str, str]) -> Any:
     also embedded like "event-<uuid>") through `public_id_map` (lowercase old -> new). UUIDs
     are globally unique, so a blind textual substitution is safe - it can never hit an
     unrelated value. Used for every reference that is stored by public_id rather than by FK
-    (element_ref strings, photo_album_item.file_id, table snapshots, word-import drafts)."""
+    (element_ref strings, photo_album_item.file_id, table snapshots)."""
     if not public_id_map:
         return value
     if isinstance(value, str):
@@ -649,312 +658,6 @@ def remap_todos_snapshot(snapshot: Any, block_id_map: dict[int, int], public_id_
         blocks[str(new_block_id)] = replace_public_ids(copy.deepcopy(items), public_id_map)
     rest = {key: value for key, value in snapshot.items() if key != "blocks"}
     return {**replace_public_ids(copy.deepcopy(rest), public_id_map), "blocks": blocks}
-
-
-# ── Word-Import JSON remapping ───────────────────────────────────────────────
-#
-# WordImportProfile.mapping_config_json and WordImportDocument.analysis_snapshot_json embed
-# internal ids of participants/events/list definitions/list entries/template elements/
-# protocols - as plain values, inside "{template_element_id}:{block_sort_index}" matrix keys
-# and inside generated Matrix column keys ("gen-p-<participant>", "gen-e-<event>",
-# "gen-l-<list_entry>"). Unresolvable references are dropped (or set to None where the
-# schema allows it) - never left pointing at a row of the source tenant/installation.
-
-class WordImportIdMaps:
-    def __init__(
-        self,
-        *,
-        participant_map: dict[int, int],
-        event_map: dict[int, int],
-        list_definition_map: dict[int, int],
-        list_entry_map: dict[int, int],
-        template_element_map: dict[int, int],
-        protocol_map: dict[int, int] | None = None,
-    ) -> None:
-        self.participant = participant_map
-        self.event = event_map
-        self.list_definition = list_definition_map
-        self.list_entry = list_entry_map
-        self.template_element = template_element_map
-        self.protocol = protocol_map or {}
-
-    @staticmethod
-    def _get(id_map: dict[int, int], value: Any) -> int | None:
-        return id_map.get(_as_int(value)) if value is not None else None
-
-    def matrix_key(self, key: Any) -> str | None:
-        """"{template_element_id}:{block_sort_index}" -> same with the new element id."""
-        if not isinstance(key, str) or ":" not in key:
-            return None
-        element_id, _, rest = key.partition(":")
-        new_element_id = self._get(self.template_element, element_id)
-        return f"{new_element_id}:{rest}" if new_element_id is not None else None
-
-    def column_key(self, key: Any) -> Any:
-        """Generated Matrix column keys embed an id; template-configured keys are kept as-is.
-        Returns None for a generated key whose entity wasn't imported."""
-        if not isinstance(key, str):
-            return key
-        match = re.fullmatch(r"gen-([pel])-([0-9]+)", key)
-        if match is None:
-            return key
-        id_map = {"p": self.participant, "e": self.event, "l": self.list_entry}[match.group(1)]
-        # bigint_digits: eine überlange Zahl liesse int() mit ValueError scheitern - unauflösbar
-        old_id = bigint_digits(match.group(2))
-        new_id = id_map.get(old_id) if old_id is not None else None
-        return f"gen-{match.group(1)}-{new_id}" if new_id is not None else None
-
-
-def remap_word_import_profile_config(config: dict | None, maps: WordImportIdMaps) -> dict:
-    config = copy.deepcopy(config or {})
-    get = WordImportIdMaps._get
-
-    heading_to_target = config.get("heading_to_target")
-    if isinstance(heading_to_target, dict):
-        new_headings = {}
-        for heading, target in heading_to_target.items():
-            if not isinstance(target, dict):
-                continue
-            new_element_id = get(maps.template_element, target.get("template_element_id"))
-            if new_element_id is not None:
-                new_headings[heading] = {**target, "template_element_id": new_element_id}
-        config["heading_to_target"] = new_headings
-
-    table_roles = config.get("table_roles_by_signature")
-    if isinstance(table_roles, dict):
-        new_roles = {}
-        for signature, role in table_roles.items():
-            if not isinstance(role, dict):
-                continue
-            new_role = dict(role)
-            if role.get("list_definition_id") is not None:
-                new_role["list_definition_id"] = get(maps.list_definition, role["list_definition_id"])
-                if new_role["list_definition_id"] is None:
-                    continue
-            if role.get("matrix_key") is not None:
-                new_role["matrix_key"] = maps.matrix_key(role["matrix_key"])
-                if new_role["matrix_key"] is None:
-                    continue
-            new_roles[signature] = new_role
-        config["table_roles_by_signature"] = new_roles
-
-    name_overrides = config.get("participant_name_overrides")
-    if isinstance(name_overrides, dict):
-        config["participant_name_overrides"] = {
-            name: (None if participant_id is None else get(maps.participant, participant_id))
-            for name, participant_id in name_overrides.items()
-            if participant_id is None or get(maps.participant, participant_id) is not None
-        }
-
-    matrix_column_overrides = config.get("matrix_column_overrides")
-    if isinstance(matrix_column_overrides, dict):
-        new_overrides = {}
-        for key, column_key in matrix_column_overrides.items():
-            new_key = _remap_matrix_prefixed_key(key, maps)
-            new_column_key = maps.column_key(column_key)
-            if new_key is not None and new_column_key is not None:
-                new_overrides[new_key] = new_column_key
-        config["matrix_column_overrides"] = new_overrides
-
-    rejected = config.get("rejected_candidates")
-    if isinstance(rejected, dict):
-        new_rejected = {}
-        for key, entry in rejected.items():
-            remapped = _remap_rejected_candidate(key, entry, maps)
-            if remapped is not None:
-                new_rejected[remapped[0]] = remapped[1]
-        config["rejected_candidates"] = new_rejected
-
-    conflicts = config.get("event_conflict_resolutions")
-    if isinstance(conflicts, dict):
-        new_conflicts = {}
-        for key, resolution in conflicts.items():
-            event_id, sep, title = str(key).partition("|")
-            new_event_id = get(maps.event, event_id)
-            if sep and new_event_id is not None:
-                new_conflicts[f"{new_event_id}|{title}"] = resolution
-        config["event_conflict_resolutions"] = new_conflicts
-
-    new_event_links = config.get("new_event_link_resolutions")
-    if isinstance(new_event_links, dict):
-        config["new_event_link_resolutions"] = {
-            title: {**link, "linked_event_id": get(maps.event, link.get("linked_event_id"))}
-            for title, link in new_event_links.items()
-            if isinstance(link, dict) and get(maps.event, link.get("linked_event_id")) is not None
-        }
-
-    ignored = config.get("event_ignored_keys")
-    if isinstance(ignored, list):
-        new_ignored = []
-        for key in ignored:
-            # Matrix-sourced keys are "{matrix_key}:{row_id}:{column_key}:{title}", plain
-            # Termine-table keys are just the normalized title (see _event_ignore_key).
-            if isinstance(key, str) and re.match(r"\d+:\d+:", key):
-                element_id, sort_index, row_id, rest = (key.split(":", 3) + ["", "", ""])[:4]
-                new_matrix_key = maps.matrix_key(f"{element_id}:{sort_index}")
-                column_key, sep, title = rest.partition(":")
-                new_column_key = maps.column_key(column_key)
-                if new_matrix_key is None or new_column_key is None:
-                    continue
-                key = f"{new_matrix_key}:{row_id}:{new_column_key}{sep}{title}"
-            new_ignored.append(key)
-        config["event_ignored_keys"] = new_ignored
-
-    return config
-
-
-def _remap_matrix_prefixed_key(key: Any, maps: WordImportIdMaps) -> str | None:
-    """"{element_id}:{sort_index}:{rest}" -> same with the new element id."""
-    if not isinstance(key, str):
-        return None
-    element_id, sort_index, rest = (key.split(":", 2) + ["", ""])[:3]
-    new_matrix_key = maps.matrix_key(f"{element_id}:{sort_index}")
-    return f"{new_matrix_key}:{rest}" if new_matrix_key is not None else None
-
-
-def _remap_rejected_candidate(key: str, entry: Any, maps: WordImportIdMaps) -> tuple[str, Any] | None:
-    """rejected_candidates is {"{signal}:{context}": {"rejected": [ids], "chosen": id}}; which
-    id space the ids live in depends on the signal prefix (see WordImportService.commit's
-    _log_outcome call sites)."""
-    if not isinstance(entry, dict):
-        return None
-    prefix, _, context = str(key).partition(":")
-    if prefix == "event":
-        new_key, convert = key, lambda v: WordImportIdMaps._get(maps.event, v)
-    elif prefix == "name":
-        new_key, convert = key, lambda v: WordImportIdMaps._get(maps.participant, v)
-    elif prefix == "list_entry":
-        list_definition_id, _, raw = context.partition(":")
-        new_list_definition_id = WordImportIdMaps._get(maps.list_definition, list_definition_id)
-        if new_list_definition_id is None:
-            return None
-        new_key, convert = f"list_entry:{new_list_definition_id}:{raw}", lambda v: WordImportIdMaps._get(maps.list_entry, v)
-    elif prefix == "matrix_column":
-        new_context = _remap_matrix_prefixed_key(context, maps)
-        if new_context is None:
-            return None
-        new_key, convert = f"matrix_column:{new_context}", maps.column_key
-    else:
-        # table_role (role names) and anything unknown carry no ids.
-        return key, entry
-    rejected = [mapped for mapped in (convert(v) for v in entry.get("rejected") or []) if mapped is not None]
-    chosen = convert(entry["chosen"]) if entry.get("chosen") is not None else None
-    if not rejected:
-        return None
-    return new_key, {**entry, "rejected": rejected, "chosen": chosen}
-
-
-def remap_word_import_analysis(analysis: dict | None, maps: WordImportIdMaps) -> dict:
-    """Mirror of routes/word_import.py's _collect_analysis_ids: rewrites every id it collects
-    (plus matrix keys and generated column keys) into the new id space."""
-    analysis = copy.deepcopy(analysis or {})
-    get = WordImportIdMaps._get
-
-    def remap_names(names: Any) -> Any:
-        if not isinstance(names, list):
-            return names
-        for name in names:
-            if not isinstance(name, dict):
-                continue
-            for field in ("participant_id", "originally_suggested_participant_id"):
-                if name.get(field) is not None:
-                    name[field] = get(maps.participant, name[field])
-            name["candidates"] = _filter_candidates(name.get("candidates"), "participant_id", maps.participant)
-        return names
-
-    def remap_fields(fields: Any) -> Any:
-        for field in fields if isinstance(fields, list) else []:
-            if isinstance(field, dict):
-                remap_names(field.get("names"))
-        return fields
-
-    for table in analysis.get("tables") or []:
-        if table.get("list_definition_id") is not None:
-            table["list_definition_id"] = get(maps.list_definition, table["list_definition_id"])
-        if table.get("matrix_key") is not None:
-            table["matrix_key"] = maps.matrix_key(table["matrix_key"])
-
-    for mapping in analysis.get("text_mappings") or []:
-        if mapping.get("template_element_id") is not None:
-            mapping["template_element_id"] = get(maps.template_element, mapping["template_element_id"])
-        if mapping.get("matched_event_id") is not None:
-            mapping["matched_event_id"] = get(maps.event, mapping["matched_event_id"])
-        mapping["event_candidates"] = _filter_candidates(mapping.get("event_candidates"), "event_id", maps.event)
-        remap_fields(mapping.get("form_fields"))
-        if isinstance(mapping.get("form_fields_by_target"), dict):
-            mapping["form_fields_by_target"] = {
-                maps.matrix_key(key): remap_fields(fields)
-                for key, fields in mapping["form_fields_by_target"].items()
-                if maps.matrix_key(key) is not None
-            }
-
-    if "text_targets" in analysis:
-        analysis["text_targets"] = _filter_candidates(analysis["text_targets"], "template_element_id", maps.template_element)
-
-    for mapping in analysis.get("attendance_mappings") or []:
-        if mapping.get("suggested_participant_id") is not None:
-            mapping["suggested_participant_id"] = get(maps.participant, mapping["suggested_participant_id"])
-        mapping["candidates"] = _filter_candidates(mapping.get("candidates"), "participant_id", maps.participant)
-
-    for mapping in analysis.get("event_mappings") or []:
-        if mapping.get("matched_event_id") is not None:
-            mapping["matched_event_id"] = get(maps.event, mapping["matched_event_id"])
-        mapping["candidates"] = _filter_candidates(mapping.get("candidates"), "event_id", maps.event)
-        if mapping.get("matrix_key") is not None:
-            mapping["matrix_key"] = maps.matrix_key(mapping["matrix_key"])
-        if mapping.get("column_key") is not None:
-            mapping["column_key"] = maps.column_key(mapping["column_key"])
-
-    if "list_definitions" in analysis:
-        analysis["list_definitions"] = _filter_candidates(analysis["list_definitions"], "id", maps.list_definition)
-
-    for mapping in analysis.get("list_mappings") or []:
-        if mapping.get("matched_entry_id") is not None:
-            mapping["matched_entry_id"] = get(maps.list_entry, mapping["matched_entry_id"])
-        remap_names(mapping.get("first_names"))
-        remap_names(mapping.get("second_names"))
-        mapping["candidates"] = _filter_candidates(mapping.get("candidates"), "entry_id", maps.list_entry)
-
-    if "matrix_options" in analysis:
-        analysis["matrix_options"] = [
-            {**option, "matrix_key": maps.matrix_key(option.get("matrix_key"))}
-            for option in analysis["matrix_options"] or []
-            if isinstance(option, dict) and maps.matrix_key(option.get("matrix_key")) is not None
-        ]
-
-    new_matrix_mappings = []
-    for mapping in analysis.get("matrix_mappings") or []:
-        new_matrix_key = maps.matrix_key(mapping.get("matrix_key"))
-        if new_matrix_key is None:
-            continue
-        mapping["matrix_key"] = new_matrix_key
-        if mapping.get("column_key") is not None:
-            mapping["column_key"] = maps.column_key(mapping["column_key"])
-        mapping["column_candidates"] = [
-            {**candidate, "column_key": maps.column_key(candidate.get("column_key"))}
-            for candidate in mapping.get("column_candidates") or []
-            if isinstance(candidate, dict) and maps.column_key(candidate.get("column_key")) is not None
-        ]
-        remap_names(mapping.get("names"))
-        new_matrix_mappings.append(mapping)
-    if "matrix_mappings" in analysis:
-        analysis["matrix_mappings"] = new_matrix_mappings
-
-    if "duplicate_protocols" in analysis:
-        analysis["duplicate_protocols"] = _filter_candidates(analysis["duplicate_protocols"], "id", maps.protocol)
-    return analysis
-
-
-def _filter_candidates(items: Any, id_field: str, id_map: dict[int, int]) -> list:
-    """Remaps `id_field` of every dict in `items`, dropping those whose id can't be resolved."""
-    result = []
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict):
-            continue
-        new_id = WordImportIdMaps._get(id_map, item.get(id_field))
-        if new_id is not None:
-            result.append({**item, id_field: new_id})
-    return result
 
 
 # ── table_snapshot (cycle snapshots of list_definition / list_entry) ─────────

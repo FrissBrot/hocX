@@ -55,6 +55,8 @@ type PlanFormState = {
   userUnlimited: boolean;
   storageGb: string;
   storageUnlimited: boolean;
+  assistantCredits: string;
+  assistantCostCapChf: string;
   monthlyTouched: boolean;
   yearlyTouched: boolean;
   featureCodes: Set<string>;
@@ -199,6 +201,8 @@ function planToForm(plan: AdminPlan): PlanFormState {
     userUnlimited: plan.included_user_limit === null,
     storageGb: plan.included_storage_bytes === null ? "" : bytesToGbInput(plan.included_storage_bytes),
     storageUnlimited: plan.included_storage_bytes === null,
+    assistantCredits: plan.included_assistant_credits === null ? "" : String(plan.included_assistant_credits),
+    assistantCostCapChf: rpToChfInput(plan.assistant_cost_cap_rp),
     monthlyTouched: isManualMonthly(plan.price_monthly_rp, plan.price_yearly_rp),
     yearlyTouched: isManualYearly(plan.price_monthly_rp, plan.price_yearly_rp),
     featureCodes: new Set(plan.feature_codes),
@@ -220,6 +224,8 @@ const emptyPlanForm: PlanFormState = {
   userUnlimited: false,
   storageGb: "5",
   storageUnlimited: false,
+  assistantCredits: "",
+  assistantCostCapChf: "",
   monthlyTouched: false,
   yearlyTouched: false,
   featureCodes: new Set(),
@@ -349,6 +355,8 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
         price_yearly_rp: chfInputToRp(planForm.priceYearlyChf),
         included_user_limit: planForm.userUnlimited || planForm.userLimit.trim() === "" ? null : Number(planForm.userLimit),
         included_storage_bytes: planForm.storageUnlimited || planForm.storageGb.trim() === "" ? null : gbInputToBytes(planForm.storageGb),
+        included_assistant_credits: planForm.assistantCredits.trim() === "" ? null : Math.max(0, Math.round(Number(planForm.assistantCredits))),
+        assistant_cost_cap_rp: chfInputToRp(planForm.assistantCostCapChf),
         sort_order: 0,
         feature_codes: Array.from(planForm.featureCodes),
       };
@@ -542,6 +550,10 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                       <div>
                         <dt>{t("storage")}</dt>
                         <dd>{plan.included_storage_bytes === null ? t("unlimited") : formatFileSize(plan.included_storage_bytes)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("assistantCredits")}</dt>
+                        <dd>{plan.included_assistant_credits === null ? t("assistantCreditsNone") : t("assistantCreditsValue", { count: plan.included_assistant_credits })}</dd>
                       </div>
                     </dl>
                     <ul className="admin-plan-card-features">
@@ -827,6 +839,30 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                   </div>
                 </div>
                 <span className="field-help">{t("storageLimitHelp")}</span>
+                <label className="field-stack">
+                  <span className="field-label">{t("assistantCredits")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    placeholder={t("assistantCreditsNone")}
+                    value={planForm.assistantCredits}
+                    onChange={(event) => updatePlanForm({ assistantCredits: event.target.value })}
+                  />
+                  <span className="field-help">{t("assistantCreditsHelp")}</span>
+                </label>
+                <label className="field-stack">
+                  <span className="field-label">{t("assistantCostCap")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    placeholder={t("assistantCostCapNone")}
+                    value={planForm.assistantCostCapChf}
+                    onChange={(event) => updatePlanForm({ assistantCostCapChf: event.target.value })}
+                  />
+                  <span className="field-help">{t("assistantCostCapHelp")}</span>
+                </label>
               </section>
 
               <section className="admin-form-section">

@@ -55,7 +55,6 @@
     "tenant-settings-privacy": "protezione dei dati lpd gdpr",
     "tenant-settings-retention": "conservazione cancellazione termini",
     "tenant-settings-activity": "attività registro cronologia log modifiche audit",
-    "import": "importazione word strumenti",
     "profile": "profilo account password lingua mfa sicurezza il mio autenticazione a due fattori 2fa notifiche e-mail",
     "connections": "collegamenti connessioni calendario abbonamento ics promemoria caldav claude",
     "theme": "aspetto tema scuro chiaro modalità scura chiara",
@@ -76,7 +75,8 @@
     "tenant-settings-search": "ricerca sinonimi parole chiave termini equivalenti",
     "claudeAccess": "Claude IA assistente MCP connettore Anthropic",
     "setup": "Configurazione primi passi assistente avvio ricordare team lista",
-    "users-reading-circles": "cerchia di lettura diritti di lettura verbali cerchia comitato confidenziale"
+    "users-reading-circles": "cerchia di lettura diritti di lettura verbali cerchia comitato confidenziale",
+    "peopleSettings": "persone funzioni funzione cariche comitato profilo lista delle funzioni"
   },
   "blockIn": "Blocco in «{element}»",
   "roleLabel": "Ruolo",

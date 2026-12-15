@@ -198,11 +198,16 @@ class TableSnapshotService:
             known = known_columns.get(key)
             if known is None:
                 raise ReconstructionIdentityError(f"Unknown list column {key}")
+            value_type = column.get("value_type") if column.get("value_type") in list_columns.VALUE_TYPES else known.get("value_type", "text")
+            # Einstellungen/Pflicht nur aus der bekannten Spalte (live oder Backup), geprüft für den Typ
+            settings = list_columns.snapshot_settings({**known, "value_type": value_type})
             column_rows.append({
                 **known, "list_definition_id": list_internal_id,
                 "title": str(column.get("title") or known.get("title") or ""),
-                "value_type": column.get("value_type") if column.get("value_type") in list_columns.VALUE_TYPES else known.get("value_type", "text"),
+                "value_type": value_type,
                 "sort_index": (index + 1) * 10,
+                "config_json": settings["config"],
+                "is_required": settings["required"],
             })
         column_keys = {str(row["key"]) for row in column_rows}
         # Nur bearbeitbare Felder übernehmen (Allowlist): id/public_id/tenant_id/created_at/
@@ -236,8 +241,11 @@ class TableSnapshotService:
                 **entry_identity,
                 "list_definition_id": list_internal_id,
                 "sort_index": payload.get("sort_index", 0),
-                # Nur Werte bekannter Spalten (keine erfundenen Keys)
-                "values_json": {key: value for key, value in values.items() if key in column_keys and isinstance(value, dict)},
+                # Nur Werte bekannter Spalten (keine erfundenen Keys), geprüft für den Typ der Spalte
+                "values_json": {
+                    key: stored for key, value in values.items()
+                    if key in column_keys and (stored := list_columns.sanitize_backup_value(by_key[key], value))
+                },
             })
 
         entry_rows = snapshot_list_rows(db, entry_rows, tenant_id)
@@ -322,7 +330,10 @@ def _draft_from_live(db: Session, *, tenant_id: int, list_public_id: str) -> dic
         "description": live_def.description,
         "is_active": live_def.is_active,
         "columns": [
-            {"key": column.key, "title": column.title, "value_type": column.value_type, "sort_index": column.sort_index}
+            {
+                "key": column.key, "title": column.title, "value_type": column.value_type, "sort_index": column.sort_index,
+                **list_columns.snapshot_settings(column),
+            }
             for column in columns
         ],
         "label_column_id": label.key if label else None,
@@ -372,7 +383,10 @@ def _draft_from_snapshot(
         "description": def_row.get("description"),
         "is_active": def_row.get("is_active"),
         "columns": [
-            {"key": str(column["key"]), "title": column.get("title") or "", "value_type": column.get("value_type") or "text", "sort_index": column.get("sort_index") or 0}
+            {
+                "key": str(column["key"]), "title": column.get("title") or "", "value_type": column.get("value_type") or "text",
+                "sort_index": column.get("sort_index") or 0, **list_columns.snapshot_settings(column),
+            }
             for column in columns
         ],
         "label_column_id": role(def_row.get("label_column_id")),
@@ -439,7 +453,10 @@ def _known_list_columns(db: Session, *, tenant_id: int, cycle_config_id: int, li
     definition = db.get(ListDefinition, list_definition_id)
     if definition is not None and definition.tenant_id == tenant_id:
         for column in definition.columns:
-            known[column.key] = {"id": column.id, "public_id": str(column.public_id), "key": column.key, "title": column.title, "value_type": column.value_type, "legacy_key": column.legacy_key}
+            known[column.key] = {
+                "id": column.id, "public_id": str(column.public_id), "key": column.key, "title": column.title, "value_type": column.value_type,
+                "legacy_key": column.legacy_key, "config_json": dict(column.config_json or {}), "is_required": bool(column.is_required),
+            }
     snapshots = db.scalars(
         select(TableSnapshot).where(
             TableSnapshot.tenant_id == tenant_id, TableSnapshot.cycle_config_id == cycle_config_id,
@@ -449,7 +466,7 @@ def _known_list_columns(db: Session, *, tenant_id: int, cycle_config_id: int, li
     definition_rows = [r for s in snapshots if s.table_name == "list_definition" for r in s.snapshot_json if r.get("id") == list_definition_id]
     column_rows = [r for s in snapshots if s.table_name == "list_column" for r in s.snapshot_json if r.get("list_definition_id") == list_definition_id]
     for row in column_rows:
-        known.setdefault(str(row.get("key")), {k: row.get(k) for k in ("id", "public_id", "key", "title", "value_type", "legacy_key")})
+        known.setdefault(str(row.get("key")), {k: row.get(k) for k in ("id", "public_id", "key", "title", "value_type", "legacy_key", "config_json", "is_required")})
     for columns in list_legacy_adapter.table_snapshot_list_columns(definition_rows, live_keys=_live_legacy_keys(db, tenant_id, {list_definition_id})).values():
         for column in columns:
             known.setdefault(str(column["key"]), {"id": None, "public_id": None, **{k: column.get(k) for k in ("key", "title", "value_type", "legacy_key")}})

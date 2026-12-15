@@ -13,11 +13,14 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { restoreFine, useFineDelete } from "@/components/finances/fine-delete";
 import { useToast } from "@/contexts/toast-context";
 import { Badge } from "@/components/ui/badge";
+import { useMatrixCircleBindings } from "@/lib/reading-circles/matrix-bindings";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { TodoAssigneeMenu } from "@/components/todos/todo-assignee-menu";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
 import { StructuredListTable, TrackedEntryInfo } from "@/components/lists/structured-list-table";
+import { PeopleBlockView } from "@/components/protocol/people-block-view";
+import type { PeopleSnapshot } from "@/lib/protocol/people-block";
 import { TODO_DUE_PRESETS, todoDuePresetDate } from "@/lib/utils/todo-due";
 import { DateInput } from "@/components/ui/date-input";
 import { TimeInput } from "@/components/ui/time-input";
@@ -107,7 +110,7 @@ import {
 } from "@/components/protocol/protocol-editor-shared";
 import { attendanceFineConfig, runAttendanceChangeSerialized, syncAttendanceFine } from "@/components/protocol/attendance-fines";
 import { MatrixEmbeddedBlockEditor } from "@/components/protocol/matrix-embedded-block-editor";
-import { resolveListDisplay } from "@/lib/lists/list-display";
+import { listRowFilter, resolveListDisplay } from "@/lib/lists/list-display";
 import {
   MatrixAddColumnCard,
   MatrixBoardHeader,
@@ -522,6 +525,8 @@ function FocusedElementEditorImpl({
   // 1.12.2): eine Anfrage je Punkt für alle zugewiesenen Personen seiner Pendenzen
   const elementAssigneeIds = element.blocks.flatMap((block) => (todosByBlock[block.id] ?? []).map((todo) => todo.assigned_participant_id));
   const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: protocol.id }, elementAssigneeIds, !isReadOnly);
+  // Lesekreise aus Matrizen (1.17, L4): Kennzeichen an gebundenen Matrix-Zeilen
+  const matrixCircleBindings = useMatrixCircleBindings(protocol.id, !isReadOnly && blockCodes.includes("matrix"));
   // Ungefilterte Bussen; die Bussenliste wendet ihre Block-Optionen darauf an.
   const allPendingFines = pendingFines;
   // Löschen mit Begründung wird in diesem Protokoll aufgeführt (MAIN-BE-002).
@@ -1932,7 +1937,7 @@ function FocusedElementEditorImpl({
             finance_transactions: t("blockTypeFinanceTransactions"), fine_list: t("blockTypeFineList"),
             chart: t("blockTypeChart"), entry_exit: t("blockTypeEntryExit"),
             session_notes: t("blockTypeSessionNotes"),
-            event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"),
+            event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"), people: t("editor.blocks.type.people"),
           };
           const blockConfig = asObject(block.configuration_snapshot_json);
           // Art für den Editor (Teil 2): Formular-Blöcke «Termin verknüpfen» bzw. «Liste anzeigen»
@@ -2162,7 +2167,7 @@ function FocusedElementEditorImpl({
                   </button>
                 ) : null}
                 {blockMenuItems.length ? (
-                  <ActionMenu items={blockMenuItems} ariaLabel={t("editor.blocks.menu.label", { block: blockLabel })} />
+                  <ActionMenu items={blockMenuItems} ariaLabel={t("editor.blocks.menu.label", { block: blockLabel })} heading={shownBlockTitle ? t("editor.blocks.named", { type: typeLabel, title: shownBlockTitle }) : typeLabel} />
                 ) : null}
                 </div>
               </div>
@@ -2602,6 +2607,19 @@ function FocusedElementEditorImpl({
 
               {elementType === "form" && (
                 (() => {
+                  if (blockConfig.people_block === true && !blockConfig.linked_list_id) {
+                    // «Personen anzeigen» (1.17, P4): nur aus der Momentaufnahme
+                    return (
+                      <PeopleBlockView
+                        blockId={block.id}
+                        snapshot={blockConfig.list_snapshot as PeopleSnapshot | undefined}
+                        display={typeof blockConfig.people_display === "string" ? blockConfig.people_display : "table"}
+                        canRefresh={!isReadOnly}
+                        onRefresh={() => void refreshBlockListSnapshot(block.id)}
+                        onUndo={() => void undoBlockListSnapshot(block.id)}
+                      />
+                    );
+                  }
                   const linkedListId = blockConfig.linked_list_id ? String(blockConfig.linked_list_id) : null;
                   const frozenList = blockConfig.list_snapshot as WholeListSnapshot | undefined;
                   // Ohne meetings.edit sind keine Listen geladen: Leser sehen den eingefrorenen Stand
@@ -2700,11 +2718,8 @@ function FocusedElementEditorImpl({
                             sortDirection={linkedListSortDirection}
                             protocolView={linkedListProtocolView}
                             highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
-                            rowFilter={
-                              typeof blockConfig.linked_list_filter_column === "string" && blockConfig.linked_list_filter_column && blockConfig.linked_list_filter_text
-                                ? { column: blockConfig.linked_list_filter_column, text: String(blockConfig.linked_list_filter_text) }
-                                : null
-                            }
+                            rowFilter={listRowFilter(blockConfig)}
+                            showTotals={blockConfig.linked_list_show_totals === true}
                             entryTrackedStatusById={entryTrackedStatusById}
                             onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                             onCreateEntry={() => Promise.resolve(false)}
@@ -2748,6 +2763,7 @@ function FocusedElementEditorImpl({
                           sortDirection={linkedListSortDirection}
                           protocolView={linkedListProtocolView}
                             highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
+                          showTotals={blockConfig.linked_list_show_totals === true}
                           entryTrackedStatusById={entryTrackedStatusById}
                           onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                           onCreateEntry={(payload) => createListEntryFromBlock(block.id, linkedListId, payload)}
@@ -3479,7 +3495,18 @@ function FocusedElementEditorImpl({
                                       <MatrixRowLabel
                                         label={String(row.label ?? t("matrixEditor.defaultRowLabel"))}
                                         locked={rowLocked}
-                                        extra={cellLockHolder ? <LockBadge holder={cellLockHolder} onTakeover={isReadOnly ? undefined : () => takeOverCell(cellFieldKey)} /> : null}
+                                        extra={
+                                          <>
+                                            {(matrixCircleBindings[block.id]?.[rowId] ?? []).length > 0 ? (
+                                              <span title={t("matrixBoard.circleRowHint")} data-testid="matrix-circle-row">
+                                                <Badge variant="info">
+                                                  {t("matrixBoard.circleRow", { names: (matrixCircleBindings[block.id]?.[rowId] ?? []).flatMap((item) => item.circles).join(", ") })}
+                                                </Badge>
+                                              </span>
+                                            ) : null}
+                                            {cellLockHolder ? <LockBadge holder={cellLockHolder} onTakeover={isReadOnly ? undefined : () => takeOverCell(cellFieldKey)} /> : null}
+                                          </>
+                                        }
                                       />
                                       <div className="matrix-board-row-value">
                                         {renderCell(row, rowId, column, columnId, cellEditable)}
@@ -4478,12 +4505,19 @@ function FocusedElementEditorImpl({
                   <div className="image-grid">
                     {(imagesByBlock[block.id] ?? []).map((image) => (
                       <div className="card image-card" key={image.id}>
-                        <LightboxImage
-                          alt={image.title ?? image.original_name}
-                          src={`${browserApiBaseUrl}${image.content_url}`}
-                          // Raster: verkleinerte Vorschau (gleiche Zugriffsprüfung wie das Original), Vollbild: Original
-                          previewSrc={`${browserApiBaseUrl}/api/stored-files/${encodeURIComponent(image.stored_file_id)}/thumbnail`}
-                        />
+                        {image.mime_type?.startsWith("image/") ? (
+                          <LightboxImage
+                            alt={image.title ?? image.original_name}
+                            src={`${browserApiBaseUrl}${image.content_url}`}
+                            // Raster: verkleinerte Vorschau (gleiche Zugriffsprüfung wie das Original), Vollbild: Original
+                            previewSrc={`${browserApiBaseUrl}/api/stored-files/${encodeURIComponent(image.stored_file_id)}/thumbnail`}
+                          />
+                        ) : (
+                          // Dokument als Protokollanhang (z. B. Word-Original aus dem früheren Import): Link statt Bild
+                          <a href={`${browserApiBaseUrl}${image.content_url}`} target="_blank" rel="noreferrer">
+                            {image.title ?? image.original_name}
+                          </a>
+                        )}
                         <p className="muted">{image.original_name}</p>
                         {blockEditable ? (
                           <label className="field-stack image-caption-field">

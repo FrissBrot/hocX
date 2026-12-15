@@ -3,6 +3,7 @@ import crypto, { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { evaluatePassword, PASSWORD_MIN_LENGTH, PASSWORD_MIN_SCORE } from "../lib/password-strength";
 import { authFiles, platformAdminSpecPasskeyFile, type PlatformAdminSpecPasskey } from "./auth";
 import { authenticate } from "./login";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
@@ -86,10 +87,16 @@ function passwordHash(password: string): string {
   return `${PASSWORD_SCHEME}$${PASSWORD_ITERATIONS}$${salt.toString("base64")}$${key.toString("base64")}`;
 }
 
-// Zufallswert wie in scripts/e2e.sh (seed_tenant_two_reader): erfüllt die Passwortregeln des Backends
-function randomPassword(): string {
-  // Ohne Namens-/Wortteile («Iso», «Test» …): die Passwortregel lehnt sie ab (password_weak)
-  return `Zq${randomBytes(15).toString("base64url")}-9a`;
+// Zufallswert zur Laufzeit (SECURITY-RULES 5.1). Zufällige Zeichenfolgen treffen die Passwortregel
+// gelegentlich zufällig («aaa», Folge «abcde», Wortteil, Namensteil nach Leet-Rückführung): darum mit
+// derselben Regel wie im Backend prüfen und bei Treffer neu würfeln, statt password_weak zu riskieren.
+function randomPassword(personal: ReadonlyArray<string | null | undefined> = []): string {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const candidate = `Zq${randomBytes(15).toString("base64url")}-9a`;
+    const strength = evaluatePassword(candidate, personal);
+    if (strength.length >= PASSWORD_MIN_LENGTH && strength.score >= PASSWORD_MIN_SCORE && !strength.guessable) return candidate;
+  }
+  throw new Error("Kein zulässiges Testpasswort erzeugt");
 }
 
 function manifestArchive(name: string, admin: IsolatedAccount): Buffer {
@@ -134,7 +141,7 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
   const name = `E2E Isoliert ${spec.replace(/^isolated-/, "")} ${suffix}`;
   const slug = spec.replace(/^isolated-/, "");
   const accounts: IsolatedTenant["accounts"] = {
-    admin: { email: `iso-${slug}-admin-${suffix}@example.invalid`, password: randomPassword(), displayName: "Iso Admin", authFile: isolatedAuthFile(spec, "admin") },
+    admin: { email: `iso-${slug}-admin-${suffix}@example.invalid`, password: randomPassword([`iso-${slug}-admin-${suffix}@example.invalid`, "Iso Admin", name]), displayName: "Iso Admin", authFile: isolatedAuthFile(spec, "admin") },
   };
   await fs.mkdir(path.dirname(accounts.admin!.authFile), { recursive: true });
 
@@ -197,9 +204,9 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
     const roles = await ok<Array<{ id: string; system_key: string | null }>>(await adminApi.get("/api/roles"), "Rollen lesen");
     const extra: IsolatedRole[] = [...(options.writer ? (["writer"] as const) : []), ...(options.reader ? (["reader"] as const) : [])];
     for (const role of extra) {
-      const account: IsolatedAccount = {
-        email: `iso-${slug}-${role}-${suffix}@example.invalid`, password: randomPassword(), displayName: `Iso ${role === "writer" ? "Writer" : "Leser"}`, authFile: isolatedAuthFile(spec, role),
-      };
+      const email = `iso-${slug}-${role}-${suffix}@example.invalid`;
+      const displayName = `Iso ${role === "writer" ? "Writer" : "Leser"}`;
+      const account: IsolatedAccount = { email, password: randomPassword([email, displayName, name]), displayName, authFile: isolatedAuthFile(spec, role) };
       const systemRole = roles.find((entry) => entry.system_key === role); // rbac-ok: Testdaten, Standardrolle des neuen Mandanten
       expect(systemRole, `Standardrolle ${role}`).toBeTruthy();
       const [firstName, lastName] = account.displayName.split(" ");

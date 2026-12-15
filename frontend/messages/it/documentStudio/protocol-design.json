@@ -25,6 +25,7 @@
     "applying": "Applicazione …",
     "applied": "Layout applicato. I nuovi PDF lo usano, quelli esistenti restano invariati.",
     "appliedCopy": "Layout proprio «{copy}» creato per «{name}» e applicato.",
-    "applyFailed": "Non è stato possibile applicare il layout."
+    "applyFailed": "Non è stato possibile applicare il layout.",
+    "subtitle": "I nuovi PDF lo usano, quelli esistenti restano invariati."
   }
 }

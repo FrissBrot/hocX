@@ -213,6 +213,10 @@ class AdminPlanRead(BaseModel):
     price_yearly_rp: int | None = None
     included_user_limit: int | None = None
     included_storage_bytes: int | None = None
+    # KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (None = keines)
+    included_assistant_credits: int | None = None
+    # Kostendeckel des KI-Assistenten je Monat in Rappen Einkauf (1605; None = keiner)
+    assistant_cost_cap_rp: int | None = None
     sort_order: int = 0
     feature_codes: list[str] = []
     description: str | None = None
@@ -234,6 +238,8 @@ class AdminPlanWrite(BaseModel):
     price_yearly_rp: int | None = Field(default=None, ge=0, le=MAX_PRICE_RP)
     included_user_limit: int | None = Field(default=None, ge=0, le=MAX_COUNT)
     included_storage_bytes: int | None = Field(default=None, ge=0, le=MAX_STORAGE_BYTES)
+    included_assistant_credits: int | None = Field(default=None, ge=0, le=10_000_000)
+    assistant_cost_cap_rp: int | None = Field(default=None, ge=0, le=10_000_000)
     sort_order: int = Field(default=0, ge=-MAX_COUNT, le=MAX_COUNT)
     feature_codes: list[str] = []
     description: str | None = None
@@ -500,7 +506,7 @@ class SystemErrorLogFilterOptions(BaseModel):
     sources: list[str]
 
 
-UploadPipelineSource = Literal["protocol_image", "gallery_upload", "word_import", "submission_upload"]
+UploadPipelineSource = Literal["protocol_image", "gallery_upload", "submission_upload"]
 
 
 class UploadPipelineFileRead(BaseModel):

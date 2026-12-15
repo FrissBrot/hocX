@@ -29,7 +29,8 @@ from app.claude_access.constants import (
     IMAGE_SLOTS,
     ORIGINAL_MAX_BYTES,
 )
-from app.claude_access.policy import Busy, NotFound, Principal, ToolDenied, register_verifier
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Busy, NotFound, ToolDenied, register_verifier
 from app.models import StoredFile
 from app.models.entities import PhotoAlbum
 from app.repositories.connector_scope import ConnectorPhotoScope
@@ -57,7 +58,7 @@ def _file_service():
     return FileService()
 
 
-def protocol_scope(db: Session, principal: Principal) -> ProtocolReadScope:
+def protocol_scope(db: Session, principal: ToolContext) -> ProtocolReadScope:
     return protocol_scope_for_user(db, principal.user)
 
 
@@ -74,10 +75,10 @@ def protocol_scope_for_user(db: Session, user) -> ProtocolReadScope:
     return scope.only_final()
 
 
-def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope | None:
+def _connector_scope(db: Session, principal: ToolContext) -> ConnectorPhotoScope | None:
     from app.claude_access.sources.submissions import scope_for_sources
 
-    photos = principal.config.photos
+    photos = principal.filters("photos")
     if photos is None:
         raise ToolDenied("area_not_in_connection")
     # 1.11: ohne Freigabe (Alben, Einzelfotos oder «alle») zeigt der Bereich nichts
@@ -95,18 +96,18 @@ def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope |
     )
 
 
-def _range(principal: Principal, date_from: date | None, date_to: date | None) -> tuple[date | None, date | None]:
-    photos = principal.config.photos
+def _range(principal: ToolContext, date_from: date | None, date_to: date | None) -> tuple[date | None, date | None]:
+    photos = principal.filters("photos")
     froms = [value for value in (photos.date_from if photos else None, date_from) if value is not None]
     tos = [value for value in (photos.date_to if photos else None, date_to) if value is not None]
     return (max(froms) if froms else None), (min(tos) if tos else None)
 
 
-def _own_album(db: Session, principal: Principal, album_id: uuid.UUID) -> bool:
+def _own_album(db: Session, principal: ToolContext, album_id: uuid.UUID) -> bool:
     return db.scalar(select(PhotoAlbum.id).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == principal.tenant_id)) is not None
 
 
-def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None:
+def _filters(db: Session, principal: ToolContext, args: SearchArgs) -> dict | None:
     from app.services import context_visibility_service
 
     if args.album_id is not None and not _own_album(db, principal, args.album_id):
@@ -131,7 +132,7 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
     }
 
 
-def search(db: Session, principal: Principal, args: SearchArgs, *, offset: int, limit: int) -> list:
+def search(db: Session, principal: ToolContext, args: SearchArgs, *, offset: int, limit: int) -> list:
     filters = _filters(db, principal, args)
     if filters is None:
         return []
@@ -140,7 +141,7 @@ def search(db: Session, principal: Principal, args: SearchArgs, *, offset: int, 
     )
 
 
-def count(db: Session, principal: Principal, args: SearchArgs | None = None) -> int:
+def count(db: Session, principal: ToolContext, args: SearchArgs | None = None) -> int:
     from app.repositories.file_repository import StoredFileRepository
 
     filters = _filters(db, principal, args or SearchArgs())
@@ -149,9 +150,9 @@ def count(db: Session, principal: Principal, args: SearchArgs | None = None) -> 
     return StoredFileRepository().count_tenant_files(db, principal.tenant_id, **filters)
 
 
-def albums(db: Session, principal: Principal) -> list[tuple[PhotoAlbum, int]]:
+def albums(db: Session, principal: ToolContext) -> list[tuple[PhotoAlbum, int]]:
     """Eigene Alben (nie Partner-Alben) mit der Zahl der über die Verbindung sichtbaren Fotos."""
-    photos = principal.config.photos
+    photos = principal.filters("photos")
     if photos is None or not photos.has_release():
         return []
     # Harte Grenze K4: Alben höchstens «intern» (der Name geht hinaus)
@@ -166,7 +167,7 @@ def albums(db: Session, principal: Principal) -> list[tuple[PhotoAlbum, int]]:
     return result
 
 
-def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
     """Teilmenge von ``ids``, die die Verbindung gerade zeigt (Nachprüfung in policy.emit)."""
     if not ids or principal.area_denial("photos") is not None:
         return set()
@@ -181,7 +182,7 @@ def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.
 register_verifier("photos", verify)
 
 
-def get_photo(db: Session, principal: Principal, photo_id: uuid.UUID) -> StoredFile:
+def get_photo(db: Session, principal: ToolContext, photo_id: uuid.UUID) -> StoredFile:
     """Foto der Verbindung oder NotFound (fremd, unbekannt, ausgefiltert, nicht freigegeben -
     dieselbe Antwort)."""
     if photo_id not in verify(db, principal, [photo_id]):
@@ -296,17 +297,17 @@ def original_bytes(data: bytes, mime: str) -> tuple[bytes, str, bool]:
     return reply.blobs[0], reply.result["mime"], reply.result["downscaled"]
 
 
-def reserve_images(principal: Principal, *, original: bool) -> None:
+def reserve_images(principal: ToolContext, *, original: bool) -> None:
     """Tageslimit für Bilder bzw. Originale VOR dem Laden prüfen und zählen (Security-Review 1.8).
     Die Reservierung bucht der Executor zurück, wenn der Aufruf nicht ausgeliefert wird (1.10.2)."""
     from app.claude_access import limits
 
-    reservation = limits.consume(principal.connection.id, images=1, originals=1 if original else 0)
+    reservation = limits.consume(principal.limit_key, images=1, originals=1 if original else 0)
     if reservation is not None:
         principal.reservations.append(reservation)
 
 
-def load_image(db: Session, principal: Principal, stored_file: StoredFile, *, original: bool) -> tuple[PhotoRef, bytes, str, bool]:
+def load_image(db: Session, principal: ToolContext, stored_file: StoredFile, *, original: bool) -> tuple[PhotoRef, bytes, str, bool]:
     """Bild für die Ausgabe: (PhotoRef, Bytes, MIME, verkleinert?). Alle DB-Arbeit (Felder,
     Namensraum) und die Limit-Reservierung kommen zuerst; danach geht die Verbindung per Commit
     zurück in den Pool (die Session liest nur und lädt bei Bedarf neu), bevor geladen und
@@ -324,7 +325,7 @@ def load_image(db: Session, principal: Principal, stored_file: StoredFile, *, or
     return ref, output, mime, reduced
 
 
-def attach_albums(db: Session, principal: Principal, items: list) -> None:
+def attach_albums(db: Session, principal: ToolContext, items: list) -> None:
     """Alben je Foto - nur eigene Alben (Namen von Partner-Alben gehen nicht hinaus)."""
     if not items:
         return

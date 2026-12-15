@@ -19,9 +19,13 @@ export function ActionMenu({
   ariaLabel,
   icon,
   triggerClassName = "button-ghost button-icon",
+  heading,
 }: {
   items: ActionMenuItem[];
   ariaLabel?: string;
+  /** Kopfzeile im Menü (z. B. Art und Name des Blocks, Design «Block-Aktionen» 1.17); nur sichtbar,
+   * vorgelesen wird `ariaLabel` */
+  heading?: string;
   /** Eigenes Symbol statt «⋮» (z. B. Export im Protokoll-Kopf). */
   icon?: ReactNode;
   triggerClassName?: string;
@@ -47,6 +51,7 @@ export function ActionMenu({
       </button>
       <Popover open={open} onOpenChange={setOpen} anchorRef={wrapRef} align="end" className="action-menu" label={resolvedAriaLabel}>
         <>
+          {heading ? <div className="field-label action-menu-heading" aria-hidden="true">{heading}</div> : null}
           {items.map((item) => (
             <Fragment key={item.label}>
             {item.separatorBefore ? <div className="action-menu-separator" role="separator" /> : null}

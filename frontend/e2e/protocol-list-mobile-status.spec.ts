@@ -17,7 +17,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
 test.describe("Protokollliste bei 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("Status «Geplant» ist eine farbige Pille, hell und dunkel", async ({ page, request }) => {
+  test("Status «In Vorbereitung» ist eine farbige Pille, hell und dunkel", async ({ page, request }) => {
     const suffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
     const templateResponse = await request.post("/api/templates", {
       data: { name: `E2E Liste 390 ${suffix}`, protocol_number_pattern: "L-{n}", title_pattern: "Liste {dd.mm.yyyy}", auto_create_next_protocol: false },
@@ -37,7 +37,7 @@ test.describe("Protokollliste bei 390 px", () => {
     const row = page.locator(".mobile-list-row", { hasText: title });
     await expect(row).toHaveCount(1);
     const pill = row.locator(".mobile-editor-status");
-    await expect(pill).toHaveText("Geplant");
+    await expect(pill).toHaveText("In Vorbereitung");
 
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);

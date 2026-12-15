@@ -27,6 +27,8 @@ test("Personenseite: Login vergeben, Stammdaten speichern und Login entziehen", 
     // Login per Passwort vergeben. Im vollen Lauf ist die Anmeldung oft älter als 15 min: vorab per
     // TOTP bestätigen (das Admin-Konto hat einen Faktor, Passwort wird dann nicht angeboten).
     await confirmTenantStepUp(page.request, process.env.E2E_USER_EMAIL ?? "admin@hocx.local");
+    // Personenseite 1.17: Login-Aktionen stehen im Bereich hinter «Verwalten ›»
+    await page.getByRole("button", { name: "Verwalten ›", exact: true }).click();
     await page.getByRole("button", { name: "Passwort setzen", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Login für Identität" });
     // Passwortregel (backend app/core/password_policy.py): zur Laufzeit, ohne häufige Wörter
@@ -48,12 +50,12 @@ test("Personenseite: Login vergeben, Stammdaten speichern und Login entziehen", 
     const updatedUsers = await (await request.get("/api/users")).json();
     expect(updatedUsers.find((user: { id: string }) => user.id === participant.id).login_enabled).toBe(true);
 
-    // Stammdaten: Leiste «Ungespeicherte Änderungen» speichert
-    await page.getByLabel("Anzeigename", { exact: true }).fill(`${name} neu`);
-    const bar = page.getByRole("region", { name: "Ungespeicherte Änderungen" });
-    await expect(bar).toBeVisible();
-    await bar.getByRole("button", { name: "Speichern", exact: true }).click();
-    await expect(bar).not.toBeVisible();
+    // Stammdaten: «Bearbeiten» öffnet die Karte, «Speichern» gilt nur für sie
+    const master = page.locator("#person-master");
+    await master.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+    await master.getByLabel("Anzeigename", { exact: true }).fill(`${name} neu`);
+    await master.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(master.getByRole("button", { name: "Bearbeiten", exact: true })).toBeVisible();
     const saved = await (await request.get(`/api/participants/${participant.id}`)).json();
     expect(saved.display_name).toBe(`${name} neu`);
     expect(saved.login_status).toBe("active");

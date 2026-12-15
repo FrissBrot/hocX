@@ -69,6 +69,7 @@ test.describe("Wechsel Desktop/Mobil behält den Seitenzustand", () => {
     try {
       await page.setViewportSize(DESKTOP);
       await page.goto(`/participants/${participant.id}`);
+      await page.locator("#person-master").getByRole("button", { name: "Bearbeiten", exact: true }).click();
       const field = page.getByLabel("Anzeigename");
       await expect(field).toHaveValue(name, { timeout: 30_000 });
       await markNode(field);

@@ -173,7 +173,7 @@ describe("Rückfrage mit zwei Wegen (useChoice)", () => {
   it("Reihenfolge Abbrechen → Kopie → Bestehende (Startfokus), Escape = Abbrechen", async () => {
     const onResult = vi.fn();
     const { opener, dialog } = await open(onResult);
-    expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual(["Abbrechen", "Kopie hochladen", "Bestehende anhängen"]);
+    expect(within(dialog.querySelector(".confirm-actions") as HTMLElement).getAllByRole("button").map((button) => button.textContent)).toEqual(["Abbrechen", "Kopie hochladen", "Bestehende anhängen"]);
     expect(within(dialog).getByRole("button", { name: "Bestehende anhängen" })).toHaveFocus();
     await act(async () => {
       fireEvent.keyDown(dialog, { key: "Escape" });

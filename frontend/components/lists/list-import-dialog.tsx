@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { ColumnMap, ColumnMappingModal, MappingTarget } from "@/components/import/column-mapping-modal";
 import { ImportFormat, ImportFormatColumn, ImportFormatExample } from "@/components/import/import-format-example";
-import { useListImportCells, useListImportError } from "@/components/lists/list-import-cells";
+import { ImportErrorsDownload, useListImportCells, useListImportError } from "@/components/lists/list-import-cells";
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
@@ -47,12 +47,14 @@ export function ListImportDialog({
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [lastPreview, setLastPreview] = useState<ListImportPreview | null>(null);
   const lastMap = useRef<string | null>(null);
+  // Datei und Zuordnung der letzten Vorschau: für «Fehlerzeilen herunterladen»
+  const lastRequest = useRef<{ file: File; columnMap: MaybeMap } | null>(null);
 
   const columns = useMemo(() => [...definition.columns].sort((a, b) => a.sort_index - b.sort_index), [definition.columns]);
   const targets = useMemo<MappingTarget<string>[]>(() => columns.map((column) => ({ field: column.id, label: column.title })), [columns]);
   const activeKey = updateExisting ? keyColumn : null;
   const importError = useListImportError();
-  const { columnById, renderCell, remainingOpen } = useListImportCells({
+  const { columnById, renderCell, remainingOpen, rowSkipped, invalidCount } = useListImportCells({
     columns, choices, setChoices, createPeople, availableParticipants, availableEvents,
   });
 
@@ -69,6 +71,7 @@ export function ListImportDialog({
     const mapKey = columnMap ? JSON.stringify(columnMap) : null;
     if (mapKey === null || mapKey !== lastMap.current) setChoices({});
     lastMap.current = mapKey;
+    lastRequest.current = { file, columnMap };
     const result = await browserApiFetch<ListImportPreview>(`/api/lists/${definition.id}/import/preview`, {
       method: "POST",
       body: body(file, columnMap, { key_column: activeKey }),
@@ -85,6 +88,9 @@ export function ListImportDialog({
         timeoutMs: LONG_RUNNING_TIMEOUT_MS,
       });
       showToast(t("import.toasts.done", { created: result.created, updated: result.updated, people: result.people_created }), "success");
+      if (result.skipped || result.invalid) {
+        showToast(t("import.toasts.issues", { skipped: result.skipped ?? 0, invalid: result.invalid ?? 0 }), "info");
+      }
       onImported(result);
       onClose();
     } catch (error) {
@@ -104,6 +110,8 @@ export function ListImportDialog({
     const valueType = columnById.get(column.field)?.value_type ?? "text";
     return `${t(`valueTypes.${valueType}`)}: ${t(`import.format.${valueType}`)}`;
   }
+
+  const skippedRows = (preview: ListImportPreview) => preview.rows.filter(rowSkipped).length;
 
   const hasPersonColumn = columns.some((column) => column.value_type !== "text" && column.value_type !== "event");
   const keyOptions = columns.filter((column) => LIST_IMPORT_KEY_TYPES.includes(column.value_type));
@@ -169,7 +177,22 @@ export function ListImportDialog({
           <Badge variant="success">{t("import.summary.create", { count: preview.create_count })}</Badge>
           {preview.update_count > 0 ? <Badge variant="info">{t("import.summary.update", { count: preview.update_count })}</Badge> : null}
           {remainingOpen(preview) > 0 ? <Badge variant="warning">{t("import.summary.open", { count: remainingOpen(preview) })}</Badge> : null}
+          {invalidCount(preview) > 0 ? <Badge variant="warning">{t("import.summary.invalid", { count: invalidCount(preview) })}</Badge> : null}
+          {skippedRows(preview) > 0 ? <Badge variant="danger">{t("import.summary.requiredSkipped", { count: skippedRows(preview) })}</Badge> : null}
           {preview.skipped_empty > 0 ? <span className="pill">{t("import.summary.skipped", { count: preview.skipped_empty })}</span> : null}
+          {remainingOpen(preview) + invalidCount(preview) + skippedRows(preview) > 0 ? (
+            <ImportErrorsDownload
+              path={`/api/lists/${definition.id}/import/errors`}
+              fileName={t("import.errorFile.name")}
+              form={(format) => {
+                const request = lastRequest.current;
+                if (!request) return null;
+                const data = body(request.file, request.columnMap, { choices, create_missing_people: createPeople, key_column: activeKey });
+                data.append("format", format);
+                return data;
+              }}
+            />
+          ) : null}
         </>
       )}
       renderRows={(preview) =>
@@ -182,16 +205,20 @@ export function ListImportDialog({
                 <td key={column.id}>{renderCell(row.index, column, cells.get(column.id))}</td>
               ))}
               <td>
-                <Badge variant={row.action === "update" ? "info" : "success"}>
-                  {row.action === "update" ? t("import.row.update") : t("import.row.create")}
-                </Badge>
+                {rowSkipped(row) ? (
+                  <Badge variant="danger">{t("import.row.skipped")}</Badge>
+                ) : (
+                  <Badge variant={row.action === "update" ? "info" : "success"}>
+                    {row.action === "update" ? t("import.row.update") : t("import.row.create")}
+                  </Badge>
+                )}
               </td>
             </tr>
           );
         })
       }
       canImport={(preview) => preview.rows.length > 0 && !(updateExisting && !keyColumn)}
-      importLabel={(preview) => t("import.importRows", { count: preview.rows.length })}
+      importLabel={(preview) => t("import.importRows", { count: preview.rows.length - skippedRows(preview) })}
     />
   );
 }

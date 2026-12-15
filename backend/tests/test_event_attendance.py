@@ -405,3 +405,46 @@ def test_mail_items_and_render_never_carry_the_reason(db):
     assert event_mails.items_for(db, moved, anna.id)
     routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
     assert event_mails.items_for(db, moved, anna.id) == {}
+
+
+def test_reschedule_back_and_forth_notifies_every_time(db):
+    """Hin- und zurückverschoben (A -> B -> A -> B): jede Verschiebung setzt die Rückmeldung zurück
+    und meldet es der Person (Bug-Bounty 1.16)."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    first, second = event.event_date, event.event_date + timedelta(days=1)
+    for target in (second, first, second):
+        routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
+        EventService().update_event(db, event.id, EventUpdate(event_date=target))
+        assert svc.own_row(db, event, anna.id).rsvp is None
+    notifications = list(db.scalars(select(Notification.id).where(
+        Notification.tenant_id == tenant.id, Notification.recipient_id == anna.id, Notification.kind == "event.rescheduled",
+    )))
+    assert len(notifications) == 3
+
+
+def test_protocol_for_closed_event_reopens_attendance(db):
+    """Anwesenheit am Termin (ohne Protokoll) abgeschlossen, danach Protokoll zum Termin: die Liste
+    folgt der Vorlage und ein Status im Block bleibt erhalten (Bug-Bounty 1.16)."""
+    tenant = make_tenant(db, "Abschluss Org")
+    template = make_template(db, tenant.id, "Sitzung")
+    anna = make_app_user(db, "anna-closed@example.com", first_name="Anna", last_name="Muster", tenant_id=tenant.id, role_code="writer")
+    make_template_participant(db, template.id, anna.id)
+    event = make_event(db, tenant.id, "Sitzung", event_date=_future(3), event_category_id=2)
+    event.attendance_enabled = True
+    db.flush()
+    routes.close_attendance(event.public_id, db=db, user=_user(anna, "writer"))
+    protocol = make_protocol(db, tenant.id, template.id, protocol_date=event.event_date)
+    protocol.event_id = event.id
+    db.flush()
+    element = make_protocol_element(db, protocol.id)
+    block = make_protocol_element_block(db, element.id, configuration_snapshot_json={}, element_type_code="attendance")
+    # wie ProtocolService.create_from_template mit gewähltem Termin
+    ProtocolService()._bind_new_protocol_event(db, protocol, created_event=False)
+    assert db.get(Event, event.id).attendance_closed_at is None
+    from app.services.protocol_element_service import ProtocolElementService
+
+    ProtocolElementService().set_attendance_status(db, block.id, anna.id, "Anna Muster", "present", actor_id=anna.id)
+    ProtocolService().refresh_membership_blocks(db, protocol.id)
+    entries = db.get(type(block), block.id).configuration_snapshot_json["attendance_entries"]
+    assert [(entry["participant_id"], entry.get("status")) for entry in entries] == [(anna.id, "present")]
+    assert svc.own_row(db, event, anna.id).status == "present"

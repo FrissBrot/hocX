@@ -27,7 +27,6 @@
   "cycles": "Ciclo annuale",
   "users": "Accesso",
   "tenantSettings": "Impostazioni",
-  "import": "Importa",
   "statistics": "Statistiche",
   "financeAccounts": "Conti",
   "fines": "Multe",
@@ -109,5 +108,6 @@
   "navCollapse": "Comprimi la navigazione",
   "navExpand": "Espandi la navigazione",
   "readingCircles": "Cerchie di lettura",
-  "assistant": "Assistente"
+  "assistant": "Assistente",
+  "peopleSettings": "Persone"
 }

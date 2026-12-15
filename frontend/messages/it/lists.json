@@ -3,7 +3,11 @@
     "text": "Testo libero",
     "participant": "Un partecipante",
     "participants": "Più partecipanti",
-    "event": "Un evento"
+    "event": "Un evento",
+    "number": "Numero",
+    "date": "Data",
+    "choice": "Scelta",
+    "boolean": "Sì/No"
   },
   "defaultColumnOne": "Colonna 1",
   "defaultColumnTwo": "Colonna 2",
@@ -159,7 +163,16 @@
       "statusRemoved": "Rimosso",
       "searchPlaceholderShort": "Cerca nell’elenco",
       "summary": "{count, plural, one {# voce} other {# voci}} · {attention, plural, one {# richiede attenzione} other {# richiedono attenzione}}"
-    }
+    },
+    "yes": "Sì",
+    "no": "No",
+    "numberInvalid": "Numero non valido (p. es. 1’234.50)",
+    "choiceNone": "Nessuna scelta",
+    "missing": "manca",
+    "requiredMark": "Campo obbligatorio",
+    "requiredField": "Campo obbligatorio: da compilare.",
+    "requiredHint": "La voce viene salvata non appena i campi obbligatori sono compilati: {titles}",
+    "sumLabel": "Totale ({count, plural, one {# voce} other {# voci}})"
   },
   "inactive": "inattiva",
   "searchList": "Cerca in «{name}»",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Campo autunnale",
       "1": "19.12. · Natale nel bosco"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Esploratori",
+      "1": "Lupetti"
+    },
+    "boolean": {
+      "0": "Sì",
+      "1": "No"
     }
   },
   "help": {
     "groupSource": "Le voci di questa lista valgono come gruppi nelle statistiche: gli eventi il cui tag corrisponde a una voce vengono contati per gruppo.",
-    "dataType": "Testo: valore libero. Una persona / più persone: scelta tra i membri. Evento: riferimento a un evento. Cambiare il tipo svuota i valori esistenti di questa colonna."
+    "dataType": "Testo: valore libero. Numero: con decimali e unità. Data: GG.MM.AAAA. Scelta: un’opzione da un elenco fisso. Sì/No: spuntare. Una persona / più persone: scelta tra i membri. Evento: riferimento a un evento. Cambiare il tipo svuota i valori esistenti di questa colonna."
   },
   "usage": {
     "element": "blocco «{name}»",
@@ -232,13 +261,17 @@
     "roleNoneAvailable": "nessuna colonna adatta",
     "noLabelColumn": "Nessuna colonna di testo o di evento.",
     "noPersonColumn": "Nessuna colonna di persone.",
-    "typeChangeMenuNote": "Un altro tipo cancella i valori attuali di questa colonna."
+    "typeChangeMenuNote": "Testo ↔ numero, data, selezione o sì/no viene convertito (con anteprima); gli altri cambi svuotano i valori esistenti."
   },
   "valueTypeHelp": {
     "text": "Testo libero, ad es. sponsor o luogo",
     "participant": "Una persona tra i membri",
     "participants": "Più persone tra i membri",
-    "event": "Collegamento a un evento"
+    "event": "Collegamento a un evento",
+    "number": "Numero con decimali e unità, p. es. importo o peso",
+    "date": "Una data del calendario, p. es. una scadenza",
+    "choice": "Un’opzione da un elenco fisso",
+    "boolean": "Spuntare: sì o no"
   },
   "import": {
     "action": "Importa (CSV/Excel)",
@@ -252,11 +285,14 @@
       "create": "{count, plural, one {# nuova voce} other {# nuove voci}}",
       "update": "{count, plural, one {# voce verrà aggiornata} other {# voci verranno aggiornate}}",
       "open": "{count, plural, one {# valore non associato resta vuoto} other {# valori non associati restano vuoti}}",
-      "skipped": "{count, plural, one {# riga vuota ignorata} other {# righe vuote ignorate}}"
+      "skipped": "{count, plural, one {# riga vuota ignorata} other {# righe vuote ignorate}}",
+      "invalid": "{count, plural, one {# cella non è adatta e resta vuota} other {# celle non sono adatte e restano vuote}}",
+      "requiredSkipped": "{count, plural, one {# riga senza valore obbligatorio viene saltata} other {# righe senza valore obbligatorio vengono saltate}}"
     },
     "row": {
       "create": "Nuova",
-      "update": "Aggiornata"
+      "update": "Aggiornata",
+      "skipped": "Saltata"
     },
     "token": {
       "ambiguous": "Ambiguo – scegli",
@@ -266,7 +302,8 @@
       "createOption": "– crea come persona –",
       "leaveEmpty": "– lascia vuoto –",
       "inactiveLabel": "{name} (inattivo)",
-      "chooseFor": "Scegli una corrispondenza per «{value}»"
+      "chooseFor": "Scegli una corrispondenza per «{value}»",
+      "newOption": "Nuova opzione"
     },
     "options": {
       "update": "Aggiorna le voci esistenti",
@@ -281,13 +318,18 @@
       "done": "Importazione completata: {created} nuove, {updated} aggiornate, {people} persone create",
       "failed": "Importazione non riuscita",
       "previewFailed": "Impossibile creare l’anteprima",
-      "templateFailed": "Impossibile creare il file di esempio"
+      "templateFailed": "Impossibile creare il file di esempio",
+      "issues": "Non importato: {skipped} righe senza valore obbligatorio, {invalid} celle non adatte. Puoi scaricare le righe con errori nell’anteprima."
     },
     "format": {
       "text": "Testo libero",
       "participant": "Una persona: «Nome Cognome», «Cognome Nome», «Cognome, Nome», nome visualizzato (soprannome), solo nome o e-mail",
       "participants": "Più persone come per una persona, separate da virgola, punto e virgola o a capo",
-      "event": "Un evento: «GG.MM.AAAA – Titolo», solo la data o solo il titolo"
+      "event": "Un evento: «GG.MM.AAAA – Titolo», solo la data o solo il titolo",
+      "number": "Numero, ad es. 12.5, 12,5 o 1’234.50 (senza zero iniziale)",
+      "date": "Data GG.MM.AAAA, AAAA-MM-GG o data Excel",
+      "choice": "Testo di un’opzione; i valori sconosciuti diventano nuove opzioni",
+      "boolean": "Ja/Nein, yes/no, oui/non, sì/no o x"
     },
     "errors": {
       "list_import_key_invalid": "Questa colonna non può fungere da chiave (solo testo, una persona o un evento).",
@@ -301,6 +343,126 @@
       "list_import_no_columns": "Riprendere almeno una colonna.",
       "list_import_too_many_columns": "Una lista ha al massimo {max} colonne.",
       "list_import_name_missing": "Dare un nome alla lista."
+    },
+    "invalid": {
+      "notNumber": "Non è un numero – resta vuoto",
+      "notDate": "Non è una data – resta vuoto",
+      "notBoolean": "Né sì né no – resta vuoto",
+      "unknownOption": "Non è un’opzione – resta vuoto",
+      "optionLimit": "Troppe opzioni – resta vuoto",
+      "tooLong": "Troppo lungo – resta vuoto",
+      "invalid": "Non adatto – resta vuoto"
+    },
+    "errorFile": {
+      "label": "Righe con errori:",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "failed": "Non è stato possibile creare le righe con errori",
+      "name": "righe-errori"
     }
+  },
+  "typeGroups": {
+    "content": "Contenuto",
+    "reference": "Collegamento"
+  },
+  "fieldSettings": {
+    "required": "Campo obbligatorio",
+    "requiredFor": "La colonna {number} è obbligatoria",
+    "requiredHelp": "Le nuove voci richiedono un valore qui. Le voci esistenti senza valore vengono segnate come «manca».",
+    "decimals": "Decimali",
+    "decimalsFor": "Decimali della colonna {number}",
+    "decimalsAuto": "Come inserito",
+    "unit": "Unità",
+    "unitFor": "Unità della colonna {number}",
+    "unitPlaceholder": "p. es. kg o CHF",
+    "options": "Opzioni",
+    "optionLabel": "Opzione {number} della colonna {column}",
+    "optionPlaceholder": "Nome dell’opzione",
+    "removeOption": "Rimuovi l’opzione «{label}»",
+    "optionsEmpty": "Ancora nessuna opzione.",
+    "optionDuplicate": "Due opzioni hanno lo stesso nome.",
+    "addOption": "Aggiungi opzione",
+    "optionsLimit": "Al massimo {max} opzioni.",
+    "removedTitle": "Opzioni rimosse ancora selezionate",
+    "removedUsed": "«{label}» è selezionata in {count, plural, one {# voce} other {# voci}}.",
+    "removedAction": "Valori di «{label}»",
+    "clearValues": "Svuota i valori",
+    "moveTo": "Sposta su «{label}»",
+    "restore": "Annulla",
+    "requiredNeedsTarget": "Campo obbligatorio: i valori possono essere spostati solo su un’altra opzione già salvata.",
+    "requiredOnlyMove": "Campo obbligatorio: i valori vengono spostati, non svuotati.",
+    "optionsFromValues": "Le opzioni vengono create dai valori esistenti della colonna al salvataggio."
+  },
+  "incomplete": "{count} incomplete",
+  "typeFilter": {
+    "label": "Filtra le voci",
+    "all": "Tutte le voci",
+    "yes": "{title}: sì",
+    "no": "{title}: no",
+    "option": "{title}: {label}"
+  },
+  "errors": {
+    "list_required_missing": "Campi obbligatori mancanti: {titles}",
+    "list_option_in_use": "Queste opzioni sono ancora selezionate: {options}. Scegli se svuotare o spostare i valori.",
+    "list_option_move_required": "Per un campo obbligatorio i valori possono essere spostati solo su un’altra opzione.",
+    "list_option_move_invalid": "L’opzione scelta per lo spostamento non esiste più.",
+    "field_value_invalid": "Il valore non corrisponde al tipo di dati della colonna.",
+    "field_value_too_long": "Il testo è troppo lungo.",
+    "field_option_unknown": "Questa opzione non esiste più. Ricarica la pagina.",
+    "field_option_duplicate": "Due opzioni hanno lo stesso nome.",
+    "field_config_invalid": "Le impostazioni della colonna non sono valide.",
+    "list_profile_label_missing": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di testo come denominazione.",
+    "list_profile_person_missing": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di persone.",
+    "list_profile_column_invalid": "Per il profilo contano solo le colonne di persone di questa lista.",
+    "list_profile_since_invalid": "«Valido dal» richiede una colonna di data di questa lista.",
+    "list_system_profile_required": "La lista delle funzioni appare sempre nel profilo.",
+    "list_system_active_required": "La lista delle funzioni non può essere disattivata.",
+    "list_system_column_protected": "Questa colonna appartiene alla lista delle funzioni: non eliminabile, tipo e ruolo restano.",
+    "list_system_protected": "La lista delle funzioni non può essere eliminata. In Impostazioni › Persone un'altra lista può assumerne il ruolo."
+  },
+  "conversion": {
+    "failed": "Non è stato possibile caricare l’anteprima della conversione.",
+    "loading": "Verifica dei valori …",
+    "locked": "Questa colonna determina i membri di una cerchia di lettura. La conversione è bloccata finché il collegamento non viene rimosso nella gestione delle cerchie.",
+    "tooManyOptions": "Troppi valori diversi per una selezione (al massimo 50). Scegli un altro tipo.",
+    "title": "Converti in {type}",
+    "fits": "{count, plural, one {# valore adatto} other {# valori adatti}}",
+    "failing": "{count, plural, one {# valore non adatto} other {# valori non adatti}}",
+    "empty": "{count, plural, one {# voce vuota} other {# voci vuote}}",
+    "examples": "Esempi",
+    "becomes": "diventa",
+    "emptyResult": "vuoto",
+    "failingExamples": "Non adatto:",
+    "options": "{count, plural, one {# opzione dai valori} other {# opzioni dai valori}}: {options}",
+    "saveClears": "Al salvataggio hocX chiede: annullare oppure convertire e svuotare i valori non adatti.",
+    "saveConverts": "Al salvataggio tutti i valori vengono convertiti.",
+    "hint": "Nuovo tipo di dati: i valori esistenti vengono convertiti al salvataggio.",
+    "confirmTitle": "Converti colonna",
+    "confirmFailing": "«{title}»: {failing} valori su {filled} non sono adatti e verranno svuotati.",
+    "confirmAll": "«{title}»: tutti i {filled} valori verranno convertiti.",
+    "confirmClearLabel": "Converti e svuota i non adatti",
+    "confirmLabel": "Converti",
+    "looksLike": {
+      "number": "Questa colonna sembra contenere numeri – convertire?",
+      "date": "Questa colonna sembra contenere date – convertire?"
+    },
+    "convertTo": "Converti in {type}"
+  },
+  "profile": {
+    "title": "Profilo",
+    "show": "Mostra nel profilo",
+    "showHelp": "Tutti i membri vedono nel profilo a quale voce è assegnata una persona – solo la denominazione, nessun'altra colonna. hocX ne conserva lo storico.",
+    "systemHelp": "Questa è la lista delle funzioni dell'organizzazione: appare sempre nel profilo e non può essere eliminata. In Impostazioni › Persone un'altra lista può assumerne il ruolo.",
+    "systemActiveHelp": "La lista delle funzioni resta sempre attiva.",
+    "systemBadge": "Lista delle funzioni",
+    "label": "Denominazione nel profilo",
+    "labelPlaceholder": "ad es. Commissione",
+    "personColumns": "Conta per il profilo",
+    "personColumnsHelp": "Senza scelta conta la colonna con il ruolo «Responsabili». Se ne contano più, il titolo della colonna segue la voce tra parentesi.",
+    "since": "Valido dal",
+    "sinceNone": "Nessuna colonna",
+    "sinceHelp": "Una data in questa colonna vale come inizio dell'assegnazione (retrodatare). Altrimenti conta il giorno della modifica.",
+    "notReady": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di testo come denominazione e di una colonna di persone.",
+    "protectedColumn": "Colonna principale della lista delle funzioni: tipo fisso, non eliminabile"
   }
 }

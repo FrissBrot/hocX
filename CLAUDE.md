@@ -75,7 +75,28 @@ Hauptknopf = Eintrag in der Hilfe-Landkarte `help/map.json` (Aktion mit `data-he
 Frontend, Kurztext in allen Sprachen) und Benutzerdoku, danach `python3 scripts/sync-help-map.py`
 (CI `--check`), (3) Rechte/Features im Eintrag wie in der Navigation, (4) Zahlen rechnet hocX, nie das
 Modell. Im Produkt nur europäische KI-Anbieter (`app/assistant/provider.py`), Fragen/Antworten nie
-speichern oder loggen.
+loggen und nie speichern - einzige, bewusste Ausnahme ist der **Verlauf** (1.17, `app/assistant/history.py`,
+Migration 1630): nur wenn die Organisation 7 oder 30 Tage gewählt hat (Standard aus, Obergrenze der
+Plattform), nur der gezeigte Stand (nie pseudonymisierte Fassungen, rohe Werkzeugergebnisse,
+Suchbegriffe oder Bestätigungs-Token), nur für die Person selbst (jede Abfrage auf Mandant UND Person),
+beim Öffnen Quellen erneut geprüft, Löschlauf im Job `assistant_cleanup`, nur in der Selbstauskunft.
+Kontext für Folgefragen kommt nur serverseitig aus diesem Verlauf, läuft durch ANON, vertrauliche Paare
+nur mit neuer Bestätigung. Neue Speicherorte für Fragen/Antworten gehören in dieses Modul.
+
+## Produktgrundsätze: Anonymisierung gegenüber externer KI (verbindlich, seit 1.17)
+
+An einen externen KI-Anbieter geht nie ein Klartext-Bezug auf Personen oder Organisationen. Alles,
+was hocX an den Anbieter schickt (Frage, Werkzeugergebnisse), läuft durch die zentrale
+Pseudonymisierung **ANON** (`backend/app/claude_access/anon.py`): typisierte Platzhalter
+(`[Person 3]`, `[Übername 3]`, `[Organisation 1]`, `[Partnerorganisation 1]`, `[E-Mail 1]`, `[Telefon 1]`,
+`[Adresse 1]`, `[Ort 1]`, `[Betrag 1]`, `[Konto 1]`, `[Kennnummer 1]`, `[AHV-Nr. 1]`, `[Geburtsdatum 1]`), je
+Frage neu vergeben, nach der Antwort wieder eingesetzt (nur gesendete Platzhalter, kollisionssicher).
+Erkennung lokal, ohne externes Modell: alles, was hocX kennt (`load_known_entities`) plus feste Muster.
+Kalenderdaten, Sitzungs-/Traktandennummern und Zählungen bleiben; Geburtsdaten gehen nie hinaus. Nicht
+abschaltbar. Werkzeuge des Kanals `assistant` geben nur über `policy.emit` aus (dort zentral ANON,
+Inventar-Test `tests/test_claude_access_anon.py`). **Neue Datenart, die zum Assistenten gehen kann**
+(z. B. Kunden, Stammdaten): in `KnownEntities`/`load_known_entities` bzw. als Muster in ANON aufnehmen,
+Testset `tests/anon_testset.py` ergänzen, Sicherheitsseite nachführen.
 
 ## Öffentliche Website (verbindlich)
 

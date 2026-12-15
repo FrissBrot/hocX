@@ -27,7 +27,6 @@
     "gallery_upload": "Import dans la galerie",
     "protocol_image": "Image du procès-verbal",
     "submission_upload": "Boîte de dépôt",
-    "word_import": "Import Word",
     "protocol_export": "Export du procès-verbal",
     "cloud_import": "Import cloud",
     "ecamp": "eCamp"
@@ -69,7 +68,7 @@
     "cloudBlocked": "Importations cloud : bloquées",
     "cloudReleased": "Importations cloud : Microsoft, Dropbox, WebDAV autorisés (jamais Google)"
   },
-  "maskingLimits": "Seuls les noms connus des personnes de l'organisation sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
+  "maskingLimits": "Seuls les noms connus et les surnoms enregistrés des personnes de l'organisation sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms non enregistrés, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
   "errors": {
     "claude_unavailable": "L'accès Claude n'est actuellement pas possible pour vous.",
     "claude_ack_required": "Veuillez d'abord confirmer la remarque.",
@@ -167,7 +166,7 @@
       "fixed": "Claude ne reçoit que le texte des documents, jamais le fichier original. Les photos passent par le domaine Photos.",
       "narrow": "Limiter (s’applique à tous les fichiers ci-dessus) :",
       "sources": "Source",
-      "defaultSources": "Classement et procès-verbal (sans import Word ni remises)",
+      "defaultSources": "Classement et procès-verbal (sans remises)",
       "tags": "Tags",
       "anyTag": "Tous les tags",
       "maskHelp": "Remplace les noms connus dans les noms de fichiers et le texte. La recherche par nom de fichier n’est alors pas disponible pour Claude.",
@@ -472,7 +471,11 @@
       "submission_get": "Voir une remise",
       "submission_file_get": "Charger un fichier de remise",
       "hocx_whoami": "Expliquer la visibilité",
-      "todo_stats": "Compter les tâches"
+      "todo_stats": "Compter les tâches",
+      "protocol_search": "Rechercher dans les procès-verbaux",
+      "file_text_search": "Rechercher dans le texte des fichiers",
+      "attendance_stats": "Compter les présences",
+      "stats_overview": "Statistiques des procès-verbaux"
     },
     "loadMore": "Charger les plus anciens",
     "outcomeWithReason": "{outcome} : {reason}",

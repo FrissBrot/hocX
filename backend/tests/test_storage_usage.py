@@ -1,6 +1,6 @@
 """Tests for StorageService (per-tenant disk-usage breakdown) and the tenant-scoped
 /api/storage/usage route plus the admin storage endpoints. Row builders mirror
-test_files_overview.py's _make_protocol_image/_make_word_import_document/
+test_files_overview.py's _make_protocol_image/
 _make_submission_upload_file so a stored_file lands in the same category the "Dateien"
 overview would classify it under.
 """
@@ -22,7 +22,6 @@ from app.models.entities import (
     SubmissionAssignment,
     SubmissionUpload,
     SubmissionUploadFile,
-    WordImportDocument,
 )
 from app.services.storage_service import StorageService
 from tests.factories import (
@@ -55,19 +54,16 @@ def _make_protocol_image(db, tenant_id, *, size=1000, protocol_number="7/2026"):
     return protocol, stored_file
 
 
-def _make_word_import_document(db, tenant_id, *, size=2000):
-    template = make_template(db, tenant_id)
+def _make_document_upload(db, tenant_id, *, size=2000):
+    """Dokument der Ablage (Dateien-Seite): gallery_image ohne Bezug, kein Bild."""
     stored_file = StoredFile(
         tenant_id=tenant_id, original_name="bericht.docx",
         mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        storage_path="uploads/word-imports/tenant-x/doc.docx", file_size_bytes=size,
+        storage_path="uploads/tenant-x/documents/doc.docx", file_size_bytes=size,
     )
     db.add(stored_file)
     db.flush()
-    db.add(WordImportDocument(
-        tenant_id=tenant_id, template_id=template.id, stored_file_id=stored_file.id,
-        original_filename="bericht.docx", display_name="bericht.docx", status="eingelesen",
-    ))
+    db.add(GalleryImage(tenant_id=tenant_id, stored_file_id=stored_file.id))
     db.flush()
     return stored_file
 
@@ -121,7 +117,7 @@ def _make_gallery_image(db, tenant_id, *, size=6000):
 
 def _make_orphan(db, tenant_id, *, size=5000):
     """A stored_file with no association at all - e.g. a tenant-import/-clone artifact or an
-    orphaned row (see project memory: orphaned word-import stored_file rows found on tenant 3).
+    orphaned row.
     Should land entirely in "other"."""
     stored_file = StoredFile(tenant_id=tenant_id, original_name="misc.bin", storage_path="misc/misc.bin", file_size_bytes=size)
     db.add(stored_file)
@@ -132,7 +128,7 @@ def _make_orphan(db, tenant_id, *, size=5000):
 def test_breakdown_categorizes_each_source_correctly(db):
     tenant = make_tenant(db)
     _, protocol_stored = _make_protocol_image(db, tenant.id, size=1000)
-    _make_word_import_document(db, tenant.id, size=2000)
+    _make_document_upload(db, tenant.id, size=2000)
     _make_submission_upload_file(db, tenant.id, size=3000)
     protocol, _ = _make_protocol_image(db, tenant.id, size=0, protocol_number="8/2026")
     _make_export(db, tenant.id, protocol, size=4000)
@@ -142,7 +138,7 @@ def test_breakdown_categorizes_each_source_correctly(db):
     result = service.breakdown_for_tenant(db, tenant.id)
     by_key = {c.key: c.bytes for c in result.categories}
 
-    # Fotos: protocol image (1000) + gallery image (6000); Dateien: word import (2000) +
+    # Fotos: protocol image (1000) + gallery image (6000); Dateien: document upload (2000) +
     # submission pdf (3000); Protokolle: generated export; Sonstiges: orphan.
     assert by_key["photos"] == 1000 + 6000
     assert by_key["files"] == 2000 + 3000
@@ -167,7 +163,7 @@ def test_total_bytes_by_tenant_covers_multiple_tenants_in_one_query(db):
     tenant_a = make_tenant(db, "Tenant A")
     tenant_b = make_tenant(db, "Tenant B")
     _make_protocol_image(db, tenant_a.id, size=1000)
-    _make_word_import_document(db, tenant_b.id, size=500)
+    _make_document_upload(db, tenant_b.id, size=500)
 
     totals = service.total_bytes_by_tenant(db)
 
@@ -207,7 +203,7 @@ def test_admin_list_tenants_includes_storage_used_bytes(db):
 
 def test_admin_get_tenant_storage_returns_breakdown(db):
     tenant = make_tenant(db)
-    _make_word_import_document(db, tenant.id, size=42)
+    _make_document_upload(db, tenant.id, size=42)
 
     result = admin_routes.get_tenant_storage(tenant.public_id, db=db)
 

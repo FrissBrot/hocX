@@ -46,7 +46,7 @@ Termine dieser Kategorie sind nur zur Information:
 | Fotos | keine automatische Zuordnung über das Datum |
 | Statistik, Anwesenheit, Bussen | zählen nicht |
 | Zyklen | bekommen keine Zyklus-Zuordnung |
-| Dashboard «Nächste Termine», Fälligkeiten, Abgaben, Aufgabenpakete, Word-Import | erscheinen nicht |
+| Dashboard «Nächste Termine», Fälligkeiten, Abgaben, Aufgabenpakete | erscheinen nicht |
 
 ## Abgleich {#abgleich}
 

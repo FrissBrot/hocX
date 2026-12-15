@@ -28,7 +28,7 @@ SCHEMA_VERSION = 1
 Tag = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 PhotoSource = Literal["gallery_upload", "protocol_image", "submission_upload"]
 assert set(PhotoSource.__args__) == set(PHOTO_SOURCES)  # type: ignore[attr-defined]
-FileSource = Literal["gallery_upload", "word_import", "protocol_image", "submission_upload"]
+FileSource = Literal["gallery_upload", "protocol_image", "submission_upload"]
 assert set(FileSource.__args__) == set(FILE_SOURCES)  # type: ignore[attr-defined]
 
 
@@ -143,7 +143,7 @@ class FileFilter(_DateRange):
     Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe standardmässig blockiert, Freigabe per
     ``exclude_cloud_imports=False`` (1.10.2)."""
 
-    sources: list[FileSource] = Field(default_factory=list, max_length=4)
+    sources: list[FileSource] = Field(default_factory=list, max_length=3)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     file_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
     # 1.11: ausdrücklich alle Dateien der Quellen (sonst nur einzeln gewählte)
@@ -221,7 +221,7 @@ def effective_sources(photos: PhotoFilter) -> tuple[str, ...]:
 
 
 def effective_file_sources(files: FileFilter) -> tuple[str, ...]:
-    """Leere Auswahl = Standardquellen (Ablage, Protokollanhänge) - Word-Importe und Abgaben nur ausdrücklich."""
+    """Leere Auswahl = Standardquellen (Ablage, Protokollanhänge) - Abgaben nur ausdrücklich."""
     return tuple(files.sources) if files.sources else DEFAULT_FILE_SOURCES
 
 

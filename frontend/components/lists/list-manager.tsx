@@ -1,34 +1,27 @@
 "use client";
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
-import { ListImportDialog } from "@/components/lists/list-import-dialog";
-import { ListCircleBadge, ListCircleNotice, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
+import { ListCircleBadge, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { ListColumnTypeMenu } from "@/components/lists/list-column-type-menu";
-import { ListRoleChips } from "@/components/lists/list-role-chips";
-import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
 import { StructuredListTable } from "@/components/lists/structured-list-table";
 import { HistoricalEditConfirmModal, HistoricalViewBanner, ReconstructionBanner } from "@/components/ui/historical-view-banner";
-import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils/format";
 import { SearchInput } from "@/components/ui/search-input";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { Switch } from "@/components/ui/switch";
-import { HelpPopover } from "@/components/ui/help-popover";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useHistoricalList } from "@/lib/hooks/use-historical-list";
-import { reorderKeyDown } from "@/lib/a11y/reorder";
-import { labelColumnOf, responsibleColumnOf } from "@/lib/lists/list-display";
-import { ColumnFormState, createListDefinition, isPersonType, ListSaveRequest, MAX_COLUMNS, newLocalId, updateListDefinition } from "@/lib/lists/save-list";
+import { listFieldErrorMessage } from "@/lib/lists/list-errors";
+import { displayText, missingRequired, optionsOf } from "@/lib/fields/field-values";
+import { Select } from "@/components/ui/select";
 import {
   EventSummary,
   ParticipantSummary,
@@ -53,21 +46,12 @@ type ListManagerProps = {
   canManageCircles?: boolean;
 };
 
-type ListDefinitionFormState = {
-  name: string;
-  description: string;
-  columns: ColumnFormState[];
-  /** localId der Spalten mit Rolle «Bezeichnung» bzw. «Verantwortliche» */
-  labelColumn: string;
-  responsibleColumn: string;
-  is_active: boolean;
-  is_group_source: boolean;
-};
-
-
-
 // «Neue Liste aus Datei» (1.16) erst beim Öffnen nachladen (Budget der Listen-Seite)
 type FromFileDialogComponent = typeof import("@/components/lists/list-from-file-dialog").ListFromFileDialog;
+// Dialog «Liste erstellen/bearbeiten» (1.17: mit Spalten-Einstellungen) erst beim Öffnen laden
+type DefinitionDialogComponent = typeof import("@/components/lists/list-definition-dialog").ListDefinitionDialog;
+// Import (1.15; 1.17 mit Feldtypen und Fehlerzeilen) ebenfalls erst beim Öffnen laden
+type ImportDialogComponent = typeof import("@/components/lists/list-import-dialog").ListImportDialog;
 
 type ListUsage = { kind: "element" | "protocol"; name: string; number?: string };
 
@@ -83,38 +67,6 @@ export function listDeleteErrorMessage(error: unknown, t: TFunc): string | null 
 }
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
-
-function initialFormState(t: TFunc): ListDefinitionFormState {
-  return {
-    name: "",
-    description: "",
-    columns: [
-      { localId: newLocalId(), title: t("defaultColumnOne"), value_type: "text" },
-      { localId: newLocalId(), title: t("defaultColumnTwo"), value_type: "text" },
-    ],
-    labelColumn: "",
-    responsibleColumn: "",
-    is_active: true,
-    is_group_source: false,
-  };
-}
-
-function formFromDefinition(definition: StructuredListDefinition): ListDefinitionFormState {
-  const columns = [...definition.columns]
-    .sort((left, right) => left.sort_index - right.sort_index)
-    .map((column) => ({ localId: column.id, id: column.id, title: column.title, value_type: column.value_type, savedType: column.value_type }));
-  return {
-    name: definition.name,
-    description: definition.description ?? "",
-    columns,
-    // Rolle, die genau der automatischen Wahl entspricht, als «Automatisch» zeigen (neue Listen
-    // bekommen die Rollen beim Anlegen explizit gesetzt)
-    labelColumn: definition.label_column_id && definition.label_column_id !== labelColumnOf(definition.columns, null)?.id ? definition.label_column_id : "",
-    responsibleColumn: definition.responsible_column_id && definition.responsible_column_id !== responsibleColumnOf(definition.columns, null)?.id ? definition.responsible_column_id : "",
-    is_active: definition.is_active,
-    is_group_source: definition.is_group_source ?? false,
-  };
-}
 
 export function ListManager({
   initialLists,
@@ -147,15 +99,18 @@ export function ListManager({
   }, [autoOpenId]);
   const [search, setSearch] = useState("");
   const [onlyUnassigned, setOnlyUnassigned] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingListId, setEditingListId] = useState<string | null>(null);
-  const [form, setForm] = useState(() => initialFormState(t));
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // 1.17: unvollständige Einträge (Pflicht), Filter nach Auswahl/Ja-Nein, Sortierung per Spaltenkopf
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [typeFilter, setTypeFilter] = useState("");
+  const [sort, setSort] = useState<{ column: string; direction: "asc" | "desc" } | null>(null);
+  const [dialogFor, setDialogFor] = useState<StructuredListDefinition | "new" | null>(null);
 
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [FromFileDialog, setFromFileDialog] = useState<FromFileDialogComponent | null>(null);
+  const [ImportDialog, setImportDialog] = useState<ImportDialogComponent | null>(null);
   const [fromFileOpen, setFromFileOpen] = useState(false);
+  const [DefinitionDialog, setDefinitionDialog] = useState<DefinitionDialogComponent | null>(null);
 
   const selectedList = useMemo(
     () => lists.find((definition) => definition.id === selectedListId) ?? null,
@@ -180,26 +135,51 @@ export function ListManager({
         : column.value_type === "event" ? !value.event_id : false;
     });
   }
+  const isIncomplete = (entry: StructuredListEntry) =>
+    Boolean(displayedDefinition) && missingRequired(displayedDefinition!.columns, entry.values ?? {}).length > 0;
   const unassignedCount = displayedEntries.filter(isUnassigned).length;
   const showUnassignedFilter = unassignedCount > 0 || onlyUnassigned;
+  const incompleteCount = displayedEntries.filter(isIncomplete).length;
+  const showIncompleteFilter = incompleteCount > 0 || onlyIncomplete;
+  // Filter nach Typ: Auswahl-Spalten je Option, Ja/Nein-Spalten Ja oder Nein (Wert «<art>:<spalte>:<wert>»)
+  const filterColumns = (displayedDefinition?.columns ?? []).filter((column) => column.value_type === "choice" || column.value_type === "boolean");
+  const [filterKind, filterColumn, filterValue] = typeFilter.split(":");
+  const matchesTypeFilter = (entry: StructuredListEntry) => {
+    if (!typeFilter) return true;
+    const value = entry.values?.[filterColumn] ?? {};
+    if (filterKind === "bool") return (value.bool_value === true) === (filterValue === "1");
+    return value.option_id === filterValue;
+  };
   const visibleEntries = displayedEntries.filter((entry) => {
     if (onlyUnassigned && !isUnassigned(entry)) return false;
+    if (onlyIncomplete && !isIncomplete(entry)) return false;
+    if (!matchesTypeFilter(entry)) return false;
     const query = search.trim().toLocaleLowerCase();
     if (!query) return true;
+    const typed = (displayedDefinition?.columns ?? []).map((column) => displayText(column, entry.values?.[column.id], { yes: t("table.yes") }));
     const searchable = Object.values(entry.values ?? {}).map((value) => {
       const ids = Array.isArray(value.participant_ids) ? value.participant_ids : [value.participant_id];
-      return [value.text_value, value.participant_name, ...(Array.isArray(value.participant_names) ? value.participant_names : []),
+      return [value.participant_name, ...(Array.isArray(value.participant_names) ? value.participant_names : []),
         ...availableParticipants.filter((p) => ids.includes(p.id)).map((p) => p.display_name),
         availableEvents.find((event) => event.id === value.event_id)?.title].join(" ");
-    }).join(" ");
+    }).concat(typed).join(" ");
     return searchable.toLocaleLowerCase().includes(query);
   });
+  // Spaltenkopf: aufsteigend -> absteigend -> eigene Reihenfolge
+  const cycleSort = (column: string) => setSort((current) =>
+    current?.column !== column ? { column, direction: "asc" } : current.direction === "asc" ? { column, direction: "desc" } : null);
+
+  // Knopf beim Nachladen nicht sperren: er behält so den Fokus, den der Dialog nach dem Schliessen zurückgibt
+  async function openDefinitionDialog(target: StructuredListDefinition | "new") {
+    if (!DefinitionDialog) {
+      const loaded = await import("@/components/lists/list-definition-dialog");
+      setDefinitionDialog(() => loaded.ListDefinitionDialog);
+    }
+    setDialogFor(target);
+  }
 
   function openCreate() {
-    setEditingListId(null);
-    setForm(initialFormState(t));
-    setAdvancedOpen(false);
-    setModalOpen(true);
+    void openDefinitionDialog("new");
   }
 
   // Knopf beim Nachladen nicht sperren: er behält so den Fokus, den der Dialog nach dem Schliessen zurückgibt
@@ -211,124 +191,31 @@ export function ListManager({
     setFromFileOpen(true);
   }
 
-  function openEdit(definition: StructuredListDefinition) {
-    setEditingListId(definition.id);
-    setSelectedListId(definition.id);
-    setForm(formFromDefinition(definition));
-    // Abweichende Rollen gleich zeigen, sonst bleibt der Bereich zu
-    setAdvancedOpen(Boolean(definition.label_column_id && definition.label_column_id !== labelColumnOf(definition.columns, null)?.id)
-      || Boolean(definition.responsible_column_id && definition.responsible_column_id !== responsibleColumnOf(definition.columns, null)?.id));
-    setModalOpen(true);
+  function openImport() {
+    void import("@/components/lists/list-import-dialog").then((loaded) => {
+      setImportDialog(() => loaded.ListImportDialog);
+      setImportOpen(true);
+    });
   }
 
-  async function saveDefinition(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    try {
-      const saved = editingListId ? await saveExistingDefinition(editingListId) : await createDefinition();
-      if (!saved) return;
-      setLists((current) =>
-        editingListId ? current.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...current]
-      );
-      setEntriesByList((current) => ({ ...current, [saved.id]: current[saved.id] ?? [] }));
-      if (editingListId) await reloadEntries(saved.id);
-      setSelectedListId(saved.id);
-      setModalOpen(false);
-      showToast(editingListId ? t("toasts.listSaved") : t("toasts.listCreated"), "success");
-    } catch (error) {
-      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.listSaveFailed")), "error");
-    }
+  function openEdit(definition: StructuredListDefinition) {
+    setSelectedListId(definition.id);
+    void openDefinitionDialog(definition);
+  }
+
+  async function handleSaved(saved: StructuredListDefinition, created: boolean) {
+    setLists((current) => (created ? [saved, ...current] : current.map((item) => (item.id === saved.id ? saved : item))));
+    setEntriesByList((current) => ({ ...current, [saved.id]: current[saved.id] ?? [] }));
+    if (!created) await reloadEntries(saved.id);
+    setSelectedListId(saved.id);
+    setDialogFor(null);
+    showToast(created ? t("toasts.listCreated") : t("toasts.listSaved"), "success");
   }
 
   async function reloadEntries(listId: string) {
     const entries = await browserApiFetch<StructuredListEntry[]>(`/api/lists/${listId}/entries`);
     setEntriesByList((current) => ({ ...current, [listId]: entries }));
   }
-
-  function saveRequest(): ListSaveRequest {
-    return {
-      name: form.name,
-      description: form.description,
-      is_active: form.is_active,
-      is_group_source: form.is_group_source,
-      columns: form.columns,
-      labelColumn: form.labelColumn,
-      responsibleColumn: form.responsibleColumn,
-    };
-  }
-
-  function createDefinition() {
-    return createListDefinition(saveRequest());
-  }
-
-  function saveExistingDefinition(listId: string) {
-    const original = lists.find((item) => item.id === listId);
-    if (!original) return Promise.resolve(null);
-    return updateListDefinition(original, saveRequest(), {
-      confirmRemove: (column, usages) => confirm({
-        message: usages.length
-          ? t("columns.deleteConfirmUsed", { title: column.title, places: usages.map((usage) => usage.label).join(", ") })
-          : t("columns.deleteConfirm", { title: column.title }),
-        tone: "danger",
-        confirmLabel: t("columns.deleteLabel"),
-      }),
-      confirmRetype: (titles) => confirm({
-        message: t("columns.typeChangeConfirm", { titles: titles.join(", ") }),
-        tone: "danger",
-        confirmLabel: t("columns.typeChangeLabel"),
-      }),
-    });
-  }
-
-  function updateColumn(localId: string, patch: Partial<ColumnFormState>) {
-    setForm((current) => {
-      const columns = current.columns.map((column) => (column.localId === localId ? { ...column, ...patch } : column));
-      const typeOf = (id: string) => columns.find((column) => column.localId === id)?.value_type;
-      const label = current.labelColumn && typeOf(current.labelColumn) && !isPersonType(typeOf(current.labelColumn)!) ? current.labelColumn : "";
-      const responsible = current.responsibleColumn && typeOf(current.responsibleColumn) && isPersonType(typeOf(current.responsibleColumn)!) ? current.responsibleColumn : "";
-      return { ...current, columns, labelColumn: label, responsibleColumn: responsible };
-    });
-  }
-
-  function removeColumn(localId: string) {
-    setForm((current) => ({
-      ...current,
-      columns: current.columns.filter((column) => column.localId !== localId),
-      labelColumn: current.labelColumn === localId ? "" : current.labelColumn,
-      responsibleColumn: current.responsibleColumn === localId ? "" : current.responsibleColumn,
-    }));
-  }
-
-  function addColumn() {
-    setForm((current) => ({
-      ...current,
-      columns: [...current.columns, { localId: newLocalId(), title: t("columns.newTitle", { number: current.columns.length + 1 }), value_type: "text" }],
-    }));
-  }
-
-  function moveColumnTo(from: number, to: number) {
-    setForm((current) => {
-      if (to < 0 || to >= current.columns.length || from === to) return current;
-      const columns = [...current.columns];
-      const [moved] = columns.splice(from, 1);
-      columns.splice(to, 0, moved);
-      return { ...current, columns };
-    });
-  }
-
-  // «Erweitert: Rollen der Spalten» (1.13): leer = «Automatisch · <erste passende Spalte>»
-  const roleColumns = form.columns.map((column, index) => ({ id: column.localId, value_type: column.value_type, sort_index: index, title: column.title }));
-  const labelOptions = form.columns.filter((column) => !isPersonType(column.value_type)).map(({ localId, title }) => ({ localId, title }));
-  const responsibleOptions = form.columns.filter((column) => isPersonType(column.value_type)).map(({ localId, title }) => ({ localId, title }));
-  const autoLabel = labelColumnOf(roleColumns, null);
-  const autoResponsible = responsibleColumnOf(roleColumns, null);
-  const titleOfLocal = (localId: string) => form.columns.find((column) => column.localId === localId)?.title || t("columns.untitled");
-  const roleText = (localId: string, auto: { title: string } | null) =>
-    localId ? titleOfLocal(localId) : auto ? t("columns.roleAutoWith", { title: auto.title || t("columns.untitled") }) : t("columns.roleNoneAvailable");
-  const roleSummary = t("formModal.advancedSummary", {
-    label: roleText(form.labelColumn, autoLabel && !isPersonType(autoLabel.value_type) ? autoLabel : null),
-    responsible: roleText(form.responsibleColumn, autoResponsible),
-  });
-  const retypedCount = form.columns.filter((column) => column.savedType && column.savedType !== column.value_type).length;
 
   async function deleteDefinition(listId: string) {
     const ok = await confirm({
@@ -353,6 +240,8 @@ export function ListManager({
     }
   }
 
+  const columnsOf = (listId: string) => lists.find((item) => item.id === listId)?.columns ?? [];
+
   async function createEntry(listId: string, payload: { sort_index: number; values: ListValues }) {
     try {
       const created = await browserApiFetch<StructuredListEntry>(`/api/lists/${listId}/entries`, {
@@ -367,7 +256,7 @@ export function ListManager({
       showToast(t("toasts.entryCreated"), "success");
       return true;
     } catch (error) {
-      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entryCreateFailed")), "error");
+      showToast(boundListError(error) ?? listFieldErrorMessage(error, columnsOf(listId), t) ?? (error instanceof Error ? error.message : t("toasts.entryCreateFailed")), "error");
       return false;
     }
   }
@@ -390,7 +279,7 @@ export function ListManager({
       showToast(t("toasts.entrySaved"), "success");
       return true;
     } catch (error) {
-      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entrySaveFailed")), "error");
+      showToast(boundListError(error) ?? listFieldErrorMessage(error, columnsOf(listId), t) ?? (error instanceof Error ? error.message : t("toasts.entrySaveFailed")), "error");
       return false;
     }
   }
@@ -529,9 +418,10 @@ export function ListManager({
               aria-selected={selectedListId === definition.id}
               aria-controls="list-manager-panel"
               className={`tabs-trigger${selectedListId === definition.id ? " tabs-trigger-active" : ""}`}
-              onClick={() => { setSelectedListId(definition.id); setSearch(""); setOnlyUnassigned(false); }}>
+              onClick={() => { setSelectedListId(definition.id); setSearch(""); setOnlyUnassigned(false); setOnlyIncomplete(false); setTypeFilter(""); setSort(null); }}>
               {definition.name} <span className="muted">{(entriesByList[definition.id] ?? []).length}</span>
               {!definition.is_active && <Badge variant="neutral">{t("inactive")}</Badge>}
+              {definition.system_key ? <Badge variant="info">{t("profile.systemBadge")}</Badge> : null}
               <span className="list-manager-dot" aria-hidden="true" />
             </button>
           ))}
@@ -580,6 +470,24 @@ export function ListManager({
                       <div className="list-manager-filter">
                         <SearchInput value={search} onChange={setSearch} placeholder={t("searchList", { name: displayedDefinition.name })} />
                         {showUnassignedFilter && <button type="button" className={`button-secondary${onlyUnassigned ? " list-manager-filter-active" : ""}`} aria-pressed={onlyUnassigned} onClick={() => setOnlyUnassigned((value) => !value)}><span className="list-manager-dot" />{t("unassigned", { count: unassignedCount })}</button>}
+                        {showIncompleteFilter && <button type="button" className={`button-secondary${onlyIncomplete ? " list-manager-filter-active" : ""}`} aria-pressed={onlyIncomplete} onClick={() => setOnlyIncomplete((value) => !value)}><span className="list-manager-dot" />{t("incomplete", { count: incompleteCount })}</button>}
+                        {filterColumns.length ? (
+                          <Select aria-label={t("typeFilter.label")} className="list-manager-type-filter" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+                            <option value="">{t("typeFilter.all")}</option>
+                            {filterColumns.map((column) => (
+                              <optgroup key={column.id} label={column.title}>
+                                {column.value_type === "boolean" ? (
+                                  <>
+                                    <option value={`bool:${column.id}:1`}>{t("typeFilter.yes", { title: column.title })}</option>
+                                    <option value={`bool:${column.id}:0`}>{t("typeFilter.no", { title: column.title })}</option>
+                                  </>
+                                ) : optionsOf(column).map((option) => (
+                                  <option key={option.id} value={`opt:${column.id}:${option.id}`}>{t("typeFilter.option", { title: column.title, label: option.label })}</option>
+                                ))}
+                              </optgroup>
+                            ))}
+                          </Select>
+                        ) : null}
                         <span className="muted">{displayedDefinition.description} · {t("sidebar.entryCount", { count: displayedEntries.length })}{displayedDefinition.updated_at ? ` · ${t("changed", { date: formatDate(displayedDefinition.updated_at) })}` : ""}</span>
                         {isLive ? <ListCircleBadge binding={bindingOf(selectedList.id)} canManageCircles={canManageCircles} /> : null}
                       </div>
@@ -610,17 +518,22 @@ export function ListManager({
                       }}
                     />
                   )}
-                  {isLive && <ActionMenu items={[
+                  {isLive && <span data-help-id="lists.columns"><ActionMenu items={[
                     { label: t("export"), onClick: () => setExportOpen(true) },
-                    { label: t("import.action"), onClick: () => setImportOpen(true) },
+                    { label: t("import.action"), onClick: openImport },
                     { label: t("edit"), onClick: () => openEdit(selectedList) },
-                    { label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) },
-                  ]} />}
+                    // Funktions-Liste (1.17, P3): nicht löschbar, Rolle wandert in den Einstellungen
+                    ...(selectedList.system_key ? [] : [{ label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) }]),
+                  ]} /></span>}
                       </>
                     }
                     highlightDepartedParticipants={isLive}
                     entries={displayedEntries}
                     visibleEntryIds={visibleEntries.map((entry) => entry.id)}
+                    showTotals
+                    sortByColumn={sort?.column ?? ""}
+                    sortDirection={sort?.direction ?? "asc"}
+                    onHeaderSort={cycleSort}
                     availableParticipants={availableParticipants}
                     availableEvents={availableEvents}
                     fullWidth
@@ -663,8 +576,8 @@ export function ListManager({
         <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "list", params: { list_id: selectedListId } }} />
       )}
 
-      {importOpen && selectedList && (
-        <ListImportDialog
+      {ImportDialog && importOpen && selectedList && (
+        <ImportDialog
           open={importOpen}
           onClose={() => setImportOpen(false)}
           definition={selectedList}
@@ -691,170 +604,15 @@ export function ListManager({
         />
       ) : null}
 
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editingListId ? t("formModal.editTitle") : t("formModal.createTitle")}
-        description={t("formModal.description")}
-        size="wide"
-        className="list-definition-modal"
-        footer={<div className="list-definition-footer">
-          <span className={`list-definition-foot-note${retypedCount ? " list-definition-foot-note-warning" : ""}`}>
-            {retypedCount ? t("formModal.retypedNote", { count: retypedCount }) : editingListId ? t("formModal.appliesNow") : null}
-          </span>
-          <div className="modal-actions"><button type="button" className="button-ghost" onClick={() => setModalOpen(false)}>{t("formModal.cancel")}</button>
-            <button data-modal-save form="list-definition-form" type="submit" className="button-primary" disabled={!form.name.trim() || !form.columns.length || form.columns.some((column) => !column.title.trim())}>{editingListId ? t("formModal.save") : t("formModal.create")}</button></div>
-        </div>}
-      >
-        <ModalSaveForm id="list-definition-form" className="list-definition-form" onSubmit={saveDefinition}>
-          <div className="list-definition-layout">
-            <div className="list-definition-main grid">
-              {editingListId ? <ListCircleNotice binding={bindingOf(editingListId)} /> : null}
-              <div className="two-col">
-                <label className="field-stack"><span className="field-label">{t("formModal.name")}</span>
-                  <input value={form.name} placeholder={t("formModal.namePlaceholder")} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required />
-                </label>
-                <label className="field-stack"><span className="field-label">{t("formModal.description2")} · <span className="muted">{t("formModal.optional")}</span></span>
-                  <input value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder={t("formModal.descriptionPlaceholder")} />
-                </label>
-              </div>
-              <section className="list-definition-columns-section" aria-labelledby="list-definition-columns-title">
-                <div className="list-definition-section">
-                  <h3 id="list-definition-columns-title" className="list-definition-section-title">{t("formModal.columns")}</h3>
-                  <span className="list-definition-count">{t("columns.count", { count: form.columns.length })}</span>
-                  <HelpPopover topic={t("formModal.dataType")} docs={{ page: "listen", anchor: "datentypen" }}>
-                    {t("help.dataType")}
-                  </HelpPopover>
-                </div>
-                <ol className="list-definition-columns">
-                  {form.columns.map((column, index) => {
-                    const retyped = Boolean(column.savedType && column.savedType !== column.value_type);
-                    return (
-                      <li className="list-definition-column-item" key={column.localId}>
-                        <div className="list-definition-column-row">
-                          <span className="list-definition-number" aria-hidden="true">{index + 1}</span>
-                          <input
-                            aria-label={t("columns.titleLabel", { number: index + 1 })}
-                            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                            data-reorder-key={`list-column-${column.localId}`}
-                            value={column.title}
-                            placeholder={t("columns.titlePlaceholder")}
-                            onChange={(event) => updateColumn(column.localId, { title: event.target.value })}
-                            onKeyDown={(event) => reorderKeyDown(event, {
-                              index,
-                              count: form.columns.length,
-                              move: moveColumnTo,
-                              focusKey: `list-column-${column.localId}`,
-                            })}
-                            required
-                          />
-                          <ListColumnTypeMenu
-                            value={column.value_type}
-                            label={t("columns.typeLabel", { number: index + 1 })}
-                            saved={Boolean(column.savedType)}
-                            onChange={(type) => updateColumn(column.localId, { value_type: type })}
-                          />
-                          <ActionMenu
-                            ariaLabel={t("columns.moreActions", { title: column.title || t("columns.untitled") })}
-                            icon="⋯"
-                            triggerClassName="button-icon-soft"
-                            items={[
-                              { label: t("columns.moveUpShort"), disabled: index === 0, onClick: () => moveColumnTo(index, index - 1) },
-                              { label: t("columns.moveDownShort"), disabled: index === form.columns.length - 1, onClick: () => moveColumnTo(index, index + 1) },
-                              { label: t("columns.removeShort"), danger: true, separatorBefore: true, disabled: form.columns.length <= 1, onClick: () => removeColumn(column.localId) },
-                            ]}
-                          />
-                        </div>
-                        {retyped ? (
-                          <div className="list-definition-column-warning" role="status">
-                            <span>{t("columns.typeChangeHint")}</span>
-                            <button type="button" className="button-ghost" onClick={() => updateColumn(column.localId, { value_type: column.savedType! })}>{t("columns.undo")}</button>
-                          </div>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ol>
-                <div className="list-definition-add">
-                  <button type="button" className="button-secondary" disabled={form.columns.length >= MAX_COLUMNS} onClick={addColumn}>{t("columns.add")}</button>
-                  {form.columns.length >= MAX_COLUMNS ? <span className="field-help">{t("columns.limit", { max: MAX_COLUMNS })}</span> : null}{/* i18n-ok: Vergleich, kein Text */}
-                  <span className="field-help">{t("columns.reorderHint")}</span>
-                </div>
-              </section>
-              <section className="list-definition-advanced">
-                <button
-                  type="button"
-                  className="list-definition-advanced-toggle"
-                  aria-expanded={advancedOpen}
-                  aria-controls="list-definition-advanced-body"
-                  onClick={() => setAdvancedOpen((current) => !current)}
-                >
-                  <span className="list-definition-advanced-chevron" aria-hidden="true">›</span>
-                  <span className="list-definition-advanced-text">
-                    <span className="list-definition-section-title">{t("formModal.advanced")}</span>
-                    <span className="list-definition-advanced-summary">{roleSummary}</span>
-                  </span>
-                </button>
-                {advancedOpen ? (
-                  <div id="list-definition-advanced-body" className="list-definition-advanced-body">
-                    <p className="field-help">{t("formModal.advancedIntro")}</p>
-                    <div className="list-definition-roles">
-                      <div className="list-definition-role-card">
-                        <strong>{t("columns.roleLabel")}</strong>
-                        <span className="field-help">{t("columns.roleLabelHelp")}</span>
-                        <ListRoleChips
-                          label={t("columns.roleLabel")}
-                          options={labelOptions}
-                          value={form.labelColumn}
-                          autoTitle={autoLabel?.title ?? null}
-                          emptyMessage={t("columns.noLabelColumn")}
-                          onChange={(localId) => setForm((current) => ({ ...current, labelColumn: localId }))}
-                        />
-                      </div>
-                      <div className="list-definition-role-card">
-                        <strong>{t("columns.roleResponsible")}</strong>
-                        <span className="field-help">{t("columns.roleResponsibleHelp")}</span>
-                        <ListRoleChips
-                          label={t("columns.roleResponsible")}
-                          options={responsibleOptions}
-                          value={form.responsibleColumn}
-                          autoTitle={autoResponsible?.title ?? null}
-                          emptyMessage={t("columns.noPersonColumn")}
-                          onChange={(localId) => setForm((current) => ({ ...current, responsibleColumn: localId }))}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </section>
-            </div>
-            <aside className="list-definition-side" aria-label={t("formModal.sideLabel")}>
-              <section className="list-definition-side-section" aria-labelledby="list-definition-preview-title">
-                <h3 id="list-definition-preview-title" className="list-definition-side-title">{t("formModal.preview")}</h3>
-                <div className="list-definition-preview"><table className="data-table"><thead><tr>{form.columns.map((column) => <th key={column.localId}><span className="list-definition-preview-head"><ListValueTypeIcon type={column.value_type} />{column.title}</span></th>)}</tr></thead>
-                  <tbody>{[0, 1].map((row) => <tr key={row}>{form.columns.map((column) => <td key={column.localId}><span className={column.value_type === "text" ? "" : "list-definition-example"}>{t(`previewValues.${column.value_type}.${row}`)}</span></td>)}</tr>)}</tbody>
-                </table></div>
-                <span className="field-help">{t("formModal.previewHint")}</span>
-              </section>
-              <section className="list-definition-side-section" aria-labelledby="list-definition-settings-title">
-                <h3 id="list-definition-settings-title" className="list-definition-side-title">{t("formModal.settings")}</h3>
-                <Switch
-                  checked={form.is_active}
-                  onChange={(checked) => setForm((current) => ({ ...current, is_active: checked }))}
-                  label={t("formModal.active")}
-                  help={t("formModal.activeHelp")}
-                />
-                <Switch
-                  checked={form.is_group_source}
-                  onChange={(checked) => setForm((current) => ({ ...current, is_group_source: checked }))}
-                  label={t("formModal.groupSource")}
-                  help={t("help.groupSource")}
-                />
-              </section>
-            </aside>
-          </div>
-        </ModalSaveForm>
-      </Modal>
+      {DefinitionDialog && dialogFor ? (
+        <DefinitionDialog
+          definition={dialogFor === "new" ? null : dialogFor}
+          entries={dialogFor === "new" ? [] : entriesByList[dialogFor.id] ?? []}
+          binding={dialogFor === "new" ? null : bindingOf(dialogFor.id)}
+          onClose={() => setDialogFor(null)}
+          onSaved={handleSaved}
+        />
+      ) : null}
 
       <HistoricalEditConfirmModal
         open={showUnlockConfirm}

@@ -1,7 +1,7 @@
 # Listen
 
 Unter *Ablage → Listen* pflegt die Organisation frei aufgebaute Tabellen mit bis zu 20 Spalten,
-z. B. eine Vorstandsliste (Funktion, Person), eine Ämtliliste oder ein Inventar. Die Seite steht
+z. B. eine Vorstandsliste (Funktion, Person), eine Funktionsliste oder ein Inventar. Die Seite steht
 allen offen, die Protokolle bearbeiten dürfen.
 
 ## Liste anlegen {#anlegen}
@@ -32,14 +32,21 @@ Spaltennamen. Das Recht dazu ist dasselbe wie für *Leere Liste*.
      entspricht (gesucht wie beim [Import](#import); nur mit dem Recht, Personen zu sehen). Ist
      auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX *Freier Text* vor.
    - *Ein Termin*, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.
-   - sonst *Freier Text*. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen
-     (Listen kennen dafür keinen eigenen Typ).
+   - *Datum*, wenn jeder Wert ein Datum ist (TT.MM.JJJJ, T.M.JJ, JJJJ-MM-TT oder ein Excel-Datum).
+   - *Zahl*, wenn jeder Wert eine Zahl ist (`12`, `12.5`, `12,5`, `1’234.50`). Werte mit führender
+     Null (Postleitzahl, Telefon, Mitgliedernummer) und Spalten wie «PLZ», «Telefon» oder «Nr.»
+     bleiben Text.
+   - *Ja/Nein*, wenn jeder Wert Ja oder Nein ist (ja/nein, yes/no, oui/non, sì/no, x).
+   - *Auswahl*, wenn die Spalte nur wenige verschiedene Werte hat (höchstens 12, bei mindestens
+     6 gefüllten Zeilen); die Werte werden die Optionen.
+   - sonst *Freier Text*.
 2. Je Spalte lassen sich **Name** und **Typ** ändern und mit *Übernehmen* Spalten weglassen.
    Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.
 3. **Name der Liste** – vorgeschlagen aus dem Dateinamen.
 4. Die **Vorschau** zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefundene Personen
    und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es *Nicht
-   gefundene Personen anlegen*.
+   gefundene Personen anlegen*. Werte, die nicht zum gewählten Typ passen, bleiben leer und lassen
+   sich als *Fehlerzeilen* herunterladen (siehe [Importieren](#fehlerzeilen)).
 5. *Liste mit … Einträgen anlegen* legt die Liste an und füllt sie in einem Schritt. Scheitert
    dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.
 
@@ -48,22 +55,88 @@ lässt sich danach unter *Bearbeiten* ändern.
 
 ## Datentypen {#datentypen}
 
-Jede Spalte hat einen von vier Datentypen:
+Jede Spalte hat einen Datentyp. Das Menü zeigt sie in zwei Gruppen:
 
-| Datentyp | Inhalt |
-|---|---|
-| **Text** | freier Text, z. B. «Kassier» oder «Zelt 3» |
-| **Eine Person** | eine Person aus den Mitgliedern |
-| **Mehrere Personen** | mehrere Personen aus den Mitgliedern |
-| **Termin** | ein Verweis auf einen Termin |
+| Gruppe | Datentyp | Inhalt |
+|---|---|---|
+| Inhalt | **Freier Text** | freier Text, z. B. «Kassier» oder «Zelt 3» |
+| Inhalt | **Zahl** | eine Zahl, z. B. Betrag oder Gewicht; mit *Nachkommastellen* und *Einheit* (z. B. «kg» oder «CHF») |
+| Inhalt | **Datum** | ein Kalenderdatum im Format TT.MM.JJJJ |
+| Inhalt | **Auswahl** | eine Option aus einer festen Liste, z. B. die Stufe |
+| Inhalt | **Ja/Nein** | ein Häkchen; nicht angehakt gilt als Nein |
+| Verknüpfung | **Ein Teilnehmer** | eine Person aus den Mitgliedern |
+| Verknüpfung | **Mehrere Teilnehmer** | mehrere Personen aus den Mitgliedern |
+| Verknüpfung | **Ein Termin** | ein Verweis auf einen Termin |
+
+Zahlen und Daten stehen immer im Schweizer Format: `1’234.50` und `14.12.2026`. Eine Zahl lässt
+sich mit Punkt oder Komma eingeben (`1234,5`, `1’234.50`, `1 234,50`); gespeichert wird beim
+Verlassen des Felds oder mit Enter. Ungültiges (z. B. «12 kg» oder eine Telefonnummer mit
+führender Null) markiert das Feld und wird nicht gespeichert. Die Einheit steht neben dem Feld.
 
 Personen- und Termin-Spalten bleiben mit dem Mitglied bzw. Termin verbunden: eine
 Namensänderung erscheint automatisch. Zeilen, in denen eine Person oder ein Termin noch fehlt,
-zählt der Filter *Nicht zugewiesen*.
+zählt der Filter *… unbesetzt*.
 
-Wird der Datentyp einer Spalte nachträglich geändert, leert hocX die bisherigen Werte dieser
-Spalte, weil sie zum neuen Typ nicht mehr passen. Der Dialog weist darauf hin und bietet
+### Spalte umwandeln {#umwandeln}
+
+Wechselt eine Spalte von *Freier Text* zu *Zahl*, *Datum*, *Auswahl* oder *Ja/Nein* (oder von
+einem dieser Typen zurück zu Text), wandelt hocX die bisherigen Werte um, statt sie zu leeren:
+
+1. Im Dialog *Bearbeiten* den neuen Datentyp wählen. Unter der Spalte erscheint die Vorschau
+   *Umwandeln in …*: wie viele Werte passen, wie viele nicht passen, wie viele Einträge leer sind,
+   dazu Beispiele «vorher → nachher» und die Werte, die nicht passen. Bei *Auswahl* entstehen die
+   Optionen aus den vorhandenen Werten (höchstens 50 verschiedene).
+2. Beim Speichern fragt hocX nach: *Abbrechen* lässt alles, wie es ist; *Umwandeln und Unpassende
+   leeren* wandelt um und leert nur die Werte, die nicht passen (passen alle: *Umwandeln*).
+
+Zahlen mit führender Null (Postleitzahl, Telefon, Mitgliedernummer) passen nie zu *Zahl*.
+Bestimmt die Spalte Mitglieder eines [Lesekreises](#lesekreise), ist das Umwandeln gesperrt.
+
+Bestehende Text-Spalten bleiben Text, auch wenn sie nur Zahlen oder Daten enthalten. Der Dialog
+zeigt dann nur den Hinweis *Diese Spalte sieht nach Zahlen aus – umwandeln?* bzw. *… nach Daten
+aus …* mit dem Knopf *In Zahl umwandeln* bzw. *In Datum umwandeln*; geändert wird erst beim
+Speichern.
+
+Andere Wechsel (zum Beispiel zu oder von *Ein Teilnehmer* oder *Ein Termin*) leeren die bisherigen
+Werte dieser Spalte, weil sie zum neuen Typ nicht passen. Der Dialog weist darauf hin und bietet
 *Rückgängig* an; vor dem Speichern fragt hocX noch einmal nach.
+
+### Optionen einer Auswahl {#optionen}
+
+Unter der Spalte stehen ihre *Optionen*: *Option hinzufügen*, den Namen direkt ändern (die
+Einträge zeigen sofort den neuen Namen) und mit den Pfeilen oder Alt+Pfeil im Namensfeld die
+Reihenfolge ändern. Die Reihenfolge gilt auch für das Sortieren. Zwei Optionen dürfen nicht gleich
+heissen; eine Liste hat höchstens 50 Optionen je Spalte.
+
+Wird eine Option entfernt, die in Einträgen noch gewählt ist, zeigt der Dialog unter
+*Entfernte Optionen, die noch gewählt sind* die Anzahl und fragt, was mit diesen Werten geschieht:
+*Werte leeren* oder *Auf «…» umhängen* (auf eine andere, schon gespeicherte Option). Mit
+*Rückgängig* kommt die Option zurück. Bei einem Pflichtfeld lassen sich die Werte nur umhängen.
+Unbenutzte Optionen fallen beim Speichern still weg.
+
+### Pflichtfelder {#pflicht}
+
+Der Schalter *Pflichtfeld* unter einer Spalte (nicht bei Ja/Nein) verlangt für **neue** Einträge
+einen Wert: eine neue Zeile wird erst gespeichert, wenn alle Pflichtfelder ausgefüllt sind (die
+Tabelle nennt die fehlenden Felder), und ein gefüllter Pflichtwert lässt sich nicht mehr leeren.
+Bestehende Einträge ohne Wert bleiben erhalten und änderbar; die Zelle ist markiert (*fehlt*), und
+der Filter *… unvollständig* zeigt nur diese Einträge. Pflichtspalten tragen im Spaltenkopf
+ein Sternchen.
+
+### Summen, Sortieren und Filtern {#summen}
+
+- **Summe:** Hat eine Liste Zahl-Spalten, zeigt die Fusszeile *Summe (… Einträge)* je Zahl-Spalte
+  über die gerade sichtbaren Einträge (also auch nach Suche und Filter), in den Nachkommastellen
+  und der Einheit der Spalte.
+- **Sortieren:** Ein Klick auf einen Spaltenkopf sortiert aufsteigend, ein zweiter absteigend, ein
+  dritter stellt die eigene Reihenfolge wieder her. Zahlen werden nach Wert sortiert, Daten nach
+  Kalender, Auswahl in der Reihenfolge der Optionen, Ja vor Nein; leere Werte stehen immer am Ende.
+- **Filtern:** Hat die Liste Auswahl- oder Ja/Nein-Spalten, filtert das Feld *Alle Einträge*
+  nach einer Option bzw. nach Ja oder Nein. Die Suche findet auch Zahlen, Daten und Optionen in
+  ihrer angezeigten Form.
+
+Auf dem Smartphone gelten dieselben Regeln: *Speichern* bleibt gesperrt, solange ein
+Pflichtfeld leer oder eine Zahl ungültig ist, und unter der Liste steht die Summe je Zahl-Spalte.
 
 ## In Vorlagen verknüpfen {#verknuepfen}
 
@@ -95,6 +168,15 @@ markiert Einträge ohne Person bzw. leere Zellen. Sichtbare Spalten, Sortierung,
 Filter stehen eingeklappt unter *Weitere Anzeigeoptionen*; mit einer Gruppierung zeigt der Block
 im Protokoll immer die Tabelle.
 
+Filter und Summen nach Datentyp:
+
+- *Nur Zeilen zeigen, deren Spalte …* filtert Text, Zahl, Datum, Personen und Termine über *… diesen
+  Text enthält* (auf dem angezeigten Wert, z. B. «1’234»). Bei einer Auswahl-Spalte heisst das Feld
+  *… diese Option hat*, bei einer Ja/Nein-Spalte *… diesen Wert hat* (Ja oder Nein). Der Filter merkt
+  sich die Option selbst: Umbenennen ändert nichts.
+- *Summe anzeigen* (nur bei Listen mit Zahl-Spalten) zeigt im Protokoll und im PDF eine Summenzeile je
+  Zahl-Spalte über die angezeigten Einträge.
+
 ## Quelle für Abgaben und Aufgabenpakete {#abgaben}
 
 Eine Liste kann Quelle einer [Abgabe](abgabebox.md#quelle) sein: Jede Zeile bekommt ein eigenes
@@ -112,7 +194,14 @@ wird erst nach der Bestätigung.
 ## Exportieren {#export}
 
 Über das Aktionsmenü der Liste → *Exportieren* entsteht ein Dokument mit dem Inhalt der Liste,
-gestaltet mit den Vorlagen aus dem [Document Studio](dokumente.md).
+gestaltet mit den Vorlagen aus dem [Document Studio](dokumente.md). Die Komponente «Liste» kennt
+dieselben Filter (*Filter: Option*, *Filter: Ja/Nein*) und *Summe anzeigen*.
+
+Im **CSV- und Excel-Export** behalten die Datentypen ihre Form: Zahlen als echte Zahl (CSV ohne
+Tausendertrenner, z. B. `1234.50`; Excel als Zahlzelle mit den Nachkommastellen der Spalte), Datum als
+Datum (CSV `TT.MM.JJJJ`, Excel als Datumszelle), Ja/Nein als «Ja»/«Nein» in der Sprache des Dokuments
+und Auswahl als Text der Option. Zellen, die Excel als Formel lesen würde, bleiben wie bisher
+geschützt.
 
 ## Importieren (CSV/Excel) {#import}
 
@@ -136,6 +225,10 @@ höchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.
      Gibt es mehrere Treffer, steht *Mehrdeutig – bitte wählen*; bei *Nicht gefunden* lässt sich
      eine Person von Hand wählen. Personen ordnet nur zu, wer Personen sehen darf.
    - *Termine* werden über «TT.MM.JJJJ – Titel», nur das Datum oder nur den Titel gesucht.
+   - *Zahl*: `12`, `12.5`, `12,5`, `1’234.50` oder eine Excel-Zahl; *Datum*: TT.MM.JJJJ,
+     JJJJ-MM-TT oder ein Excel-Datum; *Ja/Nein*: ja/nein, yes/no, oui/non, sì/no oder x;
+     *Auswahl*: der Text einer Option. Unbekannte Werte einer Auswahl werden als *Neue Option*
+     angelegt (bis 50 Optionen).
    - Werte ohne Zuordnung bleiben leer; die Zusammenfassung zählt sie.
 4. Optionen:
    - **Bestehende Einträge aktualisieren** mit einer *Schlüsselspalte* (Text, eine Person oder ein
@@ -144,6 +237,17 @@ höchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.
    - **Nicht gefundene Personen anlegen** (nur mit dem Recht, Personen zu verwalten): Namen ohne
      Treffer werden als Person ohne Login angelegt, E-Mail-Adressen nie.
 5. *Zeilen importieren* übernimmt die ganze Datei auf einmal; leere Zeilen werden übersprungen.
+
+### Fehlerzeilen {#fehlerzeilen}
+
+- Eine Zelle, die nicht zum Typ der Spalte passt (zum Beispiel «viel» in einer Zahl-Spalte), bleibt
+  leer; die Vorschau zeigt den Grund (*Keine Zahl – bleibt leer*) und zählt sie.
+- Fehlt einer neuen Zeile ein Wert in einem [Pflichtfeld](#pflicht), wird die Zeile ausgelassen
+  (*Ausgelassen*). Alle anderen Zeilen werden importiert.
+- *Fehlerzeilen: CSV* bzw. *Excel* in der Zusammenfassung lädt diese Zeilen herunter: Zeilennummer,
+  alle Zellen der Datei unverändert und eine Spalte *Grund*. Die Datei lässt sich korrigieren und
+  erneut importieren. Werte, die wie Formeln beginnen (`=`, `+`, `-`, `@`), werden geschützt
+  ausgegeben.
 
 **Export → bearbeiten → Import:** Der CSV- oder Excel-Export der Liste (Exportieren, ohne Passwort)
 hat dasselbe Format und lässt sich nach dem Bearbeiten ohne Umbenennen wieder importieren – mit
@@ -156,6 +260,26 @@ Mit dem Schalter *Quelle der Gruppenstatistik* im Listenformular wird eine Liste
 Gruppen in der [Statistik](statistik.md#gruppen). Ihre Einträge (Text in einer der Spalten)
 gelten dann als Gruppennamen; gezählt werden Termine, deren Tag einem Eintrag entspricht. Der Name
 der Liste spielt keine Rolle mehr.
+
+## Im Profil zeigen {#profil}
+
+Im Listenformular steht unter **Profil** der Schalter **Im Profil zeigen** (ab Werk aus). Ist er an,
+sehen alle Mitglieder auf der Personenseite unter [Funktionen und Zuweisungen](mitglieder.md#funktionen),
+welchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine anderen Spalten.
+
+- Die Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte.
+- **Bezeichnung im Profil**: Text vor dem Eintrag, z. B. «Kommission» für die Liste «Kommissionen»;
+  leer = Listenname.
+- **Zählt fürs Profil**: Bei mehreren Personenspalten die gewünschten ankreuzen. Ohne Wahl zählt die
+  Spalte mit der Rolle «Verantwortliche». Zählen mehrere, steht der Spaltentitel in Klammern hinter dem
+  Eintrag («Finanzen (Leitung)»).
+- **Gültig seit**: Eine Datumsspalte, deren Datum als Beginn der Zuweisung gilt. So lässt sich
+  rückdatieren («Kassier seit 01.01.2025»). Ohne Datum zählt der Tag der Änderung.
+- Beim Einschalten gelten die schon eingetragenen Personen als «seit unbekannt».
+- Ausschalten blendet die Liste im Profil aus; der Verlauf bleibt erhalten. Löschen der Liste löscht
+  auch ihren Verlauf.
+
+Die [Funktions-Liste](mitglieder.md#funktions-liste) erscheint immer im Profil.
 
 ## Listen, die Lesekreise steuern {#lesekreise}
 
@@ -178,6 +302,6 @@ Liste erinnert ein Hinweis daran, dass Änderungen ändern, wer Protokolle lesen
 ## Löschen {#loeschen}
 
 Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie
-verweist. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung
+verweist. Die [Funktions-Liste](mitglieder.md#funktions-liste) lässt sich nie löschen. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung
 entfernen oder die Liste stattdessen auf *inaktiv* stellen. Inaktive Listen bleiben mit allen
 Einträgen erhalten.

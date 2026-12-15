@@ -862,7 +862,7 @@ def _check_parser_network(db: Session) -> HealthCheckRead:
 def _check_parser_service() -> HealthCheckRead:
     """Parser-Dienst (1.14, Security-Register C-06): ``ping`` über den Unix-Socket startet einen
     Kindprozess und meldet, ob Landlock und seccomp greifen. Nicht erreichbar = kritisch (ntfy):
-    Uploads werden dann ohne Vorschau gespeichert, HEIC-Uploads, Profilbilder und Word-Import
+    Uploads werden dann ohne Vorschau gespeichert, HEIC-Uploads und Profilbilder
     scheitern. Läuft das Backend im Inline-Modus (nur Test-Suiten), ist das in Produktion kritisch."""
     from app.parser import client as parser_client
 
