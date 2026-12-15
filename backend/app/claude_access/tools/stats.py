@@ -7,7 +7,7 @@ nie in zusammengesetzten Sätzen - so kann die Pseudonymisierung (Paket ANON) si
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -35,11 +35,17 @@ def _summary(summary) -> dict:
             "anwesend": summary.present, "verspaetet": summary.late, "entschuldigt": summary.excused, "abwesend": summary.absent}
 
 
+# Längster relativer Zeitraum (Tage) für past_days
+RELATIVE_DAYS_MAX = 366
+
+
 class AttendanceStatsInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     date_from: date | None = None
     date_to: date | None = None
+    # Relativ (1.18): die letzten n Tage bis heute, von hocX gerechnet; date_from/date_to gehen vor
+    past_days: Annotated[int, Field(ge=1, le=RELATIVE_DAYS_MAX)] | None = None
     category: CategoryCode | None = None
     cursor: Cursor | None = None
     limit: Limit = 10
@@ -51,13 +57,25 @@ class AttendanceStatsInput(BaseModel):
     description=(
         "Zahlen zur Anwesenheit der Termine mit Anwesenheitserfassung (von hocX gerechnet): je Termin eingeladen, zugesagt, "
         "abgemeldet, offen sowie festgestellt anwesend, verspätet, entschuldigt, abwesend; dazu die Summe über alle passenden "
-        "Termine. Filter: date_from/date_to (JJJJ-MM-TT), category (Kategorie-Code). Abgesagte Termine zählen nicht. "
+        "Termine. Filter: date_from/date_to (JJJJ-MM-TT) oder past_days (die letzten n Tage), category (Kategorie-Code). "
+        "Abgesagte Termine zählen nicht. "
         "Keine Namen, keine Abmeldegründe. Mit cursor weiterblättern (die Summe gilt immer für alle Termine)."
+    ),
+    assistant_description=(
+        "Anwesenheit an Terminen zählen (hocX rechnet): Summe in zahlen (eingeladen, zugesagt, abgemeldet, offen, "
+        "anwesend, verspaetet, entschuldigt, abwesend, termine, quote_zugesagt_prozent, quote_anwesend_prozent) und "
+        "je Termin. Für «wie viele waren an Terminen, Gruppenstunden oder im Lager anwesend/eingeladen/entschuldigt», "
+        "Zusagequoten. Zeitraum: date_from/date_to (ein Jahr: 2026-01-01 bis 2026-12-31) oder past_days. Sitzungen "
+        "(Protokolle) zählt stats_overview."
     ),
 )
 def attendance_stats(db, principal: ToolContext, args: AttendanceStatsInput) -> Output:
     offset = offset_of(args.cursor)
-    result = source.event_attendance(db, principal, date_from=args.date_from, date_to=args.date_to, category=args.category,
+    date_from, date_to = args.date_from, args.date_to
+    if date_from is None and date_to is None and args.past_days is not None:
+        date_to = swiss_today()
+        date_from = date_to - timedelta(days=args.past_days)
+    result = source.event_attendance(db, principal, date_from=date_from, date_to=date_to, category=args.category,
                                      offset=offset, limit=args.limit)
     masker = principal.masker(db) if principal.mask_names_for("events") else None
     events = [
@@ -83,12 +101,14 @@ class StatsOverviewInput(BaseModel):
     year: Annotated[int, Field(ge=2000, le=2100)] | None = None
     date_from: date | None = None
     date_to: date | None = None
+    # Relativ (1.18): die letzten n Tage bis heute, von hocX gerechnet
+    past_days: Annotated[int, Field(ge=1, le=RELATIVE_DAYS_MAX)] | None = None
     per_person_limit: Annotated[int, Field(ge=0, le=50)] = 10
 
     @model_validator(mode="after")
     def _period(self):
-        if self.year is not None and (self.date_from or self.date_to):
-            raise ValueError("year oder date_from/date_to")
+        if sum(1 for given in (self.year is not None, bool(self.date_from or self.date_to), self.past_days is not None) if given) > 1:
+            raise ValueError("year, date_from/date_to oder past_days")
         if self.date_from and self.date_to and self.date_from > self.date_to:
             raise ValueError("date_from nach date_to")
         return self
@@ -98,6 +118,8 @@ def _period(args: StatsOverviewInput) -> tuple[date, date]:
     today = swiss_today()
     if args.year is not None:
         return date(args.year, 1, 1), date(args.year, 12, 31)
+    if args.past_days is not None:
+        return today - timedelta(days=args.past_days), today
     if args.date_from is None and args.date_to is None:
         return date(today.year, 1, 1), date(today.year, 12, 31)
     date_to = args.date_to or today
@@ -132,7 +154,14 @@ def _person(row, masker) -> str:
         "Übersicht aus den abgeschlossenen Protokollen eines Zeitraums (von hocX gerechnet): Anzahl Protokolle, Anwesenheit "
         "aus den Anwesenheitsblöcken gesamt und je Monat (anwesend, verspätet, entschuldigt, abwesend, Quote) und je Person, "
         "soweit hocX sie dir zeigt (sonst nur die eigene Zeile; Namen je nach Verbindung als «Person 1»). Zeitraum: year oder "
-        "date_from/date_to (höchstens 3 Jahre), ohne Angabe das laufende Jahr. Bussen und Finanzen nie. Pendenzen zählt todo_stats."
+        "date_from/date_to (höchstens 3 Jahre) oder past_days (die letzten n Tage), ohne Angabe das laufende Jahr. Bussen und "
+        "Finanzen nie. Pendenzen zählt todo_stats."
+    ),
+    assistant_description=(
+        "Zahlen aus den Sitzungsprotokollen eines Zeitraums (hocX rechnet): protokolle (Anzahl abgeschlossene "
+        "Protokolle), anwesenheit (an Sitzungen gesamt) und ich (eigene Anwesenheit). Für «wie viele Protokolle», "
+        "«wie oft war ich an Sitzungen». year=2025 oder date_from/date_to; ohne Angabe das laufende Jahr. Termine und "
+        "Gruppenstunden zählt attendance_stats, Pendenzen todo_stats."
     ),
 )
 def stats_overview(db, principal: ToolContext, args: StatsOverviewInput) -> Output:

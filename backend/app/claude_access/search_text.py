@@ -61,6 +61,37 @@ def terms(query: str) -> list[str]:
     return seen[:MAX_TERMS]
 
 
+# Wörter, die in Protokoll- und Dateitexten selten wörtlich stehen («Was wurde beschlossen?») - die
+# Ausweichsuche (``relaxed``) sucht sie nie allein
+_WEAK_TERMS = frozenset({
+    "beschluss", "beschlüsse", "beschluesse", "beschlossen", "entschieden", "entscheid", "protokoll", "protokolle",
+    "sitzung", "sitzungen", "decision", "decisions", "decided", "décision", "décidé", "decisione", "deciso", "wurde",
+    "wurden", "werden", "laut", "steht", "stehen", "about", "what", "dans", "nella", "della", "pour",
+})
+RELAXED_TRIES = 3
+RELAXED_HINT = ("Keine Fundstelle mit allen Wörtern der Suche; geliefert sind Treffer für ein einzelnes Wort daraus "
+                "(prüfe, ob sie zur Frage passen).")
+
+
+def relaxed(search, words: list[str], visible_query: str, *, offset: int):
+    """Ausweichsuche (1.18): findet die Suche mit allen Wörtern nichts, sucht hocX einzeln nach den
+    aussagekräftigsten Wörtern (längste zuerst, höchstens ``RELAXED_TRIES``) - das Modell muss nicht
+    raten, welche Wörter wörtlich im Protokoll stehen. Nur Wörter, die das Modell selbst geschrieben hat
+    (nie Teile eines aufgelösten Platzhalters, sonst verriete der Treffer etwas über den Namen).
+    Liefert (Treffer, ausgewichen)."""
+    hits = search(words)
+    if hits or offset or len(words) < 2:
+        return hits, False
+    visible = {word.casefold() for word in terms(visible_query)}
+    candidates = sorted((word for word in words if word.casefold() in visible and len(word) >= 4
+                         and word.casefold() not in _WEAK_TERMS and not word.isdigit()), key=len, reverse=True)
+    for word in candidates[:RELAXED_TRIES]:
+        hits = search([word])
+        if hits:
+            return hits, True
+    return hits, False
+
+
 def plain(text: str | None) -> str:
     """Markdown grob entfernen, Leerraum zusammenziehen."""
     value = _MD_LINK.sub(r"\1", text or "")
