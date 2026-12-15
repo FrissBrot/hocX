@@ -106,7 +106,7 @@ export const AREA_NAMESPACES = {
   fileImport: ["fileImport", "files", "sharedLinks"],
   finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
-  lists: ["documentStudio", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
+  lists: ["documentStudio", "files", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
   // contactDetails: Karte «Kontaktdaten» der Personenseite (1.17)
   participants: ["contactDetails", "files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.

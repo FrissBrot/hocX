@@ -978,7 +978,10 @@ class EventCycle(Base):
     cycle_year: Mapped[int] = mapped_column(SmallInteger, nullable=False)
 
 
-class ListDefinition(Base, TimestampMixin, UpdatedAtMixin):
+class ListDefinition(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+    """Liste. Klassifizierung (1.18, P5, Migration 1540): nur «intern» (1) und «vertraulich» (2),
+    Regeln in ``services/list_classification.py``."""
+
     __tablename__ = "list_definition"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_list_definition_tenant_name"),

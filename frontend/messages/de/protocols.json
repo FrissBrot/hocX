@@ -1332,10 +1332,12 @@
       "fines": "Bussen",
       "personnel": "Ein- und Austritte",
       "images": "vertrauliche Bilder",
-      "person_contacts": "Kontaktdaten"
+      "person_contacts": "Kontaktdaten",
+      "confidential_list": "vertrauliche Liste"
     },
     "contactsReason": "enthält Kontaktdaten",
     "contactsNow": "Enthält Kontaktdaten: das Protokoll ist schon jetzt mindestens «{level}». Ohne Kontaktspalten fällt die Stufe zurück.",
+    "listNow": "Enthält einen Block aus einer vertraulichen Liste: das Protokoll ist schon jetzt mindestens «{level}». Ohne diesen Block fällt die Stufe zurück.",
     "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",
     "legacyHint": "Enthält {reasons}. Das Protokoll stammt aus der Zeit vor der Klassifizierung und bleibt «Intern», bis es jemand hochstuft.",

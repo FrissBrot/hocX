@@ -2425,6 +2425,12 @@ export type StructuredListDefinition = {
   system_key?: "function" | null;
   /** Kernspalten der Funktions-Liste (Keys): nicht löschbar, Typ fest. */
   protected_column_ids?: string[];
+  /** Klassifizierung (1.18, P5): wirksame Stufe (1 intern, 2 vertraulich). */
+  classification?: number;
+  /** Person darf die Stufe senken (settings.manage); nur in GET /api/lists und nach dem Ändern. */
+  can_lower?: boolean;
+  /** Hinweis «Prüfen, ob vertraulich»: interne Liste mit heiklem Spaltentitel (Telefon, Adresse …). */
+  review_hint?: boolean;
   content_version: number;
   created_at: string;
   updated_at: string;
@@ -4574,7 +4580,7 @@ export type ProtocolClassification = {
   classification: number;
   classification_min: number;
   level: number;
-  reasons: ("fines" | "personnel" | "images" | "person_contacts")[];
+  reasons: ("fines" | "personnel" | "images" | "person_contacts" | "confidential_list")[];
   projected_minimum: number | null;
   exception_active: boolean;
   final: boolean;

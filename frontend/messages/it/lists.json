@@ -464,5 +464,27 @@
     "sinceHelp": "Una data in questa colonna vale come inizio dell'assegnazione (retrodatare). Altrimenti conta il giorno della modifica.",
     "notReady": "Per «Mostra nel profilo» la lista ha bisogno di una colonna di testo come denominazione e di una colonna di persone.",
     "protectedColumn": "Colonna principale della lista delle funzioni: tipo fisso, non eliminabile"
+  },
+  "classification": {
+    "title": "Classificazione",
+    "label": "Livello",
+    "change": "Modifica livello",
+    "confidentialSwitch": "Confidenziale",
+    "confidentialHelp": "Solo le persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con il secondo fattore vedono la lista. L'assistente IA, il connettore e la casella di consegna non la raggiungono mai.",
+    "dialogTitle": "Livello della lista",
+    "dialogDescription": "Interno o confidenziale. Chi modifica le liste può alzare il livello; abbassarlo può solo chi gestisce le impostazioni, con una motivazione e il secondo fattore.",
+    "levelHelpInternal": "Interno: visibile a tutti coloro che vedono le liste.",
+    "levelHelpConfidential": "Confidenziale: visibile solo alle persone con il livello «Confidenziale» e il secondo fattore. Altrimenti la lista manca ovunque (liste, profilo, ricerca, Document Studio). Non può servire come fonte per responsabili, consegne, colonne di matrice o nomi di cerchie. I verbali con un blocco della lista diventano confidenziali.",
+    "rulesHelp": "Una lista che serve ancora come fonte (responsabili, consegna, matrice o una cerchia per voce) può essere impostata su «Confidenziale» solo dopo aver rimosso questo collegamento.",
+    "stepUpDescription": "Abbassare il livello della lista",
+    "saved": "Livello salvato.",
+    "reviewHint": "Verificare se confidenziale",
+    "reviewHintText": "La lista ha colonne con dati sensibili (p. es. telefono, indirizzo, salute). Verifica se deve essere confidenziale.",
+    "confidentialNoResponsible": "Le liste confidenziali non hanno una colonna «Responsabili»."
+  },
+  "apiErrors": {
+    "list_confidential_source": "Una lista confidenziale non può essere scelta qui come fonte.",
+    "list_classification_bound": "La lista serve ancora come fonte (responsabili, consegna, matrice o una cerchia per voce). Rimuovi prima questo collegamento.",
+    "classification_above_clearance": "Questo livello è superiore al tuo livello."
   }
 }

@@ -835,13 +835,18 @@ def list_source_options(
     if source == "lists":
         # Wie die Listen-API und der Block list_table: nur Schreibende.
         require_permission(user, P.MEETINGS_EDIT)
-        rows = db.scalars(select(ListDefinition).where(ListDefinition.tenant_id == tenant_id, ListDefinition.is_active.is_(True)).order_by(ListDefinition.name))
+        from app.services import list_classification
+
+        # 1.18, P5: vertrauliche Listen nur mit Stufe (sonst fehlen sie ganz)
+        rows = db.scalars(select(ListDefinition).where(
+            ListDefinition.tenant_id == tenant_id, ListDefinition.is_active.is_(True), list_classification.visible_clause(user),
+        ).order_by(ListDefinition.name))
         return [SourceOption(id=row.public_id, label=row.name) for row in rows]
     if source == "list_columns":
         # Spalten der gewählten Liste (Gruppieren, Sortieren, Filtern, sichtbare Spalten)
         require_permission(user, P.MEETINGS_EDIT)
         definition = public_id_service.get_by_public_id(db, ListDefinition, list_id, tenant_id=tenant_id) if list_id else None
-        if definition is None:
+        if definition is None or not _list_visible(user, definition):
             return []
         from app.services import list_columns
 
@@ -851,7 +856,7 @@ def list_source_options(
         # Text, Spaltentitel als Zusatz
         require_permission(user, P.MEETINGS_EDIT)
         definition = public_id_service.get_by_public_id(db, ListDefinition, list_id, tenant_id=tenant_id) if list_id else None
-        if definition is None:
+        if definition is None or not _list_visible(user, definition):
             return []
         from app.services import field_values, list_columns
 
@@ -869,3 +874,10 @@ def list_source_options(
     require_permission(user, P.FINANCES_READ)
     rows = db.scalars(select(FinanceAccount).where(FinanceAccount.tenant_id == tenant_id).order_by(FinanceAccount.name))
     return [SourceOption(id=row.public_id, label=row.name) for row in rows]
+
+
+def _list_visible(user: CurrentUser, definition) -> bool:
+    """Vertrauliche Liste (1.18, P5) nur mit Stufe - sonst wie unbekannt."""
+    from app.services import list_classification
+
+    return list_classification.can_see(user, definition)

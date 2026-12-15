@@ -201,7 +201,7 @@ def test_required_is_hard_on_create_and_clear_but_marks_the_existing_data(db):
     legacy = make_list_entry(db, definition.id, values={keys["Gewicht"]: {"number_value": 2}})
     read = service.update_entry(db, legacy.id, ListEntryUpdate(values={keys["Gewicht"]: {"number_value": 3}}))
     assert read.missing_required == [keys["Name"]]
-    listed = {c.title: c for c in service.list_definitions(db, tenant_id=tenant.id)[0].columns}
+    listed = {c.title: c for c in service.list_definitions(db, user=make_current_user(tenant.id, "admin"))[0].columns}
     assert listed["Name"].missing_count == 1
     assert listed["Gewicht"].total == "3"
 

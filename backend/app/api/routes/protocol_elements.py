@@ -1065,9 +1065,15 @@ def _linkable_list_or_400(db: Session, user: CurrentUser, list_id: uuid.UUID) ->
     wie GET /lists, prüft die Route vorher). Fremd und unbekannt ergeben dieselbe Antwort."""
     from app.services.list_service import lock_linked_list_definitions
 
+    from app.services.list_classification import max_level
+
     definition = public_id_service.get_by_public_id(db, ListDefinition, list_id, tenant_id=user.current_tenant_id)
-    # Gegen gleichzeitiges Löschen der Liste sperren (wie beim Verknüpfen im Baustein, Audit 07 C10)
-    if definition is None or definition.id not in lock_linked_list_definitions(db, [definition.id], tenant_id=user.current_tenant_id):
+    # Gegen gleichzeitiges Löschen der Liste sperren (wie beim Verknüpfen im Baustein, Audit 07 C10);
+    # vertrauliche Liste ohne Stufe der Person wie unbekannt (1.18, P5) - das Protokoll wird mit ihr
+    # sofort «vertraulich» (protocol_classification.list_level, Session-Hook)
+    if definition is None or definition.id not in lock_linked_list_definitions(
+        db, [definition.id], tenant_id=user.current_tenant_id, max_level=max_level(user),
+    ):
         raise HTTPException(status_code=400, detail={"code": "list_not_available", "message": "List is not available"})
     return definition
 

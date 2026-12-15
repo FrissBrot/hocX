@@ -1332,10 +1332,12 @@
       "fines": "des amendes",
       "personnel": "des entrées et sorties",
       "images": "images confidentielles",
-      "person_contacts": "coordonnées"
+      "person_contacts": "coordonnées",
+      "confidential_list": "liste confidentielle"
     },
     "contactsReason": "contient des coordonnées",
     "contactsNow": "Contient des coordonnées : le procès-verbal est déjà au moins « {level} ». Sans colonnes de coordonnées, le niveau redescend.",
+    "listNow": "Contient un bloc d'une liste confidentielle : le procès-verbal est déjà au moins «{level}». Sans ce bloc, le niveau redescend.",
     "projectedMinimum": "Contient {reasons} : à la clôture, le procès-verbal devient au moins « {level} ».",
     "exceptionActive": "Contient {reasons}, mais reste « Interne » : l'organisation et ce modèle de séance l'autorisent.",
     "legacyHint": "Contient {reasons}. Le procès-verbal date d'avant la classification et reste « Interne » jusqu'à ce que quelqu'un le relève.",

@@ -4245,6 +4245,12 @@
         "meetings.edit"
       ]
     },
+    "PUT /api/lists/{list_definition_id}/classification": {
+      "handler": "lists.put_list_classification",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/lists/{list_definition_id}/columns": {
       "handler": "lists.create_column",
       "requires": [

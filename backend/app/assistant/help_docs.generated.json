@@ -3116,7 +3116,25 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#22",
+   "id": "listen#klassifizierung#22",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
+   "text": "Jede Liste hat eine Stufe: Intern (Standard) oder Vertraulich. Beim Anlegen stellst du sie im\nBereich Klassifizierung mit dem Schalter Vertraulich ein, bei einer bestehenden Liste über\nStufe ändern. Vertrauliche Listen tragen in der Übersicht und in der Auswahl «Liste anzeigen» im\nProtokoll das Kennzeichen Vertraulich.\nEine vertrauliche Liste:\n- sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.\n Allen anderen fehlt sie ganz: in den Listen, im Profil, im Block «Personen anzeigen», in der Suche,\n im Document Studio, in der Statistik und in der historischen Ansicht.\n- erreichen der KI-Assistent, der Claude-Connector und die Abgabebox nie. Der KI-Assistent liest sie\n nur in einer Frage, für die du vertrauliche Inhalte ausdrücklich bestätigt hast.\n- lässt sich nicht als Quelle für Verantwortliche, für Abgaben, für Matrix-Spalten und für\n Kreise aus Gruppenliste wählen (sonst wären ihre Einträge über diese Wege sichtbar). Sie hat\n darum keine Spalte «Verantwortliche». Ein Lesekreis aus einer Personenspalte bleibt möglich.\n- macht ein Protokoll vertraulich, sobald es einen Block aus der Liste enthält (Liste anzeigen,\n Zeile aus Liste oder ",
+   "part": 0
+  },
+  {
+   "id": "listen#klassifizierung#23",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
+   "text": "«Personen anzeigen» mit Spalte, Gruppe oder Quelle aus der Liste) – schon im\n offenen Protokoll, ohne Ausnahme.\n- macht ein Dokument aus dem Document Studio vertraulich, das die Liste enthält.\nHochstufen dürfen alle, die Listen bearbeiten. Dient die Liste noch als Quelle (Verantwortliche,\nAbgabe, Matrix oder Kreis je Eintrag), lehnt hocX das ab und nennt die Verbindungen; zuerst diese\nlösen. Senken darf nur, wer die Einstellungen verwaltet, mit Begründung und Bestätigung mit dem\nzweiten Faktor. Jede Änderung wird protokolliert.\nBestehende Listen blieben beim Update auf diese Version Intern. Listen mit Spalten, deren Titel\nauf heikle Angaben deutet (z. B. Telefon, Adresse, Geburtsdatum, Gesundheit, Allergie), tragen in der\nÜbersicht den Hinweis Prüfen, ob vertraulich. Ob die Liste vertraulich sein soll, entscheidest du.",
+   "part": 1
+  },
+  {
+   "id": "listen#lesekreise#24",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -3125,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#23",
+   "id": "listen#loeschen#25",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",

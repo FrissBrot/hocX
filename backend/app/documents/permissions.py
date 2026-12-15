@@ -173,8 +173,9 @@ def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None, *, circ
 # Klassifizierung eines Dokuments (K3): Datenmarken, deren Inhalt «vertraulich» ist (wie Migration
 # 1020 für den Bestand). Mit Protokollbezug zählen nur Daten ausserhalb des Protokolls - die Inhalte
 # des Protokolls bringt dessen eigene Stufe mit (Mindeststufe aus dem Inhalt).
-CONFIDENTIAL_EXPORT_TAGS = frozenset({"finance", "fines_all", "contacts", "roles", "people_all"})
-CONFIDENTIAL_PROTOCOL_EXPORT_TAGS = frozenset({"fines_all", "contacts", "roles", "people_all"})
+# «confidential_list» (1.18, P5): Liste der Stufe «vertraulich» im Dokument (providers/lists.py)
+CONFIDENTIAL_EXPORT_TAGS = frozenset({"finance", "fines_all", "contacts", "roles", "people_all", "confidential_list"})
+CONFIDENTIAL_PROTOCOL_EXPORT_TAGS = frozenset({"fines_all", "contacts", "roles", "people_all", "confidential_list"})
 
 
 def document_level(tags: set[str] | frozenset[str], *, protocol_level: int | None, tenant_wide: bool = False) -> int:

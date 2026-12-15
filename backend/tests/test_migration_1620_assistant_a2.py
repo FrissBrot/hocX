@@ -71,8 +71,9 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert {"president", "writer", "kassier", "reader"} <= roles
         conn.execute(text("DELETE FROM tenant WHERE id = :t"), {"t": fresh})
         # Rolle der Werkzeug-Phase mit eigenen Stufen-Policies
+        # (die Listen-Policies aus 1540 kommen erst danach dazu und zählen hier nicht)
         assert conn.execute(text("SELECT count(*) FROM pg_policies WHERE 'hocx_assistant' = ANY(roles) "
-                                 "AND permissive = 'RESTRICTIVE'")).scalar() == 5
+                                 "AND permissive = 'RESTRICTIVE' AND tablename NOT LIKE 'list\\_%'")).scalar() == 5
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():

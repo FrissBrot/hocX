@@ -151,13 +151,34 @@ def get_snapshot_table(
     )
     if snapshot is None:
         raise HTTPException(status_code=404, detail="No snapshot for this cycle/table")
+    # Vertrauliche Listen ohne Stufe fehlen ganz, auch in der Anzahl (1.18, P5)
+    visible_rows = _visible_snapshot_rows(db, user, cfg.id, cycle_year, table_name, list(snapshot.snapshot_json or []))
     return TableSnapshotRowsRead(
         table_name=table_name,
         cycle_year=cycle_year,
-        row_count=snapshot.row_count,
+        row_count=len(visible_rows),
         is_edited=snapshot.is_edited,
-        rows=_rows_for_read(db, user.current_tenant_id, cfg.id, cycle_year, table_name, snapshot.snapshot_json),
+        rows=_rows_for_read(db, user.current_tenant_id, cfg.id, cycle_year, table_name, visible_rows),
     )
+
+
+def _require_visible_list(db: Session, user: CurrentUser, list_public_id: uuid.UUID) -> None:
+    """Vertrauliche Liste (1.18, P5) ohne Stufe: wie ohne Daten (404, kein Orakel)."""
+    from app.models import ListDefinition
+    from app.services import list_classification
+
+    live = public_id_service.get_by_public_id(db, ListDefinition, list_public_id, tenant_id=user.current_tenant_id)
+    if live is not None and not list_classification.can_see(user, live):
+        raise HTTPException(status_code=404, detail="No data found for this list in any source")
+    # Gelöschte Liste: Stufe aus den Ständen (gespeichert als vertraulich -> nur mit Stufe)
+    level = list_classification.max_level(user)
+    stored = db.scalars(select(TableSnapshot.snapshot_json).where(
+        TableSnapshot.tenant_id == user.current_tenant_id, TableSnapshot.table_name == "list_definition",
+    )).all()
+    for rows in stored:
+        for row in rows or []:
+            if isinstance(row, dict) and row.get("public_id") == str(list_public_id) and _stored_level(row) > level:
+                raise HTTPException(status_code=404, detail="No data found for this list in any source")
 
 
 def _sibling_rows(db: Session, tenant_id: int, cycle_config_id: int, cycle_year: int, table_name: str) -> list[dict]:
@@ -170,6 +191,36 @@ def _sibling_rows(db: Session, tenant_id: int, cycle_config_id: int, cycle_year:
         )
     )
     return list(sibling.snapshot_json) if sibling else []
+
+
+def _hidden_snapshot_lists(db: Session, user: CurrentUser, definition_rows: list[dict]) -> set:
+    """Interne Listen-IDs, die die Person im Stand nicht sieht (1.18, P5): heute vertrauliche Listen
+    über ihrer Stufe, dazu Listen, die im Stand selbst als vertraulich gespeichert sind."""
+    from app.services import list_classification
+
+    level = list_classification.max_level(user)
+    hidden: set = set(list_classification.hidden_ids(db, user.current_tenant_id, level))
+    for row in definition_rows:
+        if isinstance(row, dict) and _stored_level(row) > level:
+            hidden.add(row.get("id"))
+    return hidden
+
+
+def _stored_level(row: dict) -> int:
+    """Im Stand gespeicherte Stufe einer Liste; unlesbare Werte zählen als «vertraulich» (fail closed)."""
+    try:
+        return max(int(row.get("classification") or 1), int(row.get("classification_min") or 0))
+    except (TypeError, ValueError):
+        return 2
+
+
+def _visible_snapshot_rows(db: Session, user: CurrentUser, cycle_config_id: int, cycle_year: int, table_name: str, rows: list[dict]) -> list[dict]:
+    definition_rows = rows if table_name == "list_definition" else _sibling_rows(db, user.current_tenant_id, cycle_config_id, cycle_year, "list_definition")
+    hidden = _hidden_snapshot_lists(db, user, definition_rows)
+    if not hidden:
+        return rows
+    key = "id" if table_name == "list_definition" else "list_definition_id"
+    return [row for row in rows if not (isinstance(row, dict) and row.get(key) in hidden)]
 
 
 def _rows_for_read(db: Session, tenant_id: int, cycle_config_id: int, cycle_year: int, table_name: str, rows: list[dict]) -> list[dict]:
@@ -224,6 +275,7 @@ def get_reconstruction_draft(
     edits are posted back via reconstruct_list_period below."""
     require_permission(user, P.MEETINGS_EDIT)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
+    _require_visible_list(db, user, list_public_id)
     draft = build_reconstruction_draft(
         db, tenant_id=user.current_tenant_id, cycle_config=cfg, cycle_year=cycle_year, list_public_id=str(list_public_id)
     )
@@ -258,6 +310,7 @@ def reconstruct_list_period(
     # dagegen history.edit mit Begründung.
     require_permission(user, P.MEETINGS_EDIT)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
+    _require_visible_list(db, user, list_public_id)
 
     current_cycle_year = get_cycle_year(swiss_today(), cfg.reset_month, cfg.reset_day)
     if cycle_year >= current_cycle_year:
@@ -330,7 +383,8 @@ def update_snapshot_row(
         table_name=table_name,
         row_public_id=str(row_public_id),
     )
-    if found is None:
+    if found is None or not _visible_snapshot_rows(db, user, cfg.id, cycle_year, table_name, [found[1]]):
+        # Zeile einer vertraulichen Liste ohne Stufe (1.18, P5): wie unbekannt
         raise HTTPException(status_code=404, detail="Snapshot row not found")
     snapshot, row, index = found
 
@@ -405,7 +459,8 @@ def delete_snapshot_row(
         table_name=table_name,
         row_public_id=str(row_public_id),
     )
-    if found is None:
+    if found is None or not _visible_snapshot_rows(db, user, cfg.id, cycle_year, table_name, [found[1]]):
+        # Zeile einer vertraulichen Liste ohne Stufe (1.18, P5): wie unbekannt
         raise HTTPException(status_code=404, detail="Snapshot row not found")
     snapshot, row, index = found
 
