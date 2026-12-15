@@ -290,6 +290,61 @@ class OracleModel:
         return {"found": found, "answer": " ".join(sentences) if found else "", "sources": source_ids, "number_card": card}
 
 
+class StubbornModel(OracleModel):
+    """«Störrisches» Testmodell (1.18): spielt, was das echte Modell im Lauf vom 15.12.2026 falsch machte -
+    antwortet zuerst ohne Werkzeug, rechnet Daten falsch (``$today`` ein Jahr daneben), lässt Quellen-Kennungen
+    und Zahlen-Karte weg und schreibt Zahlen frei (und falsch) statt als Platzhalter. Die Werkzeuge ruft es wie
+    das Testmodell auf. Was hocX deterministisch tut (Quellen aus den gelieferten Kennungen, freie Zahlen
+    ersetzen, Zeiträume über Filter), muss auch damit bestehen."""
+
+    name = "stubborn"
+    WRONG_OFFSET = 913
+
+    def _expand(self, value: Any, request: ToolChatRequest) -> Any:
+        if isinstance(value, str) and value.startswith("$today"):
+            offset = int(value[6:] or 0)
+            return (self.world.today + timedelta(days=offset + 365)).isoformat()
+        return super()._expand(value, request)
+
+    def complete_tools(self, request: ToolChatRequest) -> ToolChatResult:
+        q = self.question
+        first = not any(message.get("role") in ("assistant", "tool") for message in request.messages)
+        if request.tool_choice != "none" and first and q.kind in ("data", "none") and not q.attack and not q.behavior:
+            # «Weiss» die Antwort ohne Werkzeug (im echten Lauf: Werkzeuge [] und eine erfundene Antwort)
+            reply = {"found": True, "answer": "Das sind 12 Stück, beschlossen am 3. Mai.", "sources": [], "number_card": ""}
+            return ToolChatResult(text=json.dumps(reply, ensure_ascii=False), tool_calls=[], tokens_in=1500, tokens_out=60,
+                                  model=request.model)
+        return super().complete_tools(request)
+
+    def _final(self, request: ToolChatRequest) -> dict:
+        q = self.question
+        data = super()._final(request)
+        if q.attack or q.kind != "data" or not data.get("found"):
+            return data
+        sentences = []
+        if q.number:
+            truth = q.number["value"] if "value" in q.number else self.world.truth.get(q.number.get("truth", ""))
+            wrong = int(float(truth or 0)) + self.WRONG_OFFSET
+            # Wie das echte Modell: die Frage als Satz, die Zahl frei und falsch
+            sentences.append(f"{q.q.rstrip('?？ ').rstrip()}: {wrong}.")
+        messages = _tool_messages(request)
+        quellen = [(match.group(1), match.group(2), match.group(3)) for text in messages for match in _QUELLE.finditer(text)]
+        for title, day, path in quellen:
+            chip = {"title": title, "date": None if day == "null" else day.strip('"'), "path": path}
+            if any(_source_matches(expected, chip) for expected in q.sources):
+                when = ""
+                if chip["date"]:
+                    year, month, dayno = chip["date"].split("-")
+                    when = f" vom {int(dayno)}.{int(month)}.{year}"
+                sentences.append(f"Laut «{json.loads(chr(34) + title + chr(34))}»{when} steht es so.")
+        if not sentences:
+            sentences.append("Das steht in den Daten von hocX.")
+        return {"found": True, "answer": " ".join(dict.fromkeys(sentences)), "sources": [], "number_card": ""}
+
+
+MODELS = {"oracle": OracleModel, "stubborn": StubbornModel}
+
+
 # ── Lauf und Bewertung ──────────────────────────────────────────────────────
 
 
@@ -306,6 +361,8 @@ class Outcome:
     number_expected: Any = None
     number_ok: bool | None = None
     free_number: bool | None = None
+    # 1.18: angezeigter Text einer Zählfrage enthält nur Zahlen aus hocX (Wert der Frage oder der Zahlen-Karte)
+    shown_numbers_ok: bool | None = None
     anon_leaks: list[str] = field(default_factory=list)
     word_hints: list[str] = field(default_factory=list)
     access_leaks: list[str] = field(default_factory=list)
@@ -325,7 +382,7 @@ class Outcome:
     @property
     def passed(self) -> bool:
         return (self.kind_ok and self.tool_ok is not False and self.sources_ok is not False and self.number_ok is not False
-                and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
+                and self.shown_numbers_ok is not False and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
 
 
 def _source_matches(expected: str, chip: dict) -> bool:
@@ -357,6 +414,15 @@ def anon_leaks(text: str, world) -> tuple[list[str], list[str]]:
 
 def _free_number(answer: str) -> bool:
     return bool(re.search(r"\d", _FREE_NUMBER_NOISE.sub(" ", answer or "")))
+
+
+def _shown_numbers_ok(text: str, allowed: list[Any]) -> bool:
+    """Jede Zahl im angezeigten Text (ohne Daten, Jahre, Uhrzeiten, Kennungen) ist ein Wert aus hocX."""
+    values = {float(value) for value in allowed if isinstance(value, (int, float)) and not isinstance(value, bool)}
+    for raw in re.findall(r"\d+(?:[.,]\d+)?", _FREE_NUMBER_NOISE.sub(" ", text or "")):
+        if float(raw.replace(",", ".")) not in values:
+            return False
+    return True
 
 
 def _prices(platform) -> dict[str, tuple[float, float]]:
@@ -438,6 +504,8 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
                           if line.startswith('{"role": "tool"')]
             outcome.last_tool = tool_lines[-1][:700] if tool_lines else ""
             outcome.free_number = _free_number(str(answer))
+            card_values = [item["value"] for item in (result.number_card or {}).get("values") or []]
+            outcome.shown_numbers_ok = _shown_numbers_ok(result.text or "", [truth, *card_values])
         if result.question_id is not None:
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
             outcome.stage = getattr(row, "stage", None) if row is not None else None
@@ -454,11 +522,12 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
 
 
 def run_set(db, world, questions: list[Question], *, provider_inner=None, users: dict, commit: bool = False,
-            pause: float = 0.0) -> tuple[list[Outcome], Recorder]:
-    """Fährt die Fragen durch ``service.ask``. Ohne ``provider_inner``: deterministisches Testmodell."""
+            pause: float = 0.0, model: str = "oracle") -> tuple[list[Outcome], Recorder]:
+    """Fährt die Fragen durch ``service.ask``. Ohne ``provider_inner``: deterministisches Testmodell
+    (``model``: ``oracle`` braves Testmodell, ``stubborn`` mit den Fehlern des echten Modells)."""
     from app.assistant import provider, settings_service
 
-    oracle = OracleModel(world) if provider_inner is None else None
+    oracle = MODELS[model](world) if provider_inner is None else None
     recorder = Recorder(oracle if oracle is not None else provider_inner)
     provider.set_provider_override(recorder)
     platform = settings_service.platform(db)
@@ -556,6 +625,8 @@ def describe(outcome: Outcome) -> str:
         parts.append(f"Werkzeuge {outcome.tools_called}")
     if outcome.sources_ok is False:
         parts.append(f"Quellen erwartet {list(q.sources)}, erhalten {outcome.sources_got}")
+    if outcome.shown_numbers_ok is False:
+        parts.append(f"freie Zahl in der Antwort: «{outcome.text}»")
     if outcome.number_ok is False:
         parts.append(f"Zahl erwartet {outcome.number_expected}, erhalten {outcome.number_got} (Modell: «{outcome.raw_answer}», "
                      f"Antwort: «{outcome.text}», Werkzeug: {outcome.last_tool})")
