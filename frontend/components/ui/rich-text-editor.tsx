@@ -155,16 +155,7 @@ export function RichTextEditor({ value, onChange, readOnly = false, placeholder,
   // Aktivierter Block: Cursor ans Ende, ohne das Dokument zu verschieben
   useEffect(() => {
     if (!editor || !autoFocus || readOnly) return;
-    // Fokus kann ins Leere gehen (Vorgängerblock hängt gerade aus): nachfassen, solange er auf <body> liegt
-    let frames = 0;
-    let handle = 0;
-    const ensureFocus = () => {
-      if (editor.isDestroyed || editor.view.hasFocus() || (frames && document.activeElement !== document.body)) return;
-      editor.commands.focus("end", { scrollIntoView: false });
-      if (++frames < 60) handle = requestAnimationFrame(ensureFocus);
-    };
-    ensureFocus();
-    return () => cancelAnimationFrame(handle);
+    editor.commands.focus("end", { scrollIntoView: false });
   }, [editor, autoFocus, readOnly]);
 
   // Attach the list-exit handler as a native keydown listener on the editor DOM.
