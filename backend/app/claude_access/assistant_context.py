@@ -35,14 +35,15 @@ from sqlalchemy.orm import Session
 
 from app.claude_access.config_schema import EventFilter, FileFilter, ProtocolFilter, TodoFilter
 from app.claude_access.constants import AREA_PERMISSION
-from app.claude_access.context import Budget
+from app.claude_access.context import READ_PROOF_PERMISSIONS, Budget
 from app.claude_access.masking import Masker, masker_for_tenant
 from app.claude_access.rights import cut_user
 from app.core.permissions import P
 from app.core.security import CurrentUser
 
 # Leserechte des Assistenten: wie der Connector, aber ohne Fotos und Abgaben (Plan A2 1.4). Nie
-# finances.*, fines.*, participants.*, meetings.read_drafts, settings.*, data.export.
+# finances.*, fines.*, participants.*, meetings.read_drafts, settings.*, data.export. ``meetings.edit``
+# (Listen) gilt nur als Lesenachweis (``read_proofs``, Paket W), nie im gekürzten Benutzer.
 ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset({P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value})
 # Bereiche, die der Kanal überhaupt kennt
 ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files")
@@ -68,6 +69,8 @@ class AssistantPrincipal:
     # Sperre der ganzen Frage (z. B. «Datenfragen aus»); None = frei
     blocked_reason: str | None = None
     reservations: list = field(default_factory=list, repr=False, compare=False)
+    # Lesenachweise aus der vollen Rolle (context.READ_PROOF_PERMISSIONS), nie im gekürzten Benutzer
+    read_proofs: frozenset[str] = frozenset()
     channel: str = field(default="assistant", init=False)
     _masker: Masker | None = field(default=None, init=False, repr=False, compare=False)
 
@@ -154,5 +157,6 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str],
     (``executor.run_tool`` lehnt sonst ab)."""
     user = cut_user(full_user, allowlist=ASSISTANT_READ_ALLOWLIST, channel="assistant")
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
+    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS if full_user.can(P(permission)))
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",
-                              blocked_reason=blocked_reason)
+                              blocked_reason=blocked_reason, read_proofs=proofs)

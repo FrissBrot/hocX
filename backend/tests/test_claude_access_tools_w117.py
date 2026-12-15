@@ -1,0 +1,317 @@
+"""Werkzeuge für den Assistenten (hocX 1.17, Paket W): Protokoll-Volltextsuche (Index
+``protocol_search_doc``, Migration 1610), Volltext in Dateitexten, Anwesenheits-Zahlen, Statistik
+aus Protokollen und Listen - je mit Connector (``ConnectionPrincipal``) und Assistent
+(``AssistantPrincipal`` unter der Werkzeug-Rolle ``hocx_connector``).
+
+Geprüft: Index folgt dem Speichern (Trigger, nie auf Lese-Wegen), Leseregeln über das Protokoll
+(Entwurf, Stufe, fremder Mandant), Namensmaskierung (kein Klarname im Suchtext, Platzhalter werden
+aufgelöst, Auszug maskiert), Stufe je Datei, Zahlen von hocX gerechnet, Listen nur mit Lesenachweis
+und ohne Kontakt-/vertrauliche Spalten, strukturierte Felder für die spätere Pseudonymisierung."""
+from __future__ import annotations
+
+from datetime import date
+
+from sqlalchemy import select, text
+
+from app.claude_access.assistant_context import ASSISTANT_AREAS, build_assistant_principal
+from app.models import EventAttendance, ProtocolSearchDoc, ProtocolText
+from tests.factories import make_event, make_list_definition, make_list_entry, make_protocol, make_protocol_element, make_protocol_element_block, make_protocol_text
+from tests.test_claude_access import _call, _connection, _payload, _user, club, connector_settings, jpeg  # noqa: F401 - Fixtures
+from tests.test_claude_access_areas import areas  # noqa: F401 - Fixture
+from tests.test_claude_access_tool_context import _run
+
+CONFIDENTIAL = 2
+
+
+def _token(db, person, config):
+    _row, token, _ = _connection(db, person, config)
+    return token
+
+
+def _assistant(db, person):
+    return build_assistant_principal(_user(db, person), areas=ASSISTANT_AREAS)
+
+
+def _docs(db, protocol_id: int) -> list[ProtocolSearchDoc]:
+    return list(db.scalars(select(ProtocolSearchDoc).where(ProtocolSearchDoc.protocol_id == protocol_id)))
+
+
+# ── Index ────────────────────────────────────────────────────────────────
+
+
+def test_index_follows_saving_and_visibility(db, club):  # noqa: F811
+    docs = _docs(db, club["final"].id)
+    assert len(docs) == 1 and "berichtet über das Lager" in docs[0].body and docs[0].element_title == "Bericht"
+    assert docs[0].tenant_id == club["tenant"].id
+    # Speichern ändert den Index (Trigger auf protocol_text)
+    row = db.scalar(select(ProtocolText).where(ProtocolText.protocol_element_block_id == docs[0].protocol_element_block_id))
+    row.content = "Neu: Budget 2027 beschlossen"
+    db.flush()
+    db.expire_all()
+    assert _docs(db, club["final"].id)[0].body == "Neu: Budget 2027 beschlossen"
+    # Ausgeblendetes Traktandum fällt heraus (Trigger auf protocol_element)
+    db.execute(text("UPDATE protocol_element SET is_visible_snapshot = false WHERE id = :e"), {"e": docs[0].protocol_element_id})
+    db.expire_all()
+    assert _docs(db, club["final"].id) == []
+
+
+def test_bullet_list_and_non_text_blocks(db, club):  # noqa: F811
+    element = make_protocol_element(db, club["final"].id, sort_index=7, section_name="Material")
+    make_protocol_element_block(db, element.id, {"bullet_items": ["Zelt", "Kocher"]}, element_type_code="bullet_list")
+    make_protocol_element_block(db, element.id, {"attendance_entries": [{"participant_name": "Anna Muster"}]}, sort_index=1,
+                                element_type_code="attendance")
+    bodies = {doc.body for doc in _docs(db, club["final"].id)}
+    assert "Zelt\nKocher" in bodies and not any("Anna Muster" in body and "Zelt" not in body and "berichtet" not in body for body in bodies)
+
+
+# ── protocol_search ──────────────────────────────────────────────────────
+
+
+def test_protocol_search_finds_location_with_fundstelle(db, club):  # noqa: F811
+    token = _token(db, club["anna"], {"protocols": {"mask_names": False}})
+    data = _payload(_call(db, token, "protocol_search", {"query": "lager bericht"}))
+    assert len(data["treffer"]) == 1
+    hit = data["treffer"][0]
+    assert hit["protokoll"]["nummer"] == "V-1/2026" and hit["traktandum"]["titel"] == "Bericht"
+    assert "Lager" in hit["auszug"] and hit["quelle"]["pfad"].startswith("/protocols/")
+    # Akzente und Gross/klein egal
+    assert _payload(_call(db, token, "protocol_search", {"query": "UBER"}))["treffer"]
+
+
+def test_protocol_search_never_finds_drafts_confidential_or_foreign(db, club):  # noqa: F811
+    foreign_element = make_protocol_element(db, club["foreign"].id, section_name="Fremd")
+    foreign_block = make_protocol_element_block(db, foreign_element.id, {}, element_type_code="text")
+    make_protocol_text(db, foreign_block.id, "FREMDER-INHALT")
+    secret = make_protocol(db, club["tenant"].id, club["template"].id, "V-9/2026", date(2026, 5, 1), status="abgeschlossen")
+    secret.classification = CONFIDENTIAL
+    secret_element = make_protocol_element(db, secret.id, section_name="Geheim")
+    make_protocol_text(db, make_protocol_element_block(db, secret_element.id, {}, element_type_code="text").id, "VERTRAULICH-INHALT")
+    db.flush()
+    assert _docs(db, secret.id)  # im Index, nur die Leseregel blendet es aus
+    token = _token(db, club["admin"], {"protocols": {"mask_names": False}})
+    principal = _assistant(db, club["admin"])
+    for query in ("ENTWURF-INHALT", "FREMDER-INHALT", "VERTRAULICH-INHALT"):
+        assert _payload(_call(db, token, "protocol_search", {"query": query}))["treffer"] == [], query
+        result = _run(db, principal, "protocol_search", {"query": query})
+        assert result.outcome == "ok" and _payload(result)["treffer"] == [], query
+    # Unter der Werkzeug-Rolle hält die RESTRICTIVE-Policy vertrauliche Zeilen zusätzlich fern
+    from app.core.tenant_scope import bind_tenant_scope
+    from tests.test_claude_access_tool_context import _tool_role
+
+    bind_tenant_scope(db, club["tenant"].id)
+    try:
+        with _tool_role(db):
+            seen = db.scalar(text("SELECT count(*) FROM protocol_search_doc WHERE protocol_id = :p"), {"p": secret.id})
+            visible = db.scalar(text("SELECT count(*) FROM protocol_search_doc WHERE protocol_id = :p"), {"p": club["final"].id})
+    finally:
+        bind_tenant_scope(db, None)
+    assert seen == 0 and visible == 1
+
+
+def test_protocol_search_respects_template_filter_of_the_connection(db, club):  # noqa: F811
+    token = _token(db, club["anna"], {"protocols": {"template_ids": [str(club["template_b"].public_id)], "mask_names": False}})
+    assert _payload(_call(db, token, "protocol_search", {"query": "lager"}))["treffer"] == []
+
+
+def test_protocol_search_with_masking_rejects_names_and_resolves_placeholders(db, club):  # noqa: F811
+    token = _token(db, club["anna"], {"protocols": {}})
+    refused = _call(db, token, "protocol_search", {"query": "Anna"})
+    assert refused.outcome == "denied" and refused.reason == "query_names"
+    principal = _assistant(db, club["anna"])
+    hit = _payload(_run(db, principal, "protocol_search", {"query": "lager"}))["treffer"][0]
+    assert "Anna" not in hit["auszug"] and "Muster" not in hit["auszug"] and "Person" in hit["auszug"]
+    label = principal.masker(db).mask("Anna Muster")
+    # Platzhalter derselben Frage löst hocX zum Namen auf
+    found = _payload(_run(db, principal, "protocol_search", {"query": label}))["treffer"]
+    assert found and label in found[0]["auszug"]
+    assert principal.unmask(found[0]["auszug"]).startswith("Anna Muster")
+
+
+def test_protocol_search_parity_and_paging(db, club):  # noqa: F811
+    token = _token(db, club["anna"], {"protocols": {}})
+    connector = {hit["protokoll"]["id"] for hit in _payload(_call(db, token, "protocol_search", {"query": "lager"}))["treffer"]}
+    assistant = {hit["protokoll"]["id"] for hit in _payload(_run(db, _assistant(db, club["anna"]), "protocol_search", {"query": "lager"}))["treffer"]}
+    assert connector == assistant == {str(club["final"].public_id)}
+    page = _payload(_call(db, token, "protocol_search", {"query": "lager", "limit": 1}))
+    assert page["next_cursor"] == "1"
+
+
+# ── Dateitexte ───────────────────────────────────────────────────────────
+
+
+def test_file_text_search_uses_file_rules(db, areas):  # noqa: F811
+    token = _token(db, areas["anna"], {"files": {"mask_names": False}})
+    hits = _payload(_call(db, token, "file_text_search", {"query": "lager"}))["treffer"]
+    assert [hit["datei"]["id"] for hit in hits] == [str(areas["document"].public_id)]
+    assert "Lager" in hits[0]["auszug"]
+    # Cloud-Import (standardmässig gesperrt) und fremder Mandant nie
+    for query in ("AUS-GOOGLE", "FREMD"):
+        assert _payload(_call(db, token, "file_text_search", {"query": query}))["treffer"] == []
+    # Stufe je Datei: vertraulich nie
+    areas["document"].classification = CONFIDENTIAL
+    db.flush()
+    assert _payload(_call(db, token, "file_text_search", {"query": "lager"}))["treffer"] == []
+    assert _payload(_run(db, _assistant(db, areas["anna"]), "file_text_search", {"query": "lager"}))["treffer"] == []
+
+
+def test_file_text_search_assistant_masks_excerpt(db, areas):  # noqa: F811
+    hit = _payload(_run(db, _assistant(db, areas["anna"]), "file_text_search", {"query": "lager"}))["treffer"][0]
+    assert "Anna" not in hit["auszug"] and "Anna" not in hit["datei"]["name"]
+
+
+def test_file_get_text_chunk_fits_the_assistant_budget(db, areas):  # noqa: F811
+    from app.claude_access.sources import files as file_source
+
+    long_text = "Lager " * 3000
+    original = file_source.text_of
+    file_source.text_of = lambda db, principal, stored_file: file_source.FileText(status="ok", text=long_text, total_chars=len(long_text))
+    try:
+        result = _run(db, _assistant(db, areas["anna"]), "file_get_text", {"file_id": str(areas["document"].public_id)})
+    finally:
+        file_source.text_of = original
+    data = _payload(result)
+    assert result.outcome == "ok" and data["next_offset"] is not None and data["next_offset"] <= 6_000
+    assert "[… gekürzt" not in result.text
+
+
+# ── Anwesenheit und Statistik ────────────────────────────────────────────
+
+
+def _attendance(db, event, person, *, rsvp=None, status=None):
+    db.add(EventAttendance(tenant_id=event.tenant_id, event_id=event.id, participant_id=person.id if person else None,
+                           participant_name_snapshot=person.first_name if person else "Gast", rsvp=rsvp, status=status))
+    db.flush()
+
+
+def test_attendance_stats_counts_only_visible_events(db, areas):  # noqa: F811
+    camp = areas["camp"]
+    camp.attendance_enabled = True
+    _attendance(db, camp, areas["anna"], rsvp="accepted", status="present")
+    _attendance(db, camp, areas["admin"], rsvp="declined", status="excused")
+    _attendance(db, camp, areas["reader"])
+    secret = make_event(db, areas["tenant"].id, title="Geheimes Treffen", event_date=date(2026, 7, 12))
+    secret.attendance_enabled = True
+    secret.classification = CONFIDENTIAL
+    _attendance(db, secret, areas["anna"], rsvp="accepted")
+    db.flush()
+    token = _token(db, areas["anna"], {"events": {}})
+    for result in (_call(db, token, "attendance_stats", {"date_from": "2026-01-01"}),
+                   _run(db, _assistant(db, areas["anna"]), "attendance_stats", {"date_from": "2026-01-01"})):
+        data = _payload(result)
+        assert data["zahlen"]["termine"] == 1
+        assert {k: data["zahlen"][k] for k in ("eingeladen", "zugesagt", "abgemeldet", "offen", "anwesend", "entschuldigt")} == {
+            "eingeladen": 3, "zugesagt": 1, "abgemeldet": 1, "offen": 1, "anwesend": 1, "entschuldigt": 1}
+        assert data["zahlen"]["quote_zugesagt_prozent"] == 33.3
+        assert [event["id"] for event in data["termine"]] == [str(camp.public_id)]
+        assert "Geheimes" not in result.text and "Anna" not in result.text
+
+
+def test_stats_overview_counts_protocol_attendance_own_row_only(db, club):  # noqa: F811
+    element = make_protocol_element(db, club["final"].id, sort_index=3, section_name="Anwesenheit")
+    entries = [{"participant_id": club["anna"].id, "participant_name": "Anna Muster", "status": "present"},
+               {"participant_id": club["admin"].id, "participant_name": "Vera Vorstand", "status": "excused"},
+               {"participant_name": "Gast Gustav", "status": "late"}]
+    make_protocol_element_block(db, element.id, {"attendance_entries": entries}, element_type_code="attendance")
+    token = _token(db, club["anna"], {"protocols": {}})
+    for result in (_call(db, token, "stats_overview", {"year": 2026}), _run(db, _assistant(db, club["anna"]), "stats_overview", {"year": 2026})):
+        data = _payload(result)
+        assert data["zahlen"]["protokolle"] == 2  # V-1 und L-1 (abgeschlossen), nie der Entwurf
+        assert data["zahlen"]["anwesenheit"] == {"anwesend": 1, "verspaetet": 1, "entschuldigt": 1, "abwesend": 0, "total": 3,
+                                                 "quote_anwesend_prozent": 66.7}
+        assert data["je_monat"][0]["monat"] == "2026-03"
+        # Ohne reports.personal nur die eigene Zeile, als Platzhalter
+        assert data["je_person_sichtbar"] == "nur_eigene" and len(data["je_person"]) == 1
+        assert data["je_person"][0]["person"].startswith("Person")
+        for name in ("Anna", "Vera", "Gustav"):
+            assert name not in result.text
+
+
+# ── Listen ───────────────────────────────────────────────────────────────
+
+
+def _material_list(db, club):  # noqa: F811
+    definition = make_list_definition(db, club["tenant"].id, name="Material", first_title="Gegenstand", second_title="E-Mail",
+                                      extra_columns=[("Verantwortlich", "participant"), ("Preis", "number"), ("Geburtsdatum", "date")])
+    columns = {column.title: column for column in definition.columns}
+    columns["Preis"].config_json = {"unit": "CHF"}
+    db.flush()
+    make_list_entry(db, definition.id, values={
+        columns["Gegenstand"].key: {"text_value": "Zelt von Anna Muster"},
+        columns["E-Mail"].key: {"text_value": "anna@example.com"},
+        columns["Verantwortlich"].key: {"participant_id": club["anna"].id},
+        columns["Preis"].key: {"number_value": 120},
+        columns["Geburtsdatum"].key: {"date_value": "2001-02-03"},
+    })
+    return definition
+
+
+def test_lists_only_for_the_assistant_with_read_proof(db, club):  # noqa: F811
+    definition = _material_list(db, club)
+    writer = _assistant(db, club["anna"])
+    assert "meetings.edit" in writer.read_proofs and "meetings.edit" not in writer.user.permissions
+    found = _payload(_run(db, writer, "lists_search", {"query": "mate"}))["listen"]
+    assert found == [{"id": str(definition.public_id), "name": "Material", "eintraege": 1}]
+    result = _run(db, writer, "list_get", {"list_id": str(definition.public_id)})
+    data = _payload(result)
+    assert [column["titel"] for column in data["spalten"]] == ["Gegenstand", "Verantwortlich", "Preis"]
+    assert data["spalten_ausgelassen"] == 2 and data["eintraege_gesamt"] == 1
+    cells = list(data["eintraege"][0]["werte"].values())
+    assert {"typ": "zahl", "wert": 120, "einheit": "CHF", "betrag": True} in cells
+    person = next(cell for cell in cells if cell["typ"] == "person")
+    assert person["wert"].startswith("Person")
+    for secret in ("Anna", "anna@example.com", "2001-02-03"):
+        assert secret not in result.text
+    # Leser ohne meetings.edit: wie die App kein Zugriff
+    reader = _run(db, _assistant(db, club["reader"]), "list_get", {"list_id": str(definition.public_id)})
+    assert reader.outcome == "denied" and reader.reason == "permission_missing"
+    # Connector: Werkzeug gibt es dort nicht
+    token = _token(db, club["anna"], {"protocols": {}})
+    assert _call(db, token, "lists_search", {}).reason == "unknown_tool"
+
+
+def test_list_get_foreign_list_is_not_found(db, club):  # noqa: F811
+    foreign = make_list_definition(db, club["other"].id, name="Fremd")
+    result = _run(db, _assistant(db, club["anna"]), "list_get", {"list_id": str(foreign.public_id)})
+    assert result.outcome == "denied" and result.reason == "not_found"
+
+
+# ── Nachträge Security-Review ────────────────────────────────────────────
+
+
+def test_session_notes_section_is_not_indexed(db, club):  # noqa: F811
+    element = make_protocol_element(db, club["final"].id, sort_index=9, section_name="Sitzungsnotizen")
+    make_protocol_text(db, make_protocol_element_block(db, element.id, {}, element_type_code="text").id, "NOTIZ-NUR-INTERN")
+    token = _token(db, club["anna"], {"protocols": {"mask_names": False}})
+    assert _payload(_call(db, token, "protocol_search", {"query": "NOTIZ-NUR-INTERN"}))["treffer"] == []
+
+
+def test_masked_search_rejects_name_fragments(db, club):  # noqa: F811
+    token = _token(db, club["anna"], {"protocols": {}})
+    for query in ("Mus", "uster", "vorst"):
+        result = _call(db, token, "protocol_search", {"query": query})
+        assert result.outcome == "denied" and result.reason == "query_names", query
+    # Ohne Maskierung frei
+    open_token = _token(db, club["anna"], {"protocols": {"mask_names": False}})
+    assert _payload(_call(db, open_token, "protocol_search", {"query": "Mus"}))["treffer"]
+
+
+def test_list_event_titles_follow_event_visibility(db, club):  # noqa: F811
+    open_event = make_event(db, club["tenant"].id, title="Offenes Lager", event_date=date(2026, 8, 1))
+    secret = make_event(db, club["tenant"].id, title="Geheimer Anlass", event_date=date(2026, 8, 2))
+    secret.classification = CONFIDENTIAL
+    definition = make_list_definition(db, club["tenant"].id, name="Anlässe", first_title="Anlass", first_type="event", second_title=None)
+    key = definition.columns[0].key
+    make_list_entry(db, definition.id, values={key: {"event_id": open_event.id}})
+    make_list_entry(db, definition.id, sort_index=1, values={key: {"event_id": secret.id}})
+    result = _run(db, _assistant(db, club["anna"]), "list_get", {"list_id": str(definition.public_id)})
+    values = [list(entry["werte"].values())[0]["wert"] for entry in _payload(result)["eintraege"]]
+    assert values == ["Offenes Lager", None] and "Geheimer" not in result.text
+
+
+def test_connector_role_reads_only_count_columns_of_attendance(db):
+    has = lambda column: db.execute(text("SELECT has_column_privilege('hocx_connector', 'event_attendance', :c, 'SELECT')"),  # noqa: E731
+                                    {"c": column}).scalar()
+    assert has("rsvp") and has("status")
+    assert not has("participant_name_snapshot") and not has("rsvp_by") and not has("status_by")
+    assert not db.execute(text("SELECT has_table_privilege('hocx_connector', 'event_attendance_reason', 'SELECT')")).scalar()
+    assert not db.execute(text("SELECT has_table_privilege('hocx_app', 'protocol_search_doc', 'INSERT')")).scalar()

@@ -1,4 +1,5 @@
-"""Werkzeuge «Dateien»: Suche und extrahierter Text (nie die Originaldatei)."""
+"""Werkzeuge «Dateien»: Suche, Volltext in Dateitexten (1.17, Paket W) und extrahierter Text (nie die
+Originaldatei). Stufe je Datei, höchstens die des Kanals («intern»)."""
 from __future__ import annotations
 
 import uuid
@@ -10,8 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.claude_access.constants import FILE_TEXT_CHUNK
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
+from app.claude_access.search_text import excerpt, resolve_query, terms
 from app.claude_access.sources import files as source
-from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of
+from app.claude_access.tools.common import (
+    SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, TagText, next_cursor, offset_of,
+)
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -91,10 +95,48 @@ def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
         # Erst maskieren, dann schneiden: sonst setzte ein frei gewählter offset einen Namen aus zwei
         # unmaskierten Teilstücken zusammen (Security-Review 1.10, M1). Offsets gelten im maskierten Text.
         full = masker.mask(extracted.text) if masker else extracted.text
-        content = full[args.offset: args.offset + FILE_TEXT_CHUNK]
+        # Je Kanal: der Assistent bekommt Stücke, die in sein Antwortbudget passen (Paket W), der Connector 50 000
+        chunk = min(FILE_TEXT_CHUNK, max(1_000, principal.budget.response_chars - 1_500))
+        content = full[args.offset: args.offset + chunk]
         following = args.offset + len(content)
         data["zeichen_gesamt"] = len(full)
         data["offset"] = args.offset
         data["next_offset"] = following if following < len(full) else None
         data["texterkennung"] = extracted.ocr_applied
     return Output(data=data, area="files", items=[("files", args.file_id)], content_markdown=content)
+
+
+class FileTextSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: SearchText
+    cursor: Cursor | None = None
+    limit: Annotated[int, Field(ge=1, le=SEARCH_LIMIT_MAX)] = SEARCH_LIMIT_DEFAULT
+
+
+@tool(
+    name="file_text_search", group="files", channels=("connector", "assistant"), title="hocX: In Dateitexten suchen",
+    area="files", permission=P.FILES_READ, input_model=FileTextSearchInput,
+    description=(
+        "Volltextsuche im extrahierten Text der Dokumente (PDF, Word, Excel …), die diese Verbindung freigibt, neueste zuerst. "
+        "Alle Wörter von query müssen vorkommen. Jeder Treffer: Datei (ID, Name, Datum) und ein kurzer Auszug. Bei "
+        "Namensmaskierung Personen nur als Platzhalter («Person 3») suchen. Weiterlesen mit file_get_text."
+    ),
+)
+def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> Output:
+    offset = offset_of(args.cursor)
+    resolved = resolve_query(db, principal, "files", args.query)
+    words = terms(resolved)
+    hits = source.text_search(db, principal, words, offset=offset, limit=args.limit)
+    masker = principal.masker(db) if principal.mask_names_for("files") else None
+    locate = terms(args.query) + words
+    items = [
+        {"datei": {"id": str(hit.file_id), "name": masker.mask(hit.name) if masker else hit.name,
+                   "datum": hit.created_at.date().isoformat() if hit.created_at else None},
+         "auszug": excerpt(hit.text, locate, masker=masker)}
+        for hit in hits
+    ]
+    return Output(
+        data={"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
+        area="files", items=[("files", hit.file_id) for hit in hits],
+    )

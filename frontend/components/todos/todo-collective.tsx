@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todos-dialogs.css";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 

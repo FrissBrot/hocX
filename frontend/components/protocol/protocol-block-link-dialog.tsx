@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/protocol-block-dialogs.css";
+
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
