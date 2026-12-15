@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1088 (Plattform-Admin: 252)
-- Mandanten-Routen mit Rechteprüfung: 688
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 139
+- Routen gesamt: 1093 (Plattform-Admin: 252)
+- Mandanten-Routen mit Rechteprüfung: 691
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 43
 
@@ -95,6 +95,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/admin/auth/mfa/passkey/start` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
+| `DELETE /api/assistant/history` | ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630) |
+| `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -251,10 +253,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/assistant/ask` | assistant.use |
 | `POST /api/assistant/ask/stream` | assistant.use |
 | `POST /api/assistant/feedback` | assistant.use |
+| `DELETE /api/assistant/history` | ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630) |
+| `GET /api/assistant/history` | assistant.use |
+| `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
+| `GET /api/assistant/history/{conversation_id}` | assistant.use |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
 | `PUT /api/assistant/tenant/data` | settings.manage · Feature assistant |
+| `PUT /api/assistant/tenant/history` | settings.manage · Feature assistant |
 | `GET /api/attendance/circles` | attendance.manage oder templates.edit oder templates.manage |
 | `GET /api/attendance/people` | attendance.manage oder meetings.read |
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |

@@ -1440,6 +1440,26 @@
         "assistant.use"
       ]
     },
+    "DELETE /api/assistant/history": {
+      "handler": "assistant.delete_assistant_history",
+      "note": "ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630)"
+    },
+    "GET /api/assistant/history": {
+      "handler": "assistant.get_assistant_history",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "DELETE /api/assistant/history/{conversation_id}": {
+      "handler": "assistant.delete_assistant_conversation",
+      "note": "eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630)"
+    },
+    "GET /api/assistant/history/{conversation_id}": {
+      "handler": "assistant.get_assistant_conversation",
+      "requires": [
+        "assistant.use"
+      ]
+    },
     "GET /api/assistant/status": {
       "handler": "assistant.get_assistant_status",
       "branches": [
@@ -1464,6 +1484,15 @@
     },
     "PUT /api/assistant/tenant/data": {
       "handler": "assistant.put_assistant_tenant_data",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "PUT /api/assistant/tenant/history": {
+      "handler": "assistant.put_assistant_tenant_history",
       "requires": [
         "settings.manage"
       ],

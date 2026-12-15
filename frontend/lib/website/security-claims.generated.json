@@ -2261,6 +2261,50 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-HISTORY",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Einen Verlauf des KI-Assistenten speichert hocX nur, wenn Ihre Organisation ihn wählt (Standard: kein Verlauf, sonst 7 oder 30 Tage): nur Frage und angezeigte Antwort, nie die an den Anbieter gesendete Fassung. Den Verlauf sieht nur die Person selbst, nicht die Administration der Organisation; beim Öffnen prüft hocX die Quellen erneut und blendet aus, was die Person nicht mehr sehen darf. Nach Ablauf der Frist löscht hocX ihn automatisch",
+        "en": "hocX only stores an AI assistant history if your organisation chooses it (default: no history, otherwise 7 or 30 days): only the question and the displayed answer, never the version sent to the provider. Only the person themselves can see the history, not the organisation's administrators; when it is opened, hocX checks the sources again and hides anything the person may no longer see. hocX deletes it automatically when the period expires",
+        "fr": "hocX n’enregistre un historique de l’assistant IA que si votre organisation le choisit (par défaut : aucun historique, sinon 7 ou 30 jours) : uniquement la question et la réponse affichée, jamais la version envoyée au fournisseur. Seule la personne elle-même voit l’historique, pas l’administration de l’organisation ; à l’ouverture, hocX vérifie à nouveau les sources et masque ce que la personne ne peut plus voir. hocX le supprime automatiquement à l’expiration du délai",
+        "it": "hocX salva una cronologia dell’assistente IA solo se la vostra organizzazione la sceglie (predefinito: nessuna cronologia, altrimenti 7 o 30 giorni): solo la domanda e la risposta mostrata, mai la versione inviata al fornitore. Solo la persona stessa vede la cronologia, non l’amministrazione dell’organizzazione; all’apertura hocX verifica di nuovo le fonti e nasconde ciò che la persona non può più vedere. hocX la cancella automaticamente alla scadenza del periodo"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/assistant/history.py",
+          "label": "def still_visible"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/assistant/history.py",
+          "label": "def purge"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1630_assistant_history.py",
+          "label": "fk_assistant_message_conversation"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_history.py",
+          "label": "test_only_the_person_sees_and_deletes_own_history"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_history.py",
+          "label": "test_reopened_answer_hidden_when_source_raised_or_deleted"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_history.py",
+          "label": "test_retention_shortening_and_job"
+        }
+      ]
+    },
+    {
       "id": "MT-LIM-ASSISTANT-ANON",
       "section": "mandanten",
       "slot": "limit",

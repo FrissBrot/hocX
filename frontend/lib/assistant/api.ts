@@ -12,6 +12,8 @@ export const ASSISTANT_API = {
   feedback: "/api/assistant/feedback",
   tenant: "/api/assistant/tenant",
   tenantData: "/api/assistant/tenant/data",
+  tenantHistory: "/api/assistant/tenant/history",
+  history: "/api/assistant/history",
   admin: "/api/admin/assistant",
   adminPilot: "/api/admin/assistant/pilot",
   adminCostCap: "/api/admin/assistant/cost-cap",
@@ -59,6 +61,8 @@ export type AssistantNumberCard = {
 export type AssistantConfidentialOffer = {
   token: string;
   count: number;
+  /** Verlauf (1.17): frühere vertrauliche Antworten der Unterhaltung, die nur mit Bestätigung als Kontext mitgehen. */
+  context?: number;
   objects: { area: string; title: string; date: string | null }[];
 };
 
@@ -67,7 +71,9 @@ export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disa
 export type AssistantAnswer = {
   kind:
     | "answer" | "no_source" | "refused" | "greeting" | "data_later" | "data_paused"
-    | "data_answer" | "data_off" | "data_no_source" | "data_unfinished";
+    | "data_answer" | "data_off" | "data_no_source" | "data_unfinished"
+    /** Verlauf: Quelle beim erneuten Öffnen nicht mehr sichtbar (Stufe, Rechte, gelöscht). */
+    | "unavailable";
   question_id: string | null;
   language: string;
   text: string;
@@ -86,7 +92,37 @@ export type AssistantAnswer = {
   confidential?: boolean;
   confidential_offer?: AssistantConfidentialOffer | null;
   data_reason?: AssistantDataReason | null;
+  /** Verlauf (1.17): Unterhaltung, null ohne Verlauf der Organisation. */
+  conversation_id?: string | null;
+  /** Frühere vertrauliche Antworten, die nicht als Kontext mitgingen. */
+  context_withheld?: number;
 };
+
+/** Verlauf (1.17): eigene Unterhaltungen, nur für die Person selbst. */
+export type AssistantConversationSummary = { id: string; title: string; started_at: string; last_at: string; messages: number };
+export type AssistantHistoryList = { days: number; conversations: AssistantConversationSummary[] };
+export type AssistantConversationDetail = {
+  id: string;
+  started_at: string;
+  last_at: string;
+  messages: { at: string; question: string; confidential: boolean; answer: AssistantAnswer }[];
+};
+
+export function loadAssistantHistory(): Promise<AssistantHistoryList> {
+  return browserApiFetch<AssistantHistoryList>(ASSISTANT_API.history);
+}
+
+export function loadAssistantConversation(id: string): Promise<AssistantConversationDetail> {
+  return browserApiFetch<AssistantConversationDetail>(`${ASSISTANT_API.history}/${encodeURIComponent(id)}`);
+}
+
+export function deleteAssistantConversation(id: string): Promise<void> {
+  return browserApiFetch<void>(`${ASSISTANT_API.history}/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function deleteAssistantHistory(): Promise<void> {
+  return browserApiFetch<void>(ASSISTANT_API.history, { method: "DELETE" });
+}
 
 export type AssistantStage = {
   model: string;
@@ -132,6 +168,8 @@ export type AdminAssistantOverview = {
   updated_at: string | null;
   paused_reason: "manual" | "budget" | null;
   help_per_day: number;
+  /** Verlauf (1.17): Obergrenze für alle Organisationen. */
+  history_max_days: number;
   budget: { month: string; budget_chf: number | null; cost_chf: number; percent: number | null; reached: boolean };
   usage_month: AdminAssistantUsageRow[];
   cost_caps: AdminAssistantCostCap[];
@@ -171,7 +209,11 @@ export type AssistantTenantSettings = {
   help_per_day: number;
   /** A2: zweites Opt-in «Fragen zu euren Daten». */
   data: AssistantTenantData;
+  /** Verlauf (1.17): Wahl der Organisation (0 = aus) und Obergrenze der Plattform. */
+  history: { days: number; max_days: number };
 };
+
+export const ASSISTANT_HISTORY_DAYS = [0, 7, 30] as const;
 
 export const ASSISTANT_DATA_AREAS = ["protocols", "todos", "events", "files"] as const;
 

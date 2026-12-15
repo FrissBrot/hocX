@@ -79,7 +79,11 @@
       "budgetHelp": "Vuoto = nessun budget. Quando il costo d'acquisto di tutte le organizzazioni raggiunge il budget, hocX rifiuta nuove domande e attiva l'arresto d'emergenza; viene rilasciato il mese successivo. Il limite di spesa presso il fornitore resta il freno complessivo.",
       "helpPerDay": "Domande di aiuto per persona al giorno a contingente esaurito",
       "helpPerDayHelp": "Quando il contingente di un'organizzazione è esaurito, le domande sui dati sono sospese; le domande di aiuto proseguono senza addebito fino a questo limite.",
-      "modelsFallback": "La tabella dei modelli salvata non è valida; vale la tabella predefinita. Verificare e salvare."
+      "modelsFallback": "La tabella dei modelli salvata non è valida; vale la tabella predefinita. Verificare e salvare.",
+      "historyMax": "Cronologia al massimo",
+      "historyOff": "Nessuna cronologia",
+      "historyDays": "{days} giorni",
+      "historyMaxHelp": "Le organizzazioni possono scegliere più breve, mai più lungo. Accorciare nasconde subito le conversazioni più vecchie; il job di pulizia giornaliero le elimina."
     },
     "stats": {
       "daily": "Domande al giorno (30 giorni)",

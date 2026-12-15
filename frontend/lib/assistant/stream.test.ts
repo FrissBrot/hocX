@@ -63,7 +63,7 @@ describe("askAssistantStream", () => {
     expect(answer.kind).toBe("data_answer");
     expect(steps).toEqual([{ step: "tool", group: "todos", count: 3 }]);
     const [, init] = fetchMock.mock.calls[0];
-    expect(JSON.parse(init.body)).toEqual({ question: "q", area: "todos", locale: "de", confidential_token: null });
+    expect(JSON.parse(init.body)).toEqual({ question: "q", area: "todos", locale: "de", confidential_token: null, conversation_id: null });
     expect(init.headers.Accept).toBe("text/event-stream");
   });
 

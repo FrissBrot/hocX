@@ -385,6 +385,10 @@ def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
         # Nur was nach dem Kürzen und nach der Limitprüfung wirklich hinausgeht, darf später
         # zurückersetzt werden
         anon.deliver(text)
+        record = getattr(principal, "record_emitted", None)
+        if record is not None:
+            # Verlauf (1630): ausgelieferte Objekte für die erneute Prüfung beim Öffnen
+            record(output.items)
     image_bytes = sum(len(data) for data, _ in output.images)
     return Emitted(text=text, images=output.images, bytes_out=len(text.encode("utf-8")) + image_bytes,
                    object_ids=[public_id for _, public_id in output.items])

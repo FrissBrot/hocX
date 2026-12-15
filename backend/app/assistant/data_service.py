@@ -30,7 +30,12 @@ Schritte (``progress``) sind feste Codes mit Zahlen, nie Inhalte. ``cancel`` bee
 nach dem laufenden Aufruf ohne Abbuchung. Gespeichert wird nur die Zählzeile (Stufe, Anzahl
 Werkzeugaufrufe, Platzhalter je Typ) - nie Frage, Antwort, Werkzeugergebnisse oder Suchbegriffe.
 
-Nicht in A2: Folgefragen mit Kontext (jede Frage steht für sich; kommt mit dem Verlauf, Paket 1630).
+Folgefragen mit Kontext (Verlauf, Paket 1630): nur wenn die Organisation einen Verlauf gewählt hat.
+``context`` sind die schon pseudonymisierten Zeilen der letzten Paare (``history.context_parts``);
+Paare aus vertraulich bestätigten Antworten fehlen darin, ausser die neue Frage ist selbst bestätigt
+(``context_withheld`` zählt sie, das Angebot «mit vertraulichen Inhalten» nennt sie). Für den Verlauf
+liefert ``DataResult`` die ausgelieferten Objekte und die Namen der benutzten Werkzeuge (erneute
+Prüfung beim Öffnen), nie Werkzeugergebnisse.
 """
 from __future__ import annotations
 
@@ -154,6 +159,9 @@ class DataResult:
     notice: str | None = None
     confidential_offer: dict | None = None
     found: bool = False
+    # Verlauf (1630): ausgelieferte Objekte (Bereich, Kennung) und benutzte Werkzeuge
+    objects: list[tuple[str, Any]] | None = None
+    tools: list[str] | None = None
 
 
 Progress = Callable[..., None]
@@ -175,22 +183,25 @@ def _question_digest(question: str) -> str:
     return hashlib.sha256(" ".join(question.split()).encode("utf-8")).hexdigest()
 
 
-def _confirm_mac(tenant_id: int, user_id: int, question: str, expires: int, count: int, session: Any) -> str:
-    # An die Sitzung gebunden: Abmelden oder eine neue Anmeldung macht die Bestätigung ungültig
-    message = f"{tenant_id}|{user_id}|{session or ''}|{expires}|{count}|{_question_digest(question)}".encode()
+def _confirm_mac(tenant_id: int, user_id: int, question: str, expires: int, count: int, session: Any, bind: str = "") -> str:
+    # An die Sitzung gebunden: Abmelden oder eine neue Anmeldung macht die Bestätigung ungültig.
+    # ``bind`` (Verlauf 1630): die vertraulichen Paare der Unterhaltung, die mit der Bestätigung als
+    # Kontext mitgehen - eine andere Unterhaltung macht die Bestätigung ungültig
+    suffix = f"|{bind}" if bind else ""
+    message = f"{tenant_id}|{user_id}|{session or ''}|{expires}|{count}|{_question_digest(question)}{suffix}".encode()
     return hmac.new(_confirm_key(), message, hashlib.sha256).hexdigest()[:40]
 
 
 def confirmation_token(tenant_id: int, user_id: int, question: str, count: int, *, session: Any = None,
-                       now: float | None = None) -> str:
+                       now: float | None = None, bind: str = "") -> str:
     """Signierte Bestätigung je Frage: Person, Organisation, Wortlaut (nur als Hash in der Signatur),
     Anzahl Objekte, Ablauf. Nichts davon wird gespeichert."""
     expires = int((time.time() if now is None else now) + CONFIRM_TTL_SECONDS)
-    return f"{expires}.{count}.{_confirm_mac(tenant_id, user_id, question, expires, count, session)}"
+    return f"{expires}.{count}.{_confirm_mac(tenant_id, user_id, question, expires, count, session, bind)}"
 
 
 def verify_confirmation(token: str, tenant_id: int, user_id: int, question: str, *, session: Any = None,
-                        now: float | None = None) -> int:
+                        now: float | None = None, bind: str = "") -> int:
     """Anzahl der bestätigten Objekte oder ``ConfidentialInvalid``."""
     parts = (token or "").split(".")
     if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit() or len(parts[0]) > 12 or len(parts[1]) > 6:
@@ -199,7 +210,7 @@ def verify_confirmation(token: str, tenant_id: int, user_id: int, question: str,
     current = time.time() if now is None else now
     if expires < current or expires > current + CONFIRM_TTL_SECONDS + 60:
         raise ConfidentialInvalid()
-    if not hmac.compare_digest(parts[2], _confirm_mac(tenant_id, user_id, question, expires, count, session)):
+    if not hmac.compare_digest(parts[2], _confirm_mac(tenant_id, user_id, question, expires, count, session, bind)):
         raise ConfidentialInvalid()
     return count
 
@@ -440,7 +451,8 @@ def _call_tools(stage: settings_service.StageModel, request: ToolChatRequest) ->
 
 def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
         platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
-        confidential: bool, progress: Progress | None = None, cancel: threading.Event | None = None) -> DataResult:
+        confidential: bool, progress: Progress | None = None, cancel: threading.Event | None = None,
+        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "") -> DataResult:
     """Werkzeug-Schleife einer Datenfrage (Stufe M, bei Bedarf L). ``usage``/``account`` aus
     ``service`` (Messung, Reservierung); abgerechnet wird dort."""
     from app.assistant import service as base
@@ -450,14 +462,16 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
     try:
         return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                     platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
-                    progress=progress, cancel=cancel)
+                    progress=progress, cancel=cancel, context=context or [], context_withheld=context_withheld,
+                    context_bind=context_bind)
     finally:
         _SLOTS.release()
 
 
 def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
          platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
-         confidential: bool, progress: Progress | None, cancel: threading.Event | None) -> DataResult:
+         confidential: bool, progress: Progress | None, cancel: threading.Event | None, context: list[str],
+         context_withheld: int, context_bind: str) -> DataResult:
     from app.assistant import service as base
     from app.services.event_service import swiss_today
 
@@ -474,11 +488,12 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     withheld: list[uuid.UUID] = []
     system = DATA_SYSTEM.format(today=swiss_today().isoformat(), language=lang, max_sources=MAX_SOURCES)
     state = _State(messages=[{"role": "system", "content": system},
-                               {"role": "user", "content": base._frame([f"FRAGE (Bereich der Seite: {area}):", sent_question])}],
+                               {"role": "user", "content": base._frame([*context, f"FRAGE (Bereich der Seite: {area}):", sent_question])}],
                      stage_started=time.monotonic())
     notice: str | None = None
     final: dict | None = None
     unfinished = False
+    used_tools: list[str] = []
 
     def check_cancel() -> None:
         if cancel is not None and cancel.is_set():
@@ -527,6 +542,8 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     check_cancel()
                     outcome = _call_tool(tool_db, principal, offered, call.name, call.arguments)
                     state.tool_calls += 1
+                    if outcome.ok and call.name not in used_tools:
+                        used_tools.append(call.name)
                     state.invalid_streak = state.invalid_streak + 1 if outcome.invalid else 0
                     state.messages.append({"role": "tool", "tool_call_id": call.id, "content": outcome.text})
                     spec = offered.get(call.name)
@@ -560,16 +577,21 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     progress("answer")
 
     offer = None
+    objects: list[dict] = []
     if withheld:
         preview = Pseudonymizer(known=anon.known)
         objects = _offer_objects(db, user, withheld, preview)
-        if objects:
-            offer = {"count": len(set(withheld)), "objects": objects,
-                     "token": confirmation_token(principal.tenant_id, user.user_id, question, len(set(withheld)),
-                                                 session=user.session_id)}
+    # Verlauf: ausgeschlossene vertrauliche Paare der Unterhaltung gehen nur mit neuer Bestätigung mit
+    context_offer = context_withheld if (context_withheld and not confidential and can_confirm(user, access)) else 0
+    if objects or context_offer:
+        count = len(set(withheld)) if objects else 0
+        offer = {"count": count, "objects": objects, "context": context_offer,
+                 "token": confirmation_token(principal.tenant_id, user.user_id, question, count, session=user.session_id,
+                                            bind=context_bind)}
+    trail = {"objects": list(principal.emitted), "tools": used_tools}
     if final is None:
         return DataResult(kind="data_unfinished", stage=state.stage, tool_calls=state.tool_calls, notice=notice,
-                          confidential_offer=offer)
+                          confidential_offer=offer, **trail)
     text = fill_numbers(base.sanitize_answer(str(final.get("answer") or "")), principal.numbers)
     plain, segments = segments_of(anon, text)
     sources = _sources(anon, principal, final.get("sources") if isinstance(final.get("sources"), list) else [])
@@ -577,6 +599,6 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     found = bool(final.get("found")) and bool(plain.strip()) and (bool(sources) or card is not None)
     if not found:
         return DataResult(kind="data_no_source", stage=state.stage, tool_calls=state.tool_calls, notice=notice,
-                          confidential_offer=offer)
+                          confidential_offer=offer, **trail)
     return DataResult(kind="data_answer", stage=state.stage, tool_calls=state.tool_calls, text=plain, segments=segments,
-                      sources=sources, number_card=card, notice=notice, confidential_offer=offer, found=True)
+                      sources=sources, number_card=card, notice=notice, confidential_offer=offer, found=True, **trail)

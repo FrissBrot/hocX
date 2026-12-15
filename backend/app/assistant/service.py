@@ -17,7 +17,10 @@ Systemtext allein:
 3. Deckel: höchstens zwei Aufrufe je Frage, ``max_completion_tokens`` je Stufe, Länge der Frage.
 
 Gespeichert wird je Frage nur eine Zeile ohne Inhalt (``assistant_question``). Fragen, Antworten
-und Suchbegriffe landen weder in der Datenbank noch in Logs.
+und Suchbegriffe landen weder in Logs noch - ohne Verlauf - in der Datenbank. Einzige, bewusste
+Ausnahme ist der Verlauf (1630, ``history``): nur wenn die Organisation 7 oder 30 Tage gewählt hat,
+speichert hocX Frage und gezeigte Antwort für die Person selbst; dann dürfen Folgefragen die letzten
+Paare der Unterhaltung als (pseudonymisierten) Kontext nutzen.
 """
 from __future__ import annotations
 
@@ -32,9 +35,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assistant import credits, data_service, knowledge, provider, settings_service
+from app.assistant import credits, data_service, history, knowledge, provider, settings_service
 from app.assistant.provider import ChatRequest, ChatResult, ProviderError
 from app.claude_access.anon import Pseudonymizer, load_known_entities
 from app.core.config import settings
@@ -154,6 +158,13 @@ class AskResult:
     confidential: bool = False
     confidential_offer: dict | None = None
     data_reason: str | None = None
+    # Verlauf (1630): Unterhaltung (nur mit Verlauf) und Anzahl früherer vertraulicher Paare, die nicht
+    # als Kontext mitgingen. ``objects``/``tools``: ausgelieferte Objekte und benutzte Werkzeuge für die
+    # erneute Prüfung beim Öffnen (nie in der Antwort an die Person)
+    conversation_id: uuid.UUID | None = None
+    context_withheld: int = 0
+    objects: list = field(default_factory=list, repr=False)
+    tools: list = field(default_factory=list, repr=False)
 
     def payload(self) -> dict:
         return {
@@ -162,6 +173,7 @@ class AskResult:
             "suggestions": self.suggestions, "notice": self.notice, "segments": self.segments,
             "data_sources": self.data_sources, "number_card": self.number_card, "charged": self.charged,
             "confidential": self.confidential, "confidential_offer": self.confidential_offer, "data_reason": self.data_reason,
+            "conversation_id": str(self.conversation_id) if self.conversation_id else None, "context_withheld": self.context_withheld,
         }
 
 
@@ -355,9 +367,33 @@ def _open_account(db: Session, user: CurrentUser, platform: settings_service.Pla
 
 
 def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None = None,
-        progress: data_service.Progress | None = None, cancel=None) -> AskResult:
+        progress: data_service.Progress | None = None, cancel=None, conversation_id: uuid.UUID | None = None) -> AskResult:
     """Eine Frage. ``confidential_token``: Bestätigung «vertraulich» aus einer vorherigen Antwort
-    (Datenfrage direkt, ohne Einordnung). ``progress``/``cancel``: Schritte und Abbruch (Stream)."""
+    (Datenfrage direkt, ohne Einordnung). ``progress``/``cancel``: Schritte und Abbruch (Stream).
+    ``conversation_id``: Unterhaltung im Verlauf (nur wirksam, wenn die Organisation einen Verlauf hat)."""
+    return _ask(db, user, question=question, area=area, locale=locale, confidential_token=confidential_token,
+                progress=progress, cancel=cancel, conversation_id=conversation_id)
+
+
+def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: str, days: int, conversation,
+              confidential: bool) -> AskResult:
+    """Verlauf (1630): Frage und gezeigte Antwort speichern, wenn die Organisation einen Verlauf hat."""
+    if days <= 0 or result.kind == "cancelled":
+        return result
+    row_id = None
+    if result.question_id is not None:
+        row_id = db.scalar(select(AssistantQuestion.id).where(AssistantQuestion.public_id == result.question_id,
+                                                               AssistantQuestion.tenant_id == user.current_tenant_id))
+    result.conversation_id = None
+    stored = history.record(db, user, conversation, question=question, payload=result.payload(),
+                            confidential=bool(result.confidential and confidential), objects=result.objects, tools=result.tools,
+                            question_row_id=row_id)
+    result.conversation_id = stored.public_id
+    return result
+
+
+def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None,
+         progress, cancel, conversation_id: uuid.UUID | None) -> AskResult:
     started = time.monotonic()
     platform = settings_service.platform(db)
     reason = settings_service.availability_reason(db, user, platform)
@@ -378,6 +414,12 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
     if not within_limit(f"assistant_tenant:{user.current_tenant_id}", limit=tenant_share, period_seconds=60):
         raise _busy()
     usage = _Usage()
+    # Verlauf (1630): Unterhaltung und Kontext nur mit Verlauf der Organisation; vertrauliche Paare nur,
+    # wenn diese Frage selbst bestätigt ist und die Bestätigung genau diese Paare nennt (serverseitig,
+    # aus der Datenbank - nie vom Browser mitgeschickt)
+    days = history.retention_days(db, user.current_tenant_id, platform.history_max_days)
+    conversation = history.conversation_for(db, user, conversation_id, days)
+    context = history.context_pairs(db, user, conversation, days, include_confidential=bool(confidential_token))
     confirmed = 0
     if confidential_token:
         # Bestätigung je Frage: gültig nur für diese Person, diese Frage, kurze Zeit - und nur, solange
@@ -386,12 +428,20 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         if access.reason is not None or not data_service.can_confirm(user, access):
             raise data_service.ConfidentialInvalid()
         confirmed = data_service.verify_confirmation(confidential_token, user.current_tenant_id, user.user_id, question,
-                                                     session=user.session_id)
+                                                     session=user.session_id, bind=context.bind)
+
+    def remember(result: AskResult) -> AskResult:
+        if result.kind in history.CONTEXT_KINDS:
+            # Was die Antwort aus dem Kontext wiederholt, hängt an dessen Quellen (erneute Prüfung)
+            result.objects = [*result.objects, *context.objects]
+            result.tools = [*result.tools, *context.tools]
+        return _remember(db, user, result, question=question, days=days, conversation=conversation,
+                         confidential=bool(confidential_token))
 
     # Schicht 0: Gruss/Dank ohne Modell
     if not confidential_token and len(question) <= 40 and _is_greeting(question):
         question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started)
-        return AskResult(kind="greeting", question_id=question_id, language=lang)
+        return remember(AskResult(kind="greeting", question_id=question_id, language=lang))
 
     # ANON (1.17): die Frage geht nur pseudonymisiert an den Anbieter (Namen, Organisation, Kontakt-
     # angaben, Beträge, Kennnummern -> «[Person 1]» …); lokale Suche in der Hilfe mit dem Original.
@@ -399,8 +449,12 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
     anon = Pseudonymizer(known=load_known_entities(db, user.current_tenant_id))
     account = _open_account(db, user, platform)
     try:
-        return _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started,
-                       anon=anon, confirmed=confirmed if confidential_token else None, progress=progress, cancel=cancel)
+        result = _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started,
+                         anon=anon, confirmed=confirmed if confidential_token else None, progress=progress, cancel=cancel,
+                         context=history.context_parts(anon, context.pairs), context_withheld=context.withheld,
+                         context_bind=context.bind)
+        result.context_withheld = context.withheld
+        return remember(result)
     except ProviderError:
         raise  # in _answer abgeschlossen und festgeschrieben
     except Exception:
@@ -421,19 +475,21 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
 
 def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform,
             *, question: str, area: str, lang: str, started: float, anon: Pseudonymizer, confirmed: int | None = None,
-            progress=None, cancel=None) -> AskResult:
+            progress=None, cancel=None, context: list[str] | None = None, context_withheld: int = 0,
+            context_bind: str = "") -> AskResult:
     models = platform.models
     sent_question = anon.outgoing(question)
+    context = context or []
     if confirmed is not None:
         # Bestätigte Frage mit vertraulichen Inhalten: war schon als Datenfrage eingeordnet
         return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
                      lang=lang, group=None, started=started, anon=anon, located=None, confirmed=confirmed,
-                     progress=progress, cancel=cancel)
+                     progress=progress, cancel=cancel, context=context, context_withheld=0)
     try:
         if progress is not None:
             progress("routing")
         # Schicht 1: Einordnung
-        routed = _call(models.R, ChatRequest(model=models.R.model, system=ROUTER_SYSTEM, user=_frame([sent_question]),
+        routed = _call(models.R, ChatRequest(model=models.R.model, system=ROUTER_SYSTEM, user=_frame([*context, sent_question]),
                                              max_tokens=models.R.max_tokens, schema=ROUTER_SCHEMA, schema_name="einordnung"))
         usage.add(models.R, routed, counts=False)
         data = _json(routed)
@@ -453,7 +509,8 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
             group = data.get("group") if data.get("group") in data_service.GROUPS else None
             return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
                          lang=lang, group=group, started=started, anon=anon, located=located, confirmed=None,
-                         progress=progress, cancel=cancel)
+                         progress=progress, cancel=cancel, context=context, context_withheld=context_withheld,
+                         context_bind=context_bind)
         if path in ("off_topic", "unclear"):
             path = "help"  # im Zweifel durchlassen; die Quellenpflicht fängt Fremdfragen ab
 
@@ -475,6 +532,7 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
             parts += [f"[{entry['id']}] {knowledge.target(entry, lang)['title']}: {reason_key}"
                       + (f" ({entry.get('permission') or entry.get('feature')})" if entry.get('permission') or entry.get('feature') else "")
                       for entry, reason_key in blocked]
+        parts += context
         parts.append(f"FRAGE (Bereich der Seite: {area}):")
         parts.append(sent_question)
         answer = _call(models.S, ChatRequest(
@@ -517,7 +575,8 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
 
 def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform, *,
           question: str, sent_question: str, area: str, lang: str, group: str | None, started: float, anon: Pseudonymizer,
-          located, confirmed: int | None, progress, cancel) -> AskResult:
+          located, confirmed: int | None, progress, cancel, context: list[str], context_withheld: int,
+          context_bind: str = "") -> AskResult:
     """Datenfrage (A2): Vorprüfung ohne Modell, Kontingent der Stufe M, Werkzeug-Schleife, Abrechnung."""
     models = platform.models
     suggestions = [knowledge.target(entry, lang) for entry in located.allowed[:3]] if located is not None else []
@@ -552,7 +611,8 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
     try:
         result = data_service.run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                                   platform=platform, access=access, anon=anon, usage=usage, account=account,
-                                  confidential=confirmed is not None, progress=progress, cancel=cancel)
+                                  confidential=confirmed is not None, progress=progress, cancel=cancel, context=context,
+                                  context_withheld=context_withheld, context_bind=context_bind)
     except data_service.Cancelled:
         usage.credits = 0
         account.close(db, usage, kind="data", charge=False)
@@ -569,6 +629,7 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         raise
     common = {"stage": result.stage, "tool_calls": result.tool_calls, "placeholders": anon.counts(),
               "confidential": confirmed is not None}
+    trail = {"objects": list(result.objects or []), "tools": list(result.tools or [])}
     if result.kind != "data_answer":
         # Quellenpflicht / nicht fertig: keine Abbuchung
         usage.credits = 0
@@ -576,13 +637,13 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         outcome = "no_source" if result.kind == "data_no_source" else "data_unfinished"
         question_id = _record(db, user, area=area, path="data", outcome=outcome, usage=usage, started=started, **common)
         return AskResult(kind=result.kind, question_id=question_id, language=lang, notice=result.notice, suggestions=suggestions,
-                         confidential_offer=result.confidential_offer)
+                         confidential_offer=result.confidential_offer, **trail)
     charged = account.tariff
     account.close(db, usage, kind="data", charge=True)
     question_id = _record(db, user, area=area, path="data", outcome="answered", usage=usage, started=started, **common)
     return AskResult(kind="data_answer", question_id=question_id, language=lang, text=result.text, segments=result.segments,
                      data_sources=result.sources, number_card=result.number_card, notice=result.notice, charged=charged,
-                     confidential=confirmed is not None, confidential_offer=result.confidential_offer)
+                     confidential=confirmed is not None, confidential_offer=result.confidential_offer, **trail)
 
 
 def account_stage(account: _Account) -> str:

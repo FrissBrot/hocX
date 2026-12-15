@@ -94,6 +94,8 @@ class Platform:
     data_availability: str = "none"
     provider_confirmed_on: date | None = None
     provider_confirmed_ref: str | None = None
+    # Verlauf (1630): Obergrenze der Plattform in Tagen (0 / 7 / 30)
+    history_max_days: int = 30
 
 
 def parse_models(raw: object) -> ModelTable:
@@ -116,7 +118,8 @@ def platform(db: Session) -> Platform:
                     max_question_chars=row.max_question_chars, models=models, updated_at=row.updated_at,
                     monthly_budget_chf=row.monthly_budget_chf, help_per_day=row.help_per_day, paused_reason=row.paused_reason,
                     models_fallback=bool(row.models) and models is DEFAULT_MODELS, data_availability=row.data_availability,
-                    provider_confirmed_on=row.provider_confirmed_on, provider_confirmed_ref=row.provider_confirmed_ref)
+                    provider_confirmed_on=row.provider_confirmed_on, provider_confirmed_ref=row.provider_confirmed_ref,
+                    history_max_days=row.history_max_days)
 
 
 _KEEP = object()
@@ -130,7 +133,7 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
                     max_question_chars: int, models: ModelTable, monthly_budget_chf: int | None | object = _KEEP,
                     help_per_day: int | None = None, data_availability: str | None = None,
                     provider_confirmed_on: date | None | object = _KEEP, provider_confirmed_ref: str | None | object = _KEEP,
-                    ) -> AssistantPlatform:
+                    history_max_days: int | None = None) -> AssistantPlatform:
     """Konsole (Owner). Der Notschalter von Hand gilt als ``manual``; bleibt er gesetzt, bleibt ein
     vom Budget gesetzter Grund stehen (der Monatswechsel hebt nur Budget-Pausen auf)."""
     if availability not in AVAILABILITY:
@@ -162,6 +165,10 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
         row.monthly_budget_chf = monthly_budget_chf  # type: ignore[assignment]
     if help_per_day is not None:
         row.help_per_day = help_per_day
+    if history_max_days is not None:
+        if history_max_days not in HISTORY_DAYS:
+            raise ValueError("history_max_days")
+        row.history_max_days = history_max_days
     row.user_per_minute = user_per_minute
     row.max_question_chars = max_question_chars
     row.models = models.model_dump()
@@ -185,6 +192,11 @@ def _upsert_tenant(db: Session, tenant_id: int, values: dict) -> None:
 def set_tenant_enabled(db: Session, tenant_id: int, enabled: bool, *, actor_user_id: int) -> None:
     """Opt-in der Organisation. Ändert nie das Pilot-Kennzeichen."""
     _upsert_tenant(db, tenant_id, {"enabled": enabled, "updated_by": actor_user_id})
+    if not enabled:
+        # Assistent aus: kein Verlauf mehr (Verlauf 1630, sofort gelöscht)
+        from app.assistant import history
+
+        history.purge_tenant(db, tenant_id, 0)
 
 
 DATA_AREAS = ("protocols", "todos", "events", "files")
@@ -196,6 +208,20 @@ def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[s
     cleaned = [area for area in DATA_AREAS if area in set(areas)]
     _upsert_tenant(db, tenant_id, {"data_enabled": enabled, "data_areas": cleaned, "data_confidential": bool(confidential and enabled),
                                    "updated_by": actor_user_id})
+
+
+HISTORY_DAYS = (0, 7, 30)
+
+
+def set_tenant_history(db: Session, tenant_id: int, days: int, *, actor_user_id: int) -> None:
+    """Verlauf der Organisation (1630): 0 = kein Verlauf (Standard), 7 oder 30 Tage. Verkürzen oder
+    Ausschalten löscht sofort, was ausserhalb der neuen Frist liegt (kein Knopf zum Aufräumen)."""
+    if days not in HISTORY_DAYS:
+        raise ValueError("history_days")
+    _upsert_tenant(db, tenant_id, {"history_days": days, "updated_by": actor_user_id})
+    from app.assistant import history
+
+    history.purge_tenant(db, tenant_id, history.retention_days(db, tenant_id))
 
 
 def set_tenant_pilot(db: Session, tenant_id: int, pilot: bool) -> None:
