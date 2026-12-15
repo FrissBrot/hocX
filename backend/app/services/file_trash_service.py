@@ -15,7 +15,7 @@ behalten») legt eine Datei hier ab, statt sie sofort zu entfernen:
   (Dokument, Album-/Linkeinträge, Löschjournal, Speicherobjekt), Vorschaubild nach dem Commit.
 
 In den Papierkorb kommen nur Direkt-Uploads der Galerie/Ablage (``gallery_image``), wie bisher
-beim Löschen. Protokollbilder, Word-Import-Quellen, Abgabebox-Einreichungen und Exporte haben
+beim Löschen. Protokollbilder, Abgabebox-Einreichungen und Exporte haben
 eigene Löschwege und bleiben dort (siehe deletion_service). DSGVO-/Offboarding-/Aufbewahrungs-
 und Virenfund-Wege löschen weiterhin sofort und schliessen den Papierkorb ein.
 
@@ -48,7 +48,6 @@ from app.models.entities import (
     ProtocolImage,
     StoredFile,
     SubmissionUploadFile,
-    WordImportDocument,
 )
 from app.services.audit_service import AuditService
 
@@ -84,7 +83,6 @@ def _other_owner(db: Session, stored_file_id: int) -> bool:
     """Die Datei gehört (auch) einem Zusammenhang mit eigenem Löschweg."""
     for column in (
         ProtocolImage.stored_file_id,
-        WordImportDocument.stored_file_id,
         SubmissionUploadFile.stored_file_id,
         DocumentExport.stored_file_id,
     ):

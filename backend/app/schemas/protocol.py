@@ -7,8 +7,8 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.models.entities import AppUser, Circle, Event, Template, Tenant
-from app.schemas.base import PublicIdModel, reject_null
-from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
+from app.schemas.base import PublicIdModel, reject_nul_characters, reject_null
+from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range, check_event_tag_length
 from app.schemas.fines import FinanceDecimal
 
 # Mirrors the DB's ck_protocol_status CHECK constraint (models/entities.py) and
@@ -61,6 +61,15 @@ def _validate_reference_link(value: str | None) -> str | None:
     if not value.lower().startswith(("http://", "https://")):
         raise ValueError("reference_link muss mit http:// oder https:// beginnen")
     return value
+
+
+class ProtocolCreateSuggestion(BaseModel):
+    """Datumsvorschlag im Dialog «Neues Protokoll» (1.17): die «nächste Sitzung» der Vorlage, solange
+    sie nicht in der Vergangenheit liegt und noch kein Protokoll dieser Vorlage dafür besteht.
+    ``source_protocol_date``: Datum des letzten Protokolls der Vorlage davor (dort eingetragen)."""
+
+    next_session_date: date | None = None
+    source_protocol_date: date | None = None
 
 
 class ProtocolCreateFromTemplate(BaseModel):
@@ -153,10 +162,6 @@ class ProtocolRead(PublicIdModel):
     created_at: datetime
     updated_at: datetime
     latest_pdf_url: str | None = None
-    # Set when this protocol was created via the Word-Import queue (/tools/import) -
-    # lets the UI show an "Importiert" badge + a link back to the source .docx/.pdf.
-    import_source_filename: str | None = None
-    import_source_url: str | None = None
     # Nur in der Liste (GET /api/protocols) gesetzt, siehe _build_protocol_reads.
     cycle: ProtocolListCycle | None = None
     # Nur in GET /api/protocols/{id}: Revision des Inhalts (Collaboration 1.7, Migration 0283),
@@ -283,6 +288,8 @@ class ProtocolElementBlockRead(BaseModel):
     # Blöcke im Editor (1.16, Migration 1320): Herkunft und ob ein Vorlagen-Block hier angepasst ist
     origin: Literal["template", "protocol"] = "template"
     config_customized: bool = False
+    # 1.17: nur in der Antwort auf «Neuen Termin erstellen» - der eben angelegte Termin
+    created_event: EventRead | None = None
 
 
 class ProtocolElementRead(BaseModel):
@@ -338,18 +345,72 @@ class EventLinkField(BaseModel):
     enabled: bool = True
 
 
+NEW_EVENT_TITLE_MAX_LENGTH = 500
+NEW_EVENT_LOCATION_MAX_LENGTH = 500
+
+
+class ProtocolBlockNewEvent(BaseModel):
+    """Neuer Termin aus dem Protokoll-Editor (1.17, «Termin verknüpfen › Neuen Termin erstellen»):
+    nur die Felder des Kurzformulars. Anwesenheit, Einladungskreis und Abmeldefrist folgen wie im
+    Kalender der Tag-Vorgabe. ``classification`` None = Vorgabe (Stufe des Protokolls, höchstens die
+    eigene Clearance); Grenzen prüft die Route."""
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=NEW_EVENT_TITLE_MAX_LENGTH)
+    event_date: date
+    tag: str | None = Field(default=None, max_length=EVENT_TAG_MAX_LENGTH)
+    start_time: time | None = None
+    end_time: time | None = None
+    location: str | None = Field(default=None, max_length=NEW_EVENT_LOCATION_MAX_LENGTH)
+    classification: int | None = Field(default=None, ge=0, le=3)
+
+    @field_validator("title", "tag", "location")
+    @classmethod
+    def _clean_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return reject_nul_characters(value).strip()
+
+    @field_validator("title")
+    @classmethod
+    def _title_required(cls, value: str) -> str:
+        if not value:
+            raise ValueError("title must not be blank")
+        return value
+
+    @field_validator("tag", "location")
+    @classmethod
+    def _empty_is_none(cls, value: str | None) -> str | None:
+        return value or None
+
+    @field_validator("tag")
+    @classmethod
+    def _tag_length(cls, value: str | None) -> str | None:
+        return check_event_tag_length(value)
+
+    @field_validator("event_date")
+    @classmethod
+    def _date_in_range(cls, value: date) -> date:
+        return check_event_date_range(value)
+
+
 class ProtocolElementBlockCreate(BaseModel):
     """Block nur in diesem Protokoll anlegen (1.16). Erlaubte Typen prüft der Service (422).
-    «Termin verknüpfen» (event_link) braucht event_id, «Liste anzeigen» (list) list_id."""
+    «Termin verknüpfen» (event_link) braucht event_id oder (1.17) new_event, «Liste anzeigen»
+    (list) list_id."""
     model_config = ConfigDict(extra="forbid")
 
     element_type: str = Field(max_length=40)
     title: str | None = Field(default=None, max_length=1000)
     after_block_id: uuid.UUID | None = None
     event_id: uuid.UUID | None = None
+    # 1.17: Termin im selben Schritt anlegen und verknüpfen (atomar, kein verwaister Termin)
+    new_event: ProtocolBlockNewEvent | None = None
     event_fields: list[EventLinkField] | None = Field(default=None, max_length=40)
     editable: bool = True
     list_id: uuid.UUID | None = None
+    # «Personen anzeigen» (1.17, P4): Einstellungen wie im PATCH settings (people_block_service.clean_settings)
+    people: dict | None = None
 
 
 class ProtocolElementBlockOrderUpdate(BaseModel):
@@ -382,6 +443,9 @@ class ProtocolElementBlockSettingsUpdate(BaseModel):
     # Liste anzeigen (Teil 2): Liste wechseln und Anzeige
     list_id: uuid.UUID | None = None
     list_display: dict | None = None
+    # Personen anzeigen (1.17, P4): source, circle_id, list_id, entry_id, columns, display, group_list_id,
+    # show_vacant, sort
+    people: dict | None = None
     expected_config_version: int | None = None
 
 

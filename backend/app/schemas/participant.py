@@ -168,6 +168,9 @@ class ParticipantOverviewRead(ParticipantRead):
     aus), sonst immer None."""
 
     login_status: Literal["active", "invited", "none"] = "none"
+    # Übername (1.17): für alle mit participants.read sichtbar; Adresse, Telefon, Geburtsdatum nur
+    # über /participants/{id}/contact (participants.contact_details mit MFA)
+    nickname: str | None = None
     roles: list[RoleRef] = Field(default_factory=list)
     tariff_id: uuid.UUID | None = None
     # Letzte erfolgreiche Anmeldung (Anmeldeprotokoll), nur mit access.manage sichtbar, sonst None

@@ -102,12 +102,12 @@ describe("buildNav", () => {
     expect(settings.map((group) => group.titleKey)).toEqual(["groups.setup", "groups.settingsAreas", "groups.appearance", "groups.organisation"]);
     expect(hrefsOf(settings, "groups.setup")).toEqual(["/tenant-settings/setup"]);
     expect(hrefsOf(settings, "groups.settingsAreas")).toEqual([
-      "/templates", "/tenant-settings/events", "/task-packages", "/fine-settings", "/tenant-settings/finance", "/users", "/tenant-settings/search", "/tenant-settings/external-sources",
+      "/templates", "/tenant-settings/events", "/tenant-settings/people", "/task-packages", "/fine-settings", "/tenant-settings/finance", "/users", "/tenant-settings/search", "/tenant-settings/external-sources",
     ]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
       "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/tenant-settings/assistant", "/shared-links",
-      "/tenant-settings/activity", "/tenant-settings/security", "/tools/import",
+      "/tenant-settings/activity", "/tenant-settings/security",
     ]);
   });
 
@@ -269,7 +269,7 @@ describe("buildNav", () => {
     expect(hrefs("kassier")).not.toContain("/templates");
     expect(hrefs("writer")).toContain("/participants");
     expect(hrefs("writer")).not.toContain("/tenant-settings");
-    expect(hrefs("admin")).toEqual(expect.arrayContaining(["/users", "/tenant-settings", "/tools/import"]));
+    expect(hrefs("admin")).toEqual(expect.arrayContaining(["/users", "/tenant-settings"]));
   });
 });
 

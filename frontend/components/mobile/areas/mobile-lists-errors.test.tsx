@@ -56,8 +56,10 @@ describe("MobileLists: Fehlertexte", () => {
     apiFetch.mockRejectedValue(new ApiError("roher Backend-Text", "auth", 403, { code: "circle_self_enrollment", message: "roher Backend-Text" }));
     renderOpen();
     fireEvent.click(screen.getByText("Kaffee"));
+    // Das Eintrags-Blatt wird erst nachgeladen (mobile-list-sheets)
+    const save = await screen.findByRole("button", { name: /Sichern/ });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Sichern/ }));
+      fireEvent.click(save);
     });
     expect(toast).toHaveBeenCalledTimes(1);
     expect(toast.mock.calls[0][0]).toContain("Lesekreis");

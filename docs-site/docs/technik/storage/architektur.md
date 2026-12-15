@@ -54,7 +54,7 @@ Die Spalte «Bis 1.2» nennt den früheren Ort im Dateisystem.
 | Daten | Bis 1.2 | Jetzt | Art |
 |---|---|---|---|
 | Galerie-, Dokument-, Protokollbild-Uploads, Live-Photo-Clips | `uploads/` | Objekt `main` | persistent |
-| Word-Import-Quellen | `uploads/word-imports/` | Objekt `main` | persistent |
+| frühere Word-Import-Quellen (seit 1.17 Ablage-Dokumente, Pfad unverändert) | `uploads/word-imports/` | Objekt `main` | persistent |
 | Mandantenlogos | `uploads/tenant-profiles/` | Objekt `main` | persistent |
 | Erzeugte PDF-Exporte | `exports/generated/` | Objekt `main` (Aufbewahrung `EXPORT_RETENTION_DAYS`) | persistent, mit Frist |
 | Document-Studio-Assets (Logos, Bilder, Schriften) | `document_assets/`, aus alten Vorlagen übernommen `document_style_assets/` bzw. `document_template_parts/` | Objekt `main` (Key = `document_asset.storage_path`) | persistent |

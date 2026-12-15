@@ -169,9 +169,20 @@ Der Tab **Abo & Nutzung** zeigt euren Plan, die Abrechnung, Benutzer und Speiche
   gesperrt, bis das Modul wieder gebucht ist. Eigene Domains fallen bei einem Downgrade weg.
 - **Benutzer**: Zahl der aktiven Konten mit Login im Verhältnis zum Limit des Plans.
 - **Speicher**: belegter Speicher und Kontingent (Plan plus zugebuchte Speicherpakete). Ist das
-  Kontingent voll, lehnen Uploads und die Abgabebox weitere Dateien mit einem Hinweis ab.
+  Kontingent voll, lehnen Uploads und die Abgabebox weitere Dateien mit einem Hinweis ab. Im Reiter
+  *Speicher* fragt ihr unter «Mehr Speicher» mit **Paket anfragen** ein Speicherpaket an (siehe unten).
+- **Assistent**: Kontingent des KI-Assistenten in «Fragen» mit Zusammensetzung, Verlauf und Paketen
+  (Details unter [KI-Assistent › Kontingent](assistent.md#kontingent)).
 - **Abrechnung**: Forderungen je Abrechnungsperiode mit Status (offen, überfällig, bezahlt,
   erlassen). Zahlbar innert 30 Tagen ab Periodenbeginn.
+
+### Paket anfragen {#paket-anfragen}
+
+Für Speicher- und Assistent-Pakete gibt es denselben Weg: **Paket anfragen**, Paket und Menge wählen,
+**Anfrage senden**. Die Anfrage bucht noch nichts; der Betreiber eurer hocX-Instanz bucht oder lehnt
+ab und ihr bekommt eine Mitteilung in hocX. Eine offene Anfrage steht mit «Angefragt» im Reiter und
+lässt sich **Zurückziehen**; je Art gibt es höchstens eine offene Anfrage. Anfragen können nur
+Personen mit dem Recht «Einstellungen verwalten».
 
 ### hocX Nonprofit {#nonprofit}
 
@@ -270,6 +281,11 @@ Abgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. h
 Einträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine
 Regel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.
 
+**Verlauf alter Kontaktwerte begrenzen**: Ab Werk bleiben alte Adressen, Telefonnummern und
+Geburtsdaten unbegrenzt im Verlauf der [Kontaktdaten](mitglieder.md#kontaktdaten). Eingeschaltet
+gibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand
+bleibt.
+
 ## Verlauf {#aktivitaet}
 
 Der Tab **Verlauf** zeigt Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten eurer
@@ -279,3 +295,8 @@ Organisation. IP- und E-Mail-Adressen werden dort nicht angezeigt.
 - **Spaltenfilter:** Ein Klick auf den Spaltenkopf filtert nach Zeitraum (von/bis), Vorgang, Person
   oder Ergebnis. Aktive Filter erscheinen als Chips über der Tabelle; ein Klick darauf entfernt den
   Filter, «Alle Filter entfernen» setzt alles zurück.
+
+Auch Lesezugriffe auf besonders schützenswerte Angaben stehen im Verlauf: Wer die Kontaktdaten
+(Adresse, Telefon, Geburtsdatum) oder deren Verlauf einer anderen Person öffnet, erscheint als
+Vorgang «Person · angesehen» mit Zeitpunkt, ohne die angezeigten Werte. Mehrere Aufrufe derselben
+Person innert 10 Minuten ergeben einen Eintrag; das Ansehen der eigenen Angaben wird nicht erfasst.

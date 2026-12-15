@@ -34,7 +34,7 @@ PROTOCOL_VERSION = 1
 DEFAULT_SOCKET_PATH = "/run/hocx-parser/parser.sock"
 
 MAX_REQUEST_HEADER_BYTES = 16 * 1024
-# Antworten (z. B. Word-Import mit vielen Tabellen) tragen mehr JSON als Anfragen.
+# Antworten tragen mehr JSON als Anfragen.
 MAX_RESPONSE_HEADER_BYTES = 8 * 1024 * 1024
 MAX_INPUT_BYTES = 128 * 1024 * 1024
 MAX_OUTPUT_BYTES = 64 * 1024 * 1024
@@ -62,7 +62,6 @@ OP_TIMEOUTS: dict[str, float] = {
     "connector_original": 60.0,
     "duplicate_signature": 30.0,
     "decode_rgb": 30.0,
-    "word_import": 20.0,
 }
 OPS = frozenset(OP_TIMEOUTS)
 QUEUE_WAIT_SECONDS = 30.0
@@ -237,7 +236,6 @@ _SCHEMAS: dict[str, tuple[dict[str, Any], int]] = {
     "connector_original": ({"mime": lambda v: v in ("image/jpeg", "image/png", "image/webp"), "downscaled": lambda v: isinstance(v, bool)}, 1),
     "duplicate_signature": ({"ratio": lambda v: _is(v, _NUMBER) and 0 < v < 1_000_000}, 1),
     "decode_rgb": ({"width": _dim, "height": _dim}, 1),
-    "word_import": ({"kind": lambda v: v in ("docx", "pdf"), "items": lambda v: isinstance(v, list)}, 0),
 }
 
 

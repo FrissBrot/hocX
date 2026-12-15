@@ -45,7 +45,7 @@ def save_policy(db: Session, tenant_id: int, values: dict[str, Any]) -> TenantRe
     policy = db.scalar(
         select(TenantRetentionPolicy).where(TenantRetentionPolicy.tenant_id == tenant_id).with_for_update().execution_options(populate_existing=True)
     )
-    for key in ("submissions_months", "unlinked_gallery_years", "auto_apply"):
+    for key in ("submissions_months", "unlinked_gallery_years", "contact_history_months", "auto_apply"):
         if key in values:
             setattr(policy, key, values[key])
     policy.updated_at = datetime.now(UTC)

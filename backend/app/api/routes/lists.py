@@ -33,6 +33,8 @@ from app.models import (
     TemplateElementBlock,
 )
 from app.schemas.list_definition import (
+    ListColumnConvertPreview,
+    ListColumnConvertRequest,
     ListColumnCreate,
     ListColumnOrder,
     ListColumnUpdate,
@@ -54,7 +56,7 @@ from app.schemas.list_import import (
     ListImportResult,
 )
 from app.schemas.circle_source import ListCircleBinding
-from app.services import circle_source_service, list_from_file_service, public_id_service, tabular_import
+from app.services import circle_source_service, field_values, list_from_file_service, list_profile_service, public_id_service, tabular_import
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -73,8 +75,7 @@ submission_service = SubmissionService()
 def _config_references_list(config: dict | None, list_definition_id: int) -> bool:
     """True if a block/row config's `linked_list_id` (whole-list "Gekoppelte Liste" mode)
     or any `rows[].linked_list_id` (row-link "Zeile aus Liste" mode) points at this list.
-    Mirrors the shape read by list_snapshot_service.py and word_import_service.py's
-    _template_linked_list_ids - there's no FK for this JSONB link."""
+    Mirrors the shape read by list_snapshot_service.py - there's no FK for this JSONB link."""
     if not isinstance(config, dict):
         return False
     # A stored linked_list_id that isn't cleanly numeric only happens with already-
@@ -185,6 +186,9 @@ def create_definition(
     require_permission(user, P.MEETINGS_EDIT)
     try:
         return service.create_definition(db, payload, tenant_id=user.current_tenant_id)
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Liste konnte nicht erstellt werden") from exc
@@ -219,6 +223,9 @@ def patch_definition(
     circle_source_service.require_bound_list_proof(db, user, current)
     try:
         updated = service.update_definition(db, current.id, payload)
+    except list_profile_service.ProfileSettingsError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Liste konnte nicht aktualisiert werden") from exc
@@ -242,6 +249,12 @@ def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, a
     circle_source_service.require_bound_list_proof(db, user, definition)
     try:
         result = action()
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        # Option noch gewählt: Konflikt mit dem Bestand, Antwort nennt die Anzahl je Option (Dialog
+        # «Werte leeren» oder «umhängen», danach erneut mit option_moves)
+        code = 409 if exc.code in ("list_option_in_use", "list_convert_failing") else 422
+        raise HTTPException(status_code=code, detail=exc.detail()) from exc
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -249,6 +262,8 @@ def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, a
         db.rollback()
         raise HTTPException(status_code=400, detail="Spalte konnte nicht gespeichert werden") from exc
     _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
+    # Umgehängte Auswahl-Werte wirken sofort auf gebundene Lesekreise (1.17, L3)
+    circle_source_service.after_list_change(db, user, definition, reason="column_changed")
     return result
 
 
@@ -275,7 +290,34 @@ def patch_column(
     require_permission(user, P.MEETINGS_EDIT)
     definition = _get_definition_or_404(db, list_definition_id, user)
     column = _get_column_or_404(definition, column_id)
-    return _column_change(db, user, definition, lambda: service.update_column(db, definition, column, payload))
+    return _column_change(db, user, definition, lambda: service.update_column(
+        db, definition, column, payload, actor=user, language=_language(user),
+    ))
+
+
+def _language(user: CurrentUser) -> str:
+    from app.documents.strings import normalize_language
+
+    return normalize_language(getattr(user, "preferred_language", None))
+
+
+@router.post("/lists/{list_definition_id}/columns/{column_id}/convert/preview", response_model=ListColumnConvertPreview)
+def preview_column_conversion(
+    list_definition_id: uuid.UUID,
+    column_id: Annotated[str, Path(max_length=64)],
+    payload: ListColumnConvertRequest,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau «Spalte umwandeln» (1.17, L4): wie viele Werte in den neuen Typ passen, welche nicht,
+    Beispiele und bei Auswahl die Optionen aus den Werten. POST wegen des Körpers, schreibt nichts."""
+    require_permission(user, P.MEETINGS_EDIT)
+    definition = _get_definition_or_404(db, list_definition_id, user)
+    column = _get_column_or_404(definition, column_id)
+    try:
+        return service.conversion_preview(db, definition, column, payload.value_type, payload.config, language=_language(user))
+    except field_values.FieldValueError as exc:
+        raise HTTPException(status_code=422, detail=exc.detail()) from exc
 
 
 @router.delete("/lists/{list_definition_id}/columns/{column_id}", response_model=ListDefinitionRead)
@@ -441,6 +483,9 @@ def create_entry(
     circle_source_service.require_bound_list_proof(db, user, definition)
     try:
         created = service.create_entry(db, definition.id, payload, actor=user)
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Eintrag konnte nicht erstellt werden") from exc
@@ -460,6 +505,9 @@ def patch_entry(
     circle_source_service.require_bound_list_proof(db, user, service.get_definition(db, current.list_definition_id))
     try:
         updated = service.update_entry(db, current.id, payload, actor=user)
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Eintrag konnte nicht gespeichert werden") from exc
@@ -628,6 +676,7 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
         details={
             "format": table.format, "rows": len(table.rows), "created": result.created, "updated": result.updated,
             "people_created": result.people_created, "open": result.open_count, "mode": "update" if parsed_options.key_column else "append",
+            "skipped": result.skipped, "invalid": result.invalid, "options_created": result.options_created,
         },
     )
     circle_source_service.after_list_change(db, user, definition, reason="list_imported")
@@ -700,12 +749,113 @@ async def _create_list_from_file_impl(file: UploadFile, spec: str, db: Session, 
         db, action="list.created_from_file", actor=user, entity_type="list_definition", entity_id=definition.id,
         details={
             "format": table.format, "rows": len(table.rows), "columns": len(definition.columns), "created": result.created,
-            "people_created": result.people_created, "open": result.open_count,
+            "people_created": result.people_created, "open": result.open_count, "invalid": result.invalid,
         },
     )
     return ListFromFileResult(
-        list_id=definition.public_id, created=result.created, people_created=result.people_created, open_count=result.open_count
+        list_id=definition.public_id, created=result.created, people_created=result.people_created, open_count=result.open_count,
+        invalid=result.invalid,
     )
+
+
+# ── Fehlerzeilen herunterladen (1.17, L5; Entscheid F8) ──────────────────────────────────────
+
+
+def _audit_error_file(db: Session, user: CurrentUser, rows: list[list[str]], format: str, *, entity_id: int | None) -> None:
+    """Download der Fehlerzeilen ohne Inhalt auditieren (nur Format und Anzahl, wie list.imported):
+    die Datei ist unverschlüsselt, enthält aber nur den eigenen Upload (SECURITY-RULES 4.4)."""
+    audit.log(
+        db, action="list.import_errors_downloaded", actor=user, entity_type="list_definition" if entity_id else None,
+        entity_id=entity_id, details={"format": format, "rows": max(len(rows) - 1, 0)},
+    )
+
+
+def _error_file(rows: list[list[str]], name: str, format: str) -> Response:
+    """CSV/XLSX der Fehlerzeilen. Formelschutz wie der Tabellen-Export (documents/exports.py:
+    CSV mit «'» vor =, +, -, @; XLSX-Zellen immer Text). Enthält nur, was die Person gerade
+    hochgeladen hat (keine Daten aus hocX ausser Spaltennamen), daher unverschlüsselt."""
+    from app.documents import exports as extra_formats
+
+    tables = [(name or "list", rows)]
+    if format == "xlsx":
+        content = extra_formats.to_xlsx(tables)
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        content = extra_formats.to_csv(tables)
+        media_type = "text/csv; charset=utf-8"
+    safe_name = re.sub(r"[^A-Za-z0-9_-]+", "-", name or "").strip("-")[:60] or "list"
+    return Response(
+        content=content, media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}-errors.{format}"', "Cache-Control": "no-store"},
+    )
+
+
+@router.post("/lists/{list_definition_id}/import/errors")
+async def download_list_import_errors(
+    list_definition_id: uuid.UUID,
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    options: str = Form(default=""),
+    format: Literal["csv", "xlsx"] = Form(default="csv"),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Zeilen der Datei, die nicht vollständig importiert würden (ungültige Zelle, Pflichtwert
+    fehlt, Person/Termin offen), mit Grund - wie die Vorschau, schreibt nichts."""
+    return await run_coroutine_in_thread(
+        _list_import_errors_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options,
+        format=format, db=db, user=user,
+    )
+
+
+async def _list_import_errors_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    list_definition_id: uuid.UUID, file: UploadFile, column_map: str, options: str, format: str, db: Session, user: CurrentUser
+) -> Response:
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.documents.strings import strings_for
+
+    _get_definition_or_404(db, list_definition_id, user)
+    try:
+        table = await _read_list_import(db, user, file)
+        mapping = tabular_import.parse_column_map(column_map)
+        parsed_options = _import_options(options)
+        definition = _get_definition_or_404(db, list_definition_id, user)
+        rows = import_service.error_rows(
+            db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options,
+            strings=strings_for(user.preferred_language),
+        )
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+    _audit_error_file(db, user, rows, format, entity_id=definition.id)
+    return _error_file(rows, definition.name, format)
+
+
+@router.post("/lists/from-file/errors")
+async def download_list_from_file_errors(
+    file: UploadFile = File(...),
+    spec: str = Form(default=""),
+    format: Literal["csv", "xlsx"] = Form(default="csv"),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Fehlerzeilen für «Neue Liste aus Datei» (Spalten und Typen aus ``spec``). Schreibt nichts."""
+    return await run_coroutine_in_thread(_list_from_file_errors_impl, file=file, spec=spec, format=format, db=db, user=user)
+
+
+async def _list_from_file_errors_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile, spec: str, format: str, db: Session, user: CurrentUser
+) -> Response:
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.documents.strings import strings_for
+
+    try:
+        table = await _read_list_import(db, user, file)
+        parsed = _from_file_spec(spec)
+        rows = list_from_file_service.error_rows(db, table, parsed, scope=_import_scope(user), strings=strings_for(user.preferred_language))
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+    _audit_error_file(db, user, rows, format, entity_id=None)
+    return _error_file(rows, parsed.name or "list", format)
 
 
 @router.get("/lists/{list_definition_id}/import-format", response_model=ListImportFormat)

@@ -139,6 +139,8 @@ list_column_table = Table(
     Column("key", Text),
     Column("value_type", Text),
     Column("sort_index", Integer),
+    # Einstellungen des Feldtyps (Optionen, Nachkommastellen, Einheit), Migration 1400
+    Column("config_json", JSONB),
 )
 
 list_entry_table = Table(

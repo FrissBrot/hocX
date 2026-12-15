@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasPersonColumn, labelColumnOf, resolveListDisplay, responsibleColumnOf } from "./list-display";
+import { hasPersonColumn, labelColumnOf, listRowFilter, matchesRowFilter, resolveListDisplay, responsibleColumnOf } from "./list-display";
 
 const text = (id: string, sort_index: number) => ({ id, value_type: "text" as const, sort_index });
 const people = (id: string, sort_index: number) => ({ id, value_type: "participants" as const, sort_index });
@@ -37,5 +37,24 @@ describe("Rollen «Automatisch»", () => {
     expect(labelColumnOf(columns, "t")?.id).toBe("t");
     expect(labelColumnOf(columns, null)?.id).toBe("e");
     expect(labelColumnOf([people("p", 1), people("q", 2)], null, "p")?.id).toBe("q");
+  });
+});
+
+describe("listRowFilter / matchesRowFilter (1.17, L3)", () => {
+  it("liest Option, Ja/Nein und Text aus der Block-Konfiguration", () => {
+    expect(listRowFilter({})).toBeNull();
+    expect(listRowFilter({ linked_list_filter_column: "k" })).toBeNull();
+    expect(listRowFilter({ linked_list_filter_column: "k", linked_list_filter_option_id: "opt1" })).toEqual({ column: "k", optionId: "opt1", bool: undefined, text: undefined });
+    expect(listRowFilter({ linked_list_filter_column: "k", linked_list_filter_bool: false })?.bool).toBe(false);
+    expect(listRowFilter({ linked_list_filter_column: "k", linked_list_filter_text: " zelt " })?.text).toBe(" zelt ");
+  });
+
+  it("vergleicht Auswahl über die ID, Ja/Nein über den Wert, sonst Text enthält", () => {
+    expect(matchesRowFilter({ column: "k", optionId: "opt1" }, "choice", { option_id: "opt1" }, () => "")).toBe(true);
+    expect(matchesRowFilter({ column: "k", optionId: "opt1" }, "choice", { option_id: "opt2" }, () => "opt1")).toBe(false);
+    expect(matchesRowFilter({ column: "k", bool: false }, "boolean", {}, () => "")).toBe(true);
+    expect(matchesRowFilter({ column: "k", bool: true }, "boolean", {}, () => "")).toBe(false);
+    expect(matchesRowFilter({ column: "k", bool: true }, "boolean", { bool_value: true }, () => "")).toBe(true);
+    expect(matchesRowFilter({ column: "k", text: "1’234" }, "number", { number_value: 1234 }, () => "1’234.00")).toBe(true);
   });
 });

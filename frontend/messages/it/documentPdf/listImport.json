@@ -4,7 +4,30 @@
       "text": "Testo",
       "participant": "Nome Cognome",
       "participants": "Nome Cognome; Nome Cognome",
-      "event": "GG.MM.AAAA – Titolo"
+      "event": "GG.MM.AAAA – Titolo",
+      "number": "12.5",
+      "date": "GG.MM.AAAA",
+      "choice": "Opzione",
+      "boolean": "x"
+    },
+    "errors": {
+      "row": "Riga",
+      "reason": "Motivo",
+      "requiredMissing": "Valore obbligatorio mancante ({columns}) – riga non importata",
+      "notNumber": "{column}: «{value}» non è un numero",
+      "notDate": "{column}: «{value}» non è una data",
+      "notBoolean": "{column}: «{value}» non è né sì né no",
+      "unknownOption": "{column}: «{value}» non è un’opzione",
+      "optionLimit": "{column}: «{value}» – troppe opzioni",
+      "tooLong": "{column}: valore troppo lungo",
+      "invalid": "{column}: «{value}» non è adatto",
+      "ambiguous": "{column}: «{value}» è ambiguo",
+      "notFound": "{column}: «{value}» non trovato",
+      "notAllowed": "{column}: non è possibile assegnare persone"
     }
+  },
+  "fieldValue": {
+    "yes": "Sì",
+    "no": "No"
   }
 }

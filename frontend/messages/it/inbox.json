@@ -245,8 +245,12 @@
       "sub": "Le passkey di una persona della tua organizzazione sono state reimpostate o è prevista una reimpostazione."
     },
     "circle_members_changed": {
-      "title": "Cerchia di lettura «{title}» modificata tramite una lista",
+      "title": "Cerchia di lettura «{title}» modificata tramite una lista o una matrice",
       "sub": "Aggiunte: {added} · Rimosse: {removed}"
+    },
+    "circle_sync_held": {
+      "title": "Cerchia di lettura «{title}»: allineamento dalla matrice in attesa",
+      "sub": "Aggiunte: {added} · Rimosse: {removed} – da applicare nella gestione delle cerchie."
     },
     "event_declined": {
       "title": "Disdetta: {confidential, select, yes {evento confidenziale} other {{title}}}",
@@ -264,6 +268,18 @@
     "confidential": {
       "title": "Nuova notifica (confidenziale)",
       "sub": "Contenuto confidenziale – aprilo per vedere i dettagli."
+    },
+    "publication_withdrawn": {
+      "title": "Pubblicazione di file o album ritirata",
+      "sub": "Per file o album un contesto non è più «pubblico» (p. es. un verbale o un incarico è stato classificato più in alto)."
+    },
+    "platform_package_booked": {
+      "title": "Pacchetto prenotato: {title}",
+      "sub": "Quantità {quantity}. Il contingente è aumentato da subito."
+    },
+    "platform_package_rejected": {
+      "title": "Richiesta di pacchetto rifiutata: {title}",
+      "sub": "Per domande rivolgetevi al gestore della vostra istanza hocX."
     }
   }
 }

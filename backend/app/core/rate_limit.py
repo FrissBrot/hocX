@@ -287,6 +287,35 @@ def gcra_allow(scope: str, subject: str, *, per_minute: int, burst: int) -> tupl
     return bool(int(allowed)), max(1, int(wait_ms) // 1000) if not int(allowed) else 0
 
 
+# Leases (Semaphore über alle Prozesse): ein Sorted Set je Bereich, Wert = Ablaufzeit in ms. Abgelaufene
+# Einträge (abgestürzter Prozess) fallen beim nächsten Versuch weg. ARGV: Token, Grenze, Lebensdauer ms.
+_LEASE_LUA = """
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
+if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2]) then return 0 end
+local ttl = tonumber(ARGV[3])
+redis.call('ZADD', KEYS[1], now + ttl, ARGV[1])
+redis.call('PEXPIRE', KEYS[1], ttl + 1000)
+return 1
+"""
+
+
+def acquire_lease(scope: str, token: str, *, limit: int, ttl_seconds: int) -> bool:
+    """Gleichzeitige Belegung über alle Prozesse begrenzen (z. B. Datenfragen des KI-Assistenten).
+    True = belegt (``release_lease`` mit demselben Token freigeben); False = Grenze erreicht.
+    Redis weg: ``LimiterUnavailable`` (der Aufrufer entscheidet)."""
+    return bool(int(_run("lease", _LEASE_LUA, [f"{PREFIX}lease:{scope}"], [token, max(1, limit), max(1, ttl_seconds) * 1000])))
+
+
+def release_lease(scope: str, token: str) -> None:
+    """Belegung freigeben; Fehler werden nur gezählt (die Lebensdauer räumt sonst auf)."""
+    try:
+        get_redis_sync().zrem(f"{PREFIX}lease:{scope}", token)
+    except redis_sync.RedisError as exc:
+        note_backend_error(exc)
+
+
 def hll_observe(scope: str, subject: str, member: str, *, window_seconds: int) -> int:
     """Zählt verschiedene Werte (HyperLogLog) je Subjekt im aktuellen Zeitfenster, z. B. «Konten je
     Netz» (Spraying) oder «Netze je Konto» (verteiltes Stuffing). Liefert die Schätzung."""

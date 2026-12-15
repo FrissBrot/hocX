@@ -16,7 +16,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.claude_access.policy import NotFound, Principal, register_verifier
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import NotFound, register_verifier
 from app.models import StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile
 
 
@@ -57,8 +58,8 @@ def all_readable(db: Session, user, public_ids: list[uuid.UUID]) -> bool:
     return {row.public_id for row in _assignments(db, user.current_tenant_id, user, list(unique))} == unique
 
 
-def selected(db: Session, principal: Principal) -> list[SubmissionAssignment]:
-    filters = principal.config.submissions
+def selected(db: Session, principal: ToolContext) -> list[SubmissionAssignment]:
+    filters = principal.filters("submissions")
     if filters is None or principal.area_denial("submissions") is not None:
         return []
     clearance = principal.clearance
@@ -67,7 +68,7 @@ def selected(db: Session, principal: Principal) -> list[SubmissionAssignment]:
     return sorted(rows, key=lambda row: (row.title or "").lower())
 
 
-def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
     """Nachprüfung: Aufträge der Verbindung und Dateien darin (beide Arten von IDs)."""
     if not ids:
         return set()
@@ -89,7 +90,7 @@ def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.
 register_verifier("submissions", verify)
 
 
-def get_assignment(db: Session, principal: Principal, assignment_id: uuid.UUID) -> SubmissionAssignment:
+def get_assignment(db: Session, principal: ToolContext, assignment_id: uuid.UUID) -> SubmissionAssignment:
     row = next((item for item in selected(db, principal) if item.public_id == assignment_id), None)
     if row is None:
         raise NotFound()
@@ -102,7 +103,7 @@ def elements(db: Session, assignment: SubmissionAssignment) -> list:
     return SubmissionService().get_assignment_elements(db, assignment)
 
 
-def get_file(db: Session, principal: Principal, file_id: uuid.UUID) -> StoredFile:
+def get_file(db: Session, principal: ToolContext, file_id: uuid.UUID) -> StoredFile:
     if file_id not in verify(db, principal, [file_id]):
         raise NotFound()
     stored_file = db.scalar(select(StoredFile).where(StoredFile.public_id == file_id, StoredFile.tenant_id == principal.tenant_id))
@@ -111,11 +112,11 @@ def get_file(db: Session, principal: Principal, file_id: uuid.UUID) -> StoredFil
     return stored_file
 
 
-def count(db: Session, principal: Principal) -> int:
+def count(db: Session, principal: ToolContext) -> int:
     return len(selected(db, principal))
 
 
-def scope_for_sources(db: Session, principal: Principal, sources: tuple[str, ...]) -> tuple[tuple[str, ...], tuple[int, ...] | None]:
+def scope_for_sources(db: Session, principal: ToolContext, sources: tuple[str, ...]) -> tuple[tuple[str, ...], tuple[int, ...] | None]:
     """Quelle «Abgabebox» in den Bereichen Fotos und Dateien (Security-Review 1.10, M2): nur, wenn
     der Bereich Abgaben für diese Verbindung gerade abrufbar ist, und nur aus den dort einzeln
     gewählten Aufträgen - sonst umginge ein Datei-/Fotofilter die Einzelwahl und die Obergrenze.

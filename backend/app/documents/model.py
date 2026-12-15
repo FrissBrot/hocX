@@ -144,6 +144,16 @@ class Tag(_Strict):
     color: HexColor | None = None
 
 
+class CellExport(_Strict):
+    """Typisierter Wert einer Zelle für CSV/Excel (Listen, 1.17): ``number`` als Dezimaltext ohne
+    Tausendertrenner («-1234.5», ``decimals`` für das Excel-Zahlenformat), ``date`` als ISO-Datum,
+    ``bool`` als «1»/«0» (Ausgabe als Ja/Nein in der Dokumentsprache)."""
+
+    kind: Literal["number", "date", "bool"]
+    value: str
+    decimals: int | None = None
+
+
 class Cell(_Strict):
     """Tabellenzelle. ``k`` bestimmt die Darstellung:
 
@@ -163,6 +173,9 @@ class Cell(_Strict):
     strike: bool = False
     # Übersetzter Zusatz (Text-Schlüssel), z. B. «nächste Sitzung» hinter einem Fälligkeitsdatum
     note_key: str | None = None
+    # Nur für CSV/Excel (documents/exports.py); nie serialisiert, damit Typst-Daten und der
+    # Inhalts-Hash bestehender Protokolle (hashing.canonical_content) unverändert bleiben
+    export: CellExport | None = Field(default=None, exclude=True)
 
 
 class TableColumn(_Strict):

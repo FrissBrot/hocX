@@ -116,12 +116,16 @@ def test_series_only_for_owner(db):
 
 def test_nav_counts_contract(db):
     owner = _client(db, _admin(db, "owner")).get("/api/admin/nav-counts").json()
-    assert set(owner) == {"tenants", "verifications_open", "nonprofit_open", "nonprofit_followup", "security_alerts", "operations_problems", "error_groups_open", "backup_status"}
+    assert set(owner) == {"tenants", "verifications_open", "nonprofit_open", "nonprofit_followup", "security_alerts", "operations_problems", "error_groups_open", "backup_status",
+                          "package_requests_open", "assistant_checks"}
     # Backup-Status-Punkt (Backup-Redesign 1.6): nur Codes, auch für Support
     assert owner["backup_status"] in (None, "running", "warning", "critical")
     assert isinstance(owner["tenants"], int) and isinstance(owner["security_alerts"], int)
     support = _client(db, _admin(db, "support")).get("/api/admin/nav-counts").json()
     assert support["security_alerts"] is None and support["operations_problems"] is None and support["error_groups_open"] is None
+    # 1.17 B2: Paket-Anfragen für alle Admins, Abgleich des Assistenten nur für Owner
+    assert isinstance(support["package_requests_open"], int) and support["assistant_checks"] is None
+    assert isinstance(owner["assistant_checks"], int)
     assert isinstance(support["verifications_open"], int)
 
 

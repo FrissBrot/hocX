@@ -136,13 +136,13 @@ def test_main_app_has_the_guard():
 
 
 def test_main_app_rejects_non_finite_json_before_the_route():
-    """Der Word-Import-Entwurf (frei geformtes Objekt, landet in jsonb) als Beispiel: die Prüfung
+    """Eine Ansichts-Einstellung (frei geformtes Objekt, landet in jsonb) als Beispiel: die Prüfung
     greift vor der Route, also auch vor der Anmeldung."""
     from app.main import app
 
     response = TestClient(app).put(
-        "/api/tools/word-import/documents/0195e999-1e30-7abc-8def-001122334455/draft",
-        content=b'{"draft": {"note": Infinity}}',
+        "/api/users/me/ui-preferences/files-view",
+        content=b'{"value": {"note": Infinity}}',
         headers={"Content-Type": "application/json", "Origin": "http://testserver"},
     )
 

@@ -1,6 +1,6 @@
 """Datenschutz-Audit 2026-11-28, DEL-03: Das Nachspielen einer Dateilöschung aus dem Löschjournal
 muss auch dann gelingen, wenn die Datei im wiederhergestellten Stand wieder an der Zeile hängt, die
-beim Original mitgelöscht wurde (Einreichungsdatei, Word-Import-Dokument, Pendenz-Anhang,
+beim Original mitgelöscht wurde (Einreichungsdatei, Pendenz-Anhang,
 Dokument-Export).
 
 «Wiederhergestellter Stand» wird wie in test_privacy_erasure_journal.py nachgebildet: nach der
@@ -22,11 +22,9 @@ from app.models import (
     SubmissionAssignment,
     SubmissionUpload,
     SubmissionUploadFile,
-    WordImportDocument,
 )
 from app.services import deletion_service, erasure_journal
 from app.services.file_service import FileService
-from app.services.word_import_queue_service import WordImportQueueService
 from tests.factories import make_protocol, make_protocol_element, make_protocol_element_block, make_protocol_todo, make_template, make_tenant
 
 @pytest.fixture(autouse=True)
@@ -101,34 +99,6 @@ def test_replay_deletes_a_single_submission_file_that_is_linked_again(db):
     assert db.get(StoredFile, second_id) is not None
     assert db.scalar(select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == second_id)) is not None
     assert db.get(SubmissionUpload, upload.id) is not None
-
-
-def test_replay_deletes_a_word_import_document_that_is_linked_again(db):
-    """Löschweg 2: noch nicht importiertes Word-Dokument (WordImportQueueService.delete_document)."""
-    tenant = make_tenant(db, "Replay Word")
-    template = make_template(db, tenant.id)
-    stored = _stored_file(db, tenant.id, "replay/protokoll.docx")
-    document = WordImportDocument(tenant_id=tenant.id, template_id=template.id, stored_file_id=stored.id,
-                                  original_filename="protokoll.docx", display_name="Protokoll")
-    db.add(document)
-    db.flush()
-    public_id = stored.public_id
-
-    assert WordImportQueueService().delete_document(db, tenant_id=tenant.id, document_id=document.id)
-    entries = _entries(db, public_id)
-    assert [entry.kind for entry in entries] == ["stored_file"]
-
-    before = _now(db) - timedelta(hours=1)
-    restored = _stored_file(db, tenant.id, "replay/protokoll.docx", public_id=public_id, created_at=before)
-    db.add(WordImportDocument(tenant_id=tenant.id, template_id=template.id, stored_file_id=restored.id,
-                              original_filename="protokoll.docx", display_name="Protokoll", created_at=before))
-    db.flush()
-
-    result = erasure_journal.apply(db, entries)
-
-    assert result["failed"] == 0 and result["applied"] == 1
-    assert db.scalar(select(StoredFile.id).where(StoredFile.public_id == public_id)) is None
-    assert db.scalar(select(WordImportDocument.id).where(WordImportDocument.tenant_id == tenant.id)) is None
 
 
 def test_replay_deletes_a_file_that_is_attached_to_a_todo_again(db):

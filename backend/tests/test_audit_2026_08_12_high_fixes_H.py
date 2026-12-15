@@ -5,13 +5,8 @@ H18 - AdminTenantService.delete_tenant() hand-rolls a specific FK-safe deletion 
 (explicitly deleting protocol/submission_assignment/template before the tenant row itself,
 to clear several RESTRICT foreign keys that would otherwise race against Postgres's
 per-statement cascade resolution) with zero test coverage anywhere in the repo. Reading it
-against the actual model FK constraints (app/models/entities.py) turned up a *real* gap,
-not just a hypothetical one: word_import_document has non-nullable RESTRICT FKs into both
-template and stored_file, but it doesn't cascade away via protocol/submission_assignment/
-template (its protocol_id link is SET NULL, not CASCADE) and wasn't in the hand-rolled
-pre-delete list - so deleting any tenant with word_import_document rows (a pending or
-already-imported Word upload) would raise a Postgres FK-violation IntegrityError. Fixed in
-admin_tenant_service.py by deleting word_import_document explicitly, first. This file adds
+against the actual model FK constraints (app/models/entities.py) turned up a real gap in
+the then word_import_document table (removed with the Word-Import in 1.17). This file adds
 the missing regression test: build a tenant with representative rows across every
 tenant-scoped table reachable via existing/local factories, delete it, and assert (a) the
 delete doesn't raise and (b) every table with an FK into tenant.id - discovered generically
@@ -68,7 +63,6 @@ from app.models.entities import (
     TenantDomain,
     UserProtocolAccess,
     UserTemplateAccess,
-    WordImportDocument,
 )
 from app.services.admin_domain_service import AdminDomainService
 from app.services.admin_tenant_service import AdminTenantService
@@ -90,7 +84,6 @@ from tests.factories import (
     make_template,
     make_template_element,
     make_tenant,
-    make_word_import_profile,
 )
 
 
@@ -108,20 +101,6 @@ def make_stored_file(db, tenant_id: int, name: str = "file.pdf") -> StoredFile:
 
 def make_protocol_image(db, protocol_element_block_id: int, stored_file_id: int, sort_index: int = 0) -> ProtocolImage:
     row = ProtocolImage(protocol_element_block_id=protocol_element_block_id, stored_file_id=stored_file_id, sort_index=sort_index)
-    db.add(row)
-    db.flush()
-    return row
-
-
-def make_word_import_document(db, tenant_id: int, template_id: int, stored_file_id: int, status: str = "eingelesen") -> WordImportDocument:
-    row = WordImportDocument(
-        tenant_id=tenant_id,
-        template_id=template_id,
-        stored_file_id=stored_file_id,
-        original_filename="import.docx",
-        display_name="Import",
-        status=status,
-    )
     db.add(row)
     db.flush()
     return row
@@ -227,7 +206,7 @@ def _build_tenant_dataset(db, tenant: Tenant, suffix: str) -> dict:
     """Populates one representative row in every tenant-scoped table reachable via
     existing/local factories, prioritizing the tables delete_tenant's hand-rolled order
     explicitly deletes (protocol/submission_assignment/template) plus their RESTRICT-
-    sensitive children, and the word_import_document gap this audit finding uncovered."""
+    sensitive children."""
     user = make_app_user(db, email=f"user-{suffix}@example.com", tenant_id=tenant.id, role_code="writer")
 
     template = make_template(db, tenant.id, name=f"Template {suffix}")
@@ -255,9 +234,6 @@ def _build_tenant_dataset(db, tenant: Tenant, suffix: str) -> dict:
     upload_stored_file = make_stored_file(db, tenant.id, name=f"{suffix}-upload.pdf")
     make_submission_upload_file(db, upload.id, upload_stored_file.id)
 
-    word_import_stored_file = make_stored_file(db, tenant.id, name=f"{suffix}-import.docx")
-    word_import_document = make_word_import_document(db, tenant.id, template.id, word_import_stored_file.id)
-    make_word_import_profile(db, tenant.id, template.id)
 
     make_participant(db, tenant.id, display_name=f"Person {suffix}")
     make_event(db, tenant.id, title=f"Event {suffix}")
@@ -275,7 +251,6 @@ def _build_tenant_dataset(db, tenant: Tenant, suffix: str) -> dict:
         "protocol_element_id": element.id,
         "protocol_element_block_id": block.id,
         "assignment": assignment,
-        "word_import_document": word_import_document,
         "domain": domain,
     }
 
@@ -293,15 +268,11 @@ def test_delete_tenant_removes_every_tenant_scoped_row_and_spares_other_tenants(
     table_names = {table.name for table, _ in linked_columns}
     # Sanity check on the discovery mechanism itself: if this ever finds only the three
     # tables delete_tenant explicitly deletes, something's wrong with the metadata walk
-    # and the test below would silently prove nothing. word_import_document specifically
-    # is the table this audit finding was actually about.
-    assert "word_import_document" in table_names
+    # and the test below would silently prove nothing.
+    assert "submission_assignment" in table_names
     assert len(table_names) >= 15
 
-    # This is the core regression: before the fix, this raised sqlalchemy.exc.IntegrityError
-    # (FK violation on word_import_document_template_id_fkey) as soon as the explicit
-    # `DELETE FROM template` ran, because word_import_document.template_id (RESTRICT,
-    # NOT NULL) still pointed at it.
+    # Core regression: the hand-rolled order must clear every RESTRICT FK before the tenant row.
     deleted = AdminTenantService().delete_tenant(db, tenant_a.id)
     # Rückgabe ist seit PRIV-023 ein Löschbericht statt True
     assert deleted and deleted["stored_files"] >= 0
@@ -319,7 +290,6 @@ def test_delete_tenant_removes_every_tenant_scoped_row_and_spares_other_tenants(
     assert db.get(Template, control["template"].id) is not None
     assert db.get(Protocol, control["protocol"].id) is not None
     assert db.get(SubmissionAssignment, control["assignment"].id) is not None
-    assert db.get(WordImportDocument, control["word_import_document"].id) is not None
     assert db.get(TenantDomain, control["domain"].id) is not None
 
 
@@ -348,7 +318,6 @@ def test_delete_tenant_cascades_through_non_tenant_scoped_child_tables(db):
         db.scalar(select(func.count()).select_from(SubmissionUpload).where(SubmissionUpload.assignment_id == data["assignment"].id))
         == 0
     )
-    assert db.get(WordImportDocument, data["word_import_document"].id) is None
 
 
 def test_delete_tenant_returns_false_for_unknown_tenant(db):

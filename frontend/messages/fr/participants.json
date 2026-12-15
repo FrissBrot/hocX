@@ -273,7 +273,28 @@
       "openManagement": "Ouvrir dans la gestion des rôles",
       "leaveConfirm": "Cette personne a des modifications non enregistrées. Elles seront perdues si vous passez à la gestion des rôles.",
       "leaveAction": "Changer quand même"
-    }
+    },
+    "tabsLabel": "Sections",
+    "tabs": {
+      "overview": "Aperçu",
+      "contact": "Coordonnées",
+      "assignments": "Fonctions",
+      "membership": "Adhésion",
+      "login": "Connexion et rôles",
+      "tariff": "Amendes"
+    },
+    "edit": "Modifier",
+    "cancel": "Annuler",
+    "manage": "Gérer ›",
+    "fullName": "Nom",
+    "copyEmail": "Copier l'e-mail",
+    "emailCopied": "Adresse e-mail copiée",
+    "activeSince": "Actif depuis {date}",
+    "notifyRow": "Notifications sans connexion",
+    "yes": "Oui",
+    "no": "Non",
+    "savedToast": "Enregistré",
+    "rolesNone": "Aucun rôle"
   },
   "newMember": {
     "description": "La personne apparaît ensuite dans la liste des membres. Sans invitation, elle reste membre sans connexion.",

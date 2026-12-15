@@ -14,10 +14,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.claude_access import render
-from app.claude_access.masking import Masker
-from app.claude_access.policy import NotFound, Principal, register_verifier
+from app.claude_access.masking import Masker, masker_for_tenant
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import NotFound, register_verifier
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
-from app.models import AppUser, Protocol, Template
+from app.models import Protocol, Template
 from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
 
 
@@ -29,9 +30,9 @@ class ListArgs:
     query: str | None = None
 
 
-def _base(db: Session, principal: Principal):
+def _base(db: Session, principal: ToolContext):
     """Alle Protokolle, die die Verbindung zeigt - als Select (ohne Sortierung/Paging)."""
-    filters = principal.config.protocols
+    filters = principal.filters("protocols")
     # 1.11: ohne Freigabe (Vorlagen oder «alle») zeigt der Bereich nichts
     if filters is None or not filters.has_release() or principal.area_denial("protocols") is not None:
         return None
@@ -54,7 +55,7 @@ def _base(db: Session, principal: Principal):
     return statement
 
 
-def list_protocols(db: Session, principal: Principal, args: ListArgs, *, offset: int, limit: int) -> list[tuple[Protocol, str]]:
+def list_protocols(db: Session, principal: ToolContext, args: ListArgs, *, offset: int, limit: int) -> list[tuple[Protocol, str]]:
     statement = _base(db, principal)
     if statement is None:
         return []
@@ -67,7 +68,7 @@ def list_protocols(db: Session, principal: Principal, args: ListArgs, *, offset:
         statement = statement.where(Protocol.protocol_date <= args.date_to)
     if args.query:
         pattern = contains_pattern(args.query)
-        if principal.mask_names:
+        if principal.mask_names_for("protocols"):
             # Mit Namensmaskierung nur in der Nummer suchen: eine Suche im unmaskierten Titel verriete
             # über die Treffer, in welchen Titeln ein Name steht (Security-Review 1.8, N2)
             statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE))
@@ -78,7 +79,7 @@ def list_protocols(db: Session, principal: Principal, args: ListArgs, *, offset:
     return [(row, names.get(row.template_id, "")) for row in rows]
 
 
-def count(db: Session, principal: Principal) -> int:
+def count(db: Session, principal: ToolContext) -> int:
     from sqlalchemy import func
 
     statement = _base(db, principal)
@@ -93,7 +94,7 @@ def _template_names(db: Session, tenant_id: int, ids: set[int]) -> dict[int, str
     return dict(db.execute(select(Template.id, Template.name).where(Template.id.in_(ids), Template.tenant_id == tenant_id)).all())
 
 
-def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
     statement = _base(db, principal)
     if statement is None or not ids:
         return set()
@@ -103,7 +104,7 @@ def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.
 register_verifier("protocols", verify)
 
 
-def get_protocol(db: Session, principal: Principal, protocol_id: uuid.UUID) -> tuple[Protocol, str]:
+def get_protocol(db: Session, principal: ToolContext, protocol_id: uuid.UUID) -> tuple[Protocol, str]:
     """Protokoll der Verbindung oder NotFound - fremde, unbekannte, Entwürfe und ausgefilterte
     ergeben dieselbe Antwort."""
     statement = _base(db, principal)
@@ -116,8 +117,8 @@ def get_protocol(db: Session, principal: Principal, protocol_id: uuid.UUID) -> t
 
 
 def masker(db: Session, tenant_id: int) -> Masker:
-    rows = db.execute(select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name).where(AppUser.tenant_id == tenant_id)).all()
-    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name) for row in rows])
+    """Neuer Masker des Mandanten (Vorschau, Tests). Werkzeuge nutzen ``ctx.masker(db)``."""
+    return masker_for_tenant(db, tenant_id)
 
 
 def _image_refs(db: Session, ctx, protocol: Protocol) -> dict[str, list[tuple[uuid.UUID, str]]]:
@@ -140,12 +141,12 @@ class RenderedProtocol:
     photo_ids: list[uuid.UUID]
 
 
-def render_markdown(db: Session, principal: Principal, protocol: Protocol, template_name: str, *, section: str | None = None,
+def render_markdown(db: Session, principal: ToolContext, protocol: Protocol, template_name: str, *, section: str | None = None,
                     mask: bool | None = None) -> RenderedProtocol:
     from app.claude_access.sources import photos
     from app.documents.providers.protocol import element_blocks
 
-    language = principal.owner.preferred_language or "de"
+    language = principal.language
     ctx = render.build_context(db, tenant_id=principal.tenant_id, user=principal.user, language=language, protocol=protocol)
     elements = element_blocks(ctx, protocol)
     refs = _image_refs(db, ctx, protocol)
@@ -153,7 +154,7 @@ def render_markdown(db: Session, principal: Principal, protocol: Protocol, templ
     visible = photos.verify(db, principal, all_photo_ids) if principal.area_denial("photos") is None else set()
     title = protocol.title or protocol.protocol_number
     header = [f"# Protokoll {protocol.protocol_number}: {title}", f"Datum: {protocol.protocol_date.isoformat()} · Vorlage: {template_name}"]
-    masking = masker(db, principal.tenant_id) if (principal.mask_names if mask is None else mask) else None
+    masking = principal.masker(db) if (principal.mask_names_for("protocols") if mask is None else mask) else None
     text, referenced = render.render_protocol(elements, header=header, language=language, image_refs=refs, visible_photo_ids=visible,
                                               section=section, title_view=masking.mask_unnumbered if masking else None)
     if masking is not None:

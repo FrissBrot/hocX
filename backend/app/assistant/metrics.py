@@ -9,11 +9,13 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Date, cast, func, select
+from sqlalchemy import Date, Integer, case, cast, func, select, true
 from sqlalchemy.orm import Session
 
 from app.core.features_generated import F
-from app.models import AssistantQuestion, AssistantTenant, Tenant, TenantFeature
+from app.models import (
+    AssistantCreditPackage, AssistantQuestion, AssistantTenant, AssistantUsageMonth, Plan, Tenant, TenantAssistantCreditPackage, TenantFeature,
+)
 
 Q = AssistantQuestion
 
@@ -123,3 +125,98 @@ def tenants(db: Session, *, since: datetime, limit: int = 200) -> list[dict[str,
     ).all()
     return [{"id": str(row[0]), "name": row[1], "enabled": bool(row[2]), "pilot": bool(row[3]), "questions": _int(row[4]),
              "credits": _int(row[5])} for row in rows]
+
+
+def cost_caps(db: Session, *, month: date, limit: int = 200) -> list[dict[str, Any]]:
+    """1605: Organisationen mit eigenem Kostendeckel (Konsole) - Deckel, Standard des Abos, Einkauf im
+    Monat und ob erreicht. Nur Plattform."""
+    U = AssistantUsageMonth
+    rows = db.execute(
+        select(Tenant.public_id, Tenant.name, AssistantTenant.cost_cap_rp, Plan.assistant_cost_cap_rp, U.cost_uchf)
+        .select_from(AssistantTenant).join(Tenant, Tenant.id == AssistantTenant.tenant_id)
+        .outerjoin(Plan, Plan.code == Tenant.plan_code)
+        .outerjoin(U, (U.tenant_id == AssistantTenant.tenant_id) & (U.month == month))
+        .where(AssistantTenant.cost_cap_override.is_(True))
+        .order_by(Tenant.name)
+        .limit(limit)
+    ).all()
+    return [{"id": str(row[0]), "name": row[1], "cap_rp": row[2], "plan_cap_rp": row[3],
+             "cost_chf": round(_int(row[4]) / 1_000_000, 4),
+             "reached": row[2] is not None and _int(row[4]) >= row[2] * 10_000} for row in rows]
+
+
+def _package_sums(db: Session) -> dict[int, tuple[int, int]]:
+    """Je Organisation: «Fragen» aus Paketen je Monat und Erlös in Rappen je Monat (anteiliger
+    Paketpreis: Monatspreis, sonst Jahrespreis / 12)."""
+    P, T = AssistantCreditPackage, TenantAssistantCreditPackage
+    monthly = func.coalesce(P.price_monthly_rp, func.round(P.price_yearly_rp / 12.0), 0)
+    rows = db.execute(
+        select(T.tenant_id, func.sum(P.credits * T.quantity), func.sum(monthly * T.quantity))
+        .select_from(T).join(P, P.code == T.package_code).group_by(T.tenant_id)
+    ).all()
+    return {int(row[0]): (_int(row[1]), _int(row[2])) for row in rows}
+
+
+def usage_month(db: Session, *, month: date, limit: int = 200) -> list[dict[str, Any]]:
+    """B1/B2: Monatskonto je Organisation (Monat) - Kontingent (Abo + Pakete), abgebucht, reserviert,
+    Fragen, gemessene Credits, Einkauf, Erlös (anteiliger Paketpreis) und Marge. Nur Plattform
+    (Kosten/Marge), nie Inhalte oder Personen. Organisationen mit Paket erscheinen auch ohne Verbrauch."""
+    U = AssistantUsageMonth
+    packages = _package_sums(db)
+    with_usage = select(U.tenant_id).where(U.month == month)
+    tenant_ids = select(Tenant.id).where(Tenant.id.in_(with_usage) | Tenant.id.in_(list(packages) or [-1]))
+    rows = db.execute(
+        select(Tenant.id, Tenant.public_id, Tenant.name, Plan.included_assistant_credits, U.booked, U.reserved, U.measured, U.cost_uchf,
+               U.questions_help, U.questions_data, U.questions_deep, U.questions_free,
+               case((AssistantTenant.cost_cap_override.is_(True), AssistantTenant.cost_cap_rp), else_=Plan.assistant_cost_cap_rp))
+        .select_from(Tenant).outerjoin(U, (U.tenant_id == Tenant.id) & (U.month == month))
+        .outerjoin(Plan, Plan.code == Tenant.plan_code)
+        .outerjoin(AssistantTenant, AssistantTenant.tenant_id == Tenant.id)
+        .where(Tenant.id.in_(tenant_ids))
+        .order_by(func.coalesce(U.cost_uchf, 0).desc(), Tenant.name)
+        .limit(limit)
+    ).all()
+    result = []
+    for row in rows:
+        package_credits, revenue_rp = packages.get(int(row[0]), (0, 0))
+        quota = _int(row[3]) + package_credits
+        cost_uchf = _int(row[7])
+        result.append({
+            "id": str(row[1]), "name": row[2], "quota": quota, "plan_quota": _int(row[3]), "package_quota": package_credits,
+            "used": _int(row[4]), "reserved": _int(row[5]), "percent": round(_int(row[4]) * 100 / quota, 1) if quota else None,
+            "measured": _int(row[6]), "cost_chf": round(cost_uchf / 1_000_000, 4),
+            "questions": _int(row[8]) + _int(row[9]) + _int(row[10]), "free": _int(row[11]),
+            "questions_help": _int(row[8]), "questions_data": _int(row[9]), "questions_deep": _int(row[10]),
+            # B2: Erlös = anteiliger Paketpreis des Monats, Marge = Erlös - Einkauf (CHF)
+            "revenue_chf": round(revenue_rp / 100, 2), "margin_chf": round(revenue_rp / 100 - cost_uchf / 1_000_000, 4),
+            # 1605: wirksamer Kostendeckel (Rappen, None = keiner) und ob erreicht
+            "cap_rp": row[12], "cap_reached": row[12] is not None and cost_uchf >= row[12] * 10_000,
+        })
+    return result
+
+
+def breakdown(db: Session, *, since: datetime) -> dict[str, Any]:
+    """B2: Aufteilung über alle Organisationen aus den A2-Spalten der Zählzeile - Fragen und Tokens je
+    Stufe, Werkzeugaufrufe (Summe, Schnitt je Datenfrage), Fragen mit bestätigten vertraulichen
+    Inhalten, gesendete Platzhalter je Typ. Nur Zahlen."""
+    stages = []
+    for stage, total, tools, tokens_in, tokens_out, confidential in db.execute(
+        select(Q.stage, func.count(), func.coalesce(func.sum(Q.tool_calls), 0), func.coalesce(func.sum(Q.tokens_in), 0),
+               func.coalesce(func.sum(Q.tokens_out), 0), func.count().filter(Q.confidential.is_(True)))
+        .where(Q.at >= since).group_by(Q.stage).order_by(Q.stage)
+    ).all():
+        stages.append({"stage": stage or "none", "questions": _int(total), "tool_calls": _int(tools),
+                       "tool_calls_avg": round(_int(tools) / _int(total), 2) if total else 0.0,
+                       "tokens_in": _int(tokens_in), "tokens_out": _int(tokens_out), "confidential": _int(confidential)})
+    entries = func.jsonb_each_text(Q.placeholders).table_valued("key", "value").render_derived(with_types=False)
+    placeholders = [
+        {"type": key, "count": _int(total)}
+        for key, total in db.execute(
+            select(entries.c.key, func.sum(cast(entries.c.value, Integer)))
+            .select_from(Q).join(entries, true())
+            .where(Q.at >= since, Q.placeholders.is_not(None), func.jsonb_typeof(Q.placeholders) == "object",
+                   entries.c.value.op("~")("^[0-9]{1,9}$"))
+            .group_by(entries.c.key).order_by(func.sum(cast(entries.c.value, Integer)).desc())
+        ).all()
+    ]
+    return {"stages": stages, "placeholders": placeholders}

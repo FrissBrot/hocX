@@ -17,10 +17,10 @@
     "place": "Place"
   },
   "protocolStatus": {
-    "planned": "Planned",
-    "prepared": "Prepared",
-    "held": "Held",
-    "closed": "Closed"
+    "planned": "In preparation",
+    "prepared": "Meeting",
+    "held": "Follow-up",
+    "closed": "Completed"
   },
   "todoStatus": {
     "open": "Open",
@@ -349,7 +349,7 @@
     "permission": {
       "participants_manage": "Manage participants",
       "meetings_edit": "Edit meetings",
-      "participants_contacts": "View contact details",
+      "participants_contacts": "View email addresses",
       "access_manage": "Manage users & roles",
       "finances_read": "View cash book",
       "reports_personal": "Personal data of everyone",

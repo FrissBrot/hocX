@@ -64,6 +64,19 @@ Im Bereich **Profil**:
   «fr») und übernehmen. Sie gilt für die Oberfläche und für deine E-Mails.
 - **Darstellung**: Hell, Dunkel oder Automatisch (folgt dem Gerät); gilt nur auf diesem Gerät.
 
+### Meine Kontaktdaten {#kontaktdaten}
+
+Ebenfalls im Bereich **Profil** steht die Karte **Kontaktdaten** mit Übername, Adresse, Telefon und
+Geburtsdatum. **Bearbeiten** öffnet **Meine Kontaktdaten**; Änderungen gelten sofort, ohne Freigabe
+durch die Verwaltung. Ein leeres Feld entfernt den Wert.
+
+- Der **Übername** ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und
+  Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».
+- **Mein Verlauf** zeigt deine früheren Werte, wann und durch wen sie geändert wurden. Mit
+  **Wert samt Verlauf entfernen** löschst du ein Feld samt allen früheren Werten endgültig.
+- Name, Ein- und Austritt sowie die Login-E-Mail (eigener Bestätigungsweg) ändert weiterhin die
+  Verwaltung bzw. der Abschnitt Login-E-Mail.
+
 ## Passwort ändern {#passwort-aendern}
 
 **Mein Profil** (Benutzermenü) → Bereich **Sicherheit** → **Passwort ändern**: aktuelles Passwort und

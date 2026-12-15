@@ -65,8 +65,10 @@
   border: 1.5px solid color-mix(in srgb, var(--info-fg) 25%, transparent);
   border-top-color: var(--info-fg);
   border-radius: 50%;
-  animation: word-import-spin 1s linear infinite;
+  animation: files-table-spin 1s linear infinite;
 }
+
+@keyframes files-table-spin { to { transform: rotate(360deg); } }
 
 .files-table-ref { font-size: var(--text-sm); }
 

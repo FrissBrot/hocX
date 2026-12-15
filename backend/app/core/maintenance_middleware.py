@@ -29,7 +29,7 @@ EXEMPT_PREFIXES = (
 # (Querreview 1.14, Fund 6b). Schreibt nur Zeitstempel/Bindung der eigenen Sitzung.
 EXEMPT_EXACT = ("/api/auth/logout", "/api/auth/tenant-by-domain", "/api/auth/dbsc/refresh")
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
-UPLOAD_PATH_MARKERS = ("upload", "/images", "/word-import", "/import", "/profile-image", "/parts")
+UPLOAD_PATH_MARKERS = ("upload", "/images", "/import", "/profile-image", "/parts")
 
 
 def is_exempt(path: str) -> bool:

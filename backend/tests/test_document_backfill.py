@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from sqlalchemy import func, select, update
 
-from app.models import StoredFile, WordImportDocument
+from app.models import StoredFile
 from app.models.document_entities import DocumentFile, DocumentJob
 from app.services import document_service, document_sync_service
 from app.services.storage_service import StorageService
 from app.workers import document_admin
 from tests.document_support import FIXTURES, document_storage, gallery_document, put_stored_file, submission_document  # noqa: F401
-from tests.factories import make_template, make_tenant
+from tests.factories import make_tenant
 
 
 def _originals(db, stored_file: StoredFile) -> int:
@@ -22,13 +22,7 @@ def _originals(db, stored_file: StoredFile) -> int:
 
 def test_backfill_covers_every_origin_and_skips_non_documents(db, document_storage):
     tenant = make_tenant(db)
-    template = make_template(db, tenant.id)
-    word = put_stored_file(db, tenant.id, "sample.docx", (FIXTURES / "sample.docx").read_bytes())
-    db.add(WordImportDocument(
-        tenant_id=tenant.id, template_id=template.id, stored_file_id=word.id, original_filename="sample.docx",
-        display_name="sample.docx", status="eingelesen",
-    ))
-    db.flush()
+    word = gallery_document(db, tenant.id, "sample.docx")
     upload = gallery_document(db, tenant.id, "sample.odt")
     _a, _u, submission = submission_document(db, tenant.id, "sample.rtf")
     infected = gallery_document(db, tenant.id, "virus.pdf", b"%PDF-1.4", scan_status="infected")

@@ -1,15 +1,21 @@
-"""Werkzeuge «Protokolle»: Liste und einzelnes Protokoll als Markdown (nur abgeschlossene)."""
+"""Werkzeuge «Protokolle»: Liste, einzelnes Protokoll als Markdown und Volltextsuche mit Fundstelle
+(1.17, Paket W) - nur abgeschlossene."""
 from __future__ import annotations
 
 import uuid
 from datetime import date
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.claude_access.policy import Output, Principal
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output
+from app.claude_access.search_text import excerpt, resolve_query, terms
+from app.claude_access.sources import protocol_search as search_source
 from app.claude_access.sources import protocols as source
-from app.claude_access.tools.common import Cursor, Limit, SearchText, next_cursor, offset_of, source_ref
+from app.claude_access.tools.common import (
+    SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref,
+)
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -32,7 +38,7 @@ class ProtocolsListInput(BaseModel):
 
 
 @tool(
-    name="protocols_list", title="hocX: Protokolle auflisten", area="protocols", permission=P.MEETINGS_READ,
+    name="protocols_list", group="protocols", channels=("connector", "assistant"), title="hocX: Protokolle auflisten", area="protocols", permission=P.MEETINGS_READ,
     input_model=ProtocolsListInput,
     description=(
         "Listet abgeschlossene Sitzungsprotokolle des Vereins, die diese Verbindung freigibt (neueste zuerst): "
@@ -40,13 +46,13 @@ class ProtocolsListInput(BaseModel):
         "Mit cursor aus next_cursor weiterblättern. Den Inhalt liefert protocol_get."
     ),
 )
-def protocols_list(db, principal: Principal, args: ProtocolsListInput) -> Output:
+def protocols_list(db, principal: ToolContext, args: ProtocolsListInput) -> Output:
     offset = offset_of(args.cursor)
     rows = source.list_protocols(
         db, principal, source.ListArgs(template_id=args.template_id, date_from=args.date_from, date_to=args.date_to, query=args.query),
         offset=offset, limit=args.limit,
     )
-    masker = source.masker(db, principal.tenant_id) if principal.mask_names else None
+    masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     items = [
         {"id": str(protocol.public_id), "nummer": protocol.protocol_number,
          "titel": masker.mask(protocol.title) if masker and protocol.title else protocol.title,
@@ -68,7 +74,7 @@ class ProtocolGetInput(BaseModel):
 
 
 @tool(
-    name="protocol_get", title="hocX: Protokoll lesen", area="protocols", permission=P.MEETINGS_READ,
+    name="protocol_get", group="protocols", channels=("connector", "assistant"), title="hocX: Protokoll lesen", area="protocols", permission=P.MEETINGS_READ,
     input_model=ProtocolGetInput,
     description=(
         "Liefert ein abgeschlossenes Protokoll als Markdown (Traktanden, Texte, Beschlüsse, Pendenzen). "
@@ -77,14 +83,59 @@ class ProtocolGetInput(BaseModel):
         "Optional section: nur Traktanden, deren Titel diesen Text enthält (bei Namensmaskierung im maskierten Titel)."
     ),
 )
-def protocol_get(db, principal: Principal, args: ProtocolGetInput) -> Output:
+def protocol_get(db, principal: ToolContext, args: ProtocolGetInput) -> Output:
     protocol, template = source.get_protocol(db, principal, args.protocol_id)
     rendered = source.render_markdown(db, principal, protocol, template, section=args.section)
     return Output(
         data={"id": str(protocol.public_id), "nummer": protocol.protocol_number, "datum": protocol.protocol_date.isoformat(),
-              "vorlage": template, "namen_maskiert": principal.mask_names,
-              "quelle": _source(protocol, source.masker(db, principal.tenant_id) if principal.mask_names else None)},
+              "vorlage": template, "namen_maskiert": principal.mask_names_for("protocols"),
+              "quelle": _source(protocol, principal.masker(db) if principal.mask_names_for("protocols") else None)},
         area="protocols",
         items=[("protocols", protocol.public_id)] + [("photos", photo_id) for photo_id in rendered.photo_ids],
         content_markdown=rendered.markdown,
+    )
+
+
+class ProtocolSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: SearchText
+    template_id: uuid.UUID | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    cursor: Cursor | None = None
+    limit: Annotated[int, Field(ge=1, le=SEARCH_LIMIT_MAX)] = SEARCH_LIMIT_DEFAULT
+
+
+@tool(
+    name="protocol_search", group="protocols", channels=("connector", "assistant"), title="hocX: In Protokollen suchen",
+    area="protocols", permission=P.MEETINGS_READ, input_model=ProtocolSearchInput,
+    description=(
+        "Volltextsuche in den Texten abgeschlossener Protokolle (Traktanden, Texte, Beschlüsse, Aufzählungen), neueste zuerst. "
+        "Alle Wörter von query müssen vorkommen (Gross/klein und Akzente egal). Jeder Treffer nennt die Fundstelle: Protokoll "
+        "(ID, Nummer, Datum), Traktandum, Block und einen kurzen Auszug. Bei Namensmaskierung Personen nur als Platzhalter "
+        "(«Person 3») suchen. Filter: template_id, date_from/date_to. Den ganzen Text liefert protocol_get."
+    ),
+)
+def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Output:
+    offset = offset_of(args.cursor)
+    resolved = resolve_query(db, principal, "protocols", args.query)
+    words = terms(resolved)
+    hits = search_source.search(db, principal, words, date_from=args.date_from, date_to=args.date_to,
+                                template_id=args.template_id, offset=offset, limit=args.limit)
+    masker = principal.masker(db) if principal.mask_names_for("protocols") else None
+    # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort als «Person 3»)
+    locate = terms(args.query) + words
+    items = [
+        {"protokoll": {"id": str(hit.protocol.public_id), "nummer": hit.protocol.protocol_number,
+                       "titel": masked(masker, hit.protocol.title), "datum": hit.protocol.protocol_date.isoformat()},
+         "traktandum": {"id": str(hit.element_public_id), "titel": masked(masker, hit.element_title)},
+         "block": {"id": str(hit.block_public_id), "titel": masked(masker, hit.block_title)},
+         "auszug": excerpt(hit.body, locate, masker=masker),
+         "quelle": _source(hit.protocol, masker)}
+        for hit in hits
+    ]
+    return Output(
+        data={"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
+        area="protocols", items=[("protocols", hit.protocol.public_id) for hit in hits],
     )
