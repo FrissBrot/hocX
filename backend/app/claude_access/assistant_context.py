@@ -194,26 +194,28 @@ class AssistantPrincipal:
                 return [walk(item) for item in value]
             if not isinstance(value, dict):
                 return value
-            result = {key: walk(item) for key, item in value.items() if key not in ("quelle", "zahlen")}
-            source = value.get("quelle")
-            if isinstance(source, dict) and isinstance(source.get("pfad"), str):
-                key = f"q{len(self.sources) + 1}"
-                self.sources[key] = {"title": source.get("titel"), "date": source.get("datum"), "path": source["pfad"],
-                                     "tool": self.current_tool}
-                result["quelle"] = {**source, "kennung": key}
-            elif "quelle" in value:
-                result["quelle"] = walk(source)
-            numbers = value.get("zahlen")
-            if isinstance(numbers, dict):
-                flat = _flat_numbers(numbers)
-                if flat:
-                    key = f"z{len(self.numbers) + 1}"
-                    self.numbers[key] = {"values": flat, "stand": value.get("stand"), "tool": self.current_tool}
-                    result["zahlen"] = {"kennung": key, **numbers}
+            # Reihenfolge der Schlüssel bleibt (``emit`` kürzt am Ende: Zahlen und Quellen, die eine Quelle
+            # bewusst früh liefert, dürfen nicht hinter lange Listen rutschen)
+            result = {}
+            for key, item in value.items():
+                if key == "quelle":
+                    if isinstance(item, dict) and isinstance(item.get("pfad"), str):
+                        kennung = f"q{len(self.sources) + 1}"
+                        self.sources[kennung] = {"title": item.get("titel"), "date": item.get("datum"), "path": item["pfad"],
+                                                 "tool": self.current_tool}
+                        result[key] = {**item, "kennung": kennung}
+                    else:
+                        result[key] = walk(item)
+                elif key == "zahlen":
+                    flat = _flat_numbers(item) if isinstance(item, dict) else {}
+                    if flat:
+                        kennung = f"z{len(self.numbers) + 1}"
+                        self.numbers[kennung] = {"values": flat, "stand": value.get("stand"), "tool": self.current_tool}
+                        result[key] = {"kennung": kennung, **item}
+                    else:
+                        result[key] = walk(item) if not isinstance(item, dict) else item
                 else:
-                    result["zahlen"] = numbers
-            elif "zahlen" in value:
-                result["zahlen"] = walk(numbers)
+                    result[key] = walk(item)
             return result
 
         return walk(data)
