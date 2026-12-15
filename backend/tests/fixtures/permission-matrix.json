@@ -2583,6 +2583,24 @@
         "admin"
       ]
     },
+    "GET /api/package-requests": {
+      "handler": "package_requests.get_package_requests",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/package-requests": {
+      "handler": "package_requests.post_package_request",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/package-requests/{request_id}/withdraw": {
+      "handler": "package_requests.withdraw_package_request",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [

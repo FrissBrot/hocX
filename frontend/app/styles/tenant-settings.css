@@ -1562,3 +1562,11 @@
 @media (max-width: 640px) {
   .assistant-usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Paket anfragen (1.17 B2): offene bzw. letzte Anfrage in einer Zeile, bricht auf dem Smartphone um */
+.package-request-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

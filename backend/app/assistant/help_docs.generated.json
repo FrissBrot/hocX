@@ -475,17 +475,17 @@
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
    "heading": "Kontingent",
-   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Assistent sehen Personen mit dem Recht «Einstellungen verwalten»\nVerbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe, Daten\nund Gründlich und die Letzten Monate. Gezählt wird je Organisation, nicht je Person.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn s",
+   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,\nDaten und Gründlich, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
    "part": 0
   },
   {
-   "id": "assistent#kontingent#11",
+   "id": "assistent#pakete#11",
    "page": "benutzer/assistent/",
-   "anchor": "kontingent",
+   "anchor": "pakete",
    "page_title": "KI-Assistent",
-   "heading": "Kontingent",
-   "text": "ie mehrfach gleichzeitig\nabgeschickt wird.",
-   "part": 1
+   "heading": "Pakete anfragen",
+   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "part": 0
   },
   {
    "id": "assistent#monatsgrenze#12",
@@ -493,7 +493,7 @@
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
    "heading": "Monatsgrenze",
-   "text": "Zusätzlich zum Kontingent hat jede Organisation eine Monatsgrenze, die hocX intern festlegt (je Abo,\nbei Bedarf für eure Organisation angepasst). Auch Hilfe-Fragen ohne Kontingent zählen dazu. Ist sie\nerreicht, pausiert der Assistent nur für eure Organisation bis Ende Monat; unter\nEinstellungen › Assistent steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der\nAssistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.»",
+   "text": "Zusätzlich zum Kontingent hat jede Organisation eine Monatsgrenze, die hocX intern festlegt (je Abo,\nbei Bedarf für eure Organisation angepasst). Auch Hilfe-Fragen ohne Kontingent zählen dazu. Ist sie\nerreicht, pausiert der Assistent nur für eure Organisation bis Ende Monat; unter\nAbo & Nutzung › Assistent steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der\nAssistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.»",
    "part": 0
   },
   {
@@ -1843,16 +1843,16 @@
    "anchor": "abo",
    "page_title": "Einstellungen und Domains",
    "heading": "Abo & Nutzung",
-   "text": "Der Tab Abo & Nutzung zeigt euren Plan, die Abrechnung, Benutzer und Speicher.\n- Plan und Kosten: Plan, Abrechnungsintervall und die geschätzten Kosten inklusive Rabatt.\n Plan ändern oder Module dazubuchen könnt ihr nicht selbst: Wendet euch an den Betreiber eurer\n hocX-Instanz.\n- Module: «Aktiv» heisst voll nutzbar. Nur lesen heisst: Das Modul ist nach einem\n Planwechsel nicht mehr im Abo, eure Daten bleiben aber erhalten und lesbar; ändern ist\n gesperrt, bis das Modul wieder gebucht ist. Eigene Domains fallen bei einem Downgrade weg.\n- Benutzer: Zahl der aktiven Konten mit Login im Verhältnis zum Limit des Plans.\n- Speicher: belegter Speicher und Kontingent (Plan plus zugebuchte Speicherpakete). Ist das\n Kontingent voll, lehnen Uploads und die Abgabebox weitere Dateien mit einem Hinweis ab.\n- Abrechnung: Forderungen je Abrechnungsperiode mit Status (offen, überfällig, bezahlt,\n erlassen). Zahlbar innert 30 Tagen ab Periodenbeginn.",
+   "text": "Der Tab Abo & Nutzung zeigt euren Plan, die Abrechnung, Benutzer und Speicher.\n- Plan und Kosten: Plan, Abrechnungsintervall und die geschätzten Kosten inklusive Rabatt.\n Plan ändern oder Module dazubuchen könnt ihr nicht selbst: Wendet euch an den Betreiber eurer\n hocX-Instanz.\n- Module: «Aktiv» heisst voll nutzbar. Nur lesen heisst: Das Modul ist nach einem\n Planwechsel nicht mehr im Abo, eure Daten bleiben aber erhalten und lesbar; ändern ist\n gesperrt, bis das Modul wieder gebucht ist. Eigene Domains fallen bei einem Downgrade weg.\n- Benutzer: Zahl der aktiven Konten mit Login im Verhältnis zum Limit des Plans.\n- Speicher: belegter Speicher und Kontingent (Plan plus zugebuchte Speicherpakete). Ist das\n Kontingent voll, lehnen Uploads und die Abgabebox weitere Dateien mit einem Hinweis ab. Im Reiter\n Speicher fragt ihr unter «Mehr Speicher» mit Paket anfragen ein Speicherpaket an (siehe unten).\n- Assistent: Kontingent des KI-Assistenten in «Fragen» mit Zusammensetzung, Verlauf und Paketen\n (Details unter KI-Assistent › Kontingent).\n- Abrechnung: Forderungen je Abrechnungsperiode mit Status (offen, überfällig, bezahlt,\n erlassen). Zahlbar innert 30 Tagen ab Periodenbeginn.",
    "part": 0
   },
   {
-   "id": "einstellungen#nonprofit#15",
+   "id": "einstellungen#paket-anfragen#15",
    "page": "benutzer/einstellungen/",
-   "anchor": "nonprofit",
+   "anchor": "paket-anfragen",
    "page_title": "Einstellungen und Domains",
-   "heading": "hocX Nonprofit",
-   "text": "Nicht gewinnorientierte Organisationen können unter Abo & Nutzung › Nonprofit den\nNonprofit-Status beantragen (Recht «Einstellungen verwalten»). Eine vorgängige Verifizierung und\neine steuerliche Gemeinnützigkeit braucht es nicht.\n- Antrag: Form der Organisation, Zweck, Beitrag zur Gesellschaft, Kontaktperson aus Vorstand\n oder Leitung, optional Bereiche, Website und ein Nachweis (z. B. J+S-Organisation, Verfügung zur\n Steuerbefreiung). Zwei Bestätigungen sind Pflicht: keine Gewinnausschüttung, Vorstand und\n Leitung überwiegend ehrenamtlich. Es gibt immer höchstens einen offenen Antrag; einen offenen\n Antrag könnt ihr zurückziehen.\n- Status: kein Antrag, in Prüfung, genehmigt oder abgelehnt. Bei einer Ablehnung steht der\n Grund im Reiter; ihr könnt Angaben ergänzen und neu beantragen.\n- Genehmigung: hocX prüft jeden Antrag persönlich. Mit der Genehmigung ist eure Organisation\n zugleich verifiziert (Abzeichen auf der Prüfseite, siehe Echtheitsprüfung); den\n Namen ändert danach nur noch der Support. Das Abo bleibt unverändert und ihr bucht nichts\n selbst: Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache\n um. Habt ihr nichts gehört, wendet euch an ",
+   "heading": "Paket anfragen",
+   "text": "Für Speicher- und Assistent-Pakete gibt es denselben Weg: Paket anfragen, Paket und Menge wählen,\nAnfrage senden. Die Anfrage bucht noch nichts; der Betreiber eurer hocX-Instanz bucht oder lehnt\nab und ihr bekommt eine Mitteilung in hocX. Eine offene Anfrage steht mit «Angefragt» im Reiter und\nlässt sich Zurückziehen; je Art gibt es höchstens eine offene Anfrage. Anfragen können nur\nPersonen mit dem Recht «Einstellungen verwalten».",
    "part": 0
   },
   {
@@ -1861,11 +1861,20 @@
    "anchor": "nonprofit",
    "page_title": "Einstellungen und Domains",
    "heading": "hocX Nonprofit",
+   "text": "Nicht gewinnorientierte Organisationen können unter Abo & Nutzung › Nonprofit den\nNonprofit-Status beantragen (Recht «Einstellungen verwalten»). Eine vorgängige Verifizierung und\neine steuerliche Gemeinnützigkeit braucht es nicht.\n- Antrag: Form der Organisation, Zweck, Beitrag zur Gesellschaft, Kontaktperson aus Vorstand\n oder Leitung, optional Bereiche, Website und ein Nachweis (z. B. J+S-Organisation, Verfügung zur\n Steuerbefreiung). Zwei Bestätigungen sind Pflicht: keine Gewinnausschüttung, Vorstand und\n Leitung überwiegend ehrenamtlich. Es gibt immer höchstens einen offenen Antrag; einen offenen\n Antrag könnt ihr zurückziehen.\n- Status: kein Antrag, in Prüfung, genehmigt oder abgelehnt. Bei einer Ablehnung steht der\n Grund im Reiter; ihr könnt Angaben ergänzen und neu beantragen.\n- Genehmigung: hocX prüft jeden Antrag persönlich. Mit der Genehmigung ist eure Organisation\n zugleich verifiziert (Abzeichen auf der Prüfseite, siehe Echtheitsprüfung); den\n Namen ändert danach nur noch der Support. Das Abo bleibt unverändert und ihr bucht nichts\n selbst: Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache\n um. Habt ihr nichts gehört, wendet euch an ",
+   "part": 0
+  },
+  {
+   "id": "einstellungen#nonprofit#17",
+   "page": "benutzer/einstellungen/",
+   "anchor": "nonprofit",
+   "page_title": "Einstellungen und Domains",
+   "heading": "hocX Nonprofit",
    "text": "den Betreiber.\n- Nonprofit-Abos: Preise, Benutzer, Speicher und Module stehen im Reiter, live aus dem\n Preiskatalog. Möglich sind sie nur mit Genehmigung und gültiger Verifizierung.\n- Bestätigung alle 2 Jahre: Die Zulassung gilt zwei Jahre ab Genehmigung bzw. letzter\n Bestätigung (Datum im Reiter). 30 Tage vor Ablauf bekommen die Admins eurer Organisation eine\n Erinnerung in hocX und per Mail; im Reiter Nonprofit prüft ihr die vorbelegten Angaben, passt\n sie bei Bedarf an und bestätigt. Vor Ablauf verlängert das die Zulassung sofort um zwei Jahre.\n Über Angaben aktualisieren geht das auch früher, z. B. bei einer neuen Kontaktperson. Ist die\n Zulassung schon abgelaufen, wird eure Bestätigung zum Antrag auf Verlängerung: hocX prüft die\n Angaben und verlängert die Zulassung (oder meldet sich bei Fragen). Bis dahin und auch ohne\n Bestätigung wird nichts gesperrt.\n- Entzug: Erfüllt eure Organisation die Kriterien nicht mehr oder wird die Verifizierung\n aufgehoben, endet die Zulassung (mit der Verifizierung zusammen; eine spätere erneute\n Verifizierung stellt sie nicht wieder her, dafür braucht es einen neuen Antrag). Ein laufendes\n Nonprofit-Abo läuft bis zum Ende der bezahlten Periode ",
    "part": 1
   },
   {
-   "id": "einstellungen#nonprofit#17",
+   "id": "einstellungen#nonprofit#18",
    "page": "benutzer/einstellungen/",
    "anchor": "nonprofit",
    "page_title": "Einstellungen und Domains",
@@ -1874,7 +1883,7 @@
    "part": 2
   },
   {
-   "id": "einstellungen#echtheit#18",
+   "id": "einstellungen#echtheit#19",
    "page": "benutzer/einstellungen/",
    "anchor": "echtheit",
    "page_title": "Einstellungen und Domains",
@@ -1883,7 +1892,7 @@
    "part": 0
   },
   {
-   "id": "einstellungen#datenschutz#19",
+   "id": "einstellungen#datenschutz#20",
    "page": "benutzer/einstellungen/",
    "anchor": "datenschutz",
    "page_title": "Einstellungen und Domains",
@@ -1892,7 +1901,7 @@
    "part": 0
   },
   {
-   "id": "einstellungen#avv#20",
+   "id": "einstellungen#avv#21",
    "page": "benutzer/einstellungen/",
    "anchor": "avv",
    "page_title": "Einstellungen und Domains",
@@ -1901,7 +1910,7 @@
    "part": 0
   },
   {
-   "id": "einstellungen#suche#21",
+   "id": "einstellungen#suche#22",
    "page": "benutzer/einstellungen/",
    "anchor": "suche",
    "page_title": "Einstellungen und Domains",
@@ -1910,7 +1919,7 @@
    "part": 0
   },
   {
-   "id": "einstellungen#zugangslinks#22",
+   "id": "einstellungen#zugangslinks#23",
    "page": "benutzer/einstellungen/",
    "anchor": "zugangslinks",
    "page_title": "Einstellungen und Domains",
@@ -1919,7 +1928,7 @@
    "part": 0
   },
   {
-   "id": "einstellungen#zugangslinks#23",
+   "id": "einstellungen#zugangslinks#24",
    "page": "benutzer/einstellungen/",
    "anchor": "zugangslinks",
    "page_title": "Einstellungen und Domains",
@@ -1928,7 +1937,7 @@
    "part": 1
   },
   {
-   "id": "einstellungen#aufbewahrung#24",
+   "id": "einstellungen#aufbewahrung#25",
    "page": "benutzer/einstellungen/",
    "anchor": "aufbewahrung",
    "page_title": "Einstellungen und Domains",
@@ -1937,7 +1946,7 @@
    "part": 0
   },
   {
-   "id": "einstellungen#aktivitaet#25",
+   "id": "einstellungen#aktivitaet#26",
    "page": "benutzer/einstellungen/",
    "anchor": "aktivitaet",
    "page_title": "Einstellungen und Domains",

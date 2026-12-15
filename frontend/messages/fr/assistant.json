@@ -133,7 +133,14 @@
       "month": "Mois",
       "questions": "Réponses",
       "privacy": "Le décompte se fait par organisation, pas par personne. Le contingent repart à zéro chaque mois civil.",
-      "limitReached": "La limite mensuelle de votre organisation est atteinte. L’assistant est suspendu pour vous jusqu’à la fin du mois ; les autres organisations ne sont pas concernées."
+      "limitReached": "La limite mensuelle de votre organisation est atteinte. L’assistant est suspendu pour vous jusqu’à la fin du mois ; les autres organisations ne sont pas concernées.",
+      "compositionTitle": "Composition du contingent",
+      "compositionSource": "Source",
+      "compositionQuantity": "Quantité",
+      "compositionSum": "Questions par mois",
+      "compositionPlan": "Inclus dans l'abonnement",
+      "compositionPackage": "Pack « {name} » ({credits} questions)",
+      "compositionTotal": "Contingent"
     },
     "data": {
       "title": "Questions sur vos données",
@@ -176,7 +183,8 @@
         "areasRequired": "Choisis au moins un domaine.",
         "unavailable": "Les questions sur les données ne sont pas disponibles pour l'instant."
       }
-    }
+    },
+    "usageMoved": "Utilisation, contingent et packs : Abonnement & utilisation › Assistant"
   },
   "steps": {
     "label": "Progression",

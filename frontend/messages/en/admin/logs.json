@@ -440,7 +440,9 @@
       "event_declined": "Event: declined",
       "event_rescheduled": "Event moved",
       "protocol_unpublished": "Protocol: publication withdrawn",
-      "publication_withdrawn": "Publications withdrawn (files, albums)"
+      "publication_withdrawn": "Publications withdrawn (files, albums)",
+      "platform_package_booked": "Package request booked",
+      "platform_package_rejected": "Package request declined"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

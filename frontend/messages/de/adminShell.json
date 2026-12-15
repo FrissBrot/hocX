@@ -46,7 +46,8 @@
     "privacyBreaches": "Datenschutzverletzungen",
     "storageUsage": "Speicher-Übersicht",
     "nonprofit": "Nonprofit",
-    "assistant": "Assistent"
+    "assistant": "Assistent",
+    "packageRequests": "Paket-Anfragen"
   },
   "keywords": {
     "pricing": "Preise Pläne Features Speicherpakete Umbuchung",
@@ -63,7 +64,8 @@
     "privacyBreaches": "Verzeichnis Datenschutzverletzung Vorfall Meldung EDÖB DSGVO Art. 33 Datenpanne",
     "storageUsage": "Speicher Kapazität verkauft Kontingent Reichweite Prognose Kosten S3",
     "nonprofit": "Nonprofit Gemeinnützig Antrag Zulassung",
-    "assistant": "KI Assistent Infomaniak Modell Credits Pilot Notschalter"
+    "assistant": "KI Assistent Infomaniak Modell Credits Pilot Notschalter",
+    "packageRequests": "paket anfrage speicher assistent fragen buchen"
   },
   "actions": {
     "themeLight": "Darstellung: hell",
@@ -128,7 +130,9 @@
       "security_alerts": "{count, plural, one {# neuer Sicherheitsvorfall} other {# neue Sicherheitsvorfälle}}",
       "operations_problems": "{count, plural, one {# Problem im Betrieb} other {# Probleme im Betrieb}}",
       "nonprofit_open": "{count, plural, one {# Nonprofit-Antrag offen} other {# Nonprofit-Anträge offen}}",
-      "nonprofit_followup": "{count, plural, one {# Nonprofit-Meldung zur Kenntnis} other {# Nonprofit-Meldungen zur Kenntnis}}"
+      "nonprofit_followup": "{count, plural, one {# Nonprofit-Meldung zur Kenntnis} other {# Nonprofit-Meldungen zur Kenntnis}}",
+      "package_requests_open": "{count, plural, one {# Paket-Anfrage offen} other {# Paket-Anfragen offen}}",
+      "assistant_checks": "{count, plural, one {# Abgleich des Assistenten auffällig} other {# Abgleiche des Assistenten auffällig}}"
     }
   },
   "account": {

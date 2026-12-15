@@ -52,7 +52,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice", "hitobito_events", "circle",
+    "dpa", "charge", "storage", "notice", "hitobito_events", "circle", "package_request",
 })
 
 
@@ -221,6 +221,16 @@ def _storage_subject(db: Session, tenant_id: int, subject_id: int | None, payloa
     return Subject("storage", "tenant", "", {key: int(payload[key]) for key in ("percent", "level") if isinstance(payload.get(key), int)})
 
 
+def _package_request_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Paket-Anfrage gebucht/abgelehnt (1.17 B2): ein Eintrag je Art (Reiter in Abo & Nutzung)."""
+    area = payload.get("area")
+    if area not in ("assistant", "storage"):
+        return None
+    quantity = payload.get("quantity")
+    return Subject("package_request", area, _short(str(payload.get("package") or "")),
+                   {"quantity": int(quantity)} if isinstance(quantity, int) else {})
+
+
 def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
     """Neue Anlässe aus hitobito: ein Eintrag je Verbindung, Zahl der neuen Anlässe (keine Titel)."""
     from app.models.connection_entities import IntegrationConnection
@@ -314,6 +324,8 @@ _RESOLVERS = {
     "platform.nonprofit_lapsed": _nonprofit_subject,
     "platform.nonprofit_expiring": _nonprofit_subject,
     "storage.threshold": _storage_subject,
+    "platform.package_booked": _package_request_subject,
+    "platform.package_rejected": _package_request_subject,
     "hitobito.events_new": _hitobito_events_subject,
     "event.rescheduled": _event_subject,
     "event.declined": _event_subject,

@@ -1,0 +1,90 @@
+{
+  "assistant": {
+    "tabs": {
+      "billing": "Facturation",
+      "packages": "Packs"
+    },
+    "billing": {
+      "description": "Mois en cours : contingent de l'abonnement et des packs, achat (jetons mesurés × prix d'achat), recette (prix des packs au prorata) et marge. Uniquement des chiffres, jamais de contenus.",
+      "csv": "Télécharger CSV",
+      "cost": "Achat",
+      "revenue": "Recette",
+      "margin": "Marge",
+      "negative": "négative",
+      "quotaParts": "Abonnement {plan} + packs {packages}",
+      "budgetPercent": "Budget mensuel utilisé",
+      "requestsOpen": "Demandes de packs ouvertes",
+      "stagesTitle": "Répartition par niveau (30 jours)",
+      "stagesHint": "Toutes organisations confondues, à partir de la ligne de comptage sans contenu.",
+      "toolCalls": "Appels d'outils",
+      "toolCallsAvg": "Moy. par question",
+      "tokensIn": "Jetons entrée",
+      "tokensOut": "Jetons sortie",
+      "confidential": "Confidentiel confirmé",
+      "stageNone": "Sans niveau (règle, salutation)",
+      "placeholdersTitle": "Espaces réservés envoyés par type (30 jours)",
+      "placeholdersHint": "Combien de fois l'anonymisation a remplacé noms, contacts, montants, etc. avant l'envoi.",
+      "placeholderType": "Type"
+    },
+    "packages": {
+      "title": "Packs « questions par mois »",
+      "intro": "Catalogue comme pour les packs de stockage. Un pack augmente le contingent mensuel d'une organisation tant qu'il est attribué.",
+      "code": "Code",
+      "codeHelp": "Minuscules, chiffres, - et _ ; un code existant modifie le pack.",
+      "name": "Nom",
+      "credits": "Questions par mois",
+      "monthly": "Prix par mois (CHF)",
+      "yearly": "Prix par an (CHF)",
+      "sort": "Ordre",
+      "bookable": "Réservable",
+      "save": "Enregistrer le pack",
+      "empty": "Aucun pack pour l'instant.",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteConfirm": "Supprimer le pack « {code} » ? Les packs attribués ne peuvent pas être supprimés.",
+      "assignTitle": "Attribution aux organisations",
+      "assignIntro": "Définir la quantité (0 retire le pack).",
+      "requestsLink": "{count, plural, =0 {Demandes de packs} one {# demande de pack ouverte} other {# demandes de packs ouvertes}}",
+      "package": "Pack",
+      "choose": "Choisir un pack",
+      "quantity": "Quantité",
+      "quantityHelp": "0 retire le pack.",
+      "assign": "Attribuer",
+      "sum": "Questions par mois",
+      "remove": "Retirer",
+      "loading": "Chargement …",
+      "assignEmpty": "Aucun pack attribué."
+    },
+    "checks": {
+      "title": "Rapprochement avec le fournisseur",
+      "run": "Vérifier maintenant",
+      "checkedAt": "Dernière vérification : {date}",
+      "never": "Jamais vérifié.",
+      "code": "Erreur {code}",
+      "acknowledge": "Pris connaissance",
+      "acknowledgedAt": "Pris connaissance le {date} ; de nouveaux constats rouvrent le point.",
+      "status": {
+        "ok": "En ordre",
+        "attention": "Signalé",
+        "not_configured": "Non configuré",
+        "error": "Erreur",
+        "format_unknown": "Format inconnu"
+      },
+      "consumptions": {
+        "title": "Consommation (jetons)",
+        "hint": "Quotidien : total de jetons du mois en cours jusqu'à hier comparé à la consommation chez le fournisseur. Plus de 10 % d'écart = point sous « Demande attention ». Si une autre instance utilise le même produit, les totaux diffèrent.",
+        "numbers": "Du {from} au {to} : hocX {own} jetons, fournisseur {provider} jetons ({percent, number} % d'écart)"
+      },
+      "models": {
+        "title": "Liste des modèles",
+        "hint": "Quotidien : modèles et modèles de secours de la table par rapport à la liste du fournisseur (supprimé, bêta, prix)."
+      },
+      "findings": {
+        "deviation": "Écart {percent, number} % : hocX {own}, fournisseur {provider} jetons",
+        "missing": "{model} absent de la liste du fournisseur ({stages})",
+        "beta": "{model} est marqué bêta chez le fournisseur ({stages})",
+        "price": "{model} : {field} dans la table {configured, number}, chez le fournisseur {provider, number}"
+      }
+    }
+  }
+}

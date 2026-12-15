@@ -272,6 +272,14 @@
     "publication_withdrawn": {
       "title": "Veröffentlichung von Dateien oder Alben zurückgezogen",
       "sub": "Bei Dateien oder Alben ist ein Zusammenhang nicht mehr «öffentlich» (z. B. ein Protokoll oder Auftrag wurde höher gestuft)."
+    },
+    "platform_package_booked": {
+      "title": "Paket gebucht: {title}",
+      "sub": "Menge {quantity}. Das Kontingent ist ab sofort erhöht."
+    },
+    "platform_package_rejected": {
+      "title": "Paket-Anfrage abgelehnt: {title}",
+      "sub": "Bei Fragen wendet euch an den Betreiber eurer hocX-Instanz."
     }
   }
 }

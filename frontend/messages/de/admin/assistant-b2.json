@@ -1,0 +1,90 @@
+{
+  "assistant": {
+    "tabs": {
+      "billing": "Abrechnung",
+      "packages": "Pakete"
+    },
+    "billing": {
+      "description": "Laufender Monat: Kontingent aus Abo und Paketen, Einkauf (gemessene Tokens × Einkaufspreis), Erlös (anteiliger Paketpreis) und Marge. Nur Zahlen, nie Inhalte.",
+      "csv": "CSV herunterladen",
+      "cost": "Einkauf",
+      "revenue": "Erlös",
+      "margin": "Marge",
+      "negative": "negativ",
+      "quotaParts": "Abo {plan} + Pakete {packages}",
+      "budgetPercent": "Monatsbudget verbraucht",
+      "requestsOpen": "Offene Paket-Anfragen",
+      "stagesTitle": "Aufteilung nach Stufe (30 Tage)",
+      "stagesHint": "Über alle Organisationen, aus der Zählzeile ohne Inhalt.",
+      "toolCalls": "Werkzeugaufrufe",
+      "toolCallsAvg": "Ø je Frage",
+      "tokensIn": "Tokens ein",
+      "tokensOut": "Tokens aus",
+      "confidential": "Vertraulich bestätigt",
+      "stageNone": "Ohne Stufe (Regel, Gruss)",
+      "placeholdersTitle": "Gesendete Platzhalter je Typ (30 Tage)",
+      "placeholdersHint": "Wie oft die Anonymisierung Namen, Kontakte, Beträge usw. vor dem Senden ersetzt hat.",
+      "placeholderType": "Typ"
+    },
+    "packages": {
+      "title": "Pakete «Fragen je Monat»",
+      "intro": "Katalog wie bei den Speicherpaketen. Ein Paket erhöht das Monatskontingent einer Organisation, solange es zugewiesen ist.",
+      "code": "Code",
+      "codeHelp": "Kleinbuchstaben, Ziffern, - und _; ein bestehender Code ändert das Paket.",
+      "name": "Name",
+      "credits": "Fragen je Monat",
+      "monthly": "Preis je Monat (CHF)",
+      "yearly": "Preis je Jahr (CHF)",
+      "sort": "Reihenfolge",
+      "bookable": "Buchbar",
+      "save": "Paket speichern",
+      "empty": "Noch keine Pakete.",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "deleteConfirm": "Paket «{code}» löschen? Zugewiesene Pakete lassen sich nicht löschen.",
+      "assignTitle": "Zuweisung an Organisationen",
+      "assignIntro": "Menge setzen (0 entfernt das Paket).",
+      "requestsLink": "{count, plural, =0 {Paket-Anfragen} one {# offene Paket-Anfrage} other {# offene Paket-Anfragen}}",
+      "package": "Paket",
+      "choose": "Paket wählen",
+      "quantity": "Menge",
+      "quantityHelp": "0 entfernt das Paket.",
+      "assign": "Zuweisen",
+      "sum": "Fragen je Monat",
+      "remove": "Entfernen",
+      "loading": "Wird geladen …",
+      "assignEmpty": "Keine Pakete zugewiesen."
+    },
+    "checks": {
+      "title": "Abgleich mit dem Anbieter",
+      "run": "Jetzt prüfen",
+      "checkedAt": "Zuletzt geprüft: {date}",
+      "never": "Noch nie geprüft.",
+      "code": "Fehler {code}",
+      "acknowledge": "Zur Kenntnis genommen",
+      "acknowledgedAt": "Zur Kenntnis genommen am {date}; neue Funde öffnen den Punkt wieder.",
+      "status": {
+        "ok": "In Ordnung",
+        "attention": "Auffällig",
+        "not_configured": "Nicht eingerichtet",
+        "error": "Fehler",
+        "format_unknown": "Format unbekannt"
+      },
+      "consumptions": {
+        "title": "Verbrauch (Tokens)",
+        "hint": "Täglich: eigene Token-Summe des laufenden Monats bis gestern gegen den Verbrauch beim Anbieter. Über 10 % Abweichung = Punkt unter «Braucht Aufmerksamkeit». Nutzt eine andere Instanz dasselbe Produkt, weicht die Summe ab.",
+        "numbers": "{from} bis {to}: hocX {own} Tokens, Anbieter {provider} Tokens ({percent, number} % Abweichung)"
+      },
+      "models": {
+        "title": "Modellliste",
+        "hint": "Täglich: Modelle und Ersatzmodelle der Modelltabelle gegen die Liste des Anbieters (verschwunden, Beta, Preis)."
+      },
+      "findings": {
+        "deviation": "Abweichung {percent, number} %: hocX {own}, Anbieter {provider} Tokens",
+        "missing": "{model} fehlt in der Liste des Anbieters ({stages})",
+        "beta": "{model} ist beim Anbieter als Beta markiert ({stages})",
+        "price": "{model}: {field} in der Tabelle {configured, number}, beim Anbieter {provider, number}"
+      }
+    }
+  }
+}

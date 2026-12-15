@@ -616,6 +616,20 @@ async def assistant_credits_loop() -> None:
     await run_advisory_locked_loop(name="assistant_credits", interval_seconds=5 * 60, task=credits.run)
 
 
+async def assistant_reconcile_loop() -> None:
+    """KI-Assistent B2 (1.17): eigene Token-Summe gegen /consumptions des Anbieters (täglich)."""
+    from app.assistant import reconcile
+
+    await run_advisory_locked_loop(name="assistant_reconcile", interval_seconds=24 * 60 * 60, task=reconcile.run_consumptions)
+
+
+async def assistant_models_check_loop() -> None:
+    """KI-Assistent B2 (1.17): Modelltabelle gegen die Modellliste des Anbieters (täglich)."""
+    from app.assistant import reconcile
+
+    await run_advisory_locked_loop(name="assistant_models_check", interval_seconds=24 * 60 * 60, task=reconcile.run_models)
+
+
 async def nonprofit_lifecycle_loop() -> None:
     """hocX Nonprofit (services/nonprofit_lifecycle_service.py): täglich Nur-Lesen nach Entzug und
     Ende der bezahlten Periode, Erinnerung 30 Tage vor Ablauf der Zulassung, Ablaufmeldung an die
@@ -732,6 +746,8 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     claude_access_cleanup_loop,
     assistant_cleanup_loop,
     assistant_credits_loop,
+    assistant_reconcile_loop,
+    assistant_models_check_loop,
     contact_history_purge_loop,
     photo_display_cache_cleanup_loop,
 )

@@ -133,7 +133,14 @@
       "month": "Mese",
       "questions": "Risposte",
       "privacy": "Il conteggio avviene per organizzazione, non per persona. Il contingente riparte ogni mese di calendario.",
-      "limitReached": "Il limite mensile della vostra organizzazione è stato raggiunto. L’assistente è sospeso per voi fino a fine mese; le altre organizzazioni non sono interessate."
+      "limitReached": "Il limite mensile della vostra organizzazione è stato raggiunto. L’assistente è sospeso per voi fino a fine mese; le altre organizzazioni non sono interessate.",
+      "compositionTitle": "Composizione del contingente",
+      "compositionSource": "Fonte",
+      "compositionQuantity": "Quantità",
+      "compositionSum": "Domande al mese",
+      "compositionPlan": "Incluse nell'abbonamento",
+      "compositionPackage": "Pacchetto «{name}» ({credits} domande)",
+      "compositionTotal": "Contingente"
     },
     "data": {
       "title": "Domande sui vostri dati",
@@ -176,7 +183,8 @@
         "areasRequired": "Seleziona almeno un ambito.",
         "unavailable": "Le domande sui dati al momento non sono disponibili."
       }
-    }
+    },
+    "usageMoved": "Utilizzo, contingente e pacchetti: Abbonamento e utilizzo › Assistente"
   },
   "steps": {
     "label": "Avanzamento",

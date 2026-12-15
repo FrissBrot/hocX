@@ -213,3 +213,67 @@ class AssistantPlatformMonth(Base):
     cost_uchf: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
     budget_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AssistantCreditPackage(Base):
+    """Paket «Fragen je Monat» (B2, Migration 1640), Plattform-Katalog wie ``storage_package``."""
+
+    __tablename__ = "assistant_credit_package"
+    __table_args__ = (
+        CheckConstraint("code ~ '^[a-z0-9][a-z0-9_-]{0,39}$'", name="ck_assistant_credit_package_code"),
+        CheckConstraint("char_length(name) BETWEEN 1 AND 120", name="ck_assistant_credit_package_name"),
+        CheckConstraint("credits BETWEEN 1 AND 1000000", name="ck_assistant_credit_package_credits"),
+        CheckConstraint(
+            "(price_monthly_rp IS NULL OR price_monthly_rp BETWEEN 0 AND 100000000) "
+            "AND (price_yearly_rp IS NULL OR price_yearly_rp BETWEEN 0 AND 1000000000)",
+            name="ck_assistant_credit_package_prices",
+        ),
+    )
+
+    code: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    credits: Mapped[int] = mapped_column(Integer, nullable=False)
+    price_monthly_rp: Mapped[int | None] = mapped_column(Integer)
+    price_yearly_rp: Mapped[int | None] = mapped_column(Integer)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    is_bookable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
+
+
+class TenantAssistantCreditPackage(Base):
+    """Zuweisung eines Assistent-Pakets an eine Organisation (B2). Nur Plattform-Admin; geht in
+    ``credits.quota`` ein (Abo + Summe Paket × Menge)."""
+
+    __tablename__ = "tenant_assistant_credit_package"
+    __table_args__ = (
+        CheckConstraint("quantity BETWEEN 1 AND 1000", name="ck_tenant_assistant_credit_package_quantity"),
+        Index("idx_tenant_assistant_credit_package_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    package_code: Mapped[str] = mapped_column(Text, ForeignKey("assistant_credit_package.code", ondelete="CASCADE"), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    added_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+
+
+class AssistantCheck(Base):
+    """Täglicher Abgleich mit dem Anbieter (B2): ``consumptions`` (Token-Summe) und ``models``
+    (Preis, Beta, Verschwinden). Plattformdaten, nur Zahlen und Modellnamen der Konfiguration."""
+
+    __tablename__ = "assistant_check"
+    __table_args__ = (
+        CheckConstraint("kind IN ('consumptions', 'models')", name="ck_assistant_check_kind"),
+        CheckConstraint("status IN ('ok', 'attention', 'not_configured', 'error', 'format_unknown')", name="ck_assistant_check_status"),
+        CheckConstraint("jsonb_typeof(findings) = 'array'", name="ck_assistant_check_findings"),
+        CheckConstraint("jsonb_typeof(numbers) = 'object'", name="ck_assistant_check_numbers"),
+    )
+
+    kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'not_configured'"), default="not_configured")
+    findings: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    numbers: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
+    attention: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))

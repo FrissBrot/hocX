@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1088 (Plattform-Admin: 252)
-- Mandanten-Routen mit Rechteprüfung: 688
+- Routen gesamt: 1101 (Plattform-Admin: 262)
+- Mandanten-Routen mit Rechteprüfung: 691
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 139
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
-- Routen, die Dateiinhalt ausliefern: 43
+- Routen, die Dateiinhalt ausliefern: 44
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -39,6 +39,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 | Route | Handler | Prüfung |
 |---|---|---|
+| `GET /api/admin/assistant/export.csv` | admin_assistant.export_assistant_csv | Plattform-Admin (O) |
 | `POST /api/admin/auth-security/export` | admin_auth_security.export_security_data | Plattform-Admin (W), Step-up security-export |
 | `GET /api/admin/cashflow/export` | admin_cashflow.cashflow_export | Plattform-Admin (O) |
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
@@ -650,6 +651,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/nonprofit/draft` | settings.manage |
 | `GET /api/organization-details` | settings.manage |
 | `PUT /api/organization-details` | settings.manage |
+| `GET /api/package-requests` | settings.manage |
+| `POST /api/package-requests` | settings.manage · Feature assistant |
+| `POST /api/package-requests/{request_id}/withdraw` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |

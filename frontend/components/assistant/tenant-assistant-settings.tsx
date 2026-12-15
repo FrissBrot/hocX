@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -72,7 +73,12 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
         </button>
       </div>
       {settings.data ? <TenantAssistantData settings={settings} onSaved={setSettings} /> : null}
-      {settings.enabled || settings.usage.used > 0 ? <TenantAssistantUsage settings={settings} /> : null}
+      {settings.enabled || settings.usage.used > 0 ? (
+        <p className="muted">
+          {/* B2 (1.17): Verbrauch, Pakete und «Paket anfragen» stehen unter Abo & Nutzung › Assistent */}
+          <Link href="/tenant-settings/abo?tab=assistant">{t("usageMoved")}</Link>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -209,8 +215,11 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
   );
 }
 
-/** Verbrauch und Rest in «Fragen» (B1). Nur Zahlen der Organisation, keine Aufschlüsselung je Person. */
-function TenantAssistantUsage({ settings }: { settings: AssistantTenantSettings }) {
+/**
+ * Verbrauch und Rest in «Fragen» (B1), seit B2 (1.17) im Reiter Abo & Nutzung › Assistent mit
+ * Zusammensetzung (Abo + Pakete). Nur Zahlen der Organisation, keine Aufschlüsselung je Person.
+ */
+export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSettings }) {
   const t = useTranslations("assistant.settings.usage");
   const locale = useLocale();
   const n = (value: number) => formatInteger(value, locale);
@@ -246,6 +255,31 @@ function TenantAssistantUsage({ settings }: { settings: AssistantTenantSettings 
         <StatTile label={t("deep")} value={n(usage.questions.deep)} />
       </section>
       <p className="muted">{t("tariffs", { help: settings.tariffs.S, data: settings.tariffs.M, deep: settings.tariffs.L })}</p>
+      {usage.composition ? (
+        <>
+          <DataToolbar title={t("compositionTitle")} />
+          <DataTable density="compact" columns={[t("compositionSource"), { key: "qty", label: t("compositionQuantity"), numeric: true },
+            { key: "sum", label: t("compositionSum"), numeric: true }]}>
+            <tr>
+              <td>{t("compositionPlan")}</td>
+              <td className="num num-end">–</td>
+              <td className="num num-end">{n(usage.composition.plan)}</td>
+            </tr>
+            {usage.composition.packages.map((item) => (
+              <tr key={item.code}>
+                <td>{t("compositionPackage", { name: item.name, credits: item.credits })}</td>
+                <td className="num num-end">{n(item.quantity)}</td>
+                <td className="num num-end">{n(item.credits * item.quantity)}</td>
+              </tr>
+            ))}
+            <tr>
+              <td><strong>{t("compositionTotal")}</strong></td>
+              <td className="num num-end" />
+              <td className="num num-end"><strong>{n(usage.quota)}</strong></td>
+            </tr>
+          </DataTable>
+        </>
+      ) : null}
       {usage.questions.free > 0 ? <p className="muted">{t("free", { count: usage.questions.free })}</p> : null}
       <DataToolbar title={t("historyTitle")} />
       <DataTable

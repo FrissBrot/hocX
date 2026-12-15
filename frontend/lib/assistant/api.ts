@@ -16,6 +16,12 @@ export const ASSISTANT_API = {
   adminPilot: "/api/admin/assistant/pilot",
   adminCostCap: "/api/admin/assistant/cost-cap",
   adminTest: "/api/admin/assistant/test",
+  // B2 (1.17): Pakete, Zuweisungen, Abgleich mit dem Anbieter, CSV
+  adminPackages: "/api/admin/assistant/packages",
+  adminTenantPackages: "/api/admin/assistant/tenant-packages",
+  adminChecksRun: "/api/admin/assistant/checks/run",
+  adminChecks: "/api/admin/assistant/checks",
+  adminExport: "/api/admin/assistant/export.csv",
 } as const;
 
 export type { AssistantStatus } from "@/lib/assistant/status";
@@ -109,6 +115,37 @@ export type AdminAssistantUsageRow = {
   id: string; name: string; quota: number; used: number; reserved: number; measured: number; cost_chf: number; questions: number; free: number;
   /** 1605: wirksamer Kostendeckel in Rappen (null = keiner) und ob erreicht. */
   cap_rp: number | null; cap_reached: boolean;
+  /** B2: Kontingent aus Abo und Paketen, Verbrauch in %, Erlös (anteiliger Paketpreis) und Marge in CHF. */
+  plan_quota: number; package_quota: number; percent: number | null; revenue_chf: number; margin_chf: number;
+  questions_help: number; questions_data: number; questions_deep: number;
+};
+
+/** B2: Paket «Fragen je Monat» (Plattform-Katalog). */
+export type AssistantCreditPackage = {
+  code: string; name: string; credits: number; price_monthly_rp: number | null; price_yearly_rp: number | null; sort_order: number;
+  is_bookable: boolean;
+};
+
+/** B2: Ergebnis eines täglichen Abgleichs mit dem Anbieter (nur Zahlen und Modellnamen). */
+export type AssistantCheckState = {
+  status: "ok" | "attention" | "not_configured" | "error" | "format_unknown";
+  checked_at: string | null;
+  findings: { type: "deviation" | "missing" | "beta" | "price"; model?: string; stages?: string[]; field?: string; configured?: number;
+    provider?: number | null; own_tokens?: number; provider_tokens?: number; deviation_percent?: number }[];
+  numbers: { own_tokens?: number; provider_tokens?: number; deviation_percent?: number; from?: string; to?: string; code?: string;
+    models_checked?: number; provider_models?: number };
+  open: boolean;
+  acknowledged_at: string | null;
+};
+
+export type AssistantBreakdown = {
+  stages: { stage: string; questions: number; tool_calls: number; tool_calls_avg: number; tokens_in: number; tokens_out: number;
+    confidential: number }[];
+  placeholders: { type: string; count: number }[];
+};
+
+export type AdminAssistantTenantPackage = {
+  tenant_id: string; tenant_name: string; package_code: string; package_name: string; quantity: number; credits: number;
 };
 
 /** 1605: Organisation mit eigenem Kostendeckel (Konsole). */
@@ -135,6 +172,11 @@ export type AdminAssistantOverview = {
   budget: { month: string; budget_chf: number | null; cost_chf: number; percent: number | null; reached: boolean };
   usage_month: AdminAssistantUsageRow[];
   cost_caps: AdminAssistantCostCap[];
+  breakdown_30d: AssistantBreakdown;
+  packages: AssistantCreditPackage[];
+  requests_open: number;
+  checks: { consumptions: AssistantCheckState; models: AssistantCheckState };
+  global_data_concurrency: number;
   metrics: {
     tenants_enabled: number; tenants_pilot: number; tenants_with_feature: number; questions_today: number; questions_month: number;
     credits_month: number; tokens_in_month: number; tokens_out_month: number; errors_24h: number; questions_24h: number;
@@ -159,6 +201,8 @@ export type AssistantTenantUsage = {
   history: { month: string; used: number; questions: number }[];
   /** 1605: Monatsgrenze der Organisation erreicht - der Assistent pausiert bis Monatsende. */
   limit_reached: boolean;
+  /** B2: Zusammensetzung des Kontingents (Abo + gebuchte Pakete). */
+  composition: { plan: number; packages: { code: string; name: string; credits: number; quantity: number }[] };
 };
 
 export type AssistantTenantSettings = {
