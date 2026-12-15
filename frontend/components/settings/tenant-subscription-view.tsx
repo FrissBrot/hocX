@@ -38,8 +38,8 @@ type Props = {
   canManageMedia?: boolean;
   /** files.manage oder photos.manage: «Papierkorb öffnen» im Reiter Speicher (1.11). */
   canOpenTrash?: boolean;
-  /** settings.manage: Reiter «Nonprofit» (Antrag hocX Nonprofit, 1.13). */
-  canApplyNonprofit?: boolean;
+  /** settings.manage: Reiter «Assistent» und «Nonprofit» sowie «Paket anfragen» (Speicher, Assistent); unabhängig davon, ob die Organisation nonprofit-berechtigt ist oder den Assistenten gebucht hat (der Reiter erklärt das selbst). */
+  canManageSettings?: boolean;
 };
 
 export const FEATURE_ICONS: Record<string, NavIconKey> = {
@@ -129,7 +129,7 @@ type SubscriptionTab = "subscription" | "storage" | "assistant" | "invoices" | "
  * Abspielkopien, 1.17: «Paket anfragen»), «Assistent» (?tab=assistant, 1.17 B2: Kontingent, Pakete)
  * und «Rechnungen» (?tab=invoices, Forderungen des Betreibers mit Seitenpanel).
  */
-export function TenantSubscriptionView({ initialTenant, canManageMedia = false, canOpenTrash = false, canApplyNonprofit = false }: Props) {
+export function TenantSubscriptionView({ initialTenant, canManageMedia = false, canOpenTrash = false, canManageSettings = false }: Props) {
   const t = useTranslations("tenantSettings");
   const router = useRouter();
   const pathname = usePathname();
@@ -140,7 +140,7 @@ export function TenantSubscriptionView({ initialTenant, canManageMedia = false, 
   const [selectedChargeId, setSelectedChargeId] = useState<string | null>(null);
   const tabParam = searchParams.get("tab");
   const tab: SubscriptionTab =
-    tabParam === "invoices" || tabParam === "storage" || ((tabParam === "nonprofit" || tabParam === "assistant") && canApplyNonprofit)
+    tabParam === "invoices" || tabParam === "storage" || ((tabParam === "nonprofit" || tabParam === "assistant") && canManageSettings)
       ? tabParam : "subscription";
   const selectedCharge = charges?.items.find((charge) => charge.id === selectedChargeId) ?? null;
 
@@ -210,10 +210,10 @@ export function TenantSubscriptionView({ initialTenant, canManageMedia = false, 
           {
             id: "storage",
             label: t("abo.tabs.storage"),
-            content: <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} canRequestPackages={canApplyNonprofit} />,
+            content: <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} canRequestPackages={canManageSettings} />,
           },
           // 1.17 B2: Kontingent des KI-Assistenten, Pakete und «Paket anfragen» (settings.manage)
-          ...(canApplyNonprofit ? [{ id: "assistant", label: t("abo.tabs.assistant"), content: <LazyTenantAssistantTab /> }] : []),
+          ...(canManageSettings ? [{ id: "assistant", label: t("abo.tabs.assistant"), content: <LazyTenantAssistantTab /> }] : []),
           {
             id: "invoices",
             label: t("abo.tabs.invoices"),
@@ -231,7 +231,7 @@ export function TenantSubscriptionView({ initialTenant, canManageMedia = false, 
               </section>
             ),
           },
-          ...(canApplyNonprofit ? [{ id: "nonprofit", label: t("abo.tabs.nonprofit"), content: <TenantNonprofitPanel /> }] : []),
+          ...(canManageSettings ? [{ id: "nonprofit", label: t("abo.tabs.nonprofit"), content: <TenantNonprofitPanel /> }] : []),
         ]}
       />
       <TenantInvoicePanel charge={selectedCharge} onClose={() => setSelectedChargeId(null)} />
