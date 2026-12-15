@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError, browserApiBaseUrl, browserApiFetch, type BrowserApiFetchInit } from "@/lib/api/client";
+import { ApiError, browserApiBaseUrl, browserApiFetch, setAdminStepUpHandler, type BrowserApiFetchInit } from "@/lib/api/client";
 import { getPasskeyAssertion } from "@/lib/webauthn";
 import type { PasskeyAssertionStart } from "@/types/api";
 
@@ -53,6 +53,13 @@ export async function stepUpHeaders(purpose: StepUpPurpose, method: string, path
   });
   const credential = await getPasskeyAssertion(start.public_key);
   return { [STEP_UP_HEADER]: base64url(JSON.stringify({ flow_token: start.flow_token, credential })) };
+}
+
+/** Zentrale Passkey-Abfrage für browserApiFetch registrieren (AdminShell): jede Admin-Anfrage, die
+ * das Backend mit 403 admin_step_up_required beantwortet, wird nach der Bestätigung wiederholt.
+ * Rückgabe: Abmelden beim Unmount. */
+export function registerAdminStepUp(): () => void {
+  return setAdminStepUpHandler((purpose, method, path, body) => stepUpHeaders(purpose as StepUpPurpose, method, path, body));
 }
 
 /** browserApiFetch mit vorheriger Passkey-Bestätigung (Body als String, wie er gesendet wird). */

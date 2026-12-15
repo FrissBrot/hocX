@@ -63,6 +63,17 @@ test("neuer Admin: Passwort, Passkey einrichten (Pflicht), danach Login nur mit 
     // Der Passkey wird ohne Extraklick automatisch abgefragt (Knopf bleibt nur als Rückfall)
     await page.waitForURL("**/admin");
 
+    // Passkey-Abfrage zentral im API-Client (1.17): ein Knopf ohne eigene Step-up-Logik (Konsole ›
+    // Assistent › Speichern, unveränderte Werte) löst die WebAuthn-Abfrage aus und speichert danach -
+    // vorher erschien nur der Toast «Diese Aktion muss mit einem Passkey bestätigt werden».
+    await page.goto("/admin/assistant");
+    const saved = page.waitForResponse((response) => response.url().endsWith("/api/admin/assistant")
+      && response.request().method() === "PUT" && response.request().headers()["x-hocx-step-up"] !== undefined);
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    expect((await saved).ok()).toBeTruthy();
+    await expect(page.getByText("Gespeichert (im Audit-Log festgehalten).")).toBeVisible();
+    await expect(page.getByText("Diese Aktion muss mit einem Passkey bestätigt werden")).toHaveCount(0);
+
     // Selbstverwaltung: der letzte Passkey ist nicht entfernbar, ein zweiter schon
     await page.goto("/admin/account");
     await expect(page.locator(".security-factor-card")).toHaveCount(1);

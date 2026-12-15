@@ -83,6 +83,37 @@ function plainHeaders(headers: HeadersInit | undefined): Record<string, string> 
   return { ...headers };
 }
 
+// Plattform-Admin-Panel (backend app/core/admin_step_up.py): kritische Admin-Aktionen verlangen je
+// Anfrage eine Passkey-Bestätigung (403 admin_step_up_required mit `purpose`). Der registrierte
+// Handler (AdminShell, lib/admin-step-up.ts) startet die WebAuthn-Abfrage gebunden an Methode, Pfad
+// und Body und liefert den Header; die Anfrage wird damit einmal wiederholt. So braucht kein Knopf
+// den Zweck selbst zu kennen (1.17: Konsole › Assistent zeigte sonst nur den Fehler-Toast).
+export const ADMIN_STEP_UP_HEADER = "X-Hocx-Step-Up";
+type AdminStepUpHandler = (purpose: string, method: string, path: string, body: string) => Promise<Record<string, string>>;
+let adminStepUpHandler: AdminStepUpHandler | null = null;
+
+export function setAdminStepUpHandler(handler: AdminStepUpHandler | null): () => void {
+  adminStepUpHandler = handler;
+  return () => {
+    if (adminStepUpHandler === handler) adminStepUpHandler = null;
+  };
+}
+
+function hasHeader(headers: HeadersInit | undefined, name: string): boolean {
+  const lower = name.toLowerCase();
+  return Object.keys(plainHeaders(headers)).some((key) => key.toLowerCase() === lower);
+}
+
+/** Zweck aus 403 admin_step_up_required (detail.purpose), sonst null. */
+export function adminStepUpPurpose(text: string): string | null {
+  try {
+    const detail = JSON.parse(text)?.detail;
+    return detail?.code === "admin_step_up_required" && typeof detail.purpose === "string" ? detail.purpose : null;
+  } catch {
+    return null;
+  }
+}
+
 export function setStepUpHandler(handler: StepUpHandler | null): () => void {
   stepUpHandler = handler;
   return () => {
@@ -203,6 +234,17 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "step_up_required") {
       if (await stepUpHandler(stepUpDescription, detailReason(body) ?? undefined)) {
         return browserApiFetch<T>(path, { ...options, skipStepUp: true });
+      }
+    }
+    // Admin-Passkey (siehe setAdminStepUpHandler): nur Text-Bodys lassen sich binden; trug die Anfrage
+    // schon eine Bestätigung (stepUpFetch), wird nicht erneut gefragt.
+    if (response.status === 403 && !skipStepUp && adminStepUpHandler && path.startsWith("/api/admin/")
+      && (init.body === undefined || init.body === null || typeof init.body === "string")
+      && !hasHeader(init.headers, ADMIN_STEP_UP_HEADER)) {
+      const purpose = adminStepUpPurpose(body);
+      if (purpose) {
+        const confirmHeaders = await adminStepUpHandler(purpose, init.method ?? "GET", path.split("?")[0].split("#")[0], (init.body as string | null | undefined) ?? "");
+        return browserApiFetch<T>(path, { ...options, skipStepUp: true, headers: { ...plainHeaders(init.headers), ...confirmHeaders } });
       }
     }
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "action_confirmation_required") {

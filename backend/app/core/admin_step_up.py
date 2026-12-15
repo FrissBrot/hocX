@@ -80,10 +80,14 @@ def step_up_binding(method: str, path: str, body: bytes) -> str:
     return f"{method.upper()} {normalize_step_up_path(path)} {hashlib.sha256(body).hexdigest()}"
 
 
-def _required() -> HTTPException:
+def _required(purpose: str) -> HTTPException:
+    """403 mit dem Zweck: der zentrale API-Client des Admin-Panels (``frontend/lib/api/client.ts``)
+    startet damit die Passkey-Abfrage und wiederholt die Anfrage - ohne Zweck in der Antwort müsste
+    jeder Knopf ihn selbst kennen (1.17: Konsole › Assistent speicherte so ohne Passkey-Abfrage)."""
     return HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail={"code": "admin_step_up_required", "message": "Diese Aktion muss mit einem Passkey bestätigt werden"},
+        detail={"code": "admin_step_up_required", "purpose": purpose,
+                "message": "Diese Aktion muss mit einem Passkey bestätigt werden"},
     )
 
 
@@ -106,15 +110,15 @@ class StepUpProof:
 async def _read_proof(request: Request, purpose: str) -> StepUpProof:
     raw = request.headers.get(STEP_UP_HEADER)
     if not raw or len(raw) > MAX_HEADER_BYTES:
-        raise _required()
+        raise _required(purpose)
     try:
         data = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
         flow_token = data["flow_token"]
         credential = data["credential"]
     except (ValueError, KeyError, TypeError) as exc:
-        raise _required() from exc
+        raise _required(purpose) from exc
     if not isinstance(flow_token, str) or not isinstance(credential, dict):
-        raise _required()
+        raise _required(purpose)
     body = await request.body()
     raw_path = request.scope.get("raw_path")
     path = raw_path.decode("latin-1") if raw_path else request.url.path
