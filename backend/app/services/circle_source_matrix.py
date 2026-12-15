@@ -279,15 +279,6 @@ def snapshot(db: Session, source: CircleSource, protocol: Protocol) -> Snapshot 
     return result
 
 
-def selected_columns(source: CircleSource) -> set[str] | None:
-    """«Kreise aus Matrix» mit Spaltenauswahl (1.18): bei «je Spalte ein Kreis» steht die Auswahl
-    kommagetrennt in ``matrix_column_id`` (Spalten-IDs enthalten nie ein Komma, ``create_column_set``
-    prüft das). None = alle Spalten, auch später dazukommende."""
-    if source.kind != KIND_COLUMNS or not source.matrix_column_id:
-        return None
-    return {item for item in source.matrix_column_id.split(",") if item}
-
-
 def _plans(db: Session, source: CircleSource, snap: Snapshot) -> tuple[list[base._Plan], set[str] | None]:
     circles = base._source_circles(db, source)
     if source.kind == KIND_ROW:
@@ -295,8 +286,7 @@ def _plans(db: Session, source: CircleSource, snap: Snapshot) -> tuple[list[base
         return [base._Plan(circle=circle, entry_id=None, name=None, desired=desired) for circle in circles], None
     by_key = {circle.source_key: circle for circle in circles if circle.source_key is not None}
     plans = []
-    chosen = selected_columns(source)
-    stable = snap.stable if chosen is None else snap.stable & chosen
+    stable = snap.stable
     for column_id in sorted(stable, key=lambda key: list(snap.columns).index(key) if key in snap.columns else 0):
         name = (snap.titles.get(column_id) or "")[: base.NAME_MAX].strip() or f"Spalte {column_id[-8:]}"
         circle = by_key.get(column_id)
@@ -358,10 +348,7 @@ def desired_users(db: Session, source: CircleSource, circle: Circle) -> set[int]
         return set()
     if source.kind == KIND_ROW:
         return snap.people(source.matrix_column_id)
-    chosen = selected_columns(source)
-    if circle.source_key not in snap.stable or (chosen is not None and circle.source_key not in chosen):
-        return set()
-    return snap.people(circle.source_key)
+    return snap.people(circle.source_key) if circle.source_key in snap.stable else set()
 
 
 # ── Abschluss ────────────────────────────────────────────────────────────────────────────────
@@ -602,28 +589,52 @@ def bind_row(db: Session, actor: CurrentUser, circle: Circle, *, template_elemen
 
 def create_column_set(db: Session, actor: CurrentUser, *, template_element_id: uuid.UUID, block_key: str, row_id: str,
                       column_ids: list[str] | None = None) -> CircleSource:
-    """Je Spalte der Matrix ein Kreis (Personen aus der Zeile). ``column_ids`` (1.18): nur diese Spalten
-    (Auswahl im Dialog); ohne Angabe alle Spalten mit fester Kennung, auch später dazukommende."""
+    """Je Spalte der Matrix ein Kreis (Personen aus der Zeile). Ohne ``column_ids`` alle Spalten mit fester
+    Kennung als Kreis-Satz, auch später dazukommende. Mit ``column_ids`` (1.18, Häkchen im Dialog) wird je
+    gewählter Spalte ein eigener Kreis angelegt und an diese Spalte gebunden (Name = Spaltentitel, bei
+    gleichem Namen «(2)»); später dazukommende Spalten ergeben dann keinen Kreis."""
     anchor = resolve_anchor(db, actor.current_tenant_id, template_element_id=template_element_id, block_key=block_key, row_id=row_id)
-    chosen: list[str] | None = None
     if column_ids is not None:
-        known = _template_column_ids(_definition_block(db, anchor.template_element, block_key))
-        chosen = list(dict.fromkeys(column_ids))
-        if not chosen or any(("," in key or not (key in known or key.startswith("gen-l-"))) for key in chosen):
-            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "circle_source_column_invalid", "Diese Spalten haben keine feste Kennung.")
+        return _create_chosen_columns(db, actor, anchor, template_element_id=template_element_id, block_key=block_key, row_id=row_id,
+                                      column_ids=list(dict.fromkeys(column_ids)))
     source = CircleSource(tenant_id=anchor.template.tenant_id, kind=KIND_COLUMNS, created_by=actor.user_id)
     _set_anchor(source, anchor, row_id=row_id, column_id=None, block_key=block_key)
-    if chosen is not None:
-        source.matrix_column_id = ",".join(chosen)
     db.add(source)
     db.flush()
     audit.log(db, action="circle.source_bound", actor=actor, entity_type="circle_source", entity_id=source.id, commit=False, details={
         "source": str(source.public_id), "kind": KIND_COLUMNS, "template": str(anchor.template.public_id), "block": block_key, "row": row_id,
-        "columns": chosen,
     })
     _initial_sync(db, actor, source, anchor.template)
     db.commit()
     return source
+
+
+def _create_chosen_columns(db: Session, actor: CurrentUser, anchor: "Anchor", *, template_element_id: uuid.UUID, block_key: str,
+                           row_id: str, column_ids: list[str]) -> CircleSource:
+    known = _template_column_ids(_definition_block(db, anchor.template_element, block_key))
+    if not column_ids or any(key not in known and not key.startswith("gen-l-") for key in column_ids):
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "circle_source_column_invalid", "Diese Spalten haben keine feste Kennung.")
+    options_block = next((b for b in options(db, actor.current_tenant_id, anchor.template.public_id)["blocks"]
+                          if b["block_key"] == block_key and b["template_element_id"] == template_element_id), None)
+    titles = {column["id"]: column["title"] for column in (options_block or {}).get("columns", [])}
+    latest = latest_closed_protocol(db, anchor.template.tenant_id, anchor.template.id)
+    probe = CircleSource(tenant_id=anchor.template.tenant_id, kind=KIND_COLUMNS, template_element_id=anchor.template_element.id,
+                         matrix_block_key=block_key, matrix_row_id=row_id)
+    snap = snapshot(db, probe, latest) if latest is not None else None
+    first: CircleSource | None = None
+    refs: list[Circle] = []
+    for key in column_ids:
+        title = ((snap.titles.get(key) if snap else None) or titles.get(key) or "").strip()
+        name = base._unique_name(db, anchor.template.tenant_id, title or f"Spalte {key[-8:]}")
+        circle = Circle(tenant_id=anchor.template.tenant_id, name=name)
+        db.add(circle)
+        db.flush()
+        bind_row(db, actor, circle, template_element_id=template_element_id, block_key=block_key, row_id=row_id, column_id=key)
+        refs.append(circle)
+        first = first or db.get(CircleSource, circle.source_id)
+    assert first is not None
+    first._chosen_circles = refs  # type: ignore[attr-defined]  # nur für die Antwort der Route
+    return first
 
 
 # ── Lesen (Auswahl, Vorschau, Kennzeichen) ───────────────────────────────────────────────────
@@ -726,8 +737,7 @@ def read_fields(db: Session, source: CircleSource) -> dict[str, Any]:
         "template_id": template.public_id, "template_name": template.name, "template_element_id": template_element.public_id,
         "matrix_block_key": source.matrix_block_key, "matrix_block_title": str(block.get("block_title") or block.get("title") or template_element.section_name),
         "matrix_row_id": source.matrix_row_id, "matrix_row_label": str(row.get("label") or "") if row else None,
-        "matrix_column_id": None if source.kind == KIND_COLUMNS else source.matrix_column_id,
-        "matrix_column_title": str(column.get("title") or "") if column else None,
+        "matrix_column_id": source.matrix_column_id, "matrix_column_title": str(column.get("title") or "") if column else None,
         "source_protocol_id": current.public_id if current else None, "source_protocol_number": current.protocol_number if current else None,
         "source_protocol_date": current.protocol_date if current else None,
         "pending_protocol_id": pending.public_id if pending else None, "pending_protocol_number": pending.protocol_number if pending else None,
@@ -757,7 +767,7 @@ def bindings_for_protocol(db: Session, protocol: Protocol) -> list[dict[str, Any
     result = []
     for source in sources:
         for block in _protocol_matrix_blocks(db, source, protocol):
-            result.append({"block_id": block.public_id, "row_id": source.matrix_row_id, "column_id": None if source.kind == KIND_COLUMNS else source.matrix_column_id,
+            result.append({"block_id": block.public_id, "row_id": source.matrix_row_id, "column_id": source.matrix_column_id,
                            "per_column": source.kind == KIND_COLUMNS, "circles": [c.name for c in circles.get(source.id, [])],
                            "requires_mfa": True})
     return result
@@ -770,7 +780,7 @@ def bindings_for_template(db: Session, tenant_id: int, template: Template) -> li
     elements = dict(db.execute(select(TemplateElement.id, TemplateElement.public_id).where(TemplateElement.template_id == template.id)).all())
     return [
         {"template_element_id": elements.get(source.template_element_id), "block_key": source.matrix_block_key, "row_id": source.matrix_row_id,
-         "column_id": None if source.kind == KIND_COLUMNS else source.matrix_column_id, "per_column": source.kind == KIND_COLUMNS, "circles": [c.name for c in circles.get(source.id, [])],
+         "column_id": source.matrix_column_id, "per_column": source.kind == KIND_COLUMNS, "circles": [c.name for c in circles.get(source.id, [])],
          "requires_mfa": True}
         for source in sources
     ]

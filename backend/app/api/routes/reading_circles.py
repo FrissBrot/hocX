@@ -35,6 +35,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from app.models import Circle, Protocol, Template
 from app.schemas.circle_source import (
+    CircleSourceCircleRef,
     CircleHistoryEntry,
     CircleMatrixPreviewRequest,
     CircleMatrixSetCreate,
@@ -271,7 +272,12 @@ def create_matrix_set(payload: CircleMatrixSetCreate, db: Session = Depends(get_
         db, user, template_element_id=payload.template_element_id, block_key=payload.block_key, row_id=payload.row_id,
         column_ids=payload.column_ids,
     )
-    return circle_source_service.read_sources(db, user.current_tenant_id, [source])[0]
+    read = circle_source_service.read_sources(db, user.current_tenant_id, [source])[0]
+    chosen = getattr(source, "_chosen_circles", None)
+    if chosen:
+        # Auswahl je Spalte: jeder Kreis hat eine eigene Quelle; die Antwort nennt alle angelegten Kreise
+        read.circles = [CircleSourceCircleRef(id=circle.public_id, name=circle.name, column_id=circle.source_key) for circle in chosen]
+    return read
 
 
 @router.put("/reading-circles/{circle_id}/matrix-source", response_model=CircleRead)

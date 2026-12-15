@@ -269,7 +269,8 @@ def test_column_set_with_selection_only_creates_chosen_columns(db, org):
         db=db, user=org.users["verwalter"],
     )
     assert [circle.name for circle in read.circles] == ["Gruppe B"]
-    assert read.matrix_column_id is None
+    bound = db.scalar(select(Circle).where(Circle.name == "Gruppe B"))
+    assert _derived(db, bound.id) == {p["beat"].id}
     again = routes.preview_matrix_source(
         payload=CircleMatrixPreviewRequest(kind="matrix_columns", template_element_id=org.template_element.public_id, block_key=BLOCK_KEY, row_id="r1"),
         db=db, user=org.users["verwalter"],
