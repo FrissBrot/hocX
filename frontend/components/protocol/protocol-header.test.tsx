@@ -48,7 +48,8 @@ describe("ProtocolHeader", () => {
     setup();
     expect(screen.getByRole("heading", { level: 1, name: "Vorstandssitzung" })).toBeInTheDocument();
     expect(screen.getByText("P-2026-014")).toBeInTheDocument();
-    expect(screen.getByText("In Vorbereitung")).toBeInTheDocument();
+    // Statusname steht im Kopf-Badge und im Ablauf-Stepper (Schritt «In Vorbereitung»)
+    expect(screen.getAllByText("In Vorbereitung")).toHaveLength(2);
     expect(screen.getByText("Vorbereitungsmodus")).toBeInTheDocument();
     expect(screen.getByText("Vorlage v3")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zurück zu den Protokollen" })).toHaveAttribute("href", "/protocols");
