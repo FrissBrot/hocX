@@ -231,6 +231,8 @@ def test_connector_may_append_security_events(db):
 STEP2_CASES = [
     ("todos_list", {"limit": 50}, {"todos": {"only_open": False, "mask_names": False}}),
     ("todos_list", {}, {"todos": {"only_mine": True}}),
+    # 1.17 (KI-Evaluation): Textsuche (hocx_search_fold) und Personenfilter
+    ("todos_list", {"query": "zelt", "assignee": "Anna Muster"}, {"todos": {"only_open": False, "mask_names": False}}),
     ("events_list", {"date_from": "2020-01-01"}, {"events": {"mask_names": False}}),
     ("events_list", {"date_from": "2026-01-01"}, {"events": {}}),
     # 1.16 (Paket W): Zahlen, Termin-Filter und Sichtbarkeit lesen keine neuen Tabellen

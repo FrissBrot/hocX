@@ -36,6 +36,10 @@ class EventAttendance:
     total: event_attendance_service.Summary
     event_count: int
     truncated: bool
+    # Zahlen je Monat ("JJJJ-MM") über alle gezählten Termine. Eigene Zeilen («ich») bewusst nicht:
+    # die Werkzeug-Rollen lesen event_attendance ohne participant_id (Migration 1610) - die eigene
+    # Anwesenheit liefert stats_overview (Protokolle, zahlen.ich)
+    monthly: dict | None = None
 
 
 def event_attendance(db: Session, ctx: ToolContext, *, date_from: date | None, date_to: date | None, category: str | None,
@@ -47,17 +51,24 @@ def event_attendance(db: Session, ctx: ToolContext, *, date_from: date | None, d
         return EventAttendance(events=[], total=empty, event_count=0, truncated=False)
     statement = statement.where(Event.attendance_enabled.is_(True))
     ordered = statement.order_by(Event.event_date.asc(), Event.start_time.asc().nulls_last(), Event.id.asc())
-    all_ids = list(db.scalars(ordered.with_only_columns(Event.id).limit(MAX_EVENTS_SUMMED + 1)))
-    truncated = len(all_ids) > MAX_EVENTS_SUMMED
-    all_ids = all_ids[:MAX_EVENTS_SUMMED]
+    dated = db.execute(ordered.with_only_columns(Event.id, Event.event_date).limit(MAX_EVENTS_SUMMED + 1)).all()
+    truncated = len(dated) > MAX_EVENTS_SUMMED
+    dated = dated[:MAX_EVENTS_SUMMED]
+    all_ids = [row.id for row in dated]
     summaries = event_attendance_service.summaries(db, ctx.tenant_id, all_ids)
     total = event_attendance_service.Summary()
-    for summary in summaries.values():
+    monthly: dict[str, event_attendance_service.Summary] = {}
+    for row in dated:
+        summary = summaries.get(row.id)
+        if summary is None:
+            continue
+        month = monthly.setdefault(row.event_date.strftime("%Y-%m"), event_attendance_service.Summary())
         for name in total.__dataclass_fields__:
             setattr(total, name, getattr(total, name) + getattr(summary, name))
+            setattr(month, name, getattr(month, name) + getattr(summary, name))
     page = list(db.scalars(ordered.offset(offset).limit(limit))) if offset < len(all_ids) else []
     return EventAttendance(events=[(event, summaries.get(event.id, event_attendance_service.Summary())) for event in page],
-                           total=total, event_count=len(all_ids), truncated=truncated)
+                           total=total, event_count=len(all_ids), truncated=truncated, monthly=dict(sorted(monthly.items())))
 
 
 @dataclass(frozen=True)
