@@ -343,6 +343,41 @@ class TenantStoragePackage(Base):
     added_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
 
 
+class PackageRequest(Base):
+    """Anfrage einer Organisation nach einem Zusatzpaket (1.17 B2, Migration 1640): Art ``assistant``
+    oder ``storage``, Paket (Code + Name zum Zeitpunkt der Anfrage), Menge, wer und wann, Status
+    ``open``/``booked``/``rejected``/``withdrawn``. Höchstens eine offene Anfrage je Art. Gebucht wird
+    nur vom Plattform-Admin (``services/package_request_service.py``); kein Freitext."""
+
+    __tablename__ = "package_request"
+    __table_args__ = (
+        CheckConstraint("kind IN ('assistant', 'storage')", name="ck_package_request_kind"),
+        CheckConstraint("char_length(package_code) BETWEEN 1 AND 80", name="ck_package_request_code"),
+        CheckConstraint("char_length(package_name) BETWEEN 1 AND 200", name="ck_package_request_name"),
+        CheckConstraint("quantity BETWEEN 1 AND 20", name="ck_package_request_quantity"),
+        CheckConstraint("status IN ('open', 'booked', 'rejected', 'withdrawn')", name="ck_package_request_status"),
+        CheckConstraint("(status = 'open') = (decided_at IS NULL)", name="ck_package_request_decided"),
+        Index("uq_package_request_open", "tenant_id", "kind", unique=True, postgresql_where=text("status = 'open'")),
+        Index("idx_package_request_tenant", "tenant_id", text("requested_at DESC")),
+        Index("idx_package_request_open", "requested_at", postgresql_where=text("status = 'open'")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    package_code: Mapped[str] = mapped_column(Text, nullable=False)
+    package_name: Mapped[str] = mapped_column(Text, nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"), default="open")
+    requested_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+
+
 class Permission(Base):
     """Systemdefinierte Permission-Keys (Quelle: permissions/catalog.json, Migration 0156_rbac).
     Nur für die referenzielle Integrität von tenant_role_permission; Bezeichnungen sind i18n-Keys."""

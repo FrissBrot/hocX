@@ -272,6 +272,14 @@
     "publication_withdrawn": {
       "title": "Pubblicazione di file o album ritirata",
       "sub": "Per file o album un contesto non è più «pubblico» (p. es. un verbale o un incarico è stato classificato più in alto)."
+    },
+    "platform_package_booked": {
+      "title": "Pacchetto prenotato: {title}",
+      "sub": "Quantità {quantity}. Il contingente è aumentato da subito."
+    },
+    "platform_package_rejected": {
+      "title": "Richiesta di pacchetto rifiutata: {title}",
+      "sub": "Per domande rivolgetevi al gestore della vostra istanza hocX."
     }
   }
 }

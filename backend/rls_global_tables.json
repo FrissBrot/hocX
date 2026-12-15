@@ -2,6 +2,8 @@
   "_hinweis": "Tabellen ohne Mandanten-RLS mit Begründung (Security-Audit A-05/A-06). Geprüft von tests/test_rls_inventory.py: jede Tabelle in public hat tenant_id mit RLS-Policy, ist eine Untertabelle mit Policy über ihre Elterntabelle oder steht hier. Neuer Eintrag nur mit echtem Grund (Plattformdaten, globale Referenzdaten, technische Tabelle) - Mandantendaten bekommen RLS.",
   "tables": {
     "alembic_version": "Technisch: Migrationsstand.",
+    "assistant_check": "Plattform: Ergebnis der täglichen Abgleiche mit dem KI-Anbieter (Token-Summe, Modellliste), nur Zahlen und Modellnamen, keine Mandantendaten.",
+    "assistant_credit_package": "Globale Referenzdaten: buchbare Pakete «Fragen je Monat» des KI-Assistenten (Plattform-Katalog wie storage_package).",
     "assistant_platform": "Plattform: Verfügbarkeit, Notschalter, Grenzen und Modelltabelle des KI-Assistenten (keine Secrets, keine Mandantendaten).",
     "assistant_platform_month": "Plattform: Einkauf des KI-Assistenten aller Organisationen je Monat (Summe in Mikrofranken für das Monatsbudget, keine Mandantendaten).",
     "backup_content": "Plattform: Backup-Inventar (Borg), nur Backup-Worker und Plattform-Admin.",

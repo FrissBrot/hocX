@@ -136,7 +136,14 @@
       "month": "Monat",
       "questions": "Antworten",
       "privacy": "Gezählt wird je Organisation, nicht je Person. Das Kontingent beginnt jeden Kalendermonat neu.",
-      "limitReached": "Die Monatsgrenze eurer Organisation ist erreicht. Der Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen."
+      "limitReached": "Die Monatsgrenze eurer Organisation ist erreicht. Der Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.",
+      "compositionTitle": "Zusammensetzung des Kontingents",
+      "compositionSource": "Quelle",
+      "compositionQuantity": "Menge",
+      "compositionSum": "Fragen je Monat",
+      "compositionPlan": "Im Abo enthalten",
+      "compositionPackage": "Paket «{name}» ({credits} Fragen)",
+      "compositionTotal": "Kontingent"
     },
     "data": {
       "title": "Fragen zu euren Daten",
@@ -180,6 +187,7 @@
         "unavailable": "Fragen zu Daten sind zurzeit nicht verfügbar."
       }
     },
+    "usageMoved": "Verbrauch, Kontingent und Pakete: Abo & Nutzung › Assistent",
     "history": {
       "title": "Verlauf",
       "intro": "Ob Unterhaltungen mit dem Assistenten gespeichert werden. Mit Verlauf können Folgefragen sich auf frühere Antworten beziehen.",

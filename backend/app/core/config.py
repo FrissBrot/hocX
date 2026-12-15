@@ -761,6 +761,9 @@ class Settings(BaseSettings):
     assistant_read_timeout_seconds: float = 45.0
     # Gemeinsame Obergrenze aller Mandanten (Infomaniak: 50 LLM-Anfragen/Min. je Produkt)
     assistant_global_requests_per_minute: int = 40
+    # Gleichzeitige Datenfragen über alle Backend-Prozesse (B2, Redis-Lease); je Prozess zusätzlich
+    # data_service.MAX_CONCURRENT. Jede Datenfrage hält bis zu drei DB-Verbindungen.
+    assistant_global_data_concurrency: int = 6
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     # True, wenn DATA_ENCRYPTION_KEY aus ADMIN_AUTH_SECRET abgeleitet wurde (_resolve_data_keys)

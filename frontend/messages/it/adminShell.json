@@ -46,7 +46,8 @@
     "privacyBreaches": "Violazioni dei dati",
     "storageUsage": "Panoramica spazio",
     "nonprofit": "Nonprofit",
-    "assistant": "Assistente"
+    "assistant": "Assistente",
+    "packageRequests": "Richieste di pacchetti"
   },
   "keywords": {
     "pricing": "prezzi piani funzionalità pacchetti di archiviazione cambio",
@@ -63,7 +64,8 @@
     "privacyBreaches": "registro violazione dati incidente notifica IFPDT RGPD art. 33",
     "storageUsage": "spazio capacità venduto contingente autonomia previsione costi S3",
     "nonprofit": "Nonprofit associazione richiesta ammissione",
-    "assistant": "IA assistente Infomaniak modello crediti pilota"
+    "assistant": "IA assistente Infomaniak modello crediti pilota",
+    "packageRequests": "pacchetto richiesta spazio assistente domande prenotare"
   },
   "actions": {
     "themeLight": "Aspetto: chiaro",
@@ -128,7 +130,9 @@
       "security_alerts": "{count, plural, one {# nuovo incidente di sicurezza} other {# nuovi incidenti di sicurezza}}",
       "operations_problems": "{count, plural, one {# problema di esercizio} other {# problemi di esercizio}}",
       "nonprofit_open": "{count, plural, one {# richiesta Nonprofit aperta} other {# richieste Nonprofit aperte}}",
-      "nonprofit_followup": "{count, plural, one {# avviso Nonprofit da esaminare} other {# avvisi Nonprofit da esaminare}}"
+      "nonprofit_followup": "{count, plural, one {# avviso Nonprofit da esaminare} other {# avvisi Nonprofit da esaminare}}",
+      "package_requests_open": "{count, plural, one {# richiesta di pacchetto aperta} other {# richieste di pacchetti aperte}}",
+      "assistant_checks": "{count, plural, one {# controllo dell'assistente segnalato} other {# controlli dell'assistente segnalati}}"
     }
   },
   "account": {

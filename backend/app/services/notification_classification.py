@@ -61,14 +61,14 @@ INBOX_SUBJECT_TYPES = frozenset({"todo", "fine", "submission_assignment", "event
 # Postfach-Subjekte ohne klassifizierten Inhalt (Rest: neutral, fail-closed)
 INBOX_UNCLASSIFIED_SUBJECT_TYPES = frozenset({
     "export", "import_job", "integration", "account", "claude_connection", "dpa", "charge", "storage", "notice",
-    "nonprofit", "hitobito_events", "circle", "publication",
+    "nonprofit", "hitobito_events", "circle", "publication", "package_request",
 })
 
 # Arten ohne klassifizierten Inhalt (Präfix oder genaue Art) - mit Begründung
 UNCLASSIFIED_KINDS: dict[str, str] = {
     "account.": "Konto der Person selbst (Links, Codes), kein Inhalt der Organisation",
     "security.": "Sicherheitshinweise zum eigenen Konto bzw. Mitteilungen des Betreibers",
-    "platform.": "Mitteilungen des Betreibers (AVV, Rechnung, Nonprofit), kein Inhalt der Organisation",
+    "platform.": "Mitteilungen des Betreibers (AVV, Rechnung, Nonprofit, Paket-Anfrage), kein Inhalt der Organisation",
     "claude.": "Claude-Verbindung der Person/Organisation: Name der Verbindung, Bereiche, Ablauf",
     "setup.": "Einrichtung des Kontos/der Organisation",
     "export.": "Datenexport der Organisation: nur Dateiname, Download nur in der App (data.export + Bestätigung)",

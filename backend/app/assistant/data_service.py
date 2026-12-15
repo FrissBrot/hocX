@@ -63,6 +63,7 @@ from app.claude_access.assistant_context import AssistantPrincipal, build_assist
 from app.claude_access.tool_db_role import tool_session
 from app.claude_access.tools.registry import ToolSpec, tools_for
 from app.core.config import settings
+from app.core.rate_limit import LimiterUnavailable, acquire_lease, release_lease
 from app.core.security import CurrentUser
 
 _logger = logging.getLogger("hocx.assistant")
@@ -90,6 +91,9 @@ CONFIRM_TTL_SECONDS = 15 * 60
 # Session, stille Vorschau) über mehrere Anbieteraufrufe - darüber «ausgelastet» statt Pool-Erschöpfung
 MAX_CONCURRENT = 3
 _SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT)
+# Lebensdauer eines Platzes in der Grenze über alle Prozesse (B2): länger als der Zeitdeckel der
+# längsten Stufe (L), damit eine laufende Frage ihren Platz nie verliert
+GLOBAL_LEASE_SECONDS = 240
 # Pfad der «Gefilterten Liste» je Zähl-Werkzeug (fest, relativ zur App)
 CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/events", "stats_overview": "/statistics"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
@@ -459,11 +463,37 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
 
     if not _SLOTS.acquire(blocking=False):
         raise base._busy()
+    lease = uuid.uuid4().hex
     try:
-        return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
-                    platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
-                    progress=progress, cancel=cancel, context=context or [], context_withheld=context_withheld,
-                    context_bind=context_bind)
+        # B2: zusätzlich eine Grenze über alle Prozesse (Redis-Lease mit Ablauf - ein abgestürzter
+        # Prozess gibt seinen Platz nach GLOBAL_LEASE_SECONDS frei). Redis weg: «ausgelastet» wie bei
+        # den übrigen Grenzen des Assistenten (within_limit).
+        try:
+            leased = acquire_lease("assistant_data", lease, limit=settings.assistant_global_data_concurrency,
+                                   ttl_seconds=GLOBAL_LEASE_SECONDS)
+        except LimiterUnavailable as exc:
+            raise base._busy() from exc
+        if not leased:
+            raise base._busy()
+        # Eine Organisation belegt höchstens die Hälfte der gemeinsamen Plätze (Fairness)
+        tenant_scope = f"assistant_data_tenant:{user.current_tenant_id}"
+        try:
+            tenant_leased = acquire_lease(tenant_scope, lease, limit=max(1, settings.assistant_global_data_concurrency // 2),
+                                          ttl_seconds=GLOBAL_LEASE_SECONDS)
+        except LimiterUnavailable as exc:
+            release_lease("assistant_data", lease)
+            raise base._busy() from exc
+        if not tenant_leased:
+            release_lease("assistant_data", lease)
+            raise base._busy()
+        try:
+            return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
+                        platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
+                        progress=progress, cancel=cancel, context=context or [], context_withheld=context_withheld,
+                        context_bind=context_bind)
+        finally:
+            release_lease(tenant_scope, lease)
+            release_lease("assistant_data", lease)
     finally:
         _SLOTS.release()
 

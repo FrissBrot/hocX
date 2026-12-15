@@ -746,6 +746,54 @@
       }
     },
     {
+      "id": "subscription_assistant",
+      "kind": "setting",
+      "route": "/tenant-settings/abo?tab=assistant",
+      "title_key": "tenantSettings.abo.tabs.assistant",
+      "permission": "settings.manage",
+      "feature": "assistant",
+      "docs": {
+        "page": "benutzer/assistent/",
+        "anchor": "kontingent"
+      },
+      "hint": {
+        "de": "Kontingent des Assistenten: Verbrauch, Zusammensetzung, Verlauf und Pakete.",
+        "en": "Assistant quota: usage, composition, history and packages.",
+        "fr": "Contingent de l'assistant : utilisation, composition, historique et packs.",
+        "it": "Contingente dell'assistente: utilizzo, composizione, storico e pacchetti."
+      },
+      "keywords": {
+        "de": "assistent kontingent fragen verbrauch paket",
+        "en": "assistant quota questions usage package",
+        "fr": "assistant contingent questions utilisation pack",
+        "it": "assistente contingente domande utilizzo pacchetto"
+      }
+    },
+    {
+      "id": "package_request",
+      "kind": "action",
+      "route": "/tenant-settings/abo?tab=assistant",
+      "title_key": "tenantSettings.packageRequest.request",
+      "permission": "settings.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/einstellungen/",
+        "anchor": "paket-anfragen"
+      },
+      "hint": {
+        "de": "Zusätzliches Assistent- oder Speicherpaket beim Betreiber anfragen.",
+        "en": "Request an additional assistant or storage package from the operator.",
+        "fr": "Demander à l'exploitant un pack assistant ou de stockage supplémentaire.",
+        "it": "Richiedere al gestore un pacchetto aggiuntivo di assistente o di spazio."
+      },
+      "keywords": {
+        "de": "paket anfragen mehr speicher mehr fragen kontingent erhöhen",
+        "en": "request package more storage more questions increase quota",
+        "fr": "demander pack plus de stockage plus de questions",
+        "it": "richiedere pacchetto più spazio più domande"
+      }
+    },
+    {
       "id": "privacy",
       "kind": "setting",
       "route": "/tenant-settings/privacy",

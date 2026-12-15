@@ -1,0 +1,45 @@
+{
+  "abo": {
+    "tabs": {
+      "assistant": "Assistente"
+    }
+  },
+  "packageRequest": {
+    "loadFailed": "Impossibile caricare le richieste.",
+    "questionsPerMonth": "{value} domande/mese",
+    "pricePerMonth": "{price}/mese",
+    "pricePerYear": "{price}/anno",
+    "sent": "Richiesta inviata. Il gestore risponderà con una notifica.",
+    "failed": "Non è stato possibile salvare la richiesta.",
+    "withdrawConfirm": "Ritirare la richiesta aperta?",
+    "withdraw": "Ritira",
+    "status": {
+      "open": "Richiesto",
+      "booked": "Prenotato",
+      "rejected": "Rifiutato",
+      "withdrawn": "Ritirato"
+    },
+    "pending": "{name} × {count}, richiesto il {date}",
+    "last": "Ultima richiesta: {name} × {count} ({date})",
+    "request": "Richiedi pacchetto",
+    "noOptions": "Al momento non ci sono pacchetti prenotabili.",
+    "title": {
+      "assistant": "Richiedi pacchetto assistente",
+      "storage": "Richiedi pacchetto di spazio"
+    },
+    "intro": "La richiesta non prenota ancora nulla. Il gestore della vostra istanza hocX prenota il pacchetto e lo fattura come l'abbonamento; riceverete una notifica.",
+    "package": "Pacchetto",
+    "quantity": "Quantità",
+    "cancel": "Annulla",
+    "send": "Invia richiesta"
+  },
+  "aboAssistant": {
+    "loadFailed": "Impossibile caricare l'utilizzo dell'assistente.",
+    "loading": "Caricamento dell'utilizzo …",
+    "notBooked": "L'assistente IA non è incluso nel vostro abbonamento.",
+    "disabled": "L'assistente è disattivato per la vostra organizzazione.",
+    "settingsLink": "Impostazioni › Assistente",
+    "packagesTitle": "Pacchetti",
+    "packagesText": "Se il contingente non basta, potete richiedere un pacchetto con domande aggiuntive al mese. I pacchetti si rinnovano come l'abbonamento; il resto scade a fine mese."
+  }
+}

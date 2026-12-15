@@ -149,9 +149,20 @@ Auswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu find
 hocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das
 Kontingent neu, Reste werden nicht übertragen.
 
-Unter *Einstellungen › Assistent* sehen Personen mit dem Recht «Einstellungen verwalten»
-**Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe, Daten
-und Gründlich und die **Letzten Monate**. Gezählt wird je Organisation, nicht je Person.
+Unter *Einstellungen › Abo & Nutzung › Assistent* sehen Personen mit dem Recht «Einstellungen
+verwalten» **Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,
+Daten und Gründlich, die **Zusammensetzung des Kontingents** (im Abo enthalten plus gebuchte Pakete)
+und die **Letzten Monate**. Gezählt wird je Organisation, nicht je Person.
+
+### Pakete anfragen {#pakete}
+
+Reicht das Kontingent nicht, fragt ihr im Reiter *Assistent* von *Abo & Nutzung* mit **Paket
+anfragen** ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, **Anfrage senden**.
+Die Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und
+stellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen
+ist, steht sie mit «Angefragt» im Reiter und lässt sich **Zurückziehen**. Je Art gibt es höchstens
+eine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;
+ein Rest verfällt am Monatsende.
 
 Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
 
@@ -169,7 +180,7 @@ abgeschickt wird.
 Zusätzlich zum Kontingent hat jede Organisation eine Monatsgrenze, die hocX intern festlegt (je Abo,
 bei Bedarf für eure Organisation angepasst). Auch Hilfe-Fragen ohne Kontingent zählen dazu. Ist sie
 erreicht, pausiert der Assistent **nur für eure Organisation** bis Ende Monat; unter
-*Einstellungen › Assistent* steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der
+*Abo & Nutzung › Assistent* steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der
 Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.»
 
 ## Datenschutz {#datenschutz}

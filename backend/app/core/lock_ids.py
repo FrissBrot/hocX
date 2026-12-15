@@ -184,6 +184,10 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # KI-Assistent B1 (1.17, Migration 1600, app/assistant/credits.py): hängende Reservierungen
     # freigeben, Monatsbudget/Notschalter, Monatswechsel. 202601600 nach der Migrationsnummer.
     "assistant_credits": 202601600,
+    # KI-Assistent B2 (1.17, Migration 1640, app/assistant/reconcile.py): täglicher Abgleich der
+    # Token-Summe mit /consumptions und der Modelltabelle mit /models. 202601640/202601641 nach der Migrationsnummer.
+    "assistant_reconcile": 202601640,
+    "assistant_models_check": 202601641,
     # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
     # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
     "publication_consistency": 202601430,

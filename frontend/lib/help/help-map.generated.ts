@@ -33,6 +33,8 @@ export const HELP_TARGETS = {
   "people_settings": { kind: "setting", route: "/tenant-settings/people" },
   "tenant_profile": { kind: "setting", route: "/tenant-settings" },
   "subscription": { kind: "setting", route: "/tenant-settings/abo" },
+  "subscription_assistant": { kind: "setting", route: "/tenant-settings/abo?tab=assistant" },
+  "package_request": { kind: "action", route: "/tenant-settings/abo?tab=assistant" },
   "privacy": { kind: "setting", route: "/tenant-settings/privacy" },
   "assistant_settings": { kind: "setting", route: "/tenant-settings/assistant" },
   "security": { kind: "setting", route: "/tenant-settings/security" },

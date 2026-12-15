@@ -179,6 +179,10 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # KI-Assistent B1 (1.17): hängende Reservierungen freigeben, Notschalter bei erreichtem
     # Monatsbudget, Budget-Pause im neuen Monat lösen (app/assistant/credits.py)
     _loop("assistant_credits", "maintenance", 5),
+    # KI-Assistent B2 (1.17): Abgleich mit dem Anbieter - Token-Summe gegen /consumptions,
+    # Modelltabelle gegen /models (app/assistant/reconcile.py); ohne Zugangsdaten «nicht eingerichtet»
+    _loop("assistant_reconcile", "maintenance", 24 * 60),
+    _loop("assistant_models_check", "maintenance", 24 * 60),
     # Verlauf der Kontaktdaten (1.17): Zeilen älter als die Frist der Organisation löschen; ohne Frist
     # (ab Werk unbegrenzt) nichts (services/person_contact_service.py)
     _loop("contact_history_purge", "cleanup", 24 * 60),

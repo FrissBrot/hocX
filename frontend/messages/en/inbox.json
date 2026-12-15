@@ -272,6 +272,14 @@
     "publication_withdrawn": {
       "title": "Publication of files or albums withdrawn",
       "sub": "A context of files or albums is no longer “public” (e.g. a protocol or assignment was raised to a higher level)."
+    },
+    "platform_package_booked": {
+      "title": "Package booked: {title}",
+      "sub": "Quantity {quantity}. The quota is increased right away."
+    },
+    "platform_package_rejected": {
+      "title": "Package request declined: {title}",
+      "sub": "If you have questions, contact the operator of your hocX instance."
     }
   }
 }

@@ -272,6 +272,14 @@
     "publication_withdrawn": {
       "title": "Publication de fichiers ou d’albums retirée",
       "sub": "Pour des fichiers ou albums, un contexte n’est plus « public » (p. ex. un procès-verbal ou une demande a été classé plus haut)."
+    },
+    "platform_package_booked": {
+      "title": "Pack réservé : {title}",
+      "sub": "Quantité {quantity}. Le contingent est augmenté immédiatement."
+    },
+    "platform_package_rejected": {
+      "title": "Demande de pack refusée : {title}",
+      "sub": "Pour toute question, contactez l'exploitant de votre instance hocX."
     }
   }
 }

@@ -1,0 +1,90 @@
+{
+  "assistant": {
+    "tabs": {
+      "billing": "Billing",
+      "packages": "Packages"
+    },
+    "billing": {
+      "description": "Current month: quota from plan and packages, purchase cost (measured tokens × purchase price), revenue (pro-rata package price) and margin. Numbers only, never content. Follow-up questions with history send more tokens; this is included in the measured purchase cost and thus in the margin.",
+      "csv": "Download CSV",
+      "cost": "Purchase",
+      "revenue": "Revenue",
+      "margin": "Margin",
+      "negative": "negative",
+      "quotaParts": "Plan {plan} + packages {packages}",
+      "budgetPercent": "Monthly budget used",
+      "requestsOpen": "Open package requests",
+      "stagesTitle": "Breakdown by stage (30 days)",
+      "stagesHint": "Across all organisations, from the count row without content.",
+      "toolCalls": "Tool calls",
+      "toolCallsAvg": "Avg. per question",
+      "tokensIn": "Tokens in",
+      "tokensOut": "Tokens out",
+      "confidential": "Confidential confirmed",
+      "stageNone": "No stage (rule, greeting)",
+      "placeholdersTitle": "Placeholders sent by type (30 days)",
+      "placeholdersHint": "How often anonymisation replaced names, contacts, amounts etc. before sending.",
+      "placeholderType": "Type"
+    },
+    "packages": {
+      "title": "“Questions per month” packages",
+      "intro": "Catalogue like storage packages. A package increases an organisation's monthly quota while it is assigned.",
+      "code": "Code",
+      "codeHelp": "Lowercase letters, digits, - and _; an existing code updates the package.",
+      "name": "Name",
+      "credits": "Questions per month",
+      "monthly": "Price per month (CHF)",
+      "yearly": "Price per year (CHF)",
+      "sort": "Order",
+      "bookable": "Bookable",
+      "save": "Save package",
+      "empty": "No packages yet.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete package “{code}”? Assigned packages cannot be deleted.",
+      "assignTitle": "Assignment to organisations",
+      "assignIntro": "Set the quantity (0 removes the package).",
+      "requestsLink": "{count, plural, =0 {Package requests} one {# open package request} other {# open package requests}}",
+      "package": "Package",
+      "choose": "Choose package",
+      "quantity": "Quantity",
+      "quantityHelp": "0 removes the package.",
+      "assign": "Assign",
+      "sum": "Questions per month",
+      "remove": "Remove",
+      "loading": "Loading …",
+      "assignEmpty": "No packages assigned."
+    },
+    "checks": {
+      "title": "Reconciliation with the provider",
+      "run": "Check now",
+      "checkedAt": "Last checked: {date}",
+      "never": "Never checked.",
+      "code": "Error {code}",
+      "acknowledge": "Acknowledge",
+      "acknowledgedAt": "Acknowledged on {date}; new findings reopen the item.",
+      "status": {
+        "ok": "OK",
+        "attention": "Flagged",
+        "not_configured": "Not set up",
+        "error": "Error",
+        "format_unknown": "Unknown format"
+      },
+      "consumptions": {
+        "title": "Consumption (tokens)",
+        "hint": "Daily: own token total of the current month up to yesterday against the provider's consumption. More than 10 % deviation = item under “Needs attention”. If another instance uses the same product, totals differ.",
+        "numbers": "{from} to {to}: hocX {own} tokens, provider {provider} tokens ({percent, number} % deviation)"
+      },
+      "models": {
+        "title": "Model list",
+        "hint": "Daily: models and fallbacks of the model table against the provider's list (removed, beta, price)."
+      },
+      "findings": {
+        "deviation": "Deviation {percent, number} %: hocX {own}, provider {provider} tokens",
+        "missing": "{model} is missing from the provider's list ({stages})",
+        "beta": "{model} is marked as beta by the provider ({stages})",
+        "price": "{model}: {field} in the table {configured, number}, at the provider {provider, number}"
+      }
+    }
+  }
+}
