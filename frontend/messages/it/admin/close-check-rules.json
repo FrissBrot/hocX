@@ -1,0 +1,73 @@
+{
+  "assistant": {
+    "tabs": {
+      "closeCheck": "Regole di controllo"
+    },
+    "closeCheck": {
+      "title": "Regole del controllo alla chiusura",
+      "intro": "Ultimi 30 giorni, tutte le organizzazioni. Solo contatori, mai contenuti né organizzazione.",
+      "explain": "Una regola ignorata oltre il 60 % su almeno 30 casi di almeno 3 organizzazioni diventa più discreta, poi viene spenta. Le nuove regole iniziano in ombra: calcolano ma non mostrano nulla. Le modalità impostate a mano non vengono mai cambiate dall’autocorrezione.",
+      "loadFailed": "Impossibile caricare le regole.",
+      "emptyText": "Ancora nessun contatore: Non appena le organizzazioni controllano i verbali, qui compaiono le cifre degli ultimi 30 giorni.",
+      "loading": "Caricamento …",
+      "none": "Nessuna regola",
+      "saved": "Modalità salvata.",
+      "saveFailed": "Impossibile salvare la modalità.",
+      "modeMenu": "Cambia modalità: {rule}",
+      "col": {
+        "rule": "Regola",
+        "source": "Fonte",
+        "shown": "mostrato",
+        "accepted": "accettato",
+        "ignored": "ignorato",
+        "mode": "Modalità",
+        "reason": "Motivo"
+      },
+      "source": {
+        "local": "locale",
+        "ai": "IA",
+        "both": "entrambe"
+      },
+      "mode": {
+        "active": "attiva",
+        "quiet": "discreta",
+        "shadow": "ombra",
+        "off": "spenta"
+      },
+      "setMode": {
+        "active": "Imposta su «attiva»",
+        "quiet": "Imposta su «discreta»",
+        "shadow": "Sposta in ombra",
+        "off": "Spegni"
+      },
+      "reason": {
+        "default": "di fabbrica",
+        "auto": "automatico",
+        "console": "console"
+      },
+      "rules": {
+        "todo_no_due": "Compito senza scadenza",
+        "todo_no_assignee": "Compito senza responsabile",
+        "todo_due_past": "Scadenza del compito superata",
+        "todo_assignee_absent": "Il responsabile era assente",
+        "todo_assignee_left": "Il responsabile è uscito",
+        "todo_duplicate": "Compito simile già aperto",
+        "todos_not_discussed": "Compiti scaduti non discussi",
+        "event_no_time": "Appuntamento senza ora",
+        "event_overlap": "Appuntamenti sovrapposti",
+        "attendance_missing": "Presenze non registrate",
+        "agenda_empty": "Punto vuoto",
+        "series_no_next_event": "Nessun prossimo appuntamento della serie",
+        "reading_circle_empty": "Cerchia di lettura senza altri membri",
+        "person_not_in_circle": "Persona non nella cerchia di lettura",
+        "attachment_missing": "Allegato mancante",
+        "placeholder_text": "Testo segnaposto",
+        "contacts_in_text": "Dati di contatto nel testo",
+        "text_event": "Appuntamento nel testo",
+        "text_todo": "Compito nel testo",
+        "text_confidential": "Contenuto riservato nel testo",
+        "unknown": "Avviso"
+      }
+    }
+  }
+}

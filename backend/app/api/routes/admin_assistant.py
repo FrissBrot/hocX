@@ -177,7 +177,8 @@ def _close_check_rules(db: Session) -> dict:
     for code, rule in RULES.items():
         state = states.get(code)
         rows.append({
-            "rule": code, "group": rule.group, "level": rule.level, "default_mode": rule.default_mode, "mode": modes[code],
+            # Quelle der Zähler: bis zur KI-Stufe (D3) überall «local»
+            "rule": code, "group": rule.group, "level": rule.level, "default_mode": rule.default_mode, "mode": modes[code], "source": "local",
             "mode_reason": state.mode_reason if state else "default",
             "changed_at": state.changed_at.isoformat() if state and state.changed_at else None,
             "review_cases": state.review_cases if state else None, "review_ignored": state.review_ignored if state else None,

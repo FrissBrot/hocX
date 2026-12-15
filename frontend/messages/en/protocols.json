@@ -305,7 +305,8 @@
       "backShort": "Minutes",
       "searchShort": "Search",
       "outlineToggle": "Outline",
-      "designChange": "Change design"
+      "designChange": "Change design",
+      "closeCheckItem": "Check protocol"
     },
     "frozenBannerTitle": "Finalized",
     "frozenBannerText": "This data is frozen and read-only. The signed PDF has been generated.",
@@ -727,6 +728,136 @@
         "pdfDone": "PDF created",
         "pdfBackground": "The PDF is being created in the background and stored with the minutes",
         "hint": "You can keep this window open – it usually takes a few seconds."
+      }
+    },
+    "closeCheck": {
+      "title": "Check protocol",
+      "summary": "{count, plural, one {# note} other {# notes}}",
+      "summaryNone": "No open notes",
+      "part": {
+        "incomplete": "{count} incomplete",
+        "suggestion": "{count, plural, one {# suggestion} other {# suggestions}}"
+      },
+      "noteDialog": "Recommendations only – you can still finish.",
+      "noteEditor": "Recommendations only – you can keep writing.",
+      "show": "Show",
+      "hide": "Hide",
+      "loading": "Checking the protocol",
+      "loadingNote": "You can finish anyway.",
+      "loadingNoteEditor": "You can keep writing.",
+      "error": "The check is not available right now.",
+      "unavailable": "This protocol cannot be checked (no permission or already finished).",
+      "again": "Check again",
+      "checkedAt": "Checked at {time} · recommendations only",
+      "clean": {
+        "title": "Nothing found",
+        "text": "Todos, attendance, events and text have been checked.",
+        "titleOpen": "Everything open is done or ignored"
+      },
+      "group": {
+        "incomplete": "Incomplete",
+        "suggestion": "Suggestions"
+      },
+      "more": "{count, plural, one {Show # more} other {Show # more}}",
+      "fewer": "Show fewer",
+      "undo": "Undo",
+      "ignored": {
+        "title": "{count} ignored",
+        "by": "ignored by {name}, {date}",
+        "byYou": "ignored, {date}",
+        "note": "An ignored note only returns if the passage changes significantly."
+      },
+      "muted": {
+        "title": "Kinds switched off for you",
+        "enable": "Switch on again"
+      },
+      "action": {
+        "ignore": "Ignore",
+        "jump": "Go to passage",
+        "createTodo": "Create as todo",
+        "createEvent": "Create as event",
+        "linkEvent": "Link to event",
+        "raise": "Make protocol confidential",
+        "edit": "Edit",
+        "editDone": "Done",
+        "menu": "More actions for “{title}”",
+        "mute": "Stop suggesting this kind",
+        "muteScope": "Applies only to you, in all protocols."
+      },
+      "field": {
+        "task": "Todo",
+        "assignee": "Responsible",
+        "due": "Due date",
+        "title": "Title",
+        "date": "Date",
+        "time": "Time",
+        "noTime": "no time"
+      },
+      "kinds": {
+        "phone": "phone number",
+        "email": "email address",
+        "address": "address"
+      },
+      "ai": {
+        "both": "also found by the AI",
+        "suggested": "suggested by the AI"
+      },
+      "toast": {
+        "ignored": "Note ignored.",
+        "muted": "This kind will no longer be suggested to you.",
+        "changed": "The note has changed in the meantime.",
+        "failed": "That did not work.",
+        "todoCreated": "Todo created.",
+        "eventCreated": "Event “{title}” on {date} created.",
+        "eventLinked": "Linked to the event.",
+        "classified": "The protocol is now confidential.",
+        "undoRefused": "The event has been changed since and stays in the calendar."
+      },
+      "rule": {
+        "todo_no_due": "Todo without due date",
+        "todo_no_assignee": "Todo without responsible person",
+        "todo_due_past": "Todo due date has passed",
+        "todo_assignee_absent": "Responsible person was absent",
+        "todo_assignee_left": "Responsible person has left",
+        "todo_duplicate": "Similar todo already open",
+        "todos_not_discussed": "Due todos not discussed",
+        "event_no_time": "Event without time",
+        "event_overlap": "Events overlap",
+        "attendance_missing": "Attendance not recorded",
+        "agenda_empty": "Empty agenda item",
+        "series_no_next_event": "No next event in the series",
+        "reading_circle_empty": "Reading circle without other members",
+        "person_not_in_circle": "Person not in reading circle",
+        "attachment_missing": "Attachment missing",
+        "placeholder_text": "Placeholder text",
+        "contacts_in_text": "Contact details in text",
+        "text_event": "Event in text",
+        "text_todo": "Todo in text",
+        "text_confidential": "Confidential content in text",
+        "unknown": "Note"
+      },
+      "reason": {
+        "todo_no_due": "Without a due date hocX reminds nobody.",
+        "todo_no_assignee": "Without a responsible person it is unclear who does the todo.",
+        "todo_due_past": "The due date ({due_date}) is already in the past.",
+        "todo_assignee_absent": "{person} was absent from this meeting.",
+        "todo_assignee_left": "{person} has left and can no longer do the todo.",
+        "todo_duplicate": "A similar todo is already open: “{other_task}”.",
+        "todos_not_discussed": "{count, plural, one {A due todo from an earlier meeting was} other {# due todos from earlier meetings were}} not discussed in this protocol.",
+        "event_no_time": "The event on {event_date} has no time.",
+        "event_overlap": "Overlaps with “{other_title}” on {event_date}.",
+        "attendance_missing": "Who was present appears later in the PDF and in the statistics.",
+        "agenda_empty": "The agenda item “{title}” is empty.",
+        "series_no_next_event": "No next event has been created for this series of meetings yet.",
+        "reading_circle_empty": "The reading circle has no other members. Choose another reading circle in the header above.",
+        "person_not_in_circle": "{person} is named in the text but is not in the reading circle.",
+        "attachment_missing": "The text refers to an attachment, but none is attached.",
+        "placeholder_text": "There is still a placeholder here.",
+        "contacts_in_text": "The text contains contact details ({kinds}). In an internal protocol everyone with read access sees them.",
+        "text_event": "Date and time are in the text, but there is no event for it.",
+        "text_event_link": "There is already an event on {event_date} in the calendar. You can link it to the protocol.",
+        "text_todo": "Sounds like a task, but it is not a todo.",
+        "text_confidential": "This sounds like confidential content, but the protocol is not classified as confidential."
       }
     }
   },

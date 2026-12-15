@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.services.close_check.rules import RULES
+from app.services.close_check.rules import INCOMPLETE_TEXT_RULES, RULES
 from app.services.close_check.text_rules import fold
 
 _KEY_PART = re.compile(r"[^0-9a-z-]")
@@ -51,8 +51,8 @@ class Finding:
         return {
             "key": self.key,
             "rule": self.rule,
-            # Gruppe im Dialog: «Unvollständig» (Daten) bzw. «Vorschläge» (Text)
-            "group": "incomplete" if self.group == "data" else "suggestion",
+            # Gruppe im Dialog: «Unvollständig» (Daten, Kontaktdaten im Text) bzw. «Vorschläge» (Text)
+            "group": "incomplete" if self.group == "data" or self.rule in INCOMPLETE_TEXT_RULES else "suggestion",
             "level": self.level,
             "presentation": presentation,
             "block_id": self.block_id,
