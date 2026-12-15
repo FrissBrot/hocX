@@ -5,30 +5,39 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Modal } from "@/components/ui/modal";
+import { useConfirm } from "@/contexts/confirm-context";
 import { ApiError } from "@/lib/api/client";
 import {
+  deleteAssistantConversation,
+  deleteAssistantHistory,
   docsUrlForPath,
+  loadAssistantConversation,
+  loadAssistantHistory,
   safeAppPath,
   sendAssistantFeedback,
   type AssistantAccess,
   type AssistantAnswer,
   type AssistantConfidentialOffer,
+  type AssistantConversationSummary,
   type AssistantNumberCard,
   type AssistantTarget,
 } from "@/lib/assistant/api";
 import { askAssistantStream, type AssistantStep } from "@/lib/assistant/stream";
-import { formatDate, formatInteger, formatPercentNumber } from "@/lib/utils/format";
+import { formatDate, formatDateTime, formatInteger, formatPercentNumber } from "@/lib/utils/format";
 
 type Message =
   | { key: number; role: "user"; text: string; confidential?: boolean }
   | { key: number; role: "assistant"; answer: AssistantAnswer; question: string; feedback?: 1 | -1; offerUsed?: boolean }
   | { key: number; role: "error"; text: string };
 
-// Unterhaltung nur im Speicher des Tabs (Entscheid A1: kein Verlauf); endet beim Neuladen
+// Unterhaltung im Speicher des Tabs; endet beim Neuladen. Mit Verlauf der Organisation (1.17) hält
+// der Server sie zusätzlich (nur für die Person selbst), `conversationId` verbindet Folgefragen.
 let conversation: Message[] = [];
+let conversationId: string | null = null;
 let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
@@ -80,6 +89,7 @@ export function AssistantPanel({
   dataAvailable = false,
   dataConfidential = false,
   initialQuestion,
+  historyDays = 0,
   onNavigate,
 }: {
   onClose: () => void;
@@ -89,6 +99,8 @@ export function AssistantPanel({
   dataAvailable?: boolean;
   dataConfidential?: boolean;
   initialQuestion?: string;
+  /** Verlauf (1.17): wirksame Frist der Organisation in Tagen, 0 = kein Verlauf. */
+  historyDays?: number;
   onNavigate: (target: AssistantTarget) => void;
 }) {
   const t = useTranslations("assistant");
@@ -100,6 +112,13 @@ export function AssistantPanel({
   const [draft, setDraft] = useState(initialQuestion ?? "");
   const [pending, setPending] = useState(false);
   const [steps, setSteps] = useState<AssistantStep[]>([]);
+  const [currentConversation, setCurrentConversation] = useState<string | null>(historyDays > 0 ? conversationId : null);
+  const [view, setView] = useState<"chat" | "history">("chat");
+  const [historyItems, setHistoryItems] = useState<AssistantConversationSummary[] | null>(null);
+  const [historyError, setHistoryError] = useState(false);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const confirm = useConfirm();
+  const withHistory = historyDays > 0;
   const controllerRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -109,6 +128,10 @@ export function AssistantPanel({
     conversation = messages;
     listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   }, [messages]);
+
+  useEffect(() => {
+    conversationId = currentConversation;
+  }, [currentConversation]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
@@ -127,10 +150,11 @@ export function AssistantPanel({
     setSteps([]);
     try {
       const answer = await askAssistantStream(
-        { question: text, area, locale, confidential_token: confidentialToken ?? null },
+        { question: text, area, locale, confidential_token: confidentialToken ?? null, conversation_id: withHistory ? currentConversation : null },
         { signal: controller.signal, onStep: (step) => setSteps((current) => [...current, step]) },
       );
       setMessages((current) => [...current, { key: nextKey++, role: "assistant", answer, question: text }]);
+      if (withHistory && answer.conversation_id) setCurrentConversation(answer.conversation_id);
     } catch (error) {
       if (!controller.signal.aborted) {
         const key = errorKey(error);
@@ -141,6 +165,74 @@ export function AssistantPanel({
       setPending(false);
       setSteps([]);
       window.requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }
+
+  function newConversation() {
+    controllerRef.current?.abort();
+    setMessages([]);
+    setCurrentConversation(null);
+    setView("chat");
+    window.requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  async function showHistory() {
+    setView("history");
+    setHistoryError(false);
+    setHistoryItems(null);
+    try {
+      const list = await loadAssistantHistory();
+      setHistoryItems(list.conversations);
+    } catch {
+      setHistoryError(true);
+    }
+  }
+
+  async function openConversation(id: string) {
+    setHistoryBusy(true);
+    try {
+      const detail = await loadAssistantConversation(id);
+      const restored: Message[] = [];
+      for (const entry of detail.messages) {
+        restored.push({ key: nextKey++, role: "user", text: entry.question, confidential: entry.confidential });
+        // Angebote «vertraulich» sind abgelaufen und nicht gespeichert; Daumen nur am Tag der Frage
+        restored.push({ key: nextKey++, role: "assistant", answer: entry.answer, question: entry.question, offerUsed: true });
+      }
+      setMessages(restored);
+      setCurrentConversation(detail.id);
+      setView("chat");
+    } catch {
+      setHistoryError(true);
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  async function removeConversation(item: AssistantConversationSummary) {
+    const ok = await confirm({ title: t("history.deleteTitle"), message: t("history.deleteMessage", { title: item.title }), tone: "danger", icon: "delete", confirmLabel: t("history.delete") });
+    if (!ok) return;
+    try {
+      await deleteAssistantConversation(item.id);
+      setHistoryItems((current) => (current ?? []).filter((entry) => entry.id !== item.id));
+      if (currentConversation === item.id) {
+        setMessages([]);
+        setCurrentConversation(null);
+      }
+    } catch {
+      setHistoryError(true);
+    }
+  }
+
+  async function removeAll() {
+    const ok = await confirm({ title: t("history.deleteAllTitle"), message: t("history.deleteAllMessage"), tone: "danger", icon: "delete", confirmLabel: t("history.deleteAll") });
+    if (!ok) return;
+    try {
+      await deleteAssistantHistory();
+      setHistoryItems([]);
+      setMessages([]);
+      setCurrentConversation(null);
+    } catch {
+      setHistoryError(true);
     }
   }
 
@@ -242,7 +334,8 @@ export function AssistantPanel({
     return (
       <section className="assistant-offer" aria-label={t("offer.title")}>
         <strong>{t("offer.title")}</strong>
-        <p>{t("offer.intro", { count: offer.count })}</p>
+        {offer.count > 0 ? <p>{t("offer.intro", { count: offer.count })}</p> : null}
+        {offer.context ? <p>{t("offer.context", { count: offer.context })}</p> : null}
         <p className="assistant-small">{t("offer.privacy")}</p>
         {offer.objects.length > 0 ? (
           <ul className="assistant-offer-list">
@@ -302,7 +395,8 @@ export function AssistantPanel({
                 : answer.kind === "data_off" ? t(`answer.dataOff.${dataReason}`)
                   : answer.kind === "data_no_source" ? t("answer.dataNoSource")
                     : answer.kind === "data_unfinished" ? t("answer.dataUnfinished")
-                      : null;
+                      : answer.kind === "unavailable" ? t("answer.unavailable")
+                        : null;
     const dataSources = (answer.data_sources ?? []).filter((source) => source.title);
     const hasFeedback = (answer.kind === "answer" || answer.kind === "data_answer") && answer.question_id;
     return (
@@ -313,6 +407,7 @@ export function AssistantPanel({
         </span>
         {fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer)}
         {answer.segments?.some((segment) => segment.inserted) ? <p className="muted assistant-small">{t("answer.insertedHint")}</p> : null}
+        {answer.context_withheld ? <p className="muted assistant-small">{t("answer.contextWithheld", { count: answer.context_withheld })}</p> : null}
         {answer.notice === "deep_quota" ? <p className="muted assistant-small">{t("answer.deepQuota")}</p> : null}
         {answer.notice === "deep_used" ? <p className="muted assistant-small">{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</p> : null}
         {answer.number_card ? numberCard(answer.number_card) : null}
@@ -358,7 +453,8 @@ export function AssistantPanel({
             </ul>
           </div>
         ) : null}
-        {answer.confidential_offer && answer.confidential_offer.count > 0 ? confidentialOfferCard(message, answer.confidential_offer) : null}
+        {answer.confidential_offer && (answer.confidential_offer.count > 0 || (answer.confidential_offer.context ?? 0) > 0)
+          ? confidentialOfferCard(message, answer.confidential_offer) : null}
         {hasFeedback ? (
           <div className="assistant-feedback" role="group" aria-label={t("answer.feedbackLabel")}>
             {message.feedback ? (
@@ -381,10 +477,82 @@ export function AssistantPanel({
     ...EXAMPLES.map((key) => t(`panel.examples.${key}`)),
   ];
 
+  // Verlauf (x1): Knöpfe im Kopf nur mit Verlauf der Organisation
+  const headerActions = withHistory ? (
+    <div className="assistant-head-actions">
+      <button
+        type="button"
+        className="button-ghost button-icon"
+        aria-label={t("history.open")}
+        title={t("history.open")}
+        aria-pressed={view === "history"}
+        onClick={() => (view === "history" ? setView("chat") : void showHistory())}
+      >
+        <ActionIcon name="history" />
+      </button>
+      <button type="button" className="button-ghost button-icon" aria-label={t("history.new")} title={t("history.new")} onClick={newConversation} disabled={pending}>
+        <ActionIcon name="add" />
+      </button>
+    </div>
+  ) : undefined;
+
+  function historyView() {
+    return (
+      <section className="assistant-history" aria-labelledby="assistant-history-title">
+        <h3 id="assistant-history-title" className="assistant-history-title">{t("history.title")}</h3>
+        <p className="muted assistant-small">{t("history.privacy", { days: historyDays })}</p>
+        {historyError ? <p className="field-error" role="alert">{t("history.loadFailed")}</p> : null}
+        {historyItems === null && !historyError ? <p className="muted" role="status">{t("history.loading")}</p> : null}
+        {historyItems !== null && historyItems.length === 0 ? <p className="muted">{t("history.empty")}</p> : null}
+        {historyItems && historyItems.length > 0 ? (
+          <ul className="assistant-history-list">
+            {historyItems.map((item) => (
+              <li key={item.id} className="assistant-history-item">
+                <button type="button" className="assistant-history-open" onClick={() => void openConversation(item.id)} disabled={historyBusy}>
+                  <strong>{item.title}</strong>
+                  <span className="muted assistant-small num">
+                    {formatDateTime(item.last_at, locale)} · {t("history.count", { count: item.messages })}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="button-ghost button-icon"
+                  aria-label={t("history.deleteOne", { title: item.title })}
+                  title={t("history.delete")}
+                  onClick={() => void removeConversation(item)}
+                >
+                  <ActionIcon name="delete" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="assistant-history-actions">
+          {historyItems && historyItems.length > 0 ? (
+            <button type="button" className="button-ghost" onClick={() => void removeAll()}>
+              <ActionIcon name="delete" />
+              <span>{t("history.deleteAll")}</span>
+            </button>
+          ) : null}
+          <button type="button" className="button-secondary" onClick={() => setView("chat")}>{t("history.back")}</button>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <Modal open size="wide" className="assistant-drawer" title={t("panel.title")} description={t("panel.context", { page: pageLabel })} onClose={onClose}>
+    <Modal
+      open
+      size="wide"
+      className="assistant-drawer"
+      title={t("panel.title")}
+      description={t("panel.context", { page: pageLabel })}
+      headerActions={headerActions}
+      onClose={onClose}
+    >
       <div className="assistant-body">
-        <div className="assistant-messages" ref={listRef} aria-live="polite" aria-label={t("panel.conversation")}>
+        {view === "history" ? historyView() : null}
+        <div className="assistant-messages" ref={listRef} aria-live="polite" aria-label={t("panel.conversation")} hidden={view === "history"}>
           {messages.length === 0 ? (
             <div className="assistant-intro">
               <p>{dataAvailable ? t("panel.greetingData") : t("panel.greeting")}</p>
@@ -396,7 +564,7 @@ export function AssistantPanel({
                   </button>
                 ))}
               </div>
-              <p className="muted assistant-small">{t("panel.noHistory")}</p>
+              <p className="muted assistant-small">{withHistory ? t("panel.withHistory", { days: historyDays }) : t("panel.noHistory")}</p>
             </div>
           ) : null}
           {messages.map((message) =>

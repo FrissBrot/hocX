@@ -895,6 +895,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
           dataAvailable={Boolean(assistantStatus.data_available)}
           dataConfidential={Boolean(assistantStatus.data_confidential)}
           initialQuestion={assistantQuestion}
+          historyDays={assistantStatus.history_days ?? 0}
           onNavigate={navigateFromAssistant}
         />
       ) : null}

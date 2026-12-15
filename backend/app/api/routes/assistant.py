@@ -12,7 +12,14 @@
 - ``PUT /assistant/tenant/data`` (A2): zweites Opt-in «Fragen zu euren Daten», Bereiche, vertraulich
   mit Bestätigung je Frage (Recht settings.manage, Hinweis bestätigen, frische Anmeldung, Audit).
 
-Fragen und Antworten werden nie gespeichert oder geloggt (app/assistant/service.py).
+- ``GET /assistant/history``, ``GET/DELETE /assistant/history/{id}``, ``DELETE /assistant/history``
+  (Verlauf, 1630): nur die eigenen Unterhaltungen der Person, nur wenn die Organisation einen Verlauf
+  gewählt hat; beim Öffnen werden die Quellen erneut geprüft (``history.open_conversation``).
+- ``PUT /assistant/tenant/history`` (1630): Verlauf der Organisation aus / 7 / 30 Tage (Recht
+  settings.manage, Audit); Verkürzen oder Ausschalten löscht sofort.
+
+Fragen und Antworten werden nie geloggt; gespeichert nur im Verlauf, wenn die Organisation ihn gewählt
+hat (app/assistant/history.py).
 """
 from __future__ import annotations
 
@@ -29,7 +36,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.orm import Session
 
-from app.assistant import credits, data_service, provider, service, settings_service
+from app.assistant import credits, data_service, history, provider, service, settings_service
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db, release_for_stream
 from app.core.features_generated import F
@@ -56,6 +63,14 @@ class AskRequest(BaseModel):
     locale: Literal["de", "en", "fr", "it"] = "de"
     # A2: Bestätigung «vertraulich» aus einer vorherigen Antwort (signiert, kurzlebig, an die Frage gebunden)
     confidential_token: Annotated[str, StringConstraints(pattern=r"^\d{1,12}\.\d{1,6}\.[0-9a-f]{40}$")] | None = None
+    # Verlauf (1630): Unterhaltung, zu der die Frage gehört (nur mit Verlauf der Organisation wirksam)
+    conversation_id: uuid.UUID | None = None
+
+
+class TenantHistoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: Literal[0, 7, 30]
 
 
 class TenantDataUpdate(BaseModel):
@@ -90,14 +105,16 @@ def _status(db: Session, user: CurrentUser) -> dict:
     return {"available": reason is None, "reason": reason, "max_question_chars": platform.max_question_chars,
             "data_available": data_available,
             "data_confidential": bool(data_available and access is not None and data_service.can_confirm(user, access)),
-            "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES}}
+            "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
+            # Verlauf (1630): wirksame Frist in Tagen (0 = kein Verlauf)
+            "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days)}
 
 
 @router.get("/assistant/status")
 def get_assistant_status(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     if not user.can(P.ASSISTANT_USE):
         return {"available": False, "reason": "permission_missing", "max_question_chars": 0, "data_available": False,
-                "data_confidential": False, "tariffs": {}}
+                "data_confidential": False, "tariffs": {}, "history_days": 0}
     return _status(db, user)
 
 
@@ -132,7 +149,7 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
     require_permission(user, P.ASSISTANT_USE)
     try:
         result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
-                             confidential_token=payload.confidential_token)
+                             confidential_token=payload.confidential_token, conversation_id=payload.conversation_id)
     except data_service.ConfidentialInvalid as exc:
         raise _ask_error(exc) from None
     except service.AssistantUnavailable as exc:
@@ -171,7 +188,8 @@ def _ask_worker(tenant_id: int, user: CurrentUser, payload: AskRequest, events: 
         bind_tenant_scope(db, tenant_id)
         try:
             result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
-                                 confidential_token=payload.confidential_token, progress=progress, cancel=cancel)
+                                 confidential_token=payload.confidential_token, progress=progress, cancel=cancel,
+                                 conversation_id=payload.conversation_id)
             db.commit()
             events.put(("result", result.payload()))
         except Exception as exc:  # noqa: BLE001 - kuratiert an die Person, Unerwartetes ins Fehlerprotokoll
@@ -248,6 +266,8 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
             "all_areas": list(settings_service.DATA_AREAS),
             "confidential": bool(row and row.data_confidential),
         },
+        # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
+        "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
     }
 
 
@@ -315,3 +335,59 @@ def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(g
                        "confidential": bool(payload.confidential and payload.enabled)})
     db.commit()
     return _tenant(db, user)
+
+
+@router.put("/assistant/tenant/history")
+def put_assistant_tenant_history(payload: TenantHistoryUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Verlauf der Organisation (1630): aus / 7 / 30 Tage, höchstens die Obergrenze der Plattform.
+    Bleibt in hocX (nichts geht dadurch an den Anbieter); Verkürzen oder Ausschalten löscht sofort."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    if payload.days > 0:
+        require_feature(user, F.ASSISTANT)
+        if payload.days > settings_service.platform(db).history_max_days:
+            raise HTTPException(status_code=422, detail={"code": "assistant_history_above_platform",
+                                                         "message": "Die Plattform erlaubt keinen so langen Verlauf.", "params": {}})
+    previous = settings_service.tenant_row(db, user.current_tenant_id)
+    settings_service.set_tenant_history(db, user.current_tenant_id, payload.days, actor_user_id=user.user_id)
+    audit.log(db, action="assistant.tenant_history_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",
+              details={"days": payload.days, "previous": int(previous.history_days) if previous is not None else 0})
+    db.commit()
+    return _tenant(db, user)
+
+
+def _history_days(db: Session, user: CurrentUser) -> int:
+    return history.retention_days(db, user.current_tenant_id)
+
+
+@router.get("/assistant/history")
+def get_assistant_history(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eigene Unterhaltungen (nur die Person selbst; ohne Verlauf leer)."""
+    require_permission(user, P.ASSISTANT_USE)
+    days = _history_days(db, user)
+    return {"days": days, "conversations": history.list_conversations(db, user, days)}
+
+
+@router.get("/assistant/history/{conversation_id}")
+def get_assistant_conversation(conversation_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eine eigene Unterhaltung; jede Antwort mit Daten wird erneut gegen Rechte und Stufe geprüft."""
+    require_permission(user, P.ASSISTANT_USE)
+    found = history.open_conversation(db, user, conversation_id, _history_days(db, user))
+    if found is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    return found
+
+
+@router.delete("/assistant/history/{conversation_id}", status_code=204)
+def delete_assistant_conversation(conversation_id: uuid.UUID, db: Session = Depends(get_db),
+                                  user: CurrentUser = Depends(get_current_user)):
+    """Eigene Unterhaltung löschen - auch ohne Recht (eigene Daten); fremde und unbekannte: 404."""
+    if not history.delete_conversation(db, user, conversation_id):
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    db.commit()
+
+
+@router.delete("/assistant/history", status_code=204)
+def delete_assistant_history(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Ganzen eigenen Verlauf löschen - auch ohne Recht (eigene Daten)."""
+    history.delete_all(db, user)
+    db.commit()

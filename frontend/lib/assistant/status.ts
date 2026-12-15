@@ -13,6 +13,8 @@ export type AssistantStatus = {
   /** A2: die Organisation erlaubt vertrauliche Inhalte mit Bestätigung je Frage. */
   data_confidential?: boolean;
   tariffs?: { S: number; M: number; L: number };
+  /** Verlauf (1.17): wirksame Frist in Tagen, 0 = kein Verlauf. */
+  history_days?: number;
 };
 
 const STATUS_PATH = "/api/assistant/status";

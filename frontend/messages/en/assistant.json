@@ -32,7 +32,8 @@
     "placeholderData": "Question about hocX or your data …",
     "privacyHintData": "hocX replaces names, contact details and amounts with placeholders before sending.",
     "footerData": "Sees only what you may see · internal content at most · Answers may contain mistakes",
-    "footerDataConfidential": "Sees only what you may see · internal content at most, confidential only after confirmation per question · Answers may contain mistakes"
+    "footerDataConfidential": "Sees only what you may see · internal content at most, confidential only after confirmation per question · Answers may contain mistakes",
+    "withHistory": "This conversation is kept in your history for {days} days – visible only to you. Follow-up questions refer to the previous answers."
   },
   "answer": {
     "greeting": "You're welcome! Ask me anything about using hocX.",
@@ -60,7 +61,9 @@
       "tenant_disabled": "Questions about data are not switched on for your organisation. You can find the content here:",
       "permission_missing": "You lack the permission “Assistant: questions about data”. You can find the content here:",
       "area_none": "No area is enabled for this question. You can find the content here:"
-    }
+    },
+    "unavailable": "This answer is no longer available: at least one source is no longer visible to you (e.g. classified higher, permissions changed or deleted).",
+    "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}"
   },
   "access": {
     "title": "Why you can't see this",
@@ -98,7 +101,7 @@
     "privacyTitle": "What the assistant sees",
     "privacy": {
       "0": "The question, the area of the page and the language. No content of your organisation (no todos, protocols, people, files).",
-      "1": "Questions and answers are not stored. hocX only counts how many questions were asked.",
+      "1": "Without history, questions and answers are not stored; hocX only counts how many questions were asked. With history, hocX keeps them for 7 or 30 days, only for the person themselves.",
       "2": "Answers come from a European AI provider{provider, select, none {} other { ({provider})}}, without training on your questions.",
       "3": "Who may ask is set by the permission «Use assistant» in the roles (default: all roles)."
     },
@@ -143,7 +146,7 @@
         "0": "The question and excerpts from todos, protocols, events, lists and file texts up to the level “internal” – only what the person asking may see.",
         "1": "hocX always replaces names, contact details, amounts and identification numbers with placeholders and only puts them back in the answer.",
         "2": "Answers come from the AI provider{provider, select, none {} other { {provider}}}. According to the agreement with the provider, the data is not stored there and not used for training.",
-        "3": "hocX does not store questions or answers. Only the number of questions is counted.",
+        "3": "Without history, hocX does not store questions or answers; only the number is counted. With history, hocX keeps them in hocX for the chosen period, visible only to the person themselves.",
         "4": "Who may ask questions about data is set by the permission “Assistant: questions about data” in the roles."
       },
       "switchLabel": "Switch on questions about your data",
@@ -176,6 +179,22 @@
         "areasRequired": "Select at least one area.",
         "unavailable": "Questions about data are currently not available."
       }
+    },
+    "history": {
+      "title": "History",
+      "intro": "Whether conversations with the assistant are saved. With history, follow-up questions can refer to earlier answers.",
+      "off": "No history",
+      "days": "{days} days",
+      "privacy": {
+        "0": "No history: every conversation ends when it is closed – the most privacy-friendly option.",
+        "1": "With history, each person only sees their own history and can delete it; administrators cannot see it. It is part of the person's personal data export, not of the organisation export.",
+        "2": "When opening it, hocX checks the sources of every answer again; anything the person may no longer see is hidden."
+      },
+      "platformMax": "hocX currently allows at most {days, plural, =0 {no history} other {# days}}.",
+      "shortening": "Saving immediately deletes everything outside the new period.",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveFailed": "Saving failed."
     }
   },
   "steps": {
@@ -248,6 +267,25 @@
     "privacy": "If you ask with it, excerpts go to the AI provider anonymised – only after you confirm with this button. This is logged and counts as a new question.",
     "ask": "Ask with confidential content",
     "used": "Asked again.",
-    "withConfidential": "with confidential content"
+    "withConfidential": "with confidential content",
+    "context": "{count, plural, one {This would also include an earlier answer with confidential content from this conversation.} other {This would also include # earlier answers with confidential content from this conversation.}}"
+  },
+  "history": {
+    "open": "History",
+    "new": "New conversation",
+    "title": "History",
+    "privacy": "Visible only to you · deleted after {days} days",
+    "loading": "Loading …",
+    "loadFailed": "The history could not be loaded.",
+    "empty": "No saved conversations yet.",
+    "count": "{count, plural, one {# question} other {# questions}}",
+    "delete": "Delete",
+    "deleteOne": "Delete conversation “{title}”",
+    "deleteTitle": "Delete conversation?",
+    "deleteMessage": "“{title}” will be deleted from your history.",
+    "deleteAll": "Delete entire history",
+    "deleteAllTitle": "Delete entire history?",
+    "deleteAllMessage": "All your saved conversations with the assistant will be deleted.",
+    "back": "Back to conversation"
   }
 }

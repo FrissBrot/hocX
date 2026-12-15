@@ -40,6 +40,8 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
   const [models, setModels] = useState(initialOverview.models);
   const [budget, setBudget] = useState(initialOverview.budget.budget_chf === null ? "" : String(initialOverview.budget.budget_chf));
   const [helpPerDay, setHelpPerDay] = useState(initialOverview.help_per_day);
+  // Verlauf (1.17): Obergrenze für alle Organisationen (kein / 7 / 30 Tage)
+  const [historyMax, setHistoryMax] = useState(String(initialOverview.history_max_days ?? 30));
   // A2 (1.17): Datenfragen nur mit schriftlicher Bestätigung des Anbieters (Datum + Referenz)
   const [dataAvailability, setDataAvailability] = useState(initialOverview.data_availability ?? "none");
   const [confirmedOn, setConfirmedOn] = useState(initialOverview.provider_confirmed_on ?? "");
@@ -73,12 +75,14 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           data_availability: providerConfirmed ? dataAvailability : "none",
           provider_confirmed_on: confirmedOn.trim() === "" ? null : confirmedOn,
           provider_confirmed_ref: confirmedRef.trim() === "" ? null : confirmedRef.trim(),
+          history_max_days: Number(historyMax),
         }),
       });
       setOverview(next);
       setDataAvailability(next.data_availability ?? "none");
       setConfirmedOn(next.provider_confirmed_on ?? "");
       setConfirmedRef(next.provider_confirmed_ref ?? "");
+      setHistoryMax(String(next.history_max_days ?? 30));
       showToast(t("config.saved"), "success");
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("config.saveFailed"), "error");
@@ -250,6 +254,15 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
             <span className="field-label">{t("config.helpPerDay")}</span>
             <input type="number" min={1} max={500} value={helpPerDay} onChange={(event) => setHelpPerDay(Number(event.target.value))} />
             <span className="field-help">{t("config.helpPerDayHelp")}</span>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("config.historyMax")}</span>
+            <Select value={historyMax} onChange={(event) => setHistoryMax(event.target.value)}>
+              {["0", "7", "30"].map((value) => (
+                <option key={value} value={value}>{value === "0" ? t("config.historyOff") : t("config.historyDays", { days: Number(value) })}</option>
+              ))}
+            </Select>
+            <span className="field-help">{t("config.historyMaxHelp")}</span>
           </label>
         </div>
 

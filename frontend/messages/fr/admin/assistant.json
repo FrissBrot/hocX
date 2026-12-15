@@ -79,7 +79,11 @@
       "budgetHelp": "Vide = pas de budget. Lorsque le coût d'achat de toutes les organisations atteint le budget, hocX refuse les nouvelles questions et active l'arrêt d'urgence ; il est levé le mois suivant. La limite de dépenses chez le fournisseur reste le frein global.",
       "helpPerDay": "Questions d'aide par personne et par jour sans contingent",
       "helpPerDayHelp": "Lorsque le contingent d'une organisation est épuisé, les questions sur les données sont suspendues ; les questions d'aide continuent sans décompte jusqu'à cette limite.",
-      "modelsFallback": "La table des modèles enregistrée n'est pas valide ; la table par défaut s'applique. Veuillez vérifier et enregistrer."
+      "modelsFallback": "La table des modèles enregistrée n'est pas valide ; la table par défaut s'applique. Veuillez vérifier et enregistrer.",
+      "historyMax": "Historique au maximum",
+      "historyOff": "Pas d'historique",
+      "historyDays": "{days} jours",
+      "historyMaxHelp": "Les organisations peuvent choisir plus court, jamais plus long. Raccourcir masque immédiatement les conversations plus anciennes ; la tâche de nettoyage quotidienne les supprime."
     },
     "stats": {
       "daily": "Questions par jour (30 jours)",

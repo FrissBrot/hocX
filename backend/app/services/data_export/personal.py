@@ -107,7 +107,7 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
 
 def collect(
     db: Session, person: AppUser, *, mentions: MentionAccess | None = None, absence_reasons: bool = False,
-    contact_details: bool = False,
+    contact_details: bool = False, assistant_history: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
     """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime.
     Erwähnungen nur mit ``mentions`` (wer die Auskunft auslöst, siehe MentionAccess)."""
@@ -474,6 +474,13 @@ def collect(
         data["external_links"].append(item)
 
     data["mentions"] = _mentions(db, person, mentions) if mentions is not None else []
+    # Verlauf des KI-Assistenten (1630): nur die Person selbst sieht ihn - darum nur in der
+    # Selbstauskunft, nie in einer formellen Auskunft durch Dritte und nie im Export der Organisation
+    data["assistant_history"] = []
+    if assistant_history:
+        from app.assistant.history import export_rows
+
+        data["assistant_history"] = export_rows(db, tenant_id, pid)
     return data
 
 
@@ -716,6 +723,7 @@ _SECTIONS: dict[str, list[str]] = {
     "mentions": ["protocol", "date", "status", "element", "block", "position", "excerpt"],
     "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
     "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
+    "assistant_history": ["at", "conversation", "question", "answer_kind", "answer", "confidential"],
     "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides",
                        "roles", "applied_values", "open_decisions"],
 }
@@ -803,7 +811,7 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
 
     own = self_export or person.id == actor.user_id
     contact_included = own or can_see_contact_details(actor)
-    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=contact_included)
+    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=contact_included, assistant_history=own)
     try:
         archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:

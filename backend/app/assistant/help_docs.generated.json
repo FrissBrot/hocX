@@ -394,11 +394,29 @@
    "anchor": "fragen",
    "page_title": "KI-Assistent",
    "heading": "Fragen stellen",
-   "text": "- Öffne den Assistenten mit Assistent oben in der Kopfzeile oder mit dem Tastenkürzel, das die\n Tastenhilfe («?») unter «Assistent öffnen oder schliessen» anzeigt.\n- In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag Assistent fragen: ….\n Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der\n Assistent wird nie von selbst gefragt.\n- Enter sendet die Frage, Umschalt+Enter macht eine neue Zeile. Mit Abbrechen brichst du eine\n laufende Frage ab.\n- Die Antwort nennt ihre Quellen (Seiten dieser Hilfe). Antworten können Fehler enthalten;\n prüfe im Zweifel die Quelle.\n- Unter jeder Antwort kannst du Hilfreich oder Nicht hilfreich wählen. Gespeichert wird nur\n die Bewertung, nie die Frage oder die Antwort.\nDie Unterhaltung wird nicht gespeichert und endet beim Neuladen der Seite.",
+   "text": "- Öffne den Assistenten mit Assistent oben in der Kopfzeile oder mit dem Tastenkürzel, das die\n Tastenhilfe («?») unter «Assistent öffnen oder schliessen» anzeigt.\n- In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag Assistent fragen: ….\n Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der\n Assistent wird nie von selbst gefragt.\n- Enter sendet die Frage, Umschalt+Enter macht eine neue Zeile. Mit Abbrechen brichst du eine\n laufende Frage ab.\n- Die Antwort nennt ihre Quellen (Seiten dieser Hilfe). Antworten können Fehler enthalten;\n prüfe im Zweifel die Quelle.\n- Unter jeder Antwort kannst du Hilfreich oder Nicht hilfreich wählen. Gespeichert wird nur\n die Bewertung (die Frage und die Antwort nur im Verlauf, falls eure Organisation ihn\n gewählt hat).\nOhne Verlauf (Standard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.\nJede Frage steht dann für sich.",
    "part": 0
   },
   {
-   "id": "assistent#hierhin#2",
+   "id": "assistent#verlauf#2",
+   "page": "benutzer/assistent/",
+   "anchor": "verlauf",
+   "page_title": "KI-Assistent",
+   "heading": "Verlauf",
+   "text": "Hat eure Organisation unter Einstellungen › Assistent › Verlauf 7 Tage oder 30 Tage gewählt,\nspeichert hocX deine Unterhaltungen mit dem Assistenten. Im Assistenten erscheinen dann oben zwei Knöpfe:\n- Verlauf zeigt deine gespeicherten Unterhaltungen (Titel = erste Frage, Zeitpunkt, Anzahl Fragen),\n mit dem Hinweis «Nur für dich sichtbar · wird nach … Tagen gelöscht». Ein Klick öffnet eine\n Unterhaltung; dort kannst du weiterfragen. Mit dem Papierkorb löschst du eine Unterhaltung, mit\n Ganzen Verlauf löschen alle.\n- Neue Unterhaltung beginnt von vorn.\nWas du dazu wissen solltest:\n- Nur du siehst deinen Verlauf. Weder die Administration eurer Organisation noch hocX in der\n Plattform-Verwaltung können ihn ansehen. Er steht in der Datenauskunft, die du im\n Profil selbst herunterlädst – nicht im Export der Organisation und nicht in einer Datenauskunft, die\n eine andere Person für dich erstellt.\n- Folgefragen: In einer gespeicherten Unterhaltung schickt hocX die letzten drei Fragen und Antworten\n als Zusammenhang mit – ebenfalls mit Platzhaltern statt Namen (siehe Datenschutz).\n So versteht der Assistent «Und wer leitet es?». Antworten mit vertraulichen Inhalten gehen nur\n mit, wenn du d",
+   "part": 0
+  },
+  {
+   "id": "assistent#verlauf#3",
+   "page": "benutzer/assistent/",
+   "anchor": "verlauf",
+   "page_title": "KI-Assistent",
+   "heading": "Verlauf",
+   "text": "ie neue Frage wieder mit Mit vertraulichen Inhalten fragen bestätigst; sonst\n bleiben sie draussen, und unter der Antwort steht, wie viele nicht mitgingen.\n- Erneute Prüfung: Öffnest du eine alte Unterhaltung, prüft hocX für jede Antwort erneut, ob du\n ihre Quellen noch sehen darfst. Wurde ein Inhalt seither höher eingestuft, gelöscht oder hast du ein\n Recht verloren, steht statt der Antwort «Diese Antwort ist nicht mehr verfügbar». Deine Frage bleibt\n stehen.\n- Löschen: Nach Ablauf der Frist löscht hocX ältere Fragen automatisch (täglich). Stellt eure\n Organisation die Frist kürzer, schaltet sie den Verlauf oder den Assistenten aus oder wird dein Konto\n gelöscht, wird sofort gelöscht, was nicht mehr gilt. Sicherungen enthalten den Verlauf bis zum Ablauf\n ihrer Aufbewahrungsfrist.\n- Die Bewertung (Daumen) ist nur am Tag der Frage möglich, nicht im Verlauf.",
+   "part": 1
+  },
+  {
+   "id": "assistent#hierhin#4",
    "page": "benutzer/assistent/",
    "anchor": "hierhin",
    "page_title": "KI-Assistent",
@@ -407,7 +425,7 @@
    "part": 0
   },
   {
-   "id": "assistent#berechtigungen#3",
+   "id": "assistent#berechtigungen#5",
    "page": "benutzer/assistent/",
    "anchor": "berechtigungen",
    "page_title": "KI-Assistent",
@@ -416,7 +434,7 @@
    "part": 0
   },
   {
-   "id": "assistent#themen#4",
+   "id": "assistent#themen#6",
    "page": "benutzer/assistent/",
    "anchor": "themen",
    "page_title": "KI-Assistent",
@@ -425,7 +443,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#5",
+   "id": "assistent#daten#7",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -434,7 +452,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#6",
+   "id": "assistent#daten#8",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -443,7 +461,7 @@
    "part": 1
   },
   {
-   "id": "assistent#vertraulich#7",
+   "id": "assistent#vertraulich#9",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -452,7 +470,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#8",
+   "id": "assistent#einschalten#10",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -461,16 +479,16 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#9",
+   "id": "assistent#einschalten#11",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "llen mit «Assistent nutzen».",
+   "text": "llen mit «Assistent nutzen».\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
    "part": 1
   },
   {
-   "id": "assistent#kontingent#10",
+   "id": "assistent#kontingent#12",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -479,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#kontingent#11",
+   "id": "assistent#kontingent#13",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -488,7 +506,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#12",
+   "id": "assistent#monatsgrenze#14",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -497,7 +515,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#13",
+   "id": "assistent#datenschutz#15",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -506,21 +524,21 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#14",
+   "id": "assistent#datenschutz#16",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Fragen, Antworten und nachgelesene Inhalte werden in hocX weder gespeichert noch protokolliert. hocX\n zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen aussc",
+   "text": "Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich",
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#15",
+   "id": "assistent#datenschutz#17",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "hliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "text": "\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
    "part": 2
   },
   {
@@ -3238,7 +3256,7 @@
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
    "heading": "Datenauskunft",
-   "text": "Mit der Berechtigung «Datenexporte» erstellst du für eine Person eine Auskunft über alle in\nhocX gespeicherten Daten: Aktionsmenü der Zeile → Datenauskunft. Die ZIP-Datei ist\npasswortgeschützt, der Abruf wird protokolliert. Jede Person kann ihre eigenen Daten selbst im\nProfil herunterladen.\nErwähnungen in Protokolltexten enthalten nur den Satz bzw. die Tabellenzelle mit dem Namen. Namen\nanderer Personen (auch Gäste ohne Eintrag in der Personenliste), E-Mail-Adressen und\nTelefonnummern sind darin geschwärzt. Lädt eine Person ihre eigenen Daten herunter, fehlen die\nTitel von Protokollen und Traktanden, die sie noch nicht lesen darf; Nummer und Datum stehen da.",
+   "text": "Mit der Berechtigung «Datenexporte» erstellst du für eine Person eine Auskunft über alle in\nhocX gespeicherten Daten: Aktionsmenü der Zeile → Datenauskunft. Die ZIP-Datei ist\npasswortgeschützt, der Abruf wird protokolliert. Jede Person kann ihre eigenen Daten selbst im\nProfil herunterladen.\nErwähnungen in Protokolltexten enthalten nur den Satz bzw. die Tabellenzelle mit dem Namen. Namen\nanderer Personen (auch Gäste ohne Eintrag in der Personenliste), E-Mail-Adressen und\nTelefonnummern sind darin geschwärzt. Lädt eine Person ihre eigenen Daten herunter, fehlen die\nTitel von Protokollen und Traktanden, die sie noch nicht lesen darf; Nummer und Datum stehen da.\nDen Verlauf des KI-Assistenten enthält nur die Auskunft, die eine Person selbst herunterlädt (siehe\nAssistent › Verlauf).",
    "part": 0
   },
   {

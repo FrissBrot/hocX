@@ -32,7 +32,8 @@
     "placeholderData": "Question sur hocX ou sur vos données …",
     "privacyHintData": "hocX remplace les noms, coordonnées et montants par des espaces réservés avant l'envoi.",
     "footerData": "Ne voit que ce que tu peux voir · au plus des contenus internes · Les réponses peuvent contenir des erreurs",
-    "footerDataConfidential": "Ne voit que ce que tu peux voir · au plus des contenus internes, confidentiels seulement après confirmation par question · Les réponses peuvent contenir des erreurs"
+    "footerDataConfidential": "Ne voit que ce que tu peux voir · au plus des contenus internes, confidentiels seulement après confirmation par question · Les réponses peuvent contenir des erreurs",
+    "withHistory": "Cette conversation est conservée {days} jours dans l'historique – visible uniquement par toi. Les questions de suivi se réfèrent aux réponses précédentes."
   },
   "answer": {
     "greeting": "Avec plaisir ! Pose-moi tes questions sur l'utilisation de hocX.",
@@ -60,7 +61,9 @@
       "tenant_disabled": "Les questions sur les données ne sont pas activées pour votre organisation. Tu trouves les contenus ici :",
       "permission_missing": "Il te manque le droit «Assistant : questions sur les données». Tu trouves les contenus ici :",
       "area_none": "Aucun domaine n'est autorisé pour cette question. Tu trouves les contenus ici :"
-    }
+    },
+    "unavailable": "Cette réponse n'est plus disponible : au moins une source ne t'est plus visible (p. ex. classée plus haut, droits modifiés ou supprimée).",
+    "contextWithheld": "{count, plural, one {Une réponse précédente avec des contenus confidentiels n'a pas été envoyée comme contexte.} other {# réponses précédentes avec des contenus confidentiels n'ont pas été envoyées comme contexte.}}"
   },
   "access": {
     "title": "Pourquoi tu ne vois pas cela",
@@ -98,7 +101,7 @@
     "privacyTitle": "Ce que voit l'assistant",
     "privacy": {
       "0": "La question, la zone de la page et la langue. Aucun contenu de votre organisation (ni tâches, ni procès-verbaux, ni personnes, ni fichiers).",
-      "1": "Les questions et réponses ne sont pas enregistrées. hocX compte seulement le nombre de questions.",
+      "1": "Sans historique, les questions et réponses ne sont pas enregistrées ; hocX compte seulement le nombre de questions. Avec historique, hocX les conserve 7 ou 30 jours, uniquement pour la personne elle-même.",
       "2": "Les réponses viennent d'un prestataire d'IA européen{provider, select, none {} other { ({provider})}}, sans entraînement avec vos questions.",
       "3": "Le droit «Utiliser l'assistant» dans les rôles détermine qui peut poser des questions (par défaut : tous les rôles)."
     },
@@ -143,7 +146,7 @@
         "0": "La question et des extraits de tâches, procès-verbaux, rendez-vous, listes et textes de fichiers jusqu'au niveau «interne» – uniquement ce que la personne qui pose la question a le droit de voir.",
         "1": "hocX remplace toujours les noms, coordonnées, montants et numéros d'identification par des espaces réservés et ne les réinsère que dans la réponse.",
         "2": "La réponse vient du fournisseur d'IA{provider, select, none {} other { {provider}}}. Selon l'accord avec le fournisseur, les données n'y sont ni stockées ni utilisées pour l'entraînement.",
-        "3": "hocX n'enregistre ni les questions ni les réponses. Seul le nombre de questions est compté.",
+        "3": "Sans historique, hocX n'enregistre ni les questions ni les réponses ; seul leur nombre est compté. Avec historique, hocX les conserve dans hocX pendant la durée choisie, visibles uniquement par la personne elle-même.",
         "4": "Le droit «Assistant : questions sur les données» dans les rôles détermine qui peut poser des questions sur les données."
       },
       "switchLabel": "Activer les questions sur vos données",
@@ -176,6 +179,22 @@
         "areasRequired": "Choisis au moins un domaine.",
         "unavailable": "Les questions sur les données ne sont pas disponibles pour l'instant."
       }
+    },
+    "history": {
+      "title": "Historique",
+      "intro": "Si les conversations avec l'assistant sont enregistrées. Avec historique, les questions de suivi peuvent se référer aux réponses précédentes.",
+      "off": "Pas d'historique",
+      "days": "{days} jours",
+      "privacy": {
+        "0": "Pas d'historique : chaque conversation se termine à la fermeture – l'option la plus respectueuse de la vie privée.",
+        "1": "Avec historique, chaque personne ne voit que son propre historique et peut le supprimer ; les administrateurs ne le voient pas. Il figure dans l'export de données personnelles de la personne, pas dans l'export de l'organisation.",
+        "2": "À l'ouverture, hocX vérifie à nouveau les sources de chaque réponse ; ce que la personne ne peut plus voir est masqué."
+      },
+      "platformMax": "hocX autorise actuellement au maximum {days, plural, =0 {aucun historique} other {# jours}}.",
+      "shortening": "L'enregistrement supprime immédiatement tout ce qui se trouve hors de la nouvelle durée.",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "saveFailed": "L'enregistrement a échoué."
     }
   },
   "steps": {
@@ -248,6 +267,25 @@
     "privacy": "Si tu demandes avec eux, des extraits sont envoyés anonymisés au fournisseur d'IA – seulement après ta confirmation avec ce bouton. C'est journalisé et compte comme une nouvelle question.",
     "ask": "Demander avec les contenus confidentiels",
     "used": "Question reposée.",
-    "withConfidential": "avec contenus confidentiels"
+    "withConfidential": "avec contenus confidentiels",
+    "context": "{count, plural, one {S'y ajouterait une réponse précédente avec des contenus confidentiels de cette conversation.} other {S'y ajouteraient # réponses précédentes avec des contenus confidentiels de cette conversation.}}"
+  },
+  "history": {
+    "open": "Historique",
+    "new": "Nouvelle conversation",
+    "title": "Historique",
+    "privacy": "Visible uniquement par toi · supprimé après {days} jours",
+    "loading": "Chargement …",
+    "loadFailed": "L'historique n'a pas pu être chargé.",
+    "empty": "Aucune conversation enregistrée pour l'instant.",
+    "count": "{count, plural, one {# question} other {# questions}}",
+    "delete": "Supprimer",
+    "deleteOne": "Supprimer la conversation «{title}»",
+    "deleteTitle": "Supprimer la conversation ?",
+    "deleteMessage": "«{title}» sera supprimée de ton historique.",
+    "deleteAll": "Supprimer tout l'historique",
+    "deleteAllTitle": "Supprimer tout l'historique ?",
+    "deleteAllMessage": "Toutes tes conversations enregistrées avec l'assistant seront supprimées.",
+    "back": "Retour à la conversation"
   }
 }

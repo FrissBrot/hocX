@@ -79,7 +79,11 @@
       "budgetHelp": "Empty = no budget. When the purchase cost of all organizations reaches the budget, hocX rejects new questions and sets the emergency switch; it is released again in the next month. The provider's spending limit remains the hard overall brake.",
       "helpPerDay": "Help questions per person and day when the allowance is empty",
       "helpPerDayHelp": "When an organization's allowance is empty, data questions are paused; help questions continue without charge up to this limit.",
-      "modelsFallback": "The stored model table is invalid; the default table applies. Please review and save."
+      "modelsFallback": "The stored model table is invalid; the default table applies. Please review and save.",
+      "historyMax": "Maximum history",
+      "historyOff": "No history",
+      "historyDays": "{days} days",
+      "historyMaxHelp": "Organisations can choose shorter, never longer. Shortening hides older conversations immediately; the daily cleanup job deletes them."
     },
     "stats": {
       "daily": "Questions per day (30 days)",

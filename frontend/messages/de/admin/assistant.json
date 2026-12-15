@@ -79,7 +79,11 @@
       "budgetHelp": "Leer = kein Budget. Erreicht der Einkauf aller Organisationen das Budget, lehnt hocX neue Fragen ab und setzt den Notschalter; im neuen Monat wird er wieder gelöst. Die Ausgabengrenze beim Anbieter bleibt die harte Gesamtbremse.",
       "helpPerDay": "Hilfe-Fragen je Person und Tag bei leerem Kontingent",
       "helpPerDayHelp": "Ist das Kontingent einer Organisation leer, sind Datenfragen pausiert; Hilfe-Fragen laufen ohne Abbuchung bis zu diesem Limit weiter.",
-      "modelsFallback": "Die gespeicherte Modelltabelle ist ungültig; es gilt die Standardtabelle. Bitte prüfen und speichern."
+      "modelsFallback": "Die gespeicherte Modelltabelle ist ungültig; es gilt die Standardtabelle. Bitte prüfen und speichern.",
+      "historyMax": "Verlauf höchstens",
+      "historyOff": "Kein Verlauf",
+      "historyDays": "{days} Tage",
+      "historyMaxHelp": "Organisationen können kürzer wählen, nie länger. Kürzer stellen blendet ältere Unterhaltungen sofort aus; der tägliche Aufräumjob löscht sie."
     },
     "stats": {
       "daily": "Fragen pro Tag (30 Tage)",
