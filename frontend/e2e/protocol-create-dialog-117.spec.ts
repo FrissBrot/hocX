@@ -24,12 +24,15 @@ function swiss(iso: string): string {
 async function setup(request: APIRequestContext) {
   const suffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
   const name = `E2E Neu ${suffix}`;
-  const template = await post(request, "/api/templates", { name, protocol_number_pattern: "N-{n}", title_pattern: "{n}. Sitzung vom {dd.mm.yyyy}", auto_create_next_protocol: false });
+  // Eigenes Nummern-Präfix je Lauf: Protokollnummern sind je Mandant eindeutig, «N-{n}» wäre durch
+  // andere E2E-Vorlagen schon belegt und die Vorschau zeigte N-2, N-3 …
+  const prefix = `E${Math.round(Math.random() * 1e9).toString(36)}`;
+  const template = await post(request, "/api/templates", { name, protocol_number_pattern: `${prefix}-{n}`, title_pattern: "{n}. Sitzung vom {dd.mm.yyyy}", auto_create_next_protocol: false });
   const nextDate = isoInDays(21);
   const event = await post(request, "/api/events", { event_date: nextDate, title: `E2E Nächste ${suffix}`, tag: `e2e-neu-${suffix}` });
   const patched = await request.patch(`/api/templates/${template.id}`, { data: { next_event_id: event.id } });
   expect(patched.ok(), await patched.text()).toBeTruthy();
-  return { template: template as { id: string }, name, nextDate };
+  return { template: template as { id: string }, name, nextDate, prefix };
 }
 
 async function shoot(page: Page, name: string) {
@@ -51,7 +54,7 @@ test.describe("Dialog «Neues Protokoll» (1.17)", () => {
   test("Vorschlag nächste Sitzung, Vorschau, Erstellen und Doppel-Hinweis (1440)", async ({ request, page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    const { name, nextDate } = await setup(request);
+    const { name, nextDate, prefix } = await setup(request);
     await page.goto("/protocols");
     await page.getByRole("button", { name: /Neues Protokoll/ }).first().click();
     const dialog = page.getByRole("dialog", { name: "Neues Protokoll" });
@@ -61,7 +64,7 @@ test.describe("Dialog «Neues Protokoll» (1.17)", () => {
     // Datum aus der «nächsten Sitzung» der Vorlage, mit Herkunft und Vorschau
     await expect(dialog.getByRole("textbox", { name: "Datum der Sitzung" })).toHaveValue(swiss(nextDate));
     await expect(dialog.getByRole("button", { name: /Nächste Sitzung/ })).toHaveAttribute("aria-pressed", "true");
-    await expect(dialog.getByText("Nr. N-1")).toBeVisible();
+    await expect(dialog.getByText(`Nr. ${prefix}-1`)).toBeVisible();
     await expect(dialog.getByText(`1. Sitzung vom ${swiss(nextDate)}`)).toBeVisible();
     await page.mouse.move(10, 10);
     await shoot(page, "vorschlag");
@@ -96,14 +99,14 @@ test.describe("Dialog «Neues Protokoll» (1.17)", () => {
   test("Bottom-Sheet auf dem Smartphone (390)", async ({ request, page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
-    const { name, nextDate } = await setup(request);
+    const { name, nextDate, prefix } = await setup(request);
     await page.goto("/protocols");
     await page.locator(".mobile-fab").click();
     const sheet = page.getByRole("dialog", { name: "Neues Protokoll" });
     await expect(sheet).toBeVisible();
     await chooseTemplate(page, sheet, name);
     await expect(sheet.getByRole("textbox", { name: "Datum der Sitzung" })).toHaveValue(swiss(nextDate));
-    await expect(sheet.getByText("Nr. N-1")).toBeVisible();
+    await expect(sheet.getByText(`Nr. ${prefix}-1`)).toBeVisible();
     await shoot(page, "sheet");
   });
 });
