@@ -31,20 +31,22 @@ from app.core.element_types import element_type_code, element_type_id_for_code, 
 from app.documents.locking import lock_row
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolText
+from app.services import people_block_service
 from app.services.content_access import effective_level_expr
 from app.services.element_config import EventDisplayMixin, EventFilterConfig
 
 # Arten, die im Editor neu entstehen können. Aufzählung bleibt Teil des Textblocks. «Termin
 # verknüpfen» (event_link) und «Liste anzeigen» (list) sind Formular-Blöcke (Typ form): ein fester
 # Termin mit seinen Feldern (wie «Pro Termin», aber nur dieser eine) bzw. eine Liste aus «Listen».
-EDITOR_BLOCK_TYPES: tuple[str, ...] = ("text", "todo", "image", "event_link", "event_list", "list")
+# «Personen anzeigen» (people, 1.17 P4) ist ebenfalls ein Formular-Block (services/people_block_service.py).
+EDITOR_BLOCK_TYPES: tuple[str, ...] = ("text", "todo", "image", "event_link", "event_list", "list", "people")
 # Arten mit Einstellungen im Editor (alle anderen: nur ein-/ausblenden und «Im PDF ausgeben»)
 EDITOR_SETTINGS_TYPES: frozenset[str] = frozenset(EDITOR_BLOCK_TYPES)
 # Arten, die sich beim Abschliessen in die Vorlage übernehmen lassen. Der konkrete Termin eines
 # verknüpften Termins gehört nie in die Vorlage (dort hiesse das «Pro Termin» für alle Termine).
 ADOPTABLE_BLOCK_TYPES: frozenset[str] = frozenset(EDITOR_BLOCK_TYPES) - {"event_link"}
 # Elementtyp je Art
-_KIND_TYPE_CODE = {"event_link": "form", "list": "form"}
+_KIND_TYPE_CODE = {"event_link": "form", "list": "form", "people": "form"}
 
 # Felder eines Termins, die ein verknüpfter Termin zeigen kann (wie im Baustein-Editor,
 # table-block-editor.tsx EVENT_FIELDS; PDF: documents/providers/protocol.py _event_field_rows)
@@ -63,6 +65,7 @@ EVENT_FIELD_LABEL_MAX = 80
 LIST_SETTING_KEYS: tuple[str, ...] = (
     "linked_list_display", "linked_list_visible_columns", "linked_list_group_by", "linked_list_sort_by",
     "linked_list_sort_direction", "linked_list_filter_column", "linked_list_filter_text", "linked_list_highlight_empty",
+    "linked_list_filter_option_id", "linked_list_filter_bool", "linked_list_show_totals",
 )
 
 # Anzeige-Schalter der Terminliste (Spalten, vergangene grau, abgesagte …)
@@ -86,6 +89,8 @@ SETTINGS_KEYS: dict[str, tuple[str, ...]] = {
     "event_link": _COMMON_SETTINGS + ("repeat_source_id", "event_fields"),
     # Liste (interne ID, Route prüft Mandant) samt Momentaufnahme und Anzeige
     "list": _COMMON_SETTINGS + ("linked_list_id", "list_snapshot") + LIST_SETTING_KEYS,
+    # Personen anzeigen: Auswahl, Spalten, Darstellung (Momentaufnahme setzt people_block_service)
+    "people": _COMMON_SETTINGS + (people_block_service.FLAG,) + people_block_service.SETTING_KEYS,
 }
 # Verknüpfung eines Blocks: nur an Blöcken aus dem Protokoll wechselbar
 LINK_KEYS = {"linked_list_id", "list_snapshot", "repeat_source_id"}
@@ -110,6 +115,14 @@ class BlockOrderConflict(Exception):
         self.current = current
 
 
+def ensure_open_after_lock(protocol: Protocol) -> None:
+    """Status nach der Zeilensperre erneut prüfen: die Route prüft ihn vorher ohne Sperre. Lief ein
+    Abschluss gleichzeitig, wartet die Sperre auf ihn und sieht danach «abgeschlossen» - ohne diese
+    Prüfung entstünde der Block trotzdem im abgeschlossenen (signierten) Protokoll."""
+    if protocol.status == "abgeschlossen":
+        raise BlockError("protocol_closed", "Protocol is already abgeschlossen")
+
+
 def settings_keys(kind: str | None) -> tuple[str, ...]:
     return SETTINGS_KEYS.get(kind or "", _COMMON_SETTINGS)
 
@@ -124,6 +137,8 @@ def block_kind(block: ProtocolElementBlock) -> str:
     # Nur Blöcke aus dem Protokoll: ein Vorlagen-Block «Pro Termin» wird nicht zum verknüpften Termin
     if config.get("event_link") is True and config.get("repeat_source_type") == "event" and block.origin == "protocol":
         return "event_link"
+    if people_block_service.is_people_block(config) and not config.get("rows") and not config.get("linked_list_id"):
+        return "people"
     if config.get("linked_list_id") not in (None, "") and not config.get("rows") and not config.get("repeat_source_type"):
         return "list"
     return code
@@ -177,8 +192,10 @@ def resequence_blocks(db: Session, blocks: list[ProtocolElementBlock]) -> None:
 def default_config(code: str) -> dict[str, Any]:
     """Konfiguration eines neuen Blocks (Standards wie ein neuer Baustein in der Vorlage)."""
     config: dict[str, Any] = {"title_as_subtitle": True}
-    if code in ("event_link", "list"):
+    if code in ("event_link", "list", "people"):
         config.update({"block_kind": "form", "rows": []})
+    if code == "people":
+        config.update(people_block_service.default_config())
     if code == "event_link":
         # Wie ein Block «Pro Termin», aber ein fester Termin (repeat_source_id setzt create_block)
         config.update({
@@ -233,7 +250,7 @@ class ProtocolBlockService:
         type_id = element_type_id_for_code(_KIND_TYPE_CODE.get(code, code))
         if type_id is None:
             raise BlockError("block_type_missing", "Blocktyp ist nicht konfiguriert")
-        lock_row(db, protocol)
+        ensure_open_after_lock(lock_row(db, protocol))
         blocks = element_blocks(db, element.id)
         if len(blocks) >= MAX_BLOCKS_PER_ELEMENT:
             raise BlockError("too_many_blocks", "Dieses Traktandum hat schon sehr viele Blöcke")
@@ -286,7 +303,7 @@ class ProtocolBlockService:
     ) -> list[ProtocolElementBlock]:
         if len(set(block_ids)) != len(block_ids):
             raise BlockError("duplicate_ids", "Ein Block kommt mehrfach vor")
-        lock_row(db, protocol)
+        ensure_open_after_lock(lock_row(db, protocol))
         blocks = element_blocks(db, element.id)
         current = [block.public_id for block in blocks]
         if list(expected_block_ids) != current or set(block_ids) != set(current):
@@ -405,7 +422,7 @@ class ProtocolBlockService:
         code = block_kind(block)
         config = block.configuration_snapshot_json or {}
         settings = {key: config[key] for key in settings_keys(code) if key in config and key not in NOT_FOR_TEMPLATE}
-        if code == "list":
+        if code in ("list", "people"):
             settings["block_kind"] = "form"
         if db is not None:
             # Der Baustein-Editor erwartet öffentliche IDs (block_config_ids, _normalize_blocks)
@@ -447,3 +464,7 @@ def linkable_events(
     else:
         statement = statement.where(Event.event_date >= start).order_by(Event.event_date.asc(), Event.start_time.asc().nulls_first(), Event.id.asc())
     return list(db.scalars(statement.limit(limit)))
+
+# Registriert den Session-Hook überall, wo Personen-Blöcke geschrieben werden (nicht in app/core/db.py:
+# der storage-worker bleibt ohne Protokoll-Dienste, tests/test_process_kind_secrets.py)
+from app.services import protocol_contact_level as _protocol_contact_level  # noqa: F401,E402  Session-Hook: Kontaktdaten im Personen-Block stufen das offene Protokoll sofort

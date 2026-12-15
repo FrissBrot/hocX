@@ -36,7 +36,7 @@ Wer verantwortlich ist, wählst du aus dem Personenfeld des Termins bzw. der Per
 Login**: sie können bei «Nur intern» nicht einreichen. Dieselbe Warnung steht später in der
 Übersicht, auch wenn solche Personen erst nachträglich über das Terminfeld oder die Listenspalte
 dazukommen. In der Übersicht steht je Abgabe zudem «Nächster Anlass schliesst in … Tagen» sowie
-«Nur intern» bzw. «Link kopieren».
+«Nur intern» bzw. «Mit Link» und das Symbol «Link kopieren».
 
 Im letzten Schritt «Passt das so?» fasst der Assistent die Abgabe in wenigen Sätzen zusammen. Daneben
 steht eine **Vorschau**: mit Link die Abgabeseite, wie sie Einreichende auf dem Smartphone sehen, bei
@@ -364,17 +364,21 @@ neuen Schlüssel, passt hocX die Links in den Pendenzen an.
 Die Übersicht unter **Abgaben** zeigt jede Abgabe als Karte:
 
 - **Titel** und darunter eine Zeile, für wen und bis wann gesammelt wird, z. B. «Für jeden Anlass
-  mit Tag «Teamanlass» · Jeweils bis 14 Tage nach dem Anlass», «Für jeden Eintrag der Liste
-  «Sponsoring» · Bis 04.07.2027» oder «Einmalige Sammlung · Offen, bis du sie schliesst».
+  mit Tag «Teamanlass» · jeweils bis 14 Tage danach», «Für jeden Eintrag der Liste
+  «Sponsoring» · bis 04.07.2027» oder «Einmalige Sammlung · offen, bis du sie schliesst».
 - Eine **grosse Zahl mit Balken**, z. B. «1 von 9», und darunter, was gezählt wird: «Anlässe mit
   Einreichung», «Einträge mit Einreichung» bzw. «Abgabefelder mit Einreichung». Gezählt wird jedes
   Abgabefeld genau einmal: mit geprüfter Datei, mit Datei in der Virenprüfung oder von Hand
   geschlossen. Nur infizierte Dateien zählen nicht.
-- **Hinweise**: «Nächster Anlass schliesst in 5 Tagen» (das nächste offene, noch leere Abgabefeld),
-  «1 fehlt noch» (wenn nichts mehr später öffnet und nur noch wenige fehlen), «… in Prüfung» und
-  «… infiziert».
-- Unten **Nur intern** (falls so eingestellt), **Link kopieren** (nur mit Link) und **Öffnen**.
-  **Bearbeiten** und **Löschen** stehen im Aktionsmenü (⋮) oben rechts auf der Karte.
+- **Etiketten** rechts neben dem Zähler: «Nächster Anlass schliesst in 5 Tagen» (das nächste offene,
+  noch leere Abgabefeld), «1 fehlt noch» (wenn nichts mehr später öffnet und nur noch wenige
+  fehlen), «… in Prüfung» und «… infiziert».
+- Ein **Hinweis** der Abgabebox steht als eine Zeile mit Textlink, z. B. «**Zurzeit nicht in der
+  Abgabebox** · Öffnet am 23.01.2027» mit **Zeitfenster bearbeiten**.
+- Oben rechts das Symbol **Link kopieren** (nur mit Link; nach dem Kopieren kurz ein Häkchen und die
+  Meldung «Link kopiert») und das Aktionsmenü (⋮) mit **Bearbeiten** und **Löschen**.
+- Unten **Mit Link** bzw. **Nur intern** und **Öffnen**. Ein Klick irgendwo auf die Karte öffnet die
+  Abgabe ebenfalls. Alle Karten einer Reihe sind gleich hoch.
 
 Abgabefelder ohne Zeitfenster («offen, bis von Hand geschlossen») und Abgaben mit
 [Nach dem Ende offen halten](#offen-halten) sind nie überfällig. Bei Einzelabgaben zählt der

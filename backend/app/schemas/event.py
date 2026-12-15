@@ -214,7 +214,7 @@ class EventRead(PublicIdModel, EventBase):
     _fk_models: ClassVar[dict[str, type]] = {"tenant_id": Tenant, "invitation_circle_id": Circle}
     _fk_list_models: ClassVar[dict[str, type]] = {field: Participant for field in _PARTICIPANT_ID_FIELDS}
     # integration_source ist eine Eigenschaft von Event (services/event_sources.py), keine Spalte
-    _relationship_fields: ClassVar[tuple[str, ...]] = ("cycle_assignments", "integration_source")
+    _relationship_fields: ClassVar[tuple[str, ...]] = ("cycle_assignments", "integration_source", "has_origin_protocol")
 
     id: uuid.UUID
     tenant_id: uuid.UUID
@@ -236,6 +236,19 @@ class EventRead(PublicIdModel, EventBase):
     # Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
     classification: int = 1
     classification_min: int = 0
+    # Herkunft (1.17): im Protokoll-Editor angelegt. Welches Protokoll, sagt GET /events/{id}/origin
+    # nur Personen, die es lesen dürfen (die interne ID bleibt hier bewusst draussen).
+    has_origin_protocol: bool = False
+
+
+class EventOriginRead(BaseModel):
+    """Herkunft eines Termins (1.17): Protokoll, in dem er angelegt wurde. ``protocol_id``/``title``
+    nur, wenn die Person das Protokoll lesen darf; sonst nur ``from_protocol`` («in einem Protokoll»)."""
+
+    from_protocol: bool
+    protocol_id: uuid.UUID | None = None
+    title: str | None = None
+    protocol_date: date | None = None
 
 
 CSV_IMPORT_FIELDS = ("event_date", "event_end_date", "tag", "title", "description", "participant_count")

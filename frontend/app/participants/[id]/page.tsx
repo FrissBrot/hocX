@@ -1,11 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 
+import { PersonAssignmentsSection } from "@/components/participants/person-assignments-section";
 import { PersonPage } from "@/components/participants/person-page";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can, featureAccess } from "@/lib/permissions";
 import { finesEnabled } from "@/lib/fines-access";
-import type { FineTariffGroup, ParticipantInvite, ParticipantSummary, RoleRead, TemplateSummary, UserMfaOverview } from "@/types/api";
+import type { FineTariffGroup, ParticipantInvite, ParticipantSummary, ProfileAssignment, RoleRead, TemplateSummary, UserMfaOverview } from "@/types/api";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,13 +27,15 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
   const financeManage = can(session, "fines.manage") && featureAccess(session, "finance") === "full";
   const encoded = encodeURIComponent(id);
 
-  const [person, templates, assigned, roles, tariffs, invites] = await Promise.all([
+  const [person, templates, assigned, roles, tariffs, invites, assignments] = await Promise.all([
     backendFetchWithSession<ParticipantSummary>(`/api/participants/${encoded}`),
     backendFetchWithSession<TemplateSummary[]>("/api/templates"),
     backendFetchWithSession<TemplateSummary[]>(`/api/participants/${encoded}/templates`),
     access ? backendFetchWithSession<RoleRead[]>("/api/roles") : Promise.resolve(null),
     financeRead ? backendFetchWithSession<FineTariffGroup[]>("/api/todo-fines/tariffs") : Promise.resolve(null),
     access ? backendFetchWithSession<ParticipantInvite[]>("/api/participants/invites") : Promise.resolve(null),
+    // Funktionen und Zuweisungen aus Profil-Listen (1.17, P3), mit Verlauf; Sicht je Liste prüft das Backend
+    backendFetchWithSession<ProfileAssignment[]>(`/api/participants/${encoded}/assignments?history=true`),
   ]);
   if (!person) {
     notFound();
@@ -56,12 +59,17 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
           access, financeRead, financeManage, dataExport: can(session, "participants.export"),
           integrations: can(session, "integrations.manage") && can(session, "participants.manage"),
           templates: can(session, "meetings.read"),
+          contactDetails: can(session, "participants.contact_details"),
+          contactEdit: can(session, "participants.contact_details") && can(session, "participants.manage"),
         }}
         actorPermissions={session.permissions ?? []}
         actorAssignedOnly={session.assigned_only ?? []}
         enabledFeatures={session.current_tenant?.enabled_features ?? []}
         ownUserId={session.user?.id ?? null}
         tenantRequiresMfa={Boolean(session.current_tenant?.require_mfa)}
+        assignmentsSection={assignments ? (
+          <PersonAssignmentsSection rows={assignments} />
+        ) : null}
       />
     </AppShell>
   );

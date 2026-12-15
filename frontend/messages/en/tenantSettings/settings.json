@@ -529,5 +529,25 @@
       "saveFailed": "The draft could not be saved.",
       "autosaveHint": "Your input is saved automatically as a draft."
     }
+  },
+  "peopleSettingsPage": {
+    "description": "Function list of the organisation: its entries appear in the members' profile under «Functions and assignments»."
+  },
+  "functionList": {
+    "title": "Function list",
+    "description": "By default the list «Functions». If the organisation already keeps its own list of offices or functions, that list can take over the role.",
+    "label": "Function list",
+    "option": "{name} ({count, plural, one {# entry} other {# entries}})",
+    "help": "Active lists with a text column (label) and a person column can be chosen. Entries, reading circles, submissions and responsible people of the chosen list stay; the previous function list becomes an ordinary list.",
+    "confirm": "«{list}» becomes the function list and always appears in the members' profile. «{previous}» stays as an ordinary list. Continue?",
+    "confirmLabel": "Take over",
+    "saved": "«{list}» is now the function list.",
+    "saveFailed": "The function list could not be saved.",
+    "loadFailed": "The function list could not be loaded.",
+    "openList": "Open function list",
+    "errors": {
+      "list_function_unsuitable": "This list needs a text column as label and a person column, and it must be active.",
+      "list_not_found": "List not found."
+    }
   }
 }

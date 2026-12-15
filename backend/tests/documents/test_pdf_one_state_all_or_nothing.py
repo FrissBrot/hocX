@@ -119,9 +119,9 @@ def test_member_contacts_name_permission_and_block(db, club):
     detail = document_routes.http_error(manager, exc).detail
     contacts = next(entry for entry in detail["missing"] if entry["tag"] == "contacts")
     assert contacts["permissions"] == ["participants.contacts"]
-    assert contacts["labels"] == ["Kontaktdaten ansehen"]
+    assert contacts["labels"] == ["E-Mail-Adressen ansehen"]
     assert contacts["for"]  # Baustein, für den das Recht gebraucht wird
-    assert "Kontaktdaten ansehen (" in detail["message"]
+    assert "E-Mail-Adressen ansehen (" in detail["message"]
 
 
 def test_fines_of_others_need_personal_data_of_everyone(db, club):

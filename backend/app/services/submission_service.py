@@ -29,7 +29,7 @@ from app.schemas.submission import (
 )
 from app.notifications import todos as todo_notifications
 from app.services.event_labels import label_shown_everywhere
-from app.services import list_columns, public_id_service, submission_link_service, todo_collective_service, todo_fine_service
+from app.services import field_values, list_columns, public_id_service, submission_link_service, todo_collective_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key
 from app.core.lock_ids import SUBMISSION_ELEMENT_LOCK_NAMESPACE
@@ -278,9 +278,12 @@ def _value_label(
     *,
     participants_by_id: dict[int, Participant],
     events_by_id: dict[int, Event],
+    column=None,
 ) -> str:
-    if value_type == "text":
-        return str(value_json.get("text_value") or "—")
+    if value_type in field_values.SCALAR_TYPES:
+        # Text, Zahl, Datum, Auswahl, Ja/Nein über das Feldwerte-Modul (Ja ohne Sprache: Haken)
+        field = field_values.Field.of(column) if column is not None else field_values.Field(value_type=value_type)
+        return field_values.display_text(field, value_json, yes="✓") or "—"
     if value_type == "participant":
         participant = participants_by_id.get(int(value_json.get("participant_id") or 0))
         return participant.display_name if participant else "—"
@@ -842,6 +845,7 @@ class SubmissionService:
                     list_columns.get_value(entry, label_column),
                     participants_by_id=participants_by_id,
                     events_by_id=events_by_id,
+                    column=label_column,
                 ),
                 # Listen-Eintraege haben kein eigenes Datum - nur der (optionale) Stichtag der
                 # ganzen Abgabe existiert, gleich fuer alle Eintraege. "date"/"proximity"-Sortierung

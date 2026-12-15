@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "Datei-Pipeline",
-    "description": "Wo Dateien aus allen Upload-Wegen (Protokollbild, Galerie, Word-Import, Abgabebox) gerade stehen - Scan-Ergebnis und Herkunft je Datei, aktualisiert alle 15 Sekunden.",
+    "description": "Wo Dateien aus allen Upload-Wegen (Protokollbild, Galerie, Abgabebox) gerade stehen - Scan-Ergebnis und Herkunft je Datei, aktualisiert alle 15 Sekunden.",
     "noUploadsYet": "Noch keine Uploads.",
     "tenantLabel": "Mandant",
     "originLabel": "Herkunft",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Nachprüfung interner Uploads",
-        "description": "Prüft Protokollbilder, Galerie-Uploads und Word-Importe erneut, die beim Hochladen nicht auf Viren geprüft werden konnten."
+        "description": "Prüft Protokollbilder und Galerie-Uploads erneut, die beim Hochladen nicht auf Viren geprüft werden konnten."
       },
       "abgabebox_rescan": {
         "title": "Nachprüfung Abgabebox",
@@ -407,6 +407,30 @@
       "event_attendance_sync": {
         "title": "Anwesenheit an Terminen nachführen",
         "description": "Alle 15 Minuten: führt die Listen offener Termine mit Anwesenheit nach (Kreise, Rollen, Ein- und Austritte, Vorgaben). Lesende Ansichten zeigen neu Eingeladene bis dahin schon an."
+      },
+      "publication_consistency": {
+        "title": "Prüfung der Veröffentlichungen",
+        "description": "Prüft täglich alle Veröffentlichungen und zieht zurück, was nicht mehr «öffentlich» sein darf (z. B. Bussen nach dem Abschluss, höher gestufter Zusammenhang einer Datei). Meldet es der Person, die veröffentlicht hat."
+      },
+      "assistant_credits": {
+        "title": "Assistent: Kontingent und Budget",
+        "description": "Gibt hängende Reservierungen nach 15 Minuten frei, löscht abgeschlossene nach zwei Tagen, setzt bei erreichtem Monatsbudget den Notschalter und löst ihn im neuen Monat wieder."
+      },
+      "contact_history_purge": {
+        "title": "Verlauf der Kontaktdaten aufräumen",
+        "description": "Täglich: löscht alte Werte im Verlauf der Kontaktdaten, sobald die von der Organisation eingestellte Frist abgelaufen ist. Ohne Frist (ab Werk) bleibt der Verlauf unbegrenzt."
+      },
+      "list_assignment_sync": {
+        "title": "Abgleich der Zuweisungen aus Listen",
+        "description": "Gleicht täglich das Zuweisungs-Journal aller Listen mit «Im Profil zeigen» ab und legt eine fehlende Funktions-Liste an. Jede Listenänderung gleicht schon beim Speichern ab."
+      },
+      "assistant_reconcile": {
+        "title": "Assistent: Abgleich Verbrauch",
+        "description": "Vergleicht täglich die eigene Token-Summe mit dem Verbrauch beim Anbieter; über 10 % Abweichung erscheint unter «Braucht Aufmerksamkeit». Ohne Zugangsdaten «nicht eingerichtet»."
+      },
+      "assistant_models_check": {
+        "title": "Assistent: Abgleich Modellliste",
+        "description": "Prüft täglich die Modelle der Modelltabelle gegen die Liste des Anbieters (Preis, Beta, verschwunden)."
       }
     },
     "kpis": {

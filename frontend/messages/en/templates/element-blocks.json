@@ -102,7 +102,14 @@
       "highlightEmptyCells": "Highlight open entries",
       "highlightEmptyCellsHelp": "Empty cells are highlighted in the minutes and the PDF.",
       "moreOptions": "More display options",
-      "groupShowsTable": "With grouping, the block shows a table in the minutes."
+      "groupShowsTable": "With grouping, the block shows a table in the minutes.",
+      "filterOption": "… has this option",
+      "filterBool": "… has this value",
+      "filterAll": "All rows",
+      "filterYes": "Yes",
+      "filterNo": "No",
+      "showTotals": "Show total",
+      "showTotalsHelp": "Total row for each number column in the minutes and the PDF."
     },
     "eventField": {
       "title": "Title",
@@ -230,7 +237,8 @@
       },
       "noAutoValue": "No value",
       "autoValueHelp": "Pre-filled in every automatically created column.",
-      "valueColumn": "Value from column"
+      "valueColumn": "Value from column",
+      "circleBound": "controls reading circle {names}"
     },
     "rowType": {
       "text": "Free text",

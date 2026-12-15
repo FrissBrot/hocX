@@ -102,7 +102,14 @@
       "highlightEmptyCells": "Mettre en évidence les entrées ouvertes",
       "highlightEmptyCellsHelp": "Les cellules vides sont mises en évidence dans le procès-verbal et le PDF.",
       "moreOptions": "Autres options d’affichage",
-      "groupShowsTable": "Avec un regroupement, le bloc affiche un tableau dans le procès-verbal."
+      "groupShowsTable": "Avec un regroupement, le bloc affiche un tableau dans le procès-verbal.",
+      "filterOption": "… a cette option",
+      "filterBool": "… a cette valeur",
+      "filterAll": "Toutes les lignes",
+      "filterYes": "Oui",
+      "filterNo": "Non",
+      "showTotals": "Afficher le total",
+      "showTotalsHelp": "Ligne de total pour chaque colonne de nombres dans le procès-verbal et le PDF."
     },
     "eventField": {
       "title": "Titre",
@@ -230,7 +237,8 @@
       },
       "noAutoValue": "Aucune valeur",
       "autoValueHelp": "Prérempli dans chaque colonne créée automatiquement.",
-      "valueColumn": "Valeur de la colonne"
+      "valueColumn": "Valeur de la colonne",
+      "circleBound": "pilote le cercle de lecture {names}"
     },
     "rowType": {
       "text": "Texte libre",

@@ -328,7 +328,8 @@ export function configPayload(form: BlockForm): BlockConfig {
     const linked = Boolean(config.linked_list_id);
     config.rows = linked ? [] : ((config.rows ?? []) as TableRow[]).map(cleanRow);
     if (!linked) {
-      for (const key of ["linked_list_group_by", "linked_list_sort_by", "linked_list_sort_direction", "linked_list_filter_column"]) config[key] = null;
+      for (const key of ["linked_list_group_by", "linked_list_sort_by", "linked_list_sort_direction", "linked_list_filter_column", "linked_list_filter_option_id", "linked_list_filter_bool"]) config[key] = null;
+      config.linked_list_show_totals = false;
       config.linked_list_highlight_empty = false;
       config.linked_list_display = null;
       config.linked_list_filter_text = "";

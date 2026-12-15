@@ -40,7 +40,6 @@
   },
   "source": {
     "protocol": "Protocol",
-    "wordImport": "Word import",
     "submission": "Submission",
     "upload": "Upload",
     "protocolExport": "Protocol export"
@@ -126,7 +125,7 @@
   "view": {
     "title": "Files",
     "descriptionEmpty": "All documents of this organization.",
-    "description": "All uploaded non-image files of this organization - from protocols, Word imports, submissions and direct uploads. See the separate \"Photos\" page for photos.",
+    "description": "All uploaded non-image files of this organization - from protocols, submissions and direct uploads. See the separate \"Photos\" page for photos.",
     "uploadButton": "+ Upload files",
     "emptyTitle": "No files yet",
     "emptyDescription": "Documents from protocols and submissions will collect here – or upload them directly.",
@@ -140,7 +139,7 @@
     "dropOverlayHint": "You'll set up the upload next.",
     "loadError": "Files could not be loaded.",
     "uploadedToast": "{count, plural, one {# file uploaded.} other {# files uploaded.}}",
-    "descriptionLinked": "All non-image files – from protocols, Word imports, submissions and direct uploads. Images are under <photos>Photos</photos>.",
+    "descriptionLinked": "All non-image files – from protocols, submissions and direct uploads. Images are under <photos>Photos</photos>.",
     "viewToggle": "View",
     "viewList": "List",
     "viewGrid": "Tiles with preview",
@@ -151,7 +150,6 @@
   "sourceOptions": {
     "all": "All sources",
     "protocols": "Protocols",
-    "wordImport": "Word import",
     "submissions": "Submissions",
     "uploads": "Uploads",
     "protocolExports": "Protocol exports"

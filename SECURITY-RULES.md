@@ -78,7 +78,12 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    nur über ihren Link-Kontext (`abgabebox-backend/app/link_scope.py`). Der Claude-Connector hat die
    eigene, nur lesende Rolle `hocx_connector` ohne Default-Rechte (0371): liest er eine neue
    Tabelle, gibt eine Migration sie frei; eine Policy mit Rollenliste, die `hocx_app` nennt, nennt
-   auch `hocx_connector` (`tests/test_connector_db_role.py`).
+   auch `hocx_connector` (`tests/test_connector_db_role.py`). Die Werkzeug-Phase des KI-Assistenten
+   läuft per `SET LOCAL ROLE` unter der eigenen, nur lesenden Rolle `hocx_assistant` (1620,
+   `app/claude_access/tool_db_role.py`) mit denselben Leserechten wie der Connector und eigenen
+   Stufen-Policies («intern», «vertraulich» nur für eine bestätigte Frage): gibt eine Migration dem
+   Connector eine Tabelle frei oder nennt eine Policy ihn, gilt dasselbe für `hocx_assistant`
+   (`tests/test_assistant_tool_role.py`).
    Sicherheitsprotokolle (`audit_log`, `auth_event`, Vorfälle) sind für `hocx_app` append-only;
    Aufbewahrung und Anonymisierung laufen nur über die schmalen DEFINER-Funktionen (0143, 0370).
 5. Migrationen, die bereits produktiv liefen, werden nicht geändert; Korrekturen als neue Revision.
@@ -87,6 +92,12 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 
 1. Zustandsändernde Endpunkte sind `POST/PUT/PATCH/DELETE`, nie `GET` (Origin-Prüfung und
    SameSite greifen nur dort).
+   Einzige Ausnahme: **Lese-Audit** - ein `GET` auf besonders schützenswerte Daten darf einen
+   append-only-Eintrag ins Audit-Log schreiben (keine Fachdaten, keine Werte, gedrosselt je
+   Betrachter), nämlich Öffnen des Verlaufs (`activity.viewed`) und Ansehen fremder Kontaktdaten
+   (`participant.contact_viewed`, `person_contact_service.audit_view`), sowie die CSV-Exporte der
+   Plattform-Konsole (nur Owner, gedrosselt, ohne Personendaten: `admin.cashflow_exported`,
+   `admin.assistant_exported`). Weitere nur mit Begründung hier.
 2. **Geheimnisse nie in URLs** (Query-Parameter landen in Logs, Verlauf und Referer): Tokens und
    Passwörter in Body oder Header, Einmal-Links per URL-Fragment (vgl. Domain-Bridge).
 3. Konten prüfen wie `get_optional_current_user`: aktiv, Login erlaubt, `session_revoke_at`, MFA.

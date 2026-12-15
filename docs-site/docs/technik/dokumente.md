@@ -30,7 +30,6 @@ Originaldatei, PDF-Darstellung, extrahierter Inhalt und mehrere Versionen liegen
 | Weg | Code | Herkunftstabelle | Namespace |
 |---|---|---|---|
 | Dateien-Tab, Dokument-Upload | `POST /files/document-uploads` → `FileService.save_document_uploads` | `gallery_image` (mit optionalem Bezug Termin/Zyklus/Abgabe-Element) | main |
-| Word-/PDF-Import | `WordImportQueueService.ingest` → `FileService.save_word_import_document` | `word_import_document` | main |
 | Öffentliche Abgabebox | `abgabebox-backend` `routes/public.py::upload` → `repository.insert_full_upload` (eingeschränkte DB-Rolle, nur INSERT) | `submission_upload` + `submission_upload_file` | abgabebox |
 | Fotos / Protokollbilder | Galerie-Upload-Job, `protocol_image` | `gallery_image`, `protocol_image` | main |
 
@@ -79,9 +78,7 @@ löscht Exportobjekte nach `EXPORT_RETENTION_DAYS` – das würde ältere Versio
 ### Bibliotheken
 
 Vorhanden: `python-docx`, `pdfplumber` (pdfminer), `lxml` (über python-docx), `Pillow`.
-Nicht vorhanden: LibreOffice, Tesseract, ODT-/RTF-Parser. Der bestehende
-`word_import_service.parse_document` ist protokollspezifisch und wird **nicht**
-wiederverwendet.
+Nicht vorhanden: LibreOffice, Tesseract, ODT-/RTF-Parser.
 
 ## 2. Datenmodell
 
@@ -120,7 +117,7 @@ Videos und sonstige Dateien bleiben unverändert normale Einträge ohne Dokument
 
 ## 3. Ablauf
 
-1. **Upload** (Dateien-Tab, Word-Import): in derselben Transaktion wie `stored_file` entstehen
+1. **Upload** (Dateien-Tab): in derselben Transaktion wie `stored_file` entstehen
    `document`, `document_version`, `document_file(original)` und die beiden Jobs. Kein Job geht
    zwischen Commit und Worker verloren, weil der Worker die Datenbank pollt.
 2. **Abgabebox**: der öffentliche Dienst darf (Isolationsgrenze) nur INSERT auf seine Tabellen.

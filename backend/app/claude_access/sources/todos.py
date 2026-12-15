@@ -27,7 +27,8 @@ from sqlalchemy import Date, String, and_, cast, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
-from app.claude_access.policy import NotFound, Principal, register_verifier
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import NotFound, register_verifier
 from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
 from app.services.access_service import AccessService
@@ -45,7 +46,7 @@ class ListArgs:
     tag: str | None = None
 
 
-def _mine(principal: Principal):
+def _mine(principal: ToolContext):
     user_id = principal.user.user_id
     linked = select(Participant.id).where(Participant.id == user_id, Participant.tenant_id == principal.tenant_id).limit(1).scalar_subquery()
     return or_(ProtocolTodo.assigned_user_id == user_id, _assigned_to_participant(linked))
@@ -57,11 +58,11 @@ def _tag_clause(tag: str):
     return ProtocolTodo.tags.op("@>")(cast(literal(json.dumps([tag]), type_=String), JSONB))
 
 
-def _query(db: Session, principal: Principal, args: ListArgs | None = None):
+def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
     """Select der sichtbaren Pendenzen (mit den Spalten der App-Liste) oder None."""
     from app.claude_access.sources.photos import protocol_scope_for_user
 
-    filters = principal.config.todos
+    filters = principal.filters("todos")
     # 1.11: ohne Freigabe («nur meine», Tags oder «alle») zeigt der Bereich nichts
     if filters is None or not filters.has_release() or principal.area_denial("todos") is not None:
         return None
@@ -102,7 +103,7 @@ def _query(db: Session, principal: Principal, args: ListArgs | None = None):
     return query
 
 
-def list_todos(db: Session, principal: Principal, args: ListArgs, *, offset: int, limit: int) -> list:
+def list_todos(db: Session, principal: ToolContext, args: ListArgs, *, offset: int, limit: int) -> list:
     query = _query(db, principal, args)
     if query is None:
         return []
@@ -111,7 +112,7 @@ def list_todos(db: Session, principal: Principal, args: ListArgs, *, offset: int
     ).offset(offset).limit(limit)).all())
 
 
-def count(db: Session, principal: Principal) -> int:
+def count(db: Session, principal: ToolContext) -> int:
     from sqlalchemy import func
 
     query = _query(db, principal)
@@ -125,7 +126,7 @@ STATS_WINDOWS = (7, 30)
 STATS_PER_DAY_MAX = 60
 
 
-def stats(db: Session, principal: Principal, args: ListArgs, *, today: date, per_day_days: int = 0) -> dict:
+def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, per_day_days: int = 0) -> dict:
     """Zahlen zu den Pendenzen, die ``todos_list`` mit denselben Argumenten (ohne Status/Fälligkeit)
     liefern würde - dieselbe Abfrage ``_query`` (Sichtbarkeit der App, nur abgeschlossene Protokolle,
     K4, Sammelpendenzen je Person, Filter der Verbindung). Nur Zahlen, keine Objekte, keine Namen.
@@ -167,7 +168,7 @@ def stats(db: Session, principal: Principal, args: ListArgs, *, today: date, per
     return {**result, "je_tag": per_day}
 
 
-def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
     query = _query(db, principal)
     if query is None or not ids:
         return set()
@@ -177,7 +178,7 @@ def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.
 register_verifier("todos", verify)
 
 
-def get_todo(db: Session, principal: Principal, todo_id: uuid.UUID):
+def get_todo(db: Session, principal: ToolContext, todo_id: uuid.UUID):
     query = _query(db, principal)
     if query is None:
         raise NotFound()

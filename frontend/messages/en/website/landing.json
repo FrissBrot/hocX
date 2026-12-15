@@ -255,8 +255,8 @@
       },
       "import": {
         "label": "Import",
-        "title": "Bring your old minutes along instead of retyping them.",
-        "text": "An assistant takes over whole folders. hocX recognises old Word minutes as minutes.",
+        "title": "Bring your old documents along, whole folders at once.",
+        "text": "An assistant takes over whole folders into Files, including old Word minutes.",
         "point1": "From OneDrive, Google Drive, Dropbox and other online storage",
         "point2": "Preview before anything is imported",
         "point3": "E-mail as soon as a large import is finished"
@@ -338,7 +338,7 @@
       "importProgress": "Import from OneDrive running",
       "importCount": "2,104 of 3,280 files",
       "importFile1": "Minutes_AGM.docx",
-      "importFile1Status": "Imported as minutes",
+      "importFile1Status": "In Files",
       "importFile2": "Board_March.docx",
       "importFile2Status": "Review",
       "sourceOneDrive": "Microsoft 365",
@@ -348,9 +348,7 @@
       "sourceDropbox": "read-only",
       "sourceWebdav": "and more",
       "sourceZip": "from your device",
-      "sourceWord": "whole folders",
       "sourceZipName": "ZIP or folder",
-      "sourceWordName": "Word minutes",
       "video": "Video · 0:42",
       "submission": {
         "url": "submit.your-company.ch/project-documents",

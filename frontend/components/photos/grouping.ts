@@ -48,7 +48,7 @@ function multiDayTagLabel(items: FileOverviewItem[], groupDate: string): string 
 
 // Combines the group's auto-album name (Zyklus album only - a manual/submission album
 // isn't "the" context for a date the way a Zyklus period is) with the per-item context
-// label (protocol+block, word-import name, submission assignment, or event title) into
+// label (protocol+block, submission assignment, or event title) into
 // one header string, e.g. "Vorstandssitzung · Bilder im Protokoll". When the group's photos
 // are linked to a multi-day Termin, appends that day's index within it, e.g.
 // "Sommerlager 2026, Tag 2".

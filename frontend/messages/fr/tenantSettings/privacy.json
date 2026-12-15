@@ -218,6 +218,10 @@
       "unlinked_gallery_years": {
         "label": "Proposer les anciennes images de la galerie sans album ni rendez-vous",
         "hint": "Proposition uniquement – jamais supprimées automatiquement."
+      },
+      "contact_history_months": {
+        "label": "Limiter l’historique des anciennes coordonnées",
+        "hint": "Désactivé : les anciennes adresses, numéros et dates de naissance restent dans l’historique sans limite (par défaut). Activé : hocX supprime chaque jour les entrées plus anciennes ; les valeurs actuelles restent."
       }
     },
     "unit": {
@@ -240,7 +244,8 @@
     "autoApplySubmissions": "Appliquer automatiquement les propositions pour les dépôts",
     "suffix": {
       "submissions_months": "après la date limite",
-      "unlinked_gallery_years": "après la prise de vue"
+      "unlinked_gallery_years": "après la prise de vue",
+      "contact_history_months": "après la modification"
     },
     "formerTitle": "Anciens membres",
     "formerText": "Sont bloqués automatiquement dès le lendemain de leur départ. Leurs données sont conservées – aucun délai n’est nécessaire pour cela.",

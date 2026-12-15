@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StructuredListTable } from "@/components/lists/structured-list-table";
 import {
@@ -72,7 +73,20 @@ export function StructuredListEditModal({
     .map((column) => ({ value: column.id, label: column.title }));
 
   return (
-    <Modal open={open} onClose={onClose} title={t("editListTitle")} description={definition.name} size="wide">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={definition.name}
+      eyebrow={t("editListTitle")}
+      size="l"
+      icon="list"
+      footerStart={t("editListAutosave")}
+      footer={
+        <div className="modal-footer-actions">
+          <button type="button" className="button-primary" onClick={onClose}>{t("editListDone")}</button>
+        </div>
+      }
+    >
       <div className="list-block-config-bar">
         <label className="list-block-config-item">
           <span className="list-block-config-label">{t("groupByLabel")}</span>
@@ -123,6 +137,7 @@ export function StructuredListEditModal({
         onUpdateEntry={onUpdateEntry}
         onDeleteEntry={onDeleteEntry}
       />
+      <StatusBanner tone="info" message={t("editListLive")} />
     </Modal>
   );
 }

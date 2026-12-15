@@ -6,14 +6,14 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { EventActivitiesTab, useEventActivities } from "@/components/events/event-activities-tab";
-import { EventAttendanceTab, useEventAttendance } from "@/components/events/event-attendance-tab";
+import { EventAttendanceTab, attendancePresentCount, attendanceTabCount, useEventAttendance } from "@/components/events/event-attendance-tab";
 import { EventIcon } from "@/components/events/event-icons";
 import { EventClassificationDialog } from "@/components/events/event-classification-dialog";
 import { eventLevel, fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
-import { ClassificationBadge } from "@/components/ui/classification-badge";
+import { ClassificationBadge, classificationKey } from "@/components/ui/classification-badge";
 import { DateInput } from "@/components/ui/date-input";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal } from "@/components/ui/modal";
@@ -36,7 +36,7 @@ import { toggleRolePatch } from "@/lib/utils/event-patch";
 import { formatDateTileParts, formatWeekdayDate } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
 import { sourceNoticeParams, useEventSourceName } from "@/lib/integrations/hitobito-source";
-import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
+import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventOrigin, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
 
 /** Gültiger Datumsbereich wie im Backend (`EVENT_DATE_MIN`/`EVENT_DATE_MAX`, schemas/event.py). */
 export const EVENT_DATE_MIN = "1900-01-01";
@@ -49,6 +49,8 @@ type TextField = "title" | "description" | "program" | "location" | "spezial_tex
 type TimeField = "start_time" | "end_time" | "spezial_time1" | "spezial_time2";
 type TabId = "overview" | "participants" | "extra" | "activities" | "attendance";
 
+/** Personen je Rolle, bevor «+N» erscheint (Reiter «Personen»). */
+const ROLE_PREVIEW = 6;
 const SPECIAL_ROLE_FIELDS: readonly EventRoleField[] = ["spezial1_ids", "spezial2_ids", "spezial3_ids"];
 
 function roleFields(t: TFunc): { field: EventRoleField; label: string }[] {
@@ -228,6 +230,7 @@ export function EventDialog({
   canSeeSettlement = false,
 }: EventDialogProps) {
   const t = useTranslations("events");
+  const tLevel = useTranslations("common.classification");
   const locale = useLocale();
   const showToast = useToast();
   const isParticipantSelectable = useParticipantSelectable();
@@ -397,6 +400,7 @@ export function EventDialog({
   const tagColor = current.tag ? tagConfig?.[current.tag]?.color ?? fallbackTagColor(current.tag) : "";
 
   const saveState = creating ? null : autosave.saveState;
+
   const statusText = creating
     ? t("dialog.createHint")
     : saveState === "saving"
@@ -407,19 +411,32 @@ export function EventDialog({
           ? t("detailForm.saveStatus.error")
           : t("detailForm.saveStatus.idle");
 
+  // Reiter «Aktivitäten» nur, wenn es im Zeitraum welche gibt (Design 53288f050355)
+  const activities = useEventActivities(creating ? null : current.id, current.event_date || null, current.event_end_date ?? null, open && canSeeActivities);
+  const showActivities = (activities?.length ?? 0) > 0;
+  useEffect(() => {
+    if (activeTab === "activities" && !showActivities && activities !== null) setActiveTab("overview");
+  }, [activeTab, showActivities, activities]);
+  // Reiter «Anwesenheit» (1.16): für bestehende Termine; Rechte und Sicht prüft das Backend
+  const attendance = useEventAttendance(creating ? null : current.id, open);
+  const levelKey = !creating && event ? classificationKey(eventLevel(event)) : null;
+  const levelName = levelKey ? tLevel(levelKey) : "";
+
   const menuItems: ActionMenuItem[] = isLocked("is_cancelled") ? [] : [
     {
       label: current.is_cancelled ? t("contextMenu.uncancel") : t("contextMenu.markCancelled"),
       onClick: () => commit({ is_cancelled: !current.is_cancelled }),
     },
   ];
-  if (!creating && event && onClassificationChanged) {
+  const canChangeLevel = !creating && !readOnly && !!event && !!onClassificationChanged;
+  if (canChangeLevel) {
     menuItems.push({ label: t("classification.change"), onClick: () => setClassificationOpen(true) });
   }
   if (!creating && onDelete) {
-    menuItems.push({ label: t("toasts.deleteConfirmLabel"), danger: true, onClick: () => void Promise.resolve(onDelete()).catch(() => undefined) });
+    menuItems.push({ label: t("dialog.deleteEvent"), danger: true, separatorBefore: true, onClick: () => void Promise.resolve(onDelete()).catch(() => undefined) });
   }
 
+  const location = (current.location ?? "").trim();
   const header = (
     <div className="event-dialog-head">
       <div className={`event-dialog-tile${dateValid ? "" : " event-dialog-tile-empty"}`} aria-hidden="true">
@@ -431,6 +448,7 @@ export function EventDialog({
         <input
           className={`event-dialog-title-input${current.is_cancelled ? " event-dialog-title-cancelled" : ""}`}
           value={current.title}
+          title={current.title || undefined}
           onChange={(e) => queue({ title: e.target.value })}
           onBlur={flush}
           onKeyDown={(e) => {
@@ -446,28 +464,56 @@ export function EventDialog({
           required
           autoFocus={creating}
         />
-        <div className="event-dialog-meta">
-          {metaText ? <span>{metaText}</span> : null}
-          {current.tag ? (
-            <span className="badge event-tag-badge" style={{ "--tag-color": tagColor } as CSSProperties}>
-              <span className="badge-dot" />
-              {current.tag}
-            </span>
-          ) : null}
-          {current.is_cancelled ? <Badge variant="danger">{t("dialog.cancelledChip")}</Badge> : null}
-          {/* Klassifizierung (K6): Stufe des Termins (alle Ausgänge prüfen sie) */}
-          {!creating && event ? <ClassificationBadge level={eventLevel(event)} /> : null}
-        </div>
+        {metaText || location ? (
+          <div className="event-dialog-meta">
+            {metaText ? (
+              <span className="event-dialog-meta-item">
+                <EventIcon name="calendar" aria-hidden="true" />
+                <span>{metaText}</span>
+              </span>
+            ) : null}
+            {location ? (
+              <span className="event-dialog-meta-item event-dialog-meta-location" title={location}>
+                <EventIcon name="pin" aria-hidden="true" />
+                <span>{location}</span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {current.tag || current.is_cancelled || (!creating && event) ? (
+          <div className="event-dialog-chips">
+            {current.tag ? (
+              <span className="badge event-tag-badge" style={{ "--tag-color": tagColor } as CSSProperties}>
+                <span className="badge-dot" />
+                {current.tag}
+              </span>
+            ) : null}
+            {/* Klassifizierung (K6): Stufe des Termins (alle Ausgänge prüfen sie); Klick = «Stufe ändern» */}
+            {!creating && event ? (
+              canChangeLevel ? (
+                <button type="button" className="event-dialog-chip-button" aria-label={t("dialog.changeLevelOf", { level: levelName })} onClick={() => setClassificationOpen(true)}>
+                  <ClassificationBadge level={eventLevel(event)} />
+                </button>
+              ) : <ClassificationBadge level={eventLevel(event)} />
+            ) : null}
+            {current.is_cancelled ? <Badge variant="danger">{t("dialog.cancelledChip")}</Badge> : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
 
   // Abrechnung je Termin (1.16): auch in der Leseansicht, nur mit Kassenrecht
   const settlementLink = !creating && canSeeSettlement && event ? (
-    <Link href={`/finances/events/${encodeURIComponent(event.id)}` as Route} className="button-secondary">{t("dialog.settlement")}</Link>
+    <Link href={`/finances/events/${encodeURIComponent(event.id)}` as Route} className="button-secondary event-dialog-settlement">{t("dialog.settlement")}</Link>
   ) : null;
 
-  const headerActions = readOnly ? (settlementLink ? <div className="event-dialog-actions">{settlementLink}</div> : null) : (
+  const headerActions = creating ? null : readOnly ? (
+    <div className="event-dialog-actions">
+      <span className="event-dialog-status">{t("dialog.viewOnly")}</span>
+      {settlementLink}
+    </div>
+  ) : (
     <div className="event-dialog-actions">
       <span
         className={`event-dialog-status${saveState ? ` event-dialog-status-${saveState}` : ""}`}
@@ -475,34 +521,53 @@ export function EventDialog({
         aria-live="polite"
       >
         {statusText}
+        {saveState === "error" ? (
+          <>
+            {" · "}
+            <button type="button" className="event-dialog-link" onClick={autosave.retry}>{t("dialog.retry")}</button>
+          </>
+        ) : null}
       </span>
-      {creating ? (
-        <button type="button" className="button-primary" disabled={!canCreate} onClick={() => void create()}>
-          {t("form.create")}
-        </button>
-      ) : null}
       {settlementLink}
       <ActionMenu ariaLabel={t("dialog.moreActions")} items={menuItems} />
     </div>
   );
 
+  const footer = creating ? (
+    <>
+      <span className="event-dialog-foot-hint" role="status" aria-live="polite">{t("dialog.createHint")}</span>
+      <div className="modal-footer-actions">
+        <button type="button" className="button-ghost" onClick={onClose}>{t("dialog.cancel")}</button>
+        <button type="button" className="button-primary" disabled={!canCreate} onClick={() => void create()}>
+          {t("form.create")}
+        </button>
+      </div>
+    </>
+  ) : undefined;
+
+  // Teilnehmeranzahl: Vorschlag aus der abgeschlossenen Anwesenheit (von Hand überschreibbar)
+  const suggestedCount = creating ? null : attendancePresentCount(attendance.data);
+  const countLocked = isLocked("participant_count");
+
   // ── Reiter Übersicht ─────────────────────────────────────────────
   const overview = (
     <fieldset className="event-detail-fieldset" disabled={readOnly}>
-      <EventSourceNotice source={current.integration_source ?? null} />
-      {!creating && source?.provider === "hitobito" ? (
-        <HitobitoEventNotice
-          eventId={current.id}
-          source={source}
-          readOnly={readOnly}
-          onChanged={(state) => {
-            setSourceOverride(state === "unlinked"
-              ? { ...source, managed: false, link_state: "unlinked", locked_fields: [] }
-              : { ...source, managed: true, link_state: "linked" });
-            void onUpdate?.({});
-          }}
-        />
-      ) : null}
+      <div className="event-dialog-notices">
+        <EventSourceNotice source={current.integration_source ?? null} />
+        {!creating && source?.provider === "hitobito" ? (
+          <HitobitoEventNotice
+            eventId={current.id}
+            source={source}
+            readOnly={readOnly}
+            onChanged={(state) => {
+              setSourceOverride(state === "unlinked"
+                ? { ...source, managed: false, link_state: "unlinked", locked_fields: [] }
+                : { ...source, managed: true, link_state: "linked" });
+              void onUpdate?.({});
+            }}
+          />
+        ) : null}
+      </div>
       <div className="event-dialog-overview">
         <div className="event-dialog-main">
           {/* Markdown-Felder: div statt label, sonst leitet ein Klick auf die Toolbar um */}
@@ -525,8 +590,8 @@ export function EventDialog({
             />
           </div>
         </div>
-        <div className="event-dialog-side">
-          <div className="field-stack">
+        <aside className="event-dialog-facts" aria-label={t("dialog.factsLabel")}>
+          <div className="event-dialog-fact">
             <span className="field-label">{t("createModal.period")}</span>
             <div className="event-dialog-period">
               <span className="event-dialog-period-label">{t("dialog.from")}</span>
@@ -573,29 +638,23 @@ export function EventDialog({
             <span className="field-help">{t("dialog.periodHint")}</span>
           </div>
 
-          <label className="field-stack">
+          <label className="event-dialog-fact">
             <span className="field-label">{t("form.location")}</span>
-            <span className="event-dialog-location">
-              <EventIcon name="pin" aria-hidden="true" />
-              <input
-                value={textValue("location")}
-                readOnly={isLocked("location")}
-                placeholder={t("form.locationPlaceholder")}
-                onChange={(e) => queue({ location: e.target.value || null })}
-                onBlur={flush}
-              />
-            </span>
+            <input
+              value={textValue("location")}
+              readOnly={isLocked("location")}
+              placeholder={t("form.locationPlaceholder")}
+              onChange={(e) => queue({ location: e.target.value || null })}
+              onBlur={flush}
+            />
           </label>
 
-          <div className="field-stack">
-            <span className="event-dialog-label-row">
-              <span className="field-label">
-                {t("form.tag")}
-                <HelpPopover topic={t("form.tag")} docs={{ page: "termine", anchor: "tags" }}>
-                  {t("help.tag")}
-                </HelpPopover>
-              </span>
-              <span className="field-help">{t("dialog.exactlyOneTag")}</span>
+          <div className="event-dialog-fact">
+            <span className="field-label">
+              {t("form.tag")}
+              <HelpPopover topic={t("form.tag")} docs={{ page: "termine", anchor: "tags" }}>
+                {t("help.tag")}
+              </HelpPopover>
             </span>
             <TagInput
               value={current.tag ?? ""}
@@ -608,9 +667,10 @@ export function EventDialog({
               onTagRename={onTagRename}
               placeholder={t("form.tagPlaceholder")}
             />
+            <span className="field-help">{t("dialog.exactlyOneTag")}</span>
           </div>
 
-          <div className="field-stack">
+          <div className="event-dialog-fact">
             <span className="field-label">
               {t("form.cycles")}
               <HelpPopover topic={t("form.cycles")} docs={{ page: "termine", anchor: "zyklen" }}>
@@ -643,220 +703,254 @@ export function EventDialog({
             )}
             <span className="field-help">{t("form.cyclesHint")}</span>
           </div>
-        </div>
-      </div>
-    </fieldset>
-  );
 
-  // ── Reiter Teilnehmer & Status ───────────────────────────────────
-  const activeRoleLabel = ROLE_FIELDS.find((role) => role.field === activeRole)?.label ?? "";
-  const nameById = new Map(availableParticipants.map((participant) => [participant.id, participant]));
-  const people = (
-    <fieldset className="event-detail-fieldset" disabled={readOnly}>
-      <div className="event-dialog-pane">
-        <div className="event-dialog-status-cards">
-          <label className={`event-dialog-card event-dialog-cancel-card${current.is_cancelled ? " event-dialog-cancel-card-active" : ""}`}>
-            <input type="checkbox" checked={current.is_cancelled} disabled={isLocked("is_cancelled")} onChange={(e) => commit({ is_cancelled: e.target.checked })} />
-            <span className="event-dialog-card-text">
-              <strong>{t("form.cancelled")}</strong>
-              <span className="field-help">{t("detailForm.cancelledHint")}</span>
-            </span>
-          </label>
-          <div className="event-dialog-card event-dialog-count-card">
-            <span className="event-dialog-card-text">
-              <strong id="event-dialog-count-label">{t("form.participantCount")}</strong>
-              <span className="field-help">{isLocked("participant_count") ? t("hitobito.countManaged", { source: sourceName }) : t("dialog.participantCountHint")}</span>
-            </span>
-            <div className="event-dialog-stepper">
-              <button
-                type="button"
-                className="button-icon-soft"
-                aria-label={t("dialog.decrease")}
-                disabled={current.participant_count <= 0 || isLocked("participant_count")}
-                onClick={() => setParticipantCount(current.participant_count - 1)}
-              >
-                −
-              </button>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={EVENT_PARTICIPANT_COUNT_MAX}
-                aria-labelledby="event-dialog-count-label"
-                value={String(current.participant_count ?? 0)}
-                readOnly={isLocked("participant_count")}
-                onChange={(e) => setParticipantCount(Number(e.target.value || "0"))}
-                onBlur={flush}
-                onFocus={(e) => e.target.select()}
-              />
-              <button
-                type="button"
-                className="button-icon-soft"
-                aria-label={t("dialog.increase")}
-                disabled={current.participant_count >= EVENT_PARTICIPANT_COUNT_MAX || isLocked("participant_count")}
-                onClick={() => setParticipantCount(current.participant_count + 1)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="field-stack">
-          <span className="field-label">
-            {t("form.people")}
-            <HelpPopover topic={t("form.people")} docs={{ page: "termine", anchor: "rollen-und-zusatzfelder" }}>
-              {t("help.roles")}
-            </HelpPopover>
-          </span>
-          <div className="event-dialog-role-grid">
-            {ROLE_FIELDS.map(({ field, label }) => {
-              const ids = (current[field] as string[] | null) ?? [];
-              const selected = ids.map((id) => nameById.get(id)).filter((p): p is ParticipantSummary => !!p);
-              return (
-                <div key={field} className={`event-dialog-role-card${activeRole === field ? " event-dialog-role-card-active" : ""}`}>
-                  <div className="event-dialog-role-head">
-                    <span className="event-dialog-role-name">
-                      {label}
-                      {SPECIAL_ROLE_FIELDS.includes(field) ? <SpecialFieldTag href={settingsHref} t={t} /> : null}
-                      {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
-                    </span>
-                    <span className="event-dialog-role-count">{ids.length}</span>
-                  </div>
-                  {selected.length > 0 ? (
-                    <ul className="event-dialog-person-list">
-                      {selected.map((participant) => (
-                        <li key={participant.id} className="event-dialog-person">
-                          <span className={`participant-avatar participant-avatar-tone-${avatarTone(participant.id)} event-dialog-avatar`} aria-hidden="true">
-                            {participantInitials(participant)}
-                          </span>
-                          {participant.display_name}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <span className="muted event-dialog-role-empty">{t("detailForm.noneSelected")}</span>
-                  )}
-                  {!readOnly && !isLocked(field) && canPickPeople ? (
-                    <button
-                      type="button"
-                      className="event-dialog-role-add"
-                      aria-expanded={activeRole === field}
-                      onClick={() => {
-                        setActiveRole((currentRole) => (currentRole === field ? null : field));
-                        setRoleSearch("");
-                      }}
-                    >
-                      {ids.length > 0 ? t("dialog.editPeople") : t("dialog.addPeople")}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-          {!readOnly && !canPickPeople ? <span className="field-help" data-testid="event-people-no-permission">{t("dialog.peopleNoPermission")}</span> : null}
-        </div>
-
-        {activeRole && !readOnly && canPickPeople ? (
-          <div className="event-dialog-picker">
-            <div className="event-dialog-picker-head">
-              <strong>{t("dialog.chooseRole", { role: activeRoleLabel })}</strong>
-              <button type="button" className="button-secondary" onClick={() => setActiveRole(null)}>
-                {t("detailForm.doneButton")}
-              </button>
-            </div>
-            <SearchInput value={roleSearch} onChange={setRoleSearch} placeholder={t("dialog.searchPlaceholder")} aria-label={t("pickerModal.search")} autoFocus />
-            <div className="participant-check-grid">
-              {availableParticipants
-                .filter((participant) => isParticipantSelectable(participant) || ((current[activeRole] as string[] | null) ?? []).includes(participant.id))
-                .filter((participant) => participant.display_name.toLowerCase().includes(roleSearch.trim().toLowerCase()))
-                .map((participant) => {
-                  const checked = ((current[activeRole] as string[] | null) ?? []).includes(participant.id);
-                  return (
-                    <label key={participant.id} className={`participant-check-card${checked ? " participant-check-card-active" : ""}`}>
-                      <input type="checkbox" checked={checked} onChange={() => toggleParticipant(activeRole, participant.id)} />
-                      <span>{participant.display_name}</span>
-                    </label>
-                  );
-                })}
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </fieldset>
-  );
-
-  // ── Reiter Weitere Felder ────────────────────────────────────────
-  const extra = (
-    <fieldset className="event-detail-fieldset" disabled={readOnly}>
-      <div className="event-dialog-pane">
-        {specialTimes.length ? (
-          <div className="event-dialog-special-times">
-            {specialTimes.map(({ field, label }) => (
-              <label key={field} className="field-stack">
-                <span className="field-label event-special-field-label">
-                  {label}
-                  <SpecialFieldTag href={settingsHref} t={t} />
-                  {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
-                </span>
-                <TimeInput value={timeValue(field)} disabled={isLocked(field)} onChange={(value) => commit({ [field]: value || null } as EventPatch)} />
-              </label>
-            ))}
-          </div>
-        ) : null}
-        {specialCounts.length ? (
-          <div className="event-dialog-special-counts">
-            {specialCounts.map(({ field, label }) => (
-              <label key={field} className="field-stack">
-                <span className="field-label event-special-field-label">
-                  {label}
-                  <SpecialFieldTag href={settingsHref} t={t} />
-                  {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
-                </span>
+          {!creating ? (
+            <div className="event-dialog-fact">
+              <span className="field-label" id="event-dialog-count-label">{t("form.participantCount")}</span>
+              <div className="event-dialog-stepper">
+                <button
+                  type="button"
+                  className="button-icon-soft"
+                  aria-label={t("dialog.decrease")}
+                  disabled={current.participant_count <= 0 || countLocked}
+                  onClick={() => setParticipantCount(current.participant_count - 1)}
+                >
+                  −
+                </button>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   max={EVENT_PARTICIPANT_COUNT_MAX}
-                  value={current[field] === null || current[field] === undefined ? "" : String(current[field])}
-                  readOnly={readOnly || isLocked(field)}
-                  onChange={(e) => queue({ [field]: e.target.value === "" ? null : clampParticipantCount(Number(e.target.value)) } as EventPatch)}
+                  aria-labelledby="event-dialog-count-label"
+                  value={String(current.participant_count ?? 0)}
+                  readOnly={countLocked}
+                  onChange={(e) => setParticipantCount(Number(e.target.value || "0"))}
                   onBlur={flush}
+                  onFocus={(e) => e.target.select()}
                 />
-              </label>
-            ))}
-          </div>
-        ) : null}
-        {specialTexts.map(({ field, label }) => (
-          <div key={field} className="field-stack event-dialog-rte event-dialog-rte-sm" onBlur={flush}>
-            <span className="field-label event-special-field-label">
-              {label}
-              <SpecialFieldTag href={settingsHref} t={t} />
-              {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
-            </span>
-            <RichTextEditor value={textValue(field)} readOnly={readOnly || isLocked(field)} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
-          </div>
-        ))}
-        {specialTimes.length === 0 && specialTexts.length === 0 && specialCounts.length === 0 ? <p className="muted">{t("dialog.noExtraFields")}</p> : null}
-        {settingsHref ? (
-          <p className="field-help event-dialog-extra-foot">
-            {t("detailForm.fieldSettingsHint")}{" "}
-            <Link href={`${settingsHref}#event-fields` as Route}>{t("detailForm.fieldSettingsLink")}</Link>
+                <button
+                  type="button"
+                  className="button-icon-soft"
+                  aria-label={t("dialog.increase")}
+                  disabled={current.participant_count >= EVENT_PARTICIPANT_COUNT_MAX || countLocked}
+                  onClick={() => setParticipantCount(current.participant_count + 1)}
+                >
+                  +
+                </button>
+              </div>
+              <span className="field-help" data-testid="event-count-hint">
+                {countLocked
+                  ? t("hitobito.countManaged", { source: sourceName })
+                  : suggestedCount !== null
+                    ? t("dialog.countFromAttendance", { count: suggestedCount })
+                    : t("dialog.participantCountHint")}
+                {!countLocked && !readOnly && suggestedCount !== null && suggestedCount !== current.participant_count ? (
+                  <>
+                    {" "}
+                    <button type="button" className="event-dialog-link" onClick={() => commit({ participant_count: clampParticipantCount(suggestedCount) })}>
+                      {t("dialog.useAttendanceCount", { count: suggestedCount })}
+                    </button>
+                  </>
+                ) : null}
+              </span>
+            </div>
+          ) : null}
+
+          {!creating && event?.has_origin_protocol ? <EventOriginNotice eventId={event.id} /> : null}
+        </aside>
+      </div>
+    </fieldset>
+  );
+
+  // ── Reiter Personen (Rollen als Zeilen, Auswahl klappt in der Zeile auf) ──
+  const nameById = new Map(availableParticipants.map((participant) => [participant.id, participant]));
+  const canEditPeople = !readOnly && canPickPeople;
+  const people = (
+    <fieldset className="event-detail-fieldset" disabled={readOnly}>
+      <div className="event-dialog-pane">
+        <div className="event-dialog-pane-head">
+          <h3>
+            {t("dialog.peopleTitle")}
+            <HelpPopover topic={t("form.people")} docs={{ page: "termine", anchor: "rollen-und-zusatzfelder" }}>
+              {t("help.roles")}
+            </HelpPopover>
+          </h3>
+          <p className="muted">
+            {t("dialog.peopleIntro")}
+            {settingsHref ? (
+              <>
+                {" "}
+                {t.rich("dialog.peopleIntroSettings", {
+                  link: (chunks) => <Link href={`${settingsHref}#event-fields` as Route}>{chunks}</Link>,
+                })}
+              </>
+            ) : null}
           </p>
+        </div>
+        <div className="event-dialog-roles">
+          {ROLE_FIELDS.map(({ field, label }) => {
+            const ids = (current[field] as string[] | null) ?? [];
+            const selected = ids.map((id) => nameById.get(id)).filter((p): p is ParticipantSummary => !!p);
+            const open = activeRole === field && canEditPeople;
+            const editable = canEditPeople && !isLocked(field);
+            const shown = open ? selected : selected.slice(0, ROLE_PREVIEW);
+            const pickerId = `event-dialog-picker-${field}`;
+            const hiddenCount = selected.length - shown.length;
+            return (
+              <div key={field} className={`event-dialog-role${open ? " event-dialog-role-open" : ""}`}>
+                <div className="event-dialog-role-row">
+                  <span className="event-dialog-role-name">
+                    <strong id={`event-dialog-role-${field}`}>{label}</strong>
+                    {ids.length > 0 ? <span className="event-dialog-role-count num">{ids.length}</span> : null}
+                    {SPECIAL_ROLE_FIELDS.includes(field) ? <SpecialFieldTag href={settingsHref} t={t} /> : null}
+                    {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
+                  </span>
+                  <span className="event-dialog-role-people">
+                    {selected.length === 0 ? <span className="muted">{t("detailForm.noneSelected")}</span> : null}
+                    {shown.map((participant) => (
+                      <span key={participant.id} className="event-dialog-person">
+                        <span className={`participant-avatar participant-avatar-tone-${avatarTone(participant.id)} event-dialog-avatar`} aria-hidden="true">
+                          {participantInitials(participant)}
+                        </span>
+                        {participant.display_name}
+                        {open && editable ? (
+                          <button
+                            type="button"
+                            className="event-dialog-person-remove"
+                            aria-label={t("dialog.removePerson", { name: participant.display_name })}
+                            onClick={() => toggleParticipant(field, participant.id)}
+                          >
+                            ×
+                          </button>
+                        ) : null}
+                      </span>
+                    ))}
+                    {hiddenCount > 0 ? <span className="event-dialog-more num">{t("dialog.morePeople", { count: hiddenCount })}</span> : null}
+                  </span>
+                  {editable ? (
+                    <button
+                      type="button"
+                      className="event-dialog-link"
+                      aria-expanded={open}
+                      aria-controls={open ? pickerId : undefined}
+                      aria-describedby={`event-dialog-role-${field}`}
+                      onClick={() => {
+                        setActiveRole((currentRole) => (currentRole === field ? null : field));
+                        setRoleSearch("");
+                      }}
+                    >
+                      {open ? t("detailForm.doneButton") : ids.length > 0 ? t("dialog.editPeople") : t("dialog.addPeople")}
+                    </button>
+                  ) : <span />}
+                </div>
+                {open && editable ? (
+                  <div className="event-dialog-role-picker" id={pickerId}>
+                    <SearchInput value={roleSearch} onChange={setRoleSearch} placeholder={t("dialog.searchPlaceholder")} aria-label={t("dialog.chooseRole", { role: label })} autoFocus />
+                    <div className="participant-check-grid">
+                      {availableParticipants
+                        .filter((participant) => isParticipantSelectable(participant) || ids.includes(participant.id))
+                        .filter((participant) => participant.display_name.toLowerCase().includes(roleSearch.trim().toLowerCase()))
+                        .map((participant) => {
+                          const checked = ids.includes(participant.id);
+                          return (
+                            <label key={participant.id} className={`participant-check-card${checked ? " participant-check-card-active" : ""}`}>
+                              <input type="checkbox" checked={checked} onChange={() => toggleParticipant(field, participant.id)} />
+                              <span>{participant.display_name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        {!readOnly && !canPickPeople ? <span className="field-help" data-testid="event-people-no-permission">{t("dialog.peopleNoPermission")}</span> : null}
+      </div>
+    </fieldset>
+  );
+
+  // ── Reiter Weitere Felder (gruppiert nach Zeiten, Zahlen, Texte) ──
+  const extra = (
+    <fieldset className="event-detail-fieldset" disabled={readOnly}>
+      <div className="event-dialog-pane event-dialog-extra">
+        {specialTimes.length ? (
+          <section className="event-dialog-section" aria-labelledby="event-dialog-extra-times">
+            <h4 className="event-dialog-section-title" id="event-dialog-extra-times">{t("dialog.extraTimes")}</h4>
+            <div className="event-dialog-special-grid">
+              {specialTimes.map(({ field, label }) => (
+                <label key={field} className="field-stack">
+                  <span className="field-label event-special-field-label">
+                    {label}
+                    {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
+                  </span>
+                  <TimeInput value={timeValue(field)} disabled={isLocked(field)} onChange={(value) => commit({ [field]: value || null } as EventPatch)} />
+                </label>
+              ))}
+            </div>
+          </section>
         ) : null}
+        {specialCounts.length ? (
+          <section className="event-dialog-section" aria-labelledby="event-dialog-extra-counts">
+            <h4 className="event-dialog-section-title" id="event-dialog-extra-counts">{t("dialog.extraCounts")}</h4>
+            <div className="event-dialog-special-grid">
+              {specialCounts.map(({ field, label }) => (
+                <label key={field} className="field-stack">
+                  <span className="field-label event-special-field-label">
+                    {label}
+                    {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={EVENT_PARTICIPANT_COUNT_MAX}
+                    value={current[field] === null || current[field] === undefined ? "" : String(current[field])}
+                    readOnly={readOnly || isLocked(field)}
+                    onChange={(e) => queue({ [field]: e.target.value === "" ? null : clampParticipantCount(Number(e.target.value)) } as EventPatch)}
+                    onBlur={flush}
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+        ) : null}
+        {specialTexts.length ? (
+          <section className="event-dialog-section" aria-labelledby="event-dialog-extra-texts">
+            <h4 className="event-dialog-section-title" id="event-dialog-extra-texts">{t("dialog.extraTexts")}</h4>
+            {specialTexts.map(({ field, label }) => (
+              <div key={field} className="field-stack event-dialog-rte event-dialog-rte-sm" onBlur={flush}>
+                <span className="field-label event-special-field-label">
+                  {label}
+                  {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
+                </span>
+                <RichTextEditor value={textValue(field)} readOnly={readOnly || isLocked(field)} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
+              </div>
+            ))}
+          </section>
+        ) : null}
+        {specialTimes.length === 0 && specialTexts.length === 0 && specialCounts.length === 0 ? <p className="muted">{t("dialog.noExtraFields")}</p> : null}
+        <p className="field-help event-dialog-extra-foot">
+          {t("detailForm.fieldSettingsHint")}
+          {settingsHref ? (
+            <>
+              {" "}
+              <Link href={`${settingsHref}#event-fields` as Route}>{t("detailForm.fieldSettingsLink")}</Link>
+            </>
+          ) : null}
+        </p>
       </div>
     </fieldset>
   );
 
   const participantCount = (current.participant_ids ?? []).length;
-  // Reiter «Aktivitäten» nur, wenn es im Zeitraum welche gibt (Design 53288f050355)
-  const activities = useEventActivities(creating ? null : current.id, current.event_date || null, current.event_end_date ?? null, open && canSeeActivities);
-  const showActivities = (activities?.length ?? 0) > 0;
-  useEffect(() => {
-    if (activeTab === "activities" && !showActivities && activities !== null) setActiveTab("overview");
-  }, [activeTab, showActivities, activities]);
-  // Reiter «Anwesenheit» (1.16): für bestehende Termine; Rechte und Sicht prüft das Backend
-  const attendance = useEventAttendance(creating ? null : current.id, open);
+  const filledExtra = [...specialTimes, ...specialCounts, ...specialTexts].filter(({ field }) => {
+    const value = current[field];
+    return value !== null && value !== undefined && value !== "";
+  }).length;
+  const showAttendance = !creating && !!attendance.data && (attendance.data.attendance_enabled || attendance.data.can_manage);
 
   return (
     <>
@@ -868,28 +962,31 @@ export function EventDialog({
         onEscape={() => (canCreate ? create(true) : onClose())}
         title={current.title || (creating ? t("form.createTitle") : t("detailModal.fallbackTitle"))}
         size="wide"
-        className="event-dialog"
+        className={`event-dialog${creating ? " event-dialog-creating" : ""}`}
         header={header}
         headerActions={headerActions}
+        footer={footer}
       >
-        {readOnly ? <StatusBanner tone="warning" message={t("detailForm.readOnlyHint")} /> : null}
+        {readOnly ? <StatusBanner tone="info" message={t("detailForm.readOnlyHint")} /> : null}
         <Tabs
           activeId={activeTab}
           onChange={(id) => setActiveTab(id as TabId)}
           tabs={[
             { id: "overview", label: t("detailForm.overviewTab"), content: overview },
-            { id: "participants", label: t("detailForm.participantsTab"), count: participantCount, content: people },
-            { id: "extra", label: t("detailForm.extraFieldsTab"), content: extra },
+            { id: "participants", label: t("detailForm.peopleTab"), count: creating ? null : participantCount, content: people, disabled: creating },
+            ...(creating
+              ? [{ id: "attendance", label: t("attendance.tab"), content: null, disabled: true }]
+              : showAttendance && attendance.data
+                ? [{
+                  id: "attendance",
+                  label: t("attendance.tab"),
+                  count: attendanceTabCount(attendance.data, t("attendance.tabOff")),
+                  content: <EventAttendanceTab eventId={current.id} tag={current.tag} data={attendance.data} setData={attendance.setData} reload={attendance.reload} />,
+                }]
+                : []),
+            { id: "extra", label: t("detailForm.extraFieldsTab"), count: creating ? null : filledExtra, content: extra, disabled: creating },
             ...(showActivities && activities
               ? [{ id: "activities", label: t("activities.tab"), count: activities.length, content: <EventActivitiesTab items={activities} canManage={canManageActivities} /> }]
-              : []),
-            ...(!creating && attendance.data && (attendance.data.attendance_enabled || attendance.data.can_manage)
-              ? [{
-                id: "attendance",
-                label: t("attendance.tab"),
-                count: attendance.data.attendance_enabled ? attendance.data.counts.invited : undefined,
-                content: <EventAttendanceTab eventId={current.id} tag={current.tag} data={attendance.data} setData={attendance.setData} reload={attendance.reload} />,
-              }]
               : []),
           ]}
         />
@@ -906,9 +1003,32 @@ export function EventDialog({
   );
 }
 
+
 /** Hinweis für Termine aus einer externen Quelle (OpenHolidays): solange der Abgleich sie
  * nachführt bzw. nachdem sie von Hand geändert wurden (backend services/event_sources.py). */
-export function EventSourceNotice({ source }: { source: EventSummary["integration_source"] | null }) {
+export /** Herkunft (1.17): «Angelegt in Protokoll …» - Titel und Link nur, wenn die Person das Protokoll lesen darf. */
+function EventOriginNotice({ eventId }: { eventId: string }) {
+  const t = useTranslations("events");
+  const locale = useLocale();
+  const [origin, setOrigin] = useState<EventOrigin | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<EventOrigin>(`/api/events/${encodeURIComponent(eventId)}/origin`)
+      .then((data) => { if (!cancelled) setOrigin(data ?? null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [eventId]);
+  if (!origin?.from_protocol) return null;
+  if (!origin.protocol_id || !origin.title) return <p className="event-dialog-origin">{t("dialog.originHidden")}</p>;
+  const label = origin.protocol_date ? t("dialog.originTitleDate", { title: origin.title, date: formatWeekdayDate(origin.protocol_date, locale) }) : origin.title;
+  return (
+    <p className="event-dialog-origin">
+      {t("dialog.originPrefix")} <Link href={`/protocols/${encodeURIComponent(origin.protocol_id)}` as Route}>{label}</Link>
+    </p>
+  );
+}
+
+function EventSourceNotice({ source }: { source: EventSummary["integration_source"] | null }) {
   const t = useTranslations("events");
   if (!source || source.provider !== "openholidays") return null;
   return (

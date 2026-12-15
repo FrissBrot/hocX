@@ -121,8 +121,10 @@ export function EventBlockPickerModal({
     <Modal
       open={open}
       onClose={onClose}
-      size="wide"
+      size="m"
+      icon="calendar"
       title={t("eventSeries.pickerTitle")}
+      footer={<p className="modal-footer-start">{t("eventSeries.result", { count: selectedCount })}</p>}
       description={tag ? t("eventSeries.pickerDescriptionTag", { tag }) : t("eventSeries.pickerDescription")}
     >
       <div className="event-picker">
@@ -201,7 +203,6 @@ export function EventBlockPickerModal({
             ) : null}
           </div>
         )}
-        <p className="event-picker-result muted">{t("eventSeries.result", { count: selectedCount })}</p>
       </div>
     </Modal>
   );

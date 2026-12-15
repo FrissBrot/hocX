@@ -2527,3 +2527,8 @@
 .admin-assistant-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
 .admin-assistant-facts dt { color: var(--muted); }
 .admin-assistant-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Paket-Anfragen und Assistent-Pakete (1.17 B2) */
+.admin-package-request-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.admin-assistant-findings { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.admin-assistant-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }

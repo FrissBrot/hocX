@@ -6,22 +6,37 @@ Jahr des [Jahreszyklus](zyklen.md) gruppiert, das aktuelle zuoberst.
 
 ## Protokoll erstellen {#erstellen}
 
-In der Protokollliste **Neues Protokoll** wählen:
+In der Protokollliste **+ Neues Protokoll** wählen. Der Dialog **Neues Protokoll** führt von oben
+nach unten:
 
-1. **Vorlage** auswählen. hocX merkt sich die zuletzt gewählte Vorlage für das nächste Mal.
-   Ohne Vorlage lässt sich kein Protokoll erstellen – die Vorlage legt Traktanden, Bausteine
-   und Nummerierung fest.
-2. **Datum** setzen.
-3. **Nummer** und **Titel**: Hat die Vorlage ein Muster dafür (z. B. `{cycle_year_start}-{n}`),
-   berechnet hocX beides automatisch und zeigt es als Vorschau an. Die laufende Nummer ergibt
-   sich aus dem Rang des Datums im Zyklus. Ohne Muster werden Nummer und Titel von Hand
-   eingegeben.
+1. **Vorlage** auswählen. Bis vier Vorlagen stehen als Karten nebeneinander, bei mehr Vorlagen als
+   Liste mit **Vorlage suchen**: oben **Zuletzt verwendet**, darunter **Alle Vorlagen**. hocX merkt
+   sich die zuletzt gewählte Vorlage (Hinweis «zuletzt verwendet»). Ohne Vorlage lässt sich kein
+   Protokoll erstellen – die Vorlage legt Traktanden, Bausteine und Nummerierung fest. Pfeiltasten
+   wechseln die Vorlage.
+2. **Datum der Sitzung** setzen, von Hand oder mit der Schnellwahl **Heute** / **Morgen**. Ist in
+   der Vorlage eine nächste Sitzung eingetragen (Block «Nächste Sitzung» im letzten Protokoll) und
+   gibt es dafür noch kein Protokoll, steht dieses Datum schon im Feld, mit der Schnellwahl
+   **Nächste Sitzung** und der Herkunft («Eingetragen im Protokoll vom … unter «Nächste Sitzung».»).
+   Ein Wechsel der Vorlage setzt den Vorschlag neu, solange du das Datum nicht selbst gewählt hast.
+3. **So wird es heissen** zeigt Nummer und Titel, die hocX aus dem Muster der Vorlage berechnet
+   (z. B. `{cycle_year_start}-{n}`). Die laufende Nummer ergibt sich aus dem Rang des Datums im
+   Zyklus. Vergibt die Vorlage Nummer oder Titel nicht automatisch, erscheinen darunter die Felder
+   **Nummer** und **Titel** zum Ausfüllen. Ist eine eingetragene Nummer schon vergeben, sagt das
+   der Dialog direkt am Feld.
+4. **Protokoll erstellen** legt das Protokoll an und öffnet es.
+
+Gibt es für das gewählte Datum schon ein Protokoll derselben Vorlage, weist der Dialog darauf hin
+(«Für den … gibt es schon ein Protokoll dieser Vorlage.») und bietet **Öffnen** an; erstellen lässt
+sich erst nach einem anderen Datum. Unten links führt **Word-Dokument importieren** zum
+Word-Import. Auf dem Smartphone erscheint derselbe Dialog als Blatt von unten, die Vorlagen immer
+als Liste.
 
 Wird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die
 Nummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.
 Abgeschlossene Protokolle werden nie umnummeriert.
 
-Ältere Protokolle aus Word-Dateien übernimmt der [Word-Import](word-import.md).
+Ältere Protokolle aus Word-Dateien legst du vorerst unter [Dateien](dateien.md) ab; der [Word-Import](word-import.md) wird neu gebaut.
 
 !!! note "Jedes Protokoll gehört zu einem Termin"
     Seit 1.16 gehört jedes Protokoll zu genau einem [Termin](termine.md); höchstens ein Protokoll
@@ -34,41 +49,54 @@ Abgeschlossene Protokolle werden nie umnummeriert.
 
 ## Status und Arbeitsmodi {#status}
 
-Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:
+Ein Protokoll durchläuft vier Status: **In Vorbereitung**, **Sitzung**, **Nachbearbeitung** und **Abgeschlossen** (intern heissen sie geplant, vorbereitet, durchgeführt, abgeschlossen). Der Knopf oben rechts im Editor führt jeweils zum nächsten:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> geplant
-    geplant --> vorbereitet: Vorbereitung abschliessen
-    vorbereitet --> durchgeführt: Sitzung abschliessen
-    durchgeführt --> abgeschlossen: Protokoll abschliessen
-    abgeschlossen --> [*]
+    [*] --> InVorbereitung
+    InVorbereitung --> Sitzung: Vorbereitung abschliessen
+    Sitzung --> Nachbearbeitung: Sitzung abschliessen
+    Nachbearbeitung --> Abgeschlossen: Protokoll abschliessen
+    Abgeschlossen --> [*]
 ```
 
 | Status | Arbeitsmodus | Wofür |
 |---|---|---|
-| **geplant** | Vorbereitungsmodus | Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. |
-| **vorbereitet** | Sitzungsmodus | Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. |
-| **durchgeführt** | Nachbearbeitungsmodus | Nach dem Hock ergänzen und bereinigen. |
-| **abgeschlossen** | – | Eingefroren und schreibgeschützt, signiertes PDF. |
+| **In Vorbereitung** | Vorbereitungsmodus | Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. |
+| **Sitzung** | Sitzungsmodus | Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. |
+| **Nachbearbeitung** | Nachbearbeitungsmodus | Nach dem Hock ergänzen und bereinigen. |
+| **Abgeschlossen** | – | Eingefroren und schreibgeschützt, signiertes PDF. |
 
 **Sitzung abschliessen** fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins
 Protokoll übernommen.
 
-**Protokoll abschliessen** fragt ebenfalls nach, denn der Schritt hat Folgen:
+**Protokoll abschliessen** fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:
 
-- Das Protokoll wird eingefroren. Live-Werte (z. B. «Verantwortlich»-Namen aus einer Liste,
-  Mitgliedschaften, Listenzeilen) werden endgültig festgehalten.
-- Der Stand aller Todos wird als Momentaufnahme gesichert. Die Todos selbst bleiben
+- **Wird eingefroren** – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.
+  «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig
+  festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben
   bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.
-- hocX erzeugt das signierte PDF (Version `v1.x`).
-- Die Verantwortlichen offener Todos erhalten ihre E-Mail-Benachrichtigung.
+- **Signiertes PDF** – hocX erstellt das PDF (Version `v1.x`) und legt es beim Protokoll ab.
+- **E-Mails** – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der
+  Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).
 
-Wurden im Protokoll Traktanden hinzugefügt, umbenannt, ausgeblendet oder umsortiert, listet der
-Dialog diese Abweichungen von der Vorlage einzeln auf (mit altem und neuem Wert). Wer Vorlagen
-bearbeiten darf, wählt aus, welche davon in die Vorlage übernommen werden; alle anderen sehen nur
-den Hinweis. Das Abschliessen selbst hängt nicht davon ab (siehe
+Darunter steht klein der Weg zurück (**Status zurücksetzen**). Haben andere das Protokoll gerade
+offen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.
+
+Wurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,
+zeigt der Dialog eingeklappt **Vorlage «…» anpassen?** mit der Anzahl Änderungen. Wer Vorlagen
+bearbeiten darf, öffnet die Liste mit **Auswählen**: unter **In die Vorlage «…» übernehmen** stehen
+die Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit
+**Alle** und **Keine** je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten
+Protokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht
+für die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe
 [Traktanden im Protokoll anpassen](#traktanden)).
+
+Nach **Protokoll abschliessen** bleibt der Dialog offen und zeigt den Fortschritt: **Eingefroren**,
+**E-Mails** und **PDF erstellt**. Das dauert meist wenige Sekunden; danach öffnet **PDF öffnen** das
+fertige PDF, **Fertig** schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne
+Exportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone
+erscheint derselbe Dialog als Blatt.
 
 Vor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die
 Bestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert
@@ -79,7 +107,7 @@ und eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen
 Steht in einem abgeschlossenen Protokoll etwas Falsches (z. B. ein Name oder eine Angabe, die
 entfernt werden muss), stuft eine Person mit den Rechten «Protokolle freigeben» und
 «Abgeschlossene Daten ändern» (Standard: nur Admin) es in der Protokollliste über das
-Drei-Punkte-Menü (**Zurück auf «Durchgeführt»**) zurück, korrigiert den Text und schliesst es
+Drei-Punkte-Menü (**Zurück auf «Nachbearbeitung»**) zurück, korrigiert den Text und schliesst es
 wieder ab. Beim Zurückstufen fragt hocX nach einer **Begründung**; sie steht mit dem Namen im
 Verlauf der Organisation.
 
@@ -139,7 +167,7 @@ Solange ein Protokoll abgeschlossen ist, lassen sich weder Titel, Datum noch Sit
 
 ## Änderungen nachverfolgen {#nachverfolgen}
 
-Der Schalter **Nachverfolgen** ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status **geplant** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
+Der Schalter **Nachverfolgen** ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status **In Vorbereitung** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
 Einträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot
 markiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text
 mit **Ausblenden** annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,
@@ -176,7 +204,8 @@ bestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Ma
 
 Auf dem Mac gilt ⌘ statt Strg und ⌥ statt Alt.
 
-- **Strg+F** öffnet die Suche im Protokoll und springt zum Treffer; ein zweites **Strg+F** öffnet
+- **Strg+F** öffnet die Suche im Protokoll (oben, mit ↑ ↓ zum Auswählen und Enter zum Hinspringen)
+  und springt zum Treffer; ein zweites **Strg+F** öffnet
   die Suche des Browsers. **Strg+K** bleibt die Suche in ganz hocX.
 - **Strg+Enter** öffnet den nächsten Block zum Bearbeiten, **Strg+Umschalt+Enter** den vorherigen.
   Nach dem letzten Block bleibt der Editor dort; der Status ändert sich nie.
@@ -213,7 +242,7 @@ Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht 
 
 **Die Vorlage ändert sich dadurch nie.** Das nächste Protokoll entsteht wieder aus der Vorlage,
 ein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim **Protokoll abschliessen**
-listet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die
+listet ein Dialog alle Abweichungen gruppiert auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die
 Vorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).
 Ein Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei
 nur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.
@@ -228,13 +257,15 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
 - **Block hinzufügen:** am Ende jedes Traktandums **Block hinzufügen** wählen, zwischen zwei Blöcken
   das **+** (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste **/** drücken.
   Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (**Text**, **Pendenzen**, **Bild**) und «Aus
-  hocX» (**Termin verknüpfen**, **Terminliste**, **Liste anzeigen**). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und
-  Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,
+  hocX» (**Termin verknüpfen**, **Terminliste**, **Liste anzeigen**, **Personen anzeigen**). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und
+  Pendenzen öffnen sich gleich zum Schreiben, Bild, Terminliste und Personen anzeigen mit den Einstellungen. Anwesenheit,
   Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur
   in der Vorlage («Vorlage öffnen»).
 - **Termin verknüpfen:** zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste
-  Termine», mit Suche), dann die Felder («Diese Felder im Protokoll zeigen», z. B. Datum, Beginn und
-  Ende, Standort, Leitungsteam) und **Verknüpfen**. Der Block zeigt den Termin mit **Im Kalender
+  Termine», mit Suche; der Fuss zeigt «Schritt 1 von 2»), dann die Felder («Welche Felder im
+  Protokoll stehen», gruppiert nach «Termin», «Personen» und «Weitere Felder (wie in den
+  Einstellungen benannt)», je mit «x von y»; vorgewählt sind Datum, Beginn und Ende, Standort,
+  Leitungsteam) und **Verknüpfen**. Der Block zeigt den Termin mit **Im Kalender
   öffnen**. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten direkt für
   den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer
   Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die
@@ -242,11 +273,61 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   Termin **Wechseln**, Felder ein- und ausschalten, sortieren und eigen beschriften, **Felder im
   Protokoll bearbeitbar**. **Verknüpfung lösen** im Menü entfernt den Block; der Termin bleibt im
   Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.
+- **Neuen Termin erstellen:** fehlt der Termin, im ersten Schritt **Neuen Termin
+  erstellen** wählen («Neuer Termin – Wird im Kalender angelegt und gleich verknüpft»). Der Titel
+  ist mit dem Traktandum vorbelegt; Pflicht sind **Titel** und **Datum**, dazu optional **Tag** (aus den bestehenden Tags),
+  **Beginn**, **Ende** und **Standort**. **Stufe** ist wie das Protokoll vorgewählt (ein Termin aus
+  einem vertraulichen Protokoll wird «Vertraulich») und lässt sich auf «Intern» ändern; höher als
+  das Protokoll oder als die eigene Rolle geht nicht. Anwesenheit, Einladungskreis und Abmeldefrist
+  folgen wie im Kalender der Vorgabe des Tags und stehen nur als Hinweis im Formular; ändern lassen
+  sie sich mit **Alle Felder im Kalender bearbeiten**. Gibt es am gewählten Tag schon einen ähnlichen
+  Termin, erscheint «Gibt es schon: …» mit **Diesen verknüpfen**. Mit **Weiter** folgen die Felder,
+  angelegt wird der Termin erst mit **Erstellen und verknüpfen** – wer vorher abbricht, hinterlässt
+  keinen Termin. Danach erscheint «Termin angelegt und verknüpft» mit **Rückgängig**: das entfernt
+  Block und Termin wieder, aber nur gleich danach (bis 10 Minuten), nur für die Person, die ihn
+  angelegt hat, und nur, solange niemand den Termin geändert oder verwendet hat. Sonst bleibt der
+  Termin im Kalender («Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.»). Der
+  Termin trägt im Kalender den Hinweis «Angelegt in Protokoll …».
 - **Liste anzeigen:** eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie
   fehlt). In den Einstellungen: **Liste**, **Darstellung** (Automatisch, Tabelle, Zuordnung),
   **Spalten** (ein-/ausschalten, sortieren), **Gruppieren nach**, **Sortieren nach**, **Filter:
-  Spalte** mit «enthält» und **Leere Felder hervorheben**. Einträge ändern sich in der Liste selbst –
-  für alle Protokolle und unter «Listen».
+  Spalte** mit «enthält» (bei einer Auswahl-Spalte stattdessen **Option**, bei Ja/Nein **Wert** mit
+  «Nur Ja» bzw. «Nur Nein»), **Leere Felder hervorheben** und – wenn die Liste Zahl-Spalten hat –
+  **Summe anzeigen** (Summenzeile je Zahl-Spalte im Protokoll und im PDF, bei Gruppierung im PDF
+  die Summe je Gruppe). Zahlen stehen rechtsbündig im Schweizer Format, Ja/Nein als Haken; Sortieren
+  folgt dem Typ (Zahlen der Grösse nach, Datum chronologisch, Auswahl in der Reihenfolge der
+  Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein
+  abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt
+  werden.
+- **Personen anzeigen:** zeigt Personen mit ihren Funktionen, zum Beispiel den Vorstand oder eine
+  Adressliste für das Lager. In den Einstellungen unter **Wer**: «Alle aktiven Mitglieder»,
+  «Teilnehmende dieser Sitzung», «Mitglieder eines Kreises» (nur für Personen, die Kreise verwalten)
+  oder «Zugewiesen in einer Profil-Liste» (mit **Eintrag**, z. B. nur «Kassier»). Unter **Spalten**
+  steht der **Name** immer, dazu wählbar **Übername**, je Profil-Liste deren Bezeichnungen (z. B.
+  «Funktion: Kassier») und – nur mit dem Recht «Kontaktdaten ansehen» und angemeldet mit dem zweiten
+  Faktor – **Adresse**, **Telefon** und **Geburtsdatum**. **Darstellung**: **Tabelle**, **Gruppen**
+  oder **Namensliste** («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit **Gruppieren
+  nach** einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter
+  «ohne», **Unbesetzte zeigen** ergänzt leere Einträge. **Sortieren** nach Nachname, Vorname oder
+  einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor
+  dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». **Daten
+  aktualisieren** holt im offenen Protokoll den aktuellen Stand (mit **Rückgängig**), beim
+  Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das
+  abgeschlossene Protokoll nicht.
+  **Kontaktdaten:** Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort
+  **vertraulich** – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der
+  Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit
+  Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis **enthält
+  Kontaktdaten**. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder
+  in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise
+  im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,
+  ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes
+  Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das
+  Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten
+  oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte
+  stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten
+  erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue
+  Blöcke in die Vorlage übernehmen.
 - **Sortieren:** am Griff **⋮⋮** ziehen; mit der Tastatur den Griff ansteuern und **Alt+Pfeil
   hoch/runter** drücken, oder im Menü «Nach oben»/«Nach unten».
 - **Block-Aktionen:** das Menü «⋮» rechts am Block bietet **Einstellungen**, **Titel ändern** (bzw.
@@ -254,11 +335,14 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   und **Block löschen**. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die
   Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen
   sich stattdessen aus dem PDF nehmen.
-- **Einstellungen:** speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: **Titel**
+- **Einstellungen:** öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;
+  **Escape** oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss
+  zeigt «Gespeichert» bzw. «Nicht gespeichert · **Nochmals**». Für alle Blöcke: **Titel**
   (leer lassen: ohne Überschrift), **Im PDF ausgeben** und **Titel im PDF als Untertitel**. Dazu bei
   Pendenzen **Fälligkeit: nur Termine mit Tag** und **Standardmässig zuweisen an** (neue Pendenzen
   im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste **Zeitraum**, **Tag enthält**,
-  **Höchstens**, **Sortierung**, **Ferien und Feiertage zeigen** und die **Spalten**. Bilder lädt,
+  **Höchstens**, **Sortierung**, **Ferien und Feiertage zeigen** und die **Spalten** (als Chips zum
+  An- und Abwählen). Bilder lädt,
   sortiert und beschriftet man direkt im Block.
 - **Blöcke aus der Vorlage:** dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen
   hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;
@@ -355,12 +439,13 @@ Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 
 ## Design ändern {#design}
 
-Im Kopf des Protokolls öffnet **Design ändern** ein Seitenpanel mit der Vorschau der ersten Seite
-dieses Protokolls (echte Daten) und drei Einstellungen: **Stil** («Wie im Profil» oder ein Design wie
+Im Kopf des Protokolls öffnet **Design ändern** einen Dialog mit der Vorschau der ersten Seite
+dieses Protokolls (echte Daten, links) und rechts drei Einstellungen: **Stil** («Wie im Profil» oder ein Design wie
 Alpin, Kreide, Signal), **Hauptfarbe** aus dem Erscheinungsbild und **Abschnitte** zum Ein- und
 Ausblenden. Ausgeblendete Abschnitte erscheinen nicht im PDF. **So übernehmen** prüft und
 veröffentlicht die Änderung sofort; neue PDFs verwenden sie, bestehende bleiben unverändert.
-**Im Designer öffnen** führt zu allen weiteren Einstellungen.
+**Im Designer öffnen** (links im Fuss) führt zu allen weiteren Einstellungen; **Abbrechen** schliesst
+ohne Änderung.
 
 Die Änderung gilt nie nur für dieses eine Protokoll, sondern für die Gestaltung der Sitzungsvorlage
 und damit für alle Protokolle damit:
@@ -389,14 +474,14 @@ Gestaltung bearbeitet ihr auch in der Sitzungsvorlage unter **PDF** (siehe
 
 Im Kopf des Protokolls steht seine Stufe: **Intern** oder **Vertraulich**. Ein Klick darauf öffnet
 den Dialog **Klassifizierung** mit Erklärung und – für Personen mit «Sitzungen bearbeiten» im offenen
-Protokoll – der Auswahl **Stufe**.
+Protokoll – der Auswahl **Stufe** als zwei Karten («Intern», «Vertraulich») und **Speichern**.
 
 - Neue Protokolle übernehmen die Stufe der Sitzungsvorlage (Vorlage › Einstellungen,
   **Klassifizierung neuer Protokolle**).
 - **Hochstufen** darf, wer das Protokoll bearbeitet – aber nur auf eine Stufe, die man selbst
   danach noch lesen darf.
-- **Stufe senken** verlangt eine Begründung und die Bestätigung mit dem zweiten Faktor; die
-  Begründung wird mit dem Namen gespeichert.
+- **Stufe senken** ist ein eigener Schritt: Stufe, **Begründung** und der rote Knopf **Stufe senken**;
+  danach folgt die Bestätigung mit dem zweiten Faktor. Die Begründung wird mit dem Namen gespeichert.
 - **Mindeststufe aus dem Inhalt:** Enthält ein Protokoll Bussen (Bussenliste, Anwesenheits- oder
   Pendenzenbussen, nur mit eingeschaltetem Bussen-System) oder Ein- und Austritte, wird es beim
   Abschliessen mindestens «Vertraulich». Bis dahin zeigt der Dialog, was beim Abschluss gilt.
@@ -439,7 +524,7 @@ Abgeschlossene Protokolle zuerst zurückstufen.
 | Aktion | Benötigtes Recht |
 |---|---|
 | Abgeschlossene Protokolle lesen | Sitzungen ansehen |
-| Entwürfe (geplant bis durchgeführt) sehen | Entwürfe ansehen |
+| Entwürfe (In Vorbereitung bis Nachbearbeitung) sehen | Entwürfe ansehen |
 | Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen | Sitzungen bearbeiten |
 | Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) | Vorlagen gestalten (mit Dokument-Designer im Abo) |
 | Design ändern für eine geteilte oder Standard-Gestaltung | zusätzlich Einstellungen verwalten |
@@ -488,6 +573,17 @@ später in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es 
   Lesekreis für ein anderes Protokoll wählen.
 - Übernehmen aus dem letzten Protokoll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den
   festgehaltenen Stand wie den Lesekreis, aus dem er stammt.
+
+### Matrix-Zeile steuert einen Lesekreis {#matrix-lesekreis}
+
+Ist eine Personen-Zeile einer Matrix an einen Lesekreis gebunden
+([Lesekreise aus Matrizen](rollen.md#lesekreise-aus-matrizen)), trägt sie im Editor das Kennzeichen
+**steuert Lesekreis …**. Zellen dieser Zeile ändern nur Personen in einer Sitzung mit zweitem Faktor;
+hocX fragt bei Bedarf nach einer erneuten Bestätigung. Sich selbst eintragen kann dort nur, wer
+«Lesekreise verwalten» hat. Wirksam wird die Einteilung beim **Abschliessen**: hocX gleicht den
+Lesekreis zuerst ab und hält dann seinen Stand fest – die neu Eingeteilten lesen also das Protokoll,
+das sie eingeteilt hat. Bei mehr als 10 Neuen oder einem Selbsteintrag wartet der Abgleich auf die
+Kreis-Verwaltenden; das Protokoll schliesst trotzdem ab.
 
 ## Häufige Fragen {#faq}
 

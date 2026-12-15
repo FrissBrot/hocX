@@ -24,8 +24,8 @@ Plan: `audit-reports/plans/2026-11-21-upload-history-plan.md` (Entscheide 21./22
   auch durch einen Programmfehler nicht anhängen. `ON DELETE SET NULL (upload_job_id)` lässt die
   `tenant_id` stehen.
 - Kanäle: `gallery`, `document`, `todo`, `protocol_image` (ein Vorgang je Protokoll und Tag, E-6),
-  `submission_link`, `abgabebox`, `word_import`, `tenant_import`, `cloud_import` (ein Vorgang je
-  Import, `import_job_id`).
+  `submission_link`, `abgabebox`, `tenant_import`, `cloud_import` (ein Vorgang je
+  Import, `import_job_id`). `word_import` bleibt für ältere Vorgänge erlaubt (Word-Import entfernt in 1.17).
 - Items: `uploaded`, `duplicate`, `metadata_updated`, `rejected`, `infected`, `failed`,
   `discarded`, Quelle `server` oder `client` (vom Browser gemeldet, E-14). Ein späterer Virenfund
   steht nie im Item, er kommt beim Lesen aus `stored_file.scan_status`.
@@ -41,7 +41,7 @@ Plan: `audit-reports/plans/2026-11-21-upload-history-plan.md` (Entscheide 21./22
 - **Abgabebox:** DB-Trigger auf `submission_upload_file` (SECURITY DEFINER, `search_path = public,
   pg_temp`); die Rolle `hocx_abgabebox` bekommt keine Rechte auf den Verlaufstabellen (E-5). Je
   Einreichung ein Vorgang; Mandant der Datei muss dem Mandanten der Abgabe entsprechen.
-- **Persönlicher Link, Word-Import, Datei-Import, Mandanten-Import, Protokollbilder:** im jeweiligen
+- **Persönlicher Link, Datei-Import, Mandanten-Import, Protokollbilder:** im jeweiligen
   Dienst, Items in derselben Transaktion wie die Datei.
 
 ## Ablehnungs-Zeilen (1.6)
@@ -68,7 +68,7 @@ Abgelehnte Dateien erscheinen als Zeile mit Grund (`reason_code`) im Vorgang:
 ## Rechte (E-2)
 
 Keine neue Berechtigung. Sichtbar sind Vorgänge eines Kanals mit dem Recht des Bereichs
-(`photos.manage`, `files.manage`, `files.import`, `meetings.edit` für Word-Import, `settings.manage`
+(`photos.manage`, `files.manage`, `files.import`, `meetings.edit` für ältere Word-Import-Vorgänge, `settings.manage`
 für Plattform-Importe, `submissions.read` mit Reichweite für Abgaben, Protokoll-Leserecht für
 Protokollbilder). Fremde oder unbekannte IDs ergeben 404. `file-ids` liefert nur beschreibbare
 Dateien; alle Bulk-Aktionen laufen über die bestehenden Endpunkte, die jede Datei erneut prüfen.
@@ -134,7 +134,7 @@ werden beim nächsten Tick aufgenommen (ohne Altfotos sofort fertig). Prozesse o
 ## Altbestand rekonstruieren (E-7)
 
 Einmal nach dem Update, idempotent (siehe RUNBOOK): exakt aus Abgabebox-Einreichungen,
-Datei-Importen, Word-Import-Dokumenten und Galerie-Ingest-Aufträgen der letzten 30 Tage (Pakete mit
+Datei-Importen und Galerie-Ingest-Aufträgen der letzten 30 Tage (Pakete mit
 weniger als 2 min Abstand zusammen), heuristisch aus den übrigen Galerie-/Ablage-Dateien nach Person,
 Bezug, Dateiart und höchstens 10 min Lücke. Alle mit `reconstructed = true`; Protokollbilder bleiben
 ohne Vorgang.

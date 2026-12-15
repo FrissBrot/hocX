@@ -1,0 +1,126 @@
+{
+  "title": "Coordonnées",
+  "emptyValue": "–",
+  "updatedAt": "Dernière modification le {date}",
+  "nicknameQuoted": "« {nickname} »",
+  "fields": {
+    "nickname": "Surnom",
+    "birthdate": "Date de naissance",
+    "phone_mobile": "Mobile",
+    "phone_other": "Autre numéro",
+    "address_extra": "Complément d’adresse",
+    "street": "Rue et n°",
+    "zip": "NPA",
+    "town": "Localité",
+    "country": "Pays"
+  },
+  "labels": {
+    "address": "Adresse",
+    "phone": "Téléphone"
+  },
+  "person": {
+    "description": "Surnom, adresse, téléphone et date de naissance. Visibles uniquement avec le droit « Voir les coordonnées » et dans une session confirmée par le deuxième facteur.",
+    "empty": "Aucune coordonnée saisie.",
+    "readOnly": "Les personnes qui ont aussi « Gérer les participants » peuvent les modifier.",
+    "note": "Visible uniquement avec « Voir les coordonnées » et un deuxième facteur"
+  },
+  "profile": {
+    "description": "Ton adresse, tes numéros de téléphone, ta date de naissance et ton surnom. Tu peux les modifier toi-même ; le surnom est visible par tous les membres, le reste uniquement par les personnes ayant le droit « Voir les coordonnées »."
+  },
+  "mfa": {
+    "message": "Les coordonnées ne sont visibles que dans une session confirmée par le deuxième facteur. Confirme avec ton code ou ta passkey.",
+    "stillMissing": "La session n’est pas encore confirmée par le deuxième facteur. Configure un code ou une passkey sous « Mon profil › Sécurité » et confirme avec.",
+    "confirm": "Confirmer avec le deuxième facteur",
+    "setup": "Configurer le deuxième facteur",
+    "stepUpDescription": "L’adresse, le téléphone et la date de naissance sont particulièrement protégés. Confirme avec ton code ou ta passkey.",
+    "title": "Protégé par un deuxième facteur"
+  },
+  "actions": {
+    "edit": "Modifier",
+    "history": "Historique",
+    "historyOwn": "Mon historique"
+  },
+  "edit": {
+    "titleFor": "Coordonnées de {name}",
+    "titleOwn": "Mes coordonnées",
+    "descriptionOther": "Un champ vide supprime la valeur. L’ancienne valeur reste dans l’historique.",
+    "descriptionOwn": "Les modifications s’appliquent immédiatement. Un champ vide supprime la valeur ; l’ancienne reste dans ton historique.",
+    "nameGroup": "Personne",
+    "nicknameHelp": "Visible par tous les membres, affiché à côté du nom.",
+    "addressExtraHelp": "p. ex. c/o, case postale ou appartement",
+    "countryNone": "Aucun pays",
+    "countryPlaceholder": "{country} (par défaut)",
+    "countrySearch": "Rechercher un pays",
+    "countryEmpty": "Aucun pays trouvé.",
+    "countryHelp": "Sans indication : {country}.",
+    "phoneHelp": "Toute notation, p. ex. 079 123 45 67 ou +49 30 1234567. Sans indicatif, la Suisse s’applique.",
+    "historyNote": "Chaque modification est conservée dans l’historique avec l’ancienne valeur.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "savedToast": "Coordonnées enregistrées.",
+    "failed": "Impossible d’enregistrer les coordonnées."
+  },
+  "history": {
+    "titleFor": "Historique des coordonnées de {name}",
+    "titleOwn": "Historique de mes coordonnées",
+    "descriptionOther": "Valeurs antérieures avec la date, l’auteur et le moyen de la modification.",
+    "descriptionOwn": "Tes valeurs antérieures avec la date, l’auteur et le moyen de la modification.",
+    "columns": {
+      "when": "Modifié le",
+      "field": "Champ",
+      "old": "Avant",
+      "new": "Après",
+      "by": "Par"
+    },
+    "empty": "Aucune modification pour l’instant.",
+    "emptyValue": "(vide)",
+    "byActor": "{name} ({source})",
+    "source": {
+      "self": "soi-même",
+      "manual": "administration",
+      "import": "import",
+      "hitobito": "base de données des membres",
+      "retention": "conservation"
+    },
+    "retentionNote": "L’organisation fixe la durée de conservation des anciennes valeurs sous Paramètres › Protection des données › Conservation."
+  },
+  "erase": {
+    "title": "Supprimer la valeur et son historique",
+    "help": "Pour une demande d’effacement : vide le champ et supprime toutes ses valeurs antérieures. Action irréversible.",
+    "choose": "Choisir un champ",
+    "search": "Rechercher un champ",
+    "none": "Rien à supprimer.",
+    "action": "Supprimer la valeur et son historique",
+    "confirmTitle": "Supprimer « {field} » et son historique ?",
+    "confirmMessage": "{count, plural, =0 {« {field} » sera vidé. L’historique ne contient rien à ce sujet.} one {« {field} » sera vidé et # entrée antérieure de l’historique supprimée. Action irréversible.} other {« {field} » sera vidé et # entrées antérieures de l’historique supprimées. Action irréversible.}}",
+    "confirmLabel": "Supprimer définitivement",
+    "doneToast": "{count, plural, =0 {« {field} » supprimé.} one {« {field} » et # entrée d’historique supprimés.} other {« {field} » et # entrées d’historique supprimés.}}",
+    "failed": "La suppression a échoué."
+  },
+  "errors": {
+    "contact_details_mfa_required": "Les coordonnées ne sont visibles que dans une session confirmée par le deuxième facteur.",
+    "contact_phone_invalid": "{field} : ce numéro de téléphone n’est pas valide.",
+    "contact_country_invalid": "Pays inconnu.",
+    "contact_birthdate_invalid": "La date de naissance doit se situer entre 1900 et aujourd’hui.",
+    "contact_invalid_characters": "{field} : contient des caractères non autorisés.",
+    "contact_too_long": "{field} : trop long.",
+    "contact_unknown_field": "Champ inconnu.",
+    "contact_zip_invalid": "En Suisse et au Liechtenstein, le NPA compte quatre chiffres.",
+    "contact_invalid": "Une valeur n’est pas valide. Vérifie tes saisies."
+  },
+  "assignments": {
+    "title": "Fonctions et attributions",
+    "description": "Source : listes avec «Afficher dans le profil». Seul l'intitulé de chaque entrée ; la modification se fait dans la liste.",
+    "descriptionOwn": "Tes fonctions et attributions issues des listes de l'organisation. Les personnes qui modifient la liste peuvent les changer.",
+    "empty": "Aucune fonction ou attribution en cours.",
+    "since": "depuis le {date}",
+    "period": "{from} – {to}",
+    "until": "jusqu'au {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Sans intitulé",
+    "listLink": "Liste ›",
+    "openList": "Ouvrir la liste «{list}»",
+    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}"
+  },
+  "age": "{years, plural, one {# an} other {# ans}}"
+}

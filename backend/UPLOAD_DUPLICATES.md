@@ -19,7 +19,7 @@ Code-Einstieg:
 
 ## 1. Exakte Duplikate (serverseitig, unverändert gültig)
 
-Galerie, Dokumentuploads, Word-Import und Protokollbilder prüfen SHA-256 vor ClamAV innerhalb
+Galerie, Dokumentuploads und Protokollbilder prüfen SHA-256 vor ClamAV innerhalb
 des Mandanten (`FileService._filter_exact_duplicates`). Verglichen wird gegen
 `checksum_sha256` **und** `source_checksum_sha256` (Hash des Originals konvertierter
 HEIC/HEIF-Bilder); infizierte Dateien zählen nicht. Galerie-ZIP-Einträge durchlaufen dieselbe
@@ -206,8 +206,7 @@ Zentral in `capture_date.py` (Python- und SQL-Variante):
 
 Gilt für Galerie-Sortierung (`sort_by=group_date`, innerhalb eines Tages nach Aufnahmezeit,
 sonst Uploadzeit), Gruppierung und Überschriften (`group_date`), Bilddetails
-(`effective_date`), Zyklus-Zuordnung beim Upload und Abgabebox-Bilder. Protokoll- und
-Word-Import-Bilder gruppieren weiterhin primär nach dem Protokolldatum
+(`effective_date`), Zyklus-Zuordnung beim Upload und Abgabebox-Bilder. Protokollbilder gruppieren weiterhin primär nach dem Protokolldatum
 (`date_source = "context"`), danach nach derselben Priorität.
 
 Wird später ein echtes Datum ergänzt, gewinnt es automatisch; das geschätzte bleibt zur
@@ -391,7 +390,6 @@ nur ein erneuter Upload des Originals (Vorab-Abgleich über `source_checksum_sha
 | Galerie-ZIP | nein (Inhalt unbekannt) | Duplikate je Eintrag, Analyse, Schätzdatum |
 | Dokumente | ja (nur Hash) | Duplikate, Ergebnis je Datei |
 | Protokollbilder (Desktop, Mobil) | ja (nur Hash) | Duplikate (409), Analyse |
-| Word-Import | nein | Duplikate (409) |
 | Abgabebox | nein (bewusst, siehe 3.) | Duplikate je Element, Analyse |
 
 Virenscan, Speicherquoten, Fortschrittsanzeige, HEIC-Konvertierung, Vorschaubilder,

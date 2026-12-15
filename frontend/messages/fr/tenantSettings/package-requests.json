@@ -1,0 +1,45 @@
+{
+  "abo": {
+    "tabs": {
+      "assistant": "Assistant"
+    }
+  },
+  "packageRequest": {
+    "loadFailed": "Impossible de charger les demandes.",
+    "questionsPerMonth": "{value} questions/mois",
+    "pricePerMonth": "{price}/mois",
+    "pricePerYear": "{price}/an",
+    "sent": "Demande envoyée. L'exploitant répondra par une notification.",
+    "failed": "La demande n'a pas pu être enregistrée.",
+    "withdrawConfirm": "Retirer la demande en cours ?",
+    "withdraw": "Retirer",
+    "status": {
+      "open": "Demandé",
+      "booked": "Réservé",
+      "rejected": "Refusé",
+      "withdrawn": "Retiré"
+    },
+    "pending": "{name} × {count}, demandé le {date}",
+    "last": "Dernière demande : {name} × {count} ({date})",
+    "request": "Demander un pack",
+    "noOptions": "Aucun pack n'est disponible pour le moment.",
+    "title": {
+      "assistant": "Demander un pack assistant",
+      "storage": "Demander un pack de stockage"
+    },
+    "intro": "La demande ne réserve encore rien. L'exploitant de votre instance hocX réserve le pack et le facture comme l'abonnement ; vous recevez une notification.",
+    "package": "Pack",
+    "quantity": "Quantité",
+    "cancel": "Annuler",
+    "send": "Envoyer la demande"
+  },
+  "aboAssistant": {
+    "loadFailed": "Impossible de charger l'utilisation de l'assistant.",
+    "loading": "Chargement de l'utilisation …",
+    "notBooked": "L'assistant IA n'est pas inclus dans votre abonnement.",
+    "disabled": "L'assistant est désactivé pour votre organisation.",
+    "settingsLink": "Paramètres › Assistant",
+    "packagesTitle": "Packs",
+    "packagesText": "Si le contingent ne suffit pas, vous pouvez demander un pack de questions supplémentaires par mois. Les packs se renouvellent comme l'abonnement ; le solde expire en fin de mois."
+  }
+}

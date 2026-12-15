@@ -273,11 +273,13 @@ export function CollectiveOwnDueModal({ member, onClose, onSaved }: {
 
   return <Modal
     open
+    size="s"
+    icon="calendar"
     title={t("ownDue.title", { name })}
     onClose={() => { if (!busy) onClose(); }}
-    footer={<div className="modal-actions">
-      <button type="button" className="button-ghost" disabled={busy} onClick={onClose}>{tCommon("cancel")}</button>
-      {member.due_is_own ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void submit(null)}>{t("ownDue.reset")}</button> : null}
+    footerStart={member.due_is_own ? <button type="button" className="button-ghost" disabled={busy} onClick={() => void submit(null)}>{t("ownDue.reset")}</button> : undefined}
+    footer={<div className="modal-footer-actions">
+      <button type="button" className="button-secondary" disabled={busy} onClick={onClose}>{tCommon("cancel")}</button>
       <button type="button" className="button-primary" disabled={busy || !date} onClick={() => void submit(date)}>{t("ownDue.save")}</button>
     </div>}
   >
