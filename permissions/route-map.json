@@ -3482,6 +3482,28 @@
         "finance"
       ]
     },
+    "GET /api/finance/accounting/settings": {
+      "handler": "finance_accounting.get_accounting_settings",
+      "requires": [
+        "finances.read"
+      ]
+    },
+    "PUT /api/finance/accounting/settings": {
+      "handler": "finance_accounting.put_accounting_settings",
+      "requires": [
+        "settings.manage"
+      ],
+      "requires_if": [
+        "finances.close",
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.close"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "requires": [
@@ -3599,15 +3621,64 @@
     },
     "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
       "handler": "finance_ledger.close_fiscal_year",
-      "requires": [
+      "requires_if": [
+        "finances.close",
         "finances.manage"
       ]
     },
     "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
       "handler": "finance_ledger.reopen_fiscal_year",
       "requires": [
-        "finances.manage",
         "history.edit"
+      ],
+      "requires_if": [
+        "finances.close",
+        "finances.manage"
+      ]
+    },
+    "GET /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.list_accounts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.create_account",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/ledger-accounts/apply-template": {
+      "handler": "finance_accounting.apply_account_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.delete_account",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PATCH /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.update_account",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
       ]
     },
     "GET /api/finance/ledger/balances": {

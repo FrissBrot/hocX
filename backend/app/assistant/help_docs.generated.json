@@ -448,7 +448,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. Findet der Assistent nichts, was du sehen darfst, sagt\n er «Dazu finde ich nichts, was du sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle",
+   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der\n Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, was du sehen darfst, sagt er «Dazu finde ich nichts, was du\n sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefi",
    "part": 0
   },
   {
@@ -457,11 +457,20 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": " (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "lterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontakts",
    "part": 1
   },
   {
-   "id": "assistent#vertraulich#9",
+   "id": "assistent#daten#9",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "palten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "part": 2
+  },
+  {
+   "id": "assistent#vertraulich#10",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -470,7 +479,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#10",
+   "id": "assistent#einschalten#11",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -479,7 +488,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#11",
+   "id": "assistent#einschalten#12",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#12",
+   "id": "assistent#kontingent#13",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#13",
+   "id": "assistent#pakete#14",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -506,7 +515,7 @@
    "part": 0
   },
   {
-   "id": "assistent#monatsgrenze#14",
+   "id": "assistent#monatsgrenze#15",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -515,7 +524,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#15",
+   "id": "assistent#datenschutz#16",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#16",
+   "id": "assistent#datenschutz#17",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#17",
+   "id": "assistent#datenschutz#18",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -3319,7 +3328,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren",
+   "text": "Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nÜber den Folgen steht, sofern hocX etwas gefunden hat, die Zeile n Hinweise (siehe Abschluss-Check); sie ist nur eine Empfehlung und blockiert das Abschliessen nie.\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschlie",
    "part": 1
   },
   {
@@ -3328,7 +3337,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": ",\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
+   "text": "ssen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren,\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
    "part": 2
   },
   {
@@ -3575,7 +3584,34 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#34",
+   "id": "protokolle#abschluss-check#34",
+   "page": "benutzer/protokolle/",
+   "anchor": "abschluss-check",
+   "page_title": "Protokolle",
+   "heading": "Abschluss-Check: Protokoll prüfen",
+   "text": "hocX prüft ein offenes Protokoll auf Unvollständiges und auf Dinge, die nur im Fliesstext stehen, aber nicht als hocX-Objekt angelegt sind. Das geschieht rein lokal auf dem Server, ohne KI. Die Hinweise sind nur Empfehlungen: Sie blockieren nie, Protokoll abschliessen bleibt immer möglich. Sie sehen nur Personen, die das Protokoll bearbeiten dürfen.\nZu sehen sind sie an zwei Orten:\n- Im Dialog «Protokoll abschliessen?»: eine ruhige Zeile «3 Hinweise» über den Folgen, standardmässig zugeklappt. Anzeigen öffnet die Karten.\n- Im Editor über das Menü ⋯ › Protokoll prüfen: ein Seitenbereich ohne Abdunkelung, das Protokoll daneben bleibt bedienbar. Nochmals prüfen rechnet neu.\nDie Karten stehen in zwei Gruppen. Unvollständig kommt aus den Daten: Pendenz ohne Frist oder ohne verantwortliche Person, Frist vorbei, verantwortliche Person ausgetreten oder abwesend, ähnliche Pendenz schon offen, fällige Pendenzen früherer Sitzungen nicht besprochen, Termin ohne Uhrzeit oder mit Überschneidung, Anwesenheit nicht erfasst, leeres Traktandum, Lesekreis ohne weitere Mitglieder, «siehe Anhang» ohne Anhang sowie Kontaktdaten im Fliesstext. Vorschläge deuten den Text: ein Termin im Text ohne verknüpft",
+   "part": 0
+  },
+  {
+   "id": "protokolle#abschluss-check#35",
+   "page": "benutzer/protokolle/",
+   "anchor": "abschluss-check",
+   "page_title": "Protokolle",
+   "heading": "Abschluss-Check: Protokoll prüfen",
+   "text": "en Termin (bei einem Termin am selben Tag: Mit Termin verknüpfen). Höchstens fünf Karten sind offen, der Rest steht hinter weitere anzeigen.\nJede Karte zeigt die Art, den Textausschnitt, einen Satz Begründung und einen Hauptknopf:\n- Als Termin anlegen und Als Pendenz anlegen legen direkt aus der Karte an, mit dem Vorausgefüllten. Bearbeiten ändert Titel, Datum, Uhrzeit bzw. Pendenztext und Frist in der Karte; es öffnet sich kein zweiter Dialog. Ein angelegter Termin lässt sich über Rückgängig im Hinweis wieder entfernen, solange er niemand sonst verändert hat.\n- Protokoll vertraulich machen hebt die Stufe an (bei Kontaktdaten im Text).\n- Zur Stelle springen schliesst den Dialog, holt das Traktandum ins Bild und hebt den Block kurz hervor. Im Seitenbereich bleibt der Bereich am Computer offen, auf dem Smartphone schliesst er sich.\n- Ignorieren blendet den Hinweis aus. Er erscheint unter der eingeklappten Zeile n ignoriert mit Name und Datum und Rückgängig. Ein ignorierter Hinweis kommt beim selben Protokoll nicht wieder, solange sich die Stelle nicht deutlich ändert.\n- Im Menü der Karte steht Diese Art nicht mehr vorschlagen. Das gilt nur für dich, in allen Protokollen. Unter den Hi",
+   "part": 1
+  },
+  {
+   "id": "protokolle#abschluss-check#36",
+   "page": "benutzer/protokolle/",
+   "anchor": "abschluss-check",
+   "page_title": "Protokolle",
+   "heading": "Abschluss-Check: Protokoll prüfen",
+   "text": "nweisen stehen die für dich ausgeschalteten Arten mit Wieder einschalten.\nHinweise, die zu oft ignoriert werden, werden von hocX automatisch leiser und danach ausgeschaltet. Gezählt wird nur, wie oft eine Art angezeigt, übernommen oder ignoriert wird, nie der Inhalt. Die Betreiber der Plattform sehen die Zähler unter Konsole › Assistent › Prüfregeln und können den Modus je Regel setzen (aktiv, leise, Schatten, aus).",
+   "part": 2
+  },
+  {
+   "id": "protokolle#klassifizierung#37",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3584,7 +3620,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#35",
+   "id": "protokolle#klassifizierung#38",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3593,7 +3629,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#36",
+   "id": "protokolle#historisch#39",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3602,7 +3638,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#37",
+   "id": "protokolle#loeschen#40",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3611,7 +3647,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#38",
+   "id": "protokolle#rechte#41",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3620,7 +3656,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#39",
+   "id": "protokolle#rechte#42",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3629,7 +3665,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#40",
+   "id": "protokolle#lesekreis-stand#43",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3638,7 +3674,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#41",
+   "id": "protokolle#lesekreis-stand#44",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3647,7 +3683,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#42",
+   "id": "protokolle#matrix-lesekreis#45",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -3656,7 +3692,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#43",
+   "id": "protokolle#faq#46",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
