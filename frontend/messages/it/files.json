@@ -40,7 +40,6 @@
   },
   "source": {
     "protocol": "Verbale",
-    "wordImport": "Import Word",
     "submission": "Consegna",
     "upload": "Caricamento",
     "protocolExport": "Esportazione del verbale"
@@ -126,7 +125,7 @@
   "view": {
     "title": "File",
     "descriptionEmpty": "Tutti i documenti di questa organizzazione.",
-    "description": "Tutti i file non immagine caricati di questa organizzazione - da verbali, import Word, consegne e caricamenti diretti. Per le foto vedi la pagina separata \"Foto\".",
+    "description": "Tutti i file non immagine caricati di questa organizzazione - da verbali, consegne e caricamenti diretti. Per le foto vedi la pagina separata \"Foto\".",
     "uploadButton": "+ Carica file",
     "emptyTitle": "Ancora nessun file",
     "emptyDescription": "I documenti da verbali e consegne si raccoglieranno qui – oppure caricali direttamente.",
@@ -140,7 +139,7 @@
     "dropOverlayHint": "Imposterai il caricamento in seguito.",
     "loadError": "Impossibile caricare i file.",
     "uploadedToast": "{count, plural, one {# file caricato.} other {# file caricati.}}",
-    "descriptionLinked": "Tutti i file non immagine – da verbali, importazioni Word, consegne e caricamenti diretti. Le immagini si trovano in <photos>Foto</photos>.",
+    "descriptionLinked": "Tutti i file non immagine – da verbali, consegne e caricamenti diretti. Le immagini si trovano in <photos>Foto</photos>.",
     "viewToggle": "Vista",
     "viewList": "Elenco",
     "viewGrid": "Riquadri con anteprima",
@@ -151,7 +150,6 @@
   "sourceOptions": {
     "all": "Tutte le origini",
     "protocols": "Verbali",
-    "wordImport": "Import Word",
     "submissions": "Consegne",
     "uploads": "Caricamenti",
     "protocolExports": "Esportazioni dei verbali"

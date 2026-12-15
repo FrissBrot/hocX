@@ -3,13 +3,17 @@
     "text": "Freier Text",
     "participant": "Ein Teilnehmer",
     "participants": "Mehrere Teilnehmer",
-    "event": "Ein Termin"
+    "event": "Ein Termin",
+    "number": "Zahl",
+    "date": "Datum",
+    "choice": "Auswahl",
+    "boolean": "Ja/Nein"
   },
   "defaultColumnOne": "Spalte 1",
   "defaultColumnTwo": "Spalte 2",
   "pageTitle": "Listen",
   "pageDescriptionEmpty": "Frei definierbare Listen für Material, Ämter oder Anmeldungen.",
-  "pageDescription": "Ämtli, Gruppen, Sponsoren – verwendbar in Protokollen und Abgaben.",
+  "pageDescription": "Funktionen, Gruppen, Sponsoren – verwendbar in Protokollen und Abgaben.",
   "newList": "+ Neue Liste",
   "newListEmpty": "Leere Liste",
   "newListFromFile": "Aus Datei (CSV/Excel)",
@@ -70,7 +74,7 @@
     "dataType": "Datentyp",
     "save": "Liste speichern",
     "create": "Liste erstellen",
-    "namePlaceholder": "z. B. Ämtli",
+    "namePlaceholder": "z. B. Funktionen",
     "optional": "optional",
     "columns": "Spalten",
     "columnsHint": "Bis zu 20 Spalten – Titel, Datentyp und Reihenfolge sind frei wählbar.",
@@ -159,7 +163,16 @@
       "statusRemoved": "Entfernt",
       "searchPlaceholderShort": "In Liste suchen",
       "summary": "{count, plural, one {# Eintrag} other {# Einträge}} · {attention, plural, one {# braucht Aufmerksamkeit} other {# brauchen Aufmerksamkeit}}"
-    }
+    },
+    "yes": "Ja",
+    "no": "Nein",
+    "numberInvalid": "Keine gültige Zahl (z. B. 1’234.50)",
+    "choiceNone": "Keine Auswahl",
+    "missing": "fehlt",
+    "requiredMark": "Pflichtfeld",
+    "requiredField": "Pflichtfeld: bitte ausfüllen.",
+    "requiredHint": "Der Eintrag wird gespeichert, sobald die Pflichtfelder ausgefüllt sind: {titles}",
+    "sumLabel": "Summe ({count, plural, one {# Eintrag} other {# Einträge}})"
   },
   "inactive": "inaktiv",
   "searchList": "In «{name}» suchen",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Herbstlager",
       "1": "19.12. · Waldweihnacht"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Pfadistufe",
+      "1": "Wolfsstufe"
+    },
+    "boolean": {
+      "0": "Ja",
+      "1": "Nein"
     }
   },
   "help": {
     "groupSource": "Die Einträge dieser Liste gelten in der Statistik als Gruppen: Termine, deren Tag einem Eintrag entspricht, werden je Gruppe gezählt.",
-    "dataType": "Text: freier Wert. Eine Person / mehrere Personen: Auswahl aus den Mitgliedern. Termin: Verweis auf einen Termin. Ein Wechsel des Typs leert die bestehenden Werte dieser Spalte."
+    "dataType": "Text: freier Wert. Zahl: mit Nachkommastellen und Einheit. Datum: TT.MM.JJJJ. Auswahl: eine Option aus einer festen Liste. Ja/Nein: abhaken. Eine Person / mehrere Personen: Auswahl aus den Mitgliedern. Termin: Verweis auf einen Termin. Ein Wechsel des Typs leert die bestehenden Werte dieser Spalte."
   },
   "usage": {
     "element": "Baustein «{name}»",
@@ -217,7 +246,7 @@
     "roleLabel": "Bezeichnung",
     "roleLabelHelp": "Der Name eines Eintrags: so heisst die Zeile im Protokoll, die Abgabe pro Eintrag, der Eintrag im Export und die Gruppe in der Statistik.",
     "roleResponsible": "Verantwortliche",
-    "roleResponsibleHelp": "Die zuständigen Personen eines Eintrags, zum Beispiel bei Ämtli und Abgaben. Gilt für Tabellenblöcke, die die Liste als Zuordnung zeigen.",
+    "roleResponsibleHelp": "Die zuständigen Personen eines Eintrags, zum Beispiel bei Funktionen und Abgaben. Gilt für Tabellenblöcke, die die Liste als Zuordnung zeigen.",
     "count": "{count, plural, one {# Spalte} other {# Spalten}}",
     "titlePlaceholder": "Titel der Spalte",
     "moreActions": "Weitere Aktionen für «{title}»",
@@ -232,13 +261,17 @@
     "roleNoneAvailable": "keine passende Spalte",
     "noLabelColumn": "Keine Text- oder Termin-Spalte vorhanden.",
     "noPersonColumn": "Keine Personen-Spalte vorhanden.",
-    "typeChangeMenuNote": "Ein anderer Typ leert die bisherigen Werte dieser Spalte."
+    "typeChangeMenuNote": "Text ↔ Zahl, Datum, Auswahl oder Ja/Nein wird umgewandelt (mit Vorschau); andere Wechsel leeren die bisherigen Werte."
   },
   "valueTypeHelp": {
     "text": "Beliebiger Text, z. B. Sponsor oder Ort",
     "participant": "Eine Person aus den Mitgliedern",
     "participants": "Mehrere Personen aus den Mitgliedern",
-    "event": "Verweis auf einen Termin"
+    "event": "Verweis auf einen Termin",
+    "number": "Zahl mit Nachkommastellen und Einheit, z. B. Betrag oder Gewicht",
+    "date": "Ein Kalenderdatum, z. B. eine Frist",
+    "choice": "Eine Option aus einer festen Liste",
+    "boolean": "Abhaken: Ja oder Nein"
   },
   "import": {
     "action": "Importieren (CSV/Excel)",
@@ -252,11 +285,14 @@
       "create": "{count, plural, one {# neuer Eintrag} other {# neue Einträge}}",
       "update": "{count, plural, one {# Eintrag wird aktualisiert} other {# Einträge werden aktualisiert}}",
       "open": "{count, plural, one {# Wert ohne Zuordnung bleibt leer} other {# Werte ohne Zuordnung bleiben leer}}",
-      "skipped": "{count, plural, one {# leere Zeile übersprungen} other {# leere Zeilen übersprungen}}"
+      "skipped": "{count, plural, one {# leere Zeile übersprungen} other {# leere Zeilen übersprungen}}",
+      "invalid": "{count, plural, one {# Zelle passt nicht und bleibt leer} other {# Zellen passen nicht und bleiben leer}}",
+      "requiredSkipped": "{count, plural, one {# Zeile ohne Pflichtwert wird ausgelassen} other {# Zeilen ohne Pflichtwert werden ausgelassen}}"
     },
     "row": {
       "create": "Neu",
-      "update": "Aktualisiert"
+      "update": "Aktualisiert",
+      "skipped": "Ausgelassen"
     },
     "token": {
       "ambiguous": "Mehrdeutig – bitte wählen",
@@ -266,7 +302,8 @@
       "createOption": "– als Person anlegen –",
       "leaveEmpty": "– leer lassen –",
       "inactiveLabel": "{name} (inaktiv)",
-      "chooseFor": "Zuordnung für «{value}» wählen"
+      "chooseFor": "Zuordnung für «{value}» wählen",
+      "newOption": "Neue Option"
     },
     "options": {
       "update": "Bestehende Einträge aktualisieren",
@@ -281,13 +318,18 @@
       "done": "Import abgeschlossen: {created} neu, {updated} aktualisiert, {people} Personen angelegt",
       "failed": "Import fehlgeschlagen",
       "previewFailed": "Vorschau konnte nicht erstellt werden",
-      "templateFailed": "Beispieldatei konnte nicht erstellt werden"
+      "templateFailed": "Beispieldatei konnte nicht erstellt werden",
+      "issues": "Nicht übernommen: {skipped} Zeilen ohne Pflichtwert, {invalid} unpassende Zellen. Die Fehlerzeilen kannst du in der Vorschau herunterladen."
     },
     "format": {
       "text": "Beliebiger Text",
       "participant": "Eine Person: «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», Anzeigename (Spitzname), Vorname allein oder E-Mail",
       "participants": "Mehrere Personen wie bei einer Person, getrennt mit Komma, Semikolon oder Zeilenumbruch",
-      "event": "Ein Termin: «TT.MM.JJJJ – Titel», nur das Datum oder nur der Titel"
+      "event": "Ein Termin: «TT.MM.JJJJ – Titel», nur das Datum oder nur der Titel",
+      "number": "Zahl, z. B. 12.5, 12,5 oder 1’234.50 (ohne führende Null)",
+      "date": "Datum TT.MM.JJJJ, JJJJ-MM-TT oder Excel-Datum",
+      "choice": "Text einer Option; unbekannte Werte werden neue Optionen",
+      "boolean": "Ja/Nein, yes/no, oui/non, sì/no oder x"
     },
     "errors": {
       "list_import_key_invalid": "Diese Spalte kann nicht als Schlüssel dienen (nur Text, eine Person oder ein Termin).",
@@ -301,6 +343,126 @@
       "list_import_no_columns": "Übernimm mindestens eine Spalte.",
       "list_import_too_many_columns": "Eine Liste hat höchstens {max} Spalten.",
       "list_import_name_missing": "Gib der Liste einen Namen."
+    },
+    "invalid": {
+      "notNumber": "Keine Zahl – bleibt leer",
+      "notDate": "Kein Datum – bleibt leer",
+      "notBoolean": "Weder Ja noch Nein – bleibt leer",
+      "unknownOption": "Keine Option – bleibt leer",
+      "optionLimit": "Zu viele Optionen – bleibt leer",
+      "tooLong": "Zu lang – bleibt leer",
+      "invalid": "Passt nicht – bleibt leer"
+    },
+    "errorFile": {
+      "label": "Fehlerzeilen:",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "failed": "Fehlerzeilen konnten nicht erstellt werden",
+      "name": "fehlerzeilen"
     }
+  },
+  "typeGroups": {
+    "content": "Inhalt",
+    "reference": "Verknüpfung"
+  },
+  "fieldSettings": {
+    "required": "Pflichtfeld",
+    "requiredFor": "Spalte {number} ist ein Pflichtfeld",
+    "requiredHelp": "Neue Einträge brauchen hier einen Wert. Bestehende Einträge ohne Wert werden als «fehlt» markiert.",
+    "decimals": "Nachkommastellen",
+    "decimalsFor": "Nachkommastellen von Spalte {number}",
+    "decimalsAuto": "Wie eingegeben",
+    "unit": "Einheit",
+    "unitFor": "Einheit von Spalte {number}",
+    "unitPlaceholder": "z. B. kg oder CHF",
+    "options": "Optionen",
+    "optionLabel": "Option {number} von Spalte {column}",
+    "optionPlaceholder": "Name der Option",
+    "removeOption": "Option «{label}» entfernen",
+    "optionsEmpty": "Noch keine Optionen.",
+    "optionDuplicate": "Zwei Optionen heissen gleich.",
+    "addOption": "Option hinzufügen",
+    "optionsLimit": "Höchstens {max} Optionen.",
+    "removedTitle": "Entfernte Optionen, die noch gewählt sind",
+    "removedUsed": "«{label}» ist in {count, plural, one {# Eintrag} other {# Einträgen}} gewählt.",
+    "removedAction": "Werte von «{label}»",
+    "clearValues": "Werte leeren",
+    "moveTo": "Auf «{label}» umhängen",
+    "restore": "Rückgängig",
+    "requiredNeedsTarget": "Pflichtfeld: Die Werte können nur auf eine andere, schon gespeicherte Option umgehängt werden.",
+    "requiredOnlyMove": "Pflichtfeld: Die Werte werden umgehängt, nicht geleert.",
+    "optionsFromValues": "Die Optionen entstehen beim Speichern aus den vorhandenen Werten der Spalte."
+  },
+  "incomplete": "{count} unvollständig",
+  "typeFilter": {
+    "label": "Einträge filtern",
+    "all": "Alle Einträge",
+    "yes": "{title}: Ja",
+    "no": "{title}: Nein",
+    "option": "{title}: {label}"
+  },
+  "errors": {
+    "list_required_missing": "Pflichtfelder fehlen: {titles}",
+    "list_option_in_use": "Diese Optionen sind noch gewählt: {options}. Bitte wählen, ob die Werte geleert oder umgehängt werden.",
+    "list_option_move_required": "Bei einem Pflichtfeld können die Werte nur auf eine andere Option umgehängt werden.",
+    "list_option_move_invalid": "Die gewählte Option zum Umhängen gibt es nicht mehr.",
+    "field_value_invalid": "Der Wert passt nicht zum Datentyp der Spalte.",
+    "field_value_too_long": "Der Text ist zu lang.",
+    "field_option_unknown": "Diese Option gibt es nicht mehr. Bitte die Seite neu laden.",
+    "field_option_duplicate": "Zwei Optionen heissen gleich.",
+    "field_config_invalid": "Die Einstellungen der Spalte sind ungültig.",
+    "list_profile_label_missing": "Für «Im Profil zeigen» braucht die Liste eine Textspalte als Bezeichnung.",
+    "list_profile_person_missing": "Für «Im Profil zeigen» braucht die Liste eine Personenspalte.",
+    "list_profile_column_invalid": "Fürs Profil zählen nur Personenspalten dieser Liste.",
+    "list_profile_since_invalid": "«Gültig seit» braucht eine Datumsspalte dieser Liste.",
+    "list_system_profile_required": "Die Funktions-Liste erscheint immer im Profil.",
+    "list_system_active_required": "Die Funktions-Liste lässt sich nicht deaktivieren.",
+    "list_system_column_protected": "Diese Spalte gehört zur Funktions-Liste: nicht löschbar, Typ und Rolle bleiben.",
+    "list_system_protected": "Die Funktions-Liste lässt sich nicht löschen. In den Einstellungen › Personen kann eine andere Liste ihre Rolle übernehmen."
+  },
+  "conversion": {
+    "failed": "Vorschau der Umwandlung konnte nicht geladen werden.",
+    "loading": "Werte werden geprüft …",
+    "locked": "Diese Spalte bestimmt Mitglieder eines Lesekreises. Umwandeln ist gesperrt, bis die Bindung in der Kreis-Verwaltung gelöst ist.",
+    "tooManyOptions": "Zu viele verschiedene Werte für eine Auswahl (höchstens 50). Wähle einen anderen Typ.",
+    "title": "Umwandeln in {type}",
+    "fits": "{count, plural, one {# Wert passt} other {# Werte passen}}",
+    "failing": "{count, plural, one {# Wert passt nicht} other {# Werte passen nicht}}",
+    "empty": "{count, plural, one {# Eintrag leer} other {# Einträge leer}}",
+    "examples": "Beispiele",
+    "becomes": "wird zu",
+    "emptyResult": "leer",
+    "failingExamples": "Passt nicht:",
+    "options": "{count, plural, one {# Option aus den Werten} other {# Optionen aus den Werten}}: {options}",
+    "saveClears": "Beim Speichern fragt hocX nach: Abbrechen oder umwandeln und unpassende Werte leeren.",
+    "saveConverts": "Beim Speichern werden alle Werte umgewandelt.",
+    "hint": "Neuer Datentyp: die bisherigen Werte werden beim Speichern umgewandelt.",
+    "confirmTitle": "Spalte umwandeln",
+    "confirmFailing": "«{title}»: {failing} von {filled} Werten passen nicht und werden geleert.",
+    "confirmAll": "«{title}»: alle {filled} Werte werden umgewandelt.",
+    "confirmClearLabel": "Umwandeln und Unpassende leeren",
+    "confirmLabel": "Umwandeln",
+    "looksLike": {
+      "number": "Diese Spalte sieht nach Zahlen aus – umwandeln?",
+      "date": "Diese Spalte sieht nach Daten aus – umwandeln?"
+    },
+    "convertTo": "In {type} umwandeln"
+  },
+  "profile": {
+    "title": "Profil",
+    "show": "Im Profil zeigen",
+    "showHelp": "Alle Mitglieder sehen im Profil, welchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine anderen Spalten. hocX führt dazu den Verlauf.",
+    "systemHelp": "Das ist die Funktions-Liste der Organisation: Sie erscheint immer im Profil und lässt sich nicht löschen. In den Einstellungen › Personen kann eine andere Liste ihre Rolle übernehmen.",
+    "systemActiveHelp": "Die Funktions-Liste bleibt immer aktiv.",
+    "systemBadge": "Funktions-Liste",
+    "label": "Bezeichnung im Profil",
+    "labelPlaceholder": "z. B. Kommission",
+    "personColumns": "Zählt fürs Profil",
+    "personColumnsHelp": "Ohne Wahl zählt die Spalte mit der Rolle «Verantwortliche». Zählen mehrere, steht der Spaltentitel in Klammern hinter dem Eintrag.",
+    "since": "Gültig seit",
+    "sinceNone": "Keine Spalte",
+    "sinceHelp": "Ein Datum in dieser Spalte gilt als Beginn der Zuweisung (Rückdatieren). Sonst zählt der Tag der Änderung.",
+    "notReady": "Für «Im Profil zeigen» braucht die Liste eine Textspalte als Bezeichnung und eine Personenspalte.",
+    "protectedColumn": "Kernspalte der Funktions-Liste: Typ fest, nicht löschbar"
   }
 }

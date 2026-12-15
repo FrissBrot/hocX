@@ -96,7 +96,7 @@
       },
       "edit": {
         "label": "Modificare le sedute",
-        "description": "Creare, modificare ed eliminare eventi, verbali, punti all’ordine del giorno, compiti e liste; importazione Word."
+        "description": "Creare, modificare ed eliminare eventi, verbali, punti all’ordine del giorno, compiti e liste."
       },
       "approve": {
         "label": "Approvare i verbali",
@@ -116,15 +116,19 @@
     "participants": {
       "manage": {
         "label": "Gestire i partecipanti",
-        "description": "Vedere, creare, modificare e importare i partecipanti con i dati di contatto e assegnarli ai modelli."
+        "description": "Vedere, creare, modificare e importare i partecipanti con gli indirizzi e-mail e assegnarli ai modelli. Indirizzo, telefono e data di nascita solo insieme a «Vedere i dati di contatto»."
       },
       "read": {
         "label": "Vedere i membri",
         "description": "Vedere l’elenco dei membri e le schede, senza dati di contatto."
       },
       "contacts": {
-        "label": "Vedere i dati di contatto",
+        "label": "Vedere gli indirizzi e-mail",
         "description": "Vedere gli indirizzi e-mail dei membri."
+      },
+      "contact_details": {
+        "label": "Vedere i dati di contatto",
+        "description": "Vedere indirizzo, telefono e data di nascita dei membri. Richiede il secondo fattore."
       },
       "export": {
         "label": "Esportare dati personali",
@@ -267,6 +271,10 @@
       "use": {
         "label": "Usare l'assistente",
         "description": "Può porre domande all'assistente IA (aiuto all'uso di hocX) se l'organizzazione lo ha attivato."
+      },
+      "data": {
+        "label": "Assistente: domande sui dati",
+        "description": "Può porre all'assistente IA domande sui contenuti dell'organizzazione (solo ciò che la persona stessa può vedere, al massimo «interno»), se l'organizzazione ha attivato le domande sui dati."
       }
     },
     "attendance": {

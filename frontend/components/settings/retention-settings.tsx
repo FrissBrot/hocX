@@ -18,6 +18,8 @@ import { PrivacyCallout, PrivacyCard, PrivacyIcon } from "./privacy-shared";
 export type RetentionPolicy = {
   submissions_months: number | null;
   unlinked_gallery_years: number | null;
+  /** Verlauf alter Kontaktwerte (1.17): Monate, null = unbegrenzt (ab Werk) */
+  contact_history_months: number | null;
   auto_apply: boolean;
 };
 
@@ -36,6 +38,8 @@ type DecisionResult = { applied: number; dismissed: number; failed: number; miss
 const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply">; unit: "months" | "years"; max: number; initial: number }[] = [
   { key: "submissions_months", unit: "months", max: 240, initial: 12 },
   { key: "unlinked_gallery_years", unit: "years", max: 50, initial: 5 },
+  // Aus = Verlauf unbegrenzt (Entscheid R5); eingeschaltet löscht der Job contact_history_purge ältere Zeilen
+  { key: "contact_history_months", unit: "months", max: 600, initial: 24 },
 ];
 const KINDS: ProposalKind[] = ["submission_upload", "gallery_image"];
 const PAGE_SIZE = 25;
@@ -54,16 +58,18 @@ function draftsFrom(policy: RetentionPolicy): Record<RuleKey, string> {
   return {
     submissions_months: policy.submissions_months === null ? "" : String(policy.submissions_months),
     unlinked_gallery_years: policy.unlinked_gallery_years === null ? "" : String(policy.unlinked_gallery_years),
+    contact_history_months: policy.contact_history_months === null || policy.contact_history_months === undefined ? "" : String(policy.contact_history_months),
   };
 }
 
 function samePolicy(a: RetentionPolicy, b: RetentionPolicy): boolean {
-  return a.submissions_months === b.submissions_months && a.unlinked_gallery_years === b.unlinked_gallery_years && a.auto_apply === b.auto_apply;
+  return a.submissions_months === b.submissions_months && a.unlinked_gallery_years === b.unlinked_gallery_years
+    && (a.contact_history_months ?? null) === (b.contact_history_months ?? null) && a.auto_apply === b.auto_apply;
 }
 
 /** Anzahl eingeschalteter Fristen (für die Übersicht der Seite). */
 export function activeRuleCount(policy: RetentionPolicy): number {
-  return RULES.filter((rule) => policy[rule.key] !== null).length;
+  return RULES.filter((rule) => policy[rule.key] !== null && policy[rule.key] !== undefined).length;
 }
 export const RULE_TOTAL = RULES.length;
 
@@ -85,8 +91,8 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
   const [policy, setPolicy] = useState(initialPolicy);
   // Eingabe als Text: ein geleertes Feld bleibt leer (statt sofort 1), sonst wird aus «24» beim Tippen «124»
   const [drafts, setDrafts] = useState(() => draftsFrom(initialPolicy));
-  const draftsValid = RULES.every((rule) => policy[rule.key] === null || parseRuleValue(drafts[rule.key], rule.max) !== null);
-  const dirty = !samePolicy(policy, saved) || RULES.some((rule) => policy[rule.key] !== null && drafts[rule.key] !== String(policy[rule.key]));
+  const draftsValid = RULES.every((rule) => (policy[rule.key] ?? null) === null || parseRuleValue(drafts[rule.key], rule.max) !== null);
+  const dirty = !samePolicy(policy, saved) || RULES.some((rule) => (policy[rule.key] ?? null) !== null && drafts[rule.key] !== String(policy[rule.key]));
   const [proposals, setProposalsState] = useState<RetentionProposal[]>(initialProposals ?? []);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<KindFilter>("all");
@@ -204,7 +210,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
       <div className="privacy-split">
         <PrivacyCard id="retention-rules" title={t("rulesTitle")} className="privacy-split-main">
           {RULES.map((rule) => {
-            const value = policy[rule.key];
+            const value = policy[rule.key] ?? null;
             const invalid = value !== null && parseRuleValue(drafts[rule.key], rule.max) === null;
             return (
               <div key={rule.key} className="privacy-rule">

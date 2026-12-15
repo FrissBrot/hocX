@@ -1,0 +1,36 @@
+{
+  "packageRequests": {
+    "title": "Package requests",
+    "intro": "Requests from organisations for assistant and storage packages. “Book” assigns the package with the requested quantity; the organisation receives a notification.",
+    "filterLabel": "Filter requests",
+    "filterOpen": "Open",
+    "filterAll": "All",
+    "tenant": "Organisation",
+    "kind": "Type",
+    "package": "Package",
+    "quantity": "Quantity",
+    "current": "Already booked",
+    "requestedAt": "Requested",
+    "status": "Status",
+    "kinds": {
+      "assistant": "Assistant",
+      "storage": "Storage"
+    },
+    "statuses": {
+      "open": "Open",
+      "booked": "Booked",
+      "rejected": "Declined",
+      "withdrawn": "Withdrawn"
+    },
+    "book": "Book",
+    "reject": "Decline",
+    "bookConfirm": "Book “{name}” × {count} for {tenant}? The quota increases immediately; invoice as usual.",
+    "rejectConfirm": "Decline the request from {tenant} for “{name}”?",
+    "booked": "Package booked.",
+    "rejected": "Request declined.",
+    "failed": "Action failed.",
+    "empty": "No requests yet.",
+    "emptyOpen": "No open requests.",
+    "billingHint": "Invoice booked packages like the plan under Cashflow › Charges."
+  }
+}

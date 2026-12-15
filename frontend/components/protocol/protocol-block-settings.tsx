@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import "@/app/styles/editor-popups.css";
+
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { KeywordInput } from "@/components/ui/keyword-input";
-import { Modal } from "@/components/ui/modal";
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SidePanel } from "@/components/ui/side-panel";
+import { Switch } from "@/components/ui/switch";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
@@ -13,10 +18,12 @@ import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { blockKind, type EventLinkField, isEditorBlockType } from "@/lib/protocol/block-kind";
 import { eventLinkFields } from "@/lib/protocol/event-link-fields";
 import { formatShortWeekdayDate } from "@/lib/utils/format";
-import type { EventSummary, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
+import { optionsOf } from "@/lib/fields/field-values";
+import { PeopleSettings } from "@/components/protocol/protocol-block-people-settings";
+import type { EventSummary, ListColumn, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
 
-// Einstellungen eines Blocks im Protokoll-Editor (1.16). Wird erst beim Öffnen nachgeladen
-// (import() im Editor, Budget der Protokollseite). Jede Änderung speichert sofort (API PATCH
+// Einstellungen eines Blocks im Protokoll-Editor (1.16; 1.17 im Seitenbereich rechts, Design «Popups
+// im Editor»). Wird erst beim Öffnen nachgeladen (import() im Editor, Budget der Protokollseite). Jede Änderung speichert sofort (API PATCH
 // /protocol-element-blocks/{id}/settings) und gilt nur in diesem Protokoll.
 
 type Block = ProtocolElement["blocks"][number];
@@ -34,6 +41,8 @@ export type BlockSettingsPatch = {
   editable?: boolean;
   list_id?: string;
   list_display?: Record<string, unknown>;
+  /** Personen anzeigen (1.17, P4): source, circle_id, list_id, entry_id, columns, display, group_list_id, show_vacant, sort */
+  people?: Record<string, unknown>;
 };
 
 type Props = {
@@ -64,7 +73,7 @@ const EVENT_COLUMNS = [
 /** Typbezeichnung wie im Blockkopf (protocols.blockType*). */
 function blockTypeLabel(t: (key: string) => string, code: string): string {
   const labels: Record<string, string> = {
-    event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"),
+    event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"), people: t("editor.blocks.type.people"),
     text: t("blockTypeText"), static_text: t("blockTypeText"), todo: t("blockTypeTodo"), image: t("blockTypeImage"),
     event_list: t("eventsLabel"), form: t("blockTypeForm"), attendance: t("blockTypeAttendance"), matrix: t("blockTypeMatrix"),
     session_date: t("blockTypeSessionDate"), finance_balance: t("blockTypeFinanceBalance"),
@@ -97,7 +106,12 @@ export function ProtocolBlockSettings({
   const range = asRecord(filter.range);
   const typeLabel = blockTypeLabel(tTypes, code);
 
+  // Letzte Änderung für «Nochmals» nach einem Fehler
+  const [lastPatch, setLastPatch] = useState<BlockSettingsPatch | null>(null);
+  const headingId = useId();
+
   async function save(patch: BlockSettingsPatch) {
+    setLastPatch(patch);
     setState("saving");
     setState((await onSave(patch)) ? "saved" : "error");
   }
@@ -107,47 +121,73 @@ export function ProtocolBlockSettings({
   }
 
   const pdfSection = (
-    <fieldset className="protocol-block-settings-group">
-      <legend className="field-label">{t("settings.output")}</legend>
-      <label className="checkbox-row">
-        <input type="checkbox" checked={block.export_visible_snapshot} onChange={(e) => void save({ export_visible: e.target.checked })} />
-        <span>{t("settings.exportVisible")}</span>
-      </label>
-      <span className="field-help">{t("settings.exportVisibleHelp")}</span>
+    <section className="popup-section" aria-labelledby={`${headingId}-output`}>
+      <h3 className="popup-section-title" id={`${headingId}-output`}>{t("settings.output")}</h3>
+      <Switch
+        checked={block.export_visible_snapshot}
+        onChange={(checked) => void save({ export_visible: checked })}
+        label={t("settings.exportVisible")}
+        help={t("settings.exportVisibleHelp")}
+      />
       {editable ? (
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={config.title_as_subtitle !== false}
-            onChange={(e) => void save({ title_as_subtitle: e.target.checked })}
-          />
-          <span>{t("settings.titleAsSubtitle")}</span>
-        </label>
+        <Switch
+          checked={config.title_as_subtitle !== false}
+          onChange={(checked) => void save({ title_as_subtitle: checked })}
+          label={t("settings.titleAsSubtitle")}
+        />
       ) : null}
-    </fieldset>
+    </section>
   );
 
-  return (
-    <Modal open onClose={onClose} title={t("settings.title", { type: typeLabel })} description={title || undefined}>
-      <div className="grid">
-        {fromTemplate && editable ? (
-          <div>
-            <p className="field-help">{t("settings.fromTemplate")}</p>
-            {block.config_customized ? (
-              <button type="button" className="button-secondary u-justify-self-start" onClick={() => void onReset().then(() => setState("saved"))}>
-                {t("settings.reset")}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        {!fromTemplate ? <p className="field-help">{t("settings.onlyHere")}</p> : null}
-        {!editable ? (
-          <StatusBanner tone="info" message={t("settings.templateOnly")} />
-        ) : null}
-        {!editable && templateHref ? (
-          <a className="button-secondary u-justify-self-start" href={templateHref}>{t("settings.changeInTemplate")}</a>
-        ) : null}
+  // Herkunft unter dem Kopf (Design «Vorlagen-Block»): aus der Vorlage (mit Zurücksetzen), nur hier,
+  // oder nur in der Vorlage einstellbar (mit «In der Vorlage ändern»)
+  const notice = !editable ? (
+    <p className="popup-origin">
+      <span>{t("settings.templateOnly")}</span>
+      {templateHref ? <a className="popup-link" href={templateHref}>{t("settings.changeInTemplate")}</a> : null}
+    </p>
+  ) : fromTemplate ? (
+    <p className="popup-origin">
+      <span>{t("settings.fromTemplate")}</span>
+      {block.config_customized ? (
+        <button type="button" className="popup-link" onClick={() => void onReset().then(() => setState("saved"))}>{t("settings.reset")}</button>
+      ) : null}
+    </p>
+  ) : (
+    <p className="popup-origin popup-origin-local">{t("settings.onlyHere")}</p>
+  );
 
+  const footer = (
+    <>
+      <span className="muted">{t("settings.autosave")}</span>
+      <span aria-live="polite">
+        {state === "saving" ? <span className="muted">{t("settings.saving")}</span>
+          : state === "saved" ? <span className="popup-save-ok">{t("settings.saved")}</span>
+            : state === "error" ? (
+              <span className="popup-save-error">
+                {t("settings.failed")}
+                {lastPatch ? <> · <button type="button" className="popup-link" onClick={() => void save(lastPatch)}>{t("settings.retry")}</button></> : null}
+              </span>
+            ) : null}
+      </span>
+    </>
+  );
+
+  const blockName = title || typeLabel;
+  return (
+    <SidePanel
+      title={t("settings.title", { type: typeLabel })}
+      onClose={onClose}
+      className="protocol-block-settings"
+      header={
+        <>
+          <span className="field-label popup-kind"><ActionIcon name={blockIcon(code)} />{typeLabel}</span>
+          <h2>{blockName}</h2>
+        </>
+      }
+      notice={notice}
+      footer={footer}
+    >
         {editable ? (
           <label className="field-stack">
             <span className="field-label">{t("settings.blockTitle")}</span>
@@ -162,34 +202,34 @@ export function ProtocolBlockSettings({
           </label>
         ) : null}
 
-        {code === "image" ? <p className="field-help">{t("settings.imageHelp")}</p> : null}
+        {code === "image" ? <StatusBanner tone="info" message={t("settings.imageHelp")} /> : null}
 
         {code === "todo" ? (
-          <label className="field-stack">
-            <span className="field-label">{t("settings.dueTag")}</span>
-            <input
-              value={dueTag}
-              maxLength={200}
-              onChange={(e) => setDueTag(e.target.value)}
-              onBlur={() => { if (dueTag !== String(config.todo_due_tag_filter ?? "")) void save({ todo_due_tag_filter: dueTag }); }}
-            />
-            <span className="field-help">{t("settings.dueTagHelp")}</span>
-          </label>
-        ) : null}
-
-        {code === "todo" ? (
-          <label className="field-stack">
-            <span className="field-label">{t("settings.defaultPerson")}</span>
-            <SearchableSelect
-              options={participants}
-              getId={(participant) => participant.id}
-              getLabel={(participant) => participant.display_name}
-              value={typeof config.todo_default_participant_id === "string" ? config.todo_default_participant_id : null}
-              onChange={(participant) => void save({ todo_default_participant_id: participant?.id ?? "" })}
-              nullLabel={t("settings.defaultPersonNone")}
-            />
-            <span className="field-help">{t("settings.defaultPersonHelp")}</span>
-          </label>
+          <section className="popup-section" aria-labelledby={`${headingId}-todo`}>
+            <h3 className="popup-section-title" id={`${headingId}-todo`}>{t("settings.newTodos")}</h3>
+            <label className="field-stack">
+              <span className="field-label">{t("settings.defaultPerson")}</span>
+              <SearchableSelect
+                options={participants}
+                getId={(participant) => participant.id}
+                getLabel={(participant) => participant.display_name}
+                value={typeof config.todo_default_participant_id === "string" ? config.todo_default_participant_id : null}
+                onChange={(participant) => void save({ todo_default_participant_id: participant?.id ?? "" })}
+                nullLabel={t("settings.defaultPersonNone")}
+              />
+              <span className="field-help">{t("settings.defaultPersonHelp")}</span>
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("settings.dueTag")}</span>
+              <input
+                value={dueTag}
+                maxLength={200}
+                onChange={(e) => setDueTag(e.target.value)}
+                onBlur={() => { if (dueTag !== String(config.todo_due_tag_filter ?? "")) void save({ todo_due_tag_filter: dueTag }); }}
+              />
+              <span className="field-help">{t("settings.dueTagHelp")}</span>
+            </label>
+          </section>
         ) : null}
 
         {code === "event_link" ? (
@@ -215,19 +255,27 @@ export function ProtocolBlockSettings({
           />
         ) : null}
 
+        {code === "people" ? <PeopleSettings config={config} onSave={save} /> : null}
+
         {code === "event_list" ? (
           <>
-            <fieldset className="protocol-block-settings-group">
-              <legend className="field-label">{t("settings.whichEvents")}</legend>
-              <label className="field-stack">
-                <span className="field-label">{t("settings.range")}</span>
-                <Select value={String(range.mode ?? "all")} onChange={(e) => saveFilter({ range: { ...range, mode: e.target.value } })}>
-                  <option value="future">{t("settings.rangeFuture")}</option>
-                  <option value="past">{t("settings.rangePast")}</option>
-                  <option value="all">{t("settings.rangeAll")}</option>
-                  <option value="window">{t("settings.rangeWindow")}</option>
-                </Select>
-              </label>
+            <section className="popup-section" aria-labelledby={`${headingId}-which`}>
+              <h3 className="popup-section-title" id={`${headingId}-which`}>{t("settings.whichEvents")}</h3>
+              <div className="field-stack">
+                <span className="field-label" id={`${headingId}-range`}>{t("settings.range")}</span>
+                <SegmentedControl
+                  className="popup-segment-full"
+                  aria-labelledby={`${headingId}-range`}
+                  value={String(range.mode ?? "all")}
+                  onChange={(mode) => saveFilter({ range: { ...range, mode } })}
+                  options={[
+                    { value: "future", label: t("settings.rangeFuture") },
+                    { value: "past", label: t("settings.rangePast") },
+                    { value: "all", label: t("settings.rangeAll") },
+                    { value: "window", label: t("settings.rangeWindow") },
+                  ]}
+                />
+              </div>
               {range.mode === "window" ? (
                 <div className="two-col">
                   <label className="field-stack">
@@ -278,42 +326,45 @@ export function ProtocolBlockSettings({
                   </Select>
                 </label>
               </div>
-              <label className="checkbox-row">
-                <input type="checkbox" checked={filter.include_holidays === true} onChange={(e) => saveFilter({ include_holidays: e.target.checked })} />
-                <span>{t("settings.holidays")}</span>
-              </label>
-            </fieldset>
-            <fieldset className="protocol-block-settings-group">
-              <legend className="field-label">{t("settings.columns")}</legend>
-              {EVENT_COLUMNS.map((key) => (
-                <label className="checkbox-row" key={key}>
-                  <input
-                    type="checkbox"
-                    checked={config[key] === true || (config[key] === undefined && ["event_show_date", "event_show_title", "event_show_tag"].includes(key))}
-                    onChange={(e) => void save({ event_display: { [key]: e.target.checked } })}
-                  />
-                  <span>{t(`settings.column.${key}`)}</span>
-                </label>
-              ))}
-              <label className="checkbox-row">
-                <input type="checkbox" checked={config.event_gray_past !== false} onChange={(e) => void save({ event_display: { event_gray_past: e.target.checked } })} />
-                <span>{t("settings.grayPast")}</span>
-              </label>
-              <label className="checkbox-row">
-                <input type="checkbox" checked={config.event_show_cancelled === true} onChange={(e) => void save({ event_display: { event_show_cancelled: e.target.checked } })} />
-                <span>{t("settings.showCancelled")}</span>
-              </label>
-            </fieldset>
+              <Switch checked={filter.include_holidays === true} onChange={(checked) => saveFilter({ include_holidays: checked })} label={t("settings.holidays")} />
+            </section>
+            <section className="popup-section" aria-labelledby={`${headingId}-columns`}>
+              <h3 className="popup-section-title" id={`${headingId}-columns`}>{t("settings.columnsShort")} <small>{t("settings.columnsHelp")}</small></h3>
+              <div className="popup-chips" role="group" aria-labelledby={`${headingId}-columns`}>
+                {EVENT_COLUMNS.map((key) => {
+                  const on = config[key] === true || (config[key] === undefined && ["event_show_date", "event_show_title", "event_show_tag"].includes(key));
+                  return (
+                    <button key={key} type="button" className="popup-chip" aria-pressed={on} onClick={() => void save({ event_display: { [key]: !on } })}>
+                      {on ? <ActionIcon name="check" width={14} height={14} /> : null}
+                      {t(`settings.column.${key}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+            <section className="popup-section" aria-labelledby={`${headingId}-look`}>
+              <h3 className="popup-section-title" id={`${headingId}-look`}>{t("settings.appearance")}</h3>
+              <Switch checked={config.event_gray_past !== false} onChange={(checked) => void save({ event_display: { event_gray_past: checked } })} label={t("settings.grayPast")} />
+              <Switch checked={config.event_show_cancelled === true} onChange={(checked) => void save({ event_display: { event_show_cancelled: checked } })} label={t("settings.showCancelled")} />
+            </section>
           </>
         ) : null}
 
         {pdfSection}
-        <p className="field-help" aria-live="polite">
-          {state === "saving" ? t("settings.saving") : state === "error" ? t("settings.failed") : state === "saved" ? t("settings.saved") : t("settings.autosave")}
-        </p>
-      </div>
-    </Modal>
+    </SidePanel>
   );
+}
+
+/** Symbol der Blockart im Kopf des Seitenbereichs */
+function blockIcon(code: string): ActionIconKey {
+  if (code === "event_link" || code === "event_list" || code === "session_date") return "calendar";
+  if (code === "todo") return "task";
+  if (code === "image") return "image";
+  if (code === "list" || code === "bullet_list") return "list";
+  if (code === "people") return "people";
+  if (code === "matrix" || code === "form") return "grid";
+  if (code === "finance_balance" || code === "finance_transactions" || code === "fine_list") return "receipt";
+  return "protocol";
 }
 
 /** Termin verknüpfen: Termin, Felder (Auswahl, Reihenfolge, eigene Beschriftung), bearbeitbar. */
@@ -351,16 +402,16 @@ function EventLinkSettings({
 
   return (
     <>
-      <div className="field-stack">
-        <span className="field-label">{t("eventLink.event")}</span>
+      <section className="popup-section" aria-label={t("eventLink.event")}>
+        <h3 className="popup-section-title">{t("eventLink.event")}</h3>
         <div className="protocol-link-chosen">
+          <ActionIcon name="calendar" />
           <span className="protocol-link-text"><strong>{eventLabel}</strong></span>
-          {canChange ? <button type="button" className="button-secondary" onClick={onChangeEvent}>{t("eventLink.change")}</button> : null}
+          {canChange ? <button type="button" className="popup-link" onClick={onChangeEvent}>{t("eventLink.change")}</button> : null}
         </div>
-      </div>
-      <fieldset className="protocol-block-settings-group">
-        <legend className="field-label">{t("eventLink.fields")}</legend>
-        <span className="field-help">{t("eventLink.fieldsHelp")}</span>
+      </section>
+      <section className="popup-section" aria-label={t("eventLink.fields")}>
+        <h3 className="popup-section-title">{t("eventLink.fields")} <small>{t("eventLink.fieldsHelp")}</small></h3>
         <ul className="protocol-link-field-list">
           {shown.map((entry, index) => (
             <li key={entry.field} className="protocol-link-field-row">
@@ -387,15 +438,11 @@ function EventLinkSettings({
             </li>
           ))}
         </ul>
-      </fieldset>
-      <fieldset className="protocol-block-settings-group">
-        <legend className="field-label">{t("eventLink.editing")}</legend>
-        <label className="checkbox-row">
-          <input type="checkbox" checked={editable} onChange={(e) => void onSave({ editable: e.target.checked })} />
-          <span>{t("eventLink.editable")}</span>
-        </label>
-        <span className="field-help">{t("eventLink.editableHelp")}</span>
-      </fieldset>
+      </section>
+      <section className="popup-section" aria-label={t("eventLink.editing")}>
+        <h3 className="popup-section-title">{t("eventLink.editing")}</h3>
+        <Switch checked={editable} onChange={(checked) => void onSave({ editable: checked })} label={t("eventLink.editable")} help={t("eventLink.editableHelp")} />
+      </section>
     </>
   );
 }
@@ -414,14 +461,16 @@ function ListSettings({
   const t = useTranslations("protocols.editor.blocks");
   const snapshot = asRecord(config.list_snapshot);
   const definition = lists.find((list) => list.id === listId);
-  const columns = (Array.isArray(snapshot.columns) ? snapshot.columns : definition?.columns ?? []) as { id: string; title: string }[];
+  const columns = (Array.isArray(snapshot.columns) ? snapshot.columns : definition?.columns ?? []) as ListColumn[];
   const visible = Array.isArray(config.linked_list_visible_columns) ? (config.linked_list_visible_columns as string[]) : null;
   const ordered = visible
-    ? [...visible.map((id) => columns.find((column) => column.id === id)).filter((column): column is { id: string; title: string } => Boolean(column)), ...columns.filter((column) => !visible.includes(column.id))]
+    ? [...visible.map((id) => columns.find((column) => column.id === id)).filter((column): column is ListColumn => Boolean(column)), ...columns.filter((column) => !visible.includes(column.id))]
     : columns;
   const isShown = (id: string) => !visible || visible.includes(id);
   const [filterText, setFilterText] = useState(String(config.linked_list_filter_text ?? ""));
+  const filterColumn = columns.find((column) => column.id === config.linked_list_filter_column);
   const display = (patch: Record<string, unknown>) => void onSave({ list_display: patch });
+  const ids = useId();
 
   function setVisible(next: string[]) {
     display({ visible_columns: next.length === columns.length && next.every((id, index) => id === columns[index]?.id) ? null : next });
@@ -435,6 +484,7 @@ function ListSettings({
 
   return (
     <>
+      <section className="popup-section" aria-label={t("list.list")}>
       <label className="field-stack">
         <span className="field-label">{t("list.list")}</span>
         <SearchableSelect
@@ -448,17 +498,24 @@ function ListSettings({
         />
         {!canChange ? <span className="field-help">{t("list.fromTemplate")}</span> : null}
       </label>
-      <label className="field-stack">
-        <span className="field-label">{t("list.display")}</span>
-        <Select value={String(config.linked_list_display ?? "")} onChange={(e) => display({ display: e.target.value || null })}>
-          <option value="">{t("list.displayAuto")}</option>
-          <option value="table">{t("list.displayTable")}</option>
-          <option value="assignment">{t("list.displayAssignment")}</option>
-        </Select>
+      </section>
+      <section className="popup-section" aria-labelledby={`${ids}-display`}>
+        <h3 className="popup-section-title" id={`${ids}-display`}>{t("list.display")}</h3>
+        <SegmentedControl
+          className="popup-segment-full"
+          aria-labelledby={`${ids}-display`}
+          value={String(config.linked_list_display ?? "")}
+          onChange={(value) => display({ display: value || null })}
+          options={[
+            { value: "", label: t("list.displayAuto") },
+            { value: "table", label: t("list.displayTable") },
+            { value: "assignment", label: t("list.displayAssignment") },
+          ]}
+        />
         <span className="field-help">{t("list.displayHelp")}</span>
-      </label>
-      <fieldset className="protocol-block-settings-group">
-        <legend className="field-label">{t("list.columns")}</legend>
+      </section>
+      <section className="popup-section" aria-label={t("list.columns")}>
+        <h3 className="popup-section-title">{t("list.columns")}</h3>
         <ul className="protocol-link-field-list">
           {ordered.map((column, index) => (
             <li key={column.id} className="protocol-link-field-row">
@@ -474,9 +531,9 @@ function ListSettings({
             </li>
           ))}
         </ul>
-      </fieldset>
-      <fieldset className="protocol-block-settings-group">
-        <legend className="field-label">{t("list.order")}</legend>
+      </section>
+      <section className="popup-section" aria-label={t("list.order")}>
+        <h3 className="popup-section-title">{t("list.order")}</h3>
         <div className="two-col">
           <label className="field-stack">
             <span className="field-label">{t("list.groupBy")}</span>
@@ -494,39 +551,66 @@ function ListSettings({
           </label>
         </div>
         {config.linked_list_sort_by ? (
-          <label className="field-stack">
-            <span className="field-label">{t("list.sortDirection")}</span>
-            <Select value={String(config.linked_list_sort_direction ?? "asc")} onChange={(e) => display({ sort_direction: e.target.value })}>
-              <option value="asc">{t("list.sortAsc")}</option>
-              <option value="desc">{t("list.sortDesc")}</option>
-            </Select>
-          </label>
+          <SegmentedControl
+            aria-label={t("list.sortDirection")}
+            value={String(config.linked_list_sort_direction ?? "asc")}
+            onChange={(value) => display({ sort_direction: value })}
+            options={[
+              { value: "asc", label: t("list.sortAsc") },
+              { value: "desc", label: t("list.sortDesc") },
+            ]}
+          />
         ) : null}
         <div className="two-col">
           <label className="field-stack">
             <span className="field-label">{t("list.filterColumn")}</span>
-            <Select value={String(config.linked_list_filter_column ?? "")} onChange={(e) => display({ filter_column: e.target.value || null })}>
+            <Select
+              value={String(config.linked_list_filter_column ?? "")}
+              onChange={(e) => { setFilterText(""); display({ filter_column: e.target.value || null, filter_text: null, filter_option_id: null, filter_bool: null }); }}
+            >
               <option value="">{t("list.none")}</option>
               {columns.map((column) => <option key={column.id} value={column.id}>{column.title}</option>)}
             </Select>
           </label>
-          <label className="field-stack">
-            <span className="field-label">{t("list.filterText")}</span>
-            <input
-              value={filterText}
-              maxLength={200}
-              disabled={!config.linked_list_filter_column}
-              onChange={(e) => setFilterText(e.target.value)}
-              onBlur={() => { if (filterText !== String(config.linked_list_filter_text ?? "")) display({ filter_text: filterText || null }); }}
-            />
-          </label>
+          {filterColumn?.value_type === "choice" ? (
+            <label className="field-stack">
+              <span className="field-label">{t("list.filterOption")}</span>
+              <Select value={String(config.linked_list_filter_option_id ?? "")} onChange={(e) => display({ filter_option_id: e.target.value || null })}>
+                <option value="">{t("list.filterAll")}</option>
+                {optionsOf(filterColumn).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+              </Select>
+            </label>
+          ) : filterColumn?.value_type === "boolean" ? (
+            <label className="field-stack">
+              <span className="field-label">{t("list.filterBool")}</span>
+              <Select
+                value={config.linked_list_filter_bool === true ? "yes" : config.linked_list_filter_bool === false ? "no" : ""}
+                onChange={(e) => display({ filter_bool: e.target.value ? e.target.value === "yes" : null })}
+              >
+                <option value="">{t("list.filterAll")}</option>
+                <option value="yes">{t("list.filterYes")}</option>
+                <option value="no">{t("list.filterNo")}</option>
+              </Select>
+            </label>
+          ) : (
+            <label className="field-stack">
+              <span className="field-label">{t("list.filterText")}</span>
+              <input
+                value={filterText}
+                maxLength={200}
+                disabled={!config.linked_list_filter_column}
+                onChange={(e) => setFilterText(e.target.value)}
+                onBlur={() => { if (filterText !== String(config.linked_list_filter_text ?? "")) display({ filter_text: filterText || null }); }}
+              />
+            </label>
+          )}
         </div>
-        <label className="checkbox-row">
-          <input type="checkbox" checked={config.linked_list_highlight_empty === true} onChange={(e) => display({ highlight_empty: e.target.checked })} />
-          <span>{t("list.highlightEmpty")}</span>
-        </label>
-        <span className="field-help">{t("list.entriesLive")}</span>
-      </fieldset>
+        <Switch checked={config.linked_list_highlight_empty === true} onChange={(checked) => display({ highlight_empty: checked })} label={t("list.highlightEmpty")} />
+        {columns.some((column) => column.value_type === "number") ? (
+          <Switch checked={config.linked_list_show_totals === true} onChange={(checked) => display({ show_totals: checked })} label={t("list.showTotals")} />
+        ) : null}
+        <StatusBanner tone="info" message={t("list.entriesLive")} />
+      </section>
     </>
   );
 }

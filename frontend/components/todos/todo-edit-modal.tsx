@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todos-dialogs.css";
+
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
 import { useEffect, useState } from "react";

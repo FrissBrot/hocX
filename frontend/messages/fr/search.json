@@ -55,7 +55,6 @@
     "tenant-settings-privacy": "protection des données lpd rgpd",
     "tenant-settings-retention": "conservation suppression délais",
     "tenant-settings-activity": "activité journal historique logs modifications audit",
-    "import": "import word outils",
     "profile": "profil compte mot de passe langue mfa sécurité mon double authentification 2fa notifications e-mail",
     "connections": "connexions liaisons calendrier abonnement ics rappels caldav claude",
     "theme": "apparence thème sombre clair mode",
@@ -76,7 +75,8 @@
     "tenant-settings-search": "recherche synonymes mots-clés termes équivalents",
     "claudeAccess": "Claude IA assistant MCP connecteur Anthropic",
     "setup": "Configuration premiers pas assistant démarrage rappeler équipe liste",
-    "users-reading-circles": "cercle de lecture droits de lecture procès-verbaux cercle comité confidentiel"
+    "users-reading-circles": "cercle de lecture droits de lecture procès-verbaux cercle comité confidentiel",
+    "peopleSettings": "personnes fonctions fonction charges comité profil liste des fonctions"
   },
   "blockIn": "Bloc dans «{element}»",
   "roleLabel": "Rôle",

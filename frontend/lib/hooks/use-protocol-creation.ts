@@ -5,12 +5,20 @@ import { useTranslations } from "next-intl";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 
-type Names = { protocol_number: string | null; title: string | null };
+/** Antwort von GET /api/protocols/preview: Namen nach dem Muster der Vorlage und (1.17) ein lesbares
+ * Protokoll dieser Vorlage am selben Datum, falls es schon eines gibt. */
+export type ProtocolPreviewNames = {
+  protocol_number: string | null;
+  title: string | null;
+  existing_protocol_id?: string | null;
+};
+
+export type ProtocolPreviewState = "loading" | "ready" | "error";
 
 export function useProtocolCreation(open: boolean, templateId: string, protocolDate: string) {
   const t = useTranslations("protocols.builder");
   const showToast = useToast();
-  const [result, setResult] = useState<{ key: string; names?: Names; error?: string } | null>(null);
+  const [result, setResult] = useState<{ key: string; names?: ProtocolPreviewNames; error?: string } | null>(null);
   const key = `${templateId}:${protocolDate}`;
   const previewFailed = t("previewFailed");
   const saves = useRef<Promise<unknown>>(Promise.resolve());
@@ -21,7 +29,7 @@ export function useProtocolCreation(open: boolean, templateId: string, protocolD
     setResult(null);
     const timer = setTimeout(() => {
       const query = new URLSearchParams({ template_id: templateId, protocol_date: protocolDate });
-      void browserApiFetch<Names>(`/api/protocols/preview?${query}`, { signal: controller.signal })
+      void browserApiFetch<ProtocolPreviewNames>(`/api/protocols/preview?${query}`, { signal: controller.signal })
         .then((names) => { if (!controller.signal.aborted) setResult({ key, names }); })
         .catch((error) => {
           if (!controller.signal.aborted) setResult({ key, error: error instanceof Error ? error.message : previewFailed });
@@ -40,5 +48,6 @@ export function useProtocolCreation(open: boolean, templateId: string, protocolD
   }
 
   const current = open && result?.key === key ? result : null;
-  return { preview: current?.names ?? null, previewMessage: current?.error ?? t("previewLoading"), rememberTemplate };
+  const previewState: ProtocolPreviewState = current?.names ? "ready" : current?.error ? "error" : "loading";
+  return { preview: current?.names ?? null, previewState, previewMessage: current?.error ?? t("previewLoading"), rememberTemplate };
 }

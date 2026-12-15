@@ -22,7 +22,7 @@ DEFAULT_PAGE_SIZE = 50
 
 class AdminUploadPipelineStatusService:
     """Read access to the "Datei-Pipeline" admin overview: where every internally-tracked
-    upload (protocol image, gallery upload, word import, abgabebox submission) currently
+    upload (protocol image, gallery upload, abgabebox submission) currently
     stands - scan_status per file, aggregate counts, and abgabebox files still sitting in
     quarantine with no StoredFile row yet. Unscoped (cross-tenant) by design, same as
     AdminErrorLogService."""

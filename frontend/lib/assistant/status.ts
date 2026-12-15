@@ -4,7 +4,18 @@ import { browserApiFetch } from "@/lib/api/client";
  * Teil des KI-Assistenten, den die App-Shell auf jeder Seite braucht (klein halten: der Rest liegt
  * in lib/assistant/api.ts und wird nur mit der Schublade geladen).
  */
-export type AssistantStatus = { available: boolean; reason: string | null; max_question_chars: number };
+export type AssistantStatus = {
+  available: boolean;
+  reason: string | null;
+  max_question_chars: number;
+  /** A2 (1.17): die Person kann Fragen zu Daten der Organisation stellen. */
+  data_available?: boolean;
+  /** A2: die Organisation erlaubt vertrauliche Inhalte mit Bestätigung je Frage. */
+  data_confidential?: boolean;
+  tariffs?: { S: number; M: number; L: number };
+  /** Verlauf (1.17): wirksame Frist in Tagen, 0 = kein Verlauf. */
+  history_days?: number;
+};
 
 const STATUS_PATH = "/api/assistant/status";
 

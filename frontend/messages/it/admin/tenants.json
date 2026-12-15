@@ -245,7 +245,7 @@
       "categories": {
         "protocols": {
           "title": "Verbali",
-          "description": "Tutti i verbali – creati manualmente e importati – inclusa la coda di importazione Word."
+          "description": "Tutti i verbali – creati manualmente e importati."
         },
         "list_entries": {
           "title": "Dati dalle liste",
@@ -269,7 +269,7 @@
         },
         "documents": {
           "title": "Documenti caricati",
-          "description": "Importazioni Word/PDF e caricamenti Abgabebox, inclusi i file così rimasti orfani."
+          "description": "Documenti caricati e caricamenti Abgabebox, inclusi i file così rimasti orfani."
         }
       }
     },

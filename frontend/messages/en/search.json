@@ -55,7 +55,6 @@
     "tenant-settings-privacy": "privacy data protection gdpr",
     "tenant-settings-retention": "retention delete periods",
     "tenant-settings-activity": "activity log history audit logs logbook changes trail who changed what",
-    "import": "import word tools",
     "profile": "profile account password language mfa security my two-factor 2fa authenticator passkey notifications email",
     "connections": "connections calendar subscription ics reminders caldav claude",
     "theme": "appearance theme dark light mode night colour scheme",
@@ -76,7 +75,8 @@
     "tenant-settings-search": "search synonyms keywords search terms equivalent words",
     "claudeAccess": "Claude AI assistant MCP connector Anthropic",
     "setup": "Setup onboarding first steps assistant getting started remind team checklist",
-    "users-reading-circles": "reading circle read access protocols circle board confidential"
+    "users-reading-circles": "reading circle read access protocols circle board confidential",
+    "peopleSettings": "people functions function offices board profile function list"
   },
   "blockIn": "Block in «{element}»",
   "roleLabel": "Role",

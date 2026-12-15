@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,7 +10,7 @@ import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged } from "@/com
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
 import { AccessPreviewModal } from "@/components/users/access-preview-modal";
-import { PersonAccessSection } from "@/components/participants/person-access-section";
+import { PersonCard, PersonIcon } from "@/components/participants/person-card";
 import { RoleSidePanel } from "@/components/users/role-side-panel";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { roleName } from "@/lib/permissions";
 import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
@@ -41,7 +42,14 @@ export type PersonPermissions = {
   integrations?: boolean;
   // Vorlagen (Anwesenheitslisten) sehen: meetings.read; ohne Recht Hinweis statt «Noch keine Vorlagen» (A-11)
   templates?: boolean;
+  // Kontaktdaten (1.17): Adresse, Telefon, Geburtsdatum ansehen (participants.contact_details, MFA);
+  // bearbeiten zusätzlich mit participants.manage
+  contactDetails?: boolean;
+  contactEdit?: boolean;
 };
+
+type AccessSectionComponent = typeof import("@/components/participants/person-access-section").PersonAccessSection;
+type ContactSectionComponent = typeof import("@/components/participants/person-contact-section").PersonContactSection;
 
 type Props = {
   initialPerson: ParticipantSummary;
@@ -57,6 +65,8 @@ type Props = {
   enabledFeatures: string[];
   ownUserId: string | null;
   tenantRequiresMfa: boolean;
+  /** «Funktionen und Zuweisungen» (1.17, P3): serverseitig gerendert, kein JS im Bundle */
+  assignmentsSection?: ReactNode;
 };
 
 type Draft = {
@@ -100,6 +110,17 @@ function changedKeys(draft: Draft, saved: Draft): (keyof Draft)[] {
   });
 }
 
+type CardKey = "person" | "membership" | "tariff";
+type SaveKey = CardKey | "roles";
+
+/** Felder je Karte: jede Karte speichert nur ihre eigenen (gleiche PATCH-Aufrufe, nur Teilmengen) */
+const GROUPS: Record<SaveKey, (keyof Draft)[]> = {
+  person: ["first_name", "last_name", "display_name", "email", "notify_without_login"],
+  membership: ["is_active", "joined_at", "left_at", "template_ids"],
+  tariff: ["tariff_id"],
+  roles: ["role_ids"],
+};
+
 function todayIso(): string {
   return swissDateToday();
 }
@@ -116,7 +137,7 @@ const TARIFF_LIST_FROM = 5;
  * entziehen) wirken sofort. */
 export function PersonPage({
   initialPerson, templates, initialTemplateIds, roles: initialRoles, tariffs, initialInvite, initialMfa,
-  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa,
+  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa, assignmentsSection,
 }: Props) {
   const t = useTranslations("participants");
   const tManaged = useTranslations("common.hitobitoManaged");
@@ -125,6 +146,7 @@ export function PersonPage({
   const tUsers = useTranslations("users");
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
+  const tContact = useTranslations("contactDetails");
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
@@ -148,6 +170,27 @@ export function PersonPage({
   // Rollen lokal führen: im Seitenpanel bearbeitete Rollen gelten sofort in Kacheln, Rechten und Vorschau
   const [roles, setRoles] = useState(initialRoles);
   const [panelRole, setPanelRole] = useState<RoleRead | null>(null);
+  // Übername beim Namen (1.17): aus der Person, nach Bearbeiten in der Kontaktkarte nachgeführt
+  const [nickname, setNickname] = useState(initialPerson.nickname ?? null);
+  const updateNickname = useCallback((value: string | null) => setNickname(value), []);
+  // Kontaktkarte erst nach dem Laden der Seite nachladen (Bundle-Budget /participants/[id]); import()
+  // statt next/dynamic (kein Neuaufteilen der Chunks, AUFTRAG 1.17)
+  const [ContactSection, setContactSection] = useState<ContactSectionComponent | null>(null);
+  useEffect(() => {
+    if (!permissions.contactDetails) return;
+    let cancelled = false;
+    void import("@/components/participants/person-contact-section").then((loaded) => {
+      if (!cancelled) setContactSection(() => loaded.PersonContactSection);
+    });
+    return () => { cancelled = true; };
+  }, [permissions.contactDetails]);
+  const [editing, setEditing] = useState<Record<CardKey, boolean>>({ person: false, membership: false, tariff: false });
+  const [accessOpen, setAccessOpen] = useState(false);
+  // «Verwalten ›»: Zugangsbereich erst beim Klick laden (import() statt next/dynamic, Bundle-Budget)
+  const [AccessSection, setAccessSection] = useState<AccessSectionComponent | null>(null);
+  const [activeTab, setActiveTab] = useState("overview");
+  const editButtons = useRef<Partial<Record<CardKey, HTMLButtonElement | null>>>({});
+  const formRefs = useRef<Partial<Record<CardKey, HTMLFormElement | null>>>({});
   const loginSectionRef = useRef<HTMLElement>(null);
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -197,33 +240,56 @@ export function PersonPage({
   };
   const errorText = (error: unknown, fallback: string) => apiErrorMessage(error, tSecurity, "apiErrors", fallback);
 
-  const blocker: "displayName" | "dates" | "loginEmail" | null = !draft.display_name.trim()
+  const cardDirty = (card: SaveKey) => GROUPS[card].some((key) => changes.includes(key));
+  const rolesDirty = cardDirty("roles");
+  const personBlocker: "displayName" | "loginEmail" | null = !draft.display_name.trim()
     ? "displayName"
-    : draft.joined_at && draft.left_at && draft.left_at < draft.joined_at
-      ? "dates"
-      : person.login_enabled && !draft.email.trim() ? "loginEmail" : null;
+    : person.login_enabled && !draft.email.trim() ? "loginEmail" : null;
+  const membershipBlocker: "dates" | null = draft.joined_at && draft.left_at && draft.left_at < draft.joined_at ? "dates" : null;
 
-  async function save() {
-    if (!dirty || blocker || saving) return;
+  function startEdit(card: CardKey) {
+    setEditing((current) => ({ ...current, [card]: true }));
+    // Fokus ins Formular, sobald es gerendert ist
+    window.requestAnimationFrame(() => formRefs.current[card]?.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled])")?.focus());
+  }
+
+  function closeEdit(card: CardKey) {
+    setEditing((current) => ({ ...current, [card]: false }));
+    window.requestAnimationFrame(() => editButtons.current[card]?.focus());
+  }
+
+  function cancelEdit(card: SaveKey) {
+    setDraft((current) => {
+      const next = { ...current } as Record<string, unknown>;
+      for (const key of GROUPS[card]) next[key] = saved[key];
+      return next as Draft;
+    });
+    if (card !== "roles") closeEdit(card);
+  }
+
+  async function save(card: SaveKey) {
+    const keys = GROUPS[card];
+    if (!cardDirty(card) || saving) return;
+    if ((card === "person" && personBlocker) || (card === "membership" && membershipBlocker)) return;
     setSaving(true);
     try {
       const fields: Record<string, unknown> = {};
-      const plain = ["first_name", "last_name", "display_name", "email", "joined_at", "left_at"] as const;
+      const plain = (["first_name", "last_name", "display_name", "email", "joined_at", "left_at"] as const).filter((key) => keys.includes(key));
       for (const key of plain) {
         if (draft[key] !== saved[key]) fields[key] = draft[key].trim() || (key === "display_name" ? draft[key] : null);
       }
-      if (draft.is_active !== saved.is_active) fields.is_active = draft.is_active;
-      if (draft.notify_without_login !== saved.notify_without_login) fields.notify_without_login = draft.notify_without_login;
-      if (permissions.access && !sameList(draft.role_ids, saved.role_ids)) fields.role_ids = draft.role_ids;
+      if (keys.includes("is_active") && draft.is_active !== saved.is_active) fields.is_active = draft.is_active;
+      if (keys.includes("notify_without_login") && draft.notify_without_login !== saved.notify_without_login) fields.notify_without_login = draft.notify_without_login;
+      if (card === "roles" && permissions.access && !sameList(draft.role_ids, saved.role_ids)) fields.role_ids = draft.role_ids;
       if (Object.keys(fields).length) {
         await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`, { method: "PATCH", body: JSON.stringify(fields) });
       }
       const loginEmailRequested = person.login_enabled && typeof fields.email === "string" ? fields.email : null;
-      if (!sameList(draft.template_ids, saved.template_ids)) {
+      if (keys.includes("template_ids") && !sameList(draft.template_ids, saved.template_ids)) {
         await browserApiFetch(`/api/participants/${person.id}/templates`, { method: "PUT", body: JSON.stringify({ template_ids: draft.template_ids }) });
         setSavedTemplateIds(draft.template_ids);
       }
-      if (permissions.financeManage && draft.tariff_id !== saved.tariff_id) {
+      if (keys.includes("tariff_id") && permissions.financeManage && draft.tariff_id !== saved.tariff_id) {
         await browserApiFetch(`/api/todo-fines/tariff-members/${person.id}`, {
           method: "PUT",
           body: JSON.stringify({ tariff_group_id: draft.tariff_id || null }),
@@ -231,8 +297,18 @@ export function PersonPage({
       }
       const updated = await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`);
       setPerson(updated);
-      setDraft(draftOf(updated, draft.template_ids));
-      setJustSaved(true);
+      // Nur die Felder dieser Karte aus dem Stand übernehmen, offene Eingaben anderer Karten bleiben
+      const fresh = draftOf(updated, draft.template_ids) as Record<string, unknown>;
+      setDraft((current) => {
+        const next = { ...current } as Record<string, unknown>;
+        for (const key of keys) next[key] = fresh[key];
+        return next as Draft;
+      });
+      if (card === "roles") setJustSaved(true);
+      else {
+        closeEdit(card);
+        showToast(t("person.savedToast"), "success");
+      }
       // 1.10: neue Login-Adresse wartet auf die Bestätigung per Link (gleiche Meldung für jede Adresse)
       if (loginEmailRequested && updated.pending_email) showToast(t("person.emailPendingToast", { email: updated.pending_email }), "success");
     } catch (error) {
@@ -398,9 +474,23 @@ export function PersonPage({
     }
   }
 
-  function showLoginSection() {
-    loginSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    loginTitleRef.current?.focus({ preventScroll: true });
+  async function openAccess() {
+    const loaded = await import("@/components/participants/person-access-section");
+    setAccessSection(() => loaded.PersonAccessSection);
+    setAccessOpen(true);
+    window.requestAnimationFrame(() => {
+      loginSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      loginTitleRef.current?.focus({ preventScroll: true });
+    });
+  }
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(person.email ?? "");
+      showToast(t("person.emailCopied"), "success");
+    } catch {
+      // Zwischenablage nicht verfügbar: nichts zu tun, die Adresse steht daneben
+    }
   }
 
   const defaultTariff = tariffs.find((tariff) => tariff.is_default);
@@ -441,9 +531,6 @@ export function PersonPage({
       : { variant: "neutral" as const, label: t("person.status.inactive") };
 
   const menuItems: ActionMenuItem[] = [];
-  if (permissions.access && previewAllowed && loginStatus !== "none") {
-    menuItems.push({ label: t("person.previewAction"), onClick: () => setPreviewOpen(true) });
-  }
   if (permissions.dataExport && !isSelf) {
     menuItems.push({ label: t("personalData.action"), onClick: () => setExportOpen(true) });
   }
@@ -455,308 +542,443 @@ export function PersonPage({
     ? [defaultTariff, ...tariffs.filter((tariff) => !tariff.is_default)]
     : tariffs;
 
+  const cardActions = (card: CardKey, allowed: boolean) => (
+    allowed && !editing[card] ? (
+      <button ref={(node) => { editButtons.current[card] = node; }} type="button" className="button-secondary button-ghost" onClick={() => startEdit(card)}>
+        {t("person.edit")}
+      </button>
+    ) : null
+  );
+  const formActions = (card: CardKey, blockerKey: "displayName" | "loginEmail" | "dates" | null) => (
+    <>
+      {blockerKey ? <p className="pp-form-error" role="status">{t(`person.blockers.${blockerKey}`)}</p> : null}
+      <div className="pp-form-actions">
+        <button type="button" className="button-ghost" disabled={saving} onClick={() => cancelEdit(card)}>{t("person.cancel")}</button>
+        <button type="submit" className="button-primary" disabled={saving || blockerKey !== null || !cardDirty(card)}>{t("editModal.save")}</button>
+      </div>
+    </>
+  );
+
+  const roleList = permissions.access ? roles.filter((role) => saved.role_ids.includes(role.id)) : (person.roles ?? []);
+  const roleBadges = roleList.map((role) => roleName(role, tNav)).sort((a, b) => a.localeCompare(b));
+  const loginVariant = loginStatus === "active" ? "success" as const : loginStatus === "invited" ? "info" as const : "neutral" as const;
+  const sinceMonth = person.joined_at ? `${person.joined_at.slice(5, 7)}.${person.joined_at.slice(0, 4)}` : "";
+  const heroStatus = person.left_at || !person.is_active || !sinceMonth ? status : { ...status, label: t("person.activeSince", { date: sinceMonth }) };
+  const fullName = [person.first_name, person.last_name].filter(Boolean).join(" ");
+  const tabs = [
+    { key: "overview", href: "#person-top" },
+    permissions.contactDetails ? { key: "contact", href: "#person-contact" } : null,
+    assignmentsSection ? { key: "assignments", href: "#person-assignments" } : null,
+    { key: "membership", href: "#person-membership" },
+    { key: "login", href: "#person-login-summary" },
+    permissions.financeRead ? { key: "tariff", href: "#person-tariff" } : null,
+  ].filter((tab): tab is { key: string; href: string } => tab !== null);
+  const emailStatus = (
+    <>
+      {hasLoginAddress && !person.pending_email && permissions.access ? (
+        <HitobitoEmailSuggestion person={person} source={hitobitoSourceName(tManaged, person.external_source, person.external_source_name)} busy={busy}
+          onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
+      ) : null}
+      {hasLoginAddress && person.pending_email ? (
+        <div className="field-stack" role="status">
+          <span className="person-email-change">
+            {person.external_pending_email
+              ? person.pending_email_expires_at
+                ? tManaged("pending", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
+                : tManaged("pendingQueued", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email })
+              : person.pending_email_expires_at
+                ? t("person.emailPending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
+                : t("person.emailPendingQueued", { email: person.pending_email })}
+          </span>
+          {permissions.access ? (
+            <div className="table-actions table-actions-start">
+              <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancelEmailChange()}>{t("person.emailPendingCancel")}</button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+
   return (
-    <div className="grid person-page">
+    <div className="grid person-page" id="person-top">
       <Link href="/participants" className="person-back-link">{t("person.back")}</Link>
 
-      <header className="person-hero">
-        <span className={`participant-avatar person-hero-avatar participant-avatar-tone-${avatarTone(person.id)}`} aria-hidden="true">
+      <header className="pp-hero">
+        <span className={`participant-avatar pp-hero-avatar participant-avatar-tone-${avatarTone(person.id)}`} aria-hidden="true">
           {participantInitials(person)}
         </span>
-        <div className="person-hero-text">
-          <div className="person-hero-title-row">
-            <h1 className="person-hero-title">{person.display_name}</h1>
-            <Badge variant={status.variant} dot>{status.label}</Badge>
-            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`, { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) })}</Badge> : null}
+        <div className="pp-hero-text">
+          <div className="pp-hero-name">
+            <h1 className="pp-hero-title">{person.display_name}</h1>
+            {nickname ? <span className="pp-hero-nickname" data-testid="person-nickname">{tContact("nicknameQuoted", { nickname })}</span> : null}
           </div>
-          <p className="person-hero-meta">
-            <span>{person.joined_at ? t("person.memberSince", { date: formatDate(person.joined_at) }) : t("membership.noJoinDate")}</span>
-            {permissions.financeRead && tariffs.length ? (
-              <span>{t("person.tariffMeta", { tariff: tariffLabel(saved.tariff_id) })}</span>
-            ) : null}
-          </p>
+          {person.email ? (
+            <p className="pp-hero-mail">
+              <span>{person.email}</span>
+              <button type="button" className="button-icon-soft-sm" aria-label={t("person.copyEmail")} title={t("person.copyEmail")} onClick={() => void copyEmail()}>
+                <PersonIcon name="copy" size={14} />
+              </button>
+            </p>
+          ) : null}
+          <div className="pp-chips">
+            <Badge variant={heroStatus.variant} dot>{heroStatus.label}</Badge>
+            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`, { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) })}</Badge> : null}
+            <Badge variant={loginVariant}>{t(`person.loginStatus.${loginStatus}`)}</Badge>
+            {roleBadges.length ? <Badge variant="neutral">{roleBadges.join(", ")}</Badge> : null}
+          </div>
         </div>
-        <div className="person-hero-actions">
-          <button type="button" className="button-secondary" onClick={showLoginSection}>{t("person.loginAndRole")}</button>
+        <div className="pp-hero-actions">
+          {permissions.access && previewAllowed && loginStatus !== "none" ? (
+            <button type="button" className="button-secondary" onClick={() => setPreviewOpen(true)}>
+              {t("person.previewAction")}
+            </button>
+          ) : null}
           {menuItems.length ? <ActionMenu items={menuItems} ariaLabel={t("person.moreActions")} /> : null}
         </div>
       </header>
 
-      <section className="card section-card person-card" aria-labelledby="person-master">
-        <div className="person-card-intro">
-          <h2 id="person-master" className="person-section-title">{t("person.sections.master")}</h2>
-          <p className="person-card-description">{t("person.descriptions.master")}</p>
-        </div>
-        <div className="person-card-body">
-          {managed ? (
-            <HitobitoManagedNotice
-              person={person}
-              id="person-hitobito-managed"
-              busy={busy}
-              onUnlink={permissions.integrations ? () => void unlinkHitobito() : undefined}
-            />
-          ) : null}
-          <div className="two-col">
-            {locked("first_name") ? (
-              <LockedField label={t("editModal.firstName")} value={draft.first_name} reasonId={MANAGED_REASON} testId="person-first-name-locked" />
-            ) : (
-              <label className="field-stack">
-                <span className="field-label">{t("editModal.firstName")}</span>
-                <input value={draft.first_name} onChange={(event) => set("first_name", event.target.value)} />
-              </label>
-            )}
-            {locked("last_name") ? (
-              <LockedField label={t("editModal.lastName")} value={draft.last_name} reasonId={MANAGED_REASON} />
-            ) : (
-              <label className="field-stack">
-                <span className="field-label">{t("editModal.lastName")}</span>
-                <input value={draft.last_name} onChange={(event) => set("last_name", event.target.value)} />
-              </label>
-            )}
-          </div>
-          {locked("display_name") ? (
-            <LockedField label={t("editModal.displayName")} value={draft.display_name} reasonId={MANAGED_REASON} />
-          ) : (
-            <div className="field-stack">
-              <div className="person-field-head">
-                <label htmlFor="person-display-name" className="field-label">{t("editModal.displayName")}</label>
-                <button type="button" className="person-inline-action" disabled={!composedName || composedName === draft.display_name}
-                  onClick={() => set("display_name", composedName)}>
-                  {t("person.displayNameFromParts")}
-                </button>
-              </div>
-              <input id="person-display-name" required value={draft.display_name}
-                onChange={(event) => set("display_name", event.target.value)} />
-            </div>
-          )}
-          <div className="field-stack">
-            {emailLocked ? (
-              <LockedField label={t("editModal.email")} value={draft.email} reasonId={locked("email") ? MANAGED_REASON : LOGIN_EMAIL_REASON}
-                labelAside={hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null} testId="person-email-locked" />
-            ) : (
-              <>
-                <div className="person-field-head">
-                  <label htmlFor="person-email" className="field-label">{t("editModal.email")}</label>
-                  {hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}
+      <nav className="pp-tabs" aria-label={t("person.tabsLabel")}>
+        {tabs.map((tab) => (
+          <a key={tab.key} href={tab.href} className="pp-tab" aria-current={activeTab === tab.key ? "true" : undefined} onClick={() => setActiveTab(tab.key)}>
+            {t(`person.tabs.${tab.key}`)}
+          </a>
+        ))}
+      </nav>
+
+      <div className="pp-grid">
+        <div className="pp-col">
+          <PersonCard id="person-master" icon={<PersonIcon name="person" />} title={t("person.sections.master")} editing={editing.person} actions={cardActions("person", true)}>
+            {managed ? (
+              <HitobitoManagedNotice
+                person={person}
+                id="person-hitobito-managed"
+                busy={busy}
+                onUnlink={permissions.integrations ? () => void unlinkHitobito() : undefined}
+              />
+            ) : null}
+            {editing.person ? (
+              <form ref={(node) => { formRefs.current.person = node; }} className="pp-form" onSubmit={(event) => { event.preventDefault(); void save("person"); }}>
+                <div className="two-col">
+                  {locked("first_name") ? (
+                    <LockedField label={t("editModal.firstName")} value={draft.first_name} reasonId={MANAGED_REASON} testId="person-first-name-locked" />
+                  ) : (
+                    <label className="field-stack">
+                      <span className="field-label">{t("editModal.firstName")}</span>
+                      <input value={draft.first_name} onChange={(event) => set("first_name", event.target.value)} />
+                    </label>
+                  )}
+                  {locked("last_name") ? (
+                    <LockedField label={t("editModal.lastName")} value={draft.last_name} reasonId={MANAGED_REASON} />
+                  ) : (
+                    <label className="field-stack">
+                      <span className="field-label">{t("editModal.lastName")}</span>
+                      <input value={draft.last_name} onChange={(event) => set("last_name", event.target.value)} />
+                    </label>
+                  )}
                 </div>
-                <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} />
-              </>
-            )}
-            {locked("email") ? null : loginFieldsLocked ? (
-              <span className="field-help" id={LOGIN_EMAIL_REASON} data-testid="person-email-no-permission">{t("person.emailLoginNoPermission")}</span>
-            ) : hasLoginAddress && emailChanged ? (
-              <span className="person-email-change" role="status">
-                {draft.email.trim()
-                  ? t(inviteAvailable ? "person.emailLoginChangedConfirm" : "person.emailLoginChanged", { email: person.email ?? "" })
-                  : t("person.blockers.loginEmail")}
-              </span>
-            ) : (
-              <span className="field-help">{hasLoginAddress ? t(inviteAvailable ? "person.emailLoginHelpConfirm" : "person.emailLoginHelp") : t("person.emailHelp")}</span>
-            )}
-            {hasLoginAddress && !person.pending_email && permissions.access ? (
-              <HitobitoEmailSuggestion person={person} source={hitobitoSourceName(tManaged, person.external_source, person.external_source_name)} busy={busy}
-                onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
-            ) : null}
-            {hasLoginAddress && person.pending_email ? (
-              <div className="field-stack" role="status">
-                <span className="person-email-change">
-                  {person.external_pending_email
-                    ? person.pending_email_expires_at
-                      ? tManaged("pending", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
-                      : tManaged("pendingQueued", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email })
-                    : person.pending_email_expires_at
-                      ? t("person.emailPending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
-                      : t("person.emailPendingQueued", { email: person.pending_email })}
-                </span>
-                {permissions.access ? (
-                  <div className="table-actions table-actions-start">
-                    <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancelEmailChange()}>{t("person.emailPendingCancel")}</button>
+                {locked("display_name") ? (
+                  <LockedField label={t("editModal.displayName")} value={draft.display_name} reasonId={MANAGED_REASON} />
+                ) : (
+                  <div className="field-stack">
+                    <div className="person-field-head">
+                      <label htmlFor="person-display-name" className="field-label">{t("editModal.displayName")}</label>
+                      <button type="button" className="person-inline-action" disabled={!composedName || composedName === draft.display_name}
+                        onClick={() => set("display_name", composedName)}>
+                        {t("person.displayNameFromParts")}
+                      </button>
+                    </div>
+                    <input id="person-display-name" required value={draft.display_name}
+                      onChange={(event) => set("display_name", event.target.value)} />
                   </div>
+                )}
+                <div className="field-stack">
+                  {emailLocked ? (
+                    <LockedField label={t("editModal.email")} value={draft.email} reasonId={locked("email") ? MANAGED_REASON : LOGIN_EMAIL_REASON}
+                      labelAside={hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null} testId="person-email-locked" />
+                  ) : (
+                    <>
+                      <div className="person-field-head">
+                        <label htmlFor="person-email" className="field-label">{t("editModal.email")}</label>
+                        {hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}
+                      </div>
+                      <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} />
+                    </>
+                  )}
+                  {locked("email") ? null : loginFieldsLocked ? (
+                    <span className="field-help" id={LOGIN_EMAIL_REASON} data-testid="person-email-no-permission">{t("person.emailLoginNoPermission")}</span>
+                  ) : hasLoginAddress && emailChanged ? (
+                    <span className="person-email-change" role="status">
+                      {draft.email.trim()
+                        ? t(inviteAvailable ? "person.emailLoginChangedConfirm" : "person.emailLoginChanged", { email: person.email ?? "" })
+                        : t("person.blockers.loginEmail")}
+                    </span>
+                  ) : (
+                    <span className="field-help">{hasLoginAddress ? t(inviteAvailable ? "person.emailLoginHelpConfirm" : "person.emailLoginHelp") : t("person.emailHelp")}</span>
+                  )}
+                </div>
+                {loginStatus !== "active" ? (
+                  <label className="checkbox-line person-checkbox-line">
+                    <input type="checkbox" checked={draft.notify_without_login} disabled={!draft.email.trim() || notifyNeedsAccess}
+                      onChange={(event) => set("notify_without_login", event.target.checked)} />
+                    <span className="person-check-text">
+                      <span>{t("editModal.notifyWithoutLogin")}</span>
+                      <span className="field-help">
+                        {notifyNeedsAccess ? t("editModal.notifyWithoutLoginNeedsAccess") : draft.email.trim() ? t("editModal.notifyWithoutLoginHint") : t("editModal.notifyWithoutLoginNeedsEmail")}
+                      </span>
+                    </span>
+                  </label>
                 ) : null}
-              </div>
+                {formActions("person", personBlocker)}
+              </form>
+            ) : (
+              <dl className="pp-dl">
+                <div><dt>{t("person.fullName")}</dt><dd>{fullName || "–"}</dd></div>
+                <div>
+                  <dt>{t("editModal.displayName")}</dt>
+                  <dd>{person.display_name} <small className="pp-note">{t("person.descriptions.master")}</small></dd>
+                </div>
+                <div>
+                  <dt>{t("editModal.email")}</dt>
+                  <dd>{person.email || "–"}{hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}</dd>
+                </div>
+                {loginStatus !== "active" ? (
+                  <div><dt>{t("person.notifyRow")}</dt><dd>{person.notify_without_login ? t("person.yes") : t("person.no")}</dd></div>
+                ) : null}
+              </dl>
+            )}
+            {emailStatus}
+          </PersonCard>
+
+          {permissions.contactDetails && ContactSection ? (
+            <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
+          ) : null}
+
+          {assignmentsSection}
+        </div>
+
+        <div className="pp-col">
+          <PersonCard id="person-membership" icon={<PersonIcon name="calendar" />} title={t("person.sections.membership")} editing={editing.membership} actions={cardActions("membership", true)}>
+            {editing.membership ? (
+              <form ref={(node) => { formRefs.current.membership = node; }} className="pp-form" onSubmit={(event) => { event.preventDefault(); void save("membership"); }}>
+                <label className="profile-toggle">
+                  <span className="profile-toggle-text">
+                    <span>{t("person.activeMember")}</span>
+                    <span className="field-help">{t(draft.is_active ? "person.activeMemberOn" : "person.activeMemberOff")}</span>
+                    {loginFieldsLocked ? <span className="field-help" id={LOGIN_STATUS_REASON}>{t("person.loginStatusNoPermission")}</span> : null}
+                  </span>
+                  <input type="checkbox" role="switch" checked={draft.is_active} disabled={loginFieldsLocked} onChange={(event) => set("is_active", event.target.checked)} />
+                  <span className="album-picker-switch-track" aria-hidden="true" />
+                </label>
+                <div className="two-col">
+                  {locked("joined_at") ? (
+                    <LockedField label={t("editModal.joinedAt")} value={formatDate(draft.joined_at)} reasonId={MANAGED_REASON} />
+                  ) : (
+                    <label className="field-stack">
+                      <span className="field-label">{t("editModal.joinedAt")}</span>
+                      <DateInput value={draft.joined_at} onChange={(value) => set("joined_at", value)} />
+                    </label>
+                  )}
+                  {leftAtLocked ? (
+                    <LockedField label={t("editModal.leftAt")} value={formatDate(draft.left_at)} reasonId={locked("left_at") ? MANAGED_REASON : LOGIN_STATUS_REASON} />
+                  ) : (
+                    <label className="field-stack">
+                      <span className="field-label">{t("editModal.leftAt")}</span>
+                      <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} />
+                    </label>
+                  )}
+                </div>
+                <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) }) : t("person.membershipHelp")}</span>
+                <div className="field-stack" role="group" aria-labelledby="person-templates-label">
+                  <div className="person-field-head">
+                    <span id="person-templates-label" className="field-label">{t("person.attendanceLists")}</span>
+                    {templates.length ? (
+                      <span className="person-counter num">{t("person.attendanceCount", { selected: selectedTemplates, total: templates.length })}</span>
+                    ) : null}
+                  </div>
+                  {templates.length ? (
+                    <div className="person-checklist">
+                      {templates.map((template) => {
+                        const checked = draft.template_ids.includes(template.id);
+                        return (
+                          <label key={template.id} className={`person-check-row${checked ? " person-check-row-active" : ""}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => set("template_ids", (event.target.checked
+                                ? [...new Set([...draft.template_ids, template.id])]
+                                : draft.template_ids.filter((id) => id !== template.id)).sort())}
+                            />
+                            <span className="person-check-text">
+                              <strong>{template.name}</strong>
+                              {template.description ? <span className="muted">{template.description}</span> : null}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <span className="muted">{permissions.templates === false ? t("person.templatesNoPermission") : t("person.noTemplates")}</span>
+                  )}
+                </div>
+                {formActions("membership", membershipBlocker)}
+              </form>
+            ) : (
+              <dl className="pp-dl">
+                <div><dt>{t("person.activeMember")}</dt><dd>{person.is_active ? t("person.yes") : t("person.no")}</dd></div>
+                <div><dt>{t("editModal.joinedAt")}</dt><dd className="num">{person.joined_at ? formatDate(person.joined_at) : "–"}</dd></div>
+                <div><dt>{t("editModal.leftAt")}</dt><dd className="num">{person.left_at ? formatDate(person.left_at) : "–"}</dd></div>
+                <div>
+                  <dt>{t("person.attendanceLists")}</dt>
+                  <dd>
+                    {templates.length ? (
+                      <>
+                        <span className="pp-roles">
+                          {templates.filter((template) => savedTemplateIds.includes(template.id)).map((template) => <Badge key={template.id} variant="neutral">{template.name}</Badge>)}
+                        </span>
+                        <small className="pp-note num">{t("person.attendanceCount", { selected: savedTemplateIds.filter((id) => templates.some((template) => template.id === id)).length, total: templates.length })}</small>
+                      </>
+                    ) : <span className="muted">{permissions.templates === false ? t("person.templatesNoPermission") : t("person.noTemplates")}</span>}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </PersonCard>
+
+          <PersonCard
+            id="person-login-summary"
+            icon={<PersonIcon name="key" />}
+            title={t("person.sections.login")}
+            actions={permissions.access ? (
+              <button type="button" className="button-secondary button-ghost" aria-expanded={accessOpen} aria-controls="person-login" onClick={() => (accessOpen ? setAccessOpen(false) : void openAccess())}>
+                {t("person.manage")}
+              </button>
             ) : null}
-          </div>
-          {loginStatus !== "active" ? (
-            <label className="checkbox-line person-checkbox-line">
-              <input type="checkbox" checked={draft.notify_without_login} disabled={!draft.email.trim() || notifyNeedsAccess}
-                onChange={(event) => set("notify_without_login", event.target.checked)} />
-              <span className="person-check-text">
-                <span>{t("editModal.notifyWithoutLogin")}</span>
-                <span className="field-help">
-                  {notifyNeedsAccess ? t("editModal.notifyWithoutLoginNeedsAccess") : draft.email.trim() ? t("editModal.notifyWithoutLoginHint") : t("editModal.notifyWithoutLoginNeedsEmail")}
-                </span>
-              </span>
-            </label>
+          >
+            <dl className="pp-dl">
+              <div>
+                <dt>{t("person.loginLabel")}</dt>
+                <dd>
+                  <span className={loginStatus === "active" ? "pp-status-ok" : undefined}>{t(`person.loginStatus.${loginStatus}`)}</span>
+                  {loginStatus === "active" && permissions.access && person.last_login_at ? (
+                    <small className="pp-note">{t("person.access.rowLastLogin")}: {formatDateTime(person.last_login_at, locale)}</small>
+                  ) : null}
+                </dd>
+              </div>
+              {permissions.access && mfa ? (
+                <div><dt>{t("person.access.rowMfa")}</dt><dd>{tUsers(`access.mfa.${mfaStatus}`)}</dd></div>
+              ) : null}
+              <div>
+                <dt>{t("person.roles")}</dt>
+                <dd>
+                  {roleBadges.length ? (
+                    <span className="pp-roles">{roleBadges.map((name) => <Badge key={name} variant="info">{name}</Badge>)}</span>
+                  ) : <span className="muted">{t("person.rolesNone")}</span>}
+                </dd>
+              </div>
+            </dl>
+          </PersonCard>
+
+          {permissions.financeRead ? (
+            <PersonCard id="person-tariff" icon={<PersonIcon name="fines" />} title={t("person.sections.tariff")} editing={editing.tariff}
+              actions={cardActions("tariff", permissions.financeManage && tariffs.length > 1)}>
+              {editing.tariff ? (
+                <form ref={(node) => { formRefs.current.tariff = node; }} className="pp-form" onSubmit={(event) => { event.preventDefault(); void save("tariff"); }}>
+                  <p className="pp-note">{t("person.descriptions.tariff")}</p>
+                  <div
+                    className={tariffs.length >= TARIFF_LIST_FROM ? "person-checklist" : "person-tariff-cards"}
+                    role="radiogroup"
+                    aria-labelledby="person-tariff-title"
+                  >
+                    {tariffOptions.map((tariff) => {
+                      const selected = tariffSelected(tariff);
+                      const list = tariffs.length >= TARIFF_LIST_FROM;
+                      const base = list ? "person-check-row" : "person-tariff-card";
+                      return (
+                        <label key={tariff.id} className={`${base}${selected ? ` ${base}-active` : ""}`}>
+                          <input type="radio" name="person-tariff" checked={selected} onChange={() => set("tariff_id", tariffValue(tariff))} />
+                          <span className="person-check-text">
+                            <strong>{tariff.name}</strong>
+                            <span className="muted">
+                              {tariff.is_default ? t("person.tariffDefaultHint") : t("person.tariffMembers", { count: tariff.member_count })}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {formActions("tariff", null)}
+                </form>
+              ) : tariffs.length === 0 ? (
+                <p className="muted">{t("person.noTariffs")}</p>
+              ) : (
+                <>
+                  <dl className="pp-dl">
+                    <div><dt>{t("person.tariff")}</dt><dd>{tariffLabel(saved.tariff_id)}</dd></div>
+                  </dl>
+                  <p className="pp-note">
+                    {!permissions.financeManage ? t("person.tariffReadOnly", { tariff: tariffLabel(saved.tariff_id) }) : tariffs.length === 1 ? t("person.tariffSingle") : t("person.descriptions.tariff")}
+                  </p>
+                  {permissions.financeManage ? <Link href="/fine-settings" className="person-section-link">{t("person.manageTariffs")}</Link> : null}
+                </>
+              )}
+            </PersonCard>
           ) : null}
         </div>
-      </section>
+      </div>
 
-      <section className="card section-card person-card" aria-labelledby="person-membership">
-        <div className="person-card-intro">
-          <h2 id="person-membership" className="person-section-title">{t("person.sections.membership")}</h2>
-          <p className="person-card-description">{t("person.descriptions.membership")}</p>
-        </div>
-        <div className="person-card-body">
-          <label className="profile-toggle">
-            <span className="profile-toggle-text">
-              <span>{t("person.activeMember")}</span>
-              <span className="field-help">{t(draft.is_active ? "person.activeMemberOn" : "person.activeMemberOff")}</span>
-              {loginFieldsLocked ? <span className="field-help" id={LOGIN_STATUS_REASON}>{t("person.loginStatusNoPermission")}</span> : null}
-            </span>
-            <input type="checkbox" role="switch" checked={draft.is_active} disabled={loginFieldsLocked} onChange={(event) => set("is_active", event.target.checked)} />
-            <span className="album-picker-switch-track" aria-hidden="true" />
-          </label>
-          <div className="two-col">
-            {locked("joined_at") ? (
-              <LockedField label={t("editModal.joinedAt")} value={formatDate(draft.joined_at)} reasonId={MANAGED_REASON} />
-            ) : (
-              <label className="field-stack">
-                <span className="field-label">{t("editModal.joinedAt")}</span>
-                <DateInput value={draft.joined_at} onChange={(value) => set("joined_at", value)} />
-              </label>
-            )}
-            {leftAtLocked ? (
-              <LockedField label={t("editModal.leftAt")} value={formatDate(draft.left_at)} reasonId={locked("left_at") ? MANAGED_REASON : LOGIN_STATUS_REASON} />
-            ) : (
-              <label className="field-stack">
-                <span className="field-label">{t("editModal.leftAt")}</span>
-                <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} />
-              </label>
-            )}
-          </div>
-          <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) }) : t("person.membershipHelp")}</span>
-          <div className="field-stack" role="group" aria-labelledby="person-templates-label">
-            <div className="person-field-head">
-              <span id="person-templates-label" className="field-label">{t("person.attendanceLists")}</span>
-              {templates.length ? (
-                <span className="person-counter num">{t("person.attendanceCount", { selected: selectedTemplates, total: templates.length })}</span>
-              ) : null}
-            </div>
-            {templates.length ? (
-              <div className="person-checklist">
-                {templates.map((template) => {
-                  const checked = draft.template_ids.includes(template.id);
-                  return (
-                    <label key={template.id} className={`person-check-row${checked ? " person-check-row-active" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(event) => set("template_ids", (event.target.checked
-                          ? [...new Set([...draft.template_ids, template.id])]
-                          : draft.template_ids.filter((id) => id !== template.id)).sort())}
-                      />
-                      <span className="person-check-text">
-                        <strong>{template.name}</strong>
-                        {template.description ? <span className="muted">{template.description}</span> : null}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            ) : (
-              <span className="muted">{permissions.templates === false ? t("person.templatesNoPermission") : t("person.noTemplates")}</span>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {permissions.financeRead ? (
-        <section className="card section-card person-card" aria-labelledby="person-tariff">
-          <div className="person-card-intro">
-            <h2 id="person-tariff" className="person-section-title">{t("person.sections.tariff")}</h2>
-            <p className="person-card-description">{t("person.descriptions.tariff")}</p>
-            {permissions.financeManage ? <Link href="/fine-settings" className="person-section-link">{t("person.manageTariffs")}</Link> : null}
-          </div>
-          <div className="person-card-body">
-            {tariffs.length === 0 ? (
-              <p className="muted">{t("person.noTariffs")}</p>
-            ) : !permissions.financeManage || tariffs.length === 1 ? (
-              <div className="person-tariff-tile">
-                <strong>{tariffLabel(saved.tariff_id)}</strong>
-                <span className="field-help">
-                  {!permissions.financeManage ? t("person.tariffReadOnly", { tariff: tariffLabel(saved.tariff_id) }) : t("person.tariffSingle")}
-                </span>
-              </div>
-            ) : (
-              <div
-                className={tariffs.length >= TARIFF_LIST_FROM ? "person-checklist" : "person-tariff-cards"}
-                role="radiogroup"
-                aria-labelledby="person-tariff"
-              >
-                {tariffOptions.map((tariff) => {
-                  const selected = tariffSelected(tariff);
-                  const list = tariffs.length >= TARIFF_LIST_FROM;
-                  const base = list ? "person-check-row" : "person-tariff-card";
-                  return (
-                    <label key={tariff.id} className={`${base}${selected ? ` ${base}-active` : ""}`}>
-                      <input type="radio" name="person-tariff" checked={selected} onChange={() => set("tariff_id", tariffValue(tariff))} />
-                      <span className="person-check-text">
-                        <strong>{tariff.name}</strong>
-                        <span className="muted">
-                          {tariff.is_default ? t("person.tariffDefaultHint") : t("person.tariffMembers", { count: tariff.member_count })}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </section>
+      {accessOpen && AccessSection ? (
+        <AccessSection
+          sectionRef={loginSectionRef}
+          titleRef={loginTitleRef}
+          person={person}
+          loginStatus={loginStatus}
+          hasLeft={hasLeft}
+          isSelf={isSelf}
+          canManage={permissions.access}
+          busy={busy}
+          invite={invite}
+          canInvite={canInvite}
+          canSetPassword={Boolean(person.email) && !emailChanged && person.is_active && !hasLeft}
+          inviteAvailable={inviteAvailable}
+          mailDisturbed={mailDisturbed}
+          emailChanged={emailChanged}
+          mfa={mfa}
+          mfaStatus={mfaStatus}
+          roles={roles}
+          draftRoleIds={draft.role_ids}
+          savedRoleIds={saved.role_ids}
+          onRoleIdsChange={(ids) => set("role_ids", [...ids].sort())}
+          actorPermissions={actorPermissions}
+          enabledFeatures={enabledFeatures}
+          previewAllowed={previewAllowed}
+          previewOpen={() => setPreviewOpen(true)}
+          onEditRole={setPanelRole}
+          onInvite={() => void sendInvite()}
+          onRevokeInvite={() => void revokeInvite()}
+          onSetPassword={() => { setPassword(""); setPasswordOpen(true); }}
+          onOpenMfa={() => setMfaOpen(true)}
+          onRevokeLogin={() => void revokeLogin()}
+        />
       ) : null}
 
-      <PersonAccessSection
-        sectionRef={loginSectionRef}
-        titleRef={loginTitleRef}
-        person={person}
-        loginStatus={loginStatus}
-        hasLeft={hasLeft}
-        isSelf={isSelf}
-        canManage={permissions.access}
-        busy={busy}
-        invite={invite}
-        canInvite={canInvite}
-        canSetPassword={Boolean(person.email) && !emailChanged && person.is_active && !hasLeft}
-        inviteAvailable={inviteAvailable}
-        mailDisturbed={mailDisturbed}
-        emailChanged={emailChanged}
-        mfa={mfa}
-        mfaStatus={mfaStatus}
-        roles={roles}
-        draftRoleIds={draft.role_ids}
-        savedRoleIds={saved.role_ids}
-        onRoleIdsChange={(ids) => set("role_ids", [...ids].sort())}
-        actorPermissions={actorPermissions}
-        enabledFeatures={enabledFeatures}
-        previewAllowed={previewAllowed}
-        previewOpen={() => setPreviewOpen(true)}
-        onEditRole={setPanelRole}
-        onInvite={() => void sendInvite()}
-        onRevokeInvite={() => void revokeInvite()}
-        onSetPassword={() => { setPassword(""); setPasswordOpen(true); }}
-        onOpenMfa={() => setMfaOpen(true)}
-        onRevokeLogin={() => void revokeLogin()}
-      />
-
-      <footer className="person-footer">
-        <span className="person-footer-meta">
+      <footer className="pp-page-foot">
+        <span className="pp-page-foot-meta">
           {person.created_at ? <span>{t("person.createdAt", { date: formatDate(person.created_at) })}</span> : null}
           {person.updated_at ? <span>{t("person.updatedAt", { date: formatDate(person.updated_at) })}</span> : null}
         </span>
         {!isSelf ? (
-          <button type="button" className="button-ghost person-delete-link" onClick={() => void deletePerson()}>{t("person.deleteMember")}</button>
+          <button type="button" className="button-ghost pp-delete" onClick={() => void deletePerson()}>{t("person.deleteMember")}</button>
         ) : null}
       </footer>
 
-      {dirty || justSaved ? (
-        <div className={`person-save-bar${dirty ? "" : " person-save-bar-done"}`} role="region" aria-label={dirty ? t("person.unsaved") : t("person.saved")}>
-          {dirty ? (
+      {rolesDirty || justSaved ? (
+        <div className={`person-save-bar${rolesDirty ? "" : " person-save-bar-done"}`} role="region" aria-label={rolesDirty ? t("person.unsaved") : t("person.saved")}>
+          {rolesDirty ? (
             <>
-              <span className="person-save-bar-text">
-                {blocker ? t(`person.blockers.${blocker}`) : t("person.unsavedCount", { count: changes.length })}
-              </span>
-              <button type="button" className="button-ghost" disabled={saving} onClick={() => setDraft(saved)}>{t("person.discard")}</button>
-              <button type="button" className="button-primary" disabled={saving || blocker !== null} onClick={() => void save()}>{t("editModal.save")}</button>
+              <span className="person-save-bar-text">{t("person.unsavedCount", { count: 1 })}</span>
+              <button type="button" className="button-ghost" disabled={saving} onClick={() => cancelEdit("roles")}>{t("person.discard")}</button>
+              <button type="button" className="button-primary" disabled={saving} onClick={() => void save("roles")}>{t("editModal.save")}</button>
             </>
           ) : (
             <span className="person-save-bar-text" role="status">{t("person.savedCheck")}</span>

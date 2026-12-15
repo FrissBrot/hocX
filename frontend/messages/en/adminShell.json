@@ -46,7 +46,8 @@
     "privacyBreaches": "Data breaches",
     "storageUsage": "Storage overview",
     "nonprofit": "Nonprofit",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "packageRequests": "Package requests"
   },
   "keywords": {
     "pricing": "prices plans features storage packages rebooking",
@@ -63,7 +64,8 @@
     "privacyBreaches": "register data breach incident notification FDPIC GDPR Art. 33",
     "storageUsage": "storage capacity sold quota runway forecast costs S3",
     "nonprofit": "Nonprofit charity application approval",
-    "assistant": "AI assistant Infomaniak model credits pilot"
+    "assistant": "AI assistant Infomaniak model credits pilot",
+    "packageRequests": "package request storage assistant questions book"
   },
   "actions": {
     "themeLight": "Appearance: light",
@@ -128,7 +130,9 @@
       "security_alerts": "{count, plural, one {# new security incident} other {# new security incidents}}",
       "operations_problems": "{count, plural, one {# operations problem} other {# operations problems}}",
       "nonprofit_open": "{count, plural, one {# nonprofit application open} other {# nonprofit applications open}}",
-      "nonprofit_followup": "{count, plural, one {# nonprofit notice to review} other {# nonprofit notices to review}}"
+      "nonprofit_followup": "{count, plural, one {# nonprofit notice to review} other {# nonprofit notices to review}}",
+      "package_requests_open": "{count, plural, one {# package request open} other {# package requests open}}",
+      "assistant_checks": "{count, plural, one {# assistant check flagged} other {# assistant checks flagged}}"
     }
   },
   "account": {

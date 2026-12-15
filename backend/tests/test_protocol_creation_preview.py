@@ -47,7 +47,7 @@ def test_preview_resolves_cycle_and_all_date_tokens(db):
     template.title_pattern = "[n]. Hock vom [dd.mm.yyyy]"
     db.flush()
     names = preview_protocol(template.public_id, date(2026, 10, 12), db=db, user=make_current_user(tenant.id))
-    assert names == {"protocol_number": "2026/2027.1", "title": "1. Hock vom 12.10.2026"}
+    assert names == {"protocol_number": "2026/2027.1", "title": "1. Hock vom 12.10.2026", "existing_protocol_id": None}
 
 
 def test_preference_is_scoped_to_user_and_tenant(db):

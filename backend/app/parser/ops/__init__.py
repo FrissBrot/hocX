@@ -9,10 +9,9 @@ from app.parser.ops.images import DECODE_ERRORS, IMAGE_OPS, ImageTooLarge, OpErr
 
 
 def _registry() -> dict[str, Any]:
-    from app.parser.ops.documents import DOCUMENT_OPS
     from app.parser.ops.privacy import PRIVACY_OPS
 
-    return {**IMAGE_OPS, **PRIVACY_OPS, **DOCUMENT_OPS}
+    return {**IMAGE_OPS, **PRIVACY_OPS}
 
 
 def run(op: str, params: dict[str, Any], data: bytes) -> tuple[dict[str, Any], list[bytes]]:
@@ -31,8 +30,3 @@ def run(op: str, params: dict[str, Any], data: bytes) -> tuple[dict[str, Any], l
         raise OpError("too_large", "Speichergrenze überschritten") from exc
     except DECODE_ERRORS as exc:
         raise OpError("unreadable", type(exc).__name__) from exc
-    except Exception as exc:
-        # python-docx/pdfminer werfen eigene Typen (PackageNotFoundError, PDFSyntaxError, ...)
-        if op == "word_import":
-            raise OpError("unreadable", type(exc).__name__) from exc
-        raise

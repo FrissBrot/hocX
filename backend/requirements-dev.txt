@@ -489,7 +489,6 @@ charset-normalizer==3.5.3 \
     # via
     #   -c requirements.txt
     #   pdfminer-six
-    #   reportlab
     #   requests
 click==8.5.1 \
     --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37 \
@@ -1815,7 +1814,6 @@ pillow==13.0.0 \
     #   imagehash
     #   pdfplumber
     #   pillow-heif
-    #   reportlab
 pillow-heif==1.8.1 \
     --hash=sha256:02e54c72c96c82b5e5a9035ccec63d53883b942c921a76e2d92516a1c0453f85 \
     --hash=sha256:05cc2b14203cdb9d0a1f44d47657fa2d2bf12f6fff8d2e2873c2a1d837198aa9 \
@@ -2494,10 +2492,6 @@ referencing==0.37.0 \
     #   -r requirements.in
     #   jsonschema
     #   jsonschema-specifications
-reportlab==5.1.0 \
-    --hash=sha256:59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df \
-    --hash=sha256:6878200464527e87672d19e9f7cfc6bb890e3a6931e74ac6a1a8d1754aa55671
-    # via -r requirements-dev.in
 requests==2.34.2 \
     --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0 \
     --hash=sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed

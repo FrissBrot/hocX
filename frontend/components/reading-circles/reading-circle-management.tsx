@@ -27,6 +27,7 @@ import {
   sourceLabel,
   type SourceDraft,
 } from "./reading-circle-source";
+import { CircleMatrixSetDialog, MatrixPendingBadge } from "./reading-circle-source-matrix";
 
 export type CirclePerson = { id: string; display_name: string };
 
@@ -84,6 +85,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
   const [form, setForm] = useState<CircleForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [setOpen, setSetOpen] = useState(false);
+  const [matrixSetOpen, setMatrixSetOpen] = useState(false);
   const [historyCircle, setHistoryCircle] = useState<CircleRead | null>(null);
 
   const memberLabel = (member: Pick<CircleMember, "label" | "system_key">) =>
@@ -136,7 +138,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
       if (form.id) {
         await browserApiFetch<CircleRead>(`/api/reading-circles/${form.id}`, {
           method: "PATCH",
-          body: JSON.stringify(form.circle?.source_entry_id
+          body: JSON.stringify(form.circle?.source_entry_id || form.circle?.source?.kind === "matrix_columns"
             ? { description: form.description.trim() || null }
             : { name: form.name.trim(), description: form.description.trim() || null }),
         });
@@ -150,7 +152,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
           body: JSON.stringify({ name: form.name.trim(), description: form.description.trim() || null, members }),
         });
       }
-      const bound = await applySourceDraft(saved.id, form.circle, form.source, t("source.stepUp"));
+      const bound = await applySourceDraft(saved.id, form.circle, form.source, form.source.origin === "matrix" ? t("matrix.stepUp") : t("source.stepUp"));
       replace(bound ?? saved);
       showToast(form.id ? t("toasts.saved") : t("toasts.created"), "success");
       setForm(null);
@@ -203,7 +205,12 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
   async function releaseSet(circle: CircleRead) {
     const source = circle.source;
     if (!source) return;
-    const ok = await confirm({ message: t("set.releaseConfirm", { list: source.list_name ?? "" }), confirmLabel: t("actions.releaseSet") });
+    const ok = await confirm({
+      message: source.kind === "matrix_columns"
+        ? t("matrix.releaseConfirm", { template: source.template_name ?? "" })
+        : t("set.releaseConfirm", { list: source.list_name ?? "" }),
+      confirmLabel: t("actions.releaseSet"),
+    });
     if (!ok) return;
     try {
       // Kreise und Personen bleiben (als von Hand gewählt) - nichts fällt still weg
@@ -213,6 +220,20 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
     } catch (error) {
       showToast(apiErrorMessage(error, t, "apiErrors", t("toasts.saveFailed")), "error");
     }
+  }
+
+  async function applyPending(circle: CircleRead) {
+    if (!circle.source) return;
+    try {
+      const result = await browserApiFetch<CircleSourceSyncResult>(`/api/reading-circle-sources/${circle.source.id}/apply-pending`, {
+        method: "POST",
+        stepUpDescription: t("matrix.stepUp"),
+      });
+      showToast(t("source.synced", { added: result.added, removed: result.removed }), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, t, "apiErrors", t("toasts.saveFailed")), "error");
+    }
+    await reload();
   }
 
   async function remove(circle: CircleRead) {
@@ -246,6 +267,9 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
               {t("set.open")}
             </button>
           ) : null}
+          <button type="button" className="button-secondary" data-help-id="reading_circles.from_matrix" onClick={() => setMatrixSetOpen(true)}>
+            {t("matrix.setOpen")}
+          </button>
           <button type="button" className="button-primary" onClick={() => setForm(emptyForm())}>
             {t("newCircle")}
           </button>
@@ -276,6 +300,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
                   {circle.source ? (
                     <Badge variant={circle.source.missing ? "warning" : "info"}>{sourceLabel(circle.source, t)}</Badge>
                   ) : null}
+                  <MatrixPendingBadge source={circle.source} />
                 </span>
                 {circle.description ? <span className="field-help">{circle.description}</span> : null}
               </td>
@@ -300,7 +325,10 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
                     { label: t("actions.edit"), onClick: () => setForm(formFromCircle(circle)) },
                     { label: t("actions.history"), onClick: () => setHistoryCircle(circle) },
                     ...(circle.source && !circle.source.missing ? [{ label: t("actions.sync"), onClick: () => void sync(circle) }] : []),
-                    ...(circle.source?.kind === "list_entries" ? [{ label: t("actions.releaseSet"), onClick: () => void releaseSet(circle) }] : []),
+                    ...(circle.source?.pending_protocol_number ? [{ label: t("matrix.applyPending"), onClick: () => void applyPending(circle) }] : []),
+                    ...(circle.source?.kind === "list_entries" || circle.source?.kind === "matrix_columns"
+                      ? [{ label: circle.source.kind === "matrix_columns" ? t("matrix.releaseSet") : t("actions.releaseSet"), onClick: () => void releaseSet(circle) }]
+                      : []),
                     circle.archived
                       ? { label: t("actions.unarchive"), onClick: () => void setArchived(circle, false) }
                       : { label: t("actions.archive"), onClick: () => void setArchived(circle, true) },
@@ -322,10 +350,10 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
       >
         {form ? (
           <ModalSaveForm className="grid" onSubmit={save}>
-            {form.circle?.source_entry_id ? (
+            {form.circle?.source_entry_id || form.circle?.source?.kind === "matrix_columns" ? (
               <>
                 <LockedField label={t("form.name")} value={form.name} reasonId="reading-circle-name-locked" />
-                <span className="field-help" id="reading-circle-name-locked">{t("source.nameFromList")}</span>
+                <span className="field-help" id="reading-circle-name-locked">{form.circle?.source?.kind === "matrix_columns" ? t("matrix.nameFromMatrix") : t("source.nameFromList")}</span>
               </>
             ) : (
               <label className="field-stack">
@@ -398,6 +426,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
       </Modal>
 
       {lists !== null ? <CircleSetDialog open={setOpen} onClose={() => setSetOpen(false)} lists={lists} onCreated={() => void reload()} /> : null}
+      <CircleMatrixSetDialog open={matrixSetOpen} onClose={() => setMatrixSetOpen(false)} onCreated={() => void reload()} />
       <ReadingCircleHistory circle={historyCircle} people={people} onClose={() => setHistoryCircle(null)} />
     </div>
   );

@@ -273,7 +273,28 @@
       "openManagement": "Apri nella gestione dei ruoli",
       "leaveConfirm": "Questa persona ha modifiche non salvate. Andranno perse passando alla gestione dei ruoli.",
       "leaveAction": "Cambia comunque"
-    }
+    },
+    "tabsLabel": "Sezioni",
+    "tabs": {
+      "overview": "Panoramica",
+      "contact": "Dati di contatto",
+      "assignments": "Funzioni",
+      "membership": "Appartenenza",
+      "login": "Accesso e ruoli",
+      "tariff": "Multe"
+    },
+    "edit": "Modifica",
+    "cancel": "Annulla",
+    "manage": "Gestisci ›",
+    "fullName": "Nome",
+    "copyEmail": "Copia e-mail",
+    "emailCopied": "Indirizzo e-mail copiato",
+    "activeSince": "Attivo dal {date}",
+    "notifyRow": "Notifiche senza accesso",
+    "yes": "Sì",
+    "no": "No",
+    "savedToast": "Salvato",
+    "rolesNone": "Nessun ruolo"
   },
   "newMember": {
     "description": "La persona compare poi nella lista dei membri. Senza invito resta membro senza accesso.",

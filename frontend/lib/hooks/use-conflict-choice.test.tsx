@@ -52,7 +52,8 @@ describe("Konfliktdialog «Fassung von X behalten» / «Meine übernehmen»", ()
     expect(keep).toHaveFocus();
     // Die eigene Fassung überschreibt fremde Arbeit: eigener Knopf, als heikel gekennzeichnet
     expect(mine.className).toContain("button-danger");
-    expect(dialog.querySelectorAll("button")).toHaveLength(2);
+    // Zwei Entscheid-Knöpfe; das Schliessen-Kreuz (nur Maus, tabIndex -1) gehört nicht zur Entscheidung
+    expect(dialog.querySelectorAll(".confirm-actions button")).toHaveLength(2);
   });
 
   it("Enter (Standardknopf) behält die fremde Fassung und gibt den Fokus zurück", async () => {

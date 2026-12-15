@@ -25,6 +25,7 @@
     "applying": "Application …",
     "applied": "Mise en page appliquée. Les nouveaux PDF l'utilisent, les existants restent inchangés.",
     "appliedCopy": "Mise en page propre «{copy}» créée pour «{name}» et appliquée.",
-    "applyFailed": "La mise en page n'a pas pu être appliquée."
+    "applyFailed": "La mise en page n'a pas pu être appliquée.",
+    "subtitle": "Les nouveaux PDF l’utilisent, les existants restent inchangés."
   }
 }

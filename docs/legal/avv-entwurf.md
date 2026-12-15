@@ -56,7 +56,7 @@ einreichen, auf Fotos und in Dokumenten abgebildete oder genannte Dritte.
 
 3.2 Datenkategorien, je nach Nutzung durch den Verantwortlichen:
 
-- Stammdaten und Kontaktdaten (Name, Adresse, E-Mail, Telefon, Geburtsdatum, Funktion)
+- Stammdaten und Kontaktdaten (Name, Übername, Adresse, E-Mail, Telefon, Geburtsdatum, Funktion), samt Verlauf früherer Werte
 - Konto- und Anmeldedaten (E-Mail, Passwort-Hash, zweiter Faktor, Sitzungen)
 - Inhalte von Protokollen, Traktanden, Pendenzen und Listen
 - Anwesenheiten, Bussen und Finanzdaten des Vereins

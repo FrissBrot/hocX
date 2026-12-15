@@ -36,7 +36,8 @@
       "creditsMonth": "Credits this month",
       "p95": "Response time p95 (24 h)",
       "errors": "Errors (24 h)",
-      "ms": "{value, number} ms"
+      "ms": "{value, number} ms",
+      "budget": "Purchase / budget this month"
     },
     "config": {
       "availability": "Availability",
@@ -51,11 +52,13 @@
       "maxChars": "Characters per question (longer ones are rejected)",
       "globalPerMinute": "Shared limit of all organisations: {value, number} requests per minute (server configuration)",
       "models": "Models per stage",
-      "modelsHelp": "Only stable models of the provider. Weights in credits per 1000 tokens.",
+      "modelsHelp": "Only stable models of the provider. Weights in credits per 1000 tokens (internal). Tariff = «questions» charged per question at this level. Purchase price in CHF per 1M tokens.",
       "stage": "Stage",
       "stages": {
         "R": "R · Routing",
-        "S": "S · Help"
+        "S": "S · Help",
+        "M": "M · Data",
+        "L": "L · Thorough"
       },
       "model": "Model",
       "fallback": "Fallback",
@@ -68,7 +71,19 @@
       "pilotTitle": "Pilot organisations",
       "pilotAdd": "Add organisation",
       "pilotRemove": "Remove",
-      "pilotEmpty": "No pilot organisation yet."
+      "pilotEmpty": "No pilot organisation yet.",
+      "tariff": "Tariff (questions)",
+      "priceIn": "Purchase input (CHF/1M)",
+      "priceOut": "Purchase output (CHF/1M)",
+      "budget": "Monthly purchase budget (CHF)",
+      "budgetHelp": "Empty = no budget. When the purchase cost of all organizations reaches the budget, hocX rejects new questions and sets the emergency switch; it is released again in the next month. The provider's spending limit remains the hard overall brake.",
+      "helpPerDay": "Help questions per person and day when the allowance is empty",
+      "helpPerDayHelp": "When an organization's allowance is empty, data questions are paused; help questions continue without charge up to this limit.",
+      "modelsFallback": "The stored model table is invalid; the default table applies. Please review and save.",
+      "historyMax": "Maximum history",
+      "historyOff": "No history",
+      "historyDays": "{days} days",
+      "historyMaxHelp": "Organisations can choose shorter, never longer. Shortening hides older conversations immediately; the daily cleanup job deletes them."
     },
     "stats": {
       "daily": "Questions per day (30 days)",
@@ -83,7 +98,10 @@
         "no_source": "Without matching source",
         "refused": "Off topic",
         "greeting": "Greeting or thanks",
-        "data_later": "Data question (coming later)",
+        "data_later": "Data question without quota",
+        "data_off": "Data question not enabled",
+        "data_unfinished": "Data question not finished",
+        "cancelled": "Cancelled",
         "error": "Error"
       },
       "areas": "Page area when asking (all organisations)",
@@ -100,6 +118,54 @@
       "yes": "Yes",
       "no": "No",
       "empty": "No questions yet."
+    },
+    "budget": {
+      "none": "No budget",
+      "value": "CHF {cost, number} / {budget, number}",
+      "paused": "The monthly budget has been reached: hocX paused the assistant. It resumes next month, or you raise the budget and release the emergency switch."
+    },
+    "usage": {
+      "title": "Allowance per organization (this month)",
+      "description": "Charged in «questions» (tariff), plus measured credits and purchase cost - visible only here, never content.",
+      "quota": "Allowance",
+      "used": "Charged",
+      "percent": "Used",
+      "percentValue": "{value, number}%",
+      "free": "Without allowance",
+      "measured": "Measured credits",
+      "cost": "Purchase",
+      "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Cost cap per organisation",
+      "intro": "Upper limit for an organisation's purchase cost per month (measured internally, free help counts too). Once reached, the assistant pauses for this organisation only until the end of the month. Default from the plan; set an exception per organisation here.",
+      "tenant": "Organisation",
+      "amount": "Cap (CHF per month)",
+      "amountHelp": "Empty = no cap for this organisation.",
+      "save": "Save exception",
+      "cap": "Cap",
+      "planCap": "Plan default",
+      "status": "Status",
+      "reached": "reached",
+      "ok": "open",
+      "reset": "Plan default",
+      "none": "none",
+      "empty": "No organisation with its own cap."
+    },
+    "data": {
+      "title": "Questions about data",
+      "hint": "Without written confirmation from the provider (location Switzerland, no storage, sub-processors), questions about data stay at “nobody”.",
+      "confirmedOn": "Written confirmation Infomaniak: date",
+      "confirmedRef": "Reference",
+      "confirmedRefHelp": "e.g. ticket or document number, at most 200 characters.",
+      "availability": "Questions about data",
+      "availabilityOptions": {
+        "none": "Nobody",
+        "pilot": "Pilot organisations only",
+        "all": "All"
+      },
+      "availabilityHelp": "Same pilot list as for the assistant. Organisations still switch on questions about data themselves.",
+      "needsConfirmation": "First enter the date and reference of the confirmation."
     }
   }
 }

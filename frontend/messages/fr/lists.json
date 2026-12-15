@@ -3,7 +3,11 @@
     "text": "Texte libre",
     "participant": "Un participant",
     "participants": "Plusieurs participants",
-    "event": "Un événement"
+    "event": "Un événement",
+    "number": "Nombre",
+    "date": "Date",
+    "choice": "Choix",
+    "boolean": "Oui/Non"
   },
   "defaultColumnOne": "Colonne 1",
   "defaultColumnTwo": "Colonne 2",
@@ -159,7 +163,16 @@
       "statusRemoved": "Supprimé",
       "searchPlaceholderShort": "Rechercher dans la liste",
       "summary": "{count, plural, one {# entrée} other {# entrées}} · {attention, plural, one {# demande de l’attention} other {# demandent de l’attention}}"
-    }
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "numberInvalid": "Nombre non valable (p. ex. 1’234.50)",
+    "choiceNone": "Aucun choix",
+    "missing": "manquant",
+    "requiredMark": "Champ obligatoire",
+    "requiredField": "Champ obligatoire : à remplir.",
+    "requiredHint": "L’entrée est enregistrée dès que les champs obligatoires sont remplis : {titles}",
+    "sumLabel": "Total ({count, plural, one {# entrée} other {# entrées}})"
   },
   "inactive": "inactive",
   "searchList": "Rechercher dans « {name} »",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Camp d’automne",
       "1": "19.12. · Noël en forêt"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Éclaireurs",
+      "1": "Louveteaux"
+    },
+    "boolean": {
+      "0": "Oui",
+      "1": "Non"
     }
   },
   "help": {
     "groupSource": "Les entrées de cette liste comptent comme groupes dans les statistiques: les événements dont l’étiquette correspond à une entrée sont comptés par groupe.",
-    "dataType": "Texte: valeur libre. Une personne / plusieurs personnes: choix parmi les membres. Événement: renvoi à un événement. Changer le type vide les valeurs existantes de cette colonne."
+    "dataType": "Texte : valeur libre. Nombre : avec décimales et unité. Date : JJ.MM.AAAA. Choix : une option d’une liste fixe. Oui/Non : cocher. Une personne / plusieurs personnes : choix parmi les membres. Événement : renvoi à un événement. Changer le type vide les valeurs existantes de cette colonne."
   },
   "usage": {
     "element": "bloc «{name}»",
@@ -232,13 +261,17 @@
     "roleNoneAvailable": "aucune colonne adaptée",
     "noLabelColumn": "Aucune colonne de texte ou d’événement.",
     "noPersonColumn": "Aucune colonne de personnes.",
-    "typeChangeMenuNote": "Un autre type efface les valeurs actuelles de cette colonne."
+    "typeChangeMenuNote": "Texte ↔ nombre, date, sélection ou oui/non est converti (avec aperçu) ; les autres changements vident les valeurs existantes."
   },
   "valueTypeHelp": {
     "text": "Texte libre, p. ex. sponsor ou lieu",
     "participant": "Une personne parmi les membres",
     "participants": "Plusieurs personnes parmi les membres",
-    "event": "Lien vers un événement"
+    "event": "Lien vers un événement",
+    "number": "Nombre avec décimales et unité, p. ex. montant ou poids",
+    "date": "Une date du calendrier, p. ex. un délai",
+    "choice": "Une option d’une liste fixe",
+    "boolean": "Cocher : oui ou non"
   },
   "import": {
     "action": "Importer (CSV/Excel)",
@@ -252,11 +285,14 @@
       "create": "{count, plural, one {# nouvelle entrée} other {# nouvelles entrées}}",
       "update": "{count, plural, one {# entrée sera mise à jour} other {# entrées seront mises à jour}}",
       "open": "{count, plural, one {# valeur non associée reste vide} other {# valeurs non associées restent vides}}",
-      "skipped": "{count, plural, one {# ligne vide ignorée} other {# lignes vides ignorées}}"
+      "skipped": "{count, plural, one {# ligne vide ignorée} other {# lignes vides ignorées}}",
+      "invalid": "{count, plural, one {# cellule ne convient pas et reste vide} other {# cellules ne conviennent pas et restent vides}}",
+      "requiredSkipped": "{count, plural, one {# ligne sans valeur obligatoire est ignorée} other {# lignes sans valeur obligatoire sont ignorées}}"
     },
     "row": {
       "create": "Nouveau",
-      "update": "Mis à jour"
+      "update": "Mis à jour",
+      "skipped": "Ignorée"
     },
     "token": {
       "ambiguous": "Ambigu – veuillez choisir",
@@ -266,7 +302,8 @@
       "createOption": "– créer comme personne –",
       "leaveEmpty": "– laisser vide –",
       "inactiveLabel": "{name} (inactif)",
-      "chooseFor": "Choisir une correspondance pour « {value} »"
+      "chooseFor": "Choisir une correspondance pour « {value} »",
+      "newOption": "Nouvelle option"
     },
     "options": {
       "update": "Mettre à jour les entrées existantes",
@@ -281,13 +318,18 @@
       "done": "Import terminé : {created} nouvelles, {updated} mises à jour, {people} personnes créées",
       "failed": "L’import a échoué",
       "previewFailed": "L’aperçu n’a pas pu être créé",
-      "templateFailed": "Le fichier d’exemple n’a pas pu être créé"
+      "templateFailed": "Le fichier d’exemple n’a pas pu être créé",
+      "issues": "Non importé : {skipped} lignes sans valeur obligatoire, {invalid} cellules inadaptées. Tu peux télécharger les lignes en erreur dans l’aperçu."
     },
     "format": {
       "text": "Texte libre",
       "participant": "Une personne : « Prénom Nom », « Nom Prénom », « Nom, Prénom », nom affiché (surnom), prénom seul ou e-mail",
       "participants": "Plusieurs personnes comme pour une personne, séparées par virgule, point-virgule ou saut de ligne",
-      "event": "Un événement : « JJ.MM.AAAA – Titre », seulement la date ou seulement le titre"
+      "event": "Un événement : « JJ.MM.AAAA – Titre », seulement la date ou seulement le titre",
+      "number": "Nombre, p. ex. 12.5, 12,5 ou 1’234.50 (sans zéro initial)",
+      "date": "Date JJ.MM.AAAA, AAAA-MM-JJ ou date Excel",
+      "choice": "Texte d’une option ; les valeurs inconnues deviennent de nouvelles options",
+      "boolean": "Ja/Nein, yes/no, oui/non, sì/no ou x"
     },
     "errors": {
       "list_import_key_invalid": "Cette colonne ne peut pas servir de clé (seulement texte, une personne ou un événement).",
@@ -301,6 +343,126 @@
       "list_import_no_columns": "Reprenez au moins une colonne.",
       "list_import_too_many_columns": "Une liste a au plus {max} colonnes.",
       "list_import_name_missing": "Donnez un nom à la liste."
+    },
+    "invalid": {
+      "notNumber": "Pas un nombre – reste vide",
+      "notDate": "Pas une date – reste vide",
+      "notBoolean": "Ni oui ni non – reste vide",
+      "unknownOption": "Pas une option – reste vide",
+      "optionLimit": "Trop d’options – reste vide",
+      "tooLong": "Trop long – reste vide",
+      "invalid": "Ne convient pas – reste vide"
+    },
+    "errorFile": {
+      "label": "Lignes en erreur :",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "failed": "Les lignes en erreur n’ont pas pu être créées",
+      "name": "lignes-erreur"
     }
+  },
+  "typeGroups": {
+    "content": "Contenu",
+    "reference": "Lien"
+  },
+  "fieldSettings": {
+    "required": "Champ obligatoire",
+    "requiredFor": "La colonne {number} est obligatoire",
+    "requiredHelp": "Les nouvelles entrées doivent avoir une valeur ici. Les entrées existantes sans valeur sont marquées « manquant ».",
+    "decimals": "Décimales",
+    "decimalsFor": "Décimales de la colonne {number}",
+    "decimalsAuto": "Comme saisi",
+    "unit": "Unité",
+    "unitFor": "Unité de la colonne {number}",
+    "unitPlaceholder": "p. ex. kg ou CHF",
+    "options": "Options",
+    "optionLabel": "Option {number} de la colonne {column}",
+    "optionPlaceholder": "Nom de l’option",
+    "removeOption": "Retirer l’option « {label} »",
+    "optionsEmpty": "Pas encore d’options.",
+    "optionDuplicate": "Deux options portent le même nom.",
+    "addOption": "Ajouter une option",
+    "optionsLimit": "Au maximum {max} options.",
+    "removedTitle": "Options retirées encore sélectionnées",
+    "removedUsed": "« {label} » est sélectionnée dans {count, plural, one {# entrée} other {# entrées}}.",
+    "removedAction": "Valeurs de « {label} »",
+    "clearValues": "Vider les valeurs",
+    "moveTo": "Déplacer vers « {label} »",
+    "restore": "Annuler",
+    "requiredNeedsTarget": "Champ obligatoire : les valeurs ne peuvent être déplacées que vers une autre option déjà enregistrée.",
+    "requiredOnlyMove": "Champ obligatoire : les valeurs sont déplacées, pas vidées.",
+    "optionsFromValues": "Les options sont créées à partir des valeurs existantes de la colonne lors de l’enregistrement."
+  },
+  "incomplete": "{count} incomplètes",
+  "typeFilter": {
+    "label": "Filtrer les entrées",
+    "all": "Toutes les entrées",
+    "yes": "{title} : oui",
+    "no": "{title} : non",
+    "option": "{title} : {label}"
+  },
+  "errors": {
+    "list_required_missing": "Champs obligatoires manquants : {titles}",
+    "list_option_in_use": "Ces options sont encore sélectionnées : {options}. Veuillez choisir si les valeurs sont vidées ou déplacées.",
+    "list_option_move_required": "Pour un champ obligatoire, les valeurs ne peuvent être déplacées que vers une autre option.",
+    "list_option_move_invalid": "L’option choisie pour le déplacement n’existe plus.",
+    "field_value_invalid": "La valeur ne correspond pas au type de données de la colonne.",
+    "field_value_too_long": "Le texte est trop long.",
+    "field_option_unknown": "Cette option n’existe plus. Veuillez recharger la page.",
+    "field_option_duplicate": "Deux options portent le même nom.",
+    "field_config_invalid": "Les paramètres de la colonne ne sont pas valables.",
+    "list_profile_label_missing": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de texte comme intitulé.",
+    "list_profile_person_missing": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de personnes.",
+    "list_profile_column_invalid": "Seules les colonnes de personnes de cette liste peuvent compter pour le profil.",
+    "list_profile_since_invalid": "«Valable depuis» nécessite une colonne de date de cette liste.",
+    "list_system_profile_required": "La liste des fonctions apparaît toujours dans le profil.",
+    "list_system_active_required": "La liste des fonctions ne peut pas être désactivée.",
+    "list_system_column_protected": "Cette colonne appartient à la liste des fonctions : non supprimable, le type et le rôle restent.",
+    "list_system_protected": "La liste des fonctions ne peut pas être supprimée. Dans Paramètres › Personnes, une autre liste peut reprendre son rôle."
+  },
+  "conversion": {
+    "failed": "L’aperçu de la conversion n’a pas pu être chargé.",
+    "loading": "Vérification des valeurs …",
+    "locked": "Cette colonne détermine les membres d’un cercle de lecture. La conversion est bloquée tant que le lien n’est pas supprimé dans la gestion des cercles.",
+    "tooManyOptions": "Trop de valeurs différentes pour une sélection (50 au maximum). Choisis un autre type.",
+    "title": "Convertir en {type}",
+    "fits": "{count, plural, one {# valeur convient} other {# valeurs conviennent}}",
+    "failing": "{count, plural, one {# valeur ne convient pas} other {# valeurs ne conviennent pas}}",
+    "empty": "{count, plural, one {# entrée vide} other {# entrées vides}}",
+    "examples": "Exemples",
+    "becomes": "devient",
+    "emptyResult": "vide",
+    "failingExamples": "Ne convient pas :",
+    "options": "{count, plural, one {# option tirée des valeurs} other {# options tirées des valeurs}} : {options}",
+    "saveClears": "À l’enregistrement, hocX demande : annuler ou convertir et vider les valeurs qui ne conviennent pas.",
+    "saveConverts": "À l’enregistrement, toutes les valeurs sont converties.",
+    "hint": "Nouveau type de données : les valeurs existantes sont converties à l’enregistrement.",
+    "confirmTitle": "Convertir la colonne",
+    "confirmFailing": "« {title} » : {failing} valeurs sur {filled} ne conviennent pas et seront vidées.",
+    "confirmAll": "« {title} » : les {filled} valeurs seront converties.",
+    "confirmClearLabel": "Convertir et vider les valeurs inadaptées",
+    "confirmLabel": "Convertir",
+    "looksLike": {
+      "number": "Cette colonne ressemble à des nombres – convertir ?",
+      "date": "Cette colonne ressemble à des dates – convertir ?"
+    },
+    "convertTo": "Convertir en {type}"
+  },
+  "profile": {
+    "title": "Profil",
+    "show": "Afficher dans le profil",
+    "showHelp": "Tous les membres voient dans le profil à quelle entrée une personne est attribuée – uniquement l'intitulé, aucune autre colonne. hocX en conserve l'historique.",
+    "systemHelp": "C'est la liste des fonctions de l'organisation : elle apparaît toujours dans le profil et ne peut pas être supprimée. Dans Paramètres › Personnes, une autre liste peut reprendre son rôle.",
+    "systemActiveHelp": "La liste des fonctions reste toujours active.",
+    "systemBadge": "Liste des fonctions",
+    "label": "Intitulé dans le profil",
+    "labelPlaceholder": "p. ex. Commission",
+    "personColumns": "Compte pour le profil",
+    "personColumnsHelp": "Sans choix, la colonne avec le rôle «Responsables» compte. Si plusieurs comptent, le titre de la colonne suit l'entrée entre parenthèses.",
+    "since": "Valable depuis",
+    "sinceNone": "Aucune colonne",
+    "sinceHelp": "Une date dans cette colonne vaut début de l'attribution (antidater). Sinon, c'est le jour de la modification qui compte.",
+    "notReady": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de texte comme intitulé et d'une colonne de personnes.",
+    "protectedColumn": "Colonne principale de la liste des fonctions : type fixe, non supprimable"
   }
 }

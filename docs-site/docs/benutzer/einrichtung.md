@@ -45,7 +45,7 @@ Organisationen werden nicht gesperrt, sie sehen den Vertrag als wichtigen Punkt 
 | | Rollen | Standardrollen prüfen, bei Bedarf eigene Rollen. |
 | | Team einladen | Logins verschicken, zweiten Faktor verlangen. |
 | Sitzungen und Termine | Jahreszyklus | Wann euer Jahr beginnt (siehe unten). |
-| | Protokollvorlage | Mit einer Vorlage beginnen: Leitersitzung, Vorstandssitzung, Generalversammlung oder leer. Alternativ eine bestehende Word-Vorlage importieren ([Word-Import](word-import.md)). |
+| | Protokollvorlage | Mit einer Vorlage beginnen: Leitersitzung, Vorstandssitzung, Generalversammlung oder leer. |
 | | Termine | Jahresplan aus Excel/CSV importieren, Feiertage und Schulferien holen (Kantone wählt ihr in der Quelle), eCamp verbinden; Link zu Einstellungen › Termine für die Spezialfelder. |
 | | Aufgabenpakete | Vorlagen «Sommerlager», «Geschäftsjahr» und «Elternabend» übernehmen. |
 | Ablage | Ablage | Tags für Dateien festlegen, Dateien aus Google Drive, OneDrive oder ZIP übernehmen. |

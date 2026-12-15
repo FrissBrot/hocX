@@ -118,7 +118,7 @@ def test_is_narrowing(old, new, narrowing):
     ({"todos": {"all_todos": True}}, True),
     ({"events": {"date_from": "2026-01-01", "date_to": "2026-12-31"}}, False), ({"events": {"tags_any": ["Lager"]}}, True),
     ({"events": {"all_events": True}}, True),
-    ({"files": {"sources": ["word_import"], "tags_any": ["a"]}}, False), ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, True),
+    ({"files": {"sources": ["gallery_upload"], "tags_any": ["a"]}}, False), ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, True),
     ({"files": {"all_files": True}}, True),
 ])
 def test_release_is_explicit(raw, released):
@@ -387,7 +387,8 @@ def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permi
     tools = load_all()
     assert set(tools) == {"hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original", "photo_get_original_file",
                           "todos_list", "events_list", "files_search", "file_get_text", "submissions_list", "submission_get", "submission_file_get",
-                          "hocx_whoami", "todo_stats"}
+                          "hocx_whoami", "todo_stats", "protocol_search", "file_text_search", "attendance_stats", "stats_overview",
+                          "lists_search", "list_get"}
     for spec in tools.values():
         if spec.overview:
             assert spec.name in ("hocx_overview", "hocx_whoami")

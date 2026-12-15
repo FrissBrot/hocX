@@ -17,7 +17,7 @@ function setup(overrides: Partial<Parameters<typeof ProtocolHeader>[0]> = {}) {
     createdAt: "2026-11-20T18:30:00Z",
     templateVersion: 3,
     status: "geplant",
-    statusLabel: "Geplant",
+    statusLabel: "In Vorbereitung",
     modeLabel: "Vorbereitungsmodus",
     isReadOnly: false,
     ctaLabel: "Vorbereitung abschliessen",
@@ -29,7 +29,6 @@ function setup(overrides: Partial<Parameters<typeof ProtocolHeader>[0]> = {}) {
     templateChangeVisible: false,
     templateChangeBusy: false,
     onTemplateReload: vi.fn(),
-    importSourceUrl: null,
     onOpenSearch: vi.fn(),
     pdfBusy: false,
     onOpenPdf: vi.fn(),
@@ -48,7 +47,8 @@ describe("ProtocolHeader", () => {
     setup();
     expect(screen.getByRole("heading", { level: 1, name: "Vorstandssitzung" })).toBeInTheDocument();
     expect(screen.getByText("P-2026-014")).toBeInTheDocument();
-    expect(screen.getByText("Geplant")).toBeInTheDocument();
+    // Statusname steht im Kopf-Badge und im Ablauf-Stepper (Schritt «In Vorbereitung»)
+    expect(screen.getAllByText("In Vorbereitung")).toHaveLength(2);
     expect(screen.getByText("Vorbereitungsmodus")).toBeInTheDocument();
     expect(screen.getByText("Vorlage v3")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zurück zu den Protokollen" })).toHaveAttribute("href", "/protocols");
@@ -108,15 +108,8 @@ describe("ProtocolHeader", () => {
   it("zeigt «Originaldokument öffnen» nur mit Importquelle und die Ablauf-Hilfe", () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
-    expect(screen.queryByRole("menuitem", { name: "Original-Dokument öffnen" })).toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: "Hilfe zum Ablauf" }));
     expect(screen.getByRole("dialog", { name: "Status und Arbeitsmodus" })).toBeInTheDocument();
-  });
-
-  it("bietet mit Importquelle das Originaldokument an", () => {
-    setup({ importSourceUrl: "/api/files/original" });
-    fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
-    expect(screen.getByRole("menuitem", { name: "Original-Dokument öffnen" })).toBeInTheDocument();
   });
 
   it("zeigt «Vorlage geändert» mit «Neu laden» in der Leiste", () => {

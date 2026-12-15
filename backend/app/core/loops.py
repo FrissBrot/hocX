@@ -58,8 +58,8 @@ async def abgabebox_rescan_loop() -> None:
 
 
 async def upload_pipeline_rescan_loop() -> None:
-    """Periodic sweep for the three internal upload paths' (protocol image, gallery upload,
-    word import) StoredFile rows stuck in scan_status='pending' (ClamAV was unreachable at
+    """Periodic sweep for the internal upload paths' (protocol image, gallery upload,
+    finance receipt) StoredFile rows stuck in scan_status='pending' (ClamAV was unreachable at
     upload time). One consolidated loop instead of three near-identical ones - see
     FileService.rescan_pending_internal_files and the upload-pipeline unification plan."""
     await run_advisory_locked_loop(
@@ -575,11 +575,59 @@ async def circle_source_sync_loop() -> None:
     await run_advisory_locked_loop(name="circle_source_sync", interval_seconds=24 * 60 * 60, task=circle_source_service.run_job)
 
 
+async def list_assignment_sync_loop() -> None:
+    """Zuweisungs-Journal (1.17, P3, services/list_profile_service.py): täglicher Abgleich der
+    Profil-Listen je Mandant und Funktions-Liste sicherstellen. Idempotent; korrigiert nur
+    Abweichungen und zählt sie für /admin/jobs."""
+    from app.services import list_profile_service
+
+    await run_advisory_locked_loop(name="list_assignment_sync", interval_seconds=24 * 60 * 60, task=list_profile_service.run_job)
+
+
+async def publication_consistency_loop() -> None:
+    """Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, services/publication.py): tägliche
+    Prüfung aller Veröffentlichungen je Mandant. Idempotent; zieht nur zurück, was nicht (mehr)
+    «öffentlich» sein darf, und zählt es für /admin/jobs."""
+    from app.services import publication
+
+    await run_advisory_locked_loop(name="publication_consistency", interval_seconds=24 * 60 * 60, task=publication.run_consistency_job)
+
+
+async def contact_history_purge_loop() -> None:
+    """Verlauf der Kontaktdaten (1.17, P1, services/person_contact_service.py): täglich Verlaufszeilen
+    älter als die Frist der Organisation löschen. Ab Werk ist keine Frist gesetzt (unbegrenzt), dann
+    tut der Lauf nichts; der letzte Stand der Kontaktdaten bleibt immer."""
+    from app.services import person_contact_service
+
+    await run_advisory_locked_loop(name="contact_history_purge", interval_seconds=24 * 60 * 60, task=person_contact_service.run_purge_job)
+
+
 async def assistant_cleanup_loop() -> None:
     """KI-Assistent (1.16): Zeilen ohne Inhalt (assistant_question) nach 90 Tagen löschen."""
     from app.assistant import cleanup
 
     await run_advisory_locked_loop(name="assistant_cleanup", interval_seconds=24 * 60 * 60, task=cleanup.run)
+
+
+async def assistant_credits_loop() -> None:
+    """KI-Assistent B1 (1.17): Reservierungen, Monatsbudget und Monatswechsel (alle 5 Minuten)."""
+    from app.assistant import credits
+
+    await run_advisory_locked_loop(name="assistant_credits", interval_seconds=5 * 60, task=credits.run)
+
+
+async def assistant_reconcile_loop() -> None:
+    """KI-Assistent B2 (1.17): eigene Token-Summe gegen /consumptions des Anbieters (täglich)."""
+    from app.assistant import reconcile
+
+    await run_advisory_locked_loop(name="assistant_reconcile", interval_seconds=24 * 60 * 60, task=reconcile.run_consumptions)
+
+
+async def assistant_models_check_loop() -> None:
+    """KI-Assistent B2 (1.17): Modelltabelle gegen die Modellliste des Anbieters (täglich)."""
+    from app.assistant import reconcile
+
+    await run_advisory_locked_loop(name="assistant_models_check", interval_seconds=24 * 60 * 60, task=reconcile.run_models)
 
 
 async def nonprofit_lifecycle_loop() -> None:
@@ -697,6 +745,10 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,
     assistant_cleanup_loop,
+    assistant_credits_loop,
+    assistant_reconcile_loop,
+    assistant_models_check_loop,
+    contact_history_purge_loop,
     photo_display_cache_cleanup_loop,
 )
 
@@ -723,6 +775,8 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,
+    list_assignment_sync_loop,
+    publication_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { SearchInput } from "@/components/ui/search-input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 export type CandidateItem = {
   id: string;
@@ -61,13 +62,17 @@ export function CheckboxCandidateModal({
   const [editingItem, setEditingItem] = useState<CandidateItem | null>(null);
   const resolvedEmptyMessage = emptyMessage ?? t("noElementsFound");
 
+  // Filter «Gewählt» (1.17, Design «Personen wählen»): nur die angehakten zeigen
+  const [onlyChecked, setOnlyChecked] = useState(false);
+  const checkedCount = items.filter((item) => item.checked).length;
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return items;
-    return items.filter(
+    const base = onlyChecked ? items.filter((item) => item.checked) : items;
+    if (!query) return base;
+    return base.filter(
       (item) => item.label.toLowerCase().includes(query) || (item.sublabel ?? "").toLowerCase().includes(query)
     );
-  }, [items, search]);
+  }, [items, search, onlyChecked]);
 
   const groups = useMemo(() => {
     const map = new Map<string, CandidateItem[]>();
@@ -80,7 +85,7 @@ export function CheckboxCandidateModal({
   }, [filtered]);
 
   return (
-    <Modal open={open} onClose={onClose} title={title} description={description} size="wide">
+    <Modal open={open} onClose={onClose} title={title} description={description} size="m" icon="check">
       <div className="checkbox-candidate-modal">
         {topActions ? <div className="checkbox-candidate-modal-top-actions">{topActions}</div> : null}
 
@@ -90,6 +95,18 @@ export function CheckboxCandidateModal({
             <SearchInput value={search} onChange={setSearch} placeholder={tCommon("searchPlaceholder")} autoFocus />
           </label>
         )}
+
+        {items.length > 0 ? (
+          <SegmentedControl
+            aria-label={t("candidateFilter")}
+            value={onlyChecked ? "checked" : "all"}
+            onChange={(value) => setOnlyChecked(value === "checked")}
+            options={[
+              { value: "all", label: t("candidateFilterAll", { count: items.length }) },
+              { value: "checked", label: t("candidateFilterChecked", { count: checkedCount }) },
+            ]}
+          />
+        ) : null}
 
         {loading ? (
           <p className="muted">{tCommon("loading")}</p>

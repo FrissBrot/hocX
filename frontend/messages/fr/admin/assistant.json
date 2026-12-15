@@ -36,7 +36,8 @@
       "creditsMonth": "Crédits ce mois",
       "p95": "Temps de réponse p95 (24 h)",
       "errors": "Erreurs (24 h)",
-      "ms": "{value, number} ms"
+      "ms": "{value, number} ms",
+      "budget": "Achat / budget ce mois-ci"
     },
     "config": {
       "availability": "Disponibilité",
@@ -51,11 +52,13 @@
       "maxChars": "Caractères par question (les plus longues sont refusées)",
       "globalPerMinute": "Limite commune à toutes les organisations : {value, number} requêtes par minute (configuration serveur)",
       "models": "Modèles par niveau",
-      "modelsHelp": "Uniquement des modèles stables du prestataire. Poids en crédits par 1000 tokens.",
+      "modelsHelp": "Uniquement des modèles stables du fournisseur. Poids en crédits par 1000 tokens (interne). Tarif = «questions» décomptées par question à ce niveau. Prix d'achat en CHF par million de tokens.",
       "stage": "Niveau",
       "stages": {
         "R": "R · Classement",
-        "S": "S · Aide"
+        "S": "S · Aide",
+        "M": "M · Données",
+        "L": "L · Approfondi"
       },
       "model": "Modèle",
       "fallback": "Secours",
@@ -68,7 +71,19 @@
       "pilotTitle": "Organisations pilotes",
       "pilotAdd": "Ajouter une organisation",
       "pilotRemove": "Retirer",
-      "pilotEmpty": "Aucune organisation pilote pour l'instant."
+      "pilotEmpty": "Aucune organisation pilote pour l'instant.",
+      "tariff": "Tarif (questions)",
+      "priceIn": "Achat entrée (CHF/1 M)",
+      "priceOut": "Achat sortie (CHF/1 M)",
+      "budget": "Budget mensuel d'achat (CHF)",
+      "budgetHelp": "Vide = pas de budget. Lorsque le coût d'achat de toutes les organisations atteint le budget, hocX refuse les nouvelles questions et active l'arrêt d'urgence ; il est levé le mois suivant. La limite de dépenses chez le fournisseur reste le frein global.",
+      "helpPerDay": "Questions d'aide par personne et par jour sans contingent",
+      "helpPerDayHelp": "Lorsque le contingent d'une organisation est épuisé, les questions sur les données sont suspendues ; les questions d'aide continuent sans décompte jusqu'à cette limite.",
+      "modelsFallback": "La table des modèles enregistrée n'est pas valide ; la table par défaut s'applique. Veuillez vérifier et enregistrer.",
+      "historyMax": "Historique au maximum",
+      "historyOff": "Pas d'historique",
+      "historyDays": "{days} jours",
+      "historyMaxHelp": "Les organisations peuvent choisir plus court, jamais plus long. Raccourcir masque immédiatement les conversations plus anciennes ; la tâche de nettoyage quotidienne les supprime."
     },
     "stats": {
       "daily": "Questions par jour (30 jours)",
@@ -83,7 +98,10 @@
         "no_source": "Sans source correspondante",
         "refused": "Hors sujet",
         "greeting": "Salutation ou remerciement",
-        "data_later": "Question de données (plus tard)",
+        "data_later": "Question sur les données sans contingent",
+        "data_off": "Questions sur les données non activées",
+        "data_unfinished": "Question sur les données non terminée",
+        "cancelled": "Annulée",
         "error": "Erreur"
       },
       "areas": "Zone de la page lors de la question (toutes les organisations)",
@@ -100,6 +118,54 @@
       "yes": "Oui",
       "no": "Non",
       "empty": "Pas encore de questions."
+    },
+    "budget": {
+      "none": "Pas de budget",
+      "value": "CHF {cost, number} / {budget, number}",
+      "paused": "Le budget mensuel est atteint : hocX a mis l'assistant en pause. Il reprend le mois prochain, ou tu augmentes le budget et lèves l'arrêt d'urgence."
+    },
+    "usage": {
+      "title": "Contingent par organisation (ce mois-ci)",
+      "description": "Décompté en «questions» (tarif), avec crédits mesurés et coût d'achat - visibles uniquement ici, jamais de contenus.",
+      "quota": "Contingent",
+      "used": "Décompté",
+      "percent": "Utilisé",
+      "percentValue": "{value, number} %",
+      "free": "Hors contingent",
+      "measured": "Crédits mesurés",
+      "cost": "Achat",
+      "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Plafond de coûts par organisation",
+      "intro": "Limite des coûts d’achat d’une organisation par mois (mesurés en interne, l’aide gratuite compte aussi). Une fois atteinte, l’assistant est suspendu pour cette organisation seulement jusqu’à la fin du mois. Valeur par défaut de l’abonnement ; ici une exception par organisation.",
+      "tenant": "Organisation",
+      "amount": "Plafond (CHF par mois)",
+      "amountHelp": "Vide = aucun plafond pour cette organisation.",
+      "save": "Enregistrer l’exception",
+      "cap": "Plafond",
+      "planCap": "Défaut abonnement",
+      "status": "État",
+      "reached": "atteint",
+      "ok": "ouvert",
+      "reset": "Défaut abonnement",
+      "none": "aucun",
+      "empty": "Aucune organisation avec son propre plafond."
+    },
+    "data": {
+      "title": "Questions sur les données",
+      "hint": "Sans confirmation écrite du fournisseur (lieu Suisse, pas de stockage, sous-traitants), les questions sur les données restent à «personne».",
+      "confirmedOn": "Confirmation écrite Infomaniak : date",
+      "confirmedRef": "Référence",
+      "confirmedRefHelp": "p. ex. numéro de ticket ou de document, 200 caractères au plus.",
+      "availability": "Questions sur les données",
+      "availabilityOptions": {
+        "none": "Personne",
+        "pilot": "Organisations pilotes uniquement",
+        "all": "Toutes"
+      },
+      "availabilityHelp": "Même liste pilote que pour l'assistant. Les organisations activent quand même elles-mêmes les questions sur les données.",
+      "needsConfirmation": "Saisis d'abord la date et la référence de la confirmation."
     }
   }
 }

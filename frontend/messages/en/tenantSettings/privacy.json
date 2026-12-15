@@ -218,6 +218,10 @@
       "unlinked_gallery_years": {
         "label": "Suggest old gallery images without album or event",
         "hint": "Suggestion only – never deleted automatically."
+      },
+      "contact_history_months": {
+        "label": "Limit history of old contact values",
+        "hint": "Off: old addresses, phone numbers and dates of birth stay in the history indefinitely (default). On: hocX deletes older history entries daily; the current values stay."
       }
     },
     "unit": {
@@ -240,7 +244,8 @@
     "autoApplySubmissions": "Apply suggestions for submissions automatically",
     "suffix": {
       "submissions_months": "after the deadline",
-      "unlinked_gallery_years": "after the photo was taken"
+      "unlinked_gallery_years": "after the photo was taken",
+      "contact_history_months": "after the change"
     },
     "formerTitle": "Former members",
     "formerText": "Are blocked automatically from the day after they leave. Their data is kept – no retention period is needed for this.",

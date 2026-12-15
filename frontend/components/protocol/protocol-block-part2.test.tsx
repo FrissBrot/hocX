@@ -70,7 +70,7 @@ describe("Termin verknüpfen", () => {
     const options = screen.getAllByRole("button", { name: /Frühlingsmarkt|Probe/ });
     expect(options[0]).toHaveTextContent("Auftritt am Frühlingsmarkt");
     fireEvent.click(options[0]);
-    expect(screen.getByText("Schritt 2 von 2 · Felder wählen")).toBeInTheDocument();
+    expect(screen.getByText("Welche Felder im Protokoll stehen")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Verknüpfen" }));
     await waitFor(() => expect(onLinkEvent).toHaveBeenCalled());
     const [chosen, fields] = onLinkEvent.mock.calls[0];
@@ -106,7 +106,7 @@ describe("Einstellungen Teil 2", () => {
         linkedEvent={event("e-1", "Auftritt am Frühlingsmarkt")} onChangeEvent={vi.fn()} />
     );
     expect(screen.getByText(/Auftritt am Frühlingsmarkt/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Felder im Protokoll bearbeitbar" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Felder im Protokoll bearbeitbar" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ editable: false }));
     fireEvent.click(screen.getAllByRole("checkbox", { name: /Standort|Ort/ })[0]);
     await waitFor(() => expect(onSave).toHaveBeenLastCalledWith({ event_fields: [] }));

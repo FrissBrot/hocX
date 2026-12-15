@@ -1,4 +1,4 @@
-"""Alle Uploadwege legen logische Dokumente an (Dateien-Tab, Word-Import; Abgabebox über
+"""Alle Uploadwege legen logische Dokumente an (Dateien-Tab; Abgabebox über
 document_sync, siehe test_document_processing.py), Löschpfade nehmen sie wieder mit."""
 
 from __future__ import annotations
@@ -39,15 +39,6 @@ def test_document_upload_in_files_tab_creates_document_and_jobs(db, document_sto
     assert kinds == {"pdf", "extract"}
     # ZIP bleibt eine normale Datei ohne Dokumentebene.
     assert _document(db, by_name["archiv.zip"].id) is None
-
-
-def test_word_import_upload_creates_document_without_touching_import(db, document_storage):
-    tenant = make_tenant(db)
-    stored_file = service.save_word_import_document(
-        db, tenant_id=tenant.id, filename="hock.docx", content=(FIXTURES / "sample.docx").read_bytes()
-    )
-    document = _document(db, stored_file.id)
-    assert document is not None and document.display_name == "hock.docx"
 
 
 def test_deleting_a_direct_upload_removes_its_document(db, document_storage):

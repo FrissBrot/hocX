@@ -308,6 +308,10 @@ class ElementDefinitionService:
             normalized_blocks = self._normalize_blocks(db, values.pop("blocks"), tenant_id=entity.tenant_id)
             ensure_fine_lists_allowed(previous_blocks, normalized_blocks, can_configure_fines=can_configure_fines)
             self._validate_linked_lists(db, normalized_blocks, tenant_id=entity.tenant_id)
+            # Lesekreise aus Matrizen (1.17, L4): gebundener Block/Personen-Zeile bleibt (409)
+            from app.services import circle_source_matrix
+
+            circle_source_matrix.ensure_definition_keeps_bound(db, entity, normalized_blocks)
             values["configuration_json"] = {"blocks": normalized_blocks}
             # Im selben Commit wie die Definition (repository.update committet)
             changed_blocks = self.propagate_source_fields(db, entity, previous_blocks, normalized_blocks)

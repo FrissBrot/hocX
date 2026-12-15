@@ -161,16 +161,6 @@ def _app_routers(domain: str, domain_id: int) -> dict:
             "middlewares": [f"{settings.traefik_middleware_prefix}{name}@docker" for name in ("gallery-upload-inflight",)],
             "tls": {"certResolver": "letsencrypt"},
         },
-        f"{base}-word-import": {
-            # Same rate-limit/body-size protection as docker-compose.yml's hocx-word-import
-            # router, but for a tenant's own custom domain - see routes/word_import.py.
-            "rule": f"Host(`{domain}`) && PathPrefix(`/api/tools/word-import`) && Method(`POST`)",
-            "entryPoints": ["websecure"],
-            "service": f"{settings.router_prefix}-word-import@docker",
-            "priority": 200,
-            "middlewares": [f"{settings.traefik_middleware_prefix}word-import-ratelimit@docker", f"{settings.traefik_middleware_prefix}word-import-body-limit@docker"],
-            "tls": {"certResolver": "letsencrypt"},
-        },
     }
 
 

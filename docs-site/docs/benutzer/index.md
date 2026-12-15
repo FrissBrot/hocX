@@ -27,7 +27,7 @@ flowchart LR
 | [Anliegen](anliegen.md) | Punkte für kommende Sitzungen sammeln |
 | [Statistik](statistik.md) | Kennzahlen, Gruppen und wer welche Zahlen sieht |
 | [Abgabebox](abgabebox.md) | Öffentlicher, anmeldefreier Datei-Upload für Externe |
-| [Word-Import](word-import.md) | Altprotokolle (.docx/.pdf) als neue Protokolle importieren |
+| [Word-Import (entfernt)](word-import.md) | Wird neu gebaut; bis dahin Altprotokolle als Datei ablegen |
 | [Dokumente & Document Studio](dokumente.md) | PDFs exportieren, Vorlagen gestalten, Corporate Design festlegen |
 | [Echtheit prüfen](echtheit.md) | Prüfen, ob ein PDF unverändert aus hocX stammt; Name, Logo und Verifizierung auf der Prüfseite |
 

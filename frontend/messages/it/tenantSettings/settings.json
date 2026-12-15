@@ -529,5 +529,25 @@
       "saveFailed": "Impossibile salvare la bozza.",
       "autosaveHint": "Quanto inserito viene salvato automaticamente come bozza."
     }
+  },
+  "peopleSettingsPage": {
+    "description": "Lista delle funzioni dell'organizzazione: le sue voci appaiono nel profilo dei membri sotto «Funzioni e assegnazioni»."
+  },
+  "functionList": {
+    "title": "Lista delle funzioni",
+    "description": "Di serie la lista «Funzioni». Se l'organizzazione tiene già una propria lista di cariche o funzioni, questa può assumerne il ruolo.",
+    "label": "Lista delle funzioni",
+    "option": "{name} ({count, plural, one {# voce} other {# voci}})",
+    "help": "Si possono scegliere liste attive con una colonna di testo (denominazione) e una colonna di persone. Voci, cerchie di lettura, consegne e responsabili della lista scelta restano; la lista delle funzioni precedente diventa una lista normale.",
+    "confirm": "«{list}» diventa la lista delle funzioni e appare sempre nel profilo dei membri. «{previous}» resta una lista normale. Continuare?",
+    "confirmLabel": "Assumere",
+    "saved": "«{list}» è ora la lista delle funzioni.",
+    "saveFailed": "Impossibile salvare la lista delle funzioni.",
+    "loadFailed": "Impossibile caricare la lista delle funzioni.",
+    "openList": "Apri la lista delle funzioni",
+    "errors": {
+      "list_function_unsuitable": "Questa lista deve essere attiva e avere una colonna di testo come denominazione e una colonna di persone.",
+      "list_not_found": "Lista non trovata."
+    }
   }
 }

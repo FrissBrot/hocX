@@ -46,7 +46,6 @@ const SOURCES = [
   { key: "Dropbox", sub: "sourceDropbox", logo: "Db" }, // i18n-ok: Produktname und Kürzel im Mockup
   { key: "kDrive / Nextcloud", sub: "sourceWebdav", logo: "Wd" }, // i18n-ok: Produktname und Kürzel im Mockup
   { key: "zip", sub: "sourceZip", logo: "Zip" }, // i18n-ok: Kürzel im Mockup
-  { key: "word", sub: "sourceWord", logo: "W" }, // i18n-ok: Kürzel im Mockup
 ] as const;
 
 type T = ReturnType<typeof useTranslations<"website.tour">>;
@@ -252,7 +251,7 @@ function ImportMock({ t }: { t: T }) {
           <div key={source.key} className={"active" in source ? "ws-source ws-source-active" : "ws-source"}>
             <span className="ws-source-logo">{source.logo}</span>
             <strong className="ws-small">
-              {source.key === "zip" ? t("mock.sourceZipName") : source.key === "word" ? t("mock.sourceWordName") : source.key}
+              {source.key === "zip" ? t("mock.sourceZipName") : source.key}
             </strong>
             <span className="ws-muted ws-small">{t(`mock.${source.sub}`)}</span>
           </div>
