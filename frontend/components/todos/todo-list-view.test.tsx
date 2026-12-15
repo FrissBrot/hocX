@@ -9,7 +9,10 @@ import type { TodoListItem } from "@/types/api";
 const api = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => vi.fn());
 const running = vi.hoisted(() => ({ ids: new Set<string>() }));
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (url: string, init?: unknown) => api(url, init) }));
+vi.mock("@/lib/api/client", () => ({
+  browserApiFetch: (url: string, init?: unknown) => api(url, init),
+  ApiError: class ApiError extends Error { detail: unknown; constructor(detail: unknown) { super("api"); this.detail = detail; } },
+}));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 vi.mock("@/lib/inbox/inbox-store", () => ({ markInboxSubjectSeen: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -111,13 +114,72 @@ describe("TodoListView (Liste nach Design s1/s2)", () => {
   });
 });
 
-describe("TodoListView personal (Meine Aufgaben, s6)", () => {
-  it("ohne Spalte «Zugewiesen», «Datei hochladen» nur bei eigener offener Abgabe-Pendenz", () => {
-    const own = todo({ id: "o1", task: "Kursbestätigung", submission_assignment_id: "s2", resolved_due_date: iso(30), assigned_participant_id: "me" });
+describe("TodoListView personal (Meine Aufgaben, s6 / Upload 1.17)", () => {
+  const own = todo({ id: "o1", task: "Kursbestätigung", submission_assignment_id: "s2", resolved_due_date: iso(30), assigned_participant_id: "me" });
+
+  it("ohne Spalten «Zugewiesen» und «Aktion»; Upload-Knopf in der ersten Spalte nur bei eigener offener Abgabe-Pendenz", () => {
     render(<TodoListView personal allTodos={null} myTodos={[own, plain]} session={session} />);
     expect(screen.queryByRole("columnheader", { name: "Zugewiesen" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Datei hochladen: Kursbestätigung" })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+    const row = screen.getByRole("button", { name: "Kursbestätigung" }).closest("tr") as HTMLElement;
+    const [button, link] = within(row).getAllByRole("button", { name: "Datei hochladen: Kursbestätigung" });
+    expect(button.closest("td")).toHaveClass("todo-v2-check-cell");
+    // Link in der Quellzeile mit leisem Zusatz
+    expect(link).toHaveTextContent("Datei hochladen");
+    expect(link.closest(".todo-v2-source")).toHaveTextContent("oder hierher ziehen");
     expect(screen.queryByRole("button", { name: "Datei hochladen: Hallenbelegung bestätigen" })).toBeNull();
     expect(within(screen.getByRole("tablist", { name: "Ansicht" })).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Liste", "Kalender"]);
+  });
+
+  it("Knopf öffnet den Dialog (Tastatur-Weg statt Ziehen), ohne die Zeile doppelt auszulösen", async () => {
+    render(<TodoListView personal allTodos={null} myTodos={[own]} session={session} />);
+    const [button] = screen.getAllByRole("button", { name: "Datei hochladen: Kursbestätigung" });
+    button.focus();
+    fireEvent.click(button);
+    // Der Dialog wird erst beim Öffnen geladen; der Knopf sendet nichts selbst
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("Datei auf die Zeile ziehen: «Loslassen zum Hochladen», Upload über den Abgabe-Weg, danach erledigt und «… hochgeladen»", async () => {
+    api.mockResolvedValueOnce({ status: { files: [{ id: "f1", scan_status: "clean" }] }, errors: [] });
+    render(<TodoListView personal allTodos={null} myTodos={[own]} session={session} />);
+    const row = screen.getByRole("button", { name: "Kursbestätigung" }).closest("tr") as HTMLElement;
+    const file = new File(["%PDF"], "Kurs.pdf", { type: "application/pdf" });
+    const dataTransfer = { types: ["Files"], files: [file], dropEffect: "none" };
+    fireEvent.dragEnter(row, { dataTransfer });
+    fireEvent.dragOver(row, { dataTransfer });
+    expect(row).toHaveClass("todo-v2-row-drop");
+    expect(row).toHaveTextContent("Loslassen zum Hochladen");
+    fireEvent.drop(row, { dataTransfer });
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Kurs.pdf hochgeladen", "success"));
+    expect(api.mock.calls[0][0]).toBe("/api/protocol-todos/o1/submission-upload");
+    expect((api.mock.calls[0][1] as { method: string }).method).toBe("POST");
+    const doneRow = screen.getByRole("button", { name: "Kursbestätigung" }).closest("tr") as HTMLElement;
+    await waitFor(() => expect(doneRow).toHaveClass("table-row-done"));
+    expect(doneRow).toHaveTextContent("Kurs.pdf hochgeladen");
+    expect(screen.queryByRole("button", { name: "Datei hochladen: Kursbestätigung" })).toBeNull();
+  });
+
+  it("Ziehen von Text statt Dateien bleibt ohne Wirkung; Fehler des Servers als Toast", async () => {
+    render(<TodoListView personal allTodos={null} myTodos={[own]} session={session} />);
+    const row = screen.getByRole("button", { name: "Kursbestätigung" }).closest("tr") as HTMLElement;
+    fireEvent.dragEnter(row, { dataTransfer: { types: ["text/plain"], files: [] } });
+    expect(row).not.toHaveClass("todo-v2-row-drop");
+    api.mockRejectedValueOnce(new Error("offline"));
+    const dataTransfer = { types: ["Files"], files: [new File(["x"], "a.exe")] };
+    fireEvent.drop(row, { dataTransfer });
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("«a.exe» konnte nicht hochgeladen werden.", "error"));
+    expect(row).not.toHaveClass("table-row-done");
+  });
+});
+
+describe("TodoListView Pendenzenliste: Upload bei eigener Abgabe-Pendenz (1.17)", () => {
+  it("eigene offene Abgabe-Pendenz mit «eigene Pendenzen erledigen» zeigt Knopf und Link, fremde nicht", () => {
+    const member = { permissions: ["todos.complete_own"], user: { id: "me" } } as never;
+    const mine = todo({ id: "m1", task: "Bericht Lager", submission_assignment_id: "s3", resolved_due_date: iso(10), assigned_participant_id: "me" });
+    const other = todo({ id: "m2", task: "Bericht Weekend", submission_assignment_id: "s3", resolved_due_date: iso(10), assigned_participant_id: "x" });
+    render(<TodoListView allTodos={[mine, other]} myTodos={[]} session={member} canEdit={false} />);
+    expect(screen.getAllByRole("button", { name: "Datei hochladen: Bericht Lager" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Datei hochladen: Bericht Weekend" })).toBeNull();
   });
 });

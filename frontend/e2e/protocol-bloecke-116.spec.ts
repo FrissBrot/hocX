@@ -82,7 +82,7 @@ test.describe("Blöcke im Protokoll-Editor (1.16)", () => {
     // 1.17: Spalten als Chips (aria-pressed) im Seitenbereich
     await dialog.getByRole("button", { name: "Standort" }).click();
     await expect(dialog.getByRole("button", { name: "Standort" })).toHaveAttribute("aria-pressed", "false");
-    await expect(dialog.getByText("Gespeichert")).toBeVisible();
+    await expect(dialog.getByText("Gespeichert", { exact: true })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/einstellungen-terminliste-light-1440.png` });
     await setTheme(page, "dark");
     await page.screenshot({ path: `${SHOTS}/einstellungen-terminliste-dark-1440.png` });
@@ -95,7 +95,9 @@ test.describe("Blöcke im Protokoll-Editor (1.16)", () => {
     await page.getByRole("menuitem", { name: "Einstellungen" }).click();
     const notiz = page.getByRole("dialog", { name: /Einstellungen · Text/ });
     await expect(notiz.getByText("Aus der Vorlage. Änderungen hier gelten nur für dieses Protokoll.")).toBeVisible();
-    await notiz.getByRole("switch", { name: "Im PDF ausgeben" }).click();
+    // Schalter ist eine ausgeblendete Checkbox: per Tastatur bedienen (wie in den anderen Specs)
+    await notiz.getByRole("switch", { name: "Im PDF ausgeben" }).focus();
+    await page.keyboard.press("Space");
     await expect(notiz.getByRole("switch", { name: "Im PDF ausgeben" })).not.toBeChecked();
     await expect(notiz.getByRole("button", { name: "Auf Vorlage zurücksetzen" })).toBeVisible();
     await page.keyboard.press("Escape");

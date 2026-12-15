@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todos-dialogs.css";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";

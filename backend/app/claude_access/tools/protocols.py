@@ -1,16 +1,21 @@
-"""Werkzeuge «Protokolle»: Liste und einzelnes Protokoll als Markdown (nur abgeschlossene)."""
+"""Werkzeuge «Protokolle»: Liste, einzelnes Protokoll als Markdown und Volltextsuche mit Fundstelle
+(1.17, Paket W) - nur abgeschlossene."""
 from __future__ import annotations
 
 import uuid
 from datetime import date
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
+from app.claude_access.search_text import excerpt, resolve_query, terms
+from app.claude_access.sources import protocol_search as search_source
 from app.claude_access.sources import protocols as source
-from app.claude_access.tools.common import Cursor, Limit, SearchText, next_cursor, offset_of, source_ref
+from app.claude_access.tools.common import (
+    SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref,
+)
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -88,4 +93,49 @@ def protocol_get(db, principal: ToolContext, args: ProtocolGetInput) -> Output:
         area="protocols",
         items=[("protocols", protocol.public_id)] + [("photos", photo_id) for photo_id in rendered.photo_ids],
         content_markdown=rendered.markdown,
+    )
+
+
+class ProtocolSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: SearchText
+    template_id: uuid.UUID | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    cursor: Cursor | None = None
+    limit: Annotated[int, Field(ge=1, le=SEARCH_LIMIT_MAX)] = SEARCH_LIMIT_DEFAULT
+
+
+@tool(
+    name="protocol_search", group="protocols", channels=("connector", "assistant"), title="hocX: In Protokollen suchen",
+    area="protocols", permission=P.MEETINGS_READ, input_model=ProtocolSearchInput,
+    description=(
+        "Volltextsuche in den Texten abgeschlossener Protokolle (Traktanden, Texte, Beschlüsse, Aufzählungen), neueste zuerst. "
+        "Alle Wörter von query müssen vorkommen (Gross/klein und Akzente egal). Jeder Treffer nennt die Fundstelle: Protokoll "
+        "(ID, Nummer, Datum), Traktandum, Block und einen kurzen Auszug. Bei Namensmaskierung Personen nur als Platzhalter "
+        "(«Person 3») suchen. Filter: template_id, date_from/date_to. Den ganzen Text liefert protocol_get."
+    ),
+)
+def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Output:
+    offset = offset_of(args.cursor)
+    resolved = resolve_query(db, principal, "protocols", args.query)
+    words = terms(resolved)
+    hits = search_source.search(db, principal, words, date_from=args.date_from, date_to=args.date_to,
+                                template_id=args.template_id, offset=offset, limit=args.limit)
+    masker = principal.masker(db) if principal.mask_names_for("protocols") else None
+    # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort als «Person 3»)
+    locate = terms(args.query) + words
+    items = [
+        {"protokoll": {"id": str(hit.protocol.public_id), "nummer": hit.protocol.protocol_number,
+                       "titel": masked(masker, hit.protocol.title), "datum": hit.protocol.protocol_date.isoformat()},
+         "traktandum": {"id": str(hit.element_public_id), "titel": masked(masker, hit.element_title)},
+         "block": {"id": str(hit.block_public_id), "titel": masked(masker, hit.block_title)},
+         "auszug": excerpt(hit.body, locate, masker=masker),
+         "quelle": _source(hit.protocol, masker)}
+        for hit in hits
+    ]
+    return Output(
+        data={"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
+        area="protocols", items=[("protocols", hit.protocol.public_id) for hit in hits],
     )
