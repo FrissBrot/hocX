@@ -49,7 +49,7 @@ Abgeschlossene Protokolle werden nie umnummeriert.
 
 ## Status und Arbeitsmodi {#status}
 
-Ein Protokoll durchläuft vier Status: **In Vorbereitung**, **Sitzung**, **Nachbearbeitung** und **Abgeschlossen** (intern heissen sie geplant, vorbereitet, durchgeführt, abgeschlossen). Der Knopf oben rechts im Editor führt jeweils zum nächsten:
+Ein Protokoll durchläuft vier Status: **In Vorbereitung**, **Sitzung**, **Nachbearbeitung** und **Abgeschlossen**. Der Knopf oben rechts im Editor führt jeweils zum nächsten:
 
 ```mermaid
 stateDiagram-v2

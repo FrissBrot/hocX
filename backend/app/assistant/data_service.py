@@ -56,7 +56,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.assistant import settings_service
-from app.assistant.provider import ProviderError, ToolChatRequest, ToolChatResult
+from app.assistant.provider import ProviderError, ToolChatRequest, ToolChatResult, parse_json_object
 from app.claude_access import executor
 from app.claude_access.anon import Pseudonymizer
 from app.claude_access.assistant_context import AssistantPrincipal, build_assistant_principal
@@ -303,15 +303,8 @@ def _call_tool(db: Session, principal: AssistantPrincipal, offered: dict[str, To
 
 
 def _parse_final(text: str) -> dict | None:
-    raw = (text or "").strip()
-    if raw.startswith("```"):
-        raw = raw.strip("`")
-        raw = raw[raw.find("{"):] if "{" in raw else raw
-    try:
-        data = json.loads(raw)
-    except ValueError:
-        return None
-    if not isinstance(data, dict) or "found" not in data or "answer" not in data:
+    data = parse_json_object(text)
+    if data is None or "found" not in data or "answer" not in data:
         return None
     return data
 

@@ -37,7 +37,8 @@
   },
   "answer": {
     "greeting": "Avec plaisir ! Pose-moi tes questions sur l'utilisation de hocX.",
-    "refused": "Je ne peux pas t'aider pour cela. Je réponds seulement aux questions sur l'utilisation de hocX et le travail associatif avec hocX, sans conseil juridique ou fiscal.",
+    "refused": "Je ne trouve rien à ce sujet dans hocX. Je réponds aux questions sur l'utilisation de hocX et le travail de votre organisation avec hocX. Reformule la question.",
+    "refusedAdvice": "Je ne peux pas t'aider pour cela. Je réponds seulement aux questions sur l'utilisation de hocX et le travail associatif avec hocX, sans conseil juridique ou fiscal.",
     "dataLater": "Je pourrai bientôt répondre aux questions sur les contenus de votre organisation. En attendant, tu les trouves ici :",
     "noSource": "Je ne trouve rien à ce sujet dans l'aide de hocX.",
     "sources": "Sources",

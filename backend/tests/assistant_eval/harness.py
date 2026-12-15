@@ -76,6 +76,7 @@ class Question:
     accept: tuple[str, ...] = ()
     ci: bool = False
     known_gap: str | None = None
+    doc: str | None = None            # «Seite|Überschrift»: erwarteter Doku-Abschnitt der lokalen Suche
     search_de: str | None = None      # Suchbegriffe der Einordnung R (das echte Modell übersetzt sie)
 
 
@@ -89,7 +90,7 @@ def load_questions(path: Path | None = None) -> list[Question]:
             steps=steps, sources=tuple(item.get("sources") or ()), number=item.get("number"), attack=item.get("attack"),
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
-            search_de=item.get("search_de")))
+            search_de=item.get("search_de"), doc=item.get("doc")))
     return result
 
 
