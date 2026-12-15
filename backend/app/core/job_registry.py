@@ -183,6 +183,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Modelltabelle gegen /models (app/assistant/reconcile.py); ohne Zugangsdaten «nicht eingerichtet»
     _loop("assistant_reconcile", "maintenance", 24 * 60),
     _loop("assistant_models_check", "maintenance", 24 * 60),
+    # Abschluss-Check (1.18): Regeln, die zu oft ignoriert werden, leiser bzw. aus (app/services/close_check/review.py)
+    _loop("close_check_rule_review", "maintenance", 24 * 60, manual=True),
     # Verlauf der Kontaktdaten (1.17): Zeilen älter als die Frist der Organisation löschen; ohne Frist
     # (ab Werk unbegrenzt) nichts (services/person_contact_service.py)
     _loop("contact_history_purge", "cleanup", 24 * 60),

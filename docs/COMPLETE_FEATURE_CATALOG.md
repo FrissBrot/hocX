@@ -879,7 +879,7 @@ Konten und Buchungen mit laufendem Saldo (einfache Buchhaltung; das Hauptbuch l�
 
 ### `finance.accounting` – Buchhaltung (Feature `accounting`)
 
-Doppelte Buchhaltung auf dem Hauptbuch des Kassenbuchs: Kontenrahmen mit Gruppen (Vorlagen «Jugendorganisation 100–500» und «Verein allgemein»), Bilanzkonten, später Journal (F2) und Bilanz/Erfolgsrechnung (F3).
+Doppelte Buchhaltung auf dem Hauptbuch des Kassenbuchs: Kontenrahmen mit Gruppen (Vorlagen «Jugendorganisation» nach dem Kontenrahmen einer Jungwacht und «Organisation allgemein»), Bilanzkonten, später Journal (F2) und Bilanz/Erfolgsrechnung (F3).
 
 | Feld | Wert |
 |---|---|

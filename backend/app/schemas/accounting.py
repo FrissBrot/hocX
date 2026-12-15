@@ -21,6 +21,22 @@ class MoneyAccountSuggestion(BaseModel):
     suggested_number: str | None
 
 
+class TemplateRenumber(BaseModel):
+    """Vorlagen-Konto, das der Kontenrahmen umnummeriert (Werksnummer → Nummer des Rahmens)."""
+
+    account_id: uuid.UUID
+    template_key: str
+    old_number: str | None
+    new_number: str | None
+
+
+class TemplateConflict(BaseModel):
+    """Nummer der Vorlage, die schon ein anderes Konto trägt: das Vorlagen-Konto bleibt ohne Nummer."""
+
+    template_key: str
+    number: str
+
+
 class AccountingSettingsRead(BaseModel):
     enabled: bool
     chart: ChartKey | None
@@ -29,6 +45,10 @@ class AccountingSettingsRead(BaseModel):
     feature: str | None
     charts: list[ChartKey]
     money_accounts: list[MoneyAccountSuggestion]
+    # Vorschau für die gewählte (bzw. angefragte) Vorlage: was «Einschalten» umnummeriert
+    preview_chart: ChartKey
+    renumber_preview: list[TemplateRenumber] = []
+    conflict_preview: list[TemplateConflict] = []
 
 
 class AccountingSettingsWrite(BaseModel):
@@ -65,11 +85,19 @@ class AccountRead(BaseModel):
     balances: list[AccountBalanceRead] = []
 
 
+class NumberHintRead(BaseModel):
+    """Konto, das beim Update auf 1.18 seine doppelte Nummer verloren hat (noch ohne neue Nummer)."""
+
+    account_id: uuid.UUID
+    lost_number: str
+
+
 class AccountChartRead(BaseModel):
     fiscal_year_id: uuid.UUID | None
     start_date: date | None
     end_date: date | None
     accounts: list[AccountRead]
+    number_hints: list[NumberHintRead] = []
 
 
 class AccountCreate(BaseModel):

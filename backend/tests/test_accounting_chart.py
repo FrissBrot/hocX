@@ -90,14 +90,25 @@ def test_enable_applies_chart_groups_existing_and_numbers_money_accounts(db):
     bank = make_finance_account(db, tenant.id, "Bank")
     ledger_service.ensure_chart(db, tenant.id)
 
-    before = routes.get_accounting_settings(db=db, user=_admin(tenant.id))
+    before = routes.get_accounting_settings(chart=None, db=db, user=_admin(tenant.id))
     assert before.enabled is False and before.feature == "full" and before.chart is None
 
     ledger_service.money_account_id(db, cash.id, tenant.id)
     ledger_service.money_account_id(db, bank.id, tenant.id)
-    proposal = routes.get_accounting_settings(db=db, user=_admin(tenant.id))
+    proposal = routes.get_accounting_settings(chart="jugendverein", db=db, user=_admin(tenant.id))
     numbers = {item.finance_account_name: item.suggested_number for item in proposal.money_accounts}
     assert numbers == {"Kasse": "111", "Bank": "112"}
+    # Vorschau: Vorlagen-Konten mit Werksnummer bekommen die Nummer des Rahmens, keine Konflikte
+    renumber = {item.template_key: (item.old_number, item.new_number) for item in proposal.renumber_preview}
+    # Jungwacht-Rahmen (Mockup): Spenden 430, Umbuchung 510; Kategorien ausserhalb des Rahmens, deren
+    # Nummer er braucht, rücken auf den nächsten freien Platz ihrer Art
+    assert renumber == {
+        "donations": ("420", "430"), "transfer": ("590", "510"),
+        "events_income": ("430", "450"), "events_expense": ("320", "350"), "admin_expense": ("330", "360"),
+    }
+    assert proposal.conflict_preview == []
+    # «verein» nummeriert nichts um
+    assert routes.get_accounting_settings(chart="verein", db=db, user=_admin(tenant.id)).renumber_preview == []
 
     result = _enable(db, tenant, numbers={item.account_id: item.suggested_number for item in proposal.money_accounts})
     assert result.enabled is True and result.chart == "jugendverein"
@@ -108,10 +119,25 @@ def test_enable_applies_chart_groups_existing_and_numbers_money_accounts(db):
     assert assets.is_group and assets.number == "100"
     assert _key(db, tenant.id, "receivables").parent_id == assets.id
     assert _key(db, tenant.id, "equity").parent_id == _key(db, tenant.id, "group_liabilities").id
-    # Bestehende Kategorien der minimalen Vorlage stehen jetzt in ihrer Hauptgruppe, Nummern unverändert
+    # Kontenrahmen genau nach der Jungwacht-Vorlage (Mockup «Kontenplan»)
     fees = _key(db, tenant.id, "member_fees")
     assert fees.parent_id == _key(db, tenant.id, "group_income").id and fees.number == "410"
-    assert _key(db, tenant.id, "transfer").parent_id is None  # Umbuchungen ohne Gruppe
+    numbers = {key: _key(db, tenant.id, key).number for key in (
+        "receivables", "prepaid_expenses", "payables", "equity", "accrued_liabilities", "material", "camp_house",
+        "exp_pentecost_camp", "pfila_lodging", "pfila_food", "pfila_transport", "pfila_program", "pfila_misc", "other_expense",
+        "member_fees", "camp_income", "donations", "fines", "other_income", "group_opening", "opening", "transfer")}
+    assert numbers == {
+        "receivables": "114", "prepaid_expenses": "130", "payables": "211", "equity": "221", "accrued_liabilities": "230",
+        "material": "310", "camp_house": "320", "exp_pentecost_camp": "330", "pfila_lodging": "331", "pfila_food": "332",
+        "pfila_transport": "333", "pfila_program": "334", "pfila_misc": "335", "other_expense": "390", "member_fees": "410",
+        "camp_income": "420", "donations": "430", "fines": "440", "other_income": "490", "group_opening": "500",
+        "opening": "501", "transfer": "510",
+    }
+    assert _key(db, tenant.id, "pfila_food").parent_id == _key(db, tenant.id, "exp_pentecost_camp").id
+    assert _key(db, tenant.id, "transfer").parent_id == _key(db, tenant.id, "group_opening").id
+    # Kategorien ausserhalb des Rahmens: Hauptgruppe ihrer Art, verdrängte mit neuem Platz
+    assert _key(db, tenant.id, "events_expense").number == "350"
+    assert _key(db, tenant.id, "events_expense").parent_id == _key(db, tenant.id, "group_expense").id
     money = db.scalar(select(LedgerAccount).where(LedgerAccount.finance_account_id == cash.id))
     assert money.number == "111" and money.parent_id == assets.id
     actions = list(db.scalars(text("SELECT action FROM audit_log WHERE tenant_id = :t"), {"t": tenant.id}))
@@ -204,11 +230,14 @@ def test_chart_tree_groups_numbers_and_depth(db):
     food = routes.create_account(AccountCreate(kind="expense", name="Essen PfiLa", number="331.1", parent_id=camp.id), db=db, user=user)
     assert food.parent_id == camp.id and not food.is_group
 
-    # Dritte Ebene unter einem Konto: abgelehnt
-    sub = routes.create_account(AccountCreate(kind="expense", name="Untergruppe", parent_id=camp.id, is_group=True), db=db, user=user)
+    # Gruppe auf der 2. Ebene hätte keinen Platz für Konten: abgelehnt (F1-Review T1)
     with pytest.raises(HTTPException) as exc:
-        routes.create_account(AccountCreate(kind="expense", name="Zu tief", parent_id=sub.id), db=db, user=user)
+        routes.create_account(AccountCreate(kind="expense", name="Untergruppe", parent_id=camp.id, is_group=True), db=db, user=user)
     assert exc.value.detail["code"] == "group_depth"
+    with _rejected(db) as exc:
+        db.execute(text("INSERT INTO ledger_account (tenant_id, kind, name, is_group, parent_id) VALUES (:t, 'expense', 'Tief', true, "
+                        "(SELECT id FROM ledger_account WHERE public_id = :p))"), {"t": tenant.id, "p": camp.id})
+    assert "ledger_group_depth" in str(exc.value)
     # Falsche Kontoart-Familie, keine Gruppe, Nummer doppelt, Format
     cases = [
         (AccountCreate(kind="income", name="Falsch", parent_id=expense.public_id), "parent_kind_mismatch"),
@@ -273,11 +302,14 @@ def test_apply_template_never_renumbers(db):
     ledger_service.ensure_chart(db, tenant.id)
     user = _admin(tenant.id)
     _enable(db, tenant, chart="verein")
-    own = routes.create_account(AccountCreate(kind="asset", name="Vorrat eigen", number="115"), db=db, user=user)
+    own = routes.create_account(AccountCreate(kind="expense", name="Lagerplatz eigen", number="331"), db=db, user=user)
     routes.apply_account_template(AccountTemplateApply(template="jugendverein"), db=db, user=user)
-    stock = _key(db, tenant.id, "stock")
-    assert stock is not None and stock.number is None
-    assert db.scalar(select(LedgerAccount.number).where(LedgerAccount.public_id == own.id)) == "115"
+    lodging = _key(db, tenant.id, "pfila_lodging")
+    assert lodging is not None and lodging.number is None
+    assert db.scalar(select(LedgerAccount.number).where(LedgerAccount.public_id == own.id)) == "331"
+    # Wechsel «Organisation allgemein» → «Jugendorganisation»: Rahmen-Konten mit Werksnummer folgen
+    assert _key(db, tenant.id, "opening").number == "501" and _key(db, tenant.id, "group_opening").number == "500"
+    assert _key(db, tenant.id, "prepaid_expenses").number == "130"
 
 
 def test_foreign_tenant_ids_are_not_found(db):
@@ -463,3 +495,163 @@ def test_finance_settings_has_rls_policy(db):
         "SELECT relrowsecurity FROM pg_class WHERE oid = 'public.tenant_finance_settings'::regclass")) is True
     assert db.scalar(text(
         "SELECT count(*) FROM pg_policies WHERE tablename = 'tenant_finance_settings' AND policyname = 'tenant_isolation'")) == 1
+
+
+# ── F1-Review: Storno, Archiv, DB-Schutz, Nummern, Vorlage, Fehlercodes, RLS ──
+
+
+def test_reversal_without_category_mirrors_the_original_counter_account(db):
+    """H1: Storno einer Buchung ohne Kategorie bucht auf dasselbe Rückfallkonto (Netto 0)."""
+    tenant = _tenant(db, "Storno ohne Kategorie")
+    cash = make_finance_account(db, tenant.id, "Kasse")
+    _enable(db, tenant)
+    from app.api.routes import finance as finance_routes
+    from app.schemas.finance import FinanceTransactionReverse
+
+    tx = _insert_tx(db, cash, "-20.00", None)
+    public_id = db.scalar(text("SELECT public_id FROM finance_transaction WHERE id = :id"), {"id": tx})
+    finance_routes.reverse_transaction(public_id, FinanceTransactionReverse(reason="Falsch"), db=db, user=_admin(tenant.id))
+    _immediate(db)
+    chart = routes.list_accounts(fiscal_year_id=None, include_archived=False, db=db, user=_admin(tenant.id))
+    by_key = {item.template_key: item for item in chart.accounts if item.template_key}
+    expense = by_key["other_expense"].balances[0]
+    assert (expense.debit_rappen, expense.credit_rappen, expense.balance_rappen) == (2000, 2000, 0)
+    assert by_key["other_income"].balances == []
+    assert ledger_service.verify(db, tenant.id).ok
+
+
+def test_balance_account_with_saldo_cannot_be_archived_and_archived_with_movement_stays_visible(db):
+    """M1: Bestandskonto nur mit Saldo 0 archivieren; archiviertes Erfolgskonto mit Bewegung bleibt sichtbar."""
+    tenant = _tenant(db, "Archiv")
+    cash = make_finance_account(db, tenant.id, "Kasse")
+    _enable(db, tenant)
+    user = _admin(tenant.id)
+    loan = routes.create_account(AccountCreate(kind="liability", name="Darlehen", number="240"), db=db, user=user)
+    loan_id = db.scalar(select(LedgerAccount.id).where(LedgerAccount.public_id == loan.id))
+    _insert_tx(db, cash, "100.00", loan_id)
+    with pytest.raises(HTTPException) as exc:
+        routes.update_account(loan.id, AccountUpdate(is_archived=True), db=db, user=user)
+    assert exc.value.detail["code"] == "account_has_balance"
+    _insert_tx(db, cash, "-100.00", loan_id)
+    assert routes.update_account(loan.id, AccountUpdate(is_archived=True), db=db, user=user).is_archived
+    fees = _key(db, tenant.id, "member_fees")
+    _insert_tx(db, cash, "50.00", fees.id)
+    routes.update_account(fees.public_id, AccountUpdate(is_archived=True), db=db, user=user)
+    chart = routes.list_accounts(fiscal_year_id=None, include_archived=False, db=db, user=user)
+    visible = {item.id: item for item in chart.accounts}
+    assert visible[fees.public_id].is_archived and visible[fees.public_id].balances[0].balance_rappen == 5000
+    group = visible[_key(db, tenant.id, "group_income").public_id]
+    assert group.balances[0].balance_rappen == 5000
+
+
+def test_database_blocks_kind_money_and_tenant_changes_on_used_accounts(db):
+    """M2: Art und Geldkonto eines Kontos mit Buchungen sind unveränderlich, der Mandant nie."""
+    tenant = _tenant(db, "Kontoschutz")
+    cash = make_finance_account(db, tenant.id, "Kasse")
+    spare = make_finance_account(db, tenant.id, "Reserve")
+    _enable(db, tenant)
+    receivables = _key(db, tenant.id, "receivables")
+    _insert_tx(db, cash, "10.00", receivables.id)
+    other = _tenant(db, "Kontoschutz fremd")
+    statements = [
+        ("UPDATE ledger_account SET finance_account_id = :x WHERE id = :id", {"x": spare.id, "id": receivables.id}, "ledger_account_in_use"),
+        ("UPDATE ledger_account SET kind = 'liability', parent_id = NULL WHERE id = :id", {"id": receivables.id}, "ledger_account_in_use"),
+        ("UPDATE ledger_account SET tenant_id = :x, parent_id = NULL WHERE id = :id", {"x": other.id, "id": receivables.id},
+         "ledger_account_tenant_mismatch"),
+    ]
+    for statement, params, message in statements:
+        with _rejected(db) as exc:
+            db.execute(text(statement), params)
+        assert message in str(exc.value)
+
+
+def test_number_format_on_category_path_and_in_database(db):
+    """M3: Nummernformat auch für Kassenbuch-Kategorien und in der Datenbank (neue/geänderte Nummern)."""
+    tenant = _tenant(db, "Nummernformat")
+    ledger_service.ensure_chart(db, tenant.id)
+    user = _admin(tenant.id)
+    from app.schemas.finance import LedgerCategoryCreate, LedgerCategoryUpdate
+
+    with pytest.raises(HTTPException) as exc:
+        ledger_routes.create_category(LedgerCategoryCreate(name="Falsch", kind="income", number="ABC-1"), db=db, user=user)
+    assert exc.value.detail["code"] == "invalid_number"
+    created = ledger_routes.create_category(LedgerCategoryCreate(name="Richtig", kind="income", number="415.5"), db=db, user=user)
+    with pytest.raises(HTTPException) as exc:
+        ledger_routes.update_category(created.id, LedgerCategoryUpdate(number="4a"), db=db, user=user)
+    assert exc.value.detail["code"] == "invalid_number"
+    with _rejected(db) as exc:
+        db.execute(text("UPDATE ledger_account SET number = 'X1' WHERE public_id = :p"), {"p": created.id})
+    assert "ledger_account_number_format" in str(exc.value)
+    # Alte Nummer ausserhalb des Formats (Bestand vor 1.18) bleibt änderbar, solange die Nummer gleich bleibt
+    db.execute(text("ALTER TABLE ledger_account DISABLE TRIGGER trg_ledger_account_guard"))
+    db.execute(text("UPDATE ledger_account SET number = '4100a' WHERE public_id = :p"), {"p": created.id})
+    db.execute(text("ALTER TABLE ledger_account ENABLE TRIGGER trg_ledger_account_guard"))
+    renamed = ledger_routes.update_category(created.id, LedgerCategoryUpdate(name="Umbenannt"), db=db, user=user)
+    assert renamed.number == "4100a" and renamed.name == "Umbenannt"
+
+
+def test_jugendverein_keeps_own_numbers_and_reports_conflicts(db):
+    """M7: eigene Nummern und eigene Konten werden nie umnummeriert; belegte Rahmen-Nummern melden einen Konflikt."""
+    tenant = _tenant(db, "Rahmen Konflikt")
+    ledger_service.ensure_chart(db, tenant.id)
+    user = _admin(tenant.id)
+    from app.schemas.finance import LedgerCategoryCreate, LedgerCategoryUpdate
+
+    donations = _key(db, tenant.id, "donations")
+    ledger_routes.update_category(donations.public_id, LedgerCategoryUpdate(number="425"), db=db, user=user)  # selbst geändert
+    own = ledger_routes.create_category(LedgerCategoryCreate(name="Eigen 335", kind="expense", number="335"), db=db, user=user)
+    preview = routes.get_accounting_settings(chart="jugendverein", db=db, user=user)
+    renumber = {item.template_key for item in preview.renumber_preview}
+    assert "donations" not in renumber
+    assert ("pfila_misc", "335") in {(item.template_key, item.number) for item in preview.conflict_preview}
+    _enable(db, tenant)
+    assert _key(db, tenant.id, "donations").number == "425" and _key(db, tenant.id, "pfila_misc").number is None
+    assert db.scalar(select(LedgerAccount.number).where(LedgerAccount.public_id == own.id)) == "335"
+    audit = db.scalar(text("SELECT details_json FROM audit_log WHERE tenant_id = :t AND action = 'finance_accounting.switched'"),
+                      {"t": tenant.id})
+    assert {"template_key": "pfila_misc", "number": "335"} in audit["conflicts"]
+
+
+def test_database_errors_map_to_409_codes():
+    """T3: Rennen um eine Nummer bzw. Gruppen-Regel aus der Datenbank -> 409 mit fachlichem Code."""
+    from sqlalchemy.exc import IntegrityError
+
+    error = routes._db_error(IntegrityError("INSERT", {}, Exception('duplicate key value violates unique constraint "uq_ledger_account_number"')), "x")
+    assert error.status_code == 409 and error.detail["code"] == "number_taken"
+    error = routes._db_error(DBAPIError("UPDATE", {}, Exception("ledger_group_depth")), "x")
+    assert error.status_code == 409 and error.detail["code"] == "group_depth"
+    assert routes._db_error(DBAPIError("UPDATE", {}, Exception("anderes")), "x").status_code == 400
+
+
+def test_number_hints_list_accounts_that_lost_their_number(db):
+    """M4: Konten mit beim Update entfernter Nummer erscheinen als Hinweis, bis sie eine neue haben."""
+    tenant = _tenant(db, "Hinweis Nummer")
+    _enable(db, tenant)
+    own = routes.create_account(AccountCreate(kind="expense", name="Eigen"), db=db, user=_admin(tenant.id))
+    own_id = db.scalar(select(LedgerAccount.id).where(LedgerAccount.public_id == own.id))
+    db.execute(text(
+        "INSERT INTO audit_log (tenant_id, action, entity_type, details_json) VALUES (:t, 'finance.account_numbers_deduplicated', "
+        "'tenant', CAST(:d AS jsonb))"),
+        {"t": tenant.id, "d": '{"migration": "1700_accounting_chart", "cleared": 1, "accounts": [{"account_id": %d, "number": "410"}]}' % own_id})
+    chart = routes.list_accounts(fiscal_year_id=None, include_archived=False, db=db, user=_admin(tenant.id))
+    assert [(hint.account_id, hint.lost_number) for hint in chart.number_hints] == [(own.id, "410")]
+    routes.update_account(own.id, AccountUpdate(number="388"), db=db, user=_admin(tenant.id))
+    assert routes.list_accounts(fiscal_year_id=None, include_archived=False, db=db, user=_admin(tenant.id)).number_hints == []
+
+
+@pytest.mark.owner_setup(reason="wechselt per SET LOCAL ROLE auf die Laufzeitrolle hocx_app")
+def test_rls_limits_finance_settings_and_chart_to_the_bound_tenant(db):
+    """M6: funktionaler RLS-Test unter hocx_app (fremder Mandant sieht und ändert nichts)."""
+    from tests.test_tenant_rls import as_app
+
+    tenant, other = _tenant(db, "RLS eigen"), _tenant(db, "RLS fremd")
+    _enable(db, tenant)
+    _enable(db, other, chart="verein")
+    foreign_group = _key(db, other.id, "group_expense").id
+    tenant_id, other_id = tenant.id, other.id
+    with as_app(db, tenant_id):
+        assert set(db.scalars(select(TenantFinanceSettings.tenant_id))) == {tenant_id}
+        assert db.execute(text("UPDATE tenant_finance_settings SET accounting_enabled = false WHERE tenant_id = :t"),
+                          {"t": other_id}).rowcount == 0
+        assert db.scalar(select(func.count()).select_from(LedgerAccount).where(LedgerAccount.tenant_id == other_id)) == 0
+        assert db.execute(text("UPDATE ledger_account SET name = 'X' WHERE id = :id"), {"id": foreign_group}).rowcount == 0

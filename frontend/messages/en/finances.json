@@ -633,13 +633,21 @@
       "group_income": "Income",
       "receivables": "Receivables",
       "stock": "Inventory",
-      "prepaid_expenses": "Prepaid expenses",
+      "prepaid_expenses": "Prepaid expenses and accrued income",
       "investments": "Investments",
       "payables": "Payables",
       "provisions": "Provisions",
-      "accrued_liabilities": "Accrued liabilities",
+      "accrued_liabilities": "Accrued expenses and deferred income",
       "equity": "Equity",
-      "opening": "Opening balance"
+      "opening": "Opening balance sheet",
+      "exp_pentecost_camp": "Pentecost camp",
+      "pfila_lodging": "Campsite",
+      "pfila_food": "Catering",
+      "pfila_transport": "Transport",
+      "pfila_program": "Programme",
+      "group_opening": "Opening",
+      "camp_house": "Camp house and rent",
+      "pfila_misc": "Miscellaneous"
     },
     "title": "Categories",
     "description": "Every entry belongs to a category. This feeds the yearly report and, later, the accounting.",
@@ -809,5 +817,11 @@
     "classifyStepUp": "Lower the level of a receipt",
     "classified": "Receipt level changed.",
     "classifyHelp": "Receipts are \"internal\" unless you set them to \"confidential\". Only people with the matching level (and a verified second factor) can see and download confidential receipts; they are also left out of the ZIP file otherwise."
+  },
+  "accounting": {
+    "charts": {
+      "jugendverein": "Youth organisation",
+      "verein": "General organisation"
+    }
   }
 }

@@ -8,8 +8,9 @@ in Rappen und prüft die Invarianten (für Tests und ``maintenance_cli ledger-ba
 
 from __future__ import annotations
 
+import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from sqlalchemy import and_, case, func, literal, select, text
@@ -17,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount, LedgerEntry, LedgerLine
 from app.services import public_id_service
-from app.services.ledger_templates import CATEGORY_KINDS, GROUP_FOR_KIND, SYSTEM_KEYS, TEMPLATES
+from app.services.ledger_templates import ACCOUNT_KINDS, CATEGORY_KINDS, DEFAULT_NUMBERS, DISPLACED_SLOTS, GROUP_FOR_KIND, SYSTEM_KEYS, TEMPLATES
 
 
 class LedgerError(ValueError):
@@ -39,6 +40,20 @@ def money_account_id(db: Session, finance_account_id: int, tenant_id: int) -> in
         text("SELECT public.hocx_ledger_money_account(:finance_account, :tenant)"),
         {"finance_account": finance_account_id, "tenant": tenant_id},
     ))
+
+
+# Kontonummer: 1–6 Ziffern, optional Punkt und 1–2 Ziffern (z. B. 331, 1020, 331.1). Gilt für neue und
+# geänderte Nummern auf allen Wegen (Kassenbuch-Kategorien und Kontenplan); der Trigger
+# hocx_ledger_account_guard (1700) prüft dasselbe als Rückfall.
+NUMBER_PATTERN = re.compile(r"^[0-9]{1,6}(\.[0-9]{1,2})?$")
+
+
+def validate_number(number: str | None) -> str | None:
+    if number is None or number == "":
+        return None
+    if not NUMBER_PATTERN.fullmatch(number):
+        raise LedgerError("Kontonummer: 1–6 Ziffern, optional mit Punkt.", code="invalid_number")
+    return number
 
 
 def number_taken(db: Session, tenant_id: int, number: str | None, *, exclude_id: int | None = None) -> bool:
@@ -120,6 +135,7 @@ def resolve_category_id(db: Session, tenant_id: int, public_id: uuid.UUID | None
 def create_category(db: Session, tenant_id: int, *, name: str, kind: str, number: str | None) -> LedgerAccount:
     if kind not in ("income", "expense"):
         raise LedgerError("Ungültige Art", code="invalid_kind")
+    number = validate_number(number)
     ensure_chart(db, tenant_id)
     ensure_number_free(db, tenant_id, number)
     max_sort = db.scalar(
@@ -145,6 +161,7 @@ def update_category(
     if "is_archived" in fields and is_archived and (account.is_system or account.template_key in SYSTEM_KEYS):
         raise LedgerError("Systemkategorien lassen sich nicht archivieren.", code="system_category")
     if "number" in fields and number and number != account.number:
+        validate_number(number)
         ensure_number_free(db, account.tenant_id, number, exclude_id=account.id)
     if "is_archived" in fields and is_archived is False and account.is_archived:
         # Wiederherstellen: die Nummer könnte inzwischen ein anderes Konto tragen
@@ -170,36 +187,134 @@ def delete_category(db: Session, account: LedgerAccount) -> None:
     db.flush()
 
 
-def apply_template(db: Session, tenant_id: int, template: str) -> int:
-    """Ergänzt die Konten einer Vorlage, die noch fehlen (idempotent). Gibt die Zahl neuer zurück.
+@dataclass
+class TemplatePlan:
+    """Was «Vorlage anwenden» tun würde (Vorschau für den Einschalten-Dialog und Ablauf selbst).
 
-    Nie umnummerieren (1700): trägt ein anderes Konto die Nummer schon, bekommt das neue keine.
-    Gruppen stehen in der Vorlage vor ihren Konten; ein Konto kommt in seine Gruppe, sofern es sie gibt."""
+    ``renumber``: Vorlagen-Konten, die noch ihre Werksnummer tragen und im Kontenrahmen eine andere
+    bekommen (z. B. Material 310 → 351, weil 310 die Gruppe «Verwaltung» wird). Selbst geänderte Nummern
+    und eigene Konten werden nie umnummeriert. ``conflicts``: Vorlagen-Nummern, die ein anderes Konto
+    trägt - das neue Konto bzw. die Gruppe bleibt ohne Nummer, das bestehende behält seine."""
+
+    renumber: list[tuple[LedgerAccount, str | None, str | None]] = field(default_factory=list)
+    conflicts: list[tuple[str, str]] = field(default_factory=list)
+
+
+def template_plan(db: Session, tenant_id: int, template: str) -> TemplatePlan:
+    accounts = TEMPLATES.get(template)
+    if accounts is None:
+        raise LedgerError("Unbekannte Vorlage", code="unknown_template")
+    existing = {
+        account.template_key: account
+        for account in db.scalars(
+            select(LedgerAccount).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key.is_not(None))
+        )
+    }
+    chart_keys = {item.key for item in accounts}
+    chart_numbers = {item.number for item in accounts}
+
+    def at_factory_number(account: LedgerAccount | None) -> bool:
+        return (
+            account is not None and not account.is_group and not account.is_archived and account.number is not None
+            and account.number in DEFAULT_NUMBERS.get(account.template_key or "", frozenset())
+        )
+
+    plan = TemplatePlan()
+    # 1. Vorlagen-Konten des Rahmens mit Werksnummer und anderer Rahmen-Nummer
+    moving = [
+        (existing[item.key], item.number) for item in accounts
+        if at_factory_number(existing.get(item.key)) and existing[item.key].number != item.number
+    ]
+    # 2. Vorlagen-Konten ausserhalb des Rahmens, deren Werksnummer der Rahmen braucht
+    displaced = [
+        account for key, account in existing.items()
+        if key not in chart_keys and at_factory_number(account) and account.number in chart_numbers
+    ]
+    freed = {account.number for account, _target in moving} | {account.number for account in displaced}
+    taken = {
+        number
+        for number in db.scalars(
+            select(LedgerAccount.number).where(
+                LedgerAccount.tenant_id == tenant_id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
+            )
+        )
+    } - freed
+    # Eigene Konten mit einer Rahmen-Nummer: die Nummer bleibt beim eigenen Konto (Konflikt)
+    for account, target in moving:
+        if target in taken:
+            plan.conflicts.append((account.template_key or "", target))
+            taken.add(account.number)  # bleibt, wo es ist
+            continue
+        plan.renumber.append((account, account.number, target))
+        taken.add(target)
+    for item in accounts:
+        if item.key in existing:
+            continue
+        if item.number in taken:
+            plan.conflicts.append((item.key, item.number))
+        else:
+            taken.add(item.number)
+    # 3. Verdrängte auf den nächsten freien Platz ihrer Art (nie auf eine Nummer des Rahmens)
+    for account in sorted(displaced, key=lambda item: (item.number or "", item.id)):
+        slot = next(
+            (str(number) for number in DISPLACED_SLOTS.get(account.kind, ())
+             if str(number) not in taken and str(number) not in chart_numbers),
+            None,
+        )
+        # Kein freier Platz (alle belegt): das Konto gibt die Nummer an den Rahmen ab und bleibt ohne
+        plan.renumber.append((account, account.number, slot))
+        if slot is not None:
+            taken.add(slot)
+    return plan
+
+
+def apply_template(db: Session, tenant_id: int, template: str, *, plan: TemplatePlan | None = None) -> int:
+    """Ergänzt die Konten einer Vorlage, die noch fehlen (idempotent), und setzt den Kontenrahmen um:
+    Vorlagen-Konten mit Werksnummer bekommen die Nummer des Rahmens (``template_plan``), Vorlagen-Konten
+    ohne eigene Gruppe bzw. nur in der Hauptgruppe kommen in ihre Untergruppe. Eigene Konten und selbst
+    vergebene Nummern bleiben unverändert; eine vergebene Nummer bekommt das neue Konto nicht.
+    Gruppen stehen in der Vorlage vor ihren Konten. Gibt die Zahl neuer Konten zurück."""
     accounts = TEMPLATES.get(template)
     if accounts is None:
         raise LedgerError("Unbekannte Vorlage", code="unknown_template")
     ensure_chart(db, tenant_id)
-    by_key = {
-        row.template_key: (row.id, row.is_group)
-        for row in db.execute(
-            select(LedgerAccount.template_key, LedgerAccount.id, LedgerAccount.is_group).where(
-                LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key.is_not(None)
-            )
-        )
-    }
+    plan = plan or template_plan(db, tenant_id, template)
+    # Zwei Schritte, damit sich Nummern tauschen lassen, ohne den eindeutigen Index zu verletzen
+    for account, _old, _new in plan.renumber:
+        account.number = None
+    db.flush()
+    for account, _old, new in plan.renumber:
+        account.number = new
+    db.flush()
+    rows = db.scalars(
+        select(LedgerAccount).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key.is_not(None))
+    ).all()
+    by_key = {row.template_key: row for row in rows}
+    top_groups = {row.id for row in rows if row.is_group and row.template_key in set(GROUP_FOR_KIND.values())}
     added = 0
     for item in accounts:
-        if item.key in by_key:
-            continue
         parent = by_key.get(item.group) if item.group else None
+        parent_id = parent.id if parent is not None and parent.is_group else None
+        account = by_key.get(item.key)
+        if account is not None:
+            # In die Untergruppe des Rahmens, wenn noch keine oder nur die Hauptgruppe gesetzt ist
+            if (
+                parent_id is not None and account.parent_id != parent_id and not account.is_group
+                and (account.parent_id is None or account.parent_id in top_groups)
+            ):
+                account.parent_id = parent_id
+                db.flush()
+            continue
         account = LedgerAccount(
             tenant_id=tenant_id, kind=item.kind, template_key=item.key, sort_index=item.sort_index, is_system=item.is_system,
             number=None if number_taken(db, tenant_id, item.number) else item.number,
-            is_group=item.is_group, parent_id=parent[0] if parent and parent[1] else None,
+            is_group=item.is_group, parent_id=parent_id,
         )
         db.add(account)
         db.flush()
-        by_key[item.key] = (account.id, account.is_group)
+        by_key[item.key] = account
+        if item.is_group and item.key in set(GROUP_FOR_KIND.values()):
+            top_groups.add(account.id)
         added += 1
     return added
 
@@ -238,18 +353,24 @@ def copy_category(db: Session, tenant_id: int, target_by_key: dict[str, int], va
         if target is not None:
             target.name = values.get("name")
             number = values.get("number")
-            if number and not number_taken(db, tenant_id, number, exclude_id=target.id):
+            if number and NUMBER_PATTERN.fullmatch(number) and not number_taken(db, tenant_id, number, exclude_id=target.id):
                 target.number = number
             target.is_archived = bool(values.get("is_archived")) and not target.is_system
+            if values.get("description"):
+                target.description = values["description"]
             db.flush()
             return target.id
-    kind = values.get("kind") if values.get("kind") in CATEGORY_KINDS else "expense"
+    # Alle Kontoarten (Kontenrahmen 1.18: Bilanzkonten und Gruppen aus dem Archiv); Klonen gibt nur Kategorien
+    kind = values.get("kind") if values.get("kind") in ACCOUNT_KINDS else "expense"
     number = values.get("number")
+    if number and not NUMBER_PATTERN.fullmatch(number):
+        number = None  # alte Nummer ausserhalb des Formats (Archiv, Klon): ohne Nummer übernehmen
     account = LedgerAccount(
         tenant_id=tenant_id, kind=kind, number=None if number_taken(db, tenant_id, number) else number,
         name=values.get("name") or (None if key else "?"),
         template_key=key, is_system=bool(values.get("is_system")), is_archived=bool(values.get("is_archived")),
-        sort_index=int(values.get("sort_index") or 0),
+        sort_index=int(values.get("sort_index") or 0), is_group=bool(values.get("is_group")),
+        description=values.get("description") or None,
     )
     db.add(account)
     db.flush()

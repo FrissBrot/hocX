@@ -40,6 +40,9 @@ AUTO_ALBUM_LOCK_NAMESPACE = 909100040  # Auto-Alben je Mandant (photo_album_serv
 # hocx_fiscal_year_closed (Migration 0860) nimmt dieselbe Sperre geteilt, der Wert steht dort als Literal.
 FISCAL_YEAR_LOCK_NAMESPACE = 909100074
 TODO_REMINDER_LOCK_NAMESPACE = 909100075  # Tagesgrenze manueller Erinnerungen je Mandant (todo_reminder_service, 1.16)
+# Kontenplan je Mandant (1.18 F1): der Trigger hocx_ledger_account_guard (Migration 1700) nimmt sie bei
+# Gruppen-Änderungen, damit Zyklen/Tiefe auch unter Gleichzeitigkeit halten; der Wert steht dort als Literal.
+LEDGER_CHART_LOCK_NAMESPACE = 909101700
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -57,6 +60,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "auto_album": AUTO_ALBUM_LOCK_NAMESPACE,
     "fiscal_year": FISCAL_YEAR_LOCK_NAMESPACE,
     "todo_reminder": TODO_REMINDER_LOCK_NAMESPACE,
+    "ledger_chart": LEDGER_CHART_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---
@@ -188,6 +192,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Token-Summe mit /consumptions und der Modelltabelle mit /models. 202601640/202601641 nach der Migrationsnummer.
     "assistant_reconcile": 202601640,
     "assistant_models_check": 202601641,
+    # Abschluss-Check (1.18, Migration 1690, app/services/close_check/review.py): tägliche Selbstkorrektur
+    # der Regeln (zu oft ignoriert -> leiser -> aus). 202601690 nach der Migrationsnummer.
+    "close_check_rule_review": 202601690,
     # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
     # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
     "publication_consistency": 202601430,

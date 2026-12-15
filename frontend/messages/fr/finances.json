@@ -633,13 +633,21 @@
       "group_income": "Produits",
       "receivables": "Débiteurs",
       "stock": "Stocks",
-      "prepaid_expenses": "Actifs transitoires",
+      "prepaid_expenses": "Actifs de régularisation",
       "investments": "Participations",
       "payables": "Créanciers",
       "provisions": "Provisions",
-      "accrued_liabilities": "Passifs transitoires",
+      "accrued_liabilities": "Passifs de régularisation",
       "equity": "Fonds propres",
-      "opening": "Ouverture"
+      "opening": "Bilan d'ouverture",
+      "exp_pentecost_camp": "Camp de Pentecôte",
+      "pfila_lodging": "Terrain de camp",
+      "pfila_food": "Repas",
+      "pfila_transport": "Transport",
+      "pfila_program": "Programme",
+      "group_opening": "Ouverture",
+      "camp_house": "Maison de camp et loyer",
+      "pfila_misc": "Divers"
     },
     "title": "Catégories",
     "description": "Chaque écriture appartient à une catégorie. Elle alimente l'analyse annuelle et, plus tard, la comptabilité.",
@@ -809,5 +817,11 @@
     "classifyStepUp": "Abaisser le niveau d'un justificatif",
     "classified": "Niveau du justificatif modifié.",
     "classifyHelp": "Les justificatifs sont «internes» tant que vous ne les passez pas en «confidentiel». Seules les personnes ayant le niveau requis (et un second facteur confirmé) voient et téléchargent les justificatifs confidentiels; ils sont sinon absents du fichier ZIP."
+  },
+  "accounting": {
+    "charts": {
+      "jugendverein": "Organisation de jeunesse",
+      "verein": "Organisation générale"
+    }
   }
 }

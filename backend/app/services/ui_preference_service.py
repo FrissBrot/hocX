@@ -9,15 +9,16 @@ zusätzlich in der Datenbank.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.security import CurrentUser
 from app.models.entities import UserUiPreference
+from app.services.close_check.rules import RULE_CODES
 
 
 class StudioPanels(BaseModel):
@@ -29,9 +30,19 @@ class StudioPanels(BaseModel):
     right: bool
 
 
+class CloseCheckMuted(BaseModel):
+    """Abschluss-Check (1.18): «Diese Art nicht mehr vorschlagen» - Regel-Codes, die die Person nicht
+    mehr sehen will (``services/close_check/rules.py``)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    rules: list[Literal[RULE_CODES]] = Field(default_factory=list, max_length=40)  # type: ignore[valid-type]
+
+
 # Schlüssel -> Wertform. Neuer Schlüssel: hier eintragen (kleines, streng geprüftes Modell).
 ALLOWED: dict[str, type[BaseModel]] = {
     "document_studio.panels": StudioPanels,
+    "close_check.muted": CloseCheckMuted,
 }
 
 

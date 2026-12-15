@@ -11,12 +11,11 @@ Alle Funktionen prüfen erst und ändern dann (kein halber Stand bei einer Ableh
 """
 from __future__ import annotations
 
-import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount, LedgerLine, TenantFinanceSettings
@@ -31,8 +30,6 @@ from app.services.ledger_templates import (
     TEMPLATES,
 )
 
-# Kontonummer im Kontenrahmen: 1–6 Ziffern, optional Punkt und 1–2 Ziffern (z. B. 331, 1020, 331.1)
-NUMBER_PATTERN = re.compile(r"^[0-9]{1,6}(\.[0-9]{1,2})?$")
 MAX_DEPTH = 2  # Gruppen-Ebenen über einem Konto
 MONEY_NUMBER_LIMIT = 200  # Vorschläge für Geldkonten nur unter den Passiven (111 … 199)
 
@@ -42,12 +39,7 @@ def family(kind: str) -> str:
     return "liability" if kind == "equity" else kind
 
 
-def validate_number(number: str | None) -> str | None:
-    if number is None or number == "":
-        return None
-    if not NUMBER_PATTERN.match(number):
-        raise LedgerError("Kontonummer: 1–6 Ziffern, optional mit Punkt.", code="invalid_number")
-    return number
+validate_number = ledger_service.validate_number
 
 
 # ── Einstellungen / Schalter ──────────────────────────────────────────────────
@@ -138,6 +130,9 @@ class EnableResult:
     grouped: int = 0
     numbered: int = 0
     changed: bool = False
+    # Vorlagen-Konten mit neuer Nummer (template_key, alt, neu) und Nummern-Konflikte (template_key, Nummer)
+    renumbered: list[tuple[str, str | None, str | None]] = field(default_factory=list)
+    conflicts: list[tuple[str, str]] = field(default_factory=list)
 
 
 def update_settings(
@@ -178,7 +173,11 @@ def update_settings(
             )
             if seen & missing_template_numbers:
                 raise LedgerError("Diese Nummer ist für die Vorlage vorgesehen.", code="number_reserved")
-        result.added = ledger_service.apply_template(db, tenant_id, chart)
+        ledger_service.ensure_chart(db, tenant_id)  # Kategorien ab Werk zuerst, damit der Plan sie umnummeriert
+        plan = ledger_service.template_plan(db, tenant_id, chart)
+        result.renumbered = [(account.template_key or "", old, new) for account, old, new in plan.renumber]
+        result.conflicts = list(plan.conflicts)
+        result.added = ledger_service.apply_template(db, tenant_id, chart, plan=plan)
         result.grouped = _assign_unparented(db, tenant_id)
         for account_id, number in numbers.items():
             account = db.get(LedgerAccount, account_id)
@@ -250,6 +249,8 @@ def chart(db: Session, tenant_id: int, *, start: date | None, end: date | None, 
         if not row.currency or account.is_group:
             continue
         debit, credit = accounting_math.with_opening(account.kind, row.debit_rappen, row.credit_rappen, row.opening_rappen)
+        if not (debit or credit):
+            continue  # keine Einträge «0» (Jahre ohne Bewegung, F1-Review T2)
         node.balances.append(AccountBalance(row.currency, debit, credit, accounting_math.signed_balance(account.kind, debit, credit)))
     # Gruppen-Summen über alle Ebenen (Rechenkern accounting_math.roll_up)
     totals = accounting_math.roll_up(
@@ -267,7 +268,12 @@ def chart(db: Session, tenant_id: int, *, start: date | None, end: date | None, 
             AccountBalance(currency, debit, credit, accounting_math.signed_balance(group.account.kind, debit, credit))
             for currency, (debit, credit) in sorted(by_currency.items())
         ]
-    result = [node for node in nodes.values() if include_archived or not node.account.is_archived]
+    # Archivierte Konten mit Bewegung im Zeitraum bleiben sichtbar (Kennzeichen is_archived), damit die
+    # sichtbaren Konten immer ihre Gruppensumme ergeben (F1-Review M1)
+    result = [
+        node for node in nodes.values()
+        if include_archived or not node.account.is_archived or node.balances
+    ]
 
     def sort_key(node: AccountNode):
         account = node.account
@@ -276,11 +282,50 @@ def chart(db: Session, tenant_id: int, *, start: date | None, end: date | None, 
     return sorted(result, key=sort_key)
 
 
+def has_balance(db: Session, account_id: int) -> bool:
+    """Saldo ≠ 0 über alle Jahre (je Währung)."""
+    return db.scalar(
+        select(LedgerLine.currency)
+        .where(LedgerLine.ledger_account_id == account_id)
+        .group_by(LedgerLine.currency)
+        .having(func.sum(LedgerLine.debit_rappen - LedgerLine.credit_rappen) != 0)
+        .limit(1)
+    ) is not None
+
+
+@dataclass
+class NumberHint:
+    account: LedgerAccount
+    lost_number: str
+
+
+def number_hints(db: Session, tenant_id: int) -> list[NumberHint]:
+    """Konten, die beim Update auf 1.18 ihre doppelte Nummer verloren haben und noch keine neue tragen
+    (Audit ``finance.account_numbers_deduplicated``, Migration 1700) - Hinweis im Kontenplan."""
+    rows = db.execute(
+        text(
+            "SELECT (item->>'account_id')::bigint AS account_id, item->>'number' AS number "
+            "FROM audit_log a, jsonb_array_elements(a.details_json->'accounts') AS item "
+            "WHERE a.tenant_id = :tenant AND a.action = 'finance.account_numbers_deduplicated'"
+        ),
+        {"tenant": tenant_id},
+    ).all()
+    if not rows:
+        return []
+    lost = {row.account_id: row.number for row in rows}
+    accounts = db.scalars(
+        select(LedgerAccount).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.id.in_(lost), LedgerAccount.number.is_(None))
+    ).all()
+    return [NumberHint(account, lost[account.id]) for account in sorted(accounts, key=lambda item: item.id)]
+
+
 def get_account(db: Session, tenant_id: int, public_id: uuid.UUID) -> LedgerAccount | None:
     return public_id_service.get_by_public_id(db, LedgerAccount, public_id, tenant_id=tenant_id)
 
 
-def _resolve_parent(db: Session, tenant_id: int, public_id: uuid.UUID | None, *, kind: str, account_id: int | None) -> int | None:
+def _resolve_parent(
+    db: Session, tenant_id: int, public_id: uuid.UUID | None, *, kind: str, account_id: int | None, is_group: bool = False,
+) -> int | None:
     if public_id is None:
         return None
     parent = get_account(db, tenant_id, public_id)
@@ -299,8 +344,11 @@ def _resolve_parent(db: Session, tenant_id: int, public_id: uuid.UUID | None, *,
         if cursor.id == account_id or depth > MAX_DEPTH:
             raise LedgerError("Höchstens zwei Gruppen-Ebenen.", code="group_depth")
         cursor = db.get(LedgerAccount, cursor.parent_id) if cursor.parent_id else None
-    if account_id is not None:
-        below = _height(db, account_id)
+    # Eine Gruppe braucht unter sich Platz für mindestens eine Ebene Konten (F1-Review T1)
+    below = _height(db, account_id) if account_id is not None else 0
+    if is_group:
+        below = max(below, 1)
+    if below:
         if depth + below > MAX_DEPTH:
             raise LedgerError("Höchstens zwei Gruppen-Ebenen.", code="group_depth")
     return parent.id
@@ -325,7 +373,7 @@ def create_account(
     number = validate_number(number)
     ledger_service.ensure_chart(db, tenant_id)
     ledger_service.ensure_number_free(db, tenant_id, number)
-    parent = _resolve_parent(db, tenant_id, parent_id, kind=kind, account_id=None)
+    parent = _resolve_parent(db, tenant_id, parent_id, kind=kind, account_id=None, is_group=is_group)
     max_sort = db.scalar(
         select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind == kind)
     ) or 0
@@ -360,7 +408,7 @@ def update_account(
             ledger_service.ensure_number_free(db, tenant_id, number, exclude_id=account.id)
     new_parent = account.parent_id
     if "parent_id" in fields:
-        new_parent = _resolve_parent(db, tenant_id, parent_id, kind=account.kind, account_id=account.id)
+        new_parent = _resolve_parent(db, tenant_id, parent_id, kind=account.kind, account_id=account.id, is_group=account.is_group)
     if "is_archived" in fields and is_archived is not None and is_archived != account.is_archived:
         if is_archived:
             if _is_system(account):
@@ -371,6 +419,9 @@ def update_account(
                 select(LedgerAccount.id).where(LedgerAccount.parent_id == account.id, LedgerAccount.is_archived.is_(False)).limit(1)
             ) is not None:
                 raise LedgerError("Die Gruppe enthält aktive Konten.", code="group_not_empty")
+            if account.kind not in accounting_math.PERIOD_KINDS and has_balance(db, account.id):
+                # Bestandskonto mit Saldo: archiviert fiele der Bestand aus Bilanz und Gruppe (F1-Review M1)
+                raise LedgerError("Das Konto hat einen Saldo; erst ausgleichen, dann archivieren.", code="account_has_balance")
         else:
             ledger_service.ensure_number_free(
                 db, tenant_id, number if "number" in fields else account.number, exclude_id=account.id

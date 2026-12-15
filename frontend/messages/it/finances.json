@@ -639,7 +639,15 @@
       "provisions": "Accantonamenti",
       "accrued_liabilities": "Ratei e risconti passivi",
       "equity": "Capitale proprio",
-      "opening": "Apertura"
+      "opening": "Bilancio d'apertura",
+      "exp_pentecost_camp": "Campo di Pentecoste",
+      "pfila_lodging": "Terreno del campo",
+      "pfila_food": "Vitto",
+      "pfila_transport": "Trasporto",
+      "pfila_program": "Programma",
+      "group_opening": "Apertura",
+      "camp_house": "Casa da campo e affitto",
+      "pfila_misc": "Diversi"
     },
     "title": "Categorie",
     "description": "Ogni registrazione appartiene a una categoria. Ne derivano l'analisi annuale e, in seguito, la contabilità.",
@@ -809,5 +817,11 @@
     "classifyStepUp": "Abbassare il livello di una ricevuta",
     "classified": "Livello della ricevuta modificato.",
     "classifyHelp": "Le ricevute sono «interne» finché non le imposti su «confidenziale». Solo le persone con il livello corrispondente (e un secondo fattore verificato) vedono e scaricano le ricevute confidenziali; altrimenti mancano anche nel file ZIP."
+  },
+  "accounting": {
+    "charts": {
+      "jugendverein": "Organizzazione giovanile",
+      "verein": "Organizzazione generale"
+    }
   }
 }

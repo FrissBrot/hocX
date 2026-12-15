@@ -17,7 +17,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core import accounting_switch
@@ -27,6 +27,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models.entities import FiscalYear
 from app.schemas.accounting import (
+    ChartKey,
     AccountBalanceRead,
     AccountChartRead,
     AccountCreate,
@@ -36,6 +37,9 @@ from app.schemas.accounting import (
     AccountTemplateApply,
     AccountUpdate,
     MoneyAccountSuggestion,
+    NumberHintRead,
+    TemplateConflict,
+    TemplateRenumber,
 )
 from app.services import accounting_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
@@ -51,13 +55,43 @@ def _error(exc: LedgerError, status_code: int = 409) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
 
 
+# Ablehnungen der Datenbank (Rennen zwischen Prüfung im Dienst und Schreiben) als fachliche 409
+_DB_CODES = {
+    "uq_ledger_account_number": "number_taken",
+    "ledger_group_depth": "group_depth",
+    "ledger_group_kind_mismatch": "parent_kind_mismatch",
+    "ledger_parent_not_group": "parent_not_group",
+    "ledger_group_has_children": "group_not_empty",
+    "ledger_group_has_bookings": "account_in_use",
+    "ledger_account_in_use": "account_in_use",
+    "ledger_account_number_format": "invalid_number",
+}
+
+
+def _db_error(exc: SQLAlchemyError, fallback: str) -> HTTPException:
+    text_ = str(getattr(exc, "orig", exc))
+    if isinstance(exc, (IntegrityError, DBAPIError)):
+        for marker, code in _DB_CODES.items():
+            if marker in text_:
+                return HTTPException(status_code=409, detail={"code": code, "message": code})
+    return HTTPException(status_code=400, detail=fallback)
+
+
 # ── Schalter ──────────────────────────────────────────────────────────────────
 
 
-def _settings_read(db: Session, tenant_id: int) -> AccountingSettingsRead:
+def _settings_read(db: Session, tenant_id: int, preview_chart: str | None = None) -> AccountingSettingsRead:
     settings = accounting_service.get_settings(db, tenant_id)
     chart = settings.accounting_chart if settings else None
+    preview = preview_chart or chart or ACCOUNTING_CHARTS[0]
+    plan = ledger_service.template_plan(db, tenant_id, preview)
     return AccountingSettingsRead(
+        preview_chart=preview,
+        renumber_preview=[
+            TemplateRenumber(account_id=account.public_id, template_key=account.template_key or "", old_number=old, new_number=new)
+            for account, old, new in plan.renumber
+        ],
+        conflict_preview=[TemplateConflict(template_key=key, number=number) for key, number in plan.conflicts],
         enabled=bool(settings and settings.accounting_enabled),
         chart=chart,
         enabled_at=settings.accounting_enabled_at if settings else None,
@@ -68,15 +102,20 @@ def _settings_read(db: Session, tenant_id: int) -> AccountingSettingsRead:
                 account_id=item.account.public_id, finance_account_name=item.finance_account_name,
                 number=item.account.number, suggested_number=item.suggested_number,
             )
-            for item in accounting_service.money_suggestions(db, tenant_id, chart or ACCOUNTING_CHARTS[0])
+            for item in accounting_service.money_suggestions(db, tenant_id, preview)
         ],
     )
 
 
 @router.get("/finance/accounting/settings", response_model=AccountingSettingsRead)
-def get_accounting_settings(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def get_accounting_settings(
+    chart: ChartKey | None = Query(default=None),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Schalter und Vorschau für den Einschalten-Dialog (``chart``: Vorlage, für die die Vorschau gilt)."""
     require_permission(user, P.FINANCES_READ)
-    return _settings_read(db, user.current_tenant_id)
+    return _settings_read(db, user.current_tenant_id, chart)
 
 
 @router.put("/finance/accounting/settings", response_model=AccountingSettingsRead)
@@ -117,13 +156,15 @@ def put_accounting_settings(
         raise _error(exc, 422) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Accounting settings could not be saved") from exc
-    if result.changed or result.added or result.grouped or result.numbered:
+        raise _db_error(exc, "Accounting settings could not be saved") from exc
+    if result.changed or result.added or result.grouped or result.numbered or result.renumbered:
         audit.log(
             db, action="finance_accounting.switched", actor=user, entity_type="tenant", entity_id=tenant_id,
             details={
                 "enabled": settings.accounting_enabled, "chart": settings.accounting_chart,
                 "accounts_added": result.added, "accounts_grouped": result.grouped, "money_numbered": result.numbered,
+                "renumbered": [{"template_key": key, "old": old, "new": new} for key, old, new in result.renumbered],
+                "conflicts": [{"template_key": key, "number": number} for key, number in result.conflicts],
             },
             commit=False,
         )
@@ -183,6 +224,10 @@ def list_accounts(
     return AccountChartRead(
         fiscal_year_id=year.public_id if year else None, start_date=year.start_date if year else None,
         end_date=year.end_date if year else None, accounts=[_account_read(node) for node in nodes],
+        number_hints=[
+            NumberHintRead(account_id=hint.account.public_id, lost_number=hint.lost_number)
+            for hint in accounting_service.number_hints(db, tenant_id)
+        ],
     )
 
 
@@ -207,7 +252,7 @@ def create_account(payload: AccountCreate, db: Session = Depends(get_db), user: 
         raise _error(exc, 422) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Account could not be created") from exc
+        raise _db_error(exc, "Account could not be created") from exc
     audit.log(
         db, action="finance_account.created", actor=user, entity_type="ledger_account", entity_id=account.id,
         details={"kind": account.kind, "number": account.number, "is_group": account.is_group}, commit=False,
@@ -240,7 +285,7 @@ def update_account(
         raise _error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Account could not be updated") from exc
+        raise _db_error(exc, "Account could not be updated") from exc
     audit.log(
         db, action="finance_account.updated", actor=user, entity_type="ledger_account", entity_id=account.id,
         details={"fields": sorted(fields)}, commit=False,
@@ -261,7 +306,7 @@ def delete_account(account_id: uuid.UUID, db: Session = Depends(get_db), user: C
         raise _error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Account could not be deleted") from exc
+        raise _db_error(exc, "Account could not be deleted") from exc
     audit.log(db, action="finance_account.deleted", actor=user, entity_type="ledger_account", entity_id=internal_id, commit=False)
     db.commit()
 
@@ -277,7 +322,7 @@ def apply_account_template(payload: AccountTemplateApply, db: Session = Depends(
         raise _error(exc, 422) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Template could not be applied") from exc
+        raise _db_error(exc, "Template could not be applied") from exc
     audit.log(
         db, action="finance_account.template_applied", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
         details={"template": payload.template, "added": added}, commit=False,
