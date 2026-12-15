@@ -3960,6 +3960,14 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   Zurückstellungen läuft der Auftrag ein letztes Mal; ein Foto, das der Dienst dann noch nicht annimmt,
   gilt als analysiert ohne Wert («übersprungen», wie zu grosse oder abgebrochene Fotos). Kein Fehler-Job
   (`PhotoAnalysisJobFailed`) wegen eines Parser-Ausfalls.
+- **Verbindungen (1.17):** Jeder Aufrufer-Prozess (Backend-Worker, job-worker, Connector, Abgabebox,
+  Foto-Worker) schickt höchstens `PARSER_CLIENT_CONCURRENCY` (2) Aufträge gleichzeitig, weitere Threads
+  warten im Prozess. Meldet der Dienst «busy», versucht der Aufrufer es nach gestreuten Pausen (etwa
+  0,5/2/5 s) erneut. Der Dienst nimmt `PARSER_MAX_CONNECTIONS` (16) Verbindungen an; darüber warten bis
+  `PARSER_MAX_WAITING` (32) Verbindungen bis `PARSER_CONNECTION_WAIT_SECONDS` (20 s) auf einen Platz,
+  erst dann «zu viele Verbindungen». `ParserUnavailable` steht höchstens einmal je 15 min im
+  Fehlerprotokoll (über alle Prozesse); gescheiterte Foto-Analyseaufträge erscheinen je Lauf als ein
+  Eintrag je Organisation und Fehlerart.
 - **OOM prüfen:** `/admin/system` meldet «killed (out of memory)», wenn der Container beendet wurde.
   Ein vom Kernel beendetes Kind (nicht der Dienst) steht im Log als «Parser-Kindprozess vom Kernel
   beendet» und kommt beim Aufrufer als «busy» an (Datei nicht schuld). Auf dem Host:
