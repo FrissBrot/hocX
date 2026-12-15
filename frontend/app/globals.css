@@ -11901,6 +11901,12 @@ html .submission-link-input { flex: 1; min-width: 160px; }
   border-radius: var(--radius-sm);
 }
 
+.classification-trigger .classification-reason {
+  margin-inline-start: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 .classification-trigger:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

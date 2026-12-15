@@ -65,6 +65,10 @@ export function ProtocolClassificationDialog({ protocolId, editable, onClose, on
   }, [protocolId, onLevel]);
 
   const reasons = info?.reasons.map((entry) => t(`reason.${entry}`)).join(", ") ?? "";
+  // Kontaktdaten (1.17) gelten im offenen Protokoll sofort, die übrigen Gründe erst beim Abschliessen
+  const contactsNow = info !== null && !info.final && info.reasons.includes("person_contacts");
+  const closeReasons = info?.reasons.filter((entry) => !(contactsNow && entry === "person_contacts")) ?? [];
+  const closeReasonText = closeReasons.map((entry) => t(`reason.${entry}`)).join(", ");
   const finalBelowContent = info !== null && info.final && info.reasons.length !== 0 && !(info.level >= CONFIDENTIAL);
   const canChoose = editable && info !== null && !info.final && (info.can_raise || info.can_lower);
   const changed = info !== null && choice !== null && choice !== info.classification;
@@ -168,12 +172,13 @@ export function ProtocolClassificationDialog({ protocolId, editable, onClose, on
         {info === null && !loadFailed ? <p className="field-help">{t("loading")}</p> : null}
         {info !== null ? (
           <>
-            {info.reasons.length > 0 && info.projected_minimum !== null && !info.final ? (
+            {contactsNow ? <StatusBanner tone="warning" message={t("contactsNow", { level: tLevel(levelKey(CONFIDENTIAL)) })} /> : null}
+            {closeReasons.length > 0 && info.projected_minimum !== null && !info.final ? (
               <StatusBanner
                 tone="warning"
                 message={info.exception_active
-                  ? t("exceptionActive", { reasons })
-                  : t("projectedMinimum", { reasons, level: tLevel(levelKey(info.projected_minimum)) })}
+                  ? t("exceptionActive", { reasons: closeReasonText })
+                  : t("projectedMinimum", { reasons: closeReasonText, level: tLevel(levelKey(info.projected_minimum)) })}
               />
             ) : null}
             {finalBelowContent ? (

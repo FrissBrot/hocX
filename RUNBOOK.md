@@ -1301,6 +1301,14 @@ Imports wird freier Speicher geprüft.
 PostgreSQL läuft mit `max_connections=150` (Budget rund 100, siehe Kommentar in der Compose-Datei).
 Wer Pools oder Worker erhöht, rechnet das Budget nach.
 
+**JIT ist für die App aus (1.17).** Jede Verbindung des App-Engines (Backend, job-/document-/backup-worker,
+Claude-Connector, Assistent) startet mit `-c plan_cache_mode=force_custom_plan -c jit=off`
+(`APP_CONNECTION_OPTIONS` in `backend/app/core/db.py`). Grund: die Sichtbarkeitsbedingungen (Klassifizierung,
+RLS, korrelierte EXISTS) heben die Kostenschätzung kurzer Abfragen über `jit_above_cost`; PostgreSQL übersetzte
+sie dann bei jedem Aufruf neu (gemessen 190 ms JIT bei 45 ms Laufzeit). Die Einstellung kommt mit der
+Verbindung, braucht weder Migration noch `ALTER ROLE` und gilt nicht für `psql`-Sitzungen von Hand oder die
+Migrationsrolle. Prüfen: `SHOW jit` in einer App-Verbindung (`tests/test_db_connection_options.py`).
+
 ## 18. Eigene Domains der Mandanten
 
 Mandanten tragen eigene Domains selbst ein (Mandant-Einstellungen → Domains, Benutzer-Doku

@@ -129,7 +129,7 @@ export function PeopleSettings({ config, onSave }: Props) {
         </ul>
         {chosenContacts.length > 0 ? (
           <StatusBanner tone="warning" message={t("contactsConfidential", { columns: chosenContacts.map((key) => t(`column.${key}`)).join(", ") })} />
-        ) : null}
+        ) : canContacts ? <span className="field-help">{t("contactsBefore")}</span> : null}
         {canContacts ? <span className="field-help">{t("contactsFrozen")}</span> : null}
       </section>
 

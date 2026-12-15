@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core import tenant_scope  # registriert den RLS-Hook (after_begin) für alle Sessions
 from app.core import rls_unscoped_monitor
 from app.core import trash_scope  # noqa: F401  blendet Papierkorb-Dateien aus jeder ORM-Abfrage aus
+from app.services import protocol_contact_level  # noqa: F401  Kontaktdaten im Personen-Block stufen das offene Protokoll sofort
 from app.core.config import settings
 
 # application_name: in pg_stat_activity lassen sich Backend, job-worker, document-worker usw.
@@ -22,6 +23,14 @@ from app.core.config import settings
 # Mandanten plante er die Fotosuche eines Mandanten mit 10 000 Fotos als Nested Loop, der die ganze
 # Dateiübersicht je Treffer neu las (über 200 s statt 0.2 s). Mit eigenem Plan je Ausführung bleibt
 # das Vorbereiten (Parsen) gespart, geplant wird immer mit den echten Werten.
+#
+# jit=off (1.17, TTFB): die Sichtbarkeitsbedingungen (Klassifizierung K5, korrelierte EXISTS, RLS)
+# heben die geschätzten Kosten vieler kurzer Abfragen über jit_above_cost; PostgreSQL übersetzte sie
+# dann bei jedem Aufruf neu (gemessen 190 ms JIT bei 45 ms Laufzeit in der Übersicht). hocX stellt nur
+# kleine, mandantengebundene Ausschnitte zusammen - JIT lohnt dort nie. Gilt für jede Verbindung dieses
+# Engines: Backend, job-/document-/backup-worker, Connector und Assistent (SET ROLE auf derselben
+# Verbindung, tool_db_role) - ohne Migration und ohne ALTER ROLE (RUNBOOK Abschnitt 17).
+APP_CONNECTION_OPTIONS = "-c plan_cache_mode=force_custom_plan -c jit=off"
 engine = create_engine(
     settings.app_database_url or settings.database_url,
     future=True,
@@ -32,7 +41,7 @@ engine = create_engine(
     pool_timeout=settings.db_pool_timeout_seconds,
     connect_args={
         "application_name": f"hocx-{settings.process_kind}",
-        "options": "-c plan_cache_mode=force_custom_plan",
+        "options": APP_CONNECTION_OPTIONS,
     },
 )
 # Messphase M15: Abfragen ohne Mandanten-/Systemkontext zählen (app/core/rls_unscoped_monitor.py)

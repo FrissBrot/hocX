@@ -314,9 +314,14 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   aktualisieren** holt im offenen Protokoll den aktuellen Stand (mit **Rückgängig**), beim
   Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das
   abgeschlossene Protokoll nicht.
-  **Kontaktdaten:** Mit Adresse, Telefon oder Geburtsdatum wird das Protokoll beim Abschliessen
-  **vertraulich** – ohne Ausnahme der Organisation oder Vorlage; der Dialog zeigt das schon beim
-  Wählen («Mit «Telefon» wird dieses Protokoll beim Abschliessen vertraulich.»). Ein abgeschlossenes
+  **Kontaktdaten:** Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort
+  **vertraulich** – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der
+  Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit
+  Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis **enthält
+  Kontaktdaten**. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder
+  in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise
+  im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,
+  ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes
   Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das
   Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten
   oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte

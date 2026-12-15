@@ -630,7 +630,8 @@
           "phone": "Phone",
           "birthdate": "Date of birth"
         },
-        "contactsConfidential": "With “{columns}” this minutes document becomes confidential when it is closed.",
+        "contactsBefore": "Address, phone or date of birth make the minutes confidential.",
+        "contactsConfidential": "With “{columns}” this minutes document becomes confidential. Only people cleared for “Confidential” can read it.",
         "contactsFrozen": "Closed minutes keep the contact details, even if they are changed or deleted later.",
         "display": "Display",
         "displayTable": "Table",
@@ -1206,6 +1207,8 @@
       "images": "confidential images",
       "person_contacts": "contact details"
     },
+    "contactsReason": "contains contact details",
+    "contactsNow": "Contains contact details: the minutes are already at least “{level}”. Without contact columns the level drops back.",
     "projectedMinimum": "Contains {reasons}: when closed, the protocol becomes at least «{level}».",
     "exceptionActive": "Contains {reasons} but stays «Internal»: the organisation and this meeting template allow it.",
     "legacyHint": "Contains {reasons}. The protocol predates classification and stays «Internal» until someone raises it.",

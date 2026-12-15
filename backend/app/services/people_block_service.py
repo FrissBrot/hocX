@@ -30,9 +30,15 @@ Momentaufnahme unverändert; gab es keine, bleibt die Spalte leer (``people_meta
 Hinweis «Spalte ausgeblendet»). Damit führt kein Weg (Vorlage, Aktualisieren ohne Recht) zu
 Kontaktdaten, die die handelnde Person nicht sehen darf.
 
-**Klassifizierung:** Kontaktspalten im Block machen das Protokoll beim Abschluss «vertraulich», ohne
-Ausnahme der Organisation oder Vorlage (``contact_level``, aufgerufen in
-``protocol_classification.apply_at_close`` neben ``image_level``).
+**Klassifizierung:** Kontaktspalten im Block machen das Protokoll sofort «vertraulich» - schon das
+offene Protokoll, ohne Ausnahme der Organisation oder Vorlage (Nutzer-Entscheid 15.12.2026). Die
+Mindeststufe ``classification_min`` wird beim Speichern mitgeführt (``protocol_contact_level``:
+Session-Hook auf jede Änderung eines Personen-Blocks, ``protocol_classification.sync_contact_level``);
+alle Lesewege (Liste, Suche, PDF, Connector/Assistent, Postfach, RLS-Hilfsfunktionen) lesen ohnehin
+``GREATEST(classification, classification_min)``. Jede Anhebung steht im Audit; ohne Kontaktspalten
+fällt sie auf die Stufe davor zurück, ausser ein früherer Abschluss oder vertrauliche Bilder halten
+sie oben (ohne Audit-Eintrag senkt der Hook nie). Beim Abschluss bleibt
+``apply_at_close`` (``contact_level`` neben ``image_level``) die zweite Absicherung.
 
 **Connector und Assistent:** ``documents.providers.protocol`` zeigt den Block dort nur als Namensliste
 (``BuildContext.people_names_only``): keine Übernamen, Profil-Listen, Gruppen oder Kontaktdaten; die
@@ -583,6 +589,10 @@ def refresh_block(db: Session, block: ProtocolElementBlock, protocol: Protocol, 
         snapshot["previous"] = {key: value for key, value in old.items() if key != "previous"}
     elif old is not None and old.get("previous") is not None:
         snapshot["previous"] = old["previous"]
+    if not _config_has_contact_columns(config) and _snapshot_has_contacts(snapshot.get("previous")):
+        # Kontaktspalten entfernt: auch der Schritt «Rückgängig» darf keine Kontaktdaten mehr halten,
+        # sonst bliebe das Protokoll «vertraulich» (has_contacts zählt die frühere Momentaufnahme mit)
+        snapshot.pop("previous", None)
     config["list_snapshot"] = snapshot
     block.configuration_snapshot_json = config
     db.add(block)
@@ -621,23 +631,32 @@ def freeze_for_protocol(db: Session, protocol: Protocol) -> None:
 # ── Klassifizierung ──────────────────────────────────────────────────────────────────────────
 
 
-def _has_contacts(config: dict[str, Any]) -> bool:
-    if any(key in CONTACT_COLUMNS for key in (config.get("people_columns") or []) if isinstance(key, str)):
+def _config_has_contact_columns(config: dict[str, Any]) -> bool:
+    return any(key in CONTACT_COLUMNS for key in (config.get("people_columns") or []) if isinstance(key, str))
+
+
+def _snapshot_has_contacts(snapshot: Any) -> bool:
+    return isinstance(snapshot, dict) and any(
+        isinstance(column, dict) and column.get("id") in CONTACT_COLUMNS for column in snapshot.get("columns") or []
+    )
+
+
+def has_contacts(config: Any) -> bool:
+    """Personen-Block mit Adresse, Telefon oder Geburtsdatum - in der Einstellung, der Momentaufnahme
+    oder dem Schritt «Rückgängig». Andere Blöcke: False."""
+    if not is_people_block(config):
+        return False
+    if _config_has_contact_columns(config):
         return True
     snapshot = config.get("list_snapshot")
-    for candidate in (snapshot, snapshot.get("previous") if isinstance(snapshot, dict) else None):
-        if isinstance(candidate, dict) and any(
-            isinstance(column, dict) and column.get("id") in CONTACT_COLUMNS for column in candidate.get("columns") or []
-        ):
-            return True
-    return False
+    return _snapshot_has_contacts(snapshot) or (isinstance(snapshot, dict) and _snapshot_has_contacts(snapshot.get("previous")))
 
 
 def contact_level(db: Session, protocol_id: int) -> int:
     """«Vertraulich», sobald ein Personen-Block Adresse, Telefon oder Geburtsdatum enthält (Einstellung
     oder Momentaufnahme), sonst «öffentlich» (keine Wirkung). Ohne Ausnahme der Organisation/Vorlage."""
     for block in _people_blocks(db, protocol_id):
-        if _has_contacts(block.configuration_snapshot_json or {}):
+        if has_contacts(block.configuration_snapshot_json or {}):
             return content_access.CONFIDENTIAL
     return content_access.PUBLIC
 
@@ -670,6 +689,6 @@ def options(db: Session, actor: Any) -> dict[str, Any]:
 
 __all__ = [
     "CONTACT_COLUMNS", "DISPLAYS", "FLAG", "PeopleBlockError", "SETTING_KEYS", "SOURCES", "clean_settings", "compute_snapshot",
-    "contact_level", "default_config", "freeze_for_protocol", "is_people_block", "options", "refresh_block", "refresh_protocol",
+    "contact_level", "default_config", "freeze_for_protocol", "has_contacts", "is_people_block", "options", "refresh_block", "refresh_protocol",
 ]
 
