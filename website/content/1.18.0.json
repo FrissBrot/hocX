@@ -1,0 +1,26 @@
+{
+  "version": "1.18.0",
+  "draft": true,
+  "title": {
+    "de": "Abschluss-Check für Protokolle",
+    "en": "Close check for protocols",
+    "fr": "Contrôle à la clôture des procès-verbaux",
+    "it": "Controllo alla chiusura dei verbali"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Abschluss-Check: Hinweise vor dem Abschliessen und «Protokoll prüfen»",
+        "en": "Close check: notes before finishing and «Check protocol»",
+        "fr": "Contrôle à la clôture : remarques avant de clôturer et «Vérifier le procès-verbal»",
+        "it": "Controllo alla chiusura: avvisi prima di concludere e «Controlla il verbale»"
+      },
+      "text": {
+        "de": "Vor dem Abschliessen zeigt hocX eine ruhige Zeile «n Hinweise»: Pendenz ohne Frist, Anwesenheit nicht erfasst, Termin im Text ohne Termin im Kalender. Termin und Pendenz lassen sich direkt aus der Karte anlegen, Hinweise ignorieren (mit Rückgängig). Nur Empfehlungen, nie blockierend; auch im Editor unter «⋯ › Protokoll prüfen». Alles lokal, ohne KI.",
+        "en": "Before finishing, hocX shows a calm line «n notes»: todo without due date, attendance not recorded, event in the text without a calendar event. Create the event or todo straight from the card, ignore notes (with undo). Recommendations only, never blocking; also in the editor under «⋯ › Check protocol». All local, no AI.",
+        "fr": "Avant la clôture, hocX affiche une ligne discrète «n remarques» : tâche sans échéance, présences non saisies, rendez-vous dans le texte sans rendez-vous au calendrier. Création directe depuis la carte, remarques ignorables (avec annulation). Simples recommandations, jamais bloquantes ; aussi dans l'éditeur sous «⋯ › Vérifier le procès-verbal». Tout en local, sans IA.",
+        "it": "Prima di concludere, hocX mostra una riga discreta «n avvisi»: compito senza scadenza, presenze non registrate, appuntamento nel testo senza appuntamento nel calendario. Creazione diretta dalla scheda, avvisi ignorabili (con annulla). Solo raccomandazioni, mai bloccanti; anche nell'editor sotto «⋯ › Controlla il verbale». Tutto in locale, senza IA."
+      }
+    }
+  ]
+}

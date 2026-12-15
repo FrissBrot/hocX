@@ -144,6 +144,10 @@
         "label": "Gérer les finances",
         "description": "Saisir, modifier et supprimer écritures, comptes et amendes.",
         "descriptionNoFines": "Saisir, modifier et supprimer écritures et comptes."
+      },
+      "close": {
+        "label": "Clôturer l'exercice",
+        "description": "Clôturer et rouvrir les exercices de la comptabilité (exige le deuxième facteur et une clé d'accès)."
       }
     },
     "reports": {

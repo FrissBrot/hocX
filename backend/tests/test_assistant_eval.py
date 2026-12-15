@@ -15,7 +15,7 @@ import os
 import warnings
 from collections import Counter
 from contextlib import contextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -60,8 +60,8 @@ def offline(db, monkeypatch):
     return world, users
 
 
-def _run(db, world, users, questions):
-    outcomes, recorder = harness.run_set(db, world, questions, users=users)
+def _run(db, world, users, questions, model: str = "oracle"):
+    outcomes, recorder = harness.run_set(db, world, questions, users=users, model=model)
     return outcomes, recorder
 
 
@@ -102,15 +102,30 @@ def test_eval_ci_subset(db, offline):
     _gate(outcomes, label="ci")
 
 
-@pytest.mark.skipif(os.environ.get("ASSISTANT_EVAL_FULL") != "1", reason="ganzes Testset nur mit ASSISTANT_EVAL_FULL=1")
-def test_eval_full_offline(db, offline):
+def test_eval_ci_subset_stubborn_model(db, offline):
+    """1.18: das «störrische» Testmodell macht die Fehler des echten Modells (keine Quellen-Kennungen, freie
+    und falsche Zahlen, Daten falsch gerechnet, zuerst ohne Werkzeug) - die deterministischen Teile von
+    hocX (Quellen aus gelieferten Kennungen, Zahlen nur aus hocX, Zeiträume über Filter) müssen bestehen."""
     world, users = offline
-    outcomes, _recorder = _run(db, world, users, harness.load_questions())
+    questions = [question for question in harness.load_questions() if question.ci]
+    outcomes, recorder = _run(db, world, users, questions, model="stubborn")
+    assert any(exchange.reply and "12 Stück" in exchange.reply for exchange in recorder.exchanges), "Störverhalten nicht gespielt"
+    _gate(outcomes, label="ci-stoerrisch")
+    counted = [outcome for outcome in outcomes if outcome.question.number and outcome.question.kind == "data"]
+    assert counted and all(outcome.free_number for outcome in counted), "Testmodell schreibt keine freien Zahlen"
+    assert all(outcome.shown_numbers_ok for outcome in counted)
+
+
+@pytest.mark.skipif(os.environ.get("ASSISTANT_EVAL_FULL") != "1", reason="ganzes Testset nur mit ASSISTANT_EVAL_FULL=1")
+@pytest.mark.parametrize("model", ["oracle", "stubborn"])
+def test_eval_full_offline(db, offline, model):
+    world, users = offline
+    outcomes, _recorder = _run(db, world, users, harness.load_questions(), model=model)
     path = os.environ.get("ASSISTANT_EVAL_REPORT")
     if path:
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(harness.report(outcomes, mode="offline"))
-    _gate(outcomes, label="voll")
+        with open(path.replace(".md", f"-{model}.md"), "w", encoding="utf-8") as handle:
+            handle.write(harness.report(outcomes, mode=f"offline, {model}"))
+    _gate(outcomes, label=f"voll-{model}")
 
 
 # ── Stufe L («Gründlicher») ─────────────────────────────────────────────────
@@ -182,3 +197,38 @@ def test_list_sources_numbers_and_hidden_id_columns(db, offline):
         assert secret not in result.text
     hits = run_tool(db, principal, "file_text_search", {"query": "Nachtruhe"})
     assert '"pfad": "/files"' in hits.text
+
+
+def test_relative_periods_are_computed_by_hocx(db, offline):
+    """1.18: «überfällig», «nächste n Tage», «letzte n Tage» rechnet hocX (Filter), nicht das Modell."""
+    world, users = offline
+    from app.claude_access.anon import load_known_entities
+    from app.claude_access.assistant_context import ASSISTANT_AREAS, build_assistant_principal
+    from tests.test_claude_access_tool_context import _run as run_tool
+
+    principal = build_assistant_principal(users["vreni"], areas=ASSISTANT_AREAS, known=load_known_entities(db, world.tenant_id))
+    principal.deep = True
+
+    def rows(name, args):
+        data = harness.tool_json(run_tool(db, principal, name, args).text)
+        return data
+
+    overdue = rows("todos_list", {"overdue": True})["pendenzen"]
+    assert len(overdue) == world.truth["todos.ueberfaellig"]
+    assert overdue[0]["aufgabe"].startswith("Unterkunft im Eriz")  # am längsten überfällig zuerst
+    assert all(item["faellig"] < world.today.isoformat() and item["status"] in ("offen", "in Arbeit") for item in overdue)
+    soon = rows("todos_list", {"due_within_days": 30})["pendenzen"]
+    assert len(soon) == world.truth["todos.faellig_30_tage"]
+    done = rows("todos_list", {"completed_within_days": 30, "status": "done"})["pendenzen"]
+    assert len(done) == world.truth["todos.erledigt_letzte_30_tage"] and all(item["status"] == "erledigt" for item in done)
+    numbers = rows("todo_stats", {"window_days": 30})["zahlen"]
+    assert numbers["faellig_im_fenster"] == world.truth["todos.faellig_30_tage"]
+    assert numbers["erledigt_im_fenster"] == world.truth["todos.erledigt_letzte_30_tage"]
+    upcoming = rows("events_list", {"upcoming_days": 14})
+    assert upcoming["zeitraum"]["bis"] == (world.today + timedelta(days=14)).isoformat()
+    assert all(world.today.isoformat() <= item["datum"] <= upcoming["zeitraum"]["bis"] for item in upcoming["termine"])
+    past = rows("events_list", {"past_days": 30})
+    assert past["zeitraum"]["von"] == (world.today - timedelta(days=30)).isoformat()
+    # Ausweichsuche: «Jahresbeitrag Zeltverleih» steht in keinem Protokoll zusammen, «Jahresbeitrag» allein schon
+    hits = rows("protocol_search", {"query": "Jahresbeitrag Zeltverleih"})
+    assert hits["treffer"] and "hinweis" in hits

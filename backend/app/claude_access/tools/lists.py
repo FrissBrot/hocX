@@ -44,6 +44,12 @@ class ListsSearchInput(BaseModel):
         "Findet die aktiven Listen der Organisation (z. B. Material, Ämtli, Gruppen): ID, Name, Anzahl Einträge. "
         "query sucht im Namen. Den Inhalt liefert list_get."
     ),
+    assistant_description=(
+        "Listen der Organisation finden (z. B. Material, Ämtli, Mitglieder, Gruppen): ID, Name, Anzahl Einträge. Für "
+        "Fragen, deren Antwort in einer Tabelle steht: Material und Kosten, Ämtli, Zuständigkeiten, Gruppen, "
+        "Mitglieder. Ohne query alle Listen («Welche Listen gibt es?»). Danach list_get. Beispiel: «Wer ist für die "
+        "Funkgeräte verantwortlich?» -> lists_search, dann list_get der Materialliste."
+    ),
 )
 def lists_search(db, principal: ToolContext, args: ListsSearchInput) -> Output:
     offset = offset_of(args.cursor)
@@ -110,6 +116,10 @@ def _cell(column, value: dict, content: source.ListContent, masker, names: dict[
         "Liefert eine Liste seitenweise: Spalten (ID, Titel, Typ) und Einträge mit typisierten Werten (Personen als "
         "«Person 1», Zahlen mit Einheit). Spalten mit Kontaktangaben oder vertraulichen Personenangaben fehlen immer. "
         "Mit cursor weiterblättern; eintraege_gesamt nennt die Gesamtzahl (von hocX gezählt)."
+    ),
+    assistant_description=(
+        "Inhalt einer Liste (list_id aus lists_search): Spalten und Einträge. Die Anzahl Einträge zählt hocX "
+        "(Zahlenblock, z. B. {z1.eintraege}); nie selbst Zeilen zählen."
     ),
 )
 def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:

@@ -189,6 +189,8 @@ def test_text_event_and_contacts_in_internal_protocol(db, org):
     assert event["block_id"] == str(org.text_block.public_id) and event["element_id"] == str(org.element.public_id)
     contacts = _finding(result, "contacts_in_text")
     assert contacts["action"]["type"] == "raise_classification" and contacts["reason"]["params"]["kinds"] == ["phone"]
+    # Kontaktdaten im Fliesstext gehören unter «Unvollständig» (Konzept §10), nicht unter «Vorschläge»
+    assert contacts["group"] == "incomplete"
     # Vertrauliches Protokoll: keine Kontaktdaten-Hinweise (Person mit Clearance «vertraulich»)
     org.protocol.classification = 2
     db.flush()

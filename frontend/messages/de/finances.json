@@ -626,7 +626,28 @@
       "camp_expense": "Lager",
       "food": "Verpflegung",
       "transport": "Reisen und Transport",
-      "rent": "Miete"
+      "rent": "Miete",
+      "group_assets": "Aktiven",
+      "group_liabilities": "Passiven",
+      "group_expense": "Aufwand",
+      "group_income": "Ertrag",
+      "receivables": "Debitoren",
+      "stock": "Vorräte",
+      "prepaid_expenses": "Aktive Rechnungsabgrenzung",
+      "investments": "Beteiligungen",
+      "payables": "Kreditoren",
+      "provisions": "Rückstellungen",
+      "accrued_liabilities": "Passive Rechnungsabgrenzung",
+      "equity": "Eigenkapital",
+      "opening": "Eröffnungsbilanz",
+      "exp_pentecost_camp": "Pfingstlager",
+      "pfila_lodging": "Lagerplatz",
+      "pfila_food": "Verpflegung",
+      "pfila_transport": "Transport",
+      "pfila_program": "Programm",
+      "group_opening": "Eröffnung",
+      "camp_house": "Lagerhaus und Miete",
+      "pfila_misc": "Diverses"
     },
     "title": "Kategorien",
     "description": "Jede Buchung gehört zu einer Kategorie. Daraus entstehen die Auswertung je Jahr und später die Buchhaltung.",
@@ -796,5 +817,11 @@
     "classifyStepUp": "Die Stufe eines Belegs senken",
     "classified": "Stufe des Belegs geändert.",
     "classifyHelp": "Belege sind «intern», solange du sie nicht auf «vertraulich» setzt. Vertrauliche Belege sehen und laden nur Personen mit entsprechender Stufe (und bestätigtem zweitem Faktor); sie fehlen sonst auch in der ZIP-Datei."
+  },
+  "accounting": {
+    "charts": {
+      "jugendverein": "Jugendorganisation",
+      "verein": "Organisation allgemein"
+    }
   }
 }

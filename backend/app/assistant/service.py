@@ -104,7 +104,9 @@ ROUTER_SYSTEM = (
     "access = warum sehe ich etwas nicht, warum darf ich etwas nicht; data = Frage nach konkreten Inhalten der "
     "eigenen Organisation (z. B. welche Pendenzen offen sind, was im Protokoll steht, wer Mitglied ist); "
     "greeting = Gruss oder Dank; off_topic = alles ohne Bezug zu hocX (allgemeines Wissen, Texte schreiben, Code, "
-    "Rechts- oder Steuerberatung); unclear = unklar.\n"
+    "Rechts- oder Steuerberatung); unclear = unklar. Fragen zu Lagern, Anlässen, Regeln, Material, Listen, Beschlüssen "
+    "oder Personen der eigenen Organisation sind data, nie off_topic (z. B. «Was muss ins Gepäck fürs Lager?», «Wann kommt "
+    "der Samichlaus?», «Welche Listen gibt es?»). «Wie mache ich …» ist help.\n"
     "language: Sprache der Frage. search_de: 3 bis 8 deutsche Suchbegriffe für die hocX-Benutzerdoku "
     "(Fachwörter wie Pendenz, Protokoll, Termin, Abgabe, Rolle, Recht, Vorlage).\n"
     "group (nur für path=data wichtig): todos = Pendenzen; protocols = Protokolle, Beschlüsse, was besprochen wurde; "
@@ -277,12 +279,24 @@ def _call(stage: settings_service.StageModel, request: ChatRequest) -> ChatResul
                                      max_tokens=request.max_tokens, schema=request.schema, schema_name=request.schema_name))
 
 
-def _json(result: ChatResult) -> dict:
-    try:
-        data = json.loads(result.text)
-    except ValueError as exc:
-        raise ProviderError("bad_response") from exc
-    if not isinstance(data, dict):
+def _call_json(stage: settings_service.StageModel, request: ChatRequest, usage: _Usage, *, counts: bool) -> dict:
+    """Aufruf mit JSON-Antwort (1.18, Robustheit): nachsichtig gelesen (``provider.parse_json_object``);
+    ist die Antwort trotzdem kein JSON-Objekt, einmal das Ersatzmodell der Stufe - ohne zusätzliche
+    Abbuchung (der zweite Aufruf wird gemessen, zählt aber nicht als «Fragen»). Danach ``bad_response``."""
+    result = _call(stage, request)
+    usage.add(stage, result, counts=counts)
+    data = provider.parse_json_object(result.text)
+    if data is not None:
+        return data
+    if not stage.fallback or result.model == stage.fallback or request.model == stage.fallback:
+        raise ProviderError("bad_response")
+    _logger.warning("assistant: Rückfallmodell nach ungültiger Antwort")
+    retry = _call(stage.model_copy(update={"model": stage.fallback, "fallback": None}),
+                  ChatRequest(model=stage.fallback, system=request.system, user=request.user, max_tokens=request.max_tokens,
+                              schema=request.schema, schema_name=request.schema_name))
+    usage.add(stage, retry, counts=False)
+    data = provider.parse_json_object(retry.text)
+    if data is None:
         raise ProviderError("bad_response")
     return data
 
@@ -504,10 +518,9 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
         if progress is not None:
             progress("routing")
         # Schicht 1: Einordnung
-        routed = _call(models.R, ChatRequest(model=models.R.model, system=ROUTER_SYSTEM, user=_frame([*context, sent_question]),
-                                             max_tokens=models.R.max_tokens, schema=ROUTER_SCHEMA, schema_name="einordnung"))
-        usage.add(models.R, routed, counts=False)
-        data = _json(routed)
+        data = _call_json(models.R, ChatRequest(model=models.R.model, system=ROUTER_SYSTEM, user=_frame([*context, sent_question]),
+                                                max_tokens=models.R.max_tokens, schema=ROUTER_SCHEMA, schema_name="einordnung"),
+                          usage, counts=False)
         path = data.get("path") if data.get("path") in PATHS else "unclear"
         lang = data.get("language") if data.get("language") in LANGS else lang
         search_de = str(data.get("search_de") or "")[:160]
@@ -550,12 +563,10 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
         parts += context
         parts.append(f"FRAGE (Bereich der Seite: {area}):")
         parts.append(sent_question)
-        answer = _call(models.S, ChatRequest(
+        result = _call_json(models.S, ChatRequest(
             model=models.S.model, system=ANSWER_SYSTEM.format(language=lang), user=_frame(parts),
             max_tokens=models.S.max_tokens, schema=ANSWER_SCHEMA, schema_name="antwort",
-        ))
-        usage.add(models.S, answer, counts=True)
-        result = _json(answer)
+        ), usage, counts=True)
     except ProviderError as exc:
         usage.credits = 0
         account.close(db, usage, kind="help", charge=False)

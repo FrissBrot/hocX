@@ -93,11 +93,15 @@ Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe lie
   «Sucht in Protokollen …». **Abbrechen** beendet die Frage nach dem laufenden Schritt; eine
   abgebrochene Frage zählt nicht zum Kontingent.
 - **Quellen:** Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie
-  sich stützt. Ein Klick öffnet sie in hocX. Findet der Assistent nichts, was du sehen darfst, sagt
-  er «Dazu finde ich nichts, was du sehen darfst.»
+  sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der
+  Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten
+  Abfrage). Findet der Assistent nichts, was du sehen darfst, sagt er «Dazu finde ich nichts, was du
+  sehen darfst.»
 - **Zahlen rechnet hocX:** Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie
   stehen in einer Karte (z. B. **Pendenzen in Zahlen**) mit dem Stand und dem Knopf **Gefilterte
-  Liste öffnen**.
+  Liste öffnen**. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie
+  durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den
+  nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.
 - **Beschlüsse:** hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen
   nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
