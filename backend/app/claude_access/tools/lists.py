@@ -21,7 +21,7 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.search_text import resolve_query
 from app.claude_access.sources import lists as source
-from app.claude_access.tools.common import Cursor, Limit, SearchText, masked, next_cursor, offset_of
+from app.claude_access.tools.common import Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -51,7 +51,8 @@ def lists_search(db, principal: ToolContext, args: ListsSearchInput) -> Output:
     rows = source.search(db, principal, query, offset=offset, limit=args.limit)
     counts = source.entry_counts(db, [row.id for row in rows])
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None
-    items = [{"id": str(row.public_id), "name": masked(masker, row.name), "eintraege": counts.get(row.id, 0)} for row in rows]
+    items = [{"id": str(row.public_id), "name": masked(masker, row.name), "eintraege": counts.get(row.id, 0),
+              "quelle": source_ref(masked(masker, row.name), None, f"/lists?open={row.public_id}")} for row in rows]
     return Output(data={"listen": items, "next_cursor": next_cursor(offset, args.limit, len(items))}, area="protocols")
 
 
@@ -123,7 +124,13 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
                    for column in content.columns}}
         for entry in content.entries
     ]
-    data = {"liste": {"id": str(content.definition.public_id), "name": masked(masker, content.definition.name)},
-            "spalten": columns, "spalten_ausgelassen": content.hidden_columns, "eintraege": entries,
-            "eintraege_gesamt": content.entry_count, "next_cursor": next_cursor(offset, args.limit, len(entries))}
+    name = masked(masker, content.definition.name)
+    # Quelle (Quellen-Chip des Assistenten, sonst gälte jede Antwort aus einer Liste als «ohne Quelle») und
+    # Zahlenblock (Anzahl Einträge von hocX gezählt, Platzhalter ``{z1.eintraege}``)
+    data = {"liste": {"id": str(content.definition.public_id), "name": name,
+                      "quelle": source_ref(name, None, f"/lists?open={content.definition.public_id}")},
+            # Zahlen vor den Einträgen: ``emit`` kürzt lange Listen am Ende, die Anzahl darf nicht wegfallen
+            "spalten": columns, "spalten_ausgelassen": content.hidden_columns,
+            "eintraege_gesamt": content.entry_count, "zahlen": {"eintraege": content.entry_count},
+            "next_cursor": next_cursor(offset, args.limit, len(entries)), "eintraege": entries}
     return Output(data=data, area="protocols")
