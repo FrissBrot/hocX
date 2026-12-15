@@ -1879,7 +1879,7 @@
    "anchor": "aufbewahrung",
    "page_title": "Einstellungen und Domains",
    "heading": "Aufbewahrung",
-   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine\nRegel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.",
+   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine\nRegel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.",
    "part": 0
   },
   {
@@ -2675,7 +2675,16 @@
    "part": 0
   },
   {
-   "id": "konto#passwort-aendern#5",
+   "id": "konto#kontaktdaten#5",
+   "page": "benutzer/konto/",
+   "anchor": "kontaktdaten",
+   "page_title": "Konto & Anmeldung",
+   "heading": "Meine Kontaktdaten",
+   "text": "Ebenfalls im Bereich Profil steht die Karte Kontaktdaten mit Übername, Adresse, Telefon und\nGeburtsdatum. Bearbeiten öffnet Meine Kontaktdaten; Änderungen gelten sofort, ohne Freigabe\ndurch die Verwaltung. Ein leeres Feld entfernt den Wert.\n- Der Übername ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und\n Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».\n- Mein Verlauf zeigt deine früheren Werte, wann und durch wen sie geändert wurden. Mit\n Wert samt Verlauf entfernen löschst du ein Feld samt allen früheren Werten endgültig.\n- Name, Ein- und Austritt sowie die Login-E-Mail (eigener Bestätigungsweg) ändert weiterhin die\n Verwaltung bzw. der Abschnitt Login-E-Mail.",
+   "part": 0
+  },
+  {
+   "id": "konto#passwort-aendern#6",
    "page": "benutzer/konto/",
    "anchor": "passwort-aendern",
    "page_title": "Konto & Anmeldung",
@@ -2684,7 +2693,7 @@
    "part": 0
   },
   {
-   "id": "konto#bestaetigung#6",
+   "id": "konto#bestaetigung#7",
    "page": "benutzer/konto/",
    "anchor": "bestaetigung",
    "page_title": "Konto & Anmeldung",
@@ -2693,7 +2702,7 @@
    "part": 0
   },
   {
-   "id": "konto#login-email#7",
+   "id": "konto#login-email#8",
    "page": "benutzer/konto/",
    "anchor": "login-email",
    "page_title": "Konto & Anmeldung",
@@ -2702,7 +2711,7 @@
    "part": 0
   },
   {
-   "id": "konto#passwortregel#8",
+   "id": "konto#passwortregel#9",
    "page": "benutzer/konto/",
    "anchor": "passwortregel",
    "page_title": "Konto & Anmeldung",
@@ -2711,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "konto#passwortregel#9",
+   "id": "konto#passwortregel#10",
    "page": "benutzer/konto/",
    "anchor": "passwortregel",
    "page_title": "Konto & Anmeldung",
@@ -2720,7 +2729,7 @@
    "part": 1
   },
   {
-   "id": "konto#mfa#10",
+   "id": "konto#mfa#11",
    "page": "benutzer/konto/",
    "anchor": "mfa",
    "page_title": "Konto & Anmeldung",
@@ -2729,7 +2738,7 @@
    "part": 0
   },
   {
-   "id": "konto#mfa#11",
+   "id": "konto#mfa#12",
    "page": "benutzer/konto/",
    "anchor": "mfa",
    "page_title": "Konto & Anmeldung",
@@ -2738,7 +2747,7 @@
    "part": 1
   },
   {
-   "id": "konto#passkey-pflicht#12",
+   "id": "konto#passkey-pflicht#13",
    "page": "benutzer/konto/",
    "anchor": "passkey-pflicht",
    "page_title": "Konto & Anmeldung",
@@ -2747,7 +2756,7 @@
    "part": 0
   },
   {
-   "id": "konto#passkey-pflicht#13",
+   "id": "konto#passkey-pflicht#14",
    "page": "benutzer/konto/",
    "anchor": "passkey-pflicht",
    "page_title": "Konto & Anmeldung",
@@ -2756,7 +2765,7 @@
    "part": 1
   },
   {
-   "id": "konto#verlust#14",
+   "id": "konto#verlust#15",
    "page": "benutzer/konto/",
    "anchor": "verlust",
    "page_title": "Konto & Anmeldung",
@@ -2765,7 +2774,7 @@
    "part": 0
   },
   {
-   "id": "konto#verlust#15",
+   "id": "konto#verlust#16",
    "page": "benutzer/konto/",
    "anchor": "verlust",
    "page_title": "Konto & Anmeldung",
@@ -2774,7 +2783,7 @@
    "part": 1
   },
   {
-   "id": "konto#sitzungen#16",
+   "id": "konto#sitzungen#17",
    "page": "benutzer/konto/",
    "anchor": "sitzungen",
    "page_title": "Konto & Anmeldung",
@@ -2783,7 +2792,7 @@
    "part": 0
   },
   {
-   "id": "konto#geraetebindung#17",
+   "id": "konto#geraetebindung#18",
    "page": "benutzer/konto/",
    "anchor": "geraetebindung",
    "page_title": "Konto & Anmeldung",
@@ -2792,7 +2801,7 @@
    "part": 0
   },
   {
-   "id": "konto#geraete#18",
+   "id": "konto#geraete#19",
    "page": "benutzer/konto/",
    "anchor": "geraete",
    "page_title": "Konto & Anmeldung",
@@ -2801,7 +2810,7 @@
    "part": 0
   },
   {
-   "id": "konto#geraete#19",
+   "id": "konto#geraete#20",
    "page": "benutzer/konto/",
    "anchor": "geraete",
    "page_title": "Konto & Anmeldung",
@@ -2810,7 +2819,7 @@
    "part": 1
   },
   {
-   "id": "konto#daten#20",
+   "id": "konto#daten#21",
    "page": "benutzer/konto/",
    "anchor": "daten",
    "page_title": "Konto & Anmeldung",
@@ -2990,7 +2999,16 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#19",
+   "id": "listen#profil#19",
+   "page": "benutzer/listen/",
+   "anchor": "profil",
+   "page_title": "Listen",
+   "heading": "Im Profil zeigen",
+   "text": "Im Listenformular steht unter Profil der Schalter Im Profil zeigen (ab Werk aus). Ist er an,\nsehen alle Mitglieder auf der Personenseite unter Funktionen und Zuweisungen,\nwelchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine anderen Spalten.\n- Die Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte.\n- Bezeichnung im Profil: Text vor dem Eintrag, z. B. «Kommission» für die Liste «Kommissionen»;\n leer = Listenname.\n- Zählt fürs Profil: Bei mehreren Personenspalten die gewünschten ankreuzen. Ohne Wahl zählt die\n Spalte mit der Rolle «Verantwortliche». Zählen mehrere, steht der Spaltentitel in Klammern hinter dem\n Eintrag («Finanzen (Leitung)»).\n- Gültig seit: Eine Datumsspalte, deren Datum als Beginn der Zuweisung gilt. So lässt sich\n rückdatieren («Kassier seit 01.01.2025»). Ohne Datum zählt der Tag der Änderung.\n- Beim Einschalten gelten die schon eingetragenen Personen als «seit unbekannt».\n- Ausschalten blendet die Liste im Profil aus; der Verlauf bleibt erhalten. Löschen der Liste löscht\n auch ihren Verlauf.\nDie Funktions-Liste erscheint immer im Profil.",
+   "part": 0
+  },
+  {
+   "id": "listen#lesekreise#20",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2999,12 +3017,12 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#20",
+   "id": "listen#loeschen#21",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
    "heading": "Löschen",
-   "text": "Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie\nverweist. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung\nentfernen oder die Liste stattdessen auf inaktiv stellen. Inaktive Listen bleiben mit allen\nEinträgen erhalten.",
+   "text": "Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie\nverweist. Die Funktions-Liste lässt sich nie löschen. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung\nentfernen oder die Liste stattdessen auf inaktiv stellen. Inaktive Listen bleiben mit allen\nEinträgen erhalten.",
    "part": 0
   },
   {
@@ -3026,7 +3044,25 @@
    "part": 0
   },
   {
-   "id": "mitglieder#mitgliedschaft#2",
+   "id": "mitglieder#kontaktdaten#2",
+   "page": "benutzer/mitglieder/",
+   "anchor": "kontaktdaten",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Kontaktdaten",
+   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 123 45 67, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werd",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#kontaktdaten#3",
+   "page": "benutzer/mitglieder/",
+   "anchor": "kontaktdaten",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Kontaktdaten",
+   "text": "en gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#mitgliedschaft#4",
    "page": "benutzer/mitglieder/",
    "anchor": "mitgliedschaft",
    "page_title": "Mitglieder & Logins",
@@ -3035,7 +3071,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#hitobito#3",
+   "id": "mitglieder#hitobito#5",
    "page": "benutzer/mitglieder/",
    "anchor": "hitobito",
    "page_title": "Mitglieder & Logins",
@@ -3044,7 +3080,25 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login#4",
+   "id": "mitglieder#funktionen#6",
+   "page": "benutzer/mitglieder/",
+   "anchor": "funktionen",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Funktionen und Zuweisungen",
+   "text": "Auf der Personenseite steht der Abschnitt Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#funktions-liste#7",
+   "page": "benutzer/mitglieder/",
+   "anchor": "funktions-liste",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Funktions-Liste",
+   "text": "Jede Organisation hat genau eine Funktions-Liste. Ab Werk ist es die leere Liste «Funktionen» mit\nden Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen\nFunktions-Liste, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die\nSpalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und\nweitere Spalten anlegen geht.\nFührt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter\nEinstellungen › Personen › Funktions-Liste (Recht «Einstellungen verwalten»). Wählbar sind aktive\nListen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und\nVerantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#login#8",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3053,7 +3107,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#5",
+   "id": "mitglieder#einladung#9",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3062,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#6",
+   "id": "mitglieder#login-entziehen#10",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3071,7 +3125,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#7",
+   "id": "mitglieder#import#11",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
@@ -3080,7 +3134,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#8",
+   "id": "mitglieder#loeschen#12",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3089,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#9",
+   "id": "mitglieder#datenauskunft#13",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -3130,7 +3184,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:\n · Status · Arbeitsmodus · Wofür · \n · geplant · Vorbereitungsmodus · Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. · \n · vorbereitet · Sitzungsmodus · Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. · \n · durchgeführt · Nachbearbeitungsmodus · Nach dem Hock ergänzen und bereinigen. · \n · abgeschlossen · – · Eingefroren und schreibgeschützt, signiertes PDF. · \nSitzung abschliessen fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins\nProtokoll übernommen.\nProtokoll abschliessen fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:\n- Wird eingefroren – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.\n «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig\n festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben\n bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.\n- Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen",
+   "text": "Ein Protokoll durchläuft vier Status: In Vorbereitung, Sitzung, Nachbearbeitung und Abgeschlossen (intern heissen sie geplant, vorbereitet, durchgeführt, abgeschlossen). Der Knopf oben rechts im Editor führt jeweils zum nächsten:\n · Status · Arbeitsmodus · Wofür · \n · In Vorbereitung · Vorbereitungsmodus · Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. · \n · Sitzung · Sitzungsmodus · Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. · \n · Nachbearbeitung · Nachbearbeitungsmodus · Nach dem Hock ergänzen und bereinigen. · \n · Abgeschlossen · – · Eingefroren und schreibgeschützt, signiertes PDF. · \nSitzung abschliessen fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins\nProtokoll übernommen.\nProtokoll abschliessen fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:\n- Wird eingefroren – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.\n «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig\n festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben\n bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.\n- ",
    "part": 0
   },
   {
@@ -3139,7 +3193,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": " erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren,\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Com",
+   "text": "Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren",
    "part": 1
   },
   {
@@ -3148,7 +3202,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "puter geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
+   "text": ",\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
    "part": 2
   },
   {
@@ -3157,7 +3211,7 @@
    "anchor": "korrigieren",
    "page_title": "Protokolle",
    "heading": "Abgeschlossenes Protokoll korrigieren",
-   "text": "Steht in einem abgeschlossenen Protokoll etwas Falsches (z. B. ein Name oder eine Angabe, die\nentfernt werden muss), stuft eine Person mit den Rechten «Protokolle freigeben» und\n«Abgeschlossene Daten ändern» (Standard: nur Admin) es in der Protokollliste über das\nDrei-Punkte-Menü (Zurück auf «Durchgeführt») zurück, korrigiert den Text und schliesst es\nwieder ab. Beim Zurückstufen fragt hocX nach einer Begründung; sie steht mit dem Namen im\nVerlauf der Organisation.\nBeim Zurückstufen wird die Todo-Momentaufnahme verworfen: Das Protokoll zeigt danach die\naktuellen Todos, inklusive aller Änderungen seit dem Abschluss.\nBeim erneuten Abschliessen\n- verschwinden alle Änderungsmarkierungen samt der alten Fassung,\n- werden die PDFs des früheren Abschlusses sofort gelöscht (nicht erst nach der\n Aufbewahrungsfrist),\n- behält das Dokumentenregister für diese alten PDFs nur noch den Prüfwert, ohne Titel; die\n Prüfseite meldet sie als ersetzt, sobald das neue PDF erzeugt ist.\nBereits verschickte PDFs lassen sich so nicht zurückholen – Empfänger bei Bedarf informieren.\nIn die Dokumentenverwaltung übernommene Fassungen bleiben dort, bis sie dort gelöscht werden.\nSolange ein Protokoll abgeschlosse",
+   "text": "Steht in einem abgeschlossenen Protokoll etwas Falsches (z. B. ein Name oder eine Angabe, die\nentfernt werden muss), stuft eine Person mit den Rechten «Protokolle freigeben» und\n«Abgeschlossene Daten ändern» (Standard: nur Admin) es in der Protokollliste über das\nDrei-Punkte-Menü (Zurück auf «Nachbearbeitung») zurück, korrigiert den Text und schliesst es\nwieder ab. Beim Zurückstufen fragt hocX nach einer Begründung; sie steht mit dem Namen im\nVerlauf der Organisation.\nBeim Zurückstufen wird die Todo-Momentaufnahme verworfen: Das Protokoll zeigt danach die\naktuellen Todos, inklusive aller Änderungen seit dem Abschluss.\nBeim erneuten Abschliessen\n- verschwinden alle Änderungsmarkierungen samt der alten Fassung,\n- werden die PDFs des früheren Abschlusses sofort gelöscht (nicht erst nach der\n Aufbewahrungsfrist),\n- behält das Dokumentenregister für diese alten PDFs nur noch den Prüfwert, ohne Titel; die\n Prüfseite meldet sie als ersetzt, sobald das neue PDF erzeugt ist.\nBereits verschickte PDFs lassen sich so nicht zurückholen – Empfänger bei Bedarf informieren.\nIn die Dokumentenverwaltung übernommene Fassungen bleiben dort, bis sie dort gelöscht werden.\nSolange ein Protokoll abgeschlo",
    "part": 0
   },
   {
@@ -3166,7 +3220,7 @@
    "anchor": "korrigieren",
    "page_title": "Protokolle",
    "heading": "Abgeschlossenes Protokoll korrigieren",
-   "text": "n ist, lassen sich weder Titel, Datum noch Sitzungsnotizen\nändern, und es kann nicht gelöscht werden. Dafür zuerst zurückstufen.",
+   "text": "ssen ist, lassen sich weder Titel, Datum noch Sitzungsnotizen\nändern, und es kann nicht gelöscht werden. Dafür zuerst zurückstufen.",
    "part": 1
   },
   {
@@ -3202,7 +3256,7 @@
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
    "heading": "Änderungen nachverfolgen",
-   "text": "Der Schalter Nachverfolgen ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
+   "text": "Der Schalter Nachverfolgen ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status In Vorbereitung lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
    "part": 0
   },
   {
@@ -3409,7 +3463,7 @@
    "anchor": "rechte",
    "page_title": "Protokolle",
    "heading": "Wer darf was?",
-   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nLesekreis wählen: Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung\n(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die\nAuswahl direkt darunter: «Kein Lesekreis» (bisherige Regel: all",
+   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (In Vorbereitung bis Nachbearbeitung) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nLesekreis wählen: Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung\n(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die\nAuswahl direkt darunter: «Kein Lesekreis» (bisherige",
    "part": 0
   },
   {
@@ -3418,7 +3472,7 @@
    "anchor": "rechte",
    "page_title": "Protokolle",
    "heading": "Wer darf was?",
-   "text": "e mit «Sitzungen ansehen») und alle\nLesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der\nListe, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten\nKreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem\nRecht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick\ndaneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem\nRecht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nsteht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom\n…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "text": " Regel: alle mit «Sitzungen ansehen») und alle\nLesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der\nListe, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten\nKreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem\nRecht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick\ndaneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem\nRecht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nsteht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom\n…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
    "part": 1
   },
   {
@@ -3571,7 +3625,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · Kontaktdaten sehen · E-Mail-Adressen der Personen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende und Kontaktdaten, Zuordnung zu Vorlagen · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebo",
+   "text": "ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · E-Mail-Adressen ansehen · E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») · \n · · Kontaktdaten ansehen · Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk nur Admin); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die ",
    "part": 1
   },
   {
@@ -3580,7 +3634,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "x · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit dieser Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet,",
+   "text": "eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebox · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit diese",
    "part": 2
   },
   {
@@ -3589,7 +3643,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": " mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
+   "text": "r Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet, mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
    "part": 3
   },
   {
@@ -3940,7 +3994,7 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": "sen, mehrere mit ; getrennt. · \n · Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 · Wie die Spezialfelder im Termin. · \n- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter\n Rollen und Zusatzfelder benannt habt; ausgeblendete Spezialfelder\n fehlen.\n- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,\n Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du\n die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.\n- Personen werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder\n E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder\n mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen\n ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem\n Recht «Kontaktdaten ansehen».\n- Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig\n sind.\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der Im",
+   "text": "sen, mehrere mit ; getrennt. · \n · Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 · Wie die Spezialfelder im Termin. · \n- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter\n Rollen und Zusatzfelder benannt habt; ausgeblendete Spezialfelder\n fehlen.\n- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,\n Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du\n die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.\n- Personen werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder\n E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder\n mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen\n ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem\n Recht «E-Mail-Adressen ansehen».\n- Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig\n sind.\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der",
    "part": 1
   },
   {
@@ -3949,7 +4003,7 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": "port höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- hocX prüft keine Duplikate: Wer dieselbe Datei zweimal importiert, hat die Termine\n doppelt.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+   "text": " Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- hocX prüft keine Duplikate: Wer dieselbe Datei zweimal importiert, hat die Termine\n doppelt.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
    "part": 2
   },
   {
