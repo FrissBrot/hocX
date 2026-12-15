@@ -9,6 +9,21 @@
       "date": "DD.MM.YYYY",
       "choice": "Option",
       "boolean": "x"
+    },
+    "errors": {
+      "row": "Row",
+      "reason": "Reason",
+      "requiredMissing": "Required value missing ({columns}) – row not imported",
+      "notNumber": "{column}: “{value}” is not a number",
+      "notDate": "{column}: “{value}” is not a date",
+      "notBoolean": "{column}: “{value}” is neither yes nor no",
+      "unknownOption": "{column}: “{value}” is not an option",
+      "optionLimit": "{column}: “{value}” – too many options",
+      "tooLong": "{column}: value too long",
+      "invalid": "{column}: “{value}” does not fit",
+      "ambiguous": "{column}: “{value}” is ambiguous",
+      "notFound": "{column}: “{value}” not found",
+      "notAllowed": "{column}: people may not be assigned"
     }
   },
   "fieldValue": {

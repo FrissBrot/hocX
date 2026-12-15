@@ -261,7 +261,7 @@
     "roleNoneAvailable": "no matching column",
     "noLabelColumn": "No text or event column available.",
     "noPersonColumn": "No people column available.",
-    "typeChangeMenuNote": "Another type clears the existing values of this column."
+    "typeChangeMenuNote": "Text ↔ number, date, choice or yes/no is converted (with preview); other changes clear the existing values."
   },
   "valueTypeHelp": {
     "text": "Any text, e.g. sponsor or place",
@@ -285,11 +285,14 @@
       "create": "{count, plural, one {# new entry} other {# new entries}}",
       "update": "{count, plural, one {# entry will be updated} other {# entries will be updated}}",
       "open": "{count, plural, one {# unmatched value stays empty} other {# unmatched values stay empty}}",
-      "skipped": "{count, plural, one {# empty row skipped} other {# empty rows skipped}}"
+      "skipped": "{count, plural, one {# empty row skipped} other {# empty rows skipped}}",
+      "invalid": "{count, plural, one {# cell does not fit and stays empty} other {# cells do not fit and stay empty}}",
+      "requiredSkipped": "{count, plural, one {# row without a required value is skipped} other {# rows without a required value are skipped}}"
     },
     "row": {
       "create": "New",
-      "update": "Updated"
+      "update": "Updated",
+      "skipped": "Skipped"
     },
     "token": {
       "ambiguous": "Ambiguous – please choose",
@@ -299,7 +302,8 @@
       "createOption": "– create as person –",
       "leaveEmpty": "– leave empty –",
       "inactiveLabel": "{name} (inactive)",
-      "chooseFor": "Choose a match for “{value}”"
+      "chooseFor": "Choose a match for “{value}”",
+      "newOption": "New option"
     },
     "options": {
       "update": "Update existing entries",
@@ -314,13 +318,18 @@
       "done": "Import finished: {created} new, {updated} updated, {people} people created",
       "failed": "Import failed",
       "previewFailed": "Preview could not be created",
-      "templateFailed": "Sample file could not be created"
+      "templateFailed": "Sample file could not be created",
+      "issues": "Not imported: {skipped} rows without a required value, {invalid} cells that did not fit. You can download the error rows in the preview."
     },
     "format": {
       "text": "Any text",
       "participant": "One person: “First Last”, “Last First”, “Last, First”, display name (nickname), first name alone or email",
       "participants": "Several people as for one person, separated by comma, semicolon or line break",
-      "event": "One event: “DD.MM.YYYY – Title”, only the date or only the title"
+      "event": "One event: “DD.MM.YYYY – Title”, only the date or only the title",
+      "number": "Number, e.g. 12.5, 12,5 or 1’234.50 (no leading zero)",
+      "date": "Date DD.MM.YYYY, YYYY-MM-DD or an Excel date",
+      "choice": "Text of an option; unknown values become new options",
+      "boolean": "Ja/Nein, yes/no, oui/non, sì/no or x"
     },
     "errors": {
       "list_import_key_invalid": "This column cannot be used as a key (only text, one person or one event).",
@@ -334,6 +343,22 @@
       "list_import_no_columns": "Include at least one column.",
       "list_import_too_many_columns": "A list has at most {max} columns.",
       "list_import_name_missing": "Give the list a name."
+    },
+    "invalid": {
+      "notNumber": "Not a number – stays empty",
+      "notDate": "Not a date – stays empty",
+      "notBoolean": "Neither yes nor no – stays empty",
+      "unknownOption": "Not an option – stays empty",
+      "optionLimit": "Too many options – stays empty",
+      "tooLong": "Too long – stays empty",
+      "invalid": "Does not fit – stays empty"
+    },
+    "errorFile": {
+      "label": "Error rows:",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "failed": "The error rows could not be created",
+      "name": "error-rows"
     }
   },
   "typeGroups": {
@@ -365,7 +390,8 @@
     "moveTo": "Move to «{label}»",
     "restore": "Undo",
     "requiredNeedsTarget": "Required field: the values can only be moved to another option that is already saved.",
-    "requiredOnlyMove": "Required field: the values are moved, not cleared."
+    "requiredOnlyMove": "Required field: the values are moved, not cleared.",
+    "optionsFromValues": "The options are created from the column’s existing values when saving."
   },
   "incomplete": "{count} incomplete",
   "typeFilter": {
@@ -393,6 +419,34 @@
     "list_system_active_required": "The function list cannot be deactivated.",
     "list_system_column_protected": "This column belongs to the function list: it cannot be deleted, its type and role stay.",
     "list_system_protected": "The function list cannot be deleted. Under Settings › People another list can take over its role."
+  },
+  "conversion": {
+    "failed": "The conversion preview could not be loaded.",
+    "loading": "Checking values …",
+    "locked": "This column determines members of a reading circle. Converting is locked until the binding is removed in circle management.",
+    "tooManyOptions": "Too many different values for a choice (at most 50). Choose another type.",
+    "title": "Convert to {type}",
+    "fits": "{count, plural, one {# value fits} other {# values fit}}",
+    "failing": "{count, plural, one {# value does not fit} other {# values do not fit}}",
+    "empty": "{count, plural, one {# entry empty} other {# entries empty}}",
+    "examples": "Examples",
+    "becomes": "becomes",
+    "emptyResult": "empty",
+    "failingExamples": "Does not fit:",
+    "options": "{count, plural, one {# option from the values} other {# options from the values}}: {options}",
+    "saveClears": "When saving, hocX asks: cancel, or convert and clear values that do not fit.",
+    "saveConverts": "When saving, all values are converted.",
+    "hint": "New data type: existing values are converted when saving.",
+    "confirmTitle": "Convert column",
+    "confirmFailing": "“{title}”: {failing} of {filled} values do not fit and will be cleared.",
+    "confirmAll": "“{title}”: all {filled} values will be converted.",
+    "confirmClearLabel": "Convert and clear values that do not fit",
+    "confirmLabel": "Convert",
+    "looksLike": {
+      "number": "This column looks like numbers – convert?",
+      "date": "This column looks like dates – convert?"
+    },
+    "convertTo": "Convert to {type}"
   },
   "profile": {
     "title": "Profile",

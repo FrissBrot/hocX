@@ -12,7 +12,8 @@ vi.mock("@/lib/hooks/use-historical-list", () => ({
   useHistoricalList: () => ({ mode: "live", availableCycles: [], definition: null, entries: [], isLoading: false }),
 }));
 
-import type { StructuredListDefinition } from "@/types/api";
+import { browserApiFetch } from "@/lib/api/client";
+import type { StructuredListDefinition, StructuredListEntry } from "@/types/api";
 
 import { ListManager } from "./list-manager";
 
@@ -52,7 +53,7 @@ describe("Dialog «Liste bearbeiten»", () => {
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
     const menu = screen.getByRole("menu", { name: "Datentyp von Spalte 3" });
     expect(within(menu).getByText("Verweis auf einen Termin")).toBeInTheDocument();
-    expect(within(menu).getByText("Ein anderer Typ leert die bisherigen Werte dieser Spalte.")).toBeInTheDocument();
+    expect(within(menu).getByText(/andere Wechsel leeren die bisherigen Werte/)).toBeInTheDocument();
     expect(within(menu).getByRole("menuitemradio", { name: /Freier Text/ })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(within(menu).getByRole("menuitemradio", { name: /Ein Termin/ }));
     expect(within(dialog).getByRole("button", { name: "Datentyp von Spalte 3: Ein Termin" })).toBeInTheDocument();
@@ -106,5 +107,29 @@ describe("Dialog «Liste bearbeiten»", () => {
     const settings = within(dialog).getByRole("complementary", { name: "Vorschau und Einstellungen" });
     expect(within(settings).getByRole("switch", { name: "Aktiv" })).toBeChecked();
     expect(within(settings).getByRole("switch", { name: "Quelle der Gruppenstatistik" })).not.toBeChecked();
+  });
+
+  it("schlägt für Zahlen-Text die Umwandlung vor und zeigt die Vorschau mit Zählung (L4)", async () => {
+    const entries = ["12", "3,5", "1’200"].map((text, index) => ({
+      id: `e${index}`, list_definition_id: "aemtli", sort_index: index, values: { c3: { text_value: text } },
+    })) as unknown as StructuredListEntry[];
+    vi.mocked(browserApiFetch).mockImplementation((path: string) => Promise.resolve(path.includes("/convert/preview") ? {
+      target: "number", total: 3, filled: 3, convertible: 2, failing: 1, empty: 0,
+      examples: [{ text: "3,5", result: "3.5" }], failing_examples: ["viel"], options: [], too_many_options: false, locked: false,
+    } : []) as never);
+    render(<ListManager initialLists={[aemtli]} initialEntriesByList={{ aemtli: entries }} availableParticipants={[]} availableEvents={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Bearbeiten" }));
+    const dialog = await screen.findByRole("dialog", { name: "Liste bearbeiten" });
+    // Nur ein Hinweis, nichts automatisch (Entscheid F9)
+    expect(within(dialog).getByText("Diese Spalte sieht nach Zahlen aus – umwandeln?")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Datentyp von Spalte 3: Freier Text" })).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "In Zahl umwandeln" }));
+    });
+    expect(await within(dialog).findByText("2 Werte passen")).toBeInTheDocument();
+    expect(within(dialog).getByText("1 Wert passt nicht")).toBeInTheDocument();
+    expect(within(dialog).getByText("viel")).toBeInTheDocument();
+    expect(vi.mocked(browserApiFetch)).toHaveBeenCalledWith("/api/lists/aemtli/columns/c3/convert/preview", expect.objectContaining({ method: "POST" }));
   });
 });

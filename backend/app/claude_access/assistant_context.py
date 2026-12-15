@@ -10,17 +10,21 @@
   «intern» sieht - abgeschlossene Protokolle, sichtbare Pendenzen (offen und erledigt), Termine,
   Dateien der Standardquellen (Ablage, Protokollanhänge; ohne Word-Importe, Abgaben und Cloud-
   Importe). Keine Fotos und keine Abgaben (Inhalte Aussenstehender, Plan A2 1.3).
-- **Namen:** immer maskiert, nicht abschaltbar (Entscheid Nutzer 14.12.2026). Ein Masker je Frage
-  (``masker``): «Person 3» bedeutet über alle Werkzeugaufrufe dieselbe Person, ``unmask`` setzt die
-  Namen in der Antwort an die Person wieder ein (die Namen gehen nie an den Anbieter).
+- **Pseudonymisierung (Paket ANON, ``anon.py``):** immer an, nicht abschaltbar (Grundsatz 14.12.2026).
+  Ein ``Pseudonymizer`` je Frage (``masker``): typisierte Platzhalter («[Person 3]», «[Betrag 1]» …)
+  bedeuten über alle Werkzeugaufrufe und die Frage dasselbe; ``policy.emit`` schickt jedes
+  Werkzeugergebnis zentral hindurch, ``unmask`` setzt in der Antwort nur gesendete Platzhalter wieder
+  ein. Was ANON kennen muss (``KnownEntities``: Personen, Übernamen, Organisation, Partner, Adressen,
+  Geburtsdaten), lädt der Aufrufer mit der App-Rolle **vor** der Werkzeug-Phase
+  (``anon.load_known_entities``) - ``hocx_connector`` darf Kontaktdaten nicht lesen.
 - **Limits:** eigenes Subjekt je Person (``assistant:<Mandant>:<Person>``), kleineres Budget je
   Werkzeugantwort (Plan A2 2.2: ~6'000 Zeichen, Listen höchstens 15 Zeilen).
 - **Datenbank:** die Werkzeug-Phase läuft in ``tool_db_role.tool_session`` unter der Rolle
   ``hocx_connector`` (zweite Linie, Migration 1590); ``executor.run_tool`` lehnt Aufrufe des Kanals
   ohne diese Bindung ab.
-- **Rückersetzung (offen für A2):** ``unmask`` ersetzt jeden vergebenen Platzhalter, auch einen, der
-  wörtlich in Daten steht, und Namen werden roh eingesetzt - A2 zeigt die Antwort als Text (escaped)
-  und vergibt Platzhalter nur für tatsächlich ausgelieferte Objekte.
+- **Rückersetzung:** kollisionssicher (interne Tokens mit Zufallskennung, wörtliche «[Person 3]» in
+  Daten werden entschärft), nur für tatsächlich gesendete Platzhalter; A2 zeigt die Antwort als Text
+  (``unmask(..., escape=…)`` für eine andere Anzeige).
 
 Paket T0 baut nur den Kontext. Wer ihn wann baut (Freigabe-Kette, zweites Opt-in, Recht
 ``assistant.data``, Bereichsauswahl der Organisation), kommt mit Paket A2.
@@ -36,7 +40,7 @@ from sqlalchemy.orm import Session
 from app.claude_access.config_schema import EventFilter, FileFilter, ProtocolFilter, TodoFilter
 from app.claude_access.constants import AREA_PERMISSION
 from app.claude_access.context import READ_PROOF_PERMISSIONS, Budget
-from app.claude_access.masking import Masker, masker_for_tenant
+from app.claude_access.anon import KnownEntities, Pseudonymizer
 from app.claude_access.rights import cut_user
 from app.core.permissions import P
 from app.core.security import CurrentUser
@@ -71,8 +75,10 @@ class AssistantPrincipal:
     reservations: list = field(default_factory=list, repr=False, compare=False)
     # Lesenachweise aus der vollen Rolle (context.READ_PROOF_PERMISSIONS), nie im gekürzten Benutzer
     read_proofs: frozenset[str] = frozenset()
+    # Pseudonymisierung dieser Frage (ANON); Pflicht, siehe build_assistant_principal
+    # (ohne: kein Werkzeugergebnis geht hinaus, ``policy.outgoing_anonymizer``)
+    pseudonymizer: Pseudonymizer | None = field(default=None, repr=False, compare=False)
     channel: str = field(default="assistant", init=False)
-    _masker: Masker | None = field(default=None, init=False, repr=False, compare=False)
 
     @property
     def tenant_id(self) -> int:
@@ -126,21 +132,21 @@ class AssistantPrincipal:
         # Immer an, nicht abschaltbar (Entscheid 14.12.2026)
         return True
 
-    def masker(self, db: Session) -> Masker:
-        """Ein Masker je Frage: dieselbe Nummer für dieselbe Person über alle Werkzeugaufrufe."""
-        if self._masker is None:
-            self._masker = masker_for_tenant(db, self.tenant_id)
-        return self._masker
+    def masker(self, db: Session) -> Pseudonymizer:
+        """Ein Pseudonymisierer je Frage: dieselbe Nummer für dasselbe Objekt über alle Werkzeugaufrufe."""
+        if self.pseudonymizer is None:
+            raise RuntimeError("AssistantPrincipal ohne Pseudonymisierung (build_assistant_principal mit known=…)")
+        return self.pseudonymizer
 
     def mask(self, db: Session, text: str | None) -> str:
-        """Text an den Anbieter (z. B. die Frage selbst) mit demselben Masker wie die Werkzeuge."""
-        return self.masker(db).mask(text)
+        """Text an den Anbieter (z. B. die Frage selbst): pseudonymisiert, sichtbar, als gesendet gemerkt."""
+        return self.masker(db).outgoing(text)
 
-    def unmask(self, text: str | None) -> str:
-        """Antwort an die Person: Platzhalter dieser Frage wieder durch Namen ersetzen."""
-        if self._masker is None:
+    def unmask(self, text: str | None, *, escape=None) -> str:
+        """Antwort an die Person: gesendete Platzhalter dieser Frage wieder durch Klartext ersetzen."""
+        if self.pseudonymizer is None:
             return text or ""
-        return self._masker.unmask(text)
+        return self.pseudonymizer.unmask(text, escape=escape)
 
     def self_description(self) -> dict[str, Any]:
         return {}
@@ -149,14 +155,15 @@ class AssistantPrincipal:
         return {"areas": [area for area in ASSISTANT_AREAS if area in self.areas]}
 
 
-def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str],
+def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], known: KnownEntities,
                               blocked_reason: str | None = None) -> AssistantPrincipal:
     """Kontext aus der Sitzung (``full_user`` frisch aus ``build_current_user``). ``areas``: von der
     Organisation erlaubte Bereiche (Pflicht, kein Standard «alle»); alles ausserhalb von
-    ``ASSISTANT_AREAS`` fällt weg. Werkzeuge laufen nur in ``tool_db_role.tool_session``
+    ``ASSISTANT_AREAS`` fällt weg. ``known``: ``anon.load_known_entities`` mit der App-Rolle (Pflicht,
+    sonst kennte ANON Kontaktdaten und Partner nicht). Werkzeuge laufen nur in ``tool_db_role.tool_session``
     (``executor.run_tool`` lehnt sonst ab)."""
     user = cut_user(full_user, allowlist=ASSISTANT_READ_ALLOWLIST, channel="assistant")
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
     proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS if full_user.can(P(permission)))
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",
-                              blocked_reason=blocked_reason, read_proofs=proofs)
+                              blocked_reason=blocked_reason, read_proofs=proofs, pseudonymizer=Pseudonymizer(known=known))

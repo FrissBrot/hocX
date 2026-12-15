@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 import unicodedata
 
 from app.claude_access.policy import ToolDenied
@@ -28,8 +29,6 @@ _WORD = re.compile(r"[\w'’-]{2,}", re.UNICODE)
 _MD_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 _MD_MARKS = re.compile(r"(\*\*|__|~~|`|^#{1,6}\s+|^\s*[-*+]\s+|^\s*\d+\.\s+|^>\s?)", re.MULTILINE)
 _SPACE = re.compile(r"\s+")
-# Platzhalter «Person 3» (werden aufgelöst, sind kein Namensteil)
-_LABEL_WORDS = re.compile(r"\bPerson \d{1,6}\b")
 
 
 def resolve_query(db, ctx, area: str, query: str) -> str:
@@ -38,13 +37,19 @@ def resolve_query(db, ctx, area: str, query: str) -> str:
         return query
     masker = ctx.masker(db)
     normalized = unicodedata.normalize("NFC", query)
-    if masker.mask_unnumbered(normalized) != normalized:
+    # Platzhalter selbst sind erlaubt (Connector «Person 3», Assistent «[Person 3]», «[Ort 2]» …)
+    probe = masker.without_placeholders(normalized)
+    flagged = masker.mask_unnumbered(probe) != probe or any(
+        # Auch Teile von Namen («Mül» trifft «Müller») ab drei Zeichen - ausser den Platzhaltern selbst
+        len(word) >= 3 and masker.is_name_fragment(word) for word in _WORD.findall(probe)
+    )
+    if flagged:
+        if ctx.channel == "assistant":
+            # Kein Orakel gegenüber dem KI-Anbieter (ANON): eine Ablehnung bestätigte einen geratenen
+            # Namen. Stattdessen ein Suchwort, das nie trifft - wie «keine Treffer».
+            return secrets.token_hex(12)
         raise ToolDenied("query_names", QUERY_NAMES_MESSAGE)
-    # Auch Teile von Namen («Mül» trifft «Müller») ab drei Zeichen - ausser den Platzhaltern selbst
-    for word in _WORD.findall(_LABEL_WORDS.sub(" ", normalized)):
-        if len(word) >= 3 and masker.is_name_fragment(word):
-            raise ToolDenied("query_names", QUERY_NAMES_MESSAGE)
-    return masker.unmask(normalized)
+    return masker.resolve_argument(normalized)
 
 
 def terms(query: str) -> list[str]:

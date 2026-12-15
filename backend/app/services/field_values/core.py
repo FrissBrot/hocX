@@ -618,7 +618,9 @@ def plain_value(field_: Field | Any, stored: Any) -> Any:
     return None
 
 
-def parse_text(field_: Field | Any, text: str, *, true_words: Iterable[str] = (), comma_decimal: bool = False) -> dict[str, Any]:
+def parse_text(
+    field_: Field | Any, text: str, *, true_words: Iterable[str] = (), comma_decimal: bool = False, strict_date: bool = False,
+) -> dict[str, Any]:
     """Zelltext (Import, später Umwandlung) in die gespeicherte Form eines Typs ohne Verweise;
     leer -> {}; passt der Text nicht -> FieldValueError. Formate: siehe ``parse.parse_number``,
     ``import_matching.parse_day`` (TT.MM.JJJJ, ISO, Excel), ``import_matching.parse_bool_value``;
@@ -640,9 +642,16 @@ def parse_text(field_: Field | Any, text: str, *, true_words: Iterable[str] = ()
                 cleaned = cleaned[: -len(unit)].strip()  # «12.5 kg» aus dem eigenen Export
             return {"number_value": _json_number(check_number(parse_number(cleaned, comma_decimal=comma_decimal)))}
         if value_type == DATE:
+            if strict_date:
+                # Umwandlung einer Textspalte: nur geschriebene Daten, keine Excel-Seriennummern
+                from app.services.field_values.parse import parse_date_text
+
+                return {"date_value": check_date(parse_date_text(cleaned)).isoformat()}
             return {"date_value": check_date(import_matching.parse_day(cleaned)).isoformat()}
         if value_type == BOOLEAN:
-            return {"bool_value": True} if import_matching.parse_bool_value(cleaned, true_words) else {}
+            from app.services.field_values.parse import YES_WORDS
+
+            return {"bool_value": True} if import_matching.parse_bool_value(cleaned, tuple(true_words) or YES_WORDS) else {}
         if value_type == CHOICE:
             folded = cleaned.casefold()
             option = next((o for o in field_.options() if o["label"].strip().casefold() == folded), None)

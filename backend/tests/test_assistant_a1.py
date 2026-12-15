@@ -109,6 +109,23 @@ def test_answer_with_source_and_target_without_org_data(db, fake_provider):
     assert not columns & {"question", "answer", "text", "content", "query", "search"}
 
 
+def test_question_goes_out_pseudonymized_and_answer_comes_back(db, fake_provider):
+    """ANON (1.17): Namen, Kontakt, Beträge und Organisation der Frage erreichen den Anbieter nie."""
+    tenant, person = _ready(db, name="Geheimverein Nord")
+    make_app_user(db, f"lea-{tenant.id}@example.com", tenant_id=tenant.id, role_code="reader", first_name="Lea", last_name="Wald")
+    hits = knowledge.docs_search("Pendenz erstellen neue Pendenz")
+    fake_provider.replies = {"einordnung": [ROUTER_NAV],
+                             "antwort": [_answer(hits[0].id, "todos.create", text_="Weise [Person 1] die Pendenz zu ([Betrag 1]).")]}
+    result = service.ask(db, _user(db, person), area="todos", locale="de",
+                         question="Wie gebe ich Lea Wald (079 123 45 67) vom Geheimverein Nord eine Pendenz über CHF 80?")
+    sent = " ".join(f"{request.system} {request.user}" for request in fake_provider.requests)
+    # (Hilfe-Auszüge enthalten erfundene Beispielnamen wie «Lea Huber» - geprüft wird die Frage)
+    for secret in ("Lea Wald", "079 123 45 67", "Geheimverein", "CHF 80"):
+        assert secret not in sent, secret
+    assert "[Person 1]" in sent and "[Telefon 1]" in sent and "[Organisation 1]" in sent
+    assert result.kind == "answer" and result.text == "Weise Lea Wald die Pendenz zu (CHF 80)."
+
+
 def test_source_requirement_replaces_unbacked_answer(db, fake_provider):
     tenant, person = _ready(db)
     fake_provider.replies = {"einordnung": [ROUTER_NAV], "antwort": [_answer("d999999", "erfunden.ziel")]}

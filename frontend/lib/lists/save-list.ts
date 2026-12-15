@@ -3,6 +3,7 @@
 // ihren Startspalten in einem Aufruf; bestehende Spalten über die Spalten-Endpunkte (entfernen,
 // ändern, anlegen, Reihenfolge), danach Name und Rollen. Löschen und Typwechsel fragen vorher nach.
 import { browserApiFetch } from "@/lib/api/client";
+import { canConvert } from "@/lib/fields/can-convert";
 import { isRequirable, optionsOf } from "@/lib/fields/field-values";
 import type { ListColumn, ListColumnConfig, StructuredListDefinition, StructuredListValueType } from "@/types/api";
 
@@ -27,7 +28,31 @@ export type ColumnFormState = {
   savedConfig?: ListColumnConfig;
   savedRequired?: boolean;
   optionMoves?: Record<string, string | null>;
+  /** Umwandlung statt Leeren (1.17, L4): Vorschau des Dialogs; null = wird geladen/nicht möglich */
+  conversion?: ColumnConversion | null;
 };
+
+/** Ergebnis von POST …/columns/{key}/convert/preview (schreibt nichts). */
+export type ColumnConversionPreview = {
+  target: StructuredListValueType;
+  total: number;
+  filled: number;
+  convertible: number;
+  failing: number;
+  empty: number;
+  examples: { text: string; result: string }[];
+  failing_examples: string[];
+  options: string[];
+  too_many_options: boolean;
+  locked: boolean;
+};
+
+/** Umwandlung einer Spalte im Formular: Ziel und Vorschau. Nur wenn die Vorschau zum aktuellen
+ * Ziel gehört und umwandelbar ist, schickt das Speichern `convert`. */
+export type ColumnConversion = { target: StructuredListValueType; preview: ColumnConversionPreview };
+
+/** Typwechsel einer gespeicherten Spalte beim Speichern: umwandeln (mit Anzahl Unpassender) oder leeren. */
+export type RetypeDetail = { title: string; convert: boolean; failing: number; filled: number };
 
 export type ListSaveRequest = {
   name: string;
@@ -142,8 +167,19 @@ function columnChanged(before: ListColumn, column: ColumnFormState): boolean {
     || requiredOf(column) !== Boolean(before.is_required);
 }
 
+/** Wird diese Spalte beim Speichern umgewandelt (statt geleert)? Nur mit passender Vorschau. */
+export function convertsOnSave(column: ColumnFormState): boolean {
+  return Boolean(
+    column.savedType && canConvert(column.savedType, column.value_type)
+    && column.conversion?.target === column.value_type && !column.conversion.preview.locked && !column.conversion.preview.too_many_options
+  );
+}
+
 function columnBody(column: ColumnFormState) {
   const body: Record<string, unknown> = { title: column.title.trim(), value_type: column.value_type, config: configOf(column), is_required: requiredOf(column) };
+  // Umwandlung (Entscheid F7): passt ein Wert nicht, wird er geleert; die Person hat die Vorschau
+  // mit der Anzahl gesehen und «Umwandeln und Unpassende leeren» bestätigt
+  if (convertsOnSave(column)) body.convert = "clear_failing";
   // Entfernte Optionen gehen immer mit Ziel mit: unbenutzte ignoriert der Server, benutzte werden
   // geleert oder umgehängt (Entscheid F6), nie still verworfen
   const removed = removedOptions(column);
@@ -180,7 +216,7 @@ export async function updateListDefinition(
   request: ListSaveRequest,
   confirmations: {
     confirmRemove: (column: ListColumn, usages: ColumnUsage[]) => Promise<boolean>;
-    confirmRetype: (titles: string[]) => Promise<boolean>;
+    confirmRetype: (titles: string[], details: RetypeDetail[]) => Promise<boolean>;
   }
 ): Promise<StructuredListDefinition | null> {
   const listId = original.id;
@@ -191,7 +227,11 @@ export async function updateListDefinition(
     if (!(await confirmations.confirmRemove(column, usages))) return null;
   }
   const retyped = request.columns.filter((column) => column.id && column.savedType && column.savedType !== column.value_type);
-  if (retyped.length && !(await confirmations.confirmRetype(retyped.map((column) => column.title)))) return null;
+  const details = retyped.map((column) => {
+    const preview = convertsOnSave(column) ? column.conversion?.preview : undefined;
+    return { title: column.title, convert: Boolean(preview), failing: preview?.failing ?? 0, filled: preview?.filled ?? 0 };
+  });
+  if (retyped.length && !(await confirmations.confirmRetype(retyped.map((column) => column.title), details))) return null;
 
   let current = original;
   for (const column of removed) {

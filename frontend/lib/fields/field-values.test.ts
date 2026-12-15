@@ -6,12 +6,13 @@ import {
   formatFieldNumber,
   formatNumber,
   isEmptyValue,
-  looksLike,
   missingRequired,
   numberInputText,
   parseNumberInput,
   totalOf,
 } from "./field-values";
+import { canConvert } from "./can-convert";
+import { looksLike } from "./looks-like";
 
 const words = { yes: "Ja", no: "Nein" };
 const gewicht = { value_type: "number" as const, config: { decimals: 1, unit: "kg" } };
@@ -77,5 +78,19 @@ describe("Feldwerte im Frontend (gleiche Regeln wie das Backend)", () => {
     expect(looksLike(["1.2.2026", "14.12.2026"])).toBe("date");
     expect(looksLike(["8000", "Zürich"])).toBeNull();
     expect(looksLike(["0791234567"])).toBeNull();
+    // Postleitzahlen und Nummern: nie als Zahl vorschlagen (Entscheid F9)
+    expect(looksLike(["8000", "3011"], "PLZ")).toBeNull();
+    expect(looksLike(["12", "13"], "Mitglieder-Nr.")).toBeNull();
+    expect(looksLike(["12", "13"], "Anzahl")).toBe("number");
+    expect(looksLike(["2026-01-31"])).toBe("date");
+  });
+
+  it("kennt die umwandelbaren Typwechsel", () => {
+    expect(canConvert("text", "number")).toBe(true);
+    expect(canConvert("text", "choice")).toBe(true);
+    expect(canConvert("boolean", "text")).toBe(true);
+    expect(canConvert("number", "date")).toBe(false);
+    expect(canConvert("text", "participant")).toBe(false);
+    expect(canConvert("text", "text")).toBe(false);
   });
 });

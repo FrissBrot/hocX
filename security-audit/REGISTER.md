@@ -232,11 +232,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | P1-R3 | P3 | Mandanten-Import brach an beschädigten Verlaufszeilen der Kontaktdaten ab (unbekanntes Feld, Quelle, fehlender Zeitpunkt) | umgesetzt (1.17) | `backend/app/services/tenant_import_service.py` (`_import_person_contacts`); Test `test_import_skips_damaged_history_rows` |
 | P1-R4 | P3 | Übername mit unsichtbaren Steuer- oder Bidi-Zeichen bzw. gleich dem Namen einer anderen Person (Nummerierung der Namensmaskierung) | umgesetzt (1.17) | `backend/app/services/person_contact_service.py` (`_normalize_text`), `backend/app/claude_access/masking.py` (`from_people`: Übernamen nach den Namen); Test `test_nickname_rejects_invisible_characters_and_does_not_steal_names` |
 
-## KI-Assistent 1.16
+## KI-Assistent 1.16/1.17
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
 |---|---|---|---|---|
 | AI-01 | P2 | Externer KI-Anbieter für den Assistenten erst nach schriftlicher Bestätigung von Verarbeitungsort und Unterauftragsbearbeitern; bis dahin bleibt der Assistent ausgeschaltet | geplant (1.17) | – |
+| AI-02 | P2 | Daten an den externen KI-Anbieter nur pseudonymisiert (Personen, Übernamen, Organisationen, Kontaktangaben, Adressen, Beträge, Kennnummern; Geburtsdaten nie), Rückersetzung kollisionssicher und nur für gesendete Platzhalter (T0 #444: wörtliche «Person N» in Daten wurden mit ersetzt) | umgesetzt (1.17) | `backend/app/claude_access/anon.py` (`Pseudonymizer`), `backend/app/claude_access/policy.py` (`outgoing_anonymizer` in `emit`), `backend/app/assistant/service.py` (Frage); Tests `backend/tests/test_claude_access_anon.py` (`test_literal_placeholders_in_data_are_never_replaced`, `test_only_delivered_placeholders_are_restored`, `test_testset_recall_and_false_alarm_rate`), `test_question_goes_out_pseudonymized_and_answer_comes_back` |
 
 ## Frühere Audits
 

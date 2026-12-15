@@ -13,6 +13,7 @@ from datetime import date
 
 from sqlalchemy import select, text
 
+from app.claude_access.anon import load_known_entities
 from app.claude_access.assistant_context import ASSISTANT_AREAS, build_assistant_principal
 from app.models import EventAttendance, ProtocolSearchDoc, ProtocolText
 from tests.factories import make_event, make_list_definition, make_list_entry, make_protocol, make_protocol_element, make_protocol_element_block, make_protocol_text
@@ -29,7 +30,7 @@ def _token(db, person, config):
 
 
 def _assistant(db, person):
-    return build_assistant_principal(_user(db, person), areas=ASSISTANT_AREAS)
+    return build_assistant_principal(_user(db, person), areas=ASSISTANT_AREAS, known=load_known_entities(db, person.tenant_id))
 
 
 def _docs(db, protocol_id: int) -> list[ProtocolSearchDoc]:
@@ -119,11 +120,14 @@ def test_protocol_search_with_masking_rejects_names_and_resolves_placeholders(db
     assert refused.outcome == "denied" and refused.reason == "query_names"
     principal = _assistant(db, club["anna"])
     hit = _payload(_run(db, principal, "protocol_search", {"query": "lager"}))["treffer"][0]
-    assert "Anna" not in hit["auszug"] and "Muster" not in hit["auszug"] and "Person" in hit["auszug"]
-    label = principal.masker(db).mask("Anna Muster")
-    # Platzhalter derselben Frage löst hocX zum Namen auf
+    assert "Anna" not in hit["auszug"] and "Muster" not in hit["auszug"] and "[Person " in hit["auszug"]
+    # Gesendeter Platzhalter derselben Frage (ANON, sichtbar «[Person n]») löst hocX zum Namen auf
+    label = principal.mask(db, "Anna Muster")
+    assert label.startswith("[Person ")
     found = _payload(_run(db, principal, "protocol_search", {"query": label}))["treffer"]
     assert found and label in found[0]["auszug"]
+    # Auch ohne Klammern (Werkzeugargument)
+    assert _payload(_run(db, principal, "protocol_search", {"query": label.strip("[]")}))["treffer"]
     assert principal.unmask(found[0]["auszug"]).startswith("Anna Muster")
 
 
@@ -221,7 +225,8 @@ def test_stats_overview_counts_protocol_attendance_own_row_only(db, club):  # no
         assert data["je_monat"][0]["monat"] == "2026-03"
         # Ohne reports.personal nur die eigene Zeile, als Platzhalter
         assert data["je_person_sichtbar"] == "nur_eigene" and len(data["je_person"]) == 1
-        assert data["je_person"][0]["person"].startswith("Person")
+        # Connector «Person 1», Assistent (ANON) «[Person 1]»
+        assert data["je_person"][0]["person"].lstrip("[").startswith("Person")
         for name in ("Anna", "Vera", "Gustav"):
             assert name not in result.text
 
@@ -256,9 +261,11 @@ def test_lists_only_for_the_assistant_with_read_proof(db, club):  # noqa: F811
     assert [column["titel"] for column in data["spalten"]] == ["Gegenstand", "Verantwortlich", "Preis"]
     assert data["spalten_ausgelassen"] == 2 and data["eintraege_gesamt"] == 1
     cells = list(data["eintraege"][0]["werte"].values())
-    assert {"typ": "zahl", "wert": 120, "einheit": "CHF", "betrag": True} in cells
+    # ANON: Geldbetrag geht nur als Platzhalter hinaus, hocX setzt ihn in der Antwort wieder ein
+    assert {"typ": "zahl", "wert": "[Betrag 1]", "einheit": None, "betrag": True} in cells
+    assert writer.unmask("Kosten: [Betrag 1]") == "Kosten: CHF 120"
     person = next(cell for cell in cells if cell["typ"] == "person")
-    assert person["wert"].startswith("Person")
+    assert person["wert"].startswith("[Person ")
     for secret in ("Anna", "anna@example.com", "2001-02-03"):
         assert secret not in result.text
     # Leser ohne meetings.edit: wie die App kein Zugriff

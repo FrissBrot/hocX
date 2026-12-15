@@ -185,6 +185,14 @@ class Masker:
         wanted = f"{GENERIC_LABEL} {int(match.group(1))}"
         return next((person_id for person_id, given in self._labels.items() if given == wanted), None)
 
+    def without_placeholders(self, text: str) -> str:
+        """Text ohne Platzhalter «Person n» (Prüfung eines Suchtexts auf Klarnamen)."""
+        return _LABEL_IN_TEXT.sub(" ", text or "")
+
+    def resolve_argument(self, text: str | None) -> str:
+        """Werkzeugargument: Platzhalter dieses Maskers zum Namen auflösen (wie ``unmask``)."""
+        return self.unmask(text)
+
     def unmask(self, text: str | None) -> str:
         """Setzt für jeden Platzhalter, den dieser Masker vergeben hat, den echten Namen wieder ein
         (Antwort an die Person in hocX). Unbekannte Nummern («Person 99») und Kontaktplatzhalter
