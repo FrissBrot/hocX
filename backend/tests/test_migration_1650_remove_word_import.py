@@ -132,6 +132,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert tags == ["Altbestand", "Word-Import"] and level == 2 and context == "protokoll"
         assert not q("SELECT 1 FROM document WHERE id = :d", d=ids["imported_document"])
         assert not q("SELECT 1 FROM document_file WHERE stored_file_id = :f", f=ids["pdf_view"])
+        assert q("SELECT classification FROM stored_file WHERE id = :f", f=ids["pdf_view"])[0][0] == 2
 
         # Original ohne Protokoll: Ablage-Dokument, «vertraulich», ebenso seine erzeugte Fassung
         assert q("SELECT tenant_id, created_by FROM gallery_image WHERE stored_file_id = :f", f=ids["queued"]) == [(ids["tenant"], ids["user"])]

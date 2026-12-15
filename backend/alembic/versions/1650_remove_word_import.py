@@ -188,6 +188,17 @@ _ADOPT_STATEMENTS = (
     # Erzeugte Fassungen (PDF-Ansicht, Vorschau): Protokollanhänge haben keine Dokumentebene. Das
     # logische Dokument entfällt; seine erzeugten Dateien räumt der bestehende Weg ab
     # (document_service.remove_orphaned_generated_files im Job document_sync).
+    # Bis der Job sie löscht: erzeugte Dateien ohne Bezug höchstens für «vertraulich» lesbar
+    f"""
+    UPDATE stored_file s
+       SET classification = {CONFIDENTIAL}
+     WHERE s.classification < {CONFIDENTIAL}
+       AND s.id NOT IN ({_LINKED})
+       AND s.id IN (SELECT f.stored_file_id
+                      FROM document_file f
+                      JOIN document_version v ON v.id = f.document_version_id
+                     WHERE v.document_id IN ({_DOCUMENTS_OF.format(files=_LINKED)}))
+    """,
     f"UPDATE document SET current_version_id = NULL WHERE id IN ({_DOCUMENTS_OF.format(files=_LINKED)})",
     f"DELETE FROM document WHERE id IN ({_DOCUMENTS_OF.format(files=_LINKED)})",
     # 2. Übrige Originale: Ablage-Eintrag ohne Bezug (wie POST /files/document-uploads)
