@@ -2,8 +2,10 @@
 
 Leserecht wie die App: Listen sieht nur, wer ``meetings.edit`` hat (``GET /lists``). Das Recht kommt
 nie in den gekürzten Benutzer, sondern gilt als Lesenachweis (``ToolContext.read_proofs``,
-``executor.run_tool``). Listen haben keine Sichtbarkeit je Liste und keine Klassifizierung; nur aktive
-Listen des eigenen Mandanten.
+``executor.run_tool``). Nur aktive Listen des eigenen Mandanten, höchstens auf der Stufe des Kanals
+(1.18, P5): «intern»; eine vertrauliche Liste nur in einer bestätigten Frage
+(``AssistantPrincipal.clearance``), sonst ist sie unsichtbar (dieselbe Antwort wie eine unbekannte).
+Zweite Linie: RESTRICTIVE-Policies der Rolle ``hocx_assistant`` (Migration 1540).
 
 Spalten: nur bekannte Feldtypen; Spalten, deren Titel auf Kontaktangaben oder vertrauliche
 Personenangaben deutet (E-Mail, Telefon, Adresse, Geburtsdatum, IBAN, AHV, Gesundheit …), fallen
@@ -14,8 +16,6 @@ läuft durch die Maskierung (Namen und Kontaktmuster).
 """
 from __future__ import annotations
 
-import re
-import unicodedata
 import uuid
 from dataclasses import dataclass
 
@@ -27,18 +27,13 @@ from app.claude_access.policy import NotFound
 from app.claude_access.sources import events as event_source
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import AppUser, Event, ListColumn, ListDefinition, ListEntry
+from app.services import list_classification
 
 ALLOWED_TYPES = frozenset({"text", "participant", "participants", "event", "number", "date", "choice", "boolean"})
-# Kontakt- und vertrauliche Personenangaben (Titel ohne Akzente, klein)
-_SENSITIVE_TITLE = re.compile(
-    r"(e-?mail|mail|telefon|tel\b|natel|handy|mobil|phone|adresse|address|strasse|street|plz|postleitzahl|wohnort|"
-    r"geburt|birth|jahrgang|alter\b|iban|konto|bank|ahv|avs|sozialvers|versicherten|krankenkasse|gesundheit|allergi|"
-    r"medizin|medikament|notfall|religion|konfession|nationalit|pass\b|ausweis)"
-)
-
-
-def _fold(value: str) -> str:
-    return "".join(char for char in unicodedata.normalize("NFKD", value or "") if not unicodedata.combining(char)).lower()
+# Kontakt- und vertrauliche Personenangaben (Titel ohne Akzente, klein); dieselbe Erkennung speist den
+# Hinweis «Prüfen, ob vertraulich» in der Listenübersicht (services/list_classification.py)
+_SENSITIVE_TITLE = list_classification.SENSITIVE_TITLE
+_fold = list_classification.fold
 
 
 def column_allowed(column: ListColumn) -> bool:
@@ -46,7 +41,9 @@ def column_allowed(column: ListColumn) -> bool:
 
 
 def search(db: Session, ctx: ToolContext, query: str | None, *, offset: int, limit: int) -> list[ListDefinition]:
-    statement = select(ListDefinition).where(ListDefinition.tenant_id == ctx.tenant_id, ListDefinition.is_active.is_(True))
+    statement = select(ListDefinition).where(
+        ListDefinition.tenant_id == ctx.tenant_id, ListDefinition.is_active.is_(True), ctx.clearance.allows(ListDefinition),
+    )
     if query:
         statement = statement.where(ListDefinition.name.ilike(contains_pattern(query), escape=LIKE_ESCAPE))
     return list(db.scalars(statement.order_by(ListDefinition.name, ListDefinition.id).offset(offset).limit(limit)))
@@ -74,7 +71,7 @@ class ListContent:
 
 def get(db: Session, ctx: ToolContext, list_id: uuid.UUID, *, offset: int, limit: int) -> ListContent:
     definition = db.scalar(select(ListDefinition).where(ListDefinition.public_id == list_id, ListDefinition.tenant_id == ctx.tenant_id,
-                                                        ListDefinition.is_active.is_(True)))
+                                                        ListDefinition.is_active.is_(True), ctx.clearance.allows(ListDefinition)))
     if definition is None:
         raise NotFound()
     columns_all = list(db.scalars(select(ListColumn).where(ListColumn.list_definition_id == definition.id)

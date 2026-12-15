@@ -480,7 +480,8 @@
       "classification_reason_required": "Merci d’indiquer une justification.",
       "classification_above_clearance": "Tu ne peux pas choisir ce niveau : tu ne pourrais ensuite plus voir le contenu toi-même.",
       "classification_mfa_required": "Pour abaisser le niveau, tu dois être connecté avec le deuxième facteur.",
-      "classification_follows_context": "Ce fichier fait partie d’un procès-verbal ou d’un export et en a le niveau."
+      "classification_follows_context": "Ce fichier fait partie d’un procès-verbal ou d’un export et en a le niveau.",
+      "list_classification_bound": "La liste sert encore de source (responsables, dépôt, matrice ou un cercle par entrée). Supprime d'abord ce lien."
     }
   }
 }

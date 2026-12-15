@@ -22,6 +22,7 @@ export const HELP_TARGETS = {
   "lists": { kind: "page", route: "/lists" },
   "lists.from_file": { kind: "action", route: "/lists" },
   "lists.columns": { kind: "action", route: "/lists" },
+  "lists.classification": { kind: "action", route: "/lists" },
   "templates": { kind: "setting", route: "/templates" },
   "task_packages": { kind: "setting", route: "/task-packages" },
   "users": { kind: "setting", route: "/users" },

@@ -1201,10 +1201,12 @@
       "fines": "fines",
       "personnel": "joins and departures",
       "images": "confidential images",
-      "person_contacts": "contact details"
+      "person_contacts": "contact details",
+      "confidential_list": "confidential list"
     },
     "contactsReason": "contains contact details",
     "contactsNow": "Contains contact details: the minutes are already at least “{level}”. Without contact columns the level drops back.",
+    "listNow": "Contains a block from a confidential list: the minutes are already at least «{level}». Without this block the level falls back.",
     "projectedMinimum": "Contains {reasons}: when closed, the protocol becomes at least «{level}».",
     "exceptionActive": "Contains {reasons} but stays «Internal»: the organisation and this meeting template allow it.",
     "legacyHint": "Contains {reasons}. The protocol predates classification and stays «Internal» until someone raises it.",

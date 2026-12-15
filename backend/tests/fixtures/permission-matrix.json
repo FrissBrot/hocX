@@ -2457,6 +2457,13 @@
         "writer"
       ]
     },
+    "PUT /api/lists/{list_definition_id}/classification": {
+      "handler": "lists.put_list_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/lists/{list_definition_id}/columns": {
       "handler": "lists.create_column",
       "allowed": [

@@ -1201,10 +1201,12 @@
       "fines": "multe",
       "personnel": "entrate e uscite",
       "images": "immagini confidenziali",
-      "person_contacts": "dati di contatto"
+      "person_contacts": "dati di contatto",
+      "confidential_list": "lista confidenziale"
     },
     "contactsReason": "contiene dati di contatto",
     "contactsNow": "Contiene dati di contatto: il verbale è già almeno «{level}». Senza colonne dei dati di contatto il livello torna indietro.",
+    "listNow": "Contiene un blocco di una lista confidenziale: il verbale è già almeno «{level}». Senza questo blocco il livello torna indietro.",
     "projectedMinimum": "Contiene {reasons}: alla chiusura il verbale diventa almeno «{level}».",
     "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",
     "legacyHint": "Contiene {reasons}. Il verbale è precedente alla classificazione e resta «Interno» finché qualcuno non lo innalza.",

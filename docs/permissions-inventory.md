@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1095 (Plattform-Admin: 262)
-- Mandanten-Routen mit Rechteprüfung: 683
+- Routen gesamt: 1096 (Plattform-Admin: 262)
+- Mandanten-Routen mit Rechteprüfung: 684
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 44
@@ -633,6 +633,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/lists/from-file/preview` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}` | meetings.edit |
+| `PUT /api/lists/{list_definition_id}/classification` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/columns` | meetings.edit |
 | `PUT /api/lists/{list_definition_id}/columns/order` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |

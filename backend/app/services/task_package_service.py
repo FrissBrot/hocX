@@ -63,6 +63,7 @@ from app.models import (
     TenantFeature,
     TodoStatus,
 )
+from app.services import content_access
 from app.services.responsible_label_service import _resolve_ids_for_assignments
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 from app.core.lock_ids import TASK_PACKAGE_SYNC_LOCK_NAMESPACE
@@ -861,6 +862,8 @@ def list_entry_belongs_to_tenant(db: Session, *, list_definition_id: int, list_e
         db.scalar(
             select(func.count(ListEntry.id))
             .join(ListDefinition, ListDefinition.id == ListEntry.list_definition_id)
-            .where(ListEntry.id == list_entry_id, ListDefinition.id == list_definition_id, ListDefinition.tenant_id == tenant_id)
+            .where(ListEntry.id == list_entry_id, ListDefinition.id == list_definition_id, ListDefinition.tenant_id == tenant_id,
+                   # Vertrauliche Liste (1.18, P5): keine Rolle «Verantwortliche» - wie unbekannt
+                   content_access.effective_level_expr(ListDefinition) <= content_access.INTERNAL)
         )
     )

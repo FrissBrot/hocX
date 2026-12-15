@@ -28,7 +28,23 @@ _LATE_KEY = "hocx_people_contact_sync_late"
 
 
 def _people_config(value: Any) -> dict | None:
-    return value if isinstance(value, dict) and value.get("people_block") is True else None
+    """Block, der die Stufe des offenen Protokolls sofort bestimmen kann: Personen-Block (P4) oder ein
+    Block, der auf eine Liste zeigt (1.18, P5: vertrauliche Listen)."""
+    if not isinstance(value, dict):
+        return None
+    if value.get("people_block") is True:
+        return value
+    from app.services.list_classification import refers_to_list
+
+    return value if refers_to_list(value) else None
+
+
+def _level_source(config: Any) -> bool:
+    """Kontaktdaten im Personen-Block oder Verweis auf eine Liste (ob vertraulich, rechnet der Abgleich)."""
+    from app.services.list_classification import refers_to_list
+    from app.services.people_block_service import has_contacts
+
+    return has_contacts(config) or refers_to_list(config)
 
 
 def _mark(session: Session, protocol_id: int | None, *, removed: bool) -> None:
@@ -50,8 +66,8 @@ def _protocol_of_element(session: Session, element_id: int | None) -> int | None
 @event.listens_for(Session, "before_flush")
 def _collect(session: Session, _flush_context: Any, _instances: Any) -> None:
     from app.models import ProtocolElement, ProtocolElementBlock
-    from app.services.people_block_service import has_contacts
 
+    has_contacts = _level_source
     for obj in session.new:
         if isinstance(obj, ProtocolElementBlock) and _people_config(obj.configuration_snapshot_json) is not None:
             if obj.protocol_element_id is None:

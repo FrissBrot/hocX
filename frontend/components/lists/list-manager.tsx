@@ -13,6 +13,7 @@ import { HistoricalEditConfirmModal, HistoricalViewBanner, ReconstructionBanner 
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { formatDate } from "@/lib/utils/format";
 import { SearchInput } from "@/components/ui/search-input";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
@@ -422,6 +423,8 @@ export function ListManager({
               {definition.name} <span className="muted">{(entriesByList[definition.id] ?? []).length}</span>
               {!definition.is_active && <Badge variant="neutral">{t("inactive")}</Badge>}
               {definition.system_key ? <Badge variant="info">{t("profile.systemBadge")}</Badge> : null}
+              {(definition.classification ?? 1) > 1 ? <ClassificationBadge level={definition.classification ?? 2} /> : null}
+              {definition.review_hint ? <Badge variant="warning">{t("classification.reviewHint")}</Badge> : null}
               <span className="list-manager-dot" aria-hidden="true" />
             </button>
           ))}
@@ -611,6 +614,7 @@ export function ListManager({
           binding={dialogFor === "new" ? null : bindingOf(dialogFor.id)}
           onClose={() => setDialogFor(null)}
           onSaved={handleSaved}
+          onClassificationChanged={(saved) => setLists((current) => current.map((item) => (item.id === saved.id ? { ...item, classification: saved.classification, can_lower: saved.can_lower, review_hint: saved.review_hint } : item)))}
         />
       ) : null}
 

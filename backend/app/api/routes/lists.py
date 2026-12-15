@@ -39,6 +39,7 @@ from app.schemas.list_definition import (
     ListColumnOrder,
     ListColumnUpdate,
     ListColumnUsage,
+    ListClassificationChange,
     ListDefinitionCreate,
     ListDefinitionRead,
     ListDefinitionUpdate,
@@ -56,7 +57,9 @@ from app.schemas.list_import import (
     ListImportResult,
 )
 from app.schemas.circle_source import ListCircleBinding
-from app.services import circle_source_service, field_values, list_from_file_service, list_profile_service, public_id_service, tabular_import
+from app.services import (
+    circle_source_service, field_values, list_classification, list_from_file_service, list_profile_service, public_id_service, tabular_import,
+)
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -165,7 +168,7 @@ def list_circle_bindings(db: Session = Depends(get_db), user: CurrentUser = Depe
     """Kennzeichen an den Listen (1.16, L1): welche Lesekreise eine Liste steuert, welche Spalten
     dafür gesperrt sind und dass Ändern einen MFA-Nachweis verlangt. Nur Namen der Kreise."""
     require_permission(user, P.MEETINGS_EDIT)
-    return circle_source_service.list_bindings(db, user.current_tenant_id)
+    return circle_source_service.list_bindings(db, user.current_tenant_id, viewer=user)
 
 
 @router.get("/lists", response_model=list[ListDefinitionRead])
@@ -174,7 +177,7 @@ def list_definitions(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
-    return service.list_definitions(db, tenant_id=user.current_tenant_id)
+    return service.list_definitions(db, user=user)
 
 
 @router.post("/lists", response_model=ListDefinitionRead, status_code=status.HTTP_201_CREATED)
@@ -184,8 +187,11 @@ def create_definition(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
+    if payload.classification > list_classification.max_level(user):
+        # Nur anlegen, was man danach selbst sieht (1.18, P5)
+        raise HTTPException(status_code=403, detail={"code": "classification_above_clearance", "message": "classification_above_clearance"})
     try:
-        return service.create_definition(db, payload, tenant_id=user.current_tenant_id)
+        return service.create_definition(db, payload, tenant_id=user.current_tenant_id, user=user)
     except field_values.FieldValueError as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=exc.detail()) from exc
@@ -196,7 +202,8 @@ def create_definition(
 
 def _get_definition_or_404(db: Session, list_definition_id: uuid.UUID, user: CurrentUser) -> ListDefinition:
     definition = public_id_service.get_by_public_id(db, ListDefinition, list_definition_id, tenant_id=user.current_tenant_id)
-    if definition is None:
+    # Vertrauliche Liste ohne Stufe (1.18, P5): dieselbe Antwort wie eine unbekannte (kein Orakel)
+    if definition is None or not list_classification.can_see(user, definition):
         raise HTTPException(status_code=404, detail="Liste nicht gefunden")
     return definition
 
@@ -206,7 +213,7 @@ def _get_entry_or_404(db: Session, list_entry_id: uuid.UUID, user: CurrentUser) 
     if entry is None:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
     definition = service.get_definition(db, entry.list_definition_id)
-    if definition is None or definition.tenant_id != user.current_tenant_id:
+    if definition is None or definition.tenant_id != user.current_tenant_id or not list_classification.can_see(user, definition):
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
     return entry
 
@@ -232,6 +239,30 @@ def patch_definition(
     if updated is None:
         raise HTTPException(status_code=404, detail="Liste nicht gefunden")
     return updated
+
+
+@router.put("/lists/{list_definition_id}/classification", response_model=ListDefinitionRead)
+def put_list_classification(
+    list_definition_id: uuid.UUID,
+    payload: ListClassificationChange,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Stufe einer Liste (1.18, P5): «intern» oder «vertraulich». Heben mit meetings.edit (nur bis zur
+    eigenen Stufe; 409 mit den Bindungen, solange die Liste als Quelle dient), Senken zusätzlich mit
+    settings.manage, Begründung, MFA-Sitzung und Step-up. Audit ``list.classification_changed``.
+    Offene Protokolle mit Blöcken aus der Liste werden sofort nachgeführt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    current = _get_definition_or_404(db, list_definition_id, user)
+    current = db.scalar(
+        select(ListDefinition).where(ListDefinition.id == current.id).with_for_update().execution_options(populate_existing=True)
+    )
+    if current is None:
+        raise HTTPException(status_code=404, detail="Liste nicht gefunden")
+    list_classification.change(db, user, current, payload.classification, reason=payload.reason)
+    db.commit()
+    db.refresh(current)
+    return service.definition_read(db, current, user=user)
 
 
 # ── Spalten ────────────────────────────────────────────────────────────────────────────────
@@ -468,7 +499,7 @@ def list_all_entries(
     """Einträge aller Listen des Mandanten in einem Aufruf, nach Listen-ID (Audit 07, C6: die
     Listen-Seite rief vorher je Liste /lists/{id}/entries einzeln ab)."""
     require_permission(user, P.MEETINGS_EDIT)
-    return service.entries_by_list(db, tenant_id=user.current_tenant_id)
+    return service.entries_by_list(db, user=user)
 
 
 @router.post("/lists/{list_definition_id}/entries", response_model=ListEntryRead, status_code=status.HTTP_201_CREATED)

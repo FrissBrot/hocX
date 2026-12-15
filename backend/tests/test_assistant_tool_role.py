@@ -67,7 +67,11 @@ def test_policies_naming_the_connector_name_the_assistant(db):
     own = db.execute(text(
         "SELECT tablename, qual FROM pg_policies WHERE schemaname = 'public' AND permissive = 'RESTRICTIVE' "
         "AND cmd = 'SELECT' AND :role = ANY(roles)"), {"role": ROLE}).all()
-    assert {row.tablename for row in own} == {"protocol", "event", "stored_file", "protocol_search_doc", "event_attendance"}
+    assert {row.tablename for row in own} == {
+        "protocol", "event", "stored_file", "protocol_search_doc", "event_attendance",
+        # 1.18, P5 (Migration 1540): Listen über ihre Stufe
+        "list_definition", "list_entry", "list_column", "list_assignment",
+    }
     for row in own:
         assert "hocx_assistant_max_level" in row.qual, row.tablename
 

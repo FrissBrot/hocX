@@ -10,11 +10,11 @@ from sqlalchemy import select
 
 from app.core.permissions import P
 from app.documents.catalog import BlockSpec, ListTableParams
-from app.documents.context import BuildContext, DocumentPermissionError, format_date_range
+from app.documents.context import BuildContext, DocumentNotFoundError, DocumentPermissionError, format_date_range
 from app.documents.model import Cell, CellExport, ListTableBlock, TableColumn, TableData, TableGroup, TableRow
 from app.documents.providers.common import inline_text, sort_key, spec_fields, text_cell
 from app.models import Event, ListDefinition, ListEntry, Participant
-from app.services import field_values, list_columns, list_display, list_legacy_adapter
+from app.services import field_values, list_classification, list_columns, list_display, list_legacy_adapter
 
 
 def _bool_words(ctx: BuildContext) -> tuple[str, str]:
@@ -390,6 +390,12 @@ def provide(ctx: BuildContext, spec: BlockSpec, params: ListTableParams):
     # Listen öffnet nur, wer Sitzungen bearbeitet: fertige PDFs ebenso (HIGH-1)
     ctx.note_used("lists")
     definition = ctx.require_entity(ListDefinition, params.list_id) if params.list_id else None
+    if definition is not None and list_classification.is_confidential(definition):
+        # 1.18, P5: vertrauliche Liste nur mit Stufe (sonst wie unbekannt); das Dokument wird
+        # «vertraulich» (Datenmarke confidential_list, documents/permissions.document_level)
+        if ctx.user is not None and not list_classification.can_see(ctx.user, definition):
+            raise DocumentNotFoundError(ListDefinition.__name__)
+        ctx.note_used("confidential_list")
     config = {
         "linked_list_group_by": params.group_by,
         "linked_list_sort_by": params.sort_by,

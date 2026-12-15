@@ -134,7 +134,7 @@ class ElementDefinitionService:
                     event_ids.add(int(row["template_event_id"]))
         return participant_ids, event_ids
 
-    def _validate_linked_lists(self, db: Session, blocks: list[dict], *, tenant_id: int) -> None:
+    def _validate_linked_lists(self, db: Session, blocks: list[dict], *, tenant_id: int, list_max_level: int | None = None) -> None:
         """Every linked_list_id/auto_source.list_id referenced from any of this element
         definition's blocks must point at a ListDefinition belonging to the same tenant -
         otherwise a matrix/list block built from this element definition would spread a
@@ -144,21 +144,27 @@ class ElementDefinitionService:
         already closes the equivalent gap for template-element-level configuration. Also
         validates embedded template_participant_id(s)/template_event_id row values for the
         same reason - see _referenced_participant_and_event_ids."""
+        from app.services import list_classification
+
         referenced_list_ids: set[int] = set()
+        matrix_source_ids: set[int] = set()
         referenced_participant_ids: set[int] = set()
         referenced_event_ids: set[int] = set()
         for block in blocks:
             config = block.get("configuration_json")
             referenced_list_ids |= self._referenced_list_definition_ids(config)
+            matrix_source_ids |= self._referenced_auto_source_list_ids(config)
             referenced_list_ids |= self._referenced_auto_source_list_ids(config)
             participant_ids, event_ids = self._referenced_participant_and_event_ids(config)
             referenced_participant_ids |= participant_ids
             referenced_event_ids |= event_ids
         # Sperrt die Listen bis zum Commit, damit gleichzeitiges Löschen nicht dazwischenkommt (C10)
-        found_list_ids = lock_linked_list_definitions(db, referenced_list_ids, tenant_id=tenant_id)
+        found_list_ids = lock_linked_list_definitions(db, referenced_list_ids, tenant_id=tenant_id, max_level=list_max_level)
         for list_id in sorted(referenced_list_ids):
             if list_id not in found_list_ids:
                 raise ValueError(f"Linked list {list_id} not found")
+        # Matrix-Quelle aus einer vertraulichen Liste: gesperrt (1.18, P5; Spaltentitel lecken sonst)
+        list_classification.ensure_ids_usable_as_source(db, matrix_source_ids & found_list_ids, "matrix_source")
         for participant_id in referenced_participant_ids:
             participant = db.get(Participant, participant_id)
             if participant is None or participant.tenant_id != tenant_id:
@@ -265,10 +271,11 @@ class ElementDefinitionService:
         entity = self.repository.get(db, element_definition_id)
         return self._read_model(db, entity) if entity else None
 
-    def create_element_definition(self, db: Session, payload: ElementDefinitionCreate, *, tenant_id: int, can_configure_fines: bool = True):
+    def create_element_definition(self, db: Session, payload: ElementDefinitionCreate, *, tenant_id: int, can_configure_fines: bool = True,
+                                  list_max_level: int | None = None):
         normalized_blocks = self._normalize_blocks(db, [block.model_dump() for block in payload.blocks], tenant_id=tenant_id)
         ensure_fine_lists_allowed([], normalized_blocks, can_configure_fines=can_configure_fines)
-        self._validate_linked_lists(db, normalized_blocks, tenant_id=tenant_id)
+        self._validate_linked_lists(db, normalized_blocks, tenant_id=tenant_id, list_max_level=list_max_level)
         entity = ElementDefinition(
             tenant_id=tenant_id,
             element_type_id=1,
@@ -294,6 +301,7 @@ class ElementDefinitionService:
         *,
         can_configure_fines: bool = True,
         changed_protocol_blocks: list[ProtocolElementBlock] | None = None,
+        list_max_level: int | None = None,
     ):
         """changed_protocol_blocks sammelt (falls übergeben) die Protokollblöcke, deren Feldanordnung
         «aus Termin/Pendenz» angepasst wurde - die Route meldet sie offenen Editoren."""
@@ -307,7 +315,7 @@ class ElementDefinitionService:
             previous_blocks = (entity.configuration_json or {}).get("blocks") or []
             normalized_blocks = self._normalize_blocks(db, values.pop("blocks"), tenant_id=entity.tenant_id)
             ensure_fine_lists_allowed(previous_blocks, normalized_blocks, can_configure_fines=can_configure_fines)
-            self._validate_linked_lists(db, normalized_blocks, tenant_id=entity.tenant_id)
+            self._validate_linked_lists(db, normalized_blocks, tenant_id=entity.tenant_id, list_max_level=list_max_level)
             # Lesekreise aus Matrizen (1.17, L4): gebundener Block/Personen-Zeile bleibt (409)
             from app.services import circle_source_matrix
 

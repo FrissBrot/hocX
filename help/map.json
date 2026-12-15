@@ -482,6 +482,30 @@
       }
     },
     {
+      "id": "lists.classification",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.classification.title",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "klassifizierung"
+      },
+      "hint": {
+        "de": "Liste als «Intern» oder «Vertraulich» einstufen (Liste bearbeiten › Klassifizierung). Vertrauliche Listen sehen nur Personen mit Stufe «Vertraulich» und zweitem Faktor.",
+        "en": "Classify a list as «Internal» or «Confidential» (edit list › Classification). Only people with the «Confidential» level and the second factor see confidential lists.",
+        "fr": "Classer une liste comme «Interne» ou «Confidentiel» (modifier la liste › Classification). Seules les personnes avec le niveau «Confidentiel» et le second facteur voient les listes confidentielles.",
+        "it": "Classificare una lista come «Interno» o «Confidenziale» (modifica lista › Classificazione). Solo le persone con il livello «Confidenziale» e il secondo fattore vedono le liste confidenziali."
+      },
+      "keywords": {
+        "de": "klassifizierung vertraulich intern stufe liste geheim",
+        "en": "classification confidential internal level list",
+        "fr": "classification confidentiel interne niveau liste",
+        "it": "classificazione confidenziale interno livello lista"
+      }
+    },
+    {
       "id": "templates",
       "kind": "setting",
       "route": "/templates",

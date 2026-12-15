@@ -464,5 +464,27 @@
     "sinceHelp": "Ein Datum in dieser Spalte gilt als Beginn der Zuweisung (Rückdatieren). Sonst zählt der Tag der Änderung.",
     "notReady": "Für «Im Profil zeigen» braucht die Liste eine Textspalte als Bezeichnung und eine Personenspalte.",
     "protectedColumn": "Kernspalte der Funktions-Liste: Typ fest, nicht löschbar"
+  },
+  "classification": {
+    "title": "Klassifizierung",
+    "label": "Stufe",
+    "change": "Stufe ändern",
+    "confidentialSwitch": "Vertraulich",
+    "confidentialHelp": "Nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind, sehen die Liste. KI-Assistent, Connector und Abgabebox erreichen sie nie.",
+    "dialogTitle": "Stufe der Liste",
+    "dialogDescription": "Intern oder vertraulich. Hochstufen dürfen alle, die Listen bearbeiten; senken nur, wer die Einstellungen verwaltet, mit Begründung und zweitem Faktor.",
+    "levelHelpInternal": "Intern: sehen alle, die Listen sehen.",
+    "levelHelpConfidential": "Vertraulich: sehen nur Personen mit der Stufe «Vertraulich» und zweitem Faktor. Die Liste fehlt sonst überall (Listen, Profil, Suche, Document Studio). Als Quelle für Verantwortliche, Abgaben, Matrix-Spalten und Kreisnamen ist sie gesperrt. Protokolle mit einem Block aus der Liste werden vertraulich.",
+    "rulesHelp": "Eine Liste, die noch als Quelle dient (Verantwortliche, Abgabe, Matrix oder Kreis je Eintrag), lässt sich erst nach dem Lösen dieser Verbindung auf «Vertraulich» stellen.",
+    "stepUpDescription": "Stufe der Liste senken",
+    "saved": "Stufe gespeichert.",
+    "reviewHint": "Prüfen, ob vertraulich",
+    "reviewHintText": "Die Liste hat Spalten mit heiklen Angaben (z. B. Telefon, Adresse, Gesundheit). Prüfe, ob sie vertraulich sein soll.",
+    "confidentialNoResponsible": "Vertrauliche Listen haben keine Spalte «Verantwortliche»."
+  },
+  "apiErrors": {
+    "list_confidential_source": "Eine vertrauliche Liste lässt sich hier nicht als Quelle wählen.",
+    "list_classification_bound": "Die Liste dient noch als Quelle (Verantwortliche, Abgabe, Matrix oder Kreis je Eintrag). Zuerst diese Verbindung lösen.",
+    "classification_above_clearance": "Diese Stufe liegt über deiner eigenen Stufe."
   }
 }

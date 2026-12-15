@@ -232,6 +232,13 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | P1-R3 | P3 | Mandanten-Import brach an beschädigten Verlaufszeilen der Kontaktdaten ab (unbekanntes Feld, Quelle, fehlender Zeitpunkt) | umgesetzt (1.17) | `backend/app/services/tenant_import_service.py` (`_import_person_contacts`); Test `test_import_skips_damaged_history_rows` |
 | P1-R4 | P3 | Übername mit unsichtbaren Steuer- oder Bidi-Zeichen bzw. gleich dem Namen einer anderen Person (Nummerierung der Namensmaskierung) | umgesetzt (1.17) | `backend/app/services/person_contact_service.py` (`_normalize_text`), `backend/app/claude_access/masking.py` (`from_people`: Übernamen nach den Namen); Test `test_nickname_rejects_invisible_characters_and_does_not_steal_names` |
 
+## Klassifizierung der Listen 1.18 (P5)
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| P5-01 | P2 | Listen hatten keine Klassifizierung: Suche, KI-Assistent, Abgabebox (eigene DB-Rolle), Document Studio, Statistik und Momentaufnahmen lasen jede Liste ohne Stufenprüfung | umgesetzt (1.18) | `backend/app/services/list_classification.py` (eine Regel), `backend/alembic/versions/1540_list_classification.py` (RESTRICTIVE-Policies für `hocx_abgabebox`, `hocx_connector`, `hocx_assistant`); Tests `backend/tests/test_list_classification.py` (`test_lists_routes_hide_confidential_without_clearance`, `test_connector_role_never_sees_confidential_lists`, `test_assistant_role_sees_confidential_lists_only_when_confirmed`, `test_global_search`, `test_document_studio_list_block`, `test_statistics_ignore_confidential_group_lists`, `test_table_snapshot_rows_hide_confidential_lists`) |
+| P5-02 | P3 | Bezeichnungen vertraulicher Listen hätten über Verantwortliche, Abgaben, Matrix-Spalten und Kreise je Eintrag Personen ohne Stufe erreicht | umgesetzt (1.18) | `list_classification.ensure_usable_as_source`, `bindings` (409 beim Hochstufen); Test `test_sources_are_locked_for_confidential_lists`, `test_raise_and_lower_rules_with_audit` |
+
 ## KI-Assistent 1.16/1.17
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
