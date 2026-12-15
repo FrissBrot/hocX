@@ -13,7 +13,7 @@ Sortieren, Abweichungen, Übernahme), Routen in `api/routes/protocol_elements.py
 
 | Spalte | Bedeutung |
 |---|---|
-| `protocol_element.origin` | `template` (aus der Vorlage), `protocol` (im Editor hinzugefügt), `session` (Sitzungsnotizen), `import` (Word-Import). CHECK-Constraint; Bestand rückgefüllt. |
+| `protocol_element.origin` | `template` (aus der Vorlage), `protocol` (im Editor hinzugefügt), `session` (Sitzungsnotizen), `import` (früherer Word-Import, nur noch in Altdaten). CHECK-Constraint; Bestand rückgefüllt. |
 | `protocol_element.template_title_snapshot` | Titel laut Vorlage, sobald im Protokoll umbenannt (NULL = nicht umbenannt). |
 | `protocol_element.visibility_customized` | Sichtbarkeit im Protokoll geändert. |
 | `protocol.agenda_order_customized` | Reihenfolge im Protokoll geändert (PUT element-order oder veralteter PATCH `sort_index`). |

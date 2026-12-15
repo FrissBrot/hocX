@@ -6,21 +6,39 @@
   Organisation, Plattform verfügbar, Limit je Person). Antwort ohne Organisationsdaten.
 - ``POST /assistant/feedback``: Daumen ohne Kommentar für eine eigene Frage.
 - ``GET/PUT /assistant/tenant``: Opt-in der Organisation (Recht settings.manage).
+- ``POST /assistant/ask/stream`` (A2, 1.17): wie ``ask``, aber als Server-Sent Events: feste
+  Schritt-Codes mit Zahlen (nie Inhalte), am Ende das Ergebnis. Schliesst die Person den Stream
+  (Abbrechen), endet die Frage nach dem laufenden Aufruf ohne Abbuchung.
+- ``PUT /assistant/tenant/data`` (A2): zweites Opt-in «Fragen zu euren Daten», Bereiche, vertraulich
+  mit Bestätigung je Frage (Recht settings.manage, Hinweis bestätigen, frische Anmeldung, Audit).
 
-Fragen und Antworten werden nie gespeichert oder geloggt (app/assistant/service.py).
+- ``GET /assistant/history``, ``GET/DELETE /assistant/history/{id}``, ``DELETE /assistant/history``
+  (Verlauf, 1630): nur die eigenen Unterhaltungen der Person, nur wenn die Organisation einen Verlauf
+  gewählt hat; beim Öffnen werden die Quellen erneut geprüft (``history.open_conversation``).
+- ``PUT /assistant/tenant/history`` (1630): Verlauf der Organisation aus / 7 / 30 Tage (Recht
+  settings.manage, Audit); Verkürzen oder Ausschalten löscht sofort.
+
+Fragen und Antworten werden nie geloggt; gespeichert nur im Verlauf, wenn die Organisation ihn gewählt
+hat (app/assistant/history.py).
 """
 from __future__ import annotations
 
+import asyncio
+import json
+import logging
+import queue
+import threading
 import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.orm import Session
 
-from app.assistant import provider, service, settings_service
+from app.assistant import credits, data_service, history, provider, service, settings_service
 from app.auth_security.step_up import ADMIN, require_recent_auth
-from app.core.db import get_db
+from app.core.db import get_db, release_for_stream
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
@@ -28,6 +46,7 @@ from app.services.audit_service import AuditService
 
 router = APIRouter()
 audit = AuditService()
+_logger = logging.getLogger("hocx.assistant")
 
 # Obergrenze der Plattform-Einstellung (assistant_platform.max_question_chars <= 4000); die
 # eigentliche Grenze prüft der Dienst und lehnt mit Meldung ab statt zu kürzen.
@@ -42,6 +61,26 @@ class AskRequest(BaseModel):
     # Bereich der Seite (z. B. «todos»), nie der Pfad mit IDs
     area: Area = "other"
     locale: Literal["de", "en", "fr", "it"] = "de"
+    # A2: Bestätigung «vertraulich» aus einer vorherigen Antwort (signiert, kurzlebig, an die Frage gebunden)
+    confidential_token: Annotated[str, StringConstraints(pattern=r"^\d{1,12}\.\d{1,6}\.[0-9a-f]{40}$")] | None = None
+    # Verlauf (1630): Unterhaltung, zu der die Frage gehört (nur mit Verlauf der Organisation wirksam)
+    conversation_id: uuid.UUID | None = None
+
+
+class TenantHistoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: Literal[0, 7, 30]
+
+
+class TenantDataUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    areas: list[Literal["protocols", "todos", "events", "files"]]
+    confidential: bool = False
+    acknowledged: bool = False
+    confidential_acknowledged: bool = False
 
 
 class FeedbackRequest(BaseModel):
@@ -61,13 +100,21 @@ class TenantUpdate(BaseModel):
 def _status(db: Session, user: CurrentUser) -> dict:
     platform = settings_service.platform(db)
     reason = settings_service.availability_reason(db, user, platform)
-    return {"available": reason is None, "reason": reason, "max_question_chars": platform.max_question_chars}
+    access = settings_service.data_access(db, user, platform) if reason is None else None
+    data_available = access is not None and access.reason is None
+    return {"available": reason is None, "reason": reason, "max_question_chars": platform.max_question_chars,
+            "data_available": data_available,
+            "data_confidential": bool(data_available and access is not None and data_service.can_confirm(user, access)),
+            "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
+            # Verlauf (1630): wirksame Frist in Tagen (0 = kein Verlauf)
+            "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days)}
 
 
 @router.get("/assistant/status")
 def get_assistant_status(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     if not user.can(P.ASSISTANT_USE):
-        return {"available": False, "reason": "permission_missing", "max_question_chars": 0}
+        return {"available": False, "reason": "permission_missing", "max_question_chars": 0, "data_available": False,
+                "data_confidential": False, "tariffs": {}, "history_days": 0}
     return _status(db, user)
 
 
@@ -76,13 +123,41 @@ def _unavailable(reason: str) -> HTTPException:
                                                   "params": {"reason": reason}})
 
 
+def _ask_error(exc: Exception) -> HTTPException | None:
+    """Kuratierte Fehler einer Frage als HTTPException (gleich für JSON und Stream)."""
+    if isinstance(exc, HTTPException):
+        return exc
+    if isinstance(exc, service.AssistantUnavailable):
+        return _unavailable(exc.reason)
+    if isinstance(exc, service.QuotaExhausted):
+        return HTTPException(status_code=429, detail={"code": "assistant_quota_exhausted", "message": "Kontingent aufgebraucht.",
+                                                      "params": {"reason": exc.reason}})
+    if isinstance(exc, service.QuestionInvalid):
+        return HTTPException(status_code=422, detail={"code": f"assistant_question_{exc.code}", "message": "Frage ungültig.",
+                                                      "params": {}})
+    if isinstance(exc, data_service.ConfidentialInvalid):
+        return HTTPException(status_code=403, detail={"code": "assistant_confidential_invalid",
+                                                      "message": "Die Bestätigung ist abgelaufen.", "params": {}})
+    if isinstance(exc, provider.ProviderError):
+        return HTTPException(status_code=424, detail={"code": "assistant_provider_failed", "message": "Der Assistent antwortet gerade nicht.",
+                                                      "params": {"reason": exc.code}})
+    return None
+
+
 @router.post("/assistant/ask")
 def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.ASSISTANT_USE)
     try:
-        result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale)
+        result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
+                             confidential_token=payload.confidential_token, conversation_id=payload.conversation_id)
+    except data_service.ConfidentialInvalid as exc:
+        raise _ask_error(exc) from None
     except service.AssistantUnavailable as exc:
         raise _unavailable(exc.reason) from None
+    except service.QuotaExhausted as exc:
+        # Kontingent leer und Tageslimit für Hilfe-Fragen erreicht (B1); kein Modellaufruf
+        raise HTTPException(status_code=429, detail={"code": "assistant_quota_exhausted", "message": "Kontingent aufgebraucht.",
+                                                     "params": {"reason": exc.reason}}) from None
     except service.QuestionInvalid as exc:
         raise HTTPException(status_code=422, detail={"code": f"assistant_question_{exc.code}", "message": "Frage ungültig.",
                                                      "params": {}}) from None
@@ -91,11 +166,76 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
         raise HTTPException(status_code=424, detail={"code": "assistant_provider_failed", "message": "Der Assistent antwortet gerade nicht.",
                                                      "params": {"reason": exc.code}}) from exc
     db.commit()
-    return {
-        "kind": result.kind, "question_id": str(result.question_id) if result.question_id else None, "language": result.language,
-        "text": result.text, "sources": result.sources, "target": result.target, "access": result.access,
-        "suggestions": result.suggestions,
-    }
+    return result.payload()
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
+
+
+def _ask_worker(tenant_id: int, user: CurrentUser, payload: AskRequest, events: queue.Queue, cancel: threading.Event) -> None:
+    """Frage in eigenem Thread mit eigener, an den Mandanten gebundener Session (der Stream lebt
+    länger als die Session der Anfrage). Liefert Schritte und am Ende Ergebnis oder Fehler."""
+    from app.core.db import SessionLocal
+    from app.core.error_log import record_system_error
+    from app.core.tenant_scope import bind_tenant_scope
+
+    def progress(step: str, group: str | None = None, count: int | None = None) -> None:
+        events.put(("step", {"step": step, "group": group, "count": count}))
+
+    db = SessionLocal()
+    try:
+        bind_tenant_scope(db, tenant_id)
+        try:
+            result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
+                                 confidential_token=payload.confidential_token, progress=progress, cancel=cancel,
+                                 conversation_id=payload.conversation_id)
+            db.commit()
+            events.put(("result", result.payload()))
+        except Exception as exc:  # noqa: BLE001 - kuratiert an die Person, Unerwartetes ins Fehlerprotokoll
+            db.rollback()
+            error = _ask_error(exc)
+            if error is None:
+                _logger.exception("assistant: Frage (Stream) fehlgeschlagen")
+                record_system_error(db, exc=exc, tenant_id=tenant_id, actor_user_id=user.user_id)
+                error = HTTPException(status_code=500, detail={"code": "internal_error", "message": "Interner Fehler.", "params": {}})
+            events.put(("error", {"status": error.status_code, "detail": error.detail}))
+    finally:
+        db.close()
+        events.put(None)
+
+
+@router.post("/assistant/ask/stream")
+def ask_assistant_stream(payload: AskRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Frage mit Schritten (SSE). Rechte und Grenzen prüft ``service.ask`` wie bei ``/assistant/ask``."""
+    require_permission(user, P.ASSISTANT_USE)
+    tenant_id = user.current_tenant_id
+    events: queue.Queue = queue.Queue()
+    cancel = threading.Event()
+
+    async def stream():
+        worker = threading.Thread(target=_ask_worker, args=(tenant_id, user, payload, events, cancel), daemon=True,
+                                  name="assistant-ask")
+        worker.start()
+        try:
+            while True:
+                try:
+                    item = await asyncio.to_thread(events.get, True, 5)
+                except queue.Empty:
+                    # Kommentarzeile hält die Verbindung offen (Proxys), ohne Inhalt
+                    yield ": warte\n\n"
+                    continue
+                if item is None:
+                    break
+                yield _sse(*item)
+        finally:
+            # Stream geschlossen (fertig oder abgebrochen): die Schleife endet nach dem laufenden Aufruf
+            cancel.set()
+
+    # Die Session der Anfrage gibt ihre Verbindung vor dem Stream frei (die Frage läuft mit eigener
+    # Session im Worker)
+    return release_for_stream(db, StreamingResponse(stream(), media_type="text/event-stream",
+                                                    headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}))
 
 
 @router.post("/assistant/feedback", status_code=204)
@@ -114,6 +254,20 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
         "offer_reason": settings_service.offer_reason(db, user, platform),
         "paused": platform.paused,
         "provider": provider.provider_label(),
+        # B1: Verbrauch und Rest in «Fragen» (nur lesend, keine Aufschlüsselung je Person)
+        "usage": credits.tenant_usage(db, user.current_tenant_id),
+        "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
+        "help_per_day": platform.help_per_day,
+        # A2: zweites Opt-in «Fragen zu euren Daten»
+        "data": {
+            "offer_reason": settings_service.data_offer_reason(db, user, platform),
+            "enabled": bool(row and row.data_enabled),
+            "areas": list(row.data_areas) if row is not None else list(settings_service.DATA_AREAS),
+            "all_areas": list(settings_service.DATA_AREAS),
+            "confidential": bool(row and row.data_confidential),
+        },
+        # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
+        "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
     }
 
 
@@ -145,3 +299,95 @@ def put_assistant_tenant(payload: TenantUpdate, db: Session = Depends(get_db), u
               details={"enabled": payload.enabled})
     db.commit()
     return _tenant(db, user)
+
+
+@router.put("/assistant/tenant/data")
+def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Zweites Opt-in der Organisation (A2). Ausschalten und Bereiche abwählen gehen immer; Einschalten
+    und «vertraulich» einschalten nur mit bestätigtem Hinweis und frischer Anmeldung."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    row = settings_service.tenant_row(db, user.current_tenant_id)
+    was_enabled = bool(row and row.data_enabled)
+    was_confidential = bool(row and row.data_confidential)
+    enabling = payload.enabled and not was_enabled
+    confidential_on = payload.enabled and payload.confidential and not was_confidential
+    # Mehr Bereiche = mehr Inhalte an den Anbieter: ebenfalls frische Anmeldung
+    widening = payload.enabled and was_enabled and bool(set(payload.areas) - set(row.data_areas if row is not None else []))
+    if payload.enabled and not payload.areas:
+        raise HTTPException(status_code=422, detail={"code": "assistant_data_areas_required", "message": "Mindestens einen Bereich wählen.",
+                                                     "params": {}})
+    if enabling or confidential_on or widening:
+        require_feature(user, F.ASSISTANT)
+        reason = settings_service.data_offer_reason(db, user)
+        if reason is not None:
+            raise _unavailable(reason)
+        if enabling and not payload.acknowledged:
+            raise HTTPException(status_code=422, detail={"code": "assistant_ack_required", "message": "Hinweis bestätigen", "params": {}})
+        if confidential_on and not payload.confidential_acknowledged:
+            raise HTTPException(status_code=422, detail={"code": "assistant_confidential_ack_required", "message": "Hinweis bestätigen",
+                                                         "params": {}})
+        # Inhalte der Organisation an einen externen Anbieter: frische Anmeldung wie beim ersten Opt-in
+        require_recent_auth(user, kind=ADMIN, action="assistant.tenant_data_enable")
+    settings_service.set_tenant_data(db, user.current_tenant_id, enabled=payload.enabled, areas=list(payload.areas),
+                                     confidential=payload.confidential, actor_user_id=user.user_id)
+    audit.log(db, action="assistant.tenant_data_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",
+              details={"enabled": payload.enabled, "areas": sorted(set(payload.areas)),
+                       "confidential": bool(payload.confidential and payload.enabled)})
+    db.commit()
+    return _tenant(db, user)
+
+
+@router.put("/assistant/tenant/history")
+def put_assistant_tenant_history(payload: TenantHistoryUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Verlauf der Organisation (1630): aus / 7 / 30 Tage, höchstens die Obergrenze der Plattform.
+    Bleibt in hocX (nichts geht dadurch an den Anbieter); Verkürzen oder Ausschalten löscht sofort."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    if payload.days > 0:
+        require_feature(user, F.ASSISTANT)
+        if payload.days > settings_service.platform(db).history_max_days:
+            raise HTTPException(status_code=422, detail={"code": "assistant_history_above_platform",
+                                                         "message": "Die Plattform erlaubt keinen so langen Verlauf.", "params": {}})
+    previous = settings_service.tenant_row(db, user.current_tenant_id)
+    settings_service.set_tenant_history(db, user.current_tenant_id, payload.days, actor_user_id=user.user_id)
+    audit.log(db, action="assistant.tenant_history_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",
+              details={"days": payload.days, "previous": int(previous.history_days) if previous is not None else 0})
+    db.commit()
+    return _tenant(db, user)
+
+
+def _history_days(db: Session, user: CurrentUser) -> int:
+    return history.retention_days(db, user.current_tenant_id)
+
+
+@router.get("/assistant/history")
+def get_assistant_history(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eigene Unterhaltungen (nur die Person selbst; ohne Verlauf leer)."""
+    require_permission(user, P.ASSISTANT_USE)
+    days = _history_days(db, user)
+    return {"days": days, "conversations": history.list_conversations(db, user, days)}
+
+
+@router.get("/assistant/history/{conversation_id}")
+def get_assistant_conversation(conversation_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eine eigene Unterhaltung; jede Antwort mit Daten wird erneut gegen Rechte und Stufe geprüft."""
+    require_permission(user, P.ASSISTANT_USE)
+    found = history.open_conversation(db, user, conversation_id, _history_days(db, user))
+    if found is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    return found
+
+
+@router.delete("/assistant/history/{conversation_id}", status_code=204)
+def delete_assistant_conversation(conversation_id: uuid.UUID, db: Session = Depends(get_db),
+                                  user: CurrentUser = Depends(get_current_user)):
+    """Eigene Unterhaltung löschen - auch ohne Recht (eigene Daten); fremde und unbekannte: 404."""
+    if not history.delete_conversation(db, user, conversation_id):
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    db.commit()
+
+
+@router.delete("/assistant/history", status_code=204)
+def delete_assistant_history(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Ganzen eigenen Verlauf löschen - auch ohne Recht (eigene Daten)."""
+    history.delete_all(db, user)
+    db.commit()

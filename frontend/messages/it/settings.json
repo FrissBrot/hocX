@@ -86,7 +86,7 @@
         },
         "publication": {
           "label": "Pubblicare",
-          "hint": "Quando hocX ritira una tua pubblicazione perché il contenuto di un verbale non può più essere pubblico. Solo in hocX."
+          "hint": "Quando hocX ritira una tua pubblicazione perché il contenuto di un verbale o il contesto di un file non può più essere pubblico. Solo in hocX."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati via e-mail. I membri senza accesso non ricevono notifiche in hocX. Ciò che è già un’attività nella panoramica non compare una seconda volta.",
@@ -188,9 +188,6 @@
       "securityLogins": {
         "description": "Avvisi, accessi e sessioni degli account."
       },
-      "import": {
-        "description": "Importare verbali e dati da Word e altre fonti."
-      },
       "searchSynonyms": {
         "description": "Gestire i sinonimi per la ricerca di foto e file."
       },
@@ -205,6 +202,9 @@
       },
       "assistant": {
         "description": "Attivare o disattivare l'assistente IA per l'organizzazione."
+      },
+      "peopleSettings": {
+        "description": "Scegliere la lista delle funzioni: le funzioni appaiono nel profilo dei membri."
       }
     }
   },

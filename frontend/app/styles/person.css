@@ -1,0 +1,395 @@
+/* Personenseite /participants/[id] (Design «Personenseite», 1.17): Kopf mit Chips, Reiter als Anker,
+   zwei Spalten mit Karten, je Karte lesen und bearbeiten. Geladen von components/participants/person-card.tsx. */
+.pp-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--panel-solid);
+}
+
+.pp-hero-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: var(--text-xl);
+}
+
+.pp-hero-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.pp-hero-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.pp-hero-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.pp-hero-nickname {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.pp-hero-mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.pp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.pp-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pp-tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.pp-tab {
+  flex: none;
+  margin-bottom: -1px;
+  padding: var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pp-tab:hover {
+  color: var(--text);
+}
+
+.pp-tab[aria-current="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.pp-tab:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.pp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.pp-col {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pp-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  scroll-margin-top: var(--space-4);
+}
+
+.pp-card-editing {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.pp-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pp-card-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--muted);
+}
+
+.pp-card-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.pp-card-title:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.pp-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pp-dl {
+  display: grid;
+  margin: 0;
+}
+
+.pp-dl > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 150px) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.pp-dl > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pp-dl dt {
+  color: var(--muted);
+}
+
+.pp-dl dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-note {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.pp-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pp-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.pp-form-error {
+  margin: 0;
+  color: var(--danger-fg);
+  font-size: var(--text-sm);
+}
+
+.pp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.pp-foot > span + span::before {
+  content: "·";
+  margin-right: var(--space-2);
+}
+
+/* Kontaktdaten: Liste mit Symbolen */
+.pp-contact-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-contact-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(96px, 130px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.pp-contact-list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pp-contact-icon {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.pp-contact-key {
+  color: var(--muted);
+}
+
+.pp-contact-value {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-contact-value .pp-note {
+  margin-left: var(--space-2);
+}
+
+.pp-contact-value a {
+  font-weight: 600;
+}
+
+.pp-lock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.pp-lock p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.pp-lock-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--panel-solid);
+  color: var(--muted);
+}
+
+.pp-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.pp-status-ok {
+  color: var(--success-fg);
+  font-weight: 600;
+}
+
+.pp-page-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pp-page-foot-meta > span + span::before {
+  content: "·";
+  margin: 0 var(--space-2);
+}
+
+.pp-delete {
+  color: var(--danger-fg);
+}
+
+/* Rollen speichern (Verwalten ›): schwebende Leiste wie bisher, nur noch für Rollen */
+.pp-access {
+  scroll-margin-top: var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .pp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .pp-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+
+  .pp-hero-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: var(--text-lg);
+  }
+
+  .pp-hero-title {
+    font-size: var(--text-2xl);
+  }
+
+  .pp-hero-actions {
+    grid-column: 1 / -1;
+  }
+
+  .pp-hero-actions .button-secondary {
+    flex: 1 1 auto;
+  }
+
+  .pp-dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .pp-contact-list li {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+
+  .pp-contact-value {
+    grid-column: 2;
+  }
+
+  .pp-lock {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pp-lock .button-secondary {
+    grid-column: 1 / -1;
+  }
+}

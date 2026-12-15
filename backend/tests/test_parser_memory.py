@@ -53,7 +53,7 @@ def test_estimate_follows_decoded_size_not_input_bytes():
     rgba = memory.estimate("phash", {}, {"format": "PNG", "width": 7000, "height": 7000, "mode": "RGBA"}, 200_000)
     assert rgba > 750 * MB  # gemessen +750 MB
     assert memory.estimate("metadata", {}, None, 1 * MB) < 32 * MB
-    assert memory.estimate("word_import", {}, None, 10 * MB) >= 60 * MB
+    assert memory.estimate("thumbnail", {}, None, 10 * MB) >= 60 * MB  # kein lesbarer Kopf: nach Bytes
 
 
 def test_budget_runs_large_jobs_one_after_another():

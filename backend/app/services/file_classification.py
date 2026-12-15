@@ -42,6 +42,7 @@ from sqlalchemy import exists, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
+from app.core.request_memo import memoized
 from app.core.security import CurrentUser
 from app.models.entities import DocumentExport, GalleryImage, PhotoAlbum, StoredFile, SubmissionAssignment
 from app.models.document_entities import DOCUMENT_SOURCE_UPLOAD, Document, DocumentFile, DocumentVersion
@@ -84,12 +85,12 @@ def assignment_ids_above(db: Session, tenant_id: int | None, max_level: int) -> 
     """Aufträge des Mandanten, deren wirksame Stufe über ``max_level`` liegt (meist leer)."""
     if tenant_id is None or max_level >= content_access.MAX_STORED_LEVEL:
         return set()
-    return set(db.scalars(
-        select(SubmissionAssignment.id).where(
-            SubmissionAssignment.tenant_id == tenant_id,
-            content_access.effective_level_expr(SubmissionAssignment) > max_level,
-        )
-    ))
+    statement = select(SubmissionAssignment.id).where(
+        SubmissionAssignment.tenant_id == tenant_id,
+        content_access.effective_level_expr(SubmissionAssignment) > max_level,
+    )
+    # Übersicht (1.17): je Anfrage einmal statt je Widget (core/request_memo.py, nur dort aktiv)
+    return set(memoized(db, ("assignment_ids_above", tenant_id, max_level), lambda: frozenset(db.scalars(statement))))
 
 
 def assignment_allows(user: CurrentUser, assignment: SubmissionAssignment) -> bool:

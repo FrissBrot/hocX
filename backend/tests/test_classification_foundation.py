@@ -55,7 +55,7 @@ def _migration():
 def test_catalog_levels_channels_and_role_levels():
     assert content_access.PUBLIC == 0 and content_access.INTERNAL == 1 and content_access.CONFIDENTIAL == 2
     assert content_access.STRICTLY_CONFIDENTIAL == 3 and content_access.MAX_STORED_LEVEL == 2
-    assert CLASSIFICATION_CHANNEL_CAPS == {"app": None, "public": 0, "connector": 1, "mail": 1, "feed": 1, "share": 1, "system": 2}
+    assert CLASSIFICATION_CHANNEL_CAPS == {"app": None, "public": 0, "connector": 1, "assistant": 1, "mail": 1, "feed": 1, "share": 1, "system": 2}
     # Entscheid 10.12.2026: Admin, Präsident, Kassier bis vertraulich; Schreiber/Leser bis intern
     assert SYSTEM_ROLE_MAX_CLASSIFICATION == {"admin": 2, "president": 2, "writer": 1, "kassier": 2, "reader": 1}
     assert "president" in SYSTEM_ROLE_KEYS
@@ -68,8 +68,8 @@ def test_migration_matches_generated_catalog():
     # prüft test_event_attendance_migration_matches_generated_catalog
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}
     for role, keys in migration.SYSTEM_ROLES.items():
-        # assistant.use (1170) und attendance.manage (1200) kamen später dazu, eigene Vergleiche dort
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use"}, role
+        # assistant.use (1170), attendance.manage (1200) und assistant.data (1620) kamen später dazu, eigene Vergleiche dort
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use", "assistant.data"}, role
     assert set(migration.CLASSIFIED_TABLES) == {
         "protocol", "template", "stored_file", "document_export", "event", "photo_album", "submission_assignment",
     }
@@ -157,6 +157,8 @@ def _user(tenant_id: int, level: int, *, mfa: bool = True):
         ("app", 0, True, 0),
         ("connector", 2, True, 1),
         ("connector", 0, True, 0),  # Kanal-Obergrenze nie über der Rolle
+        ("assistant", 2, True, 1),  # KI-Assistent (1.17): eigener Kanal, höchstens intern
+        ("assistant", 0, True, 0),
         ("mail", 2, True, 1),
         ("feed", 2, True, 1),
         ("public", 2, True, 0),
@@ -438,4 +440,5 @@ def test_event_attendance_migration_matches_generated_catalog():
     spec.loader.exec_module(module)
     assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        # assistant.data kam mit 1620 dazu (Vergleich in test_assistant_a2.py)
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"}, role

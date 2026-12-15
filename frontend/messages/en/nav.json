@@ -27,7 +27,6 @@
   "cycles": "Annual cycle",
   "users": "Access",
   "tenantSettings": "Settings",
-  "import": "Import",
   "statistics": "Statistics",
   "financeAccounts": "Accounts",
   "fines": "Fines",
@@ -109,5 +108,6 @@
   "navCollapse": "Collapse navigation",
   "navExpand": "Expand navigation",
   "readingCircles": "Reading circles",
-  "assistant": "Assistant"
+  "assistant": "Assistant",
+  "peopleSettings": "People"
 }

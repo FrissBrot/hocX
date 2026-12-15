@@ -8,7 +8,7 @@ vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirm }));
 
 import { RetentionSettings, type RetentionProposal } from "./retention-settings";
 
-const policy = { submissions_months: 12, unlinked_gallery_years: null, auto_apply: false };
+const policy = { submissions_months: 12, unlinked_gallery_years: null, contact_history_months: null, auto_apply: false };
 const proposal = (id: string, kind: RetentionProposal["kind"] = "submission_upload"): RetentionProposal => ({
   id, kind, label: `Eintrag ${id}`, reference_date: "2025-08-31", created_at: "2026-11-30T03:00:00Z",
 });
@@ -55,6 +55,18 @@ describe("RetentionSettings › Fristen", () => {
     expect((screen.getByLabelText("Jahre") as HTMLInputElement).value).toBe("5");
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(onPolicyChange).toHaveBeenCalledWith({ ...policy, unlinked_gallery_years: 5 }));
+  });
+
+  it("Verlauf alter Kontaktwerte (1.17): ab Werk unbegrenzt, eingeschaltet 24 Monate", async () => {
+    const onPolicyChange = vi.fn();
+    render(<RetentionSettings initialPolicy={policy} onPolicyChange={onPolicyChange} />);
+    const rule = screen.getByRole("switch", { name: "Verlauf alter Kontaktwerte begrenzen" });
+    expect(rule).not.toBeChecked();
+    expect(screen.getByText(/bleiben unbegrenzt im Verlauf \(Standard\)/)).toBeTruthy();
+    fireEvent.click(rule);
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(onPolicyChange).toHaveBeenCalledWith({ ...policy, contact_history_months: 24 }));
+    expect(apiFetch).toHaveBeenCalledWith("/api/retention/policy", expect.objectContaining({ body: JSON.stringify({ ...policy, contact_history_months: 24 }) }));
   });
 });
 

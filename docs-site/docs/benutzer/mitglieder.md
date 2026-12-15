@@ -28,6 +28,51 @@ Unter **Vorlagen** wählst du, zu welchen Sitzungsvorlagen die Person gehört (z
 
 Ist **Speichern** ausgegraut, steht daneben, was noch fehlt.
 
+## Die Personenseite {#personenseite}
+
+Ein Klick auf eine Person öffnet ihre Personenseite. Oben stehen Name (mit Übername), E-Mail-Adresse
+(mit Knopf zum Kopieren) und Kurzangaben: Status (**Aktiv seit** Monat und Jahr bzw. **Austritt**),
+Login und Rollen. Mit **Ansehen als …** siehst du, was das Konto sieht ([Rollen](rollen.md#ansehen-als));
+das Menü daneben enthält die Datenauskunft und **Login entziehen**. Die Reiter **Übersicht**,
+**Kontaktdaten**, **Funktionen**, **Mitgliedschaft**, **Login & Rollen** und **Bussen** springen zur
+jeweiligen Karte; was du nicht sehen darfst, hat keinen Reiter. Auf dem Smartphone stehen die Karten
+untereinander.
+
+- **Lesen zuerst:** Die Karten **Stammdaten**, **Mitgliedschaft** und **Bussen** zeigen die Werte als
+  Text. **Bearbeiten** öffnet nur diese Karte; **Speichern** und **Abbrechen** gelten für sie allein.
+  Eine Änderung in einer anderen Karte bleibt dabei unberührt.
+- Links stehen **Stammdaten**, **Kontaktdaten** und **Funktionen und Zuweisungen**, rechts
+  **Mitgliedschaft**, **Login & Rollen** und **Bussen** (nur mit Bussen im Abo und dem Recht
+  «Finanzen ansehen»).
+- **Login & Rollen** fasst Login, zweiten Faktor und Rollen zusammen. **Verwalten ›** (mit «Benutzer &
+  Rollen verwalten») öffnet darunter den ganzen Bereich mit Einladung, Rollen und Rechten; geänderte
+  Rollen speicherst du mit der Leiste unten.
+- Ganz unten stehen, wann die Person erfasst und zuletzt geändert wurde, und **Mitglied löschen**.
+
+## Kontaktdaten {#kontaktdaten}
+
+Auf der Personenseite steht die Karte **Kontaktdaten** mit **Übername**, **Adresse** (Adresszusatz,
+Strasse und Nr., PLZ, Ort, Land), **Mobile**, **Weitere Nummer** und **Geburtsdatum**. Der Übername
+steht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).
+
+- Die Karte sehen nur Konten mit dem Recht **Kontaktdaten ansehen** (ab Werk nur die Rolle Admin).
+  Ohne dieses Recht fehlt sie ganz.
+- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten
+  ein Hinweis mit **Mit zweitem Faktor bestätigen** (Code oder Passkey). Wer noch keinen Faktor hat,
+  richtet ihn über **Zweiten Faktor einrichten** unter [Mein Profil › Sicherheit](konto.md#mfa) ein.
+- **Bearbeiten** und **Verlauf** (oben in der Karte) gibt es nur mit **Teilnehmende verwalten** zusätzlich. Im Dialog
+  entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden
+  (`079 555 00 11`, `+49 30 1234567`); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.
+- **Verlauf** zeigt jede Änderung mit dem Wert **Vorher** und **Nachher**, wann und **Durch** wen
+  (selbst, Verwaltung, Import …).
+- **Wert samt Verlauf entfernen** (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,
+  bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werden gelöscht; das lässt
+  sich nicht rückgängig machen.
+
+Jede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe [Mein Profil](konto.md#kontaktdaten).
+Wie lange alte Werte im Verlauf bleiben, legt die Organisation unter
+[Einstellungen › Aufbewahrung](einstellungen.md#aufbewahrung) fest (ab Werk unbegrenzt).
+
 ## Mitgliedschaft: Eintritt und Austritt {#mitgliedschaft}
 
 - **Eintrittsdatum**: Die Person erscheint erst ab diesem Tag in Anwesenheitslisten.
@@ -50,6 +95,34 @@ E-Mail aus der Mitgliederdatenbank ist bei Konten mit Login nur ein Vorschlag (�
 gilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse. Mit «Verknüpfung mit
 MiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder
 in hocX bearbeitbar ([Details](externe-quellen.md#hitobito-abgleich)).
+
+## Funktionen und Zuweisungen {#funktionen}
+
+Auf der Personenseite steht die Karte **Funktionen und Zuweisungen**. Er zeigt, welchem Eintrag
+einer Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder
+«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.
+
+- Es erscheinen nur Listen mit dem Schalter **Im Profil zeigen** ([Listen](listen.md#profil)) und
+  immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.
+- **Früher** klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine
+  Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am
+  selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.
+- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.
+- **Liste ›** führt zur Liste, nur für wer Listen bearbeiten darf.
+- Unter **Mein Profil › Angaben** sieht jede Person ihre eigenen Funktionen und Zuweisungen.
+
+### Funktions-Liste {#funktions-liste}
+
+Jede Organisation hat genau eine **Funktions-Liste**. Ab Werk ist es die leere Liste «Funktionen» mit
+den Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen
+**Funktions-Liste**, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die
+Spalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und
+weitere Spalten anlegen geht.
+
+Führt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter
+**Einstellungen › Personen › Funktions-Liste** (Recht «Einstellungen verwalten»). Wählbar sind aktive
+Listen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und
+Verantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.
 
 ## Login vergeben {#login}
 
@@ -136,3 +209,5 @@ Erwähnungen in Protokolltexten enthalten nur den Satz bzw. die Tabellenzelle mi
 anderer Personen (auch Gäste ohne Eintrag in der Personenliste), E-Mail-Adressen und
 Telefonnummern sind darin geschwärzt. Lädt eine Person ihre eigenen Daten herunter, fehlen die
 Titel von Protokollen und Traktanden, die sie noch nicht lesen darf; Nummer und Datum stehen da.
+Den Verlauf des KI-Assistenten enthält nur die Auskunft, die eine Person selbst herunterlädt (siehe
+[Assistent › Verlauf](assistent.md#verlauf)).

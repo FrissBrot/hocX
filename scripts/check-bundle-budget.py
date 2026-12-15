@@ -7,12 +7,19 @@ Segmente (Layouts + Seite) plus die gemeinsamen Root-Chunks, gzip-komprimiert wi
 Messwerte sind deterministisch (gleicher Build = gleiche Zahl), daher taugen sie als harte Grenze -
 anders als Ladezeiten, die auf CI-Runnern schwanken (die misst die Test-Host-Abnahme, TH-22).
 
-Rohes CSS je Route (``css_raw_kb``) entspricht der Abnahme-Messung TH-22 (Summe ``decodedBodySize``
-aller .css-Ressourcen beim Laden, scripts/testhost/browser-checks.mjs): 1.14.0-Kandidat Protokollseite
-hier 403.8 KB, auf dem Test-Host 404 KB. CSS, das erst beim Öffnen eines Dialogs nachlädt (next/dynamic),
-zählt in beiden nicht mit. Die feste Obergrenze ist die Abnahme-Grenze selbst und wird nie angehoben:
-Fund 1.14.0 (r116) - die Grenze war hier auf 424 KB erhöht worden, die Protokollseite fiel erst in der
-Abnahme durch. Wächst eine Seite darüber, Bereichs-CSS auslagern (design/DESIGN.md Abschnitt 10).
+Rohes CSS je Route (``css_raw_kb``) nähert die Abnahme-Messung TH-22 an (Summe ``decodedBodySize``
+aller .css-Ressourcen 3 s nach dem Laden, scripts/testhost/browser-checks.mjs). Der Browser lädt dabei
+mehr als das Einstiegs-CSS der Route: Next.js lädt verlinkte Routen in der Seitenleiste vor (Prefetch)
+und mit ihnen per <link rel="preload" as="style"> das CSS ihrer Layouts. Die immer sichtbaren Einträge
+(PREFETCH_ROUTES) zählen darum hier mit. Fund 1.16.0: ohne sie mass diese Prüfung auf der Protokollseite
+369 KB, die Abnahme 403 KB - die Differenz war todos.css aus dem Layout von «Meine Aufgaben».
+CSS, das erst beim Öffnen eines Dialogs nachlädt (import(), next/dynamic), zählt in beiden nicht mit.
+Genau wie die Abnahme misst das E2E-Spec frontend/e2e/css-page-weight.spec.ts (Produktions-Build, echter
+Browser); es fängt auch Vorlade-Pfade, die diese statische Näherung nicht kennt.
+Die feste Obergrenze ist die Abnahme-Grenze selbst und wird nie angehoben: Fund 1.14.0 (r116) - die
+Grenze war hier auf 424 KB erhöht worden, die Protokollseite fiel erst in der Abnahme durch. Wächst eine
+Seite darüber, Bereichs-CSS auslagern (design/DESIGN.md Abschnitt 10), Dialog-CSS in die nachgeladene
+Komponente.
 
 Budget: ``frontend/bundle-budget.json``. Eine Route über ihrem Budget lässt die Prüfung scheitern.
 Wird eine Route bewusst grösser (neue Bibliothek, neue Funktion), das Budget im selben Change
@@ -41,6 +48,27 @@ ABNAHME_CSS_RAW_KB = 400
 MAX_CSS_RAW_KB = 400
 assert MAX_CSS_RAW_KB <= ABNAHME_CSS_RAW_KB, "CSS-Obergrenze über der Abnahme-Grenze (TH-22)"
 MANIFEST_RE = re.compile(r"=\s*(\{.*\})\s*;?\s*$", re.S)
+# Immer sichtbare Einträge der Seitenleiste (components/ui/app-shell-nav.ts, Gruppe ohne Titel): Next.js
+# lädt sie auf jeder Seite vor. Bei dynamischen Routen reicht das Vorladen bis zur ersten loading.tsx;
+# deren Layouts (und ihr CSS) kommen mit, die Seite selbst nicht. Ohne loading.tsx lädt Next.js nichts
+# vor (/my-events). Ändert sich die Navigation, hier nachführen; css-page-weight.spec.ts misst echt.
+# Nicht erfasst: Links, die nur mit Daten erscheinen (z. B. Protokolle auf der Startseite).
+PREFETCH_ROUTES = ("/", "/my-tasks", "/my-events")
+APP_SRC = ROOT / "frontend" / "app"
+
+
+def _prefetched_segment_keys(route: str, app_src: Path = APP_SRC) -> set[str]:
+    """Manifest-Schlüssel (Layouts/Loading) bis zur ersten loading.tsx auf dem Weg zur Route."""
+    parts = [part for part in route.strip("/").split("/") if part]
+    keys: set[str] = set()
+    current, prefix = app_src, "[project]/app"
+    for depth in range(len(parts) + 1):
+        if depth:
+            current, prefix = current / parts[depth - 1], f"{prefix}/{parts[depth - 1]}"
+        keys.update({f"{prefix}/layout", f"{prefix}/loading"})
+        if any((current / f"loading{ext}").is_file() for ext in (".tsx", ".ts", ".jsx", ".js")):
+            return keys
+    return set()
 
 
 def _gzip_size(path: Path, cache: dict[Path, int]) -> int:
@@ -60,16 +88,28 @@ def measure(next_dir: Path) -> dict[str, dict[str, float]]:
     app_dir = next_dir / "server" / "app"
     cache: dict[Path, int] = {}
     routes: dict[str, dict[str, float]] = {}
+    manifests: dict[str, dict] = {}
     for manifest in sorted(app_dir.rglob("page_client-reference-manifest.js")):
         match = MANIFEST_RE.search(manifest.read_text())
         if match is None:
             raise SystemExit(f"Manifest nicht lesbar: {manifest}")
-        data = json.loads(match.group(1))
+        manifests[_route_name(manifest, app_dir)] = json.loads(match.group(1))
+    # CSS der Layouts, die der Browser auf jeder Seite über den Prefetch der Seitenleiste mitlädt
+    prefetched_css = {
+        entry["path"]
+        for route in PREFETCH_ROUTES
+        for key, entries in manifests.get(route, {}).get("entryCSSFiles", {}).items()
+        if key in _prefetched_segment_keys(route)
+        for entry in entries
+        if not entry.get("inlined")
+    }
+    for route, data in manifests.items():
         js = set(root_js)
         for files in data.get("entryJSFiles", {}).values():
             js.update(files)
         css = {entry["path"] for entries in data.get("entryCSSFiles", {}).values() for entry in entries if not entry.get("inlined")}
-        routes[_route_name(manifest, app_dir)] = {
+        css |= prefetched_css
+        routes[route] = {
             "js_gzip_kb": round(sum(_gzip_size(next_dir / file, cache) for file in js) / 1024, 1),
             "css_gzip_kb": round(sum(_gzip_size(next_dir / file, cache) for file in css) / 1024, 1),
             "css_raw_kb": round(sum((next_dir / file).stat().st_size for file in css) / 1024, 1),

@@ -24,6 +24,8 @@ router = APIRouter()
 class RetentionPolicyRead(BaseModel):
     submissions_months: int | None = None
     unlinked_gallery_years: int | None = None
+    # Verlauf der Kontaktdaten (1.17): Monate, None = unbegrenzt (ab Werk)
+    contact_history_months: int | None = None
     auto_apply: bool = False
 
 
@@ -32,6 +34,8 @@ class RetentionPolicyUpdate(BaseModel):
 
     submissions_months: int | None = Field(default=None, ge=1, le=240)
     unlinked_gallery_years: int | None = Field(default=None, ge=1, le=50)
+    # Nur wenn mitgeschickt (ältere Oberflächen setzen die Frist so nicht still auf «unbegrenzt» zurück)
+    contact_history_months: int | None = Field(default=None, ge=1, le=600)
     auto_apply: bool = False
 
 
@@ -60,7 +64,8 @@ class RetentionDecisionResult(BaseModel):
 def _policy_read(policy) -> RetentionPolicyRead:
     return RetentionPolicyRead(
         submissions_months=policy.submissions_months,
-        unlinked_gallery_years=policy.unlinked_gallery_years, auto_apply=bool(policy.auto_apply),
+        unlinked_gallery_years=policy.unlinked_gallery_years, contact_history_months=policy.contact_history_months,
+        auto_apply=bool(policy.auto_apply),
     )
 
 
@@ -73,8 +78,11 @@ def get_retention_policy(db: Session = Depends(get_db), user: CurrentUser = Depe
 @router.put("/retention/policy", response_model=RetentionPolicyRead)
 def update_retention_policy(payload: RetentionPolicyUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
-    policy = retention.save_policy(db, user.current_tenant_id, payload.model_dump())
-    AuditService().log(db, action="retention.policy_updated", actor=user, entity_type="tenant", entity_id=user.current_tenant_id, details=payload.model_dump())
+    values = payload.model_dump()
+    if "contact_history_months" not in payload.model_fields_set:
+        values.pop("contact_history_months")
+    policy = retention.save_policy(db, user.current_tenant_id, values)
+    AuditService().log(db, action="retention.policy_updated", actor=user, entity_type="tenant", entity_id=user.current_tenant_id, details=values)
     return _policy_read(policy)
 
 

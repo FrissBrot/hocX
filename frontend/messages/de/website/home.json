@@ -216,7 +216,7 @@
     "items": {
       "word": {
         "q": "Können wir unsere Word-Protokolle übernehmen?",
-        "a": "Ja. Ein Assistent übernimmt ganze Ordner, auch aus OneDrive oder Google Drive. Sie prüfen und bestätigen."
+        "a": "Als Dokumente ja: Ein Assistent übernimmt ganze Ordner in die Dateien, auch aus OneDrive oder Google Drive. Sie prüfen und bestätigen."
       },
       "data": {
         "q": "Wo liegen unsere Daten?",

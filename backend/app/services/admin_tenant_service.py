@@ -35,7 +35,6 @@ from app.models import (
     Tenant,
     TenantFeature,
     TenantStoragePackage,
-    WordImportDocument,
 )
 from app.schemas.admin import (
     AdminFeatureRead,
@@ -392,6 +391,8 @@ class AdminTenantService:
             price_yearly_rp=plan.price_yearly_rp,
             included_user_limit=plan.included_user_limit,
             included_storage_bytes=plan.included_storage_bytes,
+            included_assistant_credits=plan.included_assistant_credits,
+            assistant_cost_cap_rp=plan.assistant_cost_cap_rp,
             sort_order=plan.sort_order,
             feature_codes=feature_codes,
             description=plan.description,
@@ -577,6 +578,8 @@ class AdminTenantService:
         plan.price_monthly_rp, plan.price_yearly_rp = plan_pricing.complete(payload.price_monthly_rp, payload.price_yearly_rp)
         plan.included_user_limit = payload.included_user_limit
         plan.included_storage_bytes = payload.included_storage_bytes
+        plan.included_assistant_credits = payload.included_assistant_credits
+        plan.assistant_cost_cap_rp = payload.assistant_cost_cap_rp
         plan.sort_order = payload.sort_order
         plan.description = (payload.description or "").strip() or None
         plan.is_bookable = payload.is_bookable
@@ -905,6 +908,10 @@ class AdminTenantService:
 
         # Jeder Mandant startet mit einem Standard-Brand-Profil (Document Studio).
         brand_service.ensure_default_brand(db, tenant.id)
+        # System-Liste «Funktionen» (1.17, P3): jede Organisation hat genau eine, ohne Knopf
+        from app.services import list_profile_service
+
+        list_profile_service.ensure_function_list(db, tenant.id)
         db.commit()
         # Every new tenant starts with a default Abgabe link (preselected for new Abgaben).
         submission_link_service.create_default_link(db, tenant.id)
@@ -972,10 +979,6 @@ class AdminTenantService:
           list_definition.
         - template: takes template_element/_block with it, clearing their restrict into
           element_definition, and its own restricts.
-        - word_import_document: has its own (non-nullable) restricts straight into template
-          and stored_file - it doesn't cascade from protocol/submission_assignment/template
-          (its protocol_id link is SET NULL, not CASCADE), so it must be cleared explicitly
-          before the template delete below and before tenant cascades into stored_file.
         """
         # Mandantenzeile exklusiv sperren, bevor die Speicherobjekte gesammelt werden: jede Zeile,
         # die auf den Mandanten verweist (Upload, Logo, Asset, Export), braucht beim Einfügen eine
@@ -1061,7 +1064,6 @@ class AdminTenantService:
         from app.services import erasure_journal
 
         erasure_journal.record(db, "tenant", tenant.public_id, tenant_public_id=tenant.public_id)
-        db.execute(delete(WordImportDocument).where(WordImportDocument.tenant_id == tenant_id))
         db.execute(delete(Protocol).where(Protocol.tenant_id == tenant_id))
         db.execute(delete(SubmissionAssignment).where(SubmissionAssignment.tenant_id == tenant_id))
         db.execute(delete(Template).where(Template.tenant_id == tenant_id))

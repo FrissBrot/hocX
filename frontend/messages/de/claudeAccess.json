@@ -27,7 +27,6 @@
     "gallery_upload": "Galerie-Upload",
     "protocol_image": "Bild im Protokoll",
     "submission_upload": "Abgabebox",
-    "word_import": "Word-Import",
     "protocol_export": "Protokoll-Export",
     "cloud_import": "Cloud-Import",
     "ecamp": "eCamp"
@@ -69,7 +68,7 @@
     "cloudBlocked": "Cloud-Importe: blockiert",
     "cloudReleased": "Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben (Google nie)"
   },
-  "maskingLimits": "Maskiert werden nur bekannte Namen der Personen in der Organisation. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
+  "maskingLimits": "Maskiert werden nur bekannte Namen und erfasste Übernamen der Personen in der Organisation. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Nicht erfasste Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
     "claude_unavailable": "Der Claude-Zugriff ist für dich gerade nicht möglich.",
     "claude_ack_required": "Bitte bestätige zuerst den Hinweis.",
@@ -167,7 +166,7 @@
       "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos.",
       "narrow": "Eingrenzen (gilt für alle Dateien oben):",
       "sources": "Quelle",
-      "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
+      "defaultSources": "Ablage und Protokoll (ohne Abgaben)",
       "tags": "Tags",
       "anyTag": "Alle Tags",
       "maskHelp": "Ersetzt bekannte Namen in Dateinamen und Text. Die Suche nach Dateinamen ist dann für Claude nicht verfügbar.",
@@ -472,7 +471,11 @@
       "submission_get": "Abgabe ansehen",
       "submission_file_get": "Datei einer Abgabe laden",
       "hocx_whoami": "Sichtbarkeit erklären",
-      "todo_stats": "Pendenzen zählen"
+      "todo_stats": "Pendenzen zählen",
+      "protocol_search": "In Protokollen suchen",
+      "file_text_search": "In Dateitexten suchen",
+      "attendance_stats": "Anwesenheit zählen",
+      "stats_overview": "Statistik aus Protokollen"
     },
     "loadMore": "Ältere laden",
     "outcomeWithReason": "{outcome}: {reason}",

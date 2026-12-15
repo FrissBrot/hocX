@@ -5,10 +5,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.claude_access import connections
 from app.claude_access.constants import AREA_PERMISSION, AVAILABLE_AREAS
 from app.claude_access.limits import current_limits
-from app.claude_access.policy import Principal
+from app.claude_access.context import ToolContext
 from app.core.permissions import P
 
 
@@ -39,8 +38,8 @@ def _cloud_hints(summary: dict[str, Any], areas: list[str]) -> list[str]:
     return hints
 
 
-def describe(db: Session, principal: Principal) -> dict[str, Any]:
-    summary = connections.summary(db, principal.tenant_id, principal.connection.config)
+def describe(db: Session, principal: ToolContext) -> dict[str, Any]:
+    summary = principal.filter_summary(db)
     areas = [area for area in summary.get("areas", []) if principal.area_denial(area) is None]
     if "submissions" in summary:
         # Titel nur über submissions_list (maskiert, nachgeprüft) - hier nur die Anzahl (Review 1.10, N3)
@@ -49,9 +48,7 @@ def describe(db: Session, principal: Principal) -> dict[str, Any]:
         summary["submissions"] = {"anzahl_abgaben": submissions.count(db, principal)}
     limits = current_limits()
     return {
-        "verein": principal.tenant_name,
-        "verbindung": principal.connection.name,
-        "gueltig_bis": principal.connection.expires_at.isoformat(),
+        **principal.self_description(),
         "bereiche": areas,
         "filter": {key: value for key, value in summary.items() if key in areas},
         "namen_maskiert": {area: principal.mask_names_for(area) for area in areas if area != "photos"},
@@ -70,6 +67,7 @@ _REASON_TEXT = {
     "area_not_in_connection": "Der Bereich ist in dieser Verbindung nicht ausgewählt. Die Verbindung lässt sich in hocX unter Claude-Zugriff anpassen.",
     "area_capped": "Die Organisation hat diesen Bereich für den Claude-Zugriff nicht freigegeben.",
     "permission_missing": "Deiner Rolle in hocX fehlt das nötige Leserecht ({permission}).",
+    "area_not_in_channel": "Dieser Bereich ist über diesen Weg nie verfügbar.",
     "nothing_released": "Der Bereich ist ausgewählt, aber ohne Auswahl (z. B. Vorlagen, Tags oder «alle») - er zeigt nichts.",
 }
 # Was über den Connector nie geht, unabhängig von Rolle und Verbindung (Leserechte-Allowlist, Entscheid 11)
@@ -82,9 +80,9 @@ _NEVER = (
 )
 
 
-def _area_entry(principal: Principal, area: str) -> dict[str, Any]:
+def _area_entry(principal: ToolContext, area: str) -> dict[str, Any]:
     reason = principal.area_denial(area)
-    if reason is None and not getattr(principal.config, area).has_release():
+    if reason is None and not principal.filters(area).has_release():
         reason = "nothing_released"
     entry: dict[str, Any] = {"bereich": area, "name": _AREA_NAMES[area], "erlaubt": reason is None, "grund": reason}
     if reason == "permission_missing":
@@ -94,7 +92,7 @@ def _area_entry(principal: Principal, area: str) -> dict[str, Any]:
     return entry
 
 
-def access_report(principal: Principal) -> dict[str, Any]:
+def access_report(principal: ToolContext) -> dict[str, Any]:
     """Sichtbarkeit dieser Verbindung je Bereich mit maschinenlesbarem Grund und kurzem Text. Nur
     Metadaten der eigenen Verbindung und der eigenen Rechte - keine Inhalte, keine Namen anderer
     Personen. Gesperrte Verbindungen erreichen das Werkzeug nicht (Executor lehnt vorher ab)."""
@@ -105,9 +103,7 @@ def access_report(principal: Principal) -> dict[str, Any]:
     visible = [entry["bereich"] for entry in areas if entry["erlaubt"]]
     todos_all = principal.user.can(P.TODOS_READ_ALL)
     return {
-        "verein": principal.tenant_name,
-        "verbindung": principal.connection.name,
-        "gueltig_bis": principal.connection.expires_at.isoformat(),
+        **principal.self_description(),
         "nur_lesend": True,
         "bereiche": areas,
         # Leserechte nach der Kürzung (nur die Allowlist; manage/edit, Finanzen, Bussen usw. fallen immer weg)
@@ -118,7 +114,7 @@ def access_report(principal: Principal) -> dict[str, Any]:
                     "auch wenn die Rolle in hocX mehr sieht.",
         },
         "namen_maskiert": {area: principal.mask_names_for(area) for area in visible if area != "photos"},
-        "maskierung_von_organisation_erzwungen": bool(principal.caps.force_name_masking),
+        "maskierung_von_organisation_erzwungen": bool(principal.names_forced),
         # Pendenzen ohne Protokoll: mit todos.read_all alle, sonst zugewiesene, selbst erstellte und
         # automatische aus verwalteten Abgaben/Aufgabenpaketen (wie in der App)
         "pendenzen_ohne_protokoll": None if "todos" not in visible else ("alle" if todos_all else "eigene"),

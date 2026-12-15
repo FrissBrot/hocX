@@ -147,7 +147,6 @@ def test_regenerate_malicious_domain_string_stays_a_single_contained_value(db, m
         frontend_key,
         f"tenant-app-{domain_row.id}-backend",
         f"tenant-app-{domain_row.id}-auth",
-        f"tenant-app-{domain_row.id}-word-import",
         f"tenant-app-{domain_row.id}-gallery-upload",
         f"tenant-app-{domain_row.id}-mfa-totp-verify",
         f"tenant-app-{domain_row.id}-tenant-by-domain",

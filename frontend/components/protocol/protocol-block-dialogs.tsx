@@ -1,7 +1,7 @@
 "use client";
 
 import { ProtocolBlockLinkDialog } from "@/components/protocol/protocol-block-link-dialog";
-import { type BlockLinkRequest, type BlockOpsContext, addBlock, linkEvent, resetBlockToTemplate, saveBlockSettings } from "@/components/protocol/protocol-block-ops";
+import { type BlockLinkRequest, type BlockOpsContext, addBlock, createEventAndLink, linkEvent, resetBlockToTemplate, saveBlockSettings } from "@/components/protocol/protocol-block-ops";
 import { ProtocolBlockSettings } from "@/components/protocol/protocol-block-settings";
 import { blockEventPublicId } from "@/components/protocol/protocol-editor-shared";
 import type { EventSummary, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
@@ -52,6 +52,7 @@ export function ProtocolBlockDialogs({ ctx, elements, events, lists, participant
           pickOnly={Boolean(linkRequest.changeBlockId)}
           onClose={onCloseLink}
           onLinkEvent={(event, fields) => linkEvent(ctx, linkRequest, event, fields)}
+          onCreateEvent={(draft, fields) => createEventAndLink(ctx, linkRequest, draft, fields)}
         />
       ) : linkRequest?.mode === "list" ? (
         <ProtocolBlockLinkDialog

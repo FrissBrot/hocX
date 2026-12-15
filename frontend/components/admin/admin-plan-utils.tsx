@@ -53,7 +53,7 @@ export function formatPlanPrice(plan: AdminPlan | undefined, cycle: "monthly" | 
 const FEATURE_ICON_HINTS: [RegExp, NavIconKey][] = [
   [/financ|finanz|kasse/, "finances"],
   [/abgabe|submission/, "submissions"],
-  [/word|import/, "documents"],
+  [/import/, "documents"],
   [/photo|foto/, "photos"],
   [/domain/, "globe"],
 ];

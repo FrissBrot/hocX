@@ -24,6 +24,8 @@ describe("inbox-model", () => {
     expect(inboxHref(item({ subject_type: "claude_connection", kind: "claude.daily_limit" }))).toBe("/tenant-settings/claude");
     expect(inboxHref(item({ subject_type: "notice" }))).toBeNull();
     expect(inboxHref(item({ subject_type: "nonprofit", kind: "platform.nonprofit_expiring" }))).toBe("/tenant-settings/abo?tab=nonprofit");
+    expect(inboxHref(item({ subject_type: "package_request", subject_ref: "assistant", kind: "platform.package_booked" }))).toBe("/tenant-settings/abo?tab=assistant");
+    expect(inboxHref(item({ subject_type: "package_request", subject_ref: "storage", kind: "platform.package_rejected" }))).toBe("/tenant-settings/abo?tab=storage");
   });
 
   it("ordnet Kategorien Bereichen zu, unbekannte nur unter «Alle»", () => {

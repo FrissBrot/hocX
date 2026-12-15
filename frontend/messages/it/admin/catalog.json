@@ -121,7 +121,14 @@
     "colTenants": "Mandanti",
     "nonprofitBadge": "Nonprofit",
     "nonprofitOnly": "Solo per organizzazioni Nonprofit ammesse",
-    "nonprofitOnlyHelp": "Prenotabile solo per mandanti con ammissione Nonprofit e verifica valida (anche tramite azioni collettive e l’API). Il sito web mostra il piano separatamente sotto hocX Nonprofit."
+    "nonprofitOnlyHelp": "Prenotabile solo per mandanti con ammissione Nonprofit e verifica valida (anche tramite azioni collettive e l’API). Il sito web mostra il piano separatamente sotto hocX Nonprofit.",
+    "assistantCredits": "Assistente (domande al mese)",
+    "assistantCreditsHelp": "Contingente gratuito dell'assistente IA al mese in «domande» (aiuto 1, dati 5, approfondito 25). Vuoto = nessuno: solo domande di aiuto entro il limite giornaliero.",
+    "assistantCreditsValue": "{count, plural, one {# domanda} other {# domande}} al mese",
+    "assistantCreditsNone": "nessuno",
+    "assistantCostCap": "Assistente: tetto di costi (CHF al mese)",
+    "assistantCostCapHelp": "Limite dei costi d’acquisto dell’assistente IA misurati internamente, per organizzazione e mese, aiuto gratuito incluso. Raggiunto il limite, l’assistente si sospende solo per quell’organizzazione fino a fine mese. Modificabile per organizzazione nella console. Vuoto = nessun tetto.",
+    "assistantCostCapNone": "nessun tetto"
   },
   "catalogImport": {
     "title": "Importa configurazione",

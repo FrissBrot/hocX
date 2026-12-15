@@ -1,0 +1,36 @@
+{
+  "packageRequests": {
+    "title": "Richieste di pacchetti",
+    "intro": "Richieste delle organizzazioni per pacchetti assistente e spazio. «Prenota» assegna il pacchetto con la quantità richiesta; l'organizzazione riceve una notifica.",
+    "filterLabel": "Filtra richieste",
+    "filterOpen": "Aperte",
+    "filterAll": "Tutte",
+    "tenant": "Organizzazione",
+    "kind": "Tipo",
+    "package": "Pacchetto",
+    "quantity": "Quantità",
+    "current": "Già prenotato",
+    "requestedAt": "Richiesto",
+    "status": "Stato",
+    "kinds": {
+      "assistant": "Assistente",
+      "storage": "Spazio"
+    },
+    "statuses": {
+      "open": "Aperta",
+      "booked": "Prenotata",
+      "rejected": "Rifiutata",
+      "withdrawn": "Ritirata"
+    },
+    "book": "Prenota",
+    "reject": "Rifiuta",
+    "bookConfirm": "Prenotare «{name}» × {count} per {tenant}? Il contingente aumenta subito; fattura come di consueto.",
+    "rejectConfirm": "Rifiutare la richiesta di {tenant} per «{name}»?",
+    "booked": "Pacchetto prenotato.",
+    "rejected": "Richiesta rifiutata.",
+    "failed": "Azione non riuscita.",
+    "empty": "Ancora nessuna richiesta.",
+    "emptyOpen": "Nessuna richiesta aperta.",
+    "billingHint": "Fattura i pacchetti prenotati come l'abbonamento in Cashflow › Crediti."
+  }
+}

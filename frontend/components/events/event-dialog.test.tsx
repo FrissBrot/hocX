@@ -19,6 +19,8 @@ import { EVENT_TEXT_SAVE_DELAY_MS } from "./use-event-autosave";
 import { DEFAULT_EVENT_FIELD_CONFIG, publishEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 
+const MORE = "Mehr: Abgesagt markieren, Stufe ändern, Löschen";
+
 const participants = [
   { id: "p-1", display_name: "Anna Muster" },
   { id: "p-2", display_name: "Beat Beispiel" },
@@ -99,13 +101,16 @@ describe("EventDialog – Anlegen", () => {
     expect(onCreated).not.toHaveBeenCalled();
   });
 
-  it("Anlegen und Bearbeiten zeigen dieselben Reiter", () => {
+  it("Anlegen zeigt alle Reiter, wählbar ist nur die Übersicht; Erstellen steht unten", () => {
     const { unmount } = renderDialog({ initialDate: "2026-05-02" });
-    const createTabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Übersicht", "Personen", "Anwesenheit", "Weitere Felder"]);
+    expect(tabs.slice(1).every((tab) => tab.hasAttribute("disabled"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Abbrechen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Mehr/ })).toBeNull();
     unmount();
     renderDialog({ event: makeEvent(), onUpdate: vi.fn() });
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(createTabs);
-    expect(createTabs).toEqual(["Übersicht", "Teilnehmer & Status", "Weitere Felder"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Übersicht", "Personen", "Weitere Felder"]);
   });
 });
 
@@ -126,24 +131,37 @@ describe("EventDialog – Bearbeiten", () => {
     expect(screen.getByRole("status").textContent).toBe("Alle Änderungen gespeichert");
   });
 
-  it("meldet «Nicht gespeichert», wenn das Speichern scheitert", async () => {
-    const onUpdate = vi.fn().mockResolvedValue(false);
+  it("meldet «Nicht gespeichert» und sendet mit «Nochmals» erneut", async () => {
+    const onUpdate = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
     renderDialog({ event: makeEvent(), onUpdate });
-    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    fireEvent.click(screen.getByRole("button", { name: MORE }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("checkbox", { name: /Termin abgesagt/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Als abgesagt markieren" }));
     });
     expect(onUpdate).toHaveBeenCalledWith({ is_cancelled: true });
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Nicht gespeichert"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Nochmals" }));
+    });
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+    expect(onUpdate).toHaveBeenLastCalledWith({ is_cancelled: true });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Alle Änderungen gespeichert"));
+  });
+
+  it("zeigt Stufe und «Abgesagt» als Chips im Kopf", () => {
+    renderDialog({ event: makeEvent({ is_cancelled: true, location: "Turnhalle" }), onUpdate: vi.fn(), onClassificationChanged: vi.fn() });
+    expect(screen.getByRole("button", { name: /^Stufe ändern/ })).toBeInTheDocument();
+    expect(screen.getAllByText("Abgesagt").length).toBeGreaterThan(0);
+    expect(screen.getByTitle("Turnhalle")).toBeInTheDocument();
   });
 
   it("wählt Personen einer Rolle mit Ausgangsstand für den Server", async () => {
     const onUpdate = vi.fn().mockResolvedValue(true);
     renderDialog({ event: makeEvent({ organizer_ids: ["p-2"] }), onUpdate });
-    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Personen/ }));
     expect(screen.getByText("Beat Beispiel")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Bearbeiten" })[0]);
-    expect(screen.getByText("Organisatoren wählen")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Organisatoren wählen" })).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole("checkbox", { name: "Anna Muster" }));
     });
@@ -154,7 +172,7 @@ describe("EventDialog – Bearbeiten", () => {
   // darf, aber keine Mitglieder sieht, bekommt keinen Auswahl-Knopf, sondern einen Hinweis
   it("zeigt eingetragene Personen mit Namen und ohne Auswahl, wenn Mitglieder nicht sichtbar sind", () => {
     renderDialog({ event: makeEvent({ organizer_ids: ["p-2"] }), onUpdate: vi.fn(), canPickPeople: false });
-    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Personen/ }));
     expect(screen.getByText("Beat Beispiel")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bearbeiten" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Hinzufügen" })).toBeNull();
@@ -163,7 +181,7 @@ describe("EventDialog – Bearbeiten", () => {
 
   it("zeigt Lesern die Namen ohne Hinweis und ohne Auswahl", () => {
     renderDialog({ event: makeEvent({ organizer_ids: ["p-2"] }), readOnly: true, canPickPeople: false });
-    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Personen/ }));
     expect(screen.getByText("Beat Beispiel")).toBeInTheDocument();
     expect(screen.queryByTestId("event-people-no-permission")).toBeNull();
   });
@@ -172,10 +190,10 @@ describe("EventDialog – Bearbeiten", () => {
     const onDelete = vi.fn();
     const onUpdate = vi.fn().mockResolvedValue(true);
     renderDialog({ event: makeEvent(), onUpdate, onDelete });
-    fireEvent.click(screen.getByRole("button", { name: "Mehr: Löschen, Abgesagt markieren" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
+    fireEvent.click(screen.getByRole("button", { name: MORE }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Termin löschen" }));
     expect(onDelete).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Mehr: Löschen, Abgesagt markieren" }));
+    fireEvent.click(screen.getByRole("button", { name: MORE }));
     await act(async () => {
       fireEvent.click(screen.getByRole("menuitem", { name: "Als abgesagt markieren" }));
     });
@@ -184,9 +202,10 @@ describe("EventDialog – Bearbeiten", () => {
 
   it("ohne Recht: Hinweis, Felder gesperrt, kein Menü", () => {
     renderDialog({ event: makeEvent(), onUpdate: vi.fn(), readOnly: true });
-    expect(screen.getByText(/Nur Ansicht/)).toBeInTheDocument();
+    expect(screen.getByText(/^Nur Ansicht: Für Änderungen/)).toBeInTheDocument();
+    expect(screen.getByText("Nur Ansicht")).toBeInTheDocument();
     expect(screen.getByLabelText("Titel")).toHaveAttribute("readonly");
-    expect(screen.queryByRole("button", { name: "Mehr: Löschen, Abgesagt markieren" })).toBeNull();
+    expect(screen.queryByRole("button", { name: MORE })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -219,7 +238,7 @@ describe("EventDialog – Zusatzfelder (event_field_config)", () => {
     expect(screen.queryByText("Spezial Text 2")).toBeNull();
     expect(screen.getByRole("link", { name: "Zu den Einstellungen" })).toHaveAttribute("href", "/tenant-settings/events#event-fields");
 
-    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Personen/ }));
     expect(screen.getByText("Fahrer")).toBeInTheDocument();
     expect(screen.queryByText("Spezial 2")).toBeNull();
     expect(screen.getByText("Spezial 3")).toBeInTheDocument();

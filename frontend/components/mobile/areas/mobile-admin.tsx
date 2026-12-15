@@ -649,6 +649,8 @@ const TENANT_TABS = [
   { href: "/tenant-settings", key: "general" },
   // 1.12: Termine (Spezialfelder) und Finanzen (Währung) als eigene Seiten
   { href: "/tenant-settings/events", key: "events" },
+  // 1.17: Personen (Funktions-Liste)
+  { href: "/tenant-settings/people", key: "people" },
   { href: "/tenant-settings/finance", key: "finance" },
   { href: "/tenant-settings/domains", key: "domains" },
   { href: "/tenant-settings/abo", key: "subscription" },
@@ -673,7 +675,7 @@ export function MobileTenantSettings({ title, children }: { title: string; child
   // Finanzen nur mit Feature finance (wie buildSettingsNav); die Seiten prüfen selbst
   const tabs = TENANT_TABS.filter((tab) => tab.key !== "finance" || (can(session, "settings.manage") && featureAccess(session, "finance") !== "none"));
   const active = tabs.find((tab) => tab.href === pathname)?.key ?? "general";
-  const labels = { general: tNav("general"), events: tNav("eventSettings"), finance: tNav("financeSettings"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), claude: tNav("claudeAccess"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
+  const labels = { general: tNav("general"), events: tNav("eventSettings"), people: tNav("peopleSettings"), finance: tNav("financeSettings"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), claude: tNav("claudeAccess"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
   return (
     <div className={`mobile-page${active === "domains" ? " mobile-page-list" : ""}`}>
       <MobileSubHeader title={title} backLabel={tMobile("tabs.more")} onBack={openMore} />

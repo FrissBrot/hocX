@@ -52,10 +52,17 @@ ergänzt), bleibt das Erledigungsdatum gleich.
 Oben rechts wechselst du zwischen **Liste**, **Board** und **Kalender** (Pfeiltasten im
 Umschalter). Die Liste gruppiert nach Fälligkeit, das Board zeigt die Pendenzen je Person, der
 Kalender die Fälligkeiten und Termine eines Monats mit «Überfällig» und «Ohne festes Datum» daneben.
-Suche und Tag gelten in allen drei Ansichten. Unter «Meine Aufgaben» gibt es Liste und Kalender;
-statt der Spalte «Zugewiesen» steht dort bei einer eigenen Pendenz mit Abgabe der Knopf **Datei
-hochladen**, der die Pendenz mit der Ablage öffnet. Während die Seite lädt, zeigt sie
-Platzhalter-Zeilen.
+Suche und Tag gelten in allen drei Ansichten. Unter «Meine Aufgaben» gibt es Liste und Kalender,
+ohne die Spalte «Zugewiesen». Während die Seite lädt, zeigt sie Platzhalter-Zeilen.
+
+**Datei hochladen in der Liste:** Bei einer eigenen offenen Pendenz mit Abgabe steht in «Meine
+Aufgaben» und in der Pendenzenliste statt des Abhak-Felds ein runder Upload-Knopf, in der Zeile
+darunter der Link **Datei hochladen** mit dem Zusatz «oder hierher ziehen». Knopf und Link öffnen
+die Pendenz mit der Ablage. Am Computer kannst du eine Datei auch direkt auf die Zeile ziehen: die
+Zeile zeigt «Loslassen zum Hochladen», danach erscheint die Meldung «… hochgeladen». Es gelten
+dieselben Regeln wie in der Ablage (Dateityp, Grösse, Anzahl, Virenprüfung); sobald die Datei
+geprüft ist, ist die Pendenz erledigt. Auf dem Smartphone gibt es kein Ziehen, Knopf und Link
+bleiben.
 
 ## Fälligkeit {#faelligkeit}
 

@@ -96,7 +96,7 @@
       },
       "edit": {
         "label": "Modifier les séances",
-        "description": "Créer, modifier et supprimer événements, procès-verbaux, points de l’ordre du jour, tâches et listes ; import Word."
+        "description": "Créer, modifier et supprimer événements, procès-verbaux, points de l’ordre du jour, tâches et listes."
       },
       "approve": {
         "label": "Valider les procès-verbaux",
@@ -116,15 +116,19 @@
     "participants": {
       "manage": {
         "label": "Gérer les participants",
-        "description": "Voir, créer, modifier et importer les participants avec leurs coordonnées et les attribuer aux modèles."
+        "description": "Voir, créer, modifier et importer les participants avec leurs adresses e-mail et les attribuer aux modèles. Adresse, téléphone et date de naissance seulement avec « Voir les coordonnées »."
       },
       "read": {
         "label": "Voir les membres",
         "description": "Voir la liste des membres et les fiches, sans coordonnées."
       },
       "contacts": {
-        "label": "Voir les coordonnées",
+        "label": "Voir les adresses e-mail",
         "description": "Voir les adresses e-mail des membres."
+      },
+      "contact_details": {
+        "label": "Voir les coordonnées",
+        "description": "Voir l’adresse, le téléphone et la date de naissance des membres. Exige le deuxième facteur."
       },
       "export": {
         "label": "Exporter des données personnelles",
@@ -267,6 +271,10 @@
       "use": {
         "label": "Utiliser l'assistant",
         "description": "Peut poser des questions à l'assistant IA (aide à l'utilisation de hocX) si l'organisation l'a activé."
+      },
+      "data": {
+        "label": "Assistant : questions sur les données",
+        "description": "Peut poser à l'assistant IA des questions sur les contenus de l'organisation (uniquement ce que la personne a elle-même le droit de voir, au plus «interne»), si l'organisation a activé les questions sur les données."
       }
     },
     "attendance": {
