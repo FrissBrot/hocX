@@ -235,7 +235,8 @@
     "fines": "Bussen",
     "todo_fines": "Pendenzen-Bussen",
     "claude_access": "Claude-Zugriff",
-    "assistant": "KI-Assistent"
+    "assistant": "KI-Assistent",
+    "accounting": "Buchhaltung"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -249,7 +250,8 @@
     "fines": "Bussen für Anwesenheit und Pendenzen mit Tarifen, Bussenliste und Einkassieren",
     "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen",
     "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden",
-    "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation."
+    "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation.",
+    "accounting": "Doppelte Buchhaltung mit Kontenrahmen, Journal und Jahresrechnung"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",

@@ -217,6 +217,16 @@ def list_fiscal_years(db: Session = Depends(get_db), user: CurrentUser = Depends
     return _year_reads(fiscal_year_service.list_years(db, tenant_id))
 
 
+def _require_close(user: CurrentUser) -> None:
+    """Abschliessen/Wiedereröffnen: mit eingeschalteter Buchhaltung eigenes Recht finances.close (MFA,
+    ab Werk nur Admin), sonst finances.manage wie seit 1.13."""
+    # Nur-Lesen-Abo der Buchhaltung: wie ohne Buchhaltung (sonst könnte niemand mehr abschliessen)
+    if user.has_feature(F.ACCOUNTING, write=True):
+        require_permission(user, P.FINANCES_CLOSE)
+    else:
+        require_permission(user, P.FINANCES_MANAGE)
+
+
 def _year_or_404(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID) -> FiscalYear:
     year = public_id_service.get_by_public_id(db, FiscalYear, fiscal_year_id, tenant_id=user.current_tenant_id)
     if year is None:
@@ -226,8 +236,10 @@ def _year_or_404(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID) -> F
 
 @router.post("/finance/fiscal-years/{fiscal_year_id}/close", response_model=FiscalYearRead)
 def close_fiscal_year(fiscal_year_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Geschäftsjahr abschliessen: danach sind seine Buchungen unveränderlich (nur noch Storno)."""
-    require_permission(user, P.FINANCES_MANAGE)
+    """Geschäftsjahr abschliessen: danach sind seine Buchungen unveränderlich (nur noch Storno).
+    Mit Buchhaltung (Feature accounting, Schalter an, 1.18) braucht es «Geschäftsjahr abschliessen»
+    (finances.close, MFA), sonst wie bisher finances.manage."""
+    _require_close(user)
     year = _year_or_404(db, user, fiscal_year_id)
     try:
         closed = fiscal_year_service.close_year(db, user.current_tenant_id, year.public_id, actor_user_id=user.user_id, today=swiss_today())
@@ -255,8 +267,8 @@ def reopen_fiscal_year(
     fiscal_year_id: uuid.UUID, payload: FiscalYearReopen, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
 ):
     """Abgeschlossenes Geschäftsjahr wiedereröffnen: «Abgeschlossene Daten ändern» (history.edit)
-    plus finances.manage, Pflicht-Begründung, Audit."""
-    require_permission(user, P.FINANCES_MANAGE)
+    plus finances.manage (mit Buchhaltung: finances.close), Pflicht-Begründung, Audit."""
+    _require_close(user)
     require_permission(user, P.HISTORY_EDIT)
     year = _year_or_404(db, user, fiscal_year_id)
     try:

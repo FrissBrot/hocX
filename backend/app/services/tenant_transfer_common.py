@@ -83,6 +83,7 @@ USER_ID_COLUMNS: dict[str, list[str]] = {
     "document_asset": ["created_by"],
     "document_brand": ["created_by", "updated_by"],
     "tenant_organization_details": ["updated_by"],
+    "tenant_finance_settings": ["updated_by"],
     "document_brand_revision": ["created_by"],
     "document_component": ["created_by", "updated_by"],
     "document_template": ["created_by", "updated_by"],
