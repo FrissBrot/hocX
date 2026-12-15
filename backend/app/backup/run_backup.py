@@ -317,11 +317,18 @@ SNAPSHOT_SCOPE = "worker:backup_snapshot"
 # Sieht diese Transaktion alle Zeilen? Superuser/BYPASSRLS und die Eigentümerin einer Tabelle ohne
 # FORCE umgehen die Row-Level-Security; jede andere Rolle nur mit wirksamem Systemkontext
 # (hocx_rls_tenant() IS NULL: hocx_app/hocx_connector mit app.rls_system, oder Rückfall «open»).
+# Der Eigentümer-Zweig gilt nur, wenn die Rolle ALLE Tabellen mit RLS besitzt und keine FORCE trägt
+# (Security-Review T1, vorher nur «tenant»: eine Kindtabelle mit FORCE oder anderem Eigentümer läse
+# sonst still leer). Hinweis: geprüft wird current_user, hocx_rls_tenant() wertet session_user aus -
+# im Backup gleichwertig (kein SET ROLE); bei SET LOCAL ROLE könnten beide auseinanderfallen.
 _UNRESTRICTED = text("""
-    SELECT r.rolsuper OR r.rolbypassrls OR (c.relowner = r.oid AND NOT c.relforcerowsecurity)
-           OR public.hocx_rls_tenant() IS NULL
-    FROM pg_catalog.pg_roles r, pg_catalog.pg_class c
-    WHERE r.rolname = current_user AND c.oid = CAST('public.tenant' AS regclass)
+    SELECT r.rolsuper OR r.rolbypassrls OR public.hocx_rls_tenant() IS NULL
+           OR COALESCE(bool_and(c.relowner = r.oid AND NOT c.relforcerowsecurity), true)
+    FROM pg_catalog.pg_roles r
+    LEFT JOIN pg_catalog.pg_class c
+      ON c.relnamespace = CAST('public' AS regnamespace) AND c.relrowsecurity AND c.relkind IN ('r', 'p')
+    WHERE r.rolname = current_user
+    GROUP BY r.rolsuper, r.rolbypassrls
 """)
 
 

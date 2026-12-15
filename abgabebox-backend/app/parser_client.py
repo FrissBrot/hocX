@@ -14,7 +14,7 @@ import time
 import traceback as traceback_module
 from typing import Any
 
-from app.parser_protocol import ParserError, ParserRejected, ParserUnavailable, Reply, call_socket
+from app.parser_protocol import INTERACTIVE_BUDGET_SECONDS, ParserError, ParserRejected, ParserUnavailable, Reply, call_socket
 
 _logger = logging.getLogger(__name__)
 _REPORT_INTERVAL = 60.0
@@ -55,9 +55,11 @@ def report(exc: ParserError) -> None:
 
 
 def try_call(op: str, data: bytes, params: dict[str, Any] | None = None) -> Reply | None:
-    """None statt Ausnahme: unlesbare Dateien still, Ausfälle zusätzlich im Fehlerprotokoll."""
+    """None statt Ausnahme: unlesbare Dateien still, Ausfälle zusätzlich im Fehlerprotokoll.
+    Nur aus Anfragen mit optionalem Ergebnis (pHash): kurzes Gesamtbudget (1.17, Security-Review M1),
+    ein anonymer Upload hält die Plätze des Prozesses nie minutenlang."""
     try:
-        return call_socket(op, data, params)
+        return call_socket(op, data, params, budget=INTERACTIVE_BUDGET_SECONDS)
     except ParserRejected:
         return None
     except ParserError as exc:

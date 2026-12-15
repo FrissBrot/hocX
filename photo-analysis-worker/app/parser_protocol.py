@@ -77,6 +77,16 @@ CLIENT_CONCURRENCY = max(1, int(os.environ.get("PARSER_CLIENT_CONCURRENCY", "2")
 BUSY_RETRY_DELAYS: tuple[float, ...] = (0.5, 2.0, 5.0)
 _client_slots = threading.BoundedSemaphore(CLIENT_CONCURRENCY)
 
+# Interaktiver Aufruf (1.17, Security-Review M1): Anfragen, deren Ergebnis optional ist (pHash,
+# Vorschau, Metadaten beim Upload), warten nie lange auf den Dienst. ``budget`` ist eine Gesamtfrist
+# über alle Versuche (Warten auf den Prozess-Platz, Dienst, Operation); höchstens INTERACTIVE_RETRIES
+# erneute Versuche nach «busy», auf den Prozess-Platz höchstens INTERACTIVE_SLOT_WAIT_SECONDS. Danach
+# sofort ParserUnavailable - der Aufrufer fährt ohne das Ergebnis fort (ein Job holt es ggf. nach).
+# Hintergrund-Jobs rufen ohne ``budget`` auf und behalten das lange Warten mit Backoff.
+INTERACTIVE_BUDGET_SECONDS = max(0.5, float(os.environ.get("PARSER_INTERACTIVE_BUDGET_SECONDS", "3")))
+INTERACTIVE_SLOT_WAIT_SECONDS = 1.0
+INTERACTIVE_RETRIES = 1
+
 # unreadable: Datei ist kein (lesbares) Bild/Dokument dieser Art - erwartet, kein Fehlerprotokoll.
 # too_large: über dem Pixel-/Grössenlimit - erwartet. invalid_format: Format nicht erlaubt (Logo, Asset).
 # timeout/crashed: Kindprozess überschritt die Zeit oder starb (Speicher, präparierte Datei).
@@ -383,28 +393,55 @@ def socket_path() -> str:
     return os.environ.get("PARSER_SOCKET_PATH", "").strip() or DEFAULT_SOCKET_PATH
 
 
-def call_socket(op: str, data: bytes, params: dict[str, Any] | None = None, *, path: str | None = None, timeout: float | None = None) -> Reply:
+def call_socket(
+    op: str, data: bytes, params: dict[str, Any] | None = None, *, path: str | None = None,
+    timeout: float | None = None, budget: float | None = None,
+) -> Reply:
     """Eine Anfrage an den Parser-Dienst. ParserRejected/ParserFailed/ParserUnavailable/ParserError.
     Höchstens CLIENT_CONCURRENCY gleichzeitig je Prozess; «busy» wird nach BUSY_RETRY_DELAYS erneut
-    versucht (nicht bei ``timeout``, z. B. Gesundheitsprüfung: die soll die Lage sofort sehen)."""
+    versucht (nicht bei ``timeout``, z. B. Gesundheitsprüfung: die soll die Lage sofort sehen).
+    ``budget`` (Sekunden, interaktive Aufrufe mit optionalem Ergebnis): Gesamtfrist über alle
+    Versuche, kurzes Warten auf den Prozess-Platz, höchstens INTERACTIVE_RETRIES erneute Versuche;
+    ist sie erschöpft, sofort ParserUnavailable."""
     if op not in OPS:
         raise ValueError(f"unbekannte Operation {op!r}")
     if len(data) > MAX_INPUT_BYTES:
         raise ParserRejected("too_large", "Datei zu gross für die Verarbeitung")
     params = validate_params(dict(params or {}))
     head = encode_head({"version": PROTOCOL_VERSION, "op": op, "params": params}, [len(data)])
-    delays = BUSY_RETRY_DELAYS if timeout is None else ()
+    if timeout is not None:
+        delays: tuple[float, ...] = ()
+    elif budget is not None:
+        delays = BUSY_RETRY_DELAYS[:INTERACTIVE_RETRIES]
+    else:
+        delays = BUSY_RETRY_DELAYS
+    final_deadline = time.monotonic() + budget if budget is not None else None
     for attempt in range(len(delays) + 1):
-        if not _client_slots.acquire(timeout=QUEUE_WAIT_SECONDS):
+        slot_wait = QUEUE_WAIT_SECONDS
+        attempt_timeout = timeout
+        if final_deadline is not None:
+            remaining = final_deadline - time.monotonic()
+            if remaining <= 0:
+                raise ParserUnavailable("busy", "Zeitbudget des Aufrufs erschöpft")
+            slot_wait = min(INTERACTIVE_SLOT_WAIT_SECONDS, remaining)
+        if not _client_slots.acquire(timeout=slot_wait):
             raise ParserUnavailable("busy", "zu viele gleichzeitige Aufträge in diesem Prozess")
         try:
-            return _call_once(op, head, data, path=path, timeout=timeout)
+            if final_deadline is not None:
+                remaining = final_deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ParserUnavailable("busy", "Zeitbudget des Aufrufs erschöpft")
+                attempt_timeout = remaining if timeout is None else min(timeout, remaining)
+            return _call_once(op, head, data, path=path, timeout=attempt_timeout)
         except ParserUnavailable as exc:
             if exc.code != "busy" or attempt >= len(delays):
                 raise
         finally:
             _client_slots.release()
-        time.sleep(delays[attempt] * random.uniform(0.5, 1.5))  # nosec B311 - Streuung, kein Geheimnis
+        pause = delays[attempt] * random.uniform(0.5, 1.5)  # nosec B311 - Streuung, kein Geheimnis
+        if final_deadline is not None and time.monotonic() + pause >= final_deadline:
+            raise ParserUnavailable("busy", "Zeitbudget des Aufrufs erschöpft")
+        time.sleep(pause)
     raise AssertionError("unreachable")  # pragma: no cover
 
 

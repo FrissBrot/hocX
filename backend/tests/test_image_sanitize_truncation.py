@@ -109,7 +109,7 @@ def test_jpeg_comment_does_not_survive_the_reencode_fallback():
 def _parser_down(monkeypatch):
     from app.parser import client as parser_client
 
-    def down(op, data, params=None):
+    def down(op, data, params=None, **_kwargs):
         raise parser_client.ParserUnavailable("unavailable", "Parser-Dienst nicht erreichbar")
 
     monkeypatch.setattr(parser_client, "call", down)

@@ -88,3 +88,36 @@ def test_connection_scope_requires_fixed_reason_and_transaction(db):
     conn = db.connection()
     with pytest.raises(ValueError):
         bind_connection_system_scope(conn, "Freitext mit Leerzeichen")
+    # Ohne laufende Transaktion wirkte set_config(..., true) nicht: laut abbrechen (Review T2)
+    with db.get_bind().engine.connect() as bare:
+        assert not bare.in_transaction()
+        with pytest.raises(RuntimeError):
+            bind_connection_system_scope(bare, SNAPSHOT_SCOPE)
+
+
+class _StopAfterBind(Exception):
+    pass
+
+
+def test_capture_snapshot_binds_system_scope_first(db, monkeypatch, tmp_path):
+    """_capture_snapshot bindet den Systemkontext in seiner Snapshot-Transaktion, bevor es liest
+    (Review T2: die übrigen Backup-Tests laufen als Eigentümerin und sähen einen fehlenden Aufruf
+    nicht). Der Spy bindet wirklich, prüft den GUC und bricht danach ab."""
+    from types import SimpleNamespace
+
+    from app.backup import run_backup
+
+    seen: list[str] = []
+    real_bind = run_backup.bind_snapshot_scope
+
+    def spy(conn):
+        assert conn.in_transaction()
+        real_bind(conn)
+        seen.append(conn.execute(text("SELECT current_setting('app.rls_system', true)")).scalar())
+        raise _StopAfterBind
+
+    monkeypatch.setattr(run_backup, "bind_snapshot_scope", spy)
+    env = SimpleNamespace(engine=db.get_bind().engine)
+    with pytest.raises(_StopAfterBind):
+        run_backup._capture_snapshot(env, db, None, None, tmp_path, tmp_path / "d", tmp_path / "i", None, 1, 1)
+    assert seen == [SNAPSHOT_SCOPE]

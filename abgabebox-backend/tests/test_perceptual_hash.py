@@ -97,3 +97,47 @@ def test_compute_perceptual_hash_skips_images_over_the_pixel_limit(monkeypatch):
 
 def test_compute_perceptual_hash_still_works_below_the_limit():
     assert _compute_perceptual_hash(_png_bytes((10, 200, 10), size=(800, 600)), "image/png") is not None
+
+
+def test_compute_perceptual_hash_under_load_returns_none_within_budget(monkeypatch):
+    """Security-Review M1 (1.17): sind alle Prozess-Plätze belegt, wartet der anonyme Upload nicht
+    minutenlang (30 s Platz, 4 Versuche), sondern gibt nach dem kurzen Budget auf und speichert
+    ohne pHash."""
+    import time
+
+    from app import parser_client, parser_protocol
+
+    monkeypatch.setattr(parser_client, "report", lambda exc: None)
+    taken = 0
+    try:
+        for _ in range(parser_protocol.CLIENT_CONCURRENCY):
+            assert parser_protocol._client_slots.acquire(timeout=1)
+            taken += 1
+        started = time.monotonic()
+        assert _compute_perceptual_hash(_circle_png_bytes((64, 64), 32, 32, 12), "image/png") is None
+        elapsed = time.monotonic() - started
+    finally:
+        for _ in range(taken):
+            parser_protocol._client_slots.release()
+    assert elapsed <= parser_protocol.INTERACTIVE_BUDGET_SECONDS + 0.5
+
+
+def test_metadata_extract_under_load_returns_without_status_within_budget(monkeypatch):
+    """Metadaten derselben Anfrage: ebenfalls kurzes Budget; leer = Backfill des Backends."""
+    import time
+
+    from app import image_metadata, parser_client, parser_protocol
+
+    monkeypatch.setattr(parser_client, "report", lambda exc: None)
+    taken = 0
+    try:
+        for _ in range(parser_protocol.CLIENT_CONCURRENCY):
+            assert parser_protocol._client_slots.acquire(timeout=1)
+            taken += 1
+        started = time.monotonic()
+        assert image_metadata.extract(_png_bytes((10, 20, 30))) == {}
+        elapsed = time.monotonic() - started
+    finally:
+        for _ in range(taken):
+            parser_protocol._client_slots.release()
+    assert elapsed <= parser_protocol.INTERACTIVE_BUDGET_SECONDS + 0.5
