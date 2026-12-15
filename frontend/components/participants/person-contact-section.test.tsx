@@ -80,8 +80,9 @@ describe("Personenseite › Kontaktdaten (1.17)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(JSON.parse(String(apiFetch.mock.calls.at(-1)?.[1]?.body))).toEqual({ nickname: "Funke", phone_mobile: "079 765 43 21" });
-    expect(screen.getByTestId("contact-fact-phone_mobile")).toHaveTextContent("+41 79 765 43 21");
-    expect(onNickname).toHaveBeenLastCalledWith("Funke");
+    // Die Meldung an die Seite kommt aus einem Effect nach dem Schliessen: abwarten statt sofort prüfen
+    await waitFor(() => expect(screen.getByTestId("contact-fact-phone_mobile")).toHaveTextContent("+41 79 765 43 21"));
+    await waitFor(() => expect(onNickname).toHaveBeenLastCalledWith("Funke"));
   });
 
   it("zeigt den Verlauf mit alten Werten und entfernt einen Wert samt Verlauf erst nach der Rückfrage", async () => {
