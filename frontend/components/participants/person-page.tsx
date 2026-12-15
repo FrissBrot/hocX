@@ -11,7 +11,6 @@ import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
 import { AccessPreviewModal } from "@/components/users/access-preview-modal";
 import { PersonAccessSection } from "@/components/participants/person-access-section";
-import { PersonContactSection } from "@/components/participants/person-contact-section";
 import { RoleSidePanel } from "@/components/users/role-side-panel";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +46,8 @@ export type PersonPermissions = {
   contactDetails?: boolean;
   contactEdit?: boolean;
 };
+
+type ContactSectionComponent = typeof import("@/components/participants/person-contact-section").PersonContactSection;
 
 type Props = {
   initialPerson: ParticipantSummary;
@@ -159,6 +160,17 @@ export function PersonPage({
   // Übername beim Namen (1.17): aus der Person, nach Bearbeiten in der Kontaktkarte nachgeführt
   const [nickname, setNickname] = useState(initialPerson.nickname ?? null);
   const updateNickname = useCallback((value: string | null) => setNickname(value), []);
+  // Kontaktkarte erst nach dem Laden der Seite nachladen (Bundle-Budget /participants/[id]); import()
+  // statt next/dynamic (kein Neuaufteilen der Chunks, AUFTRAG 1.17)
+  const [ContactSection, setContactSection] = useState<ContactSectionComponent | null>(null);
+  useEffect(() => {
+    if (!permissions.contactDetails) return;
+    let cancelled = false;
+    void import("@/components/participants/person-contact-section").then((loaded) => {
+      if (!cancelled) setContactSection(() => loaded.PersonContactSection);
+    });
+    return () => { cancelled = true; };
+  }, [permissions.contactDetails]);
   const loginSectionRef = useRef<HTMLElement>(null);
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -721,8 +733,8 @@ export function PersonPage({
         </section>
       ) : null}
 
-      {permissions.contactDetails ? (
-        <PersonContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
+      {permissions.contactDetails && ContactSection ? (
+        <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
       ) : null}
 
       <PersonAccessSection
