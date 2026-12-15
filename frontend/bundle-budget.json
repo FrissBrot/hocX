@@ -382,7 +382,7 @@
       "css_raw_kb": 400
     },
     "/events": {
-      "js_gzip_kb": 308,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 52,
       "css_raw_kb": 300
     },
@@ -577,7 +577,7 @@
       "css_raw_kb": 313
     },
     "/protocols/[id]": {
-      "js_gzip_kb": 407,
+      "js_gzip_kb": 409,
       "css_gzip_kb": 67,
       "css_raw_kb": 395
     },

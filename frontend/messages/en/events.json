@@ -82,9 +82,9 @@
       "idle": "Changes are saved automatically.",
       "saving": "Saving…",
       "saved": "All changes saved",
-      "error": "Not saved – please try again."
+      "error": "Not saved"
     },
-    "fieldSettingsHint": "The «Special» fields can be renamed or hidden.",
+    "fieldSettingsHint": "You set the names of these fields in the settings. Hidden fields do not appear here.",
     "fieldSettingsLink": "Go to settings",
     "startTimeLabel": "Start",
     "endTimeLabel": "End",
@@ -96,7 +96,8 @@
     "specialFieldTitle": "Special field: its name and visibility can be changed in the settings.",
     "specialCount1Label": "Special number 1",
     "specialCount2Label": "Special number 2",
-    "specialCount3Label": "Special number 3"
+    "specialCount3Label": "Special number 3",
+    "peopleTab": "People"
   },
   "detailModal": {
     "fallbackTitle": "Event"
@@ -219,7 +220,7 @@
     "untitledEvent": "Untitled event"
   },
   "pageDescriptionEmpty": "All events and occasions for this organization.",
-  "pageSummary": "{total, plural, one {# event} other {# events}} in this tenant · {upcoming} upcoming",
+  "pageSummary": "Events of this organisation · {upcoming} upcoming",
   "pageTitle": "Events",
   "pickerModal": {
     "fallbackTitle": "Choose participants",
@@ -295,17 +296,17 @@
     "endTimeBeforeStart": "Row {row}: end time is before the start time"
   },
   "dialog": {
-    "moreActions": "More: delete, mark as cancelled",
+    "moreActions": "More: mark cancelled, change level, delete",
     "createHint": "Fill in title and date, then create",
     "from": "From",
     "until": "To",
     "sameDay": "same day",
-    "periodHint": "Only set an end date for multi-day events. Times are optional.",
-    "exactlyOneTag": "Exactly one tag",
+    "periodHint": "End date only for events spanning several days.",
+    "exactlyOneTag": "Exactly one tag – minutes blocks and submissions filter by it.",
     "participantCountHint": "For statistics and minutes",
     "decrease": "Fewer",
     "increase": "More",
-    "addPeople": "+ Add",
+    "addPeople": "Add",
     "editPeople": "Edit",
     "chooseRole": "Choose {role}",
     "searchPlaceholder": "Search…",
@@ -320,7 +321,23 @@
     "settlement": "Settlement",
     "originPrefix": "Created in protocol",
     "originHidden": "Created in a protocol",
-    "originTitleDate": "{title} of {date}"
+    "originTitleDate": "{title} of {date}",
+    "deleteEvent": "Delete event",
+    "factsLabel": "Key details",
+    "changeLevelOf": "Change level (now: {level})",
+    "viewOnly": "View only",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "countFromAttendance": "From attendance: {count} present. Can be changed by hand.",
+    "useAttendanceCount": "Use {count}",
+    "peopleTitle": "Who is taking part",
+    "peopleIntro": "Roles of the event.",
+    "peopleIntroSettings": "You name special fields under <link>Settings › Events</link>.",
+    "removePerson": "Remove {name}",
+    "morePeople": "+{count}",
+    "extraTimes": "Times",
+    "extraCounts": "Numbers",
+    "extraTexts": "Texts"
   },
   "holidays": {
     "label": "Holidays & school holidays",
@@ -457,7 +474,8 @@
         "holiday": "Holiday",
         "health": "Illness/accident",
         "other": "Other"
-      }
+      },
+      "visibilityFor": "Only the person and those who record attendance see the reason – never in the minutes, PDF or statistics."
     },
     "my": {
       "title": "My events",
@@ -482,7 +500,52 @@
     },
     "saveAsTagDefault": "Save as default for the tag “{tag}”",
     "tagDefaultSaved": "Default for “{tag}” saved",
-    "tagDefaultFailed": "The default could not be saved (requires “Manage templates”)."
+    "tagDefaultFailed": "The default could not be saved (requires “Manage templates”).",
+    "tabOff": "off",
+    "defaultTemplateShort": "Meeting template “{name}”",
+    "defaultTagShort": "Tag “{name}”",
+    "defaultNoneShort": "None",
+    "summaryDefault": "Default",
+    "summaryCircle": "Circle “{name}” · {count, plural, one {# person} other {# people}}",
+    "summaryPeople": "{count, plural, one {# person} other {# people}}",
+    "summaryDeadline": "{deadline} · {at}",
+    "settingsButton": "Settings",
+    "settingsDone": "Done",
+    "onlyThisEvent": "Applies to this event only.",
+    "tagDefaultQuestion": "Should all events tagged “{tag}” be recorded like this?",
+    "steps": {
+      "inviteTitle": "Invite",
+      "inviteText": "A circle decides who is invited.",
+      "respondTitle": "Responses",
+      "respondText": "Invitees accept or decline – with a deadline.",
+      "recordTitle": "Record",
+      "recordText": "From the start: present, late, excused. Then close."
+    },
+    "bigAccepted": "of {invited} accepted",
+    "bigRecorded": "of {invited} recorded",
+    "bigPresent": "of {invited} present",
+    "recordHint": "People who declined are not automatically excused – you decide for each person.",
+    "filterLabel": "Filter list",
+    "filterAll": "All",
+    "filterUnrecorded": "Still open",
+    "filterRecorded": "Recorded",
+    "searchPlaceholder": "Search person",
+    "colPerson": "Person",
+    "colRsvp": "Response",
+    "noResults": "No people for this selection.",
+    "showAll": "Show all {count}",
+    "startAt": "{date} {time}",
+    "startHint": "From the start ({at}) you record here who was there.",
+    "inProtocolTitle": "Attendance is recorded in the minutes",
+    "inProtocolText": "Here you see the responses. You record who was there in the minutes.",
+    "closedText": "The list no longer changes and counts in the statistics.",
+    "memberQuestion": "Are you coming to “{title}”?",
+    "statusShort": {
+      "present": "P",
+      "late": "L",
+      "excused": "E",
+      "absent": "U"
+    }
   },
   "classification": {
     "change": "Change level",
