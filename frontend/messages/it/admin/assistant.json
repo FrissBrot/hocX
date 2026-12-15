@@ -94,7 +94,10 @@
         "no_source": "Senza fonte adatta",
         "refused": "Fuori tema",
         "greeting": "Saluto o ringraziamento",
-        "data_later": "Domanda sui dati (in seguito)",
+        "data_later": "Domanda sui dati senza contingente",
+        "data_off": "Domande sui dati non attivate",
+        "data_unfinished": "Domanda sui dati non completata",
+        "cancelled": "Annullata",
         "error": "Errore"
       },
       "areas": "Area della pagina alla domanda (tutte le organizzazioni)",

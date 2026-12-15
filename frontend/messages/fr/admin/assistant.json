@@ -94,7 +94,10 @@
         "no_source": "Sans source correspondante",
         "refused": "Hors sujet",
         "greeting": "Salutation ou remerciement",
-        "data_later": "Question de données (plus tard)",
+        "data_later": "Question sur les données sans contingent",
+        "data_off": "Questions sur les données non activées",
+        "data_unfinished": "Question sur les données non terminée",
+        "cancelled": "Annulée",
         "error": "Erreur"
       },
       "areas": "Zone de la page lors de la question (toutes les organisations)",

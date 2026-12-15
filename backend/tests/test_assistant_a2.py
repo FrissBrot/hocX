@@ -412,3 +412,24 @@ def test_migration_1620_seeds_the_catalog_roles():
     for role, keys in module.SYSTEM_ROLES.items():
         assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
     assert all("assistant.data" in keys for keys in module.SYSTEM_ROLES.values())
+
+
+# ── Stream ───────────────────────────────────────────────────────────────────
+
+
+def test_stream_events_carry_codes_not_content():
+    error = routes._ask_error(data_service.ConfidentialInvalid())
+    assert error.status_code == 403 and error.detail["code"] == "assistant_confidential_invalid"
+    assert routes._ask_error(RuntimeError("geheim")) is None
+    event = routes._sse("step", {"step": "tool", "group": "todos", "count": 3})
+    assert event.startswith("event: step\ndata: ") and event.endswith("\n\n") and json.loads(event.split("data: ", 1)[1])["count"] == 3
+
+
+def test_stream_requires_permission(db, areas):  # noqa: F811
+    tenant, anna = areas["tenant"], areas["anna"]
+    _ready(db, tenant, anna)
+    user = _user(db, anna)
+    user.permissions = frozenset(key for key in user.permissions if key != "assistant.use")
+    with pytest.raises(HTTPException) as caught:
+        routes.ask_assistant_stream(routes.AskRequest(question="Hallo?"), db=db, user=user)
+    assert caught.value.status_code == 403

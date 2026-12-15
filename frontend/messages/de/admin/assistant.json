@@ -94,7 +94,10 @@
         "no_source": "Ohne passende Quelle",
         "refused": "Ausserhalb des Themas",
         "greeting": "Gruss oder Dank",
-        "data_later": "Datenfrage (kommt später)",
+        "data_later": "Datenfrage ohne Kontingent",
+        "data_off": "Datenfrage nicht freigegeben",
+        "data_unfinished": "Datenfrage nicht fertig",
+        "cancelled": "Abgebrochen",
         "error": "Fehler"
       },
       "areas": "Bereich der Seite beim Fragen (alle Organisationen)",

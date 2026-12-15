@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.assistant import credits, data_service, provider, service, settings_service
 from app.auth_security.step_up import ADMIN, require_recent_auth
-from app.core.db import get_db
+from app.core.db import get_db, release_for_stream
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
@@ -188,7 +188,7 @@ def _ask_worker(tenant_id: int, user: CurrentUser, payload: AskRequest, events: 
 
 
 @router.post("/assistant/ask/stream")
-def ask_assistant_stream(payload: AskRequest, user: CurrentUser = Depends(get_current_user)):
+def ask_assistant_stream(payload: AskRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Frage mit Schritten (SSE). Rechte und Grenzen prüft ``service.ask`` wie bei ``/assistant/ask``."""
     require_permission(user, P.ASSISTANT_USE)
     tenant_id = user.current_tenant_id
@@ -214,8 +214,10 @@ def ask_assistant_stream(payload: AskRequest, user: CurrentUser = Depends(get_cu
             # Stream geschlossen (fertig oder abgebrochen): die Schleife endet nach dem laufenden Aufruf
             cancel.set()
 
-    return StreamingResponse(stream(), media_type="text/event-stream",
-                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+    # Die Session der Anfrage gibt ihre Verbindung vor dem Stream frei (die Frage läuft mit eigener
+    # Session im Worker)
+    return release_for_stream(db, StreamingResponse(stream(), media_type="text/event-stream",
+                                                    headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}))
 
 
 @router.post("/assistant/feedback", status_code=204)

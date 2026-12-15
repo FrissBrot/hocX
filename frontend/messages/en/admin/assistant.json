@@ -94,7 +94,10 @@
         "no_source": "Without matching source",
         "refused": "Off topic",
         "greeting": "Greeting or thanks",
-        "data_later": "Data question (coming later)",
+        "data_later": "Data question without quota",
+        "data_off": "Data question not enabled",
+        "data_unfinished": "Data question not finished",
+        "cancelled": "Cancelled",
         "error": "Error"
       },
       "areas": "Page area when asking (all organisations)",

@@ -356,9 +356,10 @@ def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
         # Bilder lassen sich nicht pseudonymisieren - der Kanal assistant gibt keine aus
         raise ToolDenied("anon_images", "Bilder sind für Datenfragen nicht verfügbar.")
     data = output.data
-    if anon is not None and principal.channel == "assistant":
+    annotate = getattr(principal, "annotate_output", None) if anon is not None else None
+    if annotate is not None:
         # A2: Kennungen je Frage für Quellen-Chips und Zahlen-Karte (vor ANON, siehe annotate_output)
-        data = principal.annotate_output(data)  # type: ignore[attr-defined]
+        data = annotate(data)
     data = anon.mask_data(data) if anon is not None else data
     content_markdown = output.content_markdown
     if anon is not None and content_markdown is not None:

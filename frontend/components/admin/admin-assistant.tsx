@@ -21,7 +21,7 @@ import { formatInteger } from "@/lib/utils/format";
 
 const STAGES = ASSISTANT_STAGES;
 const AVAILABILITY = ["none", "pilot", "all"] as const;
-const OUTCOMES = ["answered", "no_source", "refused", "greeting", "data_later", "error"] as const;
+const OUTCOMES = ["answered", "no_source", "refused", "greeting", "data_later", "data_off", "data_unfinished", "cancelled", "error"] as const;
 
 /**
  * Plattform-Konsole › Betrieb › Assistent (1.16): Übersicht, Konfiguration (dreistufige
