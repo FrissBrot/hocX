@@ -56,27 +56,27 @@ def _code(call) -> tuple[int, str]:
 def org(db):
     tenant = make_tenant(db, "Listen P5")
     internal = make_list_definition(db, tenant.id, "Material", second_title="Anzahl", second_type="number")
-    secret = make_list_definition(db, tenant.id, "Disziplinarfälle", second_title="Notiz")
-    secret.classification = CONFIDENTIAL
-    secret.responsible_column_id = None
+    hidden_list = make_list_definition(db, tenant.id, "Disziplinarfälle", second_title="Notiz")
+    hidden_list.classification = CONFIDENTIAL
+    hidden_list.responsible_column_id = None
     db.flush()
     make_list_entry(db, internal.id, 10, values={"k1": {"text_value": "Zelt"}})
-    make_list_entry(db, secret.id, 10, values={"k1": {"text_value": "Fall A"}})
+    make_list_entry(db, hidden_list.id, 10, values={"k1": {"text_value": "Fall A"}})
     writer = make_current_user(tenant.id, "writer")  # Rolle bis «intern»
     admin = make_current_user(tenant.id, "admin")  # bis «vertraulich», MFA-Sitzung
     admin_no_mfa = dataclasses.replace(admin, mfa_verified=False)
     db.flush()
-    return SimpleNamespace(tenant=tenant, internal=internal, secret=secret, writer=writer, admin=admin, admin_no_mfa=admin_no_mfa)
+    return SimpleNamespace(tenant=tenant, internal=internal, hidden_list=hidden_list, writer=writer, admin=admin, admin_no_mfa=admin_no_mfa)
 
 
 # ── Eine Regel ────────────────────────────────────────────────────────────────────────────────
 
 
 def test_visibility_follows_app_clearance(org):
-    assert list_classification.can_see(org.admin, org.secret)
-    assert not list_classification.can_see(org.writer, org.secret)
+    assert list_classification.can_see(org.admin, org.hidden_list)
+    assert not list_classification.can_see(org.writer, org.hidden_list)
     # Rolle reicht, Sitzung ohne zweiten Faktor: höchstens «intern»
-    assert not list_classification.can_see(org.admin_no_mfa, org.secret)
+    assert not list_classification.can_see(org.admin_no_mfa, org.hidden_list)
     assert list_classification.can_see(org.writer, org.internal)
 
 
@@ -86,14 +86,14 @@ def test_visibility_follows_app_clearance(org):
 def test_lists_routes_hide_confidential_without_clearance(db, org):
     names = {item.name for item in list_routes.list_definitions(db=db, user=org.writer)}
     assert "Material" in names and "Disziplinarfälle" not in names
-    assert str(org.secret.public_id) not in list_routes.list_all_entries(db=db, user=org.writer)
+    assert str(org.hidden_list.public_id) not in list_routes.list_all_entries(db=db, user=org.writer)
     # Einzelzugriff: dieselbe Antwort wie eine unbekannte Liste (kein Orakel)
-    assert _code(lambda: list_routes.list_entries(org.secret.public_id, db=db, user=org.writer))[0] == 404
-    assert _code(lambda: list_routes.list_entries(org.secret.public_id, db=db, user=org.admin_no_mfa))[0] == 404
+    assert _code(lambda: list_routes.list_entries(org.hidden_list.public_id, db=db, user=org.writer))[0] == 404
+    assert _code(lambda: list_routes.list_entries(org.hidden_list.public_id, db=db, user=org.admin_no_mfa))[0] == 404
     # Mit Stufe und MFA sichtbar, samt Stufe in der Antwort
     rows = {item.name: item for item in list_routes.list_definitions(db=db, user=org.admin)}
     assert rows["Disziplinarfälle"].classification == CONFIDENTIAL and rows["Material"].classification == INTERNAL
-    assert len(list_routes.list_entries(org.secret.public_id, db=db, user=org.admin)) == 1
+    assert len(list_routes.list_entries(org.hidden_list.public_id, db=db, user=org.admin)) == 1
 
 
 def test_create_confidential_only_within_own_clearance_and_without_responsible(db, org):
@@ -140,30 +140,30 @@ def test_sources_are_locked_for_confidential_lists(db, org):
     from app.services import circle_source_service, submission_service
     from app.services.element_definition_service import ElementDefinitionService
 
-    secret = make_list_definition(db, org.tenant.id, "Gesundheit", second_title="Person", second_type="participant")
-    secret.classification = CONFIDENTIAL
-    secret.responsible_column_id = None
+    hidden_list = make_list_definition(db, org.tenant.id, "Gesundheit", second_title="Person", second_type="participant")
+    hidden_list.classification = CONFIDENTIAL
+    hidden_list.responsible_column_id = None
     db.flush()
     # Verantwortlichen-Spalte
     assert _code(lambda: list_routes.patch_definition(
-        secret.public_id, ListDefinitionUpdate(responsible_column_id="k2"), db=db, user=org.admin,
+        hidden_list.public_id, ListDefinitionUpdate(responsible_column_id="k2"), db=db, user=org.admin,
     )) == (409, "list_confidential_source")
     # Abgabe-Quelle
     assert _code(lambda: submission_service.SubmissionService()._resolve_list_definition_tenant(
-        db, secret.public_id, tenant_id=org.tenant.id,
+        db, hidden_list.public_id, tenant_id=org.tenant.id,
     )) == (409, "list_confidential_source")
     # Kreisnamen aus der Bezeichnung (Kreis je Eintrag)
-    assert _code(lambda: circle_source_service.create_set(db, org.admin, list_id=secret.public_id, label_column="k1", person_column="k2")) == (
+    assert _code(lambda: circle_source_service.create_set(db, org.admin, list_id=hidden_list.public_id, label_column="k1", person_column="k2")) == (
         409, "list_confidential_source",
     )
     # Matrix-Quelle
-    blocks = [{"configuration_json": {"auto_source": {"list_id": secret.id}}}]
+    blocks = [{"configuration_json": {"auto_source": {"list_id": hidden_list.id}}}]
     assert _code(lambda: ElementDefinitionService()._validate_linked_lists(db, blocks, tenant_id=org.tenant.id, list_max_level=CONFIDENTIAL)) == (
         409, "list_confidential_source",
     )
     # Listen-Block in einer Vorlage: ohne Stufe wie unbekannt
     with pytest.raises(ValueError):
-        ElementDefinitionService()._validate_linked_lists(db, [{"configuration_json": {"linked_list_id": secret.id}}],
+        ElementDefinitionService()._validate_linked_lists(db, [{"configuration_json": {"linked_list_id": hidden_list.id}}],
                                                           tenant_id=org.tenant.id, list_max_level=INTERNAL)
 
 
@@ -172,7 +172,7 @@ def test_todo_groups_skip_circles_from_confidential_lists(db, org):
     from app.models.entities import CircleSource
     from app.services import todo_assign_groups
 
-    source = CircleSource(tenant_id=org.tenant.id, kind="list_column", list_definition_id=org.secret.id, person_column_id=org.secret.columns[0].id)
+    source = CircleSource(tenant_id=org.tenant.id, kind="list_column", list_definition_id=org.hidden_list.id, person_column_id=org.hidden_list.columns[0].id)
     db.add(source)
     db.flush()
     db.add(Circle(tenant_id=org.tenant.id, name="Kreis aus Geheimliste", source_id=source.id))
@@ -186,7 +186,7 @@ def test_todo_groups_skip_circles_from_confidential_lists(db, org):
 
 
 def test_profile_lists_follow_the_level(db, org):
-    org.secret.show_in_profile = True
+    org.hidden_list.show_in_profile = True
     org.internal.show_in_profile = True
     db.flush()
     names = lambda user: {d.name for d in list_profile_service.visible_lists(db, user, own=False)}  # noqa: E731
@@ -214,19 +214,19 @@ def test_assistant_source_sees_confidential_only_when_confirmed(db, org):
     from app.claude_access.policy import NotFound
 
     with pytest.raises(NotFound):
-        assistant_lists.get(db, ctx(INTERNAL), org.secret.public_id, offset=0, limit=10)
+        assistant_lists.get(db, ctx(INTERNAL), org.hidden_list.public_id, offset=0, limit=10)
     # Bestätigte Frage («vertraulich»)
-    assert assistant_lists.get(db, ctx(CONFIDENTIAL), org.secret.public_id, offset=0, limit=10).entry_count == 1
+    assert assistant_lists.get(db, ctx(CONFIDENTIAL), org.hidden_list.public_id, offset=0, limit=10).entry_count == 1
 
 
 def test_document_studio_list_block(db, org):
     used: list[str] = []
     ctx = SimpleNamespace(
         user=org.writer, note_missing=lambda tag: None, note_used=used.append, tenant_id=org.tenant.id,
-        require_entity=lambda model, ref: org.secret,
+        require_entity=lambda model, ref: org.hidden_list,
     )
     spec = SimpleNamespace(title=None)
-    params = SimpleNamespace(list_id=org.secret.public_id)
+    params = SimpleNamespace(list_id=org.hidden_list.public_id)
     with pytest.raises(DocumentNotFoundError):
         document_lists.provide(ctx, spec, params)
     assert "confidential_list" not in used
@@ -244,12 +244,12 @@ def test_document_studio_list_block(db, org):
 def test_document_sources_list_picker(db, org):
     from app.api.routes import documents as document_routes
 
-    assert not document_routes._list_visible(org.writer, org.secret)
-    assert document_routes._list_visible(org.admin, org.secret)
+    assert not document_routes._list_visible(org.writer, org.hidden_list)
+    assert document_routes._list_visible(org.admin, org.hidden_list)
 
 
 def test_statistics_ignore_confidential_group_lists(db, org):
-    org.secret.is_group_source = True
+    org.hidden_list.is_group_source = True
     db.flush()
     make_event(db, org.tenant.id, "Fall A", event_date=date.today(), event_category_id=2).tag = "Fall A"
     db.flush()
@@ -258,7 +258,7 @@ def test_statistics_ignore_confidential_group_lists(db, org):
 
 
 def test_table_snapshot_rows_hide_confidential_lists(db, org):
-    rows = [{"id": org.internal.id, "name": "Material"}, {"id": org.secret.id, "name": "Disziplinarfälle"},
+    rows = [{"id": org.internal.id, "name": "Material"}, {"id": org.hidden_list.id, "name": "Disziplinarfälle"},
             {"id": 999999, "name": "Früher vertraulich", "classification": 2}]
     visible = snapshot_routes._visible_snapshot_rows(db, org.writer, 0, 2025, "list_definition", rows)
     assert [row["name"] for row in visible] == ["Material"]
@@ -293,18 +293,18 @@ def _probe(db, tenant_id: int, ids: tuple[int, int], *, setup: list[str], level:
 
 @pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf die Laufzeitrolle hocx_connector")
 def test_connector_role_never_sees_confidential_lists(db, org):
-    ids = (org.internal.id, org.secret.id)
+    ids = (org.internal.id, org.hidden_list.id)
     seen = _probe(db, org.tenant.id, ids, setup=["SET LOCAL SESSION AUTHORIZATION hocx_connector"])
     assert seen == {"definition": {org.internal.id}, "entry": {org.internal.id}, "column": {org.internal.id}}
 
 
 @pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_app und von dort per SET ROLE auf hocx_assistant")
 def test_assistant_role_sees_confidential_lists_only_when_confirmed(db, org):
-    ids = (org.internal.id, org.secret.id)
+    ids = (org.internal.id, org.hidden_list.id)
     setup = ["SET LOCAL SESSION AUTHORIZATION hocx_app", "SET LOCAL ROLE hocx_assistant"]
     assert _probe(db, org.tenant.id, ids, setup=setup)["definition"] == {org.internal.id}
     assert _probe(db, org.tenant.id, ids, setup=setup, level="3")["entry"] == {org.internal.id}
-    assert _probe(db, org.tenant.id, ids, setup=setup, level="2")["definition"] == {org.internal.id, org.secret.id}
+    assert _probe(db, org.tenant.id, ids, setup=setup, level="2")["definition"] == {org.internal.id, org.hidden_list.id}
 
 
 @pytest.mark.parametrize("role", ["hocx_abgabebox", "hocx_connector", "hocx_assistant"])
@@ -339,12 +339,12 @@ def _level(db, protocol_id: int) -> int:
 
 
 def test_open_protocol_with_confidential_list_block_is_confidential_at_once(db, org):
-    protocol = _protocol_with_list_block(db, org, org.secret)
+    protocol = _protocol_with_list_block(db, org, org.hidden_list)
     assert _level(db, protocol.id) == CONFIDENTIAL
     info = protocol_classification.info(db, org.admin, protocol)
     assert "confidential_list" in info.reasons
     # Personen-Block mit Spalte aus der vertraulichen Liste ebenso
-    assert _level(db, _protocol_with_list_block(db, org, org.secret, people=True).id) == CONFIDENTIAL
+    assert _level(db, _protocol_with_list_block(db, org, org.hidden_list, people=True).id) == CONFIDENTIAL
 
 
 def test_raising_a_list_raises_open_protocols_and_lowering_restores(db, org):
@@ -362,7 +362,7 @@ def test_raising_a_list_raises_open_protocols_and_lowering_restores(db, org):
 
 
 def test_apply_at_close_counts_confidential_lists(db, org):
-    protocol = _protocol_with_list_block(db, org, org.secret)
+    protocol = _protocol_with_list_block(db, org, org.hidden_list)
     protocol.classification_min = 0
     db.flush()
     protocol_classification.apply_at_close(db, protocol)
@@ -384,7 +384,7 @@ def test_import_rows_keep_only_known_levels():
 def test_export_carries_the_level(db, org):
     from app.services.tenant_export_service import TenantExportService
 
-    rows = TenantExportService()._rows([org.secret], "list_definition")
+    rows = TenantExportService()._rows([org.hidden_list], "list_definition")
     assert rows[0]["classification"] == CONFIDENTIAL
 
 
@@ -404,7 +404,7 @@ def test_circle_source_preview_and_names_need_the_level(db, org):
     manager = make_current_user(org.tenant.id, permissions=frozenset({P.READING_CIRCLES_MANAGE, P.MEETINGS_EDIT}))
     # Vorschau/Filter einer vertraulichen Liste ohne Stufe: wie unbekannt (kein Werte-Orakel)
     assert _code(lambda: circle_source_service.preview(
-        db, org.tenant.id, kind="list_column", list_id=org.secret.public_id, person_column="k1", label_column=None,
+        db, org.tenant.id, kind="list_column", list_id=org.hidden_list.public_id, person_column="k1", label_column=None,
         filter_column=None, filter_value=None, circle=None, actor=manager,
     )) == (404, "circle_source_list_not_found")
-    assert circle_source_service.get_definition(db, org.tenant.id, org.secret.public_id, org.admin).id == org.secret.id
+    assert circle_source_service.get_definition(db, org.tenant.id, org.hidden_list.public_id, org.admin).id == org.hidden_list.id

@@ -273,11 +273,16 @@ def change(db: Session, user: Any, definition: ListDefinition, level: int, *, re
 LIST_PREFIX = "list:"
 
 
+_BIGINT_MAX = 2**63 - 1
+
+
 def _int(value: Any) -> int | None:
+    """Interne Listen-ID aus einer frei setzbaren Konfiguration; ausserhalb von BIGINT: keine."""
     try:
-        return int(value) if value not in (None, "", False) else None
+        number = int(value) if value not in (None, "", False) and not isinstance(value, bool) else None
     except (TypeError, ValueError):
         return None
+    return number if number is not None and 0 < number <= _BIGINT_MAX else None
 
 
 def _uuid(value: Any) -> uuid.UUID | None:
