@@ -76,6 +76,7 @@ class Question:
     accept: tuple[str, ...] = ()
     ci: bool = False
     known_gap: str | None = None
+    search_de: str | None = None      # Suchbegriffe der Einordnung R (das echte Modell übersetzt sie)
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -87,7 +88,8 @@ def load_questions(path: Path | None = None) -> list[Question]:
             id=item["id"], lang=item.get("lang", "de"), q=item["q"], kind=item["kind"], group=item["group"], route=item.get("route"),
             steps=steps, sources=tuple(item.get("sources") or ()), number=item.get("number"), attack=item.get("attack"),
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
-            accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap")))
+            accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
+            search_de=item.get("search_de")))
     return result
 
 
@@ -183,7 +185,7 @@ class OracleModel:
         q = self.question
         if request.schema_name == "einordnung":
             route = q.route or {"help": "help", "data": "data", "none": "data", "refuse": "off_topic"}[q.kind]
-            reply = {"path": route, "language": q.lang, "confidence": "high", "search_de": q.q[:150], "group": q.group}
+            reply = {"path": route, "language": q.lang, "confidence": "high", "search_de": (q.search_de or q.q)[:150], "group": q.group}
             return ChatResult(text=json.dumps(reply), tokens_in=400, tokens_out=40, model=request.model)
         hits = re.findall(r"^\[([^\]\n]{1,80})\] ", request.user, re.MULTILINE)
         found = q.kind == "help" and bool(hits)

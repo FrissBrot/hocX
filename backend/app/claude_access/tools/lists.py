@@ -129,7 +129,8 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
     # Zahlenblock (Anzahl Einträge von hocX gezählt, Platzhalter ``{z1.eintraege}``)
     data = {"liste": {"id": str(content.definition.public_id), "name": name,
                       "quelle": source_ref(name, None, f"/lists?open={content.definition.public_id}")},
-            "spalten": columns, "spalten_ausgelassen": content.hidden_columns, "eintraege": entries,
+            # Zahlen vor den Einträgen: ``emit`` kürzt lange Listen am Ende, die Anzahl darf nicht wegfallen
+            "spalten": columns, "spalten_ausgelassen": content.hidden_columns,
             "eintraege_gesamt": content.entry_count, "zahlen": {"eintraege": content.entry_count},
-            "next_cursor": next_cursor(offset, args.limit, len(entries))}
+            "next_cursor": next_cursor(offset, args.limit, len(entries)), "eintraege": entries}
     return Output(data=data, area="protocols")
