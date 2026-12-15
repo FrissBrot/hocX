@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todo-fine.css";
+
 import { MAX_AMOUNT, parseRateAmount } from "@/lib/utils/amount";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";

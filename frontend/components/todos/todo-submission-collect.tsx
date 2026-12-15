@@ -13,7 +13,10 @@ import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { TodoListItem, TodoSubmissionStatus } from "@/types/api";
+import { submissionDone, uploadTodoSubmissionFiles } from "./todo-submission-upload";
 import { canCollectAsSubmission, useCreateSubmissionFromTodo } from "./use-create-submission-from-todo";
+
+export { submissionDone };
 
 /**
  * «Datei einsammeln» im Abschnitt «Dateien» einer Pendenz (Desktop-Dialog und Mobile-Sheet):
@@ -81,25 +84,12 @@ function TodoSubmissionUpload({ todoId, status, disabled, onStatusChange }: {
   async function upload(files: File[]) {
     if (!files.length || uploading) return;
     setUploading(true);
-    let failed = false;
     try {
-      for (const file of files) {
-        const form = new FormData();
-        form.append("files", file);
-        try {
-          const result = await browserApiFetch<{ status: TodoSubmissionStatus; errors: string[] }>(
-            `/api/protocol-todos/${todoId}/submission-upload`, { method: "POST", body: form, timeoutMs: 120_000 },
-          );
-          onStatusChange(result.status);
-          if (result.errors.length) showToast(result.errors.join(" "), "error");
-        } catch (error) {
-          const detail = error instanceof ApiError ? (error.detail as { message?: unknown } | undefined) : undefined;
-          showToast(typeof detail?.message === "string" ? detail.message : t("uploadFailed", { name: file.name }), "error");
-          failed = true;
-          break;
-        }
-      }
-      if (!failed) showToast(t("uploaded"), "success");
+      // Gemeinsamer Weg mit dem Ziehen auf eine Zeile in «Meine Aufgaben» (todo-submission-upload.ts)
+      const outcome = await uploadTodoSubmissionFiles(todoId, files, (name) => t("uploadFailed", { name }), onStatusChange);
+      if (outcome.warnings.length) showToast(outcome.warnings.join(" "), "error");
+      if (outcome.error) showToast(outcome.error, "error");
+      else showToast(t("uploaded"), "success");
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -120,11 +110,6 @@ function TodoSubmissionUpload({ todoId, status, disabled, onStatusChange }: {
     <input ref={inputRef} type="file" multiple hidden accept={accept} onChange={(event) => void upload(Array.from(event.target.files ?? []))} />
     <button type="button" className="button-secondary" disabled={disabled || uploading} onClick={() => inputRef.current?.click()}>{t("chooseFile")}</button>
   </div>;
-}
-
-/** Eingereicht = mindestens eine geprüfte Datei (wie element_has_clean_files im Backend). */
-export function submissionDone(status: TodoSubmissionStatus | null): boolean {
-  return !!status && status.files.some((file) => file.scan_status === "clean");
 }
 
 function responsibleLabel(todo: CollectTodo): { names: string; count: number } {
