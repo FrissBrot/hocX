@@ -42,6 +42,8 @@ INTERVAL = timedelta(hours=24)
 TENANT_DAILY_LIMIT = 200
 # Anfragen je handelnder Person und Stunde (Kosten begrenzen; Route, Redis)
 REQUESTS_PER_HOUR = 60
+# Stand im Pendenz-Popup (GET …/reminder, 1.18): je Öffnen und nach dem Senden einmal
+STATUS_REQUESTS_PER_HOUR = 300
 
 
 class ReminderError(ValueError):

@@ -1257,8 +1257,12 @@ def todo_reminder_status(
     sich erinnern liessen, je mit Kanälen nach ihren Benachrichtigungs-Einstellungen, zuletzt
     erinnert und ab wann wieder möglich, dazu die letzte Erinnerung. Rechte wie «Erinnern»
     (meetings.edit, Pendenz lesbar). Personen einer Sammelpendenz nur, wenn die Eltern-Pendenz selbst
-    lesbar ist (sie ist die Pendenz dieser Anfrage)."""
+    lesbar ist (sie ist die Pendenz dieser Anfrage). Gedrosselt je Person (einige Abfragen je
+    Empfänger, Security-Review 1.18)."""
     require_permission(user, P.MEETINGS_EDIT)
+    from app.core.rate_limit import enforce_rate_limit
+
+    enforce_rate_limit(f"todo-reminder-status:{user.user_id}", limit=todo_reminder_service.STATUS_REQUESTS_PER_HOUR, period_seconds=3600)
     existing = _todo_or_404(db, user, todo_id)
     result = todo_reminder_service.status(db, existing, actor_user_id=user.user_id)
     person_ids = public_id_service.resolve_public_ids(db, Participant, [item.participant_id for item in result.recipients])

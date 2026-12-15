@@ -185,7 +185,7 @@ Tagen», «in 5 Tagen»). Der Knopf öffnet **Erinnerung senden**:
 - Die verantwortlichen Personen mit Häkchen. Neben dem Namen steht, wie die Erinnerung sie erreicht
   («E-Mail, App», nach ihren Benachrichtigungs-Einstellungen). Erhält jemand keine Erinnerungen,
   steht dort «Erhält keine Erinnerungen (eigene Einstellungen)» und die Person lässt sich nicht
-  wählen. Dich selbst («(du)») erinnerst du nie.
+  wählen. Dich selbst («(du)») erinnerst du nie. Angezeigt wird nur der Kanal, nie die Adresse.
 - Unter **Diese Nachricht geht raus** steht der feste Text, z. B. «Erinnerung: «Hütte reservieren»
   war am 30.10.2026 fällig. Bitte erledigen oder melden.»
 - **An 1 Person senden** schickt die Erinnerung an die gewählten Personen; danach meldet hocX z. B.
