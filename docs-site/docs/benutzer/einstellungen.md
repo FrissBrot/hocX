@@ -169,9 +169,20 @@ Der Tab **Abo & Nutzung** zeigt euren Plan, die Abrechnung, Benutzer und Speiche
   gesperrt, bis das Modul wieder gebucht ist. Eigene Domains fallen bei einem Downgrade weg.
 - **Benutzer**: Zahl der aktiven Konten mit Login im Verhältnis zum Limit des Plans.
 - **Speicher**: belegter Speicher und Kontingent (Plan plus zugebuchte Speicherpakete). Ist das
-  Kontingent voll, lehnen Uploads und die Abgabebox weitere Dateien mit einem Hinweis ab.
+  Kontingent voll, lehnen Uploads und die Abgabebox weitere Dateien mit einem Hinweis ab. Im Reiter
+  *Speicher* fragt ihr unter «Mehr Speicher» mit **Paket anfragen** ein Speicherpaket an (siehe unten).
+- **Assistent**: Kontingent des KI-Assistenten in «Fragen» mit Zusammensetzung, Verlauf und Paketen
+  (Details unter [KI-Assistent › Kontingent](assistent.md#kontingent)).
 - **Abrechnung**: Forderungen je Abrechnungsperiode mit Status (offen, überfällig, bezahlt,
   erlassen). Zahlbar innert 30 Tagen ab Periodenbeginn.
+
+### Paket anfragen {#paket-anfragen}
+
+Für Speicher- und Assistent-Pakete gibt es denselben Weg: **Paket anfragen**, Paket und Menge wählen,
+**Anfrage senden**. Die Anfrage bucht noch nichts; der Betreiber eurer hocX-Instanz bucht oder lehnt
+ab und ihr bekommt eine Mitteilung in hocX. Eine offene Anfrage steht mit «Angefragt» im Reiter und
+lässt sich **Zurückziehen**; je Art gibt es höchstens eine offene Anfrage. Anfragen können nur
+Personen mit dem Recht «Einstellungen verwalten».
 
 ### hocX Nonprofit {#nonprofit}
 

@@ -423,6 +423,14 @@
       "list_assignment_sync": {
         "title": "Allineamento delle assegnazioni dalle liste",
         "description": "Allinea ogni giorno il registro delle assegnazioni di tutte le liste con «Mostra nel profilo» e crea una lista delle funzioni mancante. Ogni modifica di una lista si allinea già al salvataggio."
+      },
+      "assistant_reconcile": {
+        "title": "Assistente: riconciliazione consumi",
+        "description": "Confronta ogni giorno il totale dei token con il consumo presso il fornitore; uno scarto oltre il 10 % appare in «Richiede attenzione». Senza credenziali «non configurato»."
+      },
+      "assistant_models_check": {
+        "title": "Assistente: controllo elenco modelli",
+        "description": "Verifica ogni giorno i modelli della tabella con l'elenco del fornitore (prezzo, beta, rimosso)."
       }
     },
     "kpis": {

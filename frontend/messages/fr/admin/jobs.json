@@ -423,6 +423,14 @@
       "list_assignment_sync": {
         "title": "Synchronisation des attributions issues des listes",
         "description": "Rapproche chaque jour le journal des attributions de toutes les listes avec «Afficher dans le profil» et crée une liste des fonctions manquante. Chaque modification de liste est déjà synchronisée à l'enregistrement."
+      },
+      "assistant_reconcile": {
+        "title": "Assistant : rapprochement de la consommation",
+        "description": "Compare chaque jour le total de jetons avec la consommation chez le fournisseur ; un écart de plus de 10 % apparaît sous « Demande attention ». Sans accès « non configuré »."
+      },
+      "assistant_models_check": {
+        "title": "Assistant : contrôle de la liste des modèles",
+        "description": "Vérifie chaque jour les modèles de la table par rapport à la liste du fournisseur (prix, bêta, supprimé)."
       }
     },
     "kpis": {

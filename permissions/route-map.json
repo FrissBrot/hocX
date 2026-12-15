@@ -50,17 +50,54 @@
       "admin_level": "O",
       "step_up": "platform-settings"
     },
+    "POST /api/admin/assistant/checks/run": {
+      "handler": "admin_assistant.post_assistant_checks_run",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/assistant/checks/{kind}/acknowledge": {
+      "handler": "admin_assistant.post_assistant_check_acknowledge",
+      "platform": true,
+      "admin_level": "O"
+    },
     "PUT /api/admin/assistant/cost-cap": {
       "handler": "admin_assistant.put_assistant_cost_cap",
       "platform": true,
       "admin_level": "O",
       "step_up": "platform-settings"
     },
+    "GET /api/admin/assistant/export.csv": {
+      "handler": "admin_assistant.export_assistant_csv",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
+    },
+    "DELETE /api/admin/assistant/packages/{code}": {
+      "handler": "admin_assistant.delete_assistant_package",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "catalog-change"
+    },
+    "PUT /api/admin/assistant/packages/{code}": {
+      "handler": "admin_assistant.put_assistant_package",
+      "platform": true,
+      "admin_level": "O"
+    },
     "PUT /api/admin/assistant/pilot": {
       "handler": "admin_assistant.put_assistant_pilot",
       "platform": true,
       "admin_level": "O",
       "step_up": "platform-settings"
+    },
+    "GET /api/admin/assistant/tenant-packages": {
+      "handler": "admin_assistant.get_assistant_tenant_packages",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant/tenant-packages": {
+      "handler": "admin_assistant.put_assistant_tenant_package",
+      "platform": true,
+      "admin_level": "O"
     },
     "POST /api/admin/assistant/test": {
       "handler": "admin_assistant.post_assistant_test",
@@ -785,6 +822,21 @@
       "handler": "admin_overview.get_overview_series",
       "platform": true,
       "admin_level": "O"
+    },
+    "GET /api/admin/package-requests": {
+      "handler": "admin_package_requests.list_package_requests",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/package-requests/{request_id}/book": {
+      "handler": "admin_package_requests.book_package_request",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/package-requests/{request_id}/reject": {
+      "handler": "admin_package_requests.reject_package_request",
+      "platform": true,
+      "admin_level": "W"
     },
     "GET /api/admin/plans": {
       "handler": "admin.list_plans",
@@ -4278,6 +4330,27 @@
     },
     "PUT /api/organization-details": {
       "handler": "organization_details.update_organization_details",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/package-requests": {
+      "handler": "package_requests.get_package_requests",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/package-requests": {
+      "handler": "package_requests.post_package_request",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "POST /api/package-requests/{request_id}/withdraw": {
+      "handler": "package_requests.withdraw_package_request",
       "requires": [
         "settings.manage"
       ]

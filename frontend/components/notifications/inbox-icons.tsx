@@ -38,6 +38,7 @@ function iconFor(group: InboxGroup | null | undefined, kind: string | undefined)
   if (kind === "storage.threshold") return "storage";
   if (kind === "platform.dpa_published" || kind === "platform.subprocessors_changed") return "doc";
   if (kind === "platform.charge_reminder") return "bill";
+  if (kind === "platform.package_booked" || kind === "platform.package_rejected") return "bill";
   if (kind?.startsWith("claude.")) return "link";
   return group ? GROUP_ICON[group] : "bell";
 }

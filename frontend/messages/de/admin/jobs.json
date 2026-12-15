@@ -423,6 +423,14 @@
       "list_assignment_sync": {
         "title": "Abgleich der Zuweisungen aus Listen",
         "description": "Gleicht täglich das Zuweisungs-Journal aller Listen mit «Im Profil zeigen» ab und legt eine fehlende Funktions-Liste an. Jede Listenänderung gleicht schon beim Speichern ab."
+      },
+      "assistant_reconcile": {
+        "title": "Assistent: Abgleich Verbrauch",
+        "description": "Vergleicht täglich die eigene Token-Summe mit dem Verbrauch beim Anbieter; über 10 % Abweichung erscheint unter «Braucht Aufmerksamkeit». Ohne Zugangsdaten «nicht eingerichtet»."
+      },
+      "assistant_models_check": {
+        "title": "Assistent: Abgleich Modellliste",
+        "description": "Prüft täglich die Modelle der Modelltabelle gegen die Liste des Anbieters (Preis, Beta, verschwunden)."
       }
     },
     "kpis": {

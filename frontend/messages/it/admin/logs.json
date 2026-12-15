@@ -440,7 +440,9 @@
       "event_declined": "Appuntamento: disdetta",
       "event_rescheduled": "Appuntamento spostato",
       "protocol_unpublished": "Verbale: pubblicazione ritirata",
-      "publication_withdrawn": "Pubblicazioni ritirate (file, album)"
+      "publication_withdrawn": "Pubblicazioni ritirate (file, album)",
+      "platform_package_booked": "Richiesta di pacchetto prenotata",
+      "platform_package_rejected": "Richiesta di pacchetto rifiutata"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

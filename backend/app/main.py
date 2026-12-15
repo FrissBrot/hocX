@@ -15,7 +15,7 @@ from starlette.responses import Response
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
-from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_ledger, finance_receipts, finance_settings, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_actions, inbox, dashboard, ui_preferences
+from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_ledger, finance_receipts, finance_settings, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -602,9 +602,12 @@ app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin
 app.include_router(admin_privacy_breaches.router, prefix="/api/admin", tags=["admin"])
 app.include_router(admin_claude_access.router, prefix="/api/admin", tags=["admin"])
 app.include_router(admin_assistant.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_package_requests.router, prefix="/api/admin", tags=["admin"])
 # Claude-Zugriff (1.8): nur Einstellungen, Verbindungen und Zustimmung - OAuth/MCP im eigenen Container
 app.include_router(claude_access.router, prefix="/api", tags=["claude-access"])
 app.include_router(assistant.router, prefix="/api", tags=["assistant"])
+# Paket-Anfragen der Organisation (1.17 B2): Assistent- und Speicherpakete
+app.include_router(package_requests.router, prefix="/api", tags=["package-requests"])
 app.include_router(context_visibility.router, prefix="/api", tags=["context-visibility"])
 app.include_router(finance_settings.router, prefix="/api", tags=["finance"])
 app.include_router(activity.router, prefix="/api", tags=["privacy"])

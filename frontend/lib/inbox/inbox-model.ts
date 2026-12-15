@@ -115,6 +115,9 @@ export function inboxHref(item: InboxItem): string | null {
       return "/tenant-settings/abo";
     case "nonprofit":
       return "/tenant-settings/abo?tab=nonprofit";
+    case "package_request":
+      // Paket-Anfrage gebucht/abgelehnt (1.17 B2): Reiter der Art in Abo & Nutzung
+      return ref === "storage" ? "/tenant-settings/abo?tab=storage" : "/tenant-settings/abo?tab=assistant";
     default:
       return null;
   }

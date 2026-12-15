@@ -440,7 +440,9 @@
       "event_declined": "Rendez-vous : excuse",
       "event_rescheduled": "Rendez-vous déplacé",
       "protocol_unpublished": "Procès-verbal : publication retirée",
-      "publication_withdrawn": "Publications retirées (fichiers, albums)"
+      "publication_withdrawn": "Publications retirées (fichiers, albums)",
+      "platform_package_booked": "Demande de pack réservée",
+      "platform_package_rejected": "Demande de pack refusée"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

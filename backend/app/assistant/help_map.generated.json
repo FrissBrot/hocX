@@ -1098,6 +1098,78 @@
    }
   },
   {
+   "id": "subscription_assistant",
+   "kind": "setting",
+   "route": "/tenant-settings/abo?tab=assistant",
+   "permission": "settings.manage",
+   "feature": "assistant",
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Assistent",
+    "en": "Assistant",
+    "fr": "Assistant",
+    "it": "Assistente"
+   },
+   "hint": {
+    "de": "Kontingent des Assistenten: Verbrauch, Zusammensetzung, Verlauf und Pakete.",
+    "en": "Assistant quota: usage, composition, history and packages.",
+    "fr": "Contingent de l'assistant : utilisation, composition, historique et packs.",
+    "it": "Contingente dell'assistente: utilizzo, composizione, storico e pacchetti."
+   },
+   "keywords": {
+    "de": "assistent kontingent fragen verbrauch paket",
+    "en": "assistant quota questions usage package",
+    "fr": "assistant contingent questions utilisation pack",
+    "it": "assistente contingente domande utilizzo pacchetto"
+   },
+   "docs": {
+    "page": "benutzer/assistent/",
+    "anchor": "kontingent",
+    "title": "KI-Assistent"
+   }
+  },
+  {
+   "id": "package_request",
+   "kind": "action",
+   "route": "/tenant-settings/abo?tab=assistant",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Paket anfragen",
+    "en": "Request package",
+    "fr": "Demander un pack",
+    "it": "Richiedi pacchetto"
+   },
+   "hint": {
+    "de": "Zusätzliches Assistent- oder Speicherpaket beim Betreiber anfragen.",
+    "en": "Request an additional assistant or storage package from the operator.",
+    "fr": "Demander à l'exploitant un pack assistant ou de stockage supplémentaire.",
+    "it": "Richiedere al gestore un pacchetto aggiuntivo di assistente o di spazio."
+   },
+   "keywords": {
+    "de": "paket anfragen mehr speicher mehr fragen kontingent erhöhen",
+    "en": "request package more storage more questions increase quota",
+    "fr": "demander pack plus de stockage plus de questions",
+    "it": "richiedere pacchetto più spazio più domande"
+   },
+   "docs": {
+    "page": "benutzer/einstellungen/",
+    "anchor": "paket-anfragen",
+    "title": "Einstellungen und Domains"
+   }
+  },
+  {
    "id": "privacy",
    "kind": "setting",
    "route": "/tenant-settings/privacy",

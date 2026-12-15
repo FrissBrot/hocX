@@ -136,7 +136,14 @@
       "month": "Month",
       "questions": "Answers",
       "privacy": "Usage is counted per organization, not per person. The allowance restarts every calendar month.",
-      "limitReached": "Your organisation's monthly limit has been reached. The assistant is paused for you until the end of the month; other organisations are not affected."
+      "limitReached": "Your organisation's monthly limit has been reached. The assistant is paused for you until the end of the month; other organisations are not affected.",
+      "compositionTitle": "Quota composition",
+      "compositionSource": "Source",
+      "compositionQuantity": "Quantity",
+      "compositionSum": "Questions per month",
+      "compositionPlan": "Included in plan",
+      "compositionPackage": "Package “{name}” ({credits} questions)",
+      "compositionTotal": "Quota"
     },
     "data": {
       "title": "Questions about your data",
@@ -180,6 +187,7 @@
         "unavailable": "Questions about data are currently not available."
       }
     },
+    "usageMoved": "Usage, quota and packages: Plan & usage › Assistant",
     "history": {
       "title": "History",
       "intro": "Whether conversations with the assistant are saved. With history, follow-up questions can refer to earlier answers.",

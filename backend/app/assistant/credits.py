@@ -6,8 +6,8 @@ PRUEFUNG ``ki-assistent-A2-B-PRUEFUNG.md`` Abschnitt 4, Entscheide 14.12.:
   Modelltabelle (``tariff``). Intern zusätzlich gemessene Credits (Tokens × Gewicht, alle Stufen
   inkl. Einordnung R) und Einkauf in Mikrofranken (Tokens × Preis je 1 Mio.) - nur für die Plattform.
 - **Monatskonto** ``assistant_usage_month`` je Organisation und Kalendermonat (Schweizer Zeit),
-  bleibt bestehen. Kontingent = ``plan.included_assistant_credits`` (NULL = keines); Pakete folgen
-  mit B2.
+  bleibt bestehen. Kontingent = ``plan.included_assistant_credits`` (NULL = keines) + Summe der
+  gebuchten Pakete × Menge (B2, ``tenant_assistant_credit_package``).
 - **Reservierung vor der Frage, Abrechnung danach:** ``reserve`` bucht den Tarif als ``reserved``
   mit einer einzigen bedingten UPDATE-Anweisung (Zeilensperre, unter READ COMMITTED nach dem
   Warten neu geprüft) - gleichzeitige Fragen überbuchen nie. ``settle``/``release`` ändern nur eine
@@ -43,7 +43,10 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import AssistantPlatform, AssistantPlatformMonth, AssistantTenant, AssistantUsageMonth, Plan, Tenant
+from app.models import (
+    AssistantCreditPackage, AssistantPlatform, AssistantPlatformMonth, AssistantTenant, AssistantUsageMonth, Plan, Tenant,
+    TenantAssistantCreditPackage,
+)
 
 ZURICH = ZoneInfo("Europe/Zurich")
 STALE_MINUTES = 15
@@ -65,12 +68,39 @@ def _day_start(now: datetime | None = None) -> datetime:
     return local.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def quota(db: Session, tenant_id: int) -> int:
-    """Monatskontingent in «Fragen»: Gratis-Kontingent des Abos (NULL/kein Abo = 0)."""
+def plan_quota(db: Session, tenant_id: int) -> int:
+    """Gratis-Kontingent des Abos in «Fragen» (NULL/kein Abo = 0)."""
     value = db.scalar(
         select(Plan.included_assistant_credits).select_from(Tenant).join(Plan, Plan.code == Tenant.plan_code).where(Tenant.id == tenant_id)
     )
     return int(value or 0)
+
+
+def tenant_packages(db: Session, tenant_id: int) -> list[dict]:
+    """Gebuchte Assistent-Pakete der Organisation (B2): Code, Name, «Fragen» je Paket, Menge, Preis."""
+    rows = db.execute(
+        select(AssistantCreditPackage.code, AssistantCreditPackage.name, AssistantCreditPackage.credits, TenantAssistantCreditPackage.quantity,
+               AssistantCreditPackage.price_monthly_rp, AssistantCreditPackage.price_yearly_rp)
+        .select_from(TenantAssistantCreditPackage).join(AssistantCreditPackage, AssistantCreditPackage.code == TenantAssistantCreditPackage.package_code)
+        .where(TenantAssistantCreditPackage.tenant_id == tenant_id)
+        .order_by(AssistantCreditPackage.sort_order, AssistantCreditPackage.code)
+    ).all()
+    return [{"code": row[0], "name": row[1], "credits": int(row[2]), "quantity": int(row[3]), "price_monthly_rp": row[4],
+             "price_yearly_rp": row[5]} for row in rows]
+
+
+def package_quota(db: Session, tenant_id: int) -> int:
+    """Summe der gebuchten Pakete × Menge in «Fragen» je Monat."""
+    return int(db.scalar(
+        select(func.coalesce(func.sum(AssistantCreditPackage.credits * TenantAssistantCreditPackage.quantity), 0))
+        .select_from(TenantAssistantCreditPackage).join(AssistantCreditPackage, AssistantCreditPackage.code == TenantAssistantCreditPackage.package_code)
+        .where(TenantAssistantCreditPackage.tenant_id == tenant_id)
+    ) or 0)
+
+
+def quota(db: Session, tenant_id: int) -> int:
+    """Monatskontingent in «Fragen»: Gratis-Kontingent des Abos + gebuchte Pakete (B2)."""
+    return plan_quota(db, tenant_id) + package_quota(db, tenant_id)
 
 
 def _ensure_month(db: Session, tenant_id: int, month: date) -> None:
@@ -283,7 +313,9 @@ def tenant_usage(db: Session, tenant_id: int, now: datetime | None = None) -> di
     """Anzeige für die Organisation (Einstellungen › Assistent): nur «Fragen», keine gemessenen
     Credits, kein Einkauf, keine Aufschlüsselung je Person. Nur lesend."""
     month = month_of(now)
-    quota_value = quota(db, tenant_id)
+    plan_value = plan_quota(db, tenant_id)
+    packages = tenant_packages(db, tenant_id)
+    quota_value = plan_value + sum(item["credits"] * item["quantity"] for item in packages)
     first = month
     for _ in range(HISTORY_MONTHS - 1):
         first = (first - timedelta(days=1)).replace(day=1)
@@ -302,6 +334,9 @@ def tenant_usage(db: Session, tenant_id: int, now: datetime | None = None) -> di
         cursor = (cursor + timedelta(days=32)).replace(day=1)
     return {
         "month": month.isoformat(), "quota": quota_value, "used": used, "reserved": reserved,
+        # B2: Zusammensetzung (Abo + Pakete), ohne Einkauf
+        "composition": {"plan": plan_value, "packages": [{key: item[key] for key in ("code", "name", "credits", "quantity")}
+                                                         for item in packages]},
         "remaining": max(0, quota_value - used - reserved),
         "questions": {"help": current.questions_help if current else 0, "data": current.questions_data if current else 0,
                       "deep": current.questions_deep if current else 0, "free": current.questions_free if current else 0},
