@@ -431,6 +431,10 @@
       "assistant_models_check": {
         "title": "Assistant: model list check",
         "description": "Checks the models of the model table against the provider's list every day (price, beta, removed)."
+      },
+      "close_check_rule_review": {
+        "title": "Close check: adjust rules",
+        "description": "Checks daily how often hints of the close check are applied or ignored (counters only, no content). A rule ignored more than 60 % of at least 30 cases becomes quieter, the second time it is switched off."
       }
     },
     "kpis": {

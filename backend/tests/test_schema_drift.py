@@ -55,6 +55,10 @@ _KNOWN_UNMAPPED_TABLES = {
     "log_seal",
     "log_chain_state",
     "log_chain_tombstone",
+    # Abschluss-Check (1690, 1.18): nur per SQL (services/close_check/store.py)
+    "protocol_check_decision",
+    "close_check_rule_stat",
+    "close_check_rule_state",
 }
 # Feste Listenspalten vor 0186: bleiben in der Datenbank (nullable, ohne Dual-Write), damit der
 # Downgrade von 0186 sie aus den ersten zwei Spalten wieder füllen kann; das Modell kennt sie nicht

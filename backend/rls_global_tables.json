@@ -16,6 +16,8 @@
     "backup_target": "Plattform: Backup-Ziele (Anzeige, Zeitplan, Zustand je Ziel; keine Secrets).",
     "cashflow_cost": "Plattform: Ausgaben der Plattform (Cashflow), keine Mandantendaten.",
     "claude_access_platform": "Plattform: globale Schalter des Claude-Connectors.",
+    "close_check_rule_stat": "Plattform: Zähler des Abschluss-Checks je Tag, Regel und Ergebnis (nur Zahlen, kein Inhalt, kein Mandant); Schreiben nur über hocx_close_check_count.",
+    "close_check_rule_state": "Plattform: Modus je Regel des Abschluss-Checks (aktiv/leise/Schatten/aus), gesetzt von Konsole und Job, keine Mandantendaten.",
     "document_studio_legacy_ref": "Archiv aus 0118 (nur Downgrade); Laufzeitrollen haben keine Rechte (0700).",
     "dpa_version": "Plattform: Versionen des Auftragsbearbeitungsvertrags (für alle gleich).",
     "element_type": "Globale Referenzdaten: Elementtypen.",
