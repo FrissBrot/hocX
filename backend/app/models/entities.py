@@ -69,7 +69,6 @@ class PublicationMixin:
 
 class Tenant(Base, TimestampMixin):
     __tablename__ = "tenant"
-    __table_args__ = (Index("idx_tenant_last_word_import_template", "last_word_import_template_id"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     public_id: Mapped[uuid.UUID] = mapped_column(
@@ -81,13 +80,6 @@ class Tenant(Base, TimestampMixin):
     tag_config_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
     # Alias/Ausblenden der Spezialfelder der Termine (Migration 0165, schemas/event_field_config.py)
     event_field_config_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
-    # Vorlage, die im Import-Assistenten zuletzt ausgewählt wurde - wird beim nächsten
-    # Öffnen der Seite wieder vorausgewählt. SET NULL statt CASCADE, damit das Löschen
-    # einer Vorlage nicht versehentlich den Tenant mitreisst; die UI fällt dann einfach
-    # auf die erste aktive Vorlage zurück.
-    last_word_import_template_id: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("template.id", ondelete="SET NULL")
-    )
     # NULL = kein Limit. Immer Plan + Zusatzpakete (AdminTenantService.
     # recompute_effective_storage_quota), seit 0136 ohne manuellen Override.
     storage_quota_bytes: Mapped[int | None] = mapped_column(BigInteger)
@@ -936,86 +928,6 @@ class TableSnapshot(Base, TimestampMixin):
     is_edited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     edited_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
-
-
-class WordImportProfile(Base, TimestampMixin, UpdatedAtMixin):
-    __tablename__ = "word_import_profile"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "template_id", name="uq_word_import_profile_tenant_template"),
-        Index("idx_word_import_profile_tenant", "tenant_id"),
-        Index("idx_word_import_profile_template", "template_id"),
-    )
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    public_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
-    )
-    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
-    template_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template.id", ondelete="SET NULL"))
-    mapping_config_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
-
-
-class WordImportSuggestionOutcome(Base, TimestampMixin):
-    """Append-only log of one row per resolved matching decision at
-    WordImportService.commit() time (event/participant/table-role/list-entry/matrix-
-    column match) - never mutated after insert. Used to learn adaptive per-tenant score
-    thresholds (see word_import_thresholds.adaptive_threshold)."""
-
-    __tablename__ = "word_import_suggestion_outcome"
-    __table_args__ = (
-        Index("idx_word_import_suggestion_outcome_lookup", "tenant_id", "template_id", "signal_type"),
-        Index("idx_word_import_suggestion_outcome_template", "template_id"),
-    )
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    public_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
-    )
-    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
-    template_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template.id", ondelete="SET NULL"))
-    signal_type: Mapped[str] = mapped_column(Text, nullable=False)
-    suggested_score: Mapped[float] = mapped_column(Float, nullable=False)
-    was_accepted: Mapped[bool] = mapped_column(Boolean, nullable=False)
-
-
-class WordImportDocument(Base, TimestampMixin, UpdatedAtMixin):
-    __tablename__ = "word_import_document"
-    __table_args__ = (
-        CheckConstraint("status IN ('eingelesen', 'importiert')", name="ck_word_import_document_status"),
-        Index("idx_word_import_document_tenant_template_status", "tenant_id", "template_id", "status"),
-        Index("idx_word_import_document_protocol", "protocol_id"),
-        Index("idx_word_import_document_created_by", "created_by"),
-        Index("idx_word_import_document_imported_by", "imported_by"),
-        Index("idx_word_import_document_stored_file", "stored_file_id"),
-        Index("idx_word_import_document_template", "template_id"),
-    )
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    public_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
-    )
-    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
-    template_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("template.id", ondelete="RESTRICT"), nullable=False)
-    stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="RESTRICT"), nullable=False)
-    original_filename: Mapped[str] = mapped_column(Text, nullable=False)
-    display_name: Mapped[str] = mapped_column(Text, nullable=False)
-    protocol_date: Mapped[date | None] = mapped_column(Date)
-    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'eingelesen'"))
-    # Cached WordImportAnalysis output, so the review step can be reopened later without
-    # re-reading/re-parsing the stored file - refreshed on manual reanalyze and whenever a
-    # sibling document in the same tenant+template queue gets committed (see
-    # WordImportQueueService._refresh_pending_siblings).
-    analysis_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
-    # Reviewer's in-progress edits on top of analysis_snapshot_json (candidate links,
-    # approve toggles, corrected values) - opaque to the backend, shape owned entirely by
-    # the frontend wizard. Reset to {} whenever analysis_snapshot_json is regenerated (see
-    # WordImportQueueService._reanalyze_document), since row indices/candidates it refers
-    # to no longer match.
-    review_draft_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
-    protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
-    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
-    imported_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
-    imported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class EventCycle(Base):
@@ -2112,7 +2024,7 @@ class StoredFile(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     metadata_scan_status: Mapped[str | None] = mapped_column(Text)
     scan_status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'clean'"))
     # User-assigned tags for the "Dateien" overview page's filter/editor - separate from the
-    # auto-derived "origin tag" (which protocol/word-import/submission this file came from,
+    # auto-derived "origin tag" (which protocol/submission this file came from,
     # see StoredFileRepository.list_tenant_files), which is computed on read rather than
     # stored here so it always reflects the current protocol number / assignment title.
     tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
@@ -2476,8 +2388,8 @@ class ProtocolImage(Base, TimestampMixin):
 
 class GalleryImage(Base, TimestampMixin):
     """Marks a StoredFile as having been uploaded directly through the "Dateien"/"Fotos"
-    gallery upload window - not tied to a protocol block, word-import document, or
-    submission upload, the three other origins in StoredFileRepository._files_overview_branches.
+    gallery upload window - not tied to a protocol block or
+    submission upload, the other origins in StoredFileRepository._files_overview_branches.
     Exists as its own join table (rather than a boolean/enum column on StoredFile) purely to
     follow that same "one join table per origin" convention the other three branches use."""
     __tablename__ = "gallery_image"

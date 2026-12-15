@@ -58,8 +58,8 @@ async def abgabebox_rescan_loop() -> None:
 
 
 async def upload_pipeline_rescan_loop() -> None:
-    """Periodic sweep for the three internal upload paths' (protocol image, gallery upload,
-    word import) StoredFile rows stuck in scan_status='pending' (ClamAV was unreachable at
+    """Periodic sweep for the internal upload paths' (protocol image, gallery upload,
+    finance receipt) StoredFile rows stuck in scan_status='pending' (ClamAV was unreachable at
     upload time). One consolidated loop instead of three near-identical ones - see
     FileService.rescan_pending_internal_files and the upload-pipeline unification plan."""
     await run_advisory_locked_loop(

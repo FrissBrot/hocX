@@ -19,7 +19,6 @@ from app.models import (
     UserProtocolAccess,
     UserRole,
     UserTemplateAccess,
-    WordImportDocument,
 )
 
 
@@ -247,9 +246,7 @@ class AccessRepository:
 
 
 def stored_file_protocol_links():
-    """(stored_file_id, protocol_id) je Protokollbezug einer Datei - Exporte, Protokollbilder und
-    bereits importierte Word-Import-Dokumente (noch nicht importierte haben kein Protokoll und
-    fallen unter die gröbere Mandanten-/Rollenprüfung). Einzige Quelle für die Einzelprüfung
+    """(stored_file_id, protocol_id) je Protokollbezug einer Datei - Exporte und Protokollbilder. Einzige Quelle für die Einzelprüfung
     (AccessService._ensure_role_can_read_stored_file) und die Listenfilter
     (access_service.protocol_file_clause), damit beide dieselben Bezüge kennen."""
     export_q = select(
@@ -260,7 +257,4 @@ def stored_file_protocol_links():
         .join(ProtocolElementBlock, ProtocolImage.protocol_element_block_id == ProtocolElementBlock.id)
         .join(ProtocolElement, ProtocolElementBlock.protocol_element_id == ProtocolElement.id)
     )
-    import_q = select(
-        WordImportDocument.stored_file_id.label("stored_file_id"), WordImportDocument.protocol_id.label("protocol_id")
-    ).where(WordImportDocument.protocol_id.is_not(None))
-    return union_all(export_q, image_q, import_q).subquery("stored_file_protocol_links")
+    return union_all(export_q, image_q).subquery("stored_file_protocol_links")

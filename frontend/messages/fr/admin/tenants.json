@@ -245,7 +245,7 @@
       "categories": {
         "protocols": {
           "title": "Procès-verbaux",
-          "description": "Tous les procès-verbaux – créés manuellement et importés – y compris la file d'import Word."
+          "description": "Tous les procès-verbaux – créés manuellement et importés."
         },
         "list_entries": {
           "title": "Données des listes",
@@ -269,7 +269,7 @@
         },
         "documents": {
           "title": "Documents téléversés",
-          "description": "Imports Word/PDF et dépôts Abgabebox, y compris les fichiers ainsi orphelins."
+          "description": "Documents téléversés et dépôts Abgabebox, y compris les fichiers ainsi orphelins."
         }
       }
     },

@@ -29,7 +29,6 @@ function setup(overrides: Partial<Parameters<typeof ProtocolHeader>[0]> = {}) {
     templateChangeVisible: false,
     templateChangeBusy: false,
     onTemplateReload: vi.fn(),
-    importSourceUrl: null,
     onOpenSearch: vi.fn(),
     pdfBusy: false,
     onOpenPdf: vi.fn(),
@@ -109,15 +108,8 @@ describe("ProtocolHeader", () => {
   it("zeigt «Originaldokument öffnen» nur mit Importquelle und die Ablauf-Hilfe", () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
-    expect(screen.queryByRole("menuitem", { name: "Original-Dokument öffnen" })).toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: "Hilfe zum Ablauf" }));
     expect(screen.getByRole("dialog", { name: "Status und Arbeitsmodus" })).toBeInTheDocument();
-  });
-
-  it("bietet mit Importquelle das Originaldokument an", () => {
-    setup({ importSourceUrl: "/api/files/original" });
-    fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
-    expect(screen.getByRole("menuitem", { name: "Original-Dokument öffnen" })).toBeInTheDocument();
   });
 
   it("zeigt «Vorlage geändert» mit «Neu laden» in der Leiste", () => {

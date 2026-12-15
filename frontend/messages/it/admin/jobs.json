@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "Pipeline file",
-    "description": "A che punto sono i file da tutti i percorsi di caricamento (immagine verbale, galleria, importazione Word, Abgabebox) - risultato della scansione e origine per file, aggiornato ogni 15 secondi.",
+    "description": "A che punto sono i file da tutti i percorsi di caricamento (immagine verbale, galleria, Abgabebox) - risultato della scansione e origine per file, aggiornato ogni 15 secondi.",
     "noUploadsYet": "Ancora nessun caricamento.",
     "tenantLabel": "Organizzazione",
     "originLabel": "Origine",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Nuova scansione caricamenti interni",
-        "description": "Scansiona di nuovo immagini dei verbali, caricamenti della galleria e importazioni Word che non è stato possibile scansionare al caricamento."
+        "description": "Scansiona di nuovo immagini dei verbali e caricamenti della galleria che non è stato possibile scansionare al caricamento."
       },
       "abgabebox_rescan": {
         "title": "Nuova scansione Abgabebox",

@@ -27,7 +27,6 @@
     "gallery_upload": "Gallery upload",
     "protocol_image": "Image in minutes",
     "submission_upload": "Submission box",
-    "word_import": "Word import",
     "protocol_export": "Minutes export",
     "cloud_import": "Cloud import",
     "ecamp": "eCamp"
@@ -167,7 +166,7 @@
       "fixed": "Claude only receives the text of documents, never the original file. Photos are covered by the Photos area.",
       "narrow": "Narrow down (applies to all files above):",
       "sources": "Source",
-      "defaultSources": "Storage and minutes (without Word import and submissions)",
+      "defaultSources": "Storage and minutes (without submissions)",
       "tags": "Tags",
       "anyTag": "All tags",
       "maskHelp": "Replaces known names in file names and text. Searching by file name is then not available to Claude.",

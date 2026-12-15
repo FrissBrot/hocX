@@ -378,9 +378,6 @@
       "existing": "Already there: {count, plural, one {# template} other {# templates}}",
       "create": "Create template and continue",
       "created": "Template «{name}» created",
-      "wordTitle": "Old minutes in Word?",
-      "wordText": "hocX reads existing minutes, with attendance, tasks and dates.",
-      "wordOpen": "Open Word import",
       "previewTitle": "{name} of 04.12.2026"
     },
     "events": {

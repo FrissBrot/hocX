@@ -384,7 +384,7 @@ def invalidate_claude_tokens(db: Session, *, tenant_id: int | None = None) -> in
 def erase_gallery_file(db: Session, stored_file) -> None:
     """Eine Galerie-Datei endgültig löschen (Aufbewahrungsregel «Fotos», tenant_retention_service):
     Galerie- und Protokollbild-Verweise lösen, dann FileEraser (journalisiert). Hängt die Datei noch
-    anderswo (Einreichung, Word-Import, Pendenz, Export), bleibt sie - das ist KEIN Replay: hier gibt
+    anderswo (Einreichung, Pendenz, Export), bleibt sie - das ist KEIN Replay: hier gibt
     es keinen Journal-Eintrag, der belegt, dass diese Verweise schon einmal gelöscht wurden.
     Committet wie die übrigen Löschwege."""
     from sqlalchemy import delete
@@ -410,7 +410,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
 
     Als die Datei ursprünglich gelöscht wurde, zeigte nichts mehr auf sie (FileEraser löscht nur
     Unverknüpftes bzw. der Löschweg entfernte den Verweis im selben Zug: Einreichungsdatei,
-    Word-Import-Zeile, Galerie-Eintrag). Jeder Verweis, der ÄLTER ist als der Journal-Eintrag, wurde
+    Galerie-Eintrag). Jeder Verweis, der ÄLTER ist als der Journal-Eintrag, wurde
     also vor oder mit der Löschung entfernt und gehört im wiederhergestellten Stand ebenfalls weg -
     sonst käme die gelöschte Datei über genau diesen Verweis zurück (Datenschutz-Audit DEL-03:
     bisher scheiterte der Eintrag daran und blockierte den ganzen Restore).
@@ -424,7 +424,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
     from sqlalchemy import delete, update
 
     from app.core.storage import ABGABEBOX
-    from app.models import DocumentExport, FinanceReceipt, GalleryImage, ProtocolImage, ProtocolTodoFile, StoredFile, SubmissionUploadFile, WordImportDocument
+    from app.models import DocumentExport, FinanceReceipt, GalleryImage, ProtocolImage, ProtocolTodoFile, StoredFile, SubmissionUploadFile
     from app.services import deletion_service
     from app.services.file_eraser import FileEraser
     from app.services.file_service import FileService
@@ -432,7 +432,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
 
     references = (
         (ProtocolImage, ProtocolImage.stored_file_id), (GalleryImage, GalleryImage.stored_file_id),
-        (GalleryImage, GalleryImage.live_video_stored_file_id), (WordImportDocument, WordImportDocument.stored_file_id),
+        (GalleryImage, GalleryImage.live_video_stored_file_id),
         (SubmissionUploadFile, SubmissionUploadFile.stored_file_id), (ProtocolTodoFile, ProtocolTodoFile.stored_file_id),
         (DocumentExport, DocumentExport.stored_file_id), (FinanceReceipt, FinanceReceipt.stored_file_id),
     )
@@ -450,7 +450,6 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
     db.execute(delete(GalleryImage).where(GalleryImage.stored_file_id == file_id))
     db.execute(update(GalleryImage).where(GalleryImage.live_video_stored_file_id == file_id).values(live_video_stored_file_id=None))
     db.execute(delete(ProtocolImage).where(ProtocolImage.stored_file_id == file_id))
-    db.execute(delete(WordImportDocument).where(WordImportDocument.stored_file_id == file_id))
     db.execute(delete(ProtocolTodoFile).where(ProtocolTodoFile.stored_file_id == file_id))
     db.execute(delete(FinanceReceipt).where(FinanceReceipt.stored_file_id == file_id))
     # Wie beim Original (ON DELETE SET NULL): der Export-Datensatz bleibt als Nachweis ohne Datei.

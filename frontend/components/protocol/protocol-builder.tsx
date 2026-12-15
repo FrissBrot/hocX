@@ -340,11 +340,6 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
           <span className="record-list-row-sub">{subtitle}</span>
         </span>
         <div className="record-list-row-trailing" onClick={(e) => e.stopPropagation()}>
-          {protocol.import_source_filename && (
-            <span title={t("importedFrom", { filename: protocol.import_source_filename })}>
-              <Badge variant="info">{t("imported")}</Badge>
-            </span>
-          )}
           <Badge variant={statusVariant}>{protocolStatusLabel(protocol.status, tRoot)}</Badge>
           {isFinal ? (
             <button
@@ -409,14 +404,9 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
           description={t("emptyDescription")}
           actions={
             readOnly ? null : (
-              <>
-                <button type="button" className="button-primary" onClick={() => setShowCreateForm(true)}>
-                  {t("newProtocol")}
-                </button>
-                <button type="button" className="button-secondary" onClick={() => router.push("/tools/word-import")}>
-                  {t("importWord")}
-                </button>
-              </>
+              <button type="button" className="button-primary" onClick={() => setShowCreateForm(true)}>
+                {t("newProtocol")}
+              </button>
             )
           }
           hint={t("emptyHint")}

@@ -27,7 +27,6 @@
     "gallery_upload": "Import dans la galerie",
     "protocol_image": "Image du procès-verbal",
     "submission_upload": "Boîte de dépôt",
-    "word_import": "Import Word",
     "protocol_export": "Export du procès-verbal",
     "cloud_import": "Import cloud",
     "ecamp": "eCamp"
@@ -167,7 +166,7 @@
       "fixed": "Claude ne reçoit que le texte des documents, jamais le fichier original. Les photos passent par le domaine Photos.",
       "narrow": "Limiter (s’applique à tous les fichiers ci-dessus) :",
       "sources": "Source",
-      "defaultSources": "Classement et procès-verbal (sans import Word ni remises)",
+      "defaultSources": "Classement et procès-verbal (sans remises)",
       "tags": "Tags",
       "anyTag": "Tous les tags",
       "maskHelp": "Remplace les noms connus dans les noms de fichiers et le texte. La recherche par nom de fichier n’est alors pas disponible pour Claude.",

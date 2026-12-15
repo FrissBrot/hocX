@@ -24,7 +24,6 @@ from app.models import (
     SubmissionUpload,
     SubmissionUploadFile,
     Tenant,
-    WordImportDocument,
 )
 from app.schemas.admin import TenantCleanupCategory, TenantCleanupCounts
 from app.core.storage import ABGABEBOX, MAIN, get_object_store
@@ -56,8 +55,6 @@ class TenantCleanupService:
             or 0
         )
         documents = int(
-            db.scalar(select(func.count(WordImportDocument.id)).where(WordImportDocument.tenant_id == tenant_id)) or 0
-        ) + int(
             db.scalar(
                 select(func.count(SubmissionUpload.id))
                 .join(SubmissionAssignment, SubmissionAssignment.id == SubmissionUpload.assignment_id)
@@ -66,7 +63,7 @@ class TenantCleanupService:
             or 0
         )
         # _cleanup_documents also deletes every stored_file row this newly orphans (RESTRICT
-        # into stored_file means the row survives the WordImportDocument/SubmissionUploadFile
+        # into stored_file means the row survives the SubmissionUploadFile
         # delete on its own) - preview() previously never counted those at all, understating
         # how much "documents" actually removes (audit finding, 2026-08-25).
         documents += int(
@@ -74,16 +71,11 @@ class TenantCleanupService:
                 select(func.count(StoredFile.id.distinct())).where(
                     StoredFile.tenant_id == tenant_id,
                     ~select(ProtocolImage.id).where(ProtocolImage.stored_file_id == StoredFile.id).exists(),
-                    or_(
-                        select(WordImportDocument.id)
-                        .where(WordImportDocument.stored_file_id == StoredFile.id, WordImportDocument.tenant_id == tenant_id)
-                        .exists(),
-                        select(SubmissionUploadFile.id)
-                        .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
-                        .join(SubmissionAssignment, SubmissionAssignment.id == SubmissionUpload.assignment_id)
-                        .where(SubmissionUploadFile.stored_file_id == StoredFile.id, SubmissionAssignment.tenant_id == tenant_id)
-                        .exists(),
-                    ),
+                    select(SubmissionUploadFile.id)
+                    .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
+                    .join(SubmissionAssignment, SubmissionAssignment.id == SubmissionUpload.assignment_id)
+                    .where(SubmissionUploadFile.stored_file_id == StoredFile.id, SubmissionAssignment.tenant_id == tenant_id)
+                    .exists(),
                 )
             )
             or 0
@@ -157,10 +149,6 @@ class TenantCleanupService:
             list_profile_service.ensure_function_list(db, tenant_id)
 
         if "protocols" in selected:
-            # Mirrors AdminTenantService.delete_tenant's ordering: word_import_document's
-            # protocol_id FK is SET NULL rather than CASCADE, so it wouldn't otherwise follow
-            # the protocols it points at, leaving dangling import-queue rows behind.
-            db.execute(delete(WordImportDocument).where(WordImportDocument.tenant_id == tenant_id))
             self._journal(db, "protocol", list(db.scalars(select(Protocol.public_id).where(Protocol.tenant_id == tenant_id))), tenant)
             result = db.execute(delete(Protocol).where(Protocol.tenant_id == tenant_id))
             counts.protocols = result.rowcount or 0
@@ -264,9 +252,6 @@ class TenantCleanupService:
         # unreferenziert und fallen in den Orphan-Sweep unten (samt Objekt).
         db.execute(update(Document).where(Document.tenant_id == tenant_id).values(current_version_id=None))
         db.execute(delete(Document).where(Document.tenant_id == tenant_id))
-        # No-op if "protocols" already cleared these in the same call.
-        result = db.execute(delete(WordImportDocument).where(WordImportDocument.tenant_id == tenant_id))
-        deleted += result.rowcount or 0
 
         upload_ids = list(
             db.scalars(
@@ -302,7 +287,6 @@ class TenantCleanupService:
             select(StoredFile).where(
                 StoredFile.tenant_id == tenant_id,
                 ~select(ProtocolImage.id).where(ProtocolImage.stored_file_id == StoredFile.id).exists(),
-                ~select(WordImportDocument.id).where(WordImportDocument.stored_file_id == StoredFile.id).exists(),
                 ~select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == StoredFile.id).exists(),
                 # Nicht verwaist sind auch Fotos/Dateien der Galerie (samt Live-Photo-Video), Anhänge
                 # von Pendenzen (CASCADE: sie verschwänden still mit) und archivierte Exporte, etwa
