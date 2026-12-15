@@ -3353,6 +3353,27 @@
         "writer"
       ]
     },
+    "POST /api/protocols/{protocol_id}/close-check": {
+      "handler": "protocol_close_check.run_close_check",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check/decisions": {
+      "handler": "protocol_close_check.post_close_check_decision",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "DELETE /api/protocols/{protocol_id}/close-check/decisions/{key}": {
+      "handler": "protocol_close_check.delete_close_check_decision",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/protocols/{protocol_id}/cycle-events": {
       "handler": "protocols.get_cycle_events",
       "allowed": [
