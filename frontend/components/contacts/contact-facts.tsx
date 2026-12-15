@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/contacts.css";
 import { useLocale, useTranslations } from "next-intl";
 
 import { addressLines, formatPhone, type PersonContact } from "@/lib/contacts/contact-format";
