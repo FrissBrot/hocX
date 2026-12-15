@@ -143,7 +143,9 @@
       "compositionSum": "Domande al mese",
       "compositionPlan": "Incluse nell'abbonamento",
       "compositionPackage": "Pacchetto «{name}» ({credits} domande)",
-      "compositionTotal": "Contingente"
+      "compositionTotal": "Contingente",
+      "expires": "Scade il",
+      "tariffNote": "conta come {tariff, number}"
     },
     "data": {
       "title": "Domande sui vostri dati",
@@ -185,7 +187,11 @@
         "confidentialAckRequired": "Conferma l'avviso sui contenuti confidenziali.",
         "areasRequired": "Seleziona almeno un ambito.",
         "unavailable": "Le domande sui dati al momento non sono disponibili."
-      }
+      },
+      "defaultOff": "Disattivato di default",
+      "needsStep1": "Richiede il passo 1.",
+      "switchHelp": "p. es. «Quali compiti sono aperti?»",
+      "confidentialTitle": "Contenuti riservati"
     },
     "usageMoved": "Utilizzo, contingente e pacchetti: Abbonamento e utilizzo › Assistente",
     "history": {
@@ -203,7 +209,12 @@
       "save": "Salva",
       "saved": "Salvato.",
       "saveFailed": "Salvataggio non riuscito."
-    }
+    },
+    "stepsIntro": "Tutto è disattivato in origine. Ogni passo si basa sul precedente.",
+    "step1Title": "Assistente IA",
+    "defaultOff": "Disattivato di default",
+    "switchHelp": "Aiuto su hocX, per tutti con accesso",
+    "ackRequired": "Conferma l'avviso sulle domande inviate al fornitore di IA."
   },
   "steps": {
     "label": "Avanzamento",
@@ -276,7 +287,8 @@
     "ask": "Chiedi con i contenuti confidenziali",
     "used": "Domanda riproposta.",
     "withConfidential": "con contenuti confidenziali",
-    "context": "{count, plural, one {Si aggiungerebbe una risposta precedente con contenuti confidenziali di questa conversazione.} other {Si aggiungerebbero # risposte precedenti con contenuti confidenziali di questa conversazione.}}"
+    "context": "{count, plural, one {Si aggiungerebbe una risposta precedente con contenuti confidenziali di questa conversazione.} other {Si aggiungerebbero # risposte precedenti con contenuti confidenziali di questa conversazione.}}",
+    "objectsShow": "{count, plural, one {Mostra l'oggetto interessato} other {Mostra i # oggetti interessati}}"
   },
   "history": {
     "open": "Cronologia",
@@ -295,5 +307,11 @@
     "deleteAllTitle": "Eliminare tutta la cronologia?",
     "deleteAllMessage": "Tutte le tue conversazioni salvate con l'assistente verranno eliminate.",
     "back": "Torna alla conversazione"
+  },
+  "usage": {
+    "nearlyEmpty": "Ancora {remaining, number} domande su {quota, number} questo mese · quasi esaurito",
+    "emptyTitle": "Quota esaurita",
+    "emptyText": "Le domande sui vostri dati sono sospese fino al cambio del mese. Le domande di aiuto continuano, con un limite giornaliero per persona.",
+    "requestPackage": "Richiedi un pacchetto"
   }
 }

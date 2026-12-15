@@ -410,6 +410,8 @@ def test_status_reports_data_availability(db, areas):  # noqa: F811
     _ready(db, tenant, anna)
     status = routes.get_assistant_status(db=db, user=_user(db, anna))
     assert status["available"] and status["data_available"] and not status["data_confidential"]
+    # Stand des Monatskontingents für das Dock: nur Zahlen der Organisation
+    assert set(status["quota"]) == {"quota", "remaining", "limit_reached"}
 
 
 # ── Seed des Rechts ──────────────────────────────────────────────────────────

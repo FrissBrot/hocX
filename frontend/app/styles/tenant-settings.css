@@ -1563,6 +1563,47 @@
   .assistant-usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* KI-Assistent 1.18: gestaffelte Schritte in Einstellungen › Assistent */
+.assistant-step-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.assistant-step-head .section-title { margin: 0; }
+.assistant-step-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.assistant-step-number-small { width: var(--space-5); height: var(--space-5); font-size: var(--text-xs); }
+.assistant-step-locked { background: var(--neutral-bg); }
+.assistant-step-locked .assistant-step-number { background: var(--neutral-bg); color: var(--neutral-fg); border: 1px solid var(--border); }
+.assistant-substep { margin-left: var(--space-4); padding-left: var(--space-4); border-left: 2px solid var(--border); }
+.assistant-substep-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-base); }
+@media (max-width: 640px) {
+  .assistant-substep { margin-left: 0; padding-left: var(--space-3); }
+}
+
+/* Paket anfragen 1.18: Auswahl als Karten (Radio) */
+.package-request-options { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.package-request-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.package-request-option:hover { border-color: var(--border-strong); }
+.package-request-option.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.package-request-option:focus-within { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
+.package-request-option-text { display: grid; flex: 1 1 auto; min-width: 0; }
+.package-request-option-price { font-weight: 600; white-space: nowrap; }
+
 /* Paket anfragen (1.17 B2): offene bzw. letzte Anfrage in einer Zeile, bricht auf dem Smartphone um */
 .package-request-row {
   display: flex;

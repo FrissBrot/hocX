@@ -6,7 +6,7 @@ import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import type { AssistantTenantSettings } from "@/lib/assistant/api";
-import { formatInteger } from "@/lib/utils/format";
+import { formatDate, formatInteger } from "@/lib/utils/format";
 
 /**
  * Verbrauch und Rest in «Fragen» (B1), seit B2 (1.17) im Reiter Abo & Nutzung › Assistent mit
@@ -20,6 +20,9 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
   const monthLabel = (iso: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const hasQuota = usage.quota !== 0;
   const empty = hasQuota && usage.remaining < settings.tariffs.S;
+  // Das Kontingent beginnt jeden Kalendermonat neu: ein Rest verfällt am Monatsende
+  const [year, month] = usage.month.split("-").map(Number);
+  const expiresOn = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
   const share = hasQuota ? (usage.used + usage.reserved) / usage.quota : 0;
 
   return (
@@ -43,9 +46,10 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
       <section className="assistant-usage-kpis" aria-label={t("kpiLabel")}>
         <StatTile label={t("used")} value={n(usage.used)} />
         <StatTile label={t("remaining")} value={n(usage.remaining)} />
-        <StatTile label={t("help")} value={n(usage.questions.help)} />
-        <StatTile label={t("data")} value={n(usage.questions.data)} />
-        <StatTile label={t("deep")} value={n(usage.questions.deep)} />
+        <StatTile label={t("expires")} value={formatDate(expiresOn)} />
+        <StatTile label={t("help")} value={n(usage.questions.help)} hint={t("tariffNote", { tariff: settings.tariffs.S })} />
+        <StatTile label={t("data")} value={n(usage.questions.data)} hint={t("tariffNote", { tariff: settings.tariffs.M })} />
+        <StatTile label={t("deep")} value={n(usage.questions.deep)} hint={t("tariffNote", { tariff: settings.tariffs.L })} />
       </section>
       <p className="muted">{t("tariffs", { help: settings.tariffs.S, data: settings.tariffs.M, deep: settings.tariffs.L })}</p>
       {usage.composition ? (

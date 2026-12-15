@@ -143,7 +143,9 @@
       "compositionSum": "Fragen je Monat",
       "compositionPlan": "Im Abo enthalten",
       "compositionPackage": "Paket «{name}» ({credits} Fragen)",
-      "compositionTotal": "Kontingent"
+      "compositionTotal": "Kontingent",
+      "expires": "Verfällt am",
+      "tariffNote": "zählt wie {tariff, number}"
     },
     "data": {
       "title": "Fragen zu euren Daten",
@@ -185,7 +187,11 @@
         "confidentialAckRequired": "Bitte bestätige den Hinweis zu vertraulichen Inhalten.",
         "areasRequired": "Wähle mindestens einen Bereich.",
         "unavailable": "Fragen zu Daten sind zurzeit nicht verfügbar."
-      }
+      },
+      "defaultOff": "Standard aus",
+      "needsStep1": "Braucht Schritt 1.",
+      "switchHelp": "z. B. «Welche Pendenzen sind offen?»",
+      "confidentialTitle": "Vertrauliche Inhalte"
     },
     "usageMoved": "Verbrauch, Kontingent und Pakete: Abo & Nutzung › Assistent",
     "history": {
@@ -203,7 +209,12 @@
       "save": "Speichern",
       "saved": "Gespeichert.",
       "saveFailed": "Speichern fehlgeschlagen."
-    }
+    },
+    "stepsIntro": "Alles ist ab Werk aus. Jeder Schritt baut auf dem vorigen auf.",
+    "step1Title": "KI-Assistent",
+    "defaultOff": "Standard aus",
+    "switchHelp": "Hilfe zu hocX, für alle mit Zugang",
+    "ackRequired": "Bitte bestätige den Hinweis zu Fragen an den KI-Anbieter."
   },
   "steps": {
     "label": "Fortschritt",
@@ -276,7 +287,8 @@
     "ask": "Mit vertraulichen Inhalten fragen",
     "used": "Erneut gefragt.",
     "withConfidential": "mit vertraulichen Inhalten",
-    "context": "{count, plural, one {Dazu käme eine frühere Antwort mit vertraulichen Inhalten aus dieser Unterhaltung.} other {Dazu kämen # frühere Antworten mit vertraulichen Inhalten aus dieser Unterhaltung.}}"
+    "context": "{count, plural, one {Dazu käme eine frühere Antwort mit vertraulichen Inhalten aus dieser Unterhaltung.} other {Dazu kämen # frühere Antworten mit vertraulichen Inhalten aus dieser Unterhaltung.}}",
+    "objectsShow": "{count, plural, one {Betroffenes Objekt anzeigen} other {# betroffene Objekte anzeigen}}"
   },
   "history": {
     "open": "Verlauf",
@@ -295,5 +307,11 @@
     "deleteAllTitle": "Ganzen Verlauf löschen?",
     "deleteAllMessage": "Alle deine gespeicherten Unterhaltungen mit dem Assistenten werden gelöscht.",
     "back": "Zur Unterhaltung"
+  },
+  "usage": {
+    "nearlyEmpty": "Noch {remaining, number} von {quota, number} Fragen diesen Monat · bald aufgebraucht",
+    "emptyTitle": "Kontingent aufgebraucht",
+    "emptyText": "Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Hilfe-Fragen zur Bedienung gehen weiter, mit einem Tageslimit je Person.",
+    "requestPackage": "Paket anfragen"
   }
 }

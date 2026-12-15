@@ -24,7 +24,8 @@
       "stageNone": "Ohne Stufe (Regel, Gruss)",
       "placeholdersTitle": "Gesendete Platzhalter je Typ (30 Tage)",
       "placeholdersHint": "Wie oft die Anonymisierung Namen, Kontakte, Beträge usw. vor dem Senden ersetzt hat.",
-      "placeholderType": "Typ"
+      "placeholderType": "Typ",
+      "negativeBanner": "{count, plural, one {Negative Marge bei # Organisation} other {Negative Marge bei # Organisationen}}: {names}. Der Einkauf liegt über dem Erlös. Kontingent oder Deckel prüfen."
     },
     "packages": {
       "title": "Pakete «Fragen je Monat»",
@@ -53,7 +54,11 @@
       "sum": "Fragen je Monat",
       "remove": "Entfernen",
       "loading": "Wird geladen …",
-      "assignEmpty": "Keine Pakete zugewiesen."
+      "assignEmpty": "Keine Pakete zugewiesen.",
+      "add": "Paket hinzufügen",
+      "cancel": "Abbrechen",
+      "assignedTo": "Zugewiesen an {count, plural, one {# Organisation} other {# Organisationen}}; Löschen nicht möglich",
+      "summary": "Summe: {sum} Fragen je Monat zusätzlich · {count, plural, =0 {keine offene Paket-Anfrage} one {# offene Paket-Anfrage} other {# offene Paket-Anfragen}}"
     },
     "checks": {
       "title": "Abgleich mit dem Anbieter",

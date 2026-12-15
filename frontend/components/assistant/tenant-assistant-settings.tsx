@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +15,17 @@ import { resetAssistantStatusCache } from "@/lib/assistant/status";
 
 const PRIVACY = ["0", "1", "2", "3"] as const;
 const REASONS = ["not_configured", "platform_off", "feature_not_booked", "not_in_pilot"] as const;
+
+/** Kopf eines Schritts (Design 1.18): Nummer, Titel, Zustand. Jeder Schritt baut auf dem vorigen auf. */
+function StepHead({ id, number, title, badge }: { id: string; number: number; title: string; badge?: ReactNode }) {
+  return (
+    <header className="assistant-step-head">
+      <span className="assistant-step-number" aria-hidden="true">{number}</span>
+      <h2 id={id} className="section-title">{title}</h2>
+      {badge}
+    </header>
+  );
+}
 
 /** Opt-in der Organisation für den KI-Assistenten (Standard aus). */
 export function TenantAssistantSettings({ initialSettings }: { initialSettings: AssistantTenantSettings }) {
@@ -46,31 +58,44 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
     }
   }
 
+  const ackErrorId = useId();
   return (
-    <div className="section-stack">
+    <div className="section-stack assistant-steps-page">
       {reason ? <StatusBanner tone="info" message={t(`reasons.${reason}`)} /> : null}
       {settings.paused ? <StatusBanner tone="warning" message={t("paused")} /> : null}
-      <Switch checked={enabled} onChange={setEnabled} label={t("switchLabel")} disabled={blocked || saving} />
-      <div className="section-stack">
-        <strong>{t("privacyTitle")}</strong>
-        <ul className="prose">
-          {PRIVACY.map((key) => (
-            <li key={key}>{t(`privacy.${key}`, { provider: settings.provider ?? "none" })}</li>
-          ))}
-        </ul>
-      </div>
-      {needsAck ? (
-        <label className="switch-row">
-          <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
-          <span>{t("ack")}</span>
-        </label>
-      ) : null}
-      <div>
-        <button type="button" className="button-primary" onClick={() => void save()} disabled={saving || blocked || enabled === settings.enabled || (needsAck && !acknowledged)}>
-          {t("save")}
-        </button>
-      </div>
-      {settings.data ? <TenantAssistantData settings={settings} onSaved={setSettings} /> : null}
+      <p className="muted">{t("stepsIntro")}</p>
+      <section className="card section-stack assistant-step" aria-labelledby="assistant-step-1">
+        <StepHead
+          id="assistant-step-1"
+          number={1}
+          title={t("step1Title")}
+          badge={!settings.enabled ? <Badge variant="neutral">{t("defaultOff")}</Badge> : undefined}
+        />
+        <Switch checked={enabled} onChange={setEnabled} label={t("switchLabel")} help={t("switchHelp")} disabled={blocked || saving} />
+        <div className="section-stack">
+          <strong>{t("privacyTitle")}</strong>
+          <ul className="prose">
+            {PRIVACY.map((key) => (
+              <li key={key}>{t(`privacy.${key}`, { provider: settings.provider ?? "none" })}</li>
+            ))}
+          </ul>
+        </div>
+        {needsAck ? (
+          <div className="field-stack">
+            <label className="switch-row">
+              <input type="checkbox" checked={acknowledged} aria-describedby={acknowledged ? undefined : ackErrorId} onChange={(event) => setAcknowledged(event.target.checked)} />
+              <span>{t("ack")}</span>
+            </label>
+            {!acknowledged ? <span id={ackErrorId} className="field-error">{t("ackRequired")}</span> : null}
+          </div>
+        ) : null}
+        <div>
+          <button type="button" className="button-primary" onClick={() => void save()} disabled={saving || blocked || enabled === settings.enabled || (needsAck && !acknowledged)}>
+            {t("save")}
+          </button>
+        </div>
+      </section>
+      {settings.data ? <TenantAssistantData settings={settings} onSaved={setSettings} parentEnabled={settings.enabled} /> : null}
       {settings.history ? <TenantAssistantHistory settings={settings} onSaved={setSettings} /> : null}
       {settings.enabled || settings.usage.used > 0 ? (
         <p className="muted">
@@ -95,7 +120,7 @@ const DATA_ERRORS: Record<string, "ackRequired" | "confidentialAckRequired" | "a
  * A2 (1.17): zweites Opt-in «Fragen zu euren Daten» (Standard aus), Bereiche einzeln und separat
  * «vertrauliche Inhalte mit Bestätigung je Frage». Jede Einschaltung braucht ihre eigene Bestätigung.
  */
-function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantSettings; onSaved: (next: AssistantTenantSettings) => void }) {
+function TenantAssistantData({ settings, onSaved, parentEnabled }: { settings: AssistantTenantSettings; onSaved: (next: AssistantTenantSettings) => void; parentEnabled: boolean }) {
   const t = useTranslations("assistant.settings.data");
   const showToast = useToast();
   const data = settings.data;
@@ -106,7 +131,7 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
   const [confidentialAcknowledged, setConfidentialAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
   const reason = DATA_REASONS.find((key) => key === data.offer_reason);
-  const blocked = Boolean(data.offer_reason) && !data.enabled;
+  const blocked = (Boolean(data.offer_reason) && !data.enabled) || !parentEnabled;
   const knownAreas = ASSISTANT_DATA_AREAS.filter((area) => data.all_areas.includes(area));
   const needsAck = enabled && !data.enabled;
   const needsConfidentialAck = enabled && confidential && !data.confidential;
@@ -114,6 +139,8 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
   const sameAreas = areas.length === data.areas.length && areas.every((area) => data.areas.includes(area));
   const dirty = enabled !== data.enabled || confidential !== data.confidential || (enabled && !sameAreas);
   const areasErrorId = "assistant-data-areas-error";
+  const ackErrorId = useId();
+  const confidentialAckErrorId = useId();
 
   function toggleEnabled(next: boolean) {
     setEnabled(next);
@@ -154,11 +181,28 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
     }
   }
 
+  // Ohne Schritt 1 bleibt der Schritt sichtbar, aber ausgegraut mit Grund (statt ausgeblendet)
+  if (!parentEnabled) {
+    return (
+      <section className="card section-stack assistant-step assistant-step-locked" aria-labelledby="assistant-data-title">
+        <StepHead id="assistant-data-title" number={2} title={t("title")} badge={<Badge variant="neutral">{t("defaultOff")}</Badge>} />
+        <p className="muted">{t("needsStep1")}</p>
+        <Switch checked={false} onChange={() => undefined} label={t("switchLabel")} help={t("switchHelp")} disabled />
+      </section>
+    );
+  }
+
   return (
-    <section className="card section-stack" aria-labelledby="assistant-data-title">
-      <h2 id="assistant-data-title" className="section-title">{t("title")}</h2>
+    <section className="card section-stack assistant-step" aria-labelledby="assistant-data-title">
+      <StepHead
+        id="assistant-data-title"
+        number={2}
+        title={t("title")}
+        badge={!data.enabled ? <Badge variant="neutral">{t("defaultOff")}</Badge> : undefined}
+      />
       <p className="muted">{t("intro")}</p>
       {reason ? <StatusBanner tone="info" message={t(`reasons.${reason}`)} /> : null}
+      <Switch checked={enabled} onChange={toggleEnabled} label={t("switchLabel")} help={t("switchHelp")} disabled={blocked || saving} />
       <div className="section-stack">
         <strong>{t("privacyTitle")}</strong>
         <ul className="prose">
@@ -167,12 +211,14 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
           ))}
         </ul>
       </div>
-      <Switch checked={enabled} onChange={toggleEnabled} label={t("switchLabel")} disabled={blocked || saving} />
       {needsAck ? (
-        <label className="switch-row">
-          <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
-          <span>{t("ack")}</span>
-        </label>
+        <div className="field-stack">
+          <label className="switch-row">
+            <input type="checkbox" checked={acknowledged} aria-describedby={acknowledged ? undefined : ackErrorId} onChange={(event) => setAcknowledged(event.target.checked)} />
+            <span>{t("ack")}</span>
+          </label>
+          {!acknowledged ? <span id={ackErrorId} className="field-error">{t("errors.ackRequired")}</span> : null}
+        </div>
       ) : null}
       <fieldset className="fieldset-plain section-stack" disabled={!enabled || saving} aria-describedby={areasMissing ? areasErrorId : undefined}>
         <legend className="field-label">{t("areasLabel")}</legend>
@@ -185,7 +231,11 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
         <span className="field-help">{t("areasHelp")}</span>
         {areasMissing ? <span id={areasErrorId} className="field-error">{t("errors.areasRequired")}</span> : null}
       </fieldset>
-      <div className="section-stack">
+      <div className="section-stack assistant-substep" role="group" aria-labelledby="assistant-confidential-title">
+        <h3 id="assistant-confidential-title" className="assistant-substep-title">
+          <span className="assistant-step-number assistant-step-number-small" aria-hidden="true">3</span>
+          {t("confidentialTitle")}
+        </h3>
         <Switch
           checked={confidential}
           onChange={setConfidential}
@@ -194,10 +244,18 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
           disabled={!enabled || blocked || saving}
         />
         {needsConfidentialAck ? (
-          <label className="switch-row">
-            <input type="checkbox" checked={confidentialAcknowledged} onChange={(event) => setConfidentialAcknowledged(event.target.checked)} />
-            <span>{t("confidentialAck")}</span>
-          </label>
+          <div className="field-stack">
+            <label className="switch-row">
+              <input
+                type="checkbox"
+                checked={confidentialAcknowledged}
+                aria-describedby={confidentialAcknowledged ? undefined : confidentialAckErrorId}
+                onChange={(event) => setConfidentialAcknowledged(event.target.checked)}
+              />
+              <span>{t("confidentialAck")}</span>
+            </label>
+            {!confidentialAcknowledged ? <span id={confidentialAckErrorId} className="field-error">{t("errors.confidentialAckRequired")}</span> : null}
+          </div>
         ) : null}
       </div>
       <div>

@@ -15,6 +15,8 @@ export type AssistantStatus = {
   tariffs?: { S: number; M: number; L: number };
   /** Verlauf (1.17): wirksame Frist in Tagen, 0 = kein Verlauf. */
   history_days?: number;
+  /** Monatskontingent der Organisation (nur Zahlen; null ohne Zugang). */
+  quota?: { quota: number; remaining: number; limit_reached: boolean } | null;
 };
 
 const STATUS_PATH = "/api/assistant/status";

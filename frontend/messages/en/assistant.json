@@ -143,7 +143,9 @@
       "compositionSum": "Questions per month",
       "compositionPlan": "Included in plan",
       "compositionPackage": "Package “{name}” ({credits} questions)",
-      "compositionTotal": "Quota"
+      "compositionTotal": "Quota",
+      "expires": "Expires on",
+      "tariffNote": "counts as {tariff, number}"
     },
     "data": {
       "title": "Questions about your data",
@@ -185,7 +187,11 @@
         "confidentialAckRequired": "Please confirm the notice about confidential content.",
         "areasRequired": "Select at least one area.",
         "unavailable": "Questions about data are currently not available."
-      }
+      },
+      "defaultOff": "Off by default",
+      "needsStep1": "Needs step 1.",
+      "switchHelp": "e.g. “Which to-dos are open?”",
+      "confidentialTitle": "Confidential content"
     },
     "usageMoved": "Usage, quota and packages: Plan & usage › Assistant",
     "history": {
@@ -203,7 +209,12 @@
       "save": "Save",
       "saved": "Saved.",
       "saveFailed": "Saving failed."
-    }
+    },
+    "stepsIntro": "Everything is off by default. Each step builds on the previous one.",
+    "step1Title": "AI assistant",
+    "defaultOff": "Off by default",
+    "switchHelp": "Help with hocX, for everyone with access",
+    "ackRequired": "Please confirm the notice about questions going to the AI provider."
   },
   "steps": {
     "label": "Progress",
@@ -276,7 +287,8 @@
     "ask": "Ask with confidential content",
     "used": "Asked again.",
     "withConfidential": "with confidential content",
-    "context": "{count, plural, one {This would also include an earlier answer with confidential content from this conversation.} other {This would also include # earlier answers with confidential content from this conversation.}}"
+    "context": "{count, plural, one {This would also include an earlier answer with confidential content from this conversation.} other {This would also include # earlier answers with confidential content from this conversation.}}",
+    "objectsShow": "{count, plural, one {Show affected object} other {Show # affected objects}}"
   },
   "history": {
     "open": "History",
@@ -295,5 +307,11 @@
     "deleteAllTitle": "Delete entire history?",
     "deleteAllMessage": "All your saved conversations with the assistant will be deleted.",
     "back": "Back to conversation"
+  },
+  "usage": {
+    "nearlyEmpty": "{remaining, number} of {quota, number} questions left this month · running low",
+    "emptyTitle": "Quota used up",
+    "emptyText": "Questions about your data are paused until the month changes. Help questions about using hocX continue, with a daily limit per person.",
+    "requestPackage": "Request a package"
   }
 }

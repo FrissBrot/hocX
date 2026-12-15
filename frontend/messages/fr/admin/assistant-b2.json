@@ -24,7 +24,8 @@
       "stageNone": "Sans niveau (règle, salutation)",
       "placeholdersTitle": "Espaces réservés envoyés par type (30 jours)",
       "placeholdersHint": "Combien de fois l'anonymisation a remplacé noms, contacts, montants, etc. avant l'envoi.",
-      "placeholderType": "Type"
+      "placeholderType": "Type",
+      "negativeBanner": "{count, plural, one {Marge négative pour # organisation} other {Marge négative pour # organisations}} : {names}. Les coûts d'achat dépassent les revenus. Vérifier le quota ou le plafond."
     },
     "packages": {
       "title": "Packs « questions par mois »",
@@ -53,7 +54,11 @@
       "sum": "Questions par mois",
       "remove": "Retirer",
       "loading": "Chargement …",
-      "assignEmpty": "Aucun pack attribué."
+      "assignEmpty": "Aucun pack attribué.",
+      "add": "Ajouter un paquet",
+      "cancel": "Annuler",
+      "assignedTo": "Attribué à {count, plural, one {# organisation} other {# organisations}} ; suppression impossible",
+      "summary": "Total : {sum} questions supplémentaires par mois · {count, plural, =0 {aucune demande de paquet ouverte} one {# demande de paquet ouverte} other {# demandes de paquet ouvertes}}"
     },
     "checks": {
       "title": "Rapprochement avec le fournisseur",

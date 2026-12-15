@@ -24,7 +24,8 @@
       "stageNone": "Senza livello (regola, saluto)",
       "placeholdersTitle": "Segnaposto inviati per tipo (30 giorni)",
       "placeholdersHint": "Quante volte l'anonimizzazione ha sostituito nomi, contatti, importi ecc. prima dell'invio.",
-      "placeholderType": "Tipo"
+      "placeholderType": "Tipo",
+      "negativeBanner": "{count, plural, one {Margine negativo per # organizzazione} other {Margine negativo per # organizzazioni}}: {names}. L'acquisto supera i ricavi. Verificare quota o limite."
     },
     "packages": {
       "title": "Pacchetti «domande al mese»",
@@ -53,7 +54,11 @@
       "sum": "Domande al mese",
       "remove": "Rimuovi",
       "loading": "Caricamento …",
-      "assignEmpty": "Nessun pacchetto assegnato."
+      "assignEmpty": "Nessun pacchetto assegnato.",
+      "add": "Aggiungi pacchetto",
+      "cancel": "Annulla",
+      "assignedTo": "Assegnato a {count, plural, one {# organizzazione} other {# organizzazioni}}; non eliminabile",
+      "summary": "Totale: {sum} domande in più al mese · {count, plural, =0 {nessuna richiesta di pacchetto aperta} one {# richiesta di pacchetto aperta} other {# richieste di pacchetto aperte}}"
     },
     "checks": {
       "title": "Riconciliazione con il fornitore",

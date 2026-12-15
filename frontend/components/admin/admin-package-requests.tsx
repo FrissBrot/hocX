@@ -68,6 +68,7 @@ export function AdminPackageRequests({ initialList, canDecide }: { initialList: 
         <div>
           <h1 className="page-title">{t("title")}</h1>
           <p className="muted">{t("intro")}</p>
+          <p className="muted">{t("billingHint")}</p>
         </div>
       </div>
       <FilterTabs
@@ -101,7 +102,6 @@ export function AdminPackageRequests({ initialList, canDecide }: { initialList: 
           </tr>
         ))}
       </DataTable>
-      <p className="muted">{t("billingHint")}</p>
     </div>
   );
 }

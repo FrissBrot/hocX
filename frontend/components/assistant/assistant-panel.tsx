@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -50,6 +50,23 @@ const NUMBER_KEYS = [
   "abwesend", "termine", "total", "protokolle", "quote_zugesagt_prozent", "quote_anwesend_prozent",
 ] as const;
 
+/** Ruhige Hinweiszeile mit Symbol (Design 1.18 «Assistent im Dock»): nichts ist rot, nichts blockiert. */
+function Note({ children, marker }: { children: ReactNode; marker?: "inserted" }) {
+  return (
+    <p className="assistant-note">
+      {marker === "inserted" ? (
+        <i className="assistant-note-swatch" aria-hidden="true" />
+      ) : (
+        <svg className="assistant-note-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5.5M12 7.8v.1" />
+        </svg>
+      )}
+      <span>{children}</span>
+    </p>
+  );
+}
+
 type ErrorKey = "busy" | "rateLimited" | "quotaExhausted" | "costCap" | "tooLong" | "unavailable" | "provider" | "confidentialInvalid" | "generic";
 
 function errorKey(error: unknown): ErrorKey {
@@ -90,6 +107,9 @@ export function AssistantPanel({
   dataConfidential = false,
   initialQuestion,
   historyDays = 0,
+  quota = null,
+  tariffHelp = 1,
+  canManageSettings = false,
   onNavigate,
 }: {
   onClose: () => void;
@@ -101,6 +121,11 @@ export function AssistantPanel({
   initialQuestion?: string;
   /** Verlauf (1.17): wirksame Frist der Organisation in Tagen, 0 = kein Verlauf. */
   historyDays?: number;
+  /** Monatskontingent der Organisation (Stand beim Öffnen), für «noch x von y Fragen». */
+  quota?: { quota: number; remaining: number; limit_reached: boolean } | null;
+  /** Tarif einer Hilfe-Frage: darunter ist das Kontingent für Datenfragen leer. */
+  tariffHelp?: number;
+  canManageSettings?: boolean;
   onNavigate: (target: AssistantTarget) => void;
 }) {
   const t = useTranslations("assistant");
@@ -331,33 +356,38 @@ export function AssistantPanel({
   }
 
   function confidentialOfferCard(message: Extract<Message, { role: "assistant" }>, offer: AssistantConfidentialOffer) {
+    // Entscheidungskarte (1.18): Schloss, abgesetzter Rahmen, ein Hauptknopf. Die Liste der betroffenen
+    // Objekte bleibt (Grundsatz Anonymisierung), eingeklappt unter der Zahl.
     return (
       <section className="assistant-offer" aria-label={t("offer.title")}>
-        <strong>{t("offer.title")}</strong>
+        <div className="assistant-offer-head">
+          <ActionIcon name="lock" />
+          <strong>{t("offer.title")}</strong>
+        </div>
         {offer.count > 0 ? <p>{t("offer.intro", { count: offer.count })}</p> : null}
         {offer.context ? <p>{t("offer.context", { count: offer.context })}</p> : null}
-        <p className="assistant-small">{t("offer.privacy")}</p>
         {offer.objects.length > 0 ? (
-          <ul className="assistant-offer-list">
-            {offer.objects.map((object, index) => (
-              <li key={`${object.area}-${index}`}>
-                <span className="muted">{areaLabel(object.area)}</span> {object.title}
-                {object.date ? <span className="muted num"> · {formatDate(object.date)}</span> : null}
-              </li>
-            ))}
-          </ul>
+          <details className="assistant-offer-details">
+            <summary>{t("offer.objectsShow", { count: offer.objects.length })}</summary>
+            <ul className="assistant-offer-list">
+              {offer.objects.map((object, index) => (
+                <li key={`${object.area}-${index}`}>
+                  <span className="muted">{areaLabel(object.area)}</span> {object.title}
+                  {object.date ? <span className="muted num"> · {formatDate(object.date)}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </details>
         ) : null}
+        <p className="assistant-small assistant-offer-privacy">{t("offer.privacy")}</p>
         {message.offerUsed ? (
           <span className="muted assistant-small" role="status">{t("offer.used")}</span>
         ) : (
-          <button
-            type="button"
-            className="button-secondary assistant-goto"
-            disabled={pending}
-            onClick={() => askConfidential(message.key, message.question, offer)}
-          >
-            {t("offer.ask")}
-          </button>
+          <div className="assistant-offer-action">
+            <button type="button" className="button-primary" disabled={pending} onClick={() => askConfidential(message.key, message.question, offer)}>
+              {t("offer.ask")}
+            </button>
+          </div>
         )}
       </section>
     );
@@ -406,10 +436,10 @@ export function AssistantPanel({
           {answer.confidential ? <> <ClassificationBadge level={2} /></> : null}
         </span>
         {fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer)}
-        {answer.segments?.some((segment) => segment.inserted) ? <p className="muted assistant-small">{t("answer.insertedHint")}</p> : null}
-        {answer.context_withheld ? <p className="muted assistant-small">{t("answer.contextWithheld", { count: answer.context_withheld })}</p> : null}
-        {answer.notice === "deep_quota" ? <p className="muted assistant-small">{t("answer.deepQuota")}</p> : null}
-        {answer.notice === "deep_used" ? <p className="muted assistant-small">{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</p> : null}
+        {answer.segments?.some((segment) => segment.inserted) ? <Note marker="inserted">{t("answer.insertedHint")}</Note> : null}
+        {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
+        {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
+        {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}
         {answer.number_card ? numberCard(answer.number_card) : null}
         {answer.access ? accessCard(answer.access) : null}
         {answer.target ? targetButton(answer.target) : null}
@@ -476,6 +506,13 @@ export function AssistantPanel({
     ...(dataAvailable ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
     ...EXAMPLES.map((key) => t(`panel.examples.${key}`)),
   ];
+
+  // Kontingent (Design 10.12.): Restanzeige ab 80 %, bei leerem Kontingent ein ruhiger Hinweis; Hilfe geht weiter.
+  const hasQuota = quota !== null && quota.quota !== 0;
+  const quotaShare = quota !== null && hasQuota ? (quota.quota - quota.remaining) / quota.quota : 0;
+  const quotaRemaining = quota?.remaining ?? 0;
+  const quotaNearly = hasQuota && quotaShare >= 0.8 && quotaRemaining >= tariffHelp;
+  const quotaEmpty = quota !== null && (quota.limit_reached || (hasQuota && quotaRemaining < tariffHelp));
 
   // Verlauf (x1): Knöpfe im Kopf nur mit Verlauf der Organisation
   const headerActions = withHistory ? (
@@ -584,6 +621,17 @@ export function AssistantPanel({
               <div key={message.key}>{renderAnswer(message)}</div>
             ),
           )}
+          {quotaEmpty ? (
+            <section className="assistant-quota-empty" aria-label={t("usage.emptyTitle")}>
+              <strong>{t("usage.emptyTitle")}</strong>
+              <p>{quota?.limit_reached ? t("errors.costCap") : t("usage.emptyText")}</p>
+              {canManageSettings ? (
+                <Link href={"/tenant-settings/abo?tab=assistant" as Route} className="button-secondary assistant-goto" onClick={onClose}>
+                  {t("usage.requestPackage")}
+                </Link>
+              ) : null}
+            </section>
+          ) : null}
           {pending ? (
             <div className="assistant-message assistant-message-bot" role="status">
               {steps.length === 0 ? (
@@ -615,6 +663,9 @@ export function AssistantPanel({
             />
             <span id={hintId} className="field-help">{t("panel.sendHint")} {dataAvailable ? t("panel.privacyHintData") : t("panel.privacyHint")}</span>
           </label>
+          {quotaNearly && quota ? (
+            <Note>{t("usage.nearlyEmpty", { remaining: quota.remaining, quota: quota.quota })}</Note>
+          ) : null}
           <div className="assistant-form-actions">
             <span className="muted assistant-small">{footer}</span>
             <button type="submit" className="button-primary" disabled={pending || !draft.trim()}>{t("panel.send")}</button>

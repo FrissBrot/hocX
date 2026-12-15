@@ -83,7 +83,9 @@
       "historyMax": "Cronologia al massimo",
       "historyOff": "Nessuna cronologia",
       "historyDays": "{days} giorni",
-      "historyMaxHelp": "Le organizzazioni possono scegliere più breve, mai più lungo. Accorciare nasconde subito le conversazioni più vecchie; il job di pulizia giornaliero le elimina."
+      "historyMaxHelp": "Le organizzazioni possono scegliere più breve, mai più lungo. Accorciare nasconde subito le conversazioni più vecchie; il job di pulizia giornaliero le elimina.",
+      "availabilityTitle": "Disponibilità",
+      "costsTitle": "Costi e limiti"
     },
     "stats": {
       "daily": "Domande al giorno (30 giorni)",
@@ -165,7 +167,10 @@
         "all": "Tutte"
       },
       "availabilityHelp": "Stessa lista pilota dell'assistente. Le organizzazioni attivano comunque da sé le domande sui dati.",
-      "needsConfirmation": "Inserisci prima data e riferimento della conferma."
+      "needsConfirmation": "Inserisci prima data e riferimento della conferma.",
+      "pledgeTitle": "Domande sui dati · conferma del fornitore",
+      "confirmedBadge": "Confermato il {date}",
+      "notConfirmedBadge": "Non confermato"
     }
   }
 }
