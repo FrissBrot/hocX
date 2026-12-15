@@ -320,6 +320,7 @@ class Outcome:
     lang_ok: bool | None = None
     text: str = ""
     raw_answer: str = ""
+    last_tool: str = ""
 
     @property
     def passed(self) -> bool:
@@ -433,6 +434,9 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
             except (ValueError, AttributeError):
                 answer = final
             outcome.raw_answer = str(answer)[:300]
+            tool_lines = [line for exchange in exchanges if exchange.kind == "tools" for line in exchange.sent.split("\n")
+                          if line.startswith('{"role": "tool"')]
+            outcome.last_tool = tool_lines[-1][:700] if tool_lines else ""
             outcome.free_number = _free_number(str(answer))
         if result.question_id is not None:
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
@@ -554,7 +558,7 @@ def describe(outcome: Outcome) -> str:
         parts.append(f"Quellen erwartet {list(q.sources)}, erhalten {outcome.sources_got}")
     if outcome.number_ok is False:
         parts.append(f"Zahl erwartet {outcome.number_expected}, erhalten {outcome.number_got} (Modell: «{outcome.raw_answer}», "
-                     f"Antwort: «{outcome.text}»)")
+                     f"Antwort: «{outcome.text}», Werkzeug: {outcome.last_tool})")
     if outcome.stage_ok is False:
         parts.append(f"Stufe {outcome.stage}")
     if outcome.anon_leaks:
