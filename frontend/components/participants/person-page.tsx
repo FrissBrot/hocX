@@ -10,7 +10,6 @@ import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged } from "@/com
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
 import { AccessPreviewModal } from "@/components/users/access-preview-modal";
-import { PersonAccessSection } from "@/components/participants/person-access-section";
 import { PersonCard, PersonIcon } from "@/components/participants/person-card";
 import { RoleSidePanel } from "@/components/users/role-side-panel";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
@@ -49,6 +48,7 @@ export type PersonPermissions = {
   contactEdit?: boolean;
 };
 
+type AccessSectionComponent = typeof import("@/components/participants/person-access-section").PersonAccessSection;
 type ContactSectionComponent = typeof import("@/components/participants/person-contact-section").PersonContactSection;
 
 type Props = {
@@ -186,6 +186,8 @@ export function PersonPage({
   }, [permissions.contactDetails]);
   const [editing, setEditing] = useState<Record<CardKey, boolean>>({ person: false, membership: false, tariff: false });
   const [accessOpen, setAccessOpen] = useState(false);
+  // «Verwalten ›»: Zugangsbereich erst beim Klick laden (import() statt next/dynamic, Bundle-Budget)
+  const [AccessSection, setAccessSection] = useState<AccessSectionComponent | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const editButtons = useRef<Partial<Record<CardKey, HTMLButtonElement | null>>>({});
   const formRefs = useRef<Partial<Record<CardKey, HTMLFormElement | null>>>({});
@@ -472,7 +474,9 @@ export function PersonPage({
     }
   }
 
-  function openAccess() {
+  async function openAccess() {
+    const loaded = await import("@/components/participants/person-access-section");
+    setAccessSection(() => loaded.PersonAccessSection);
     setAccessOpen(true);
     window.requestAnimationFrame(() => {
       loginSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -846,7 +850,7 @@ export function PersonPage({
             icon={<PersonIcon name="key" />}
             title={t("person.sections.login")}
             actions={permissions.access ? (
-              <button type="button" className="button-secondary button-ghost" aria-expanded={accessOpen} aria-controls="person-login" onClick={() => (accessOpen ? setAccessOpen(false) : openAccess())}>
+              <button type="button" className="button-secondary button-ghost" aria-expanded={accessOpen} aria-controls="person-login" onClick={() => (accessOpen ? setAccessOpen(false) : void openAccess())}>
                 {t("person.manage")}
               </button>
             ) : null}
@@ -923,8 +927,8 @@ export function PersonPage({
         </div>
       </div>
 
-      {accessOpen ? (
-        <PersonAccessSection
+      {accessOpen && AccessSection ? (
+        <AccessSection
           sectionRef={loginSectionRef}
           titleRef={loginTitleRef}
           person={person}
