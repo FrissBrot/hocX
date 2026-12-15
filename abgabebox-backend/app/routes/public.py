@@ -637,6 +637,18 @@ async def _delete_moved(db: Session, saved_files: list[dict]) -> None:  # loop-o
         except Exception as exc:
             _history_logger.warning("Verschobene Datei nicht gelöscht (%s)", type(exc).__name__)
             db.rollback()
+            # Im Fehlerprotokoll sichtbar machen: dort bleibt die Datei ohne Datenbankzeile liegen
+            # (etwa bei einer Schreibsperre während Wartung) und muss von Hand entfernt werden.
+            try:
+                repository.insert_error_log(
+                    db, tenant_id=None, request_method=None, request_path=None, status_code=None,
+                    error_type="orphaned_upload_file",
+                    error_message=f"Verschobene Datei eines gescheiterten Uploads nicht gelöscht ({type(exc).__name__}): {f['storage_path']}",
+                    traceback=None,
+                )
+            except Exception as log_exc:  # noqa: BLE001 - best effort, der Upload scheitert ohnehin
+                _history_logger.warning("Fehlerprotokoll nicht geschrieben (%s)", type(log_exc).__name__)
+                db.rollback()
 
 
 async def _discard_quarantined(db: Session, quarantine_files: list[dict]) -> None:  # loop-ok: nur über run_coroutine_in_thread (upload)

@@ -130,6 +130,15 @@ def test_only_access_relevant_changes_raise_the_state(world, db):
     assert db.info.get("access_epoch_tenants") == {tenant.id}
 
 
+def test_new_rows_in_column_watched_tables_do_not_raise_the_state(world, db):
+    """Anmeldungen, neue Protokolle oder Konten entziehen nichts: kein Neuprüfen offener Sockets."""
+    _shared, tenant, _protocol, _reader = world
+    db.info.pop("access_epoch_tenants", None)
+    make_protocol(db, tenant.id, make_template(db, tenant.id).id, protocol_number="P-neu")
+    db.flush()
+    assert not db.info.get("access_epoch_tenants")
+
+
 def test_bulk_updates_count_only_for_watched_columns(world, db):
     from sqlalchemy import false, func, update
 

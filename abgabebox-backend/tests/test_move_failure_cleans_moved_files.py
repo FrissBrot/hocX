@@ -55,3 +55,24 @@ def test_failed_move_deletes_files_already_moved(monkeypatch):
             "token", "assignment", "event-1", captcha_session_token="token", db=Db(), files=files))
     # Datei 1 liegt schon im regulären Speicher (tenant-1/1.pdf) und muss wieder weg
     assert "tenant-1/1.pdf" in deleted
+
+
+def test_undeletable_moved_file_lands_in_error_log(monkeypatch):
+    """Lässt sich eine schon verschobene Datei nicht löschen (z. B. Schreibsperre), steht sie im
+    Fehlerprotokoll, statt still liegen zu bleiben."""
+    logged = []
+    monkeypatch.setattr(public.repository, "insert_error_log", lambda db, **kw: logged.append(kw))
+
+    def fenced(db, key):
+        raise public.StorageWriteFenced("wartung")
+
+    monkeypatch.setattr(public, "delete_object", fenced)
+
+    class Db:
+        def commit(self): pass
+        def rollback(self): pass
+
+    asyncio.run(public._delete_moved(Db(), [{"scan_status": "clean", "storage_path": "tenant-1/1.pdf"}]))
+    assert len(logged) == 1
+    assert logged[0]["error_type"] == "orphaned_upload_file"
+    assert "tenant-1/1.pdf" in logged[0]["error_message"]

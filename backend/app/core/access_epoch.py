@@ -37,7 +37,9 @@ KEY_PREFIX = "hocx:collab:access-epoch:"
 ALL = "all"
 _INFO_KEY = "access_epoch_tenants"
 
-# Tabelle -> beobachtete Spalten (None = jede Änderung, auch Anlegen und Löschen)
+# Tabelle -> beobachtete Spalten (None = jede Änderung, auch Anlegen und Löschen). Bei Tabellen mit
+# Spaltenliste zählen nur Änderungen dieser Spalten und Löschungen: eine neue Zeile (Anmeldung,
+# Protokoll, Konto, Faktor) entzieht niemandem ein Recht und soll offene Sockets nicht neu prüfen lassen.
 WATCHED: dict[str, frozenset[str] | None] = {
     "user_role": None,
     "tenant_role": frozenset({"max_classification"}),
@@ -62,12 +64,16 @@ def _table(obj) -> str | None:
     return getattr(type(obj), "__tablename__", None)
 
 
-def _relevant(obj, *, changed_only: bool) -> bool:
+def _relevant(obj, *, changed_only: bool, created: bool = False) -> bool:
     table = _table(obj)
     if table not in WATCHED:
         return False
     columns = WATCHED[table]
-    if columns is None or not changed_only:
+    if columns is None:
+        return True
+    if created:
+        return False
+    if not changed_only:
         return True
     state = inspect(obj)
     return any(state.attrs[name].history.has_changes() for name in columns if name in state.attrs)
@@ -79,7 +85,8 @@ def _tenants(session: Session) -> set:
 
 @event.listens_for(Session, "after_flush")
 def _collect_flush(session: Session, _flush_context) -> None:
-    changed = [obj for obj in (*session.new, *session.deleted) if _relevant(obj, changed_only=False)]
+    changed = [obj for obj in session.new if _relevant(obj, changed_only=False, created=True)]
+    changed += [obj for obj in session.deleted if _relevant(obj, changed_only=False)]
     changed += [obj for obj in session.dirty if _relevant(obj, changed_only=True)]
     if not changed:
         return
@@ -95,6 +102,8 @@ def _collect_bulk(state: ORMExecuteState) -> None:
     if table not in WATCHED:
         return
     columns = WATCHED[table]
+    if state.is_insert and columns is not None:
+        return  # neue Zeilen entziehen nichts (siehe WATCHED)
     if state.is_update and columns is not None:
         written = _set_columns(state.statement)
         if written is not None and not (written & columns):
