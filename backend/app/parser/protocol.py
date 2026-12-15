@@ -23,8 +23,10 @@ from __future__ import annotations
 import base64
 import json
 import os
+import random
 import socket
 import struct
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -65,6 +67,14 @@ OP_TIMEOUTS: dict[str, float] = {
 }
 OPS = frozenset(OP_TIMEOUTS)
 QUEUE_WAIT_SECONDS = 30.0
+
+# Aufrufer-Seite (1.17): höchstens so viele gleichzeitige Aufträge je Prozess an den Dienst; weitere
+# Threads warten hier (bis QUEUE_WAIT_SECONDS) statt den Dienst mit Verbindungen zu fluten. Meldet der
+# Dienst «busy», versucht der Aufrufer es nach kurzen, gestreuten Pausen erneut (BUSY_RETRY_DELAYS),
+# erst danach gilt er als nicht verfügbar (ParserUnavailable).
+CLIENT_CONCURRENCY = max(1, int(os.environ.get("PARSER_CLIENT_CONCURRENCY", "2")))
+BUSY_RETRY_DELAYS: tuple[float, ...] = (0.5, 2.0, 5.0)
+_client_slots = threading.BoundedSemaphore(CLIENT_CONCURRENCY)
 
 # unreadable: Datei ist kein (lesbares) Bild/Dokument dieser Art - erwartet, kein Fehlerprotokoll.
 # too_large: über dem Pixel-/Grössenlimit - erwartet. invalid_format: Format nicht erlaubt (Logo, Asset).
@@ -373,13 +383,31 @@ def socket_path() -> str:
 
 
 def call_socket(op: str, data: bytes, params: dict[str, Any] | None = None, *, path: str | None = None, timeout: float | None = None) -> Reply:
-    """Eine Anfrage an den Parser-Dienst. ParserRejected/ParserFailed/ParserUnavailable/ParserError."""
+    """Eine Anfrage an den Parser-Dienst. ParserRejected/ParserFailed/ParserUnavailable/ParserError.
+    Höchstens CLIENT_CONCURRENCY gleichzeitig je Prozess; «busy» wird nach BUSY_RETRY_DELAYS erneut
+    versucht (nicht bei ``timeout``, z. B. Gesundheitsprüfung: die soll die Lage sofort sehen)."""
     if op not in OPS:
         raise ValueError(f"unbekannte Operation {op!r}")
     if len(data) > MAX_INPUT_BYTES:
         raise ParserRejected("too_large", "Datei zu gross für die Verarbeitung")
     params = validate_params(dict(params or {}))
     head = encode_head({"version": PROTOCOL_VERSION, "op": op, "params": params}, [len(data)])
+    delays = BUSY_RETRY_DELAYS if timeout is None else ()
+    for attempt in range(len(delays) + 1):
+        if not _client_slots.acquire(timeout=QUEUE_WAIT_SECONDS):
+            raise ParserUnavailable("busy", "zu viele gleichzeitige Aufträge in diesem Prozess")
+        try:
+            return _call_once(op, head, data, path=path, timeout=timeout)
+        except ParserUnavailable as exc:
+            if exc.code != "busy" or attempt >= len(delays):
+                raise
+        finally:
+            _client_slots.release()
+        time.sleep(delays[attempt] * random.uniform(0.5, 1.5))  # nosec B311 - Streuung, kein Geheimnis
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+def _call_once(op: str, head: bytes, data: bytes, *, path: str | None, timeout: float | None) -> Reply:
     deadline_seconds = timeout if timeout is not None else OP_TIMEOUTS[op] + QUEUE_WAIT_SECONDS + 10
     target = path or socket_path()
     started = time.monotonic()

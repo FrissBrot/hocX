@@ -14,22 +14,27 @@ import time
 import traceback as traceback_module
 from typing import Any
 
-from app.parser_protocol import ParserError, ParserRejected, Reply, call_socket
+from app.parser_protocol import ParserError, ParserRejected, ParserUnavailable, Reply, call_socket
 
 _logger = logging.getLogger(__name__)
 _REPORT_INTERVAL = 60.0
-_last_report = 0.0
+# Ausgelastet/nicht erreichbar (1.17): höchstens alle 15 min - ein Ausfall ist ein Ereignis, keine Flut
+# (das Backend meldet ihn zusätzlich über /admin/system).
+_UNAVAILABLE_REPORT_INTERVAL = 15 * 60.0
+_last_report: dict[str, float] = {}
 _report_lock = threading.Lock()
 
 
 def report(exc: ParserError) -> None:
-    """Höchstens einmal je Minute und Prozess ins Fehlerprotokoll (nie mit Dateiinhalt)."""
-    global _last_report
+    """Höchstens einmal je Minute (Ausfall: je 15 min) und Prozess ins Fehlerprotokoll (nie mit
+    Dateiinhalt)."""
+    interval = _UNAVAILABLE_REPORT_INTERVAL if isinstance(exc, ParserUnavailable) else _REPORT_INTERVAL
+    kind = type(exc).__name__
     with _report_lock:
         now = time.monotonic()
-        if now - _last_report < _REPORT_INTERVAL:
+        if kind in _last_report and now - _last_report[kind] < interval:
             return
-        _last_report = now
+        _last_report[kind] = now
     try:
         from app.db import SessionLocal
         from app.repository import insert_error_log
