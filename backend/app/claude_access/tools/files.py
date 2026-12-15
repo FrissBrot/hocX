@@ -14,8 +14,11 @@ from app.claude_access.policy import Output
 from app.claude_access.search_text import excerpt, resolve_query, terms
 from app.claude_access.sources import files as source
 from app.claude_access.tools.common import (
-    SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, TagText, next_cursor, offset_of,
+    SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref,
 )
+
+# Dateiseite der App (ohne Kennung: die Seite kennt keinen Direktlink auf eine Datei)
+FILES_PATH = "/files"
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -89,7 +92,8 @@ def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
     masker = principal.masker(db) if principal.mask_names_for("files") else None
     name = masker.mask(stored_file.original_name) if masker else stored_file.original_name
     data = {"id": str(args.file_id), "name": name, "status": extracted.status, "zeichen_gesamt": extracted.total_chars,
-            "namen_maskiert": masker is not None}
+            "namen_maskiert": masker is not None,
+            "quelle": source_ref(name, stored_file.created_at.date() if getattr(stored_file, "created_at", None) else None, FILES_PATH)}
     content = None
     if extracted.text is not None:
         # Erst maskieren, dann schneiden: sonst setzte ein frei gewählter offset einen Namen aus zwei
@@ -133,7 +137,10 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
     items = [
         {"datei": {"id": str(hit.file_id), "name": masker.mask(hit.name) if masker else hit.name,
                    "datum": hit.created_at.date().isoformat() if hit.created_at else None},
-         "auszug": excerpt(hit.text, locate, masker=masker)}
+         "auszug": excerpt(hit.text, locate, masker=masker),
+         # Quelle (W9; Quellen-Chip des Assistenten): Dateiname, Datum, Dateiseite der App
+         "quelle": source_ref(masker.mask(hit.name) if masker else hit.name, hit.created_at.date() if hit.created_at else None,
+                              FILES_PATH)}
         for hit in hits
     ]
     return Output(

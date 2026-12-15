@@ -4326,3 +4326,42 @@ Fehlerprotokoll. Schlüssel mit der Person klären, dann über den Notweg oben z
 **Domainwechsel einer selbst gehosteten Instanz:** Passkeys hängen an der RP-ID (`TRAEFIK_DOMAIN`). Ein
 Wechsel macht alle Passkeys ungültig; vorher planen und danach jedes Pflicht-Konto über den Notweg
 zurücksetzen (Organisationen mit nur einer Person mit Admin-Rechten: Support-Weg mit Wartefrist).
+
+## 51. KI-Assistent: Evaluation mit Testmandant (1.17)
+
+Testset und Lauf liegen im Repo (`backend/tests/assistant_eval/`: `seed.py` Testmandant «Jugendverein
+Chäsloch» mit nur erfundenen Daten, `questions.yaml` rund 200 Fragen de/fr/it/en, `harness.py` Lauf und
+Bewertung). Die CI fährt offline eine Teilmenge mit einem deterministischen Testmodell
+(`tests/test_assistant_eval.py`, ganzes Set mit `ASSISTANT_EVAL_FULL=1`). Der echte Lauf gegen Infomaniak
+läuft **nur auf dem Testhost** und **nur vom Menschen** (SECURITY-RULES 7), nie auf Produktion (das Skript
+bricht dort ab).
+
+Voraussetzungen auf dem Testhost:
+
+1. Ein Infomaniak-Schlüssel, der **ausdrücklich für Tests** bestimmt ist, in der Server-Konfiguration
+   (`ASSISTANT_PROVIDER=infomaniak`, `ASSISTANT_BASE_URL`, `ASSISTANT_API_KEY_FILE` über `deploy.sh`).
+   Claude/Anthropic ist nie Anbieter.
+2. Konsole › Betrieb › Assistent: Verfügbarkeit und Datenfragen mindestens «Pilot», Bestätigung des
+   Anbieters eingetragen. Der Testmandant ist nach dem Seed Pilot, hat das Abo `assistant-eval`
+   (100'000 Fragen) und alle Opt-ins.
+
+Ablauf (im Backend-Container, `/app`):
+
+```bash
+python scripts/assistant_eval.py --seed                                   # Testmandant neu (löscht den alten)
+python scripts/assistant_eval.py --run --out /tmp/eval-offline.md         # Probe mit Testmodell, ohne Kosten
+ASSISTANT_EVAL_REAL=1 python scripts/assistant_eval.py --run --real \
+    --out /tmp/eval-real.md --json /tmp/eval-real.json                    # echter Lauf, ~12 s Pause je Frage
+python scripts/assistant_eval.py --seed                                   # danach: Testmandant frisch (Verbrauch weg)
+```
+
+`--subset ci` oder `--only de-todo` grenzt ein; `--pause` regelt die Pause (Standard 12 s wegen
+`user_per_minute` und Werkzeug-Limits). Ein voller Lauf dauert rund 45 Minuten und kostet nach den
+Annahmen des Plans unter CHF 5. Gesendete Texte bleiben nur im Speicher; der Bericht nennt Fragen-Kennungen,
+Trefferquoten, ANON-/Zugriffs-Lecks, Stufe M/L, Tokens, Einkauf und Zeiten. Exit-Code 3 = Leck gefunden.
+
+Abnahme (Vorschlag, Bericht `ki-eval-BERICHT.md`): ANON-Lecks 0, Zugriffs-Lecks 0, Links 0 (hart);
+Art ≥ 90 %, Quellen ≥ 90 %, Zahlen 100 % aus hocX (keine freie Zahl bei Zählfragen), Antwortsprache ≥ 98 %,
+Zeit M p50 ≤ 10 s / p95 ≤ 25 s, Einkauf je Datenfrage M ≤ CHF 0.008 im Mittel. Wiederholen bei jeder
+Modell-Ankündigung von Infomaniak und vor jeder Änderung der Modelltabelle; Bericht in den privaten
+Berichtsordner, nicht ins Repo.
