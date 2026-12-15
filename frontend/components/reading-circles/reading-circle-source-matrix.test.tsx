@@ -92,6 +92,20 @@ it("zeigt Herkunft, wartenden Abgleich und übernimmt ihn über das Aktionen-Men
   expect(showToastMock).toHaveBeenCalledWith("Abgeglichen: 12 dazu, 0 weg", "success");
 });
 
+it("im Kreis-Dialog steht genau ein Banner «Abgleich wartet» mit Knopf; «Matrix lösen» fragt nach und schaltet die Bindung aus", async () => {
+  routes(BOUND);
+  render(<ReadingCircleManagement initialCircles={[BOUND]} roles={[]} people={[]} lists={[]} />);
+  fireEvent.click(screen.getByRole("button", { name: "Leitung" }));
+  const section = screen.getByTestId("circle-source-section");
+  expect(await within(section).findByText(/^Abgleich wartet\. Abgleich aus Protokoll LS-10/)).toBeInTheDocument();
+  fireEvent.click(within(section).getByRole("button", { name: "Abgleich übernehmen" }));
+  await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/reading-circle-sources/s-1/apply-pending", expect.objectContaining({ method: "POST" })));
+  await waitFor(() => expect(within(section).queryByRole("button", { name: "Abgleich übernehmen" })).not.toBeInTheDocument());
+  fireEvent.click(within(section).getByRole("button", { name: "Matrix lösen" }));
+  await waitFor(() => expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Matrix lösen?", confirmLabel: "Matrix lösen" })));
+  await waitFor(() => expect(within(section).getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" })).not.toBeChecked());
+});
+
 it("legt Kreise je Spalte einer Matrix an", async () => {
   browserApiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path === "/api/templates") return [{ id: "tpl-1", name: "Leitungssitzung" }];
@@ -112,11 +126,43 @@ it("legt Kreise je Spalte einer Matrix an", async () => {
   fireEvent.click(await screen.findByRole("option", { name: "Einteilung › Gruppen › Leitung" }));
   expect(await within(dialog).findByText("Gruppe B")).toBeInTheDocument();
   expect(within(dialog).queryByRole("button", { name: /^Spalte/ })).not.toBeInTheDocument();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Lesekreise anlegen" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "2 Lesekreise anlegen" }));
   await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/reading-circle-sources/matrix", expect.objectContaining({
     method: "POST", body: JSON.stringify({ template_element_id: "te-1", block_key: "7", row_id: "r1" }),
   })));
   expect(showToastMock).toHaveBeenCalledWith("2 Lesekreise aus der Matrix", "success");
+});
+
+it("Kreise aus Matrix: Häkchen je Spalte, gleicher Name ergibt «(2)» und ist vorab nicht angehakt, Auswahl geht als column_ids", async () => {
+  browserApiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === "/api/templates") return [{ id: "tpl-1", name: "Leitungssitzung" }];
+    if (path.startsWith("/api/reading-circle-sources/matrix-options")) return OPTIONS;
+    if (path === "/api/reading-circle-sources/matrix-preview") {
+      return {
+        ...PREVIEW,
+        circles: [
+          { name: "Gruppe A", column_id: "c1", existing_circle_id: null, final_name: null, people: [{ id: "p1", display_name: "Anna", lacks_read: false, lacks_login: false }] },
+          { name: "Gruppe B", column_id: "c2", existing_circle_id: "k-7", final_name: "Gruppe B (2)", people: [] },
+        ],
+      };
+    }
+    if (path === "/api/reading-circle-sources/matrix" && init?.method === "POST") return { ...MATRIX_SOURCE, kind: "matrix_columns", circles: [{ id: "a" }] };
+    return [];
+  });
+  render(<ReadingCircleManagement initialCircles={[]} roles={[]} people={[]} lists={null} />);
+  fireEvent.click(screen.getByRole("button", { name: "Kreise aus Matrix" }));
+  const dialog = screen.getByRole("dialog");
+  fireEvent.click(await within(dialog).findByRole("button", { name: /^Sitzungsvorlage/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Leitungssitzung" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: /^Matrix-Zeile/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Einteilung › Gruppen › Leitung" }));
+  expect(await within(dialog).findByText("Lesekreis «Gruppe B» gibt es schon: Der neue Kreis heisst «Gruppe B (2)», der bestehende bleibt unverändert.")).toBeInTheDocument();
+  expect(within(dialog).getByRole("checkbox", { name: "Gruppe A" })).toBeChecked();
+  expect(within(dialog).getByRole("checkbox", { name: "Gruppe B" })).not.toBeChecked();
+  fireEvent.click(within(dialog).getByRole("button", { name: "1 Lesekreis anlegen" }));
+  await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/reading-circle-sources/matrix", expect.objectContaining({
+    method: "POST", body: JSON.stringify({ template_element_id: "te-1", block_key: "7", row_id: "r1", column_ids: ["c1"] }),
+  })));
 });
 
 it("sourceAction/sourceLabel für Matrix-Quellen; Kreis-Satz je Spalte nie am Kreis änderbar", () => {

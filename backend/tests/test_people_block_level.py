@@ -16,7 +16,7 @@ from app.api.routes import protocol_elements as element_routes
 from app.core.permissions import P
 from app.documents.permissions import level_missing
 from app.models import Protocol, ProtocolElementBlock
-from app.services import content_access, protocol_classification
+from app.services import content_access, people_block_service, protocol_classification
 from app.services.access_service import AccessService
 from tests.test_people_block import _create, _settings, _user, org  # noqa: F401 - Fixture
 
@@ -165,3 +165,20 @@ def test_savepoint_rollback_keeps_pending_sync(db, org):
     db.commit()
     db.expire_all()
     assert db.get(Protocol, org.protocol.id).classification_min == content_access.CONFIDENTIAL
+
+
+def test_reader_counts_follow_the_reading_circle(db, org):
+    """1.18: Hinweis «N von M im Lesekreis können es lesen» - nur Zahlen, ohne Lesekreis keine Angabe."""
+    from app.models import Circle, CircleMember
+    from tests.factories import make_app_user
+
+    assert people_block_service.reader_counts(db, org.tenant.id, org.protocol.id) is None
+    circle = Circle(tenant_id=org.tenant.id, name="Vorstand-Leser")
+    db.add(circle)
+    db.flush()
+    member = make_app_user(db, "leser-1-18@example.com", tenant_id=org.tenant.id, first_name="Lea", last_name="Leser")
+    db.add(CircleMember(tenant_id=org.tenant.id, circle_id=circle.id, kind="user", user_id=member.id))
+    org.protocol.reading_circle_id = circle.id
+    db.commit()
+    # Standardrolle «reader»: höchstens «intern» und kein zweiter Faktor → Mitglied, aber nicht bereit
+    assert people_block_service.reader_counts(db, org.tenant.id, org.protocol.id) == {"total": 1, "ready": 0, "circle": "Vorstand-Leser"}

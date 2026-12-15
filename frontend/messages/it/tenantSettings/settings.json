@@ -535,19 +535,25 @@
   },
   "functionList": {
     "title": "Lista delle funzioni",
-    "description": "Di serie la lista «Funzioni». Se l'organizzazione tiene già una propria lista di cariche o funzioni, questa può assumerne il ruolo.",
-    "label": "Lista delle funzioni",
+    "description": "Questo elenco mostra nel profilo di ogni persona quale funzione ha.",
+    "label": "Elenco",
     "option": "{name} ({count, plural, one {# voce} other {# voci}})",
-    "help": "Si possono scegliere liste attive con una colonna di testo (denominazione) e una colonna di persone. Voci, cerchie di lettura, consegne e responsabili della lista scelta restano; la lista delle funzioni precedente diventa una lista normale.",
+    "help": "Si possono scegliere elenchi attivi con una colonna di testo (denominazione) e una colonna di persone. Di serie vale l’elenco «Funzioni».",
     "confirm": "«{list}» diventa la lista delle funzioni e appare sempre nel profilo dei membri. «{previous}» resta una lista normale. Continuare?",
     "confirmLabel": "Assumere",
     "saved": "«{list}» è ora la lista delle funzioni.",
     "saveFailed": "Impossibile salvare la lista delle funzioni.",
     "loadFailed": "Impossibile caricare la lista delle funzioni.",
-    "openList": "Apri la lista delle funzioni",
+    "openList": "Apri elenco",
     "errors": {
       "list_function_unsuitable": "Questa lista deve essere attiva e avere una colonna di testo come denominazione e una colonna di persone.",
       "list_not_found": "Lista non trovata."
-    }
+    },
+    "changesTitle": "Cosa cambia con il cambio",
+    "changeProfile": "Il profilo mostra le voci del nuovo elenco.",
+    "changeBindings": "I circoli di lettura e le consegne restano legati al loro elenco. Si sposta solo il contrassegno «elenco delle funzioni».",
+    "changePrevious": "Il precedente elenco delle funzioni diventa un elenco ordinario; la sua cronologia resta.",
+    "confirmTitle": "Cambiare l’elenco delle funzioni?",
+    "confirmWithNumbers": "«{list}» ({entries, plural, one {# voce} other {# voci}}) diventa l’elenco delle funzioni. {circles, plural, =0 {Nessun circolo di lettura dipende dall’elenco.} one {# circolo di lettura resta legato all’elenco.} other {# circoli di lettura restano legati all’elenco.}} {people, plural, =0 {Nessuno vede nuove voci nel profilo.} one {# persona vede} other {# persone vedono}} le nuove voci nel proprio profilo. «{previous}» resta un elenco ordinario."
   }
 }

@@ -765,6 +765,20 @@ def get_people_block_options(db: Session = Depends(get_db), user: CurrentUser = 
     return people_block_service.options(db, user)
 
 
+@router.get("/protocol-element-blocks/{protocol_element_block_id}/people-readers")
+def get_people_block_readers(protocol_element_block_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> dict:
+    """Hinweis im Einstellungsdialog «Personen anzeigen» (1.18): wie viele Mitglieder des Lesekreises ein
+    vertrauliches Protokoll lesen könnten (Höchststufe «vertraulich» und zweiter Faktor eingerichtet).
+    ``readers`` ist null ohne Lesekreis. Nur lesend, nur Zahlen."""
+    require_permission(user, P.MEETINGS_EDIT)
+    block = public_id_service.get_by_public_id(db, ProtocolElementBlock, protocol_element_block_id, tenant_id=user.current_tenant_id)
+    if block is None:
+        raise HTTPException(status_code=404, detail="Protocol element block not found")
+    protocol_id = access_service.repository.protocol_id_for_block(db, protocol_element_block_id=block.id)
+    _ensure_readable_protocol_or_404(db, user, protocol_id, "Protocol element block not found")
+    return {"readers": people_block_service.reader_counts(db, user.current_tenant_id, protocol_id)}
+
+
 @router.post("/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync", response_model=ProtocolElementBlockRead)
 def sync_block_list_snapshot(
     protocol_element_block_id: uuid.UUID,

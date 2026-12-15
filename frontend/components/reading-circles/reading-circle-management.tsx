@@ -409,6 +409,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people, lists =
               lists={lists}
               disabled={busy}
               onChange={(source) => setForm((current) => (current ? { ...current, source } : current))}
+              onSynced={() => void reload()}
             />
             {lacksRead.length > 0 ? (
               <StatusBanner tone="info" message={t("form.lacksRead", { names: lacksRead.map(memberLabel).join(", ") })} />

@@ -2779,7 +2779,7 @@
    "anchor": "kontaktdaten",
    "page_title": "Konto & Anmeldung",
    "heading": "Meine Kontaktdaten",
-   "text": "Ebenfalls im Bereich Profil steht die Karte Kontaktdaten mit Übername, Adresse, Telefon und\nGeburtsdatum. Bearbeiten öffnet Meine Kontaktdaten; Änderungen gelten sofort, ohne Freigabe\ndurch die Verwaltung. Ein leeres Feld entfernt den Wert.\n- Der Übername ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und\n Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».\n- Mein Verlauf zeigt deine früheren Werte, wann und durch wen sie geändert wurden. Mit\n Wert samt Verlauf entfernen löschst du ein Feld samt allen früheren Werten endgültig.\n- Name, Ein- und Austritt sowie die Login-E-Mail (eigener Bestätigungsweg) ändert weiterhin die\n Verwaltung bzw. der Abschnitt Login-E-Mail.",
+   "text": "Ebenfalls im Bereich Profil steht die Karte Meine Kontaktdaten mit Übername, Adresse, Telefon und\nGeburtsdatum. Bearbeiten öffnet Meine Kontaktdaten; Änderungen gelten sofort, ohne Freigabe\ndurch die Verwaltung. Ein leeres Feld entfernt den Wert. Du siehst nur deine eigenen Angaben;\nÄnderungen stehen mit dem alten Wert im Verlauf. Ist die Sitzung nicht mit dem zweiten Faktor\nbestätigt, zeigt die Karte «Geschützt mit zweitem Faktor» und den Knopf Mit zweitem Faktor\nbestätigen.\n- Der Übername ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und\n Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».\n- Mein Verlauf zeigt deine früheren Werte, wann und durch wen sie geändert wurden. Mit\n Wert samt Verlauf entfernen löschst du ein Feld samt allen früheren Werten endgültig.\n- Name, Ein- und Austritt sowie die Login-E-Mail (eigener Bestätigungsweg) ändert weiterhin die\n Verwaltung bzw. der Abschnitt Login-E-Mail.",
    "part": 0
   },
   {
@@ -3247,7 +3247,7 @@
    "anchor": "funktions-liste",
    "page_title": "Mitglieder & Logins",
    "heading": "Funktions-Liste",
-   "text": "Jede Organisation hat genau eine Funktions-Liste. Ab Werk ist es die leere Liste «Funktionen» mit\nden Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen\nFunktions-Liste, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die\nSpalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und\nweitere Spalten anlegen geht.\nFührt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter\nEinstellungen › Personen › Funktions-Liste (Recht «Einstellungen verwalten»). Wählbar sind aktive\nListen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und\nVerantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+   "text": "Jede Organisation hat genau eine Funktions-Liste. Ab Werk ist es die leere Liste «Funktionen» mit\nden Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen\nFunktions-Liste, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die\nSpalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und\nweitere Spalten anlegen geht.\nFührt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter\nEinstellungen › Personen › Funktions-Liste (Recht «Einstellungen verwalten») die Liste und\nbestätigt mit Übernehmen. Wählbar sind aktive Listen mit Textspalte (Bezeichnung) und\nPersonenspalte. Die Seite erklärt Was sich beim Wechsel ändert, die Rückfrage nennt Zahlen\n(Einträge, Lesekreise an der Liste, Personen, die im Profil die neuen Einträge sehen):\n- Im Profil erscheinen die Einträge der neuen Liste.\n- Lesekreise und Abgaben bleiben an ihrer Liste gebunden. Nur das Kennzeichen «Funktions-Liste» wandert.\n- Die bisherige Funktions-Liste wird eine gewöhnliche Liste; ihr Verlauf bleibt erhalten.",
    "part": 0
   },
   {
@@ -3508,7 +3508,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort\n vertraulich – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der\n Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit\n Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis enthält\n Kontaktdaten. Ab dann sehe",
+   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort\n vertraulich – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der\n Dialog zeigt das beim Wählen: die Spalten tragen den Hinweis vertraulich, und die Warnung («Das\n Protokoll wird jetzt «vertraulich». Wegen «Telefon».») nennt bei einem Protokoll mit Lesekreis, wie\n viele Mitglieder es dan",
    "part": 4
   },
   {
@@ -3517,7 +3517,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "n Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder\n in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise\n im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,\n ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden /",
+   "text": "n lesen können («4 von 11 im Lesekreis «Vorstand» haben einen zweiten Faktor\n eingerichtet»; gezählt wird, wer Freigabe «Vertraulich» und einen zweiten Faktor eingerichtet hat,\n nicht wer gerade damit angemeldet ist). Die Stufe im Protokollkopf trägt zuerst «eben geändert:\n Kontaktspalten», danach enthält Kontaktdaten. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder\n in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise\n im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,\n ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere ne",
    "part": 5
   },
   {
@@ -3526,7 +3526,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": " Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Ti",
+   "text": "ue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die ",
    "part": 6
   },
   {
@@ -3535,7 +3535,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "tel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Tra",
+   "text": "Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». ",
    "part": 7
   },
   {
@@ -3544,7 +3544,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "ktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "text": "In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
    "part": 8
   },
   {
@@ -3976,7 +3976,7 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "cht ab und vermerkt das im Verlauf.\nBedienen (unter Zugriff → Lesekreise):\n- Im Dialog eines Lesekreises Personen aus einer Liste oder Matrix übernehmen einschalten,\n Matrix wählen, dann Sitzungsvorlage, Matrix-Zeile (Traktandum › Block › Zeile) und\n Spalte («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene\n Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). Speichern bindet die Zeile\n und übernimmt diesen Stand gleich.\n- Kreise aus Matrix (neben Kreise aus Gruppenliste): Vorlage und Zeile wählen; die Vorschau\n zeigt je Spalte den künftigen Lesekreis. Lesekreise anlegen legt sie an. Solche Lesekreise\n heissen immer wie ihre Spalte.\n- In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein\n Abgleich, zeigt das Kennzeichen Abgleich wartet; im Aktionsmenü übernimmt Abgleich\n übernehmen ihn. Matrix lösen löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen\n werden zu von Hand gewählten Mitgliedern).\nRegeln:\n- Binden, Lösen und Übernehmen kann nur, wer «Lesekreise verwalten» hat.\n- Der Abgleich geschieht beim Abschliessen des Protokolls, und zwar bevor hocX den Stand des\n Lesekreises festhält: W",
+   "text": "cht ab und vermerkt das im Verlauf.\nBedienen (unter Zugriff → Lesekreise):\n- Im Dialog eines Lesekreises Personen aus einer Liste oder Matrix übernehmen einschalten,\n Matrix wählen, dann Sitzungsvorlage, Matrix-Zeile (Traktandum › Block › Zeile) und\n Spalte («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene\n Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). Speichern bindet die Zeile\n und übernimmt diesen Stand gleich.\n- Im Dialog eines Matrix-Lesekreises steht je Zustand genau ein Hinweis: Abgleich wartet (mit\n dem Knopf Abgleich übernehmen), Noch kein abgeschlossenes Protokoll, Diese Vorlage hat\n keine Matrix mit einer Personen-Zeile oder «Im Protokoll fehlt diese Zeile». Die Mitglieder\n zeigen ihre Herkunft: Matrix oder von Hand. Matrix lösen fragt nach und lässt die\n Personen als von Hand gewählte Mitglieder im Lesekreis; es wirkt mit Speichern.\n- Kreise aus Matrix (neben Kreise aus Gruppenliste): Vorlage und Zeile wählen; die Liste\n zeigt je Spalte ein Häkchen mit der Zahl der Personen. Gibt es den Kreisnamen schon, steht der\n Hinweis «Lesekreis «Pfadi» gibt es schon: Der neue Kreis heisst «Pfadi (2)»»; diese Spalte ist\n vorab nicht ",
    "part": 1
   },
   {
@@ -3985,7 +3985,7 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die ",
+   "text": "angehakt, der bestehende Kreis und seine Leserechte bleiben unberührt. Der Knopf\n nennt die Zahl («3 Lesekreise anlegen»). Wer alle Spalten anhakt, bekommt auch später dazukommende\n Spalten als Lesekreise; mit einer Auswahl bleibt es bei den angehakten. Solche Lesekreise heissen\n immer wie ihre Spalte.\n- In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein\n Abgleich, zeigt das Kennzeichen Abgleich wartet; im Aktionsmenü übernimmt Abgleich\n übernehmen ihn. Matrix lösen löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen\n werden zu von Hand gewählten Mitgliedern).\nRegeln:\n- Binden, Lösen und Übernehmen kann nur, wer «Lesekreise verwalten» hat.\n- Der Abgleich geschieht beim Abschliessen des Protokolls, und zwar bevor hocX den Stand des\n Lesekreises festhält: Wer in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten",
    "part": 2
   },
   {
@@ -3994,11 +3994,20 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "text": "» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organi",
    "part": 3
   },
   {
-   "id": "rollen#wer-fehlt#30",
+   "id": "rollen#lesekreise-aus-matrizen#30",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "sationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "part": 4
+  },
+  {
+   "id": "rollen#wer-fehlt#31",
    "page": "benutzer/rollen/",
    "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
@@ -4007,7 +4016,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#31",
+   "id": "rollen#schutzregeln#32",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -4016,7 +4025,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#32",
+   "id": "rollen#schutzregeln#33",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -4025,7 +4034,7 @@
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#33",
+   "id": "rollen#sicherheit#34",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -4034,7 +4043,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#34",
+   "id": "rollen#sicherheit#35",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -4043,7 +4052,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#35",
+   "id": "rollen#mandantenuebergreifend#36",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -4052,7 +4061,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#36",
+   "id": "rollen#faq#37",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

@@ -6,6 +6,7 @@ vi.mock("@/lib/api/client", async (importOriginal) => ({ ...(await importOrigina
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 
+import { ApiError } from "@/lib/api/client";
 import { EMPTY_CONTACT } from "@/lib/contacts/contact-format";
 import { ProfileContactSection } from "./profile-contact-section";
 
@@ -43,5 +44,21 @@ describe("Mein Profil › Kontaktdaten (1.17, Selbstbearbeitung)", () => {
     expect(await within(dialog).findByText("Thun")).toBeTruthy();
     expect(within(dialog).getByText("Anna Muster (selbst)")).toBeTruthy();
     expect(apiFetch).toHaveBeenCalledWith("/api/users/me/contact/history");
+  });
+
+  it("zeigt Titel und Hinweis der eigenen Sicht, leere Felder als Strich", async () => {
+    apiFetch.mockResolvedValueOnce(EMPTY_CONTACT);
+    render(<ProfileContactSection />);
+    expect(await screen.findByText("Du siehst nur deine eigenen Angaben. Änderungen stehen mit dem alten Wert im Verlauf.")).toBeTruthy();
+    expect(screen.getByText("Meine Kontaktdaten")).toBeTruthy();
+    expect(screen.getAllByText("–").length).toBeGreaterThan(0);
+  });
+
+  it("ohne zweiten Faktor: Hinweis mit Bestätigung statt eines Fehlers", async () => {
+    apiFetch.mockRejectedValueOnce(new ApiError("mfa", "auth", 403, { code: "contact_details_mfa_required" }));
+    render(<ProfileContactSection />);
+    expect(await screen.findByText(/Geschützt mit zweitem Faktor\. Deine Kontaktdaten zeigt hocX erst nach der Bestätigung/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mit zweitem Faktor bestätigen" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Erneut versuchen" })).toBeNull();
   });
 });

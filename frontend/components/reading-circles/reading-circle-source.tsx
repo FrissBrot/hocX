@@ -8,6 +8,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useConfirm } from "@/contexts/confirm-context";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
@@ -18,7 +19,7 @@ import { optionsOf } from "@/lib/fields/field-values";
 import { formatDate } from "@/lib/utils/format";
 import type { CircleMember, CircleRead, CircleSourcePreview, CircleSourceRead, StructuredListDefinition } from "@/types/api";
 
-import { type MatrixDraft, MatrixSourceFields, matrixBody, matrixDraftComplete, matrixDraftFromSource, matrixSourceLabel } from "./reading-circle-source-matrix";
+import { type MatrixDraft, MatrixMembers, MatrixSourceFields, matrixBody, matrixDraftComplete, matrixDraftFromSource, matrixSourceLabel } from "./reading-circle-source-matrix";
 
 /**
  * Kreise aus Listen (1.16, Paket L3; Backend L1 `circle_source_service.py`):
@@ -200,11 +201,14 @@ type SectionProps = {
   /** null: Listen nicht verfügbar (ohne «Sitzungen bearbeiten») */
   lists: StructuredListDefinition[] | null;
   disabled?: boolean;
+  /** Wartenden Matrix-Abgleich übernommen: Kreise neu laden */
+  onSynced?: () => void;
 };
 
 /** Abschnitt «Mitglieder aus Liste» im Kreis-Dialog. */
-export function ReadingCircleSourceSection({ circle, draft, onChange, lists, disabled = false }: SectionProps) {
+export function ReadingCircleSourceSection({ circle, draft, onChange, lists, disabled = false, onSynced }: SectionProps) {
   const t = useTranslations("readingCircles");
+  const confirm = useConfirm();
   const setSource = circle?.source?.kind === "list_entries" || circle?.source?.kind === "matrix_columns" ? circle.source : null;
   const { list, personColumns, filterColumns } = listColumns(lists ?? [], draft.listId);
   const filterColumn = filterColumns.find((column) => column.id === draft.filterColumn) ?? null;
@@ -250,13 +254,22 @@ export function ReadingCircleSourceSection({ circle, draft, onChange, lists, dis
           ) : null}
           {draft.enabled && draft.origin === "matrix" ? (
             <>
-              <MatrixSourceFields circle={circle} draft={draft.matrix} disabled={disabled} onChange={(matrix) => patch({ matrix })} />
-              {circle?.source?.kind === "matrix_row" && !circle.source.missing ? (
-                <div className="field-stack">
-                  <span className="field-label">{t("matrix.derivedTitle")}</span>
-                  <DerivedMembers members={circle.members} />
-                </div>
-              ) : null}
+              <MatrixSourceFields
+                circle={circle}
+                draft={draft.matrix}
+                disabled={disabled}
+                onChange={(matrix) => patch({ matrix })}
+                onSynced={onSynced}
+                onRelease={circle?.source?.kind === "matrix_row" ? async () => {
+                  const ok = await confirm({
+                    title: t("matrix.releaseRowTitle"),
+                    message: t("matrix.releaseRowConfirm", { name: circle.name }),
+                    confirmLabel: t("matrix.releaseRow"),
+                  });
+                  if (ok) patch({ enabled: false, keepMembers: true });
+                } : undefined}
+              />
+              {circle?.source?.kind === "matrix_row" && !circle.source.missing ? <MatrixMembers circle={circle} /> : null}
             </>
           ) : draft.enabled && lists === null ? (
             <p className="field-help">{t("source.listsUnavailable")}</p>

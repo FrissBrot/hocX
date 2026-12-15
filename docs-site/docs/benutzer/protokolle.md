@@ -318,9 +318,12 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   abgeschlossene Protokoll nicht.
   **Kontaktdaten:** Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort
   **vertraulich** – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der
-  Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit
-  Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis **enthält
-  Kontaktdaten**. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder
+  Dialog zeigt das beim Wählen: die Spalten tragen den Hinweis **vertraulich**, und die Warnung («Das
+  Protokoll wird jetzt «vertraulich». Wegen «Telefon».») nennt bei einem Protokoll mit Lesekreis, wie
+  viele Mitglieder es dann lesen können («4 von 11 im Lesekreis «Vorstand» haben einen zweiten Faktor
+  eingerichtet»; gezählt wird, wer Freigabe «Vertraulich» und einen zweiten Faktor eingerichtet hat,
+  nicht wer gerade damit angemeldet ist). Die Stufe im Protokollkopf trägt zuerst «eben geändert:
+  Kontaktspalten», danach **enthält Kontaktdaten**. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder
   in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise
   im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,
   ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes

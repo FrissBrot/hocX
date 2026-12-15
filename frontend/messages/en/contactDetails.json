@@ -25,7 +25,10 @@
     "note": "Only visible with “View contact details” and a second factor"
   },
   "profile": {
-    "description": "Your address, phone numbers, date of birth and nickname. You can change them yourself; your nickname is visible to all members, the rest only to people with the permission “View contact details”."
+    "description": "Your address, phone numbers, date of birth and nickname. You can change them yourself; your nickname is visible to all members, the rest only to people with the permission “View contact details”.",
+    "title": "My contact details",
+    "foot": "You only see your own details. Changes appear in the history with the old value.",
+    "mfaMessage": "hocX shows your contact details only after you confirm with your second factor."
   },
   "mfa": {
     "message": "Contact details are only visible in a session confirmed with the second factor. Confirm with your code or passkey.",

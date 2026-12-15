@@ -199,7 +199,10 @@ class MatrixAnchor(BaseModel):
 
 
 class CircleMatrixSetCreate(MatrixAnchor):
-    """Je Spalte der Matrix ein Kreis (ohne Spalten-Auswahl)."""
+    """Je Spalte der Matrix ein Kreis (ohne Spalten-Auswahl ``column_id``). ``column_ids`` (1.18): nur
+    die angehakten Spalten; ohne Angabe alle Spalten mit fester Kennung."""
+
+    column_ids: list[str] | None = Field(default=None, min_length=1, max_length=200)
 
     @model_validator(mode="after")
     def _no_column(self) -> "CircleMatrixSetCreate":
@@ -243,7 +246,9 @@ class MatrixOptions(BaseModel):
 class MatrixPreviewCircle(BaseModel):
     name: str
     column_id: str | None = None
+    # «Je Spalte»: bestehender Kreis mit gleichem Namen; der neue Kreis heisst dann ``final_name`` («Name (2)»)
     existing_circle_id: uuid.UUID | None = None
+    final_name: str | None = None
     people: list[CircleSourcePerson] = []
 
 

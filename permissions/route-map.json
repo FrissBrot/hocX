@@ -4754,6 +4754,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/protocol-element-blocks/{protocol_element_block_id}/people-readers": {
+      "handler": "protocol_elements.get_people_block_readers",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template": {
       "handler": "protocol_elements.reset_protocol_element_block_to_template",
       "requires": [
@@ -5751,6 +5757,13 @@
     },
     "PUT /api/settings/function-list": {
       "handler": "list_profiles.put_function_list",
+      "requires": [
+        "meetings.edit",
+        "settings.manage"
+      ]
+    },
+    "GET /api/settings/function-list/preview": {
+      "handler": "list_profiles.get_function_list_preview",
       "requires": [
         "meetings.edit",
         "settings.manage"

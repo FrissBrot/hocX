@@ -5,6 +5,7 @@
   entscheidet nur ``list_profile_service.visible_lists`` (R6: in 1.17 alle «intern»). Fremde und
   unbekannte Personen ergeben dieselbe 404.
 - ``GET /users/me/assignments``: eigene Zuweisungen (ohne Personen-ID, nur das angemeldete Konto).
+- ``GET /settings/function-list/preview?list_id=``: Zahlen für die Rückfrage beim Wechsel (1.18).
 - ``GET/PUT /settings/function-list``: welche Liste die Funktions-Liste ist (``settings.manage`` und,
   weil Listen gelesen und umgestellt werden, ``meetings.edit``; eine an Lesekreise gebundene Liste
   zusätzlich mit MFA-Nachweis wie jede Änderung an ihr). Nur das Kennzeichen wandert; keine
@@ -25,7 +26,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models import ListDefinition, ListEntry, Participant
-from app.schemas.list_profile import FunctionListOption, FunctionListSettings, FunctionListUpdate, ProfileAssignmentRead
+from app.schemas.list_profile import FunctionListOption, FunctionListPreview, FunctionListSettings, FunctionListUpdate, ProfileAssignmentRead
 from app.services import circle_source_service, list_profile_service, public_id_service
 
 router = APIRouter()
@@ -77,6 +78,14 @@ def get_function_list(db: Session = Depends(get_db), user: CurrentUser = Depends
     require_permission(user, P.SETTINGS_MANAGE)
     require_permission(user, P.MEETINGS_EDIT)
     return _settings(db, user.current_tenant_id)
+
+
+@router.get("/settings/function-list/preview", response_model=FunctionListPreview)
+def get_function_list_preview(list_id: uuid.UUID = Query(...), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Zahlen für die Rückfrage beim Wechsel (1.18): Einträge, Personen im Profil, gebundene Lesekreise. Nur lesend."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    require_permission(user, P.MEETINGS_EDIT)
+    return FunctionListPreview(**list_profile_service.switch_preview(db, user.current_tenant_id, list_id))
 
 
 @router.put("/settings/function-list", response_model=FunctionListSettings)

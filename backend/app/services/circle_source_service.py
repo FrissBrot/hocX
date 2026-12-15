@@ -1254,7 +1254,8 @@ def restore_sources(
             source = CircleSource(
                 tenant_id=tenant_id, kind=row["kind"], matrix_block_key=str(row["matrix_block_key"])[:64],
                 matrix_row_id=str(row["matrix_row_id"])[:128],
-                matrix_column_id=str(row["matrix_column_id"])[:128] if row.get("matrix_column_id") and row["kind"] == KIND_MATRIX_ROW else None,
+                matrix_column_id=str(row["matrix_column_id"])[:128] if row.get("matrix_column_id") and row["kind"] == KIND_MATRIX_ROW
+                else str(row["matrix_column_id"])[:8000] if row.get("matrix_column_id") else None,  # je Spalte: Auswahl (1.18)
             )
             db.add(source)
             db.flush()

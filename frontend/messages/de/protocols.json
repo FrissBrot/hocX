@@ -628,7 +628,7 @@
           "birthdate": "Geburtsdatum"
         },
         "contactsBefore": "Adresse, Telefon oder Geburtsdatum machen das Protokoll vertraulich.",
-        "contactsConfidential": "Mit «{columns}» wird dieses Protokoll vertraulich. Nur Personen mit Freigabe «Vertraulich» können es lesen.",
+        "contactsConfidential": "Das Protokoll wird jetzt «vertraulich». Wegen «{columns}». Lesen können es dann nur Personen mit Freigabe «vertraulich» und zweitem Faktor.",
         "contactsFrozen": "Ein abgeschlossenes Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden.",
         "display": "Darstellung",
         "displayTable": "Tabelle",
@@ -647,7 +647,10 @@
         "knownFrom": "Zuweisungen sind erst ab {date} bekannt.",
         "hiddenColumns": "Spalte ausgeblendet: {columns} (nur mit dem Recht «Kontaktdaten ansehen»).",
         "noGroup": "ohne",
-        "vacant": "unbesetzt"
+        "vacant": "unbesetzt",
+        "confidentialChip": "vertraulich",
+        "contactNeedsRight": "nur mit dem Recht «Kontaktdaten ansehen»",
+        "contactsConfidentialReaders": "Das Protokoll wird jetzt «vertraulich». Wegen «{columns}». Lesen können es dann nur Personen mit Freigabe «vertraulich» und zweitem Faktor: {ready} von {total} im Lesekreis «{circle}» haben einen zweiten Faktor eingerichtet."
       }
     },
     "elementVisibilityFailed": "Sichtbarkeit konnte nicht geändert werden",
@@ -1371,7 +1374,8 @@
     "optionHelp": {
       "internal": "Lesen alle, die das Protokoll lesen dürfen.",
       "confidential": "Nur Rollen mit «Vertraulich», mit zweitem Faktor."
-    }
+    },
+    "contactsJustChanged": "eben geändert: Kontaktspalten"
   },
   "editListAutosave": "Automatisch gespeichert",
   "editListDone": "Fertig",

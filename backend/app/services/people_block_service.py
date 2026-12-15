@@ -687,9 +687,41 @@ def options(db: Session, actor: Any) -> dict[str, Any]:
     return {"lists": lists, "circles": circles, "can_contact_details": person_contact_service.can_see_contact_details(actor)}
 
 
+def reader_counts(db: Session, tenant_id: int, protocol_id: int) -> dict[str, Any] | None:
+    """Wer ein «vertrauliches» Protokoll lesen könnte (1.18, Hinweis im Einstellungsdialog): Mitglieder des
+    Lesekreises des Protokolls (direkt oder über Rolle, aktive Konten mit Login) und davon die mit
+    Höchststufe «vertraulich» und eingerichtetem zweiten Faktor. Ob jemand in dieser Sitzung mit dem
+    zweiten Faktor angemeldet ist, hängt an der Sitzung und ist nicht zählbar. None = Protokoll ohne
+    Lesekreis (dann gilt die bisherige Regel, keine Zahl)."""
+    from app.models import CircleMember, Protocol, TenantRole, UserMfaFactor, UserRole
+
+    circle_id = db.scalar(select(Protocol.reading_circle_id).where(Protocol.id == protocol_id, Protocol.tenant_id == tenant_id))
+    if circle_id is None:
+        return None
+    direct = select(CircleMember.user_id).where(CircleMember.tenant_id == tenant_id, CircleMember.circle_id == circle_id, CircleMember.kind == "user")
+    roles = select(CircleMember.role_id).where(CircleMember.tenant_id == tenant_id, CircleMember.circle_id == circle_id, CircleMember.kind == "role")
+    via_role = select(UserRole.user_id).where(UserRole.tenant_id == tenant_id, UserRole.role_id.in_(roles))
+    members = set(db.scalars(
+        select(Participant.id).where(
+            Participant.tenant_id == tenant_id, Participant.is_active.is_(True), Participant.login_enabled.is_(True),
+            Participant.id.in_(direct.union(via_role)),
+        )
+    ))
+    name = db.scalar(select(Circle.name).where(Circle.id == circle_id, Circle.tenant_id == tenant_id))
+    if not members:
+        return {"total": 0, "ready": 0, "circle": name}
+    high = set(db.scalars(
+        select(UserRole.user_id).join(TenantRole, TenantRole.id == UserRole.role_id).where(
+            UserRole.tenant_id == tenant_id, UserRole.user_id.in_(members), TenantRole.max_classification >= content_access.CONFIDENTIAL,
+        )
+    ))
+    with_factor = set(db.scalars(select(UserMfaFactor.user_id).where(UserMfaFactor.user_id.in_(high)))) if high else set()
+    return {"total": len(members), "ready": len(with_factor), "circle": name}
+
+
 __all__ = [
     "CONTACT_COLUMNS", "DISPLAYS", "FLAG", "PeopleBlockError", "SETTING_KEYS", "SOURCES", "clean_settings", "compute_snapshot",
-    "contact_level", "default_config", "freeze_for_protocol", "has_contacts", "is_people_block", "options", "refresh_block", "refresh_protocol",
+    "contact_level", "default_config", "freeze_for_protocol", "has_contacts", "is_people_block", "options", "reader_counts", "refresh_block", "refresh_protocol",
 ]
 
 

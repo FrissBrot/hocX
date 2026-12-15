@@ -628,7 +628,7 @@
           "birthdate": "Date de naissance"
         },
         "contactsBefore": "Adresse, téléphone ou date de naissance rendent le procès-verbal confidentiel.",
-        "contactsConfidential": "Avec « {columns} », ce procès-verbal devient confidentiel. Seules les personnes habilitées « Confidentiel » peuvent le lire.",
+        "contactsConfidential": "Le procès-verbal devient «confidentiel», à cause de «{columns}». Seules les personnes habilitées «confidentiel» avec un second facteur pourront le lire.",
         "contactsFrozen": "Un procès-verbal clôturé conserve les coordonnées, même si elles sont modifiées ou supprimées par la suite.",
         "display": "Affichage",
         "displayTable": "Tableau",
@@ -647,7 +647,10 @@
         "knownFrom": "Les attributions ne sont connues qu'à partir du {date}.",
         "hiddenColumns": "Colonne masquée : {columns} (uniquement avec le droit « Voir les coordonnées »).",
         "noGroup": "sans",
-        "vacant": "vacant"
+        "vacant": "vacant",
+        "confidentialChip": "confidentiel",
+        "contactNeedsRight": "uniquement avec le droit «Voir les coordonnées»",
+        "contactsConfidentialReaders": "Le procès-verbal devient «confidentiel», à cause de «{columns}». Seules les personnes habilitées «confidentiel» avec un second facteur pourront le lire: {ready} sur {total} dans le cercle de lecture «{circle}» ont configuré un second facteur."
       }
     },
     "elementVisibilityFailed": "La visibilité n’a pas pu être modifiée",
@@ -1371,7 +1374,8 @@
     "optionHelp": {
       "internal": "Toutes les personnes autorisées à lire le procès-verbal.",
       "confidential": "Uniquement les rôles avec « Confidentiel », avec deuxième facteur."
-    }
+    },
+    "contactsJustChanged": "vient d’être modifié: colonnes de contact"
   },
   "editListAutosave": "Enregistré automatiquement",
   "editListDone": "Terminé",

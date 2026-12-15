@@ -535,19 +535,25 @@
   },
   "functionList": {
     "title": "Function list",
-    "description": "By default the list «Functions». If the organisation already keeps its own list of offices or functions, that list can take over the role.",
-    "label": "Function list",
+    "description": "This list shows in each person’s profile which function they have.",
+    "label": "List",
     "option": "{name} ({count, plural, one {# entry} other {# entries}})",
-    "help": "Active lists with a text column (label) and a person column can be chosen. Entries, reading circles, submissions and responsible people of the chosen list stay; the previous function list becomes an ordinary list.",
+    "help": "Active lists with a text column (label) and a people column can be chosen. By default the list “Functions” is used.",
     "confirm": "«{list}» becomes the function list and always appears in the members' profile. «{previous}» stays as an ordinary list. Continue?",
     "confirmLabel": "Take over",
     "saved": "«{list}» is now the function list.",
     "saveFailed": "The function list could not be saved.",
     "loadFailed": "The function list could not be loaded.",
-    "openList": "Open function list",
+    "openList": "Open list",
     "errors": {
       "list_function_unsuitable": "This list needs a text column as label and a person column, and it must be active.",
       "list_not_found": "List not found."
-    }
+    },
+    "changesTitle": "What changes when you switch",
+    "changeProfile": "The profile shows the entries of the new list.",
+    "changeBindings": "Reading circles and submissions stay bound to their list. Only the “function list” marker moves.",
+    "changePrevious": "The previous function list becomes an ordinary list; its history is kept.",
+    "confirmTitle": "Switch function list?",
+    "confirmWithNumbers": "“{list}” ({entries, plural, one {# entry} other {# entries}}) becomes the function list. {circles, plural, =0 {No reading circles depend on the list.} one {# reading circle stays bound to the list.} other {# reading circles stay bound to the list.}} {people, plural, =0 {Nobody sees new entries in their profile.} one {# person sees} other {# people see}} the new entries in their profile. “{previous}” stays as an ordinary list."
   }
 }

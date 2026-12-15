@@ -255,7 +255,7 @@ export function ProtocolBlockSettings({
           />
         ) : null}
 
-        {code === "people" ? <PeopleSettings config={config} onSave={save} /> : null}
+        {code === "people" ? <PeopleSettings blockId={block.id} config={config} onSave={save} /> : null}
 
         {code === "event_list" ? (
           <>

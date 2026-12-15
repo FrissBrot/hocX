@@ -13,11 +13,10 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import type { FunctionListSettings as Settings } from "@/types/api";
+import type { FunctionListPreview, FunctionListSettings as Settings } from "@/types/api";
 
 export function FunctionListSettings({ initial }: { initial: Settings | null }) {
   const t = useTranslations("tenantSettings.functionList");
-  const tCommon = useTranslations("common");
   const showToast = useToast();
   const confirm = useConfirm();
   const [settings, setSettings] = useState(initial);
@@ -34,8 +33,13 @@ export function FunctionListSettings({ initial }: { initial: Settings | null }) 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!dirty || !target) return;
+    // Zahlen für die Rückfrage; ohne sie (Fehler) fragt der Dialog ohne Zahlen
+    const preview = await browserApiFetch<FunctionListPreview>(`/api/settings/function-list/preview?list_id=${encodeURIComponent(chosen)}`).catch(() => null);
     const ok = await confirm({
-      message: t("confirm", { list: target.name, previous: settings?.current?.name ?? "" }),
+      title: t("confirmTitle"),
+      message: preview
+        ? t("confirmWithNumbers", { list: target.name, entries: preview.entries, circles: preview.circles, people: preview.people, previous: settings?.current?.name ?? "" })
+        : t("confirm", { list: target.name, previous: settings?.current?.name ?? "" }),
       confirmLabel: t("confirmLabel"),
     });
     if (!ok) return;
@@ -63,8 +67,16 @@ export function FunctionListSettings({ initial }: { initial: Settings | null }) 
           </Select>
           <span className="field-help">{t("help")}</span>
         </label>
+        <div className="field-stack">
+          <h3 className="field-label" id="function-list-changes">{t("changesTitle")}</h3>
+          <ul className="field-help" aria-labelledby="function-list-changes">
+            <li>{t("changeProfile")}</li>
+            <li>{t("changeBindings")}</li>
+            <li>{t("changePrevious")}</li>
+          </ul>
+        </div>
         <div className="table-actions table-actions-start">
-          <button type="submit" className="button-primary" disabled={saving || !dirty}>{tCommon("save")}</button>
+          <button type="submit" className="button-primary" disabled={saving || !dirty}>{t("confirmLabel")}</button>
           {settings.current ? <a className="help-popover-link" href={`/lists?open=${encodeURIComponent(settings.current.id)}`}>{t("openList")}</a> : null}
         </div>
       </form>

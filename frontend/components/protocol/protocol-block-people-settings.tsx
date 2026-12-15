@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -20,7 +21,11 @@ type Options = {
   can_contact_details: boolean;
 };
 
+type Readers = { total: number; ready: number; circle: string | null } | null;
+
 type Props = {
+  /** Block (public_id): für die Zahl der möglichen Leser («vertraulich», 1.18) */
+  blockId?: string;
   config: Record<string, unknown>;
   onSave: (patch: { people: Record<string, unknown> }) => Promise<void>;
 };
@@ -29,11 +34,12 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-export function PeopleSettings({ config, onSave }: Props) {
+export function PeopleSettings({ blockId, config, onSave }: Props) {
   const t = useTranslations("protocols.editor.blocks.people");
   const ids = useId();
   const [options, setOptions] = useState<Options | null>(null);
   const [failed, setFailed] = useState(false);
+  const [readers, setReaders] = useState<Readers>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +48,17 @@ export function PeopleSettings({ config, onSave }: Props) {
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);
+
+  const hasContacts = Array.isArray(config.people_columns) && (config.people_columns as string[]).some((key) => (PEOPLE_CONTACT_COLUMNS as readonly string[]).includes(key));
+  // Wer das Protokoll dann lesen könnte: nur Zahlen, erst wenn Kontaktspalten gewählt sind
+  useEffect(() => {
+    if (!blockId || !hasContacts) return;
+    let active = true;
+    browserApiFetch<{ readers: Readers }>(`/api/protocol-element-blocks/${encodeURIComponent(blockId)}/people-readers`)
+      .then((result) => { if (active) setReaders(result.readers); })
+      .catch(() => { if (active) setReaders(null); });
+    return () => { active = false; };
+  }, [blockId, hasContacts]);
 
   const source = text(config.people_source) || "members";
   const columns = Array.isArray(config.people_columns) ? (config.people_columns as string[]) : [];
@@ -57,8 +74,9 @@ export function PeopleSettings({ config, onSave }: Props) {
   const columnChoices: { key: string; label: string }[] = [
     { key: "nickname", label: t("column.nickname") },
     ...lists.map((list) => ({ key: peopleListColumn(list.id), label: list.label })),
-    ...PEOPLE_CONTACT_COLUMNS.filter((key) => canContacts || columns.includes(key)).map((key) => ({ key, label: t(`column.${key}`) })),
+    ...PEOPLE_CONTACT_COLUMNS.map((key) => ({ key, label: t(`column.${key}`) })),
   ];
+  const isContact = (key: string) => (PEOPLE_CONTACT_COLUMNS as readonly string[]).includes(key);
 
   function toggle(key: string, checked: boolean) {
     const next = columnChoices.map((choice) => choice.key).filter((choiceKey) => (choiceKey === key ? checked : columns.includes(choiceKey)));
@@ -121,14 +139,26 @@ export function PeopleSettings({ config, onSave }: Props) {
           {columnChoices.map((choice) => (
             <li key={choice.key} className="protocol-link-field-row">
               <label className="checkbox-row">
-                <input type="checkbox" checked={columns.includes(choice.key)} onChange={(event) => toggle(choice.key, event.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={columns.includes(choice.key)}
+                  disabled={isContact(choice.key) && !canContacts && !columns.includes(choice.key)}
+                  onChange={(event) => toggle(choice.key, event.target.checked)}
+                />
                 <span>{choice.label}</span>
+                {isContact(choice.key) ? <Badge variant="warning">{t("confidentialChip")}</Badge> : null}
               </label>
+              {isContact(choice.key) && !canContacts && !columns.includes(choice.key) ? <span className="field-help">{t("contactNeedsRight")}</span> : null}
             </li>
           ))}
         </ul>
         {chosenContacts.length > 0 ? (
-          <StatusBanner tone="warning" message={t("contactsConfidential", { columns: chosenContacts.map((key) => t(`column.${key}`)).join(", ") })} />
+          <StatusBanner
+            tone="warning"
+            message={readers
+              ? t("contactsConfidentialReaders", { columns: chosenContacts.map((key) => t(`column.${key}`)).join(", "), ready: readers.ready, total: readers.total, circle: readers.circle ?? "" })
+              : t("contactsConfidential", { columns: chosenContacts.map((key) => t(`column.${key}`)).join(", ") })}
+          />
         ) : canContacts ? <span className="field-help">{t("contactsBefore")}</span> : null}
         {canContacts ? <span className="field-help">{t("contactsFrozen")}</span> : null}
       </section>
