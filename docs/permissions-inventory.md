@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1093 (Plattform-Admin: 252)
-- Mandanten-Routen mit Rechteprüfung: 691
+- Routen gesamt: 1082 (Plattform-Admin: 252)
+- Mandanten-Routen mit Rechteprüfung: 680
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 43
@@ -1006,17 +1006,6 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/todos/blocks` | meetings.read |
 | `GET /api/todos/my` | meetings.read oder todos.complete_own |
 | `GET /api/todos/tags` | meetings.read |
-| `POST /api/tools/word-import/analyze` | meetings.edit |
-| `POST /api/tools/word-import/commit` | meetings.approve, meetings.edit · je nach Fall: participants.manage |
-| `GET /api/tools/word-import/documents` | meetings.edit |
-| `POST /api/tools/word-import/documents` | meetings.edit |
-| `DELETE /api/tools/word-import/documents/{document_id}` | meetings.edit |
-| `GET /api/tools/word-import/documents/{document_id}` | meetings.edit |
-| `POST /api/tools/word-import/documents/{document_id}/commit` | meetings.approve, meetings.edit · je nach Fall: participants.manage |
-| `PUT /api/tools/word-import/documents/{document_id}/draft` | meetings.edit |
-| `POST /api/tools/word-import/documents/{document_id}/reanalyze` | meetings.edit |
-| `GET /api/tools/word-import/last-template` | meetings.edit |
-| `PUT /api/tools/word-import/last-template` | meetings.edit |
 | `GET /api/upload-jobs` | files.import oder files.manage oder meetings.read oder photos.manage oder settings.manage oder submissions.read |
 | `POST /api/upload-jobs` | files.manage oder photos.manage · je nach Fall: files.manage, photos.manage |
 | `GET /api/upload-jobs/{job_id}` | files.import oder files.manage oder meetings.read oder photos.manage oder settings.manage oder submissions.read |

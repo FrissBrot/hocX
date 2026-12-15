@@ -23,14 +23,14 @@ ihren Verlauf; er steht im persönlichen Datenexport, nicht im Export der Organi
      und ``hocx_assistant`` erhalten keine - der Assistent liest seinen eigenen Verlauf nie über Werkzeuge.
 
 Revision ID: 1630_assistant_history
-Revises: 1620_assistant_a2
+Revises: 1650_remove_word_import
 Create Date: 2026-12-15
 """
 
 from alembic import op
 
 revision = "1630_assistant_history"
-down_revision = "1620_assistant_a2"
+down_revision = "1650_remove_word_import"
 branch_labels = None
 depends_on = None
 

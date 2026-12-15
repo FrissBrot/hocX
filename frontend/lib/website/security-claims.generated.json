@@ -3908,10 +3908,10 @@
         "it": "Isolato"
       },
       "text": {
-        "de": "hochgeladene Bilder und Word-Importe werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet; Dokumente der Dateiablage in einem abgeschotteten Dienst ohne Internetzugang",
-        "en": "uploaded images and Word imports are opened in a separate service without network, database or credentials; documents in file storage in an isolated service without internet access",
-        "fr": "les images téléversées et les imports Word sont ouverts dans un service séparé, sans réseau, base de données ni identifiants ; les documents du classement de fichiers dans un service isolé sans accès à Internet",
-        "it": "le immagini caricate e le importazioni Word vengono aperte in un servizio separato, senza rete, banca dati né credenziali; i documenti dell’archivio file in un servizio isolato senza accesso a Internet"
+        "de": "hochgeladene Bilder werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet; Dokumente der Dateiablage in einem abgeschotteten Dienst ohne Internetzugang",
+        "en": "uploaded images are opened in a separate service without network, database or credentials; documents in file storage in an isolated service without internet access",
+        "fr": "les images téléversées sont ouvertes dans un service séparé, sans réseau, base de données ni identifiants ; les documents du classement de fichiers dans un service isolé sans accès à Internet",
+        "it": "le immagini caricate vengono aperte in un servizio separato, senza rete, banca dati né credenziali; i documenti dell’archivio file in un servizio isolato senza accesso a Internet"
       },
       "evidence": [
         {
