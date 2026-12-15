@@ -116,6 +116,11 @@
       "css_gzip_kb": 63,
       "css_raw_kb": 380
     },
+    "/admin/(console)/package-requests": {
+      "js_gzip_kb": 250,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 380
+    },
     "/admin/(console)/plans": {
       "js_gzip_kb": 252,
       "css_gzip_kb": 63,
@@ -632,12 +637,12 @@
       "css_raw_kb": 381
     },
     "/tenant-settings": {
-      "js_gzip_kb": 309,
+      "js_gzip_kb": 312,
       "css_gzip_kb": 63,
       "css_raw_kb": 377
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 309,
+      "js_gzip_kb": 312,
       "css_gzip_kb": 63,
       "css_raw_kb": 377
     },
@@ -657,7 +662,7 @@
       "css_raw_kb": 400
     },
     "/tenant-settings/domains": {
-      "js_gzip_kb": 309,
+      "js_gzip_kb": 312,
       "css_gzip_kb": 63,
       "css_raw_kb": 377
     },

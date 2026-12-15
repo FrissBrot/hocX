@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { TenantAssistantUsage } from "@/components/assistant/tenant-assistant-settings";
+import { TenantAssistantUsage } from "@/components/assistant/tenant-assistant-usage";
 import { PackageRequestPanel } from "@/components/settings/package-request";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
