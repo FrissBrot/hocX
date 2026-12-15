@@ -58,11 +58,16 @@ describe("Listentabelle mit Feldtypen", () => {
     vi.useFakeTimers();
     const row = bodyRows()[0];
     expect(number).toHaveValue("1’234.5");
+    // Passive Effekte der nachgeladenen Editoren (setText/setInvalid beim Mounten) erst ablaufen lassen
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     fireEvent.change(number, { target: { value: "12 kg" } });
     fireEvent.blur(number);
+    // Zustand setzt sich nach dem Blur noch in einem Microtask: abwarten statt sofort prüfen (CI-Flake)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(number).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(number, { target: { value: "1 500,25" } });
     fireEvent.keyDown(number, { key: "Enter" });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(number).not.toHaveAttribute("aria-invalid");
     fireEvent.change(within(row).getByRole("combobox", { name: "Gruppe" }), { target: { value: "o-wolf" } });
     fireEvent.click(within(row).getByRole("checkbox", { name: "Bezahlt" }));
