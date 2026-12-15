@@ -259,6 +259,29 @@ def test_take_over_existing_list_keeps_circles_and_entries(db, org):
     assert exc.value.status_code == 409
 
 
+def test_function_list_preview_counts_people_and_bound_circles_read_only(db, org):
+    """1.18: Zahlen für die Rückfrage beim Wechsel; ändert nichts, fremde Listen wie unbekannte."""
+    circle = Circle(tenant_id=org.tenant.id, name="Kommissionsleitung")
+    db.add(circle)
+    db.flush()
+    manager = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.READING_CIRCLES_MANAGE}))
+    circle_source_service.bind_column(db, manager, circle, list_id=org.commissions.public_id, person_column="k2", filter_column=None, filter_value=None)
+    db.commit()
+    admin = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.SETTINGS_MANAGE}))
+    preview = profile_routes.get_function_list_preview(list_id=org.commissions.public_id, db=db, user=admin)
+    assert (preview.entries, preview.people, preview.circles) == (1, 1, 1)
+    db.expire_all()
+    assert db.get(ListDefinition, org.commissions.id).system_key is None
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.get_function_list_preview(list_id=org.commissions.public_id, db=db, user=org.editor)
+    assert exc.value.status_code == 403
+    foreign = make_list_definition(db, org.other.id, "Fremd", second_title="P", second_type="participants")
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.get_function_list_preview(list_id=foreign.public_id, db=db, user=admin)
+    assert exc.value.status_code == 404
+
+
 def test_function_list_setting_needs_settings_manage_and_own_tenant(db, org):
     with pytest.raises(HTTPException) as exc:
         profile_routes.get_function_list(db=db, user=org.editor)

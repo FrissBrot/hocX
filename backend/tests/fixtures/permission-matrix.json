@@ -2931,6 +2931,13 @@
         "writer"
       ]
     },
+    "GET /api/protocol-element-blocks/{protocol_element_block_id}/people-readers": {
+      "handler": "protocol_elements.get_people_block_readers",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template": {
       "handler": "protocol_elements.reset_protocol_element_block_to_template",
       "allowed": [
@@ -3780,6 +3787,12 @@
     },
     "PUT /api/settings/function-list": {
       "handler": "list_profiles.put_function_list",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/settings/function-list/preview": {
+      "handler": "list_profiles.get_function_list_preview",
       "allowed": [
         "admin"
       ]

@@ -181,7 +181,7 @@ export type MatrixOptions = {
 };
 
 export type MatrixPreview = {
-  circles: { name: string; column_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  circles: { name: string; column_id: string | null; existing_circle_id: string | null; final_name?: string | null; people: CircleSourcePerson[] }[];
   people_count: number;
   lacks_read_count: number;
   lacks_login_count: number;
@@ -2447,6 +2447,8 @@ export type ProfileAssignment = {
 export type FunctionListOption = { id: string; name: string; entries: number };
 
 /** Einstellungen › Personen: welche Liste die Funktions-Liste ist (settings.manage). */
+/** Zahlen für die Rückfrage beim Wechsel der Funktions-Liste (1.18) */
+export type FunctionListPreview = { list_id: string; name: string; entries: number; people: number; circles: number };
 export type FunctionListSettings = { current: FunctionListOption | null; candidates: FunctionListOption[] };
 
 /** Spalte einer Liste. `id` ist ein undurchsichtiger Spalten-Key - nie auf einen Wert prüfen. */

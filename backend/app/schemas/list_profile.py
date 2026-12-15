@@ -29,6 +29,18 @@ class FunctionListOption(BaseModel):
     entries: int
 
 
+class FunctionListPreview(BaseModel):
+    """Zahlen zur Rückfrage beim Wechsel der Funktions-Liste (1.18)."""
+
+    list_id: uuid.UUID
+    name: str
+    entries: int
+    # Personen, die im Profil die Einträge dieser Liste sehen
+    people: int
+    # Lesekreise, die an der Liste hängen (bleiben an ihr gebunden)
+    circles: int
+
+
 class FunctionListSettings(BaseModel):
     current: FunctionListOption | None = None
     candidates: list[FunctionListOption]

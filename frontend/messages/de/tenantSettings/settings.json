@@ -535,19 +535,25 @@
   },
   "functionList": {
     "title": "Funktions-Liste",
-    "description": "Ab Werk die Liste «Funktionen». Führt die Organisation schon eine eigene Ämter- oder Funktionsliste, kann diese die Rolle übernehmen.",
-    "label": "Funktions-Liste",
+    "description": "Diese Liste zeigt im Profil jeder Person, welche Funktion sie hat.",
+    "label": "Liste",
     "option": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
-    "help": "Wählbar sind aktive Listen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und Verantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+    "help": "Wählbar sind aktive Listen mit einer Textspalte (Bezeichnung) und einer Personenspalte. Ab Werk gilt die Liste «Funktionen».",
     "confirm": "«{list}» wird zur Funktions-Liste und erscheint immer im Profil der Mitglieder. «{previous}» bleibt als gewöhnliche Liste bestehen. Weiter?",
     "confirmLabel": "Übernehmen",
     "saved": "«{list}» ist jetzt die Funktions-Liste.",
     "saveFailed": "Funktions-Liste konnte nicht gespeichert werden.",
     "loadFailed": "Funktions-Liste konnte nicht geladen werden.",
-    "openList": "Funktions-Liste öffnen",
+    "openList": "Liste öffnen",
     "errors": {
       "list_function_unsuitable": "Diese Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte und muss aktiv sein.",
       "list_not_found": "Liste nicht gefunden."
-    }
+    },
+    "changesTitle": "Was sich beim Wechsel ändert",
+    "changeProfile": "Im Profil erscheinen die Einträge der neuen Liste.",
+    "changeBindings": "Lesekreise und Abgaben bleiben an ihrer Liste gebunden. Nur das Kennzeichen «Funktions-Liste» wandert.",
+    "changePrevious": "Die bisherige Funktions-Liste wird eine gewöhnliche Liste; ihr Verlauf bleibt erhalten.",
+    "confirmTitle": "Funktions-Liste wechseln?",
+    "confirmWithNumbers": "«{list}» ({entries, plural, one {# Eintrag} other {# Einträge}}) wird Funktions-Liste. {circles, plural, =0 {Es hängen keine Lesekreise an der Liste.} one {# Lesekreis bleibt an der Liste gebunden.} other {# Lesekreise bleiben an der Liste gebunden.}} {people, plural, =0 {Niemand sieht im Profil neue Einträge.} one {# Person sieht} other {# Personen sehen}} in ihrem Profil die neuen Einträge. «{previous}» bleibt als gewöhnliche Liste bestehen."
   }
 }

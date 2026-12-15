@@ -25,7 +25,10 @@
     "note": "Visibile solo con «Vedere i dati di contatto» e un secondo fattore"
   },
   "profile": {
-    "description": "Il tuo indirizzo, i numeri di telefono, la data di nascita e il soprannome. Puoi modificarli tu stesso; il soprannome è visibile a tutti i membri, il resto solo alle persone con il diritto «Vedere i dati di contatto»."
+    "description": "Il tuo indirizzo, i numeri di telefono, la data di nascita e il soprannome. Puoi modificarli tu stesso; il soprannome è visibile a tutti i membri, il resto solo alle persone con il diritto «Vedere i dati di contatto».",
+    "title": "I miei dati di contatto",
+    "foot": "Vedi solo i tuoi dati. Le modifiche compaiono nella cronologia con il vecchio valore.",
+    "mfaMessage": "hocX mostra i tuoi dati di contatto solo dopo la conferma con il secondo fattore."
   },
   "mfa": {
     "message": "I dati di contatto sono visibili solo in una sessione confermata con il secondo fattore. Conferma con il tuo codice o la tua passkey.",

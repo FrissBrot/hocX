@@ -627,7 +627,7 @@
           "birthdate": "Data di nascita"
         },
         "contactsBefore": "Indirizzo, telefono o data di nascita rendono il verbale confidenziale.",
-        "contactsConfidential": "Con «{columns}» questo verbale diventa confidenziale. Solo le persone abilitate a «Confidenziale» possono leggerlo.",
+        "contactsConfidential": "Il verbale diventa «riservato», a causa di «{columns}». Potranno leggerlo solo le persone con abilitazione «riservato» e secondo fattore.",
         "contactsFrozen": "Un verbale chiuso conserva i dati di contatto, anche se in seguito vengono modificati o eliminati.",
         "display": "Visualizzazione",
         "displayTable": "Tabella",
@@ -646,7 +646,10 @@
         "knownFrom": "Le assegnazioni sono note solo dal {date}.",
         "hiddenColumns": "Colonna nascosta: {columns} (solo con il diritto «Vedere i dati di contatto»).",
         "noGroup": "senza",
-        "vacant": "vacante"
+        "vacant": "vacante",
+        "confidentialChip": "riservato",
+        "contactNeedsRight": "solo con il diritto «Vedere i dati di contatto»",
+        "contactsConfidentialReaders": "Il verbale diventa «riservato», a causa di «{columns}». Potranno leggerlo solo le persone con abilitazione «riservato» e secondo fattore: {ready} su {total} nel circolo di lettura «{circle}» hanno configurato un secondo fattore."
       }
     },
     "elementVisibilityFailed": "Impossibile modificare la visibilità",
@@ -1238,7 +1241,8 @@
     "optionHelp": {
       "internal": "Tutte le persone che possono leggere il verbale.",
       "confidential": "Solo ruoli con «Confidenziale», con secondo fattore."
-    }
+    },
+    "contactsJustChanged": "appena modificato: colonne di contatto"
   },
   "editListAutosave": "Salvato automaticamente",
   "editListDone": "Fatto",

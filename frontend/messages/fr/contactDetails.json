@@ -25,7 +25,10 @@
     "note": "Visible uniquement avec « Voir les coordonnées » et un deuxième facteur"
   },
   "profile": {
-    "description": "Ton adresse, tes numéros de téléphone, ta date de naissance et ton surnom. Tu peux les modifier toi-même ; le surnom est visible par tous les membres, le reste uniquement par les personnes ayant le droit « Voir les coordonnées »."
+    "description": "Ton adresse, tes numéros de téléphone, ta date de naissance et ton surnom. Tu peux les modifier toi-même ; le surnom est visible par tous les membres, le reste uniquement par les personnes ayant le droit « Voir les coordonnées ».",
+    "title": "Mes coordonnées",
+    "foot": "Tu ne vois que tes propres données. Les modifications figurent dans l’historique avec l’ancienne valeur.",
+    "mfaMessage": "hocX n’affiche tes coordonnées qu’après confirmation avec le second facteur."
   },
   "mfa": {
     "message": "Les coordonnées ne sont visibles que dans une session confirmée par le deuxième facteur. Confirme avec ton code ou ta passkey.",

@@ -627,7 +627,7 @@
           "birthdate": "Date of birth"
         },
         "contactsBefore": "Address, phone or date of birth make the minutes confidential.",
-        "contactsConfidential": "With “{columns}” this minutes document becomes confidential. Only people cleared for “Confidential” can read it.",
+        "contactsConfidential": "The minutes are now “confidential”, because of “{columns}”. Only people cleared for “confidential” and with a second factor can then read them.",
         "contactsFrozen": "Closed minutes keep the contact details, even if they are changed or deleted later.",
         "display": "Display",
         "displayTable": "Table",
@@ -646,7 +646,10 @@
         "knownFrom": "Assignments are only known from {date}.",
         "hiddenColumns": "Column hidden: {columns} (only with the permission “View contact details”).",
         "noGroup": "none",
-        "vacant": "vacant"
+        "vacant": "vacant",
+        "confidentialChip": "confidential",
+        "contactNeedsRight": "only with the “View contact details” permission",
+        "contactsConfidentialReaders": "The minutes are now “confidential”, because of “{columns}”. Only people cleared for “confidential” and with a second factor can then read them: {ready} of {total} in the reading circle “{circle}” have set up a second factor."
       }
     },
     "elementVisibilityFailed": "Visibility could not be changed",
@@ -1238,7 +1241,8 @@
     "optionHelp": {
       "internal": "Everyone who may read the minutes.",
       "confidential": "Only roles with «Confidential», with a second factor."
-    }
+    },
+    "contactsJustChanged": "just changed: contact columns"
   },
   "editListAutosave": "Saved automatically",
   "editListDone": "Done",

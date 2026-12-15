@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1095 (Plattform-Admin: 262)
-- Mandanten-Routen mit Rechteprüfung: 683
+- Routen gesamt: 1097 (Plattform-Admin: 262)
+- Mandanten-Routen mit Rechteprüfung: 685
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 44
@@ -705,6 +705,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/undo` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells` | meetings.edit |
+| `GET /api/protocol-element-blocks/{protocol_element_block_id}/people-readers` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/settings` | meetings.edit |
@@ -843,6 +844,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/search-synonyms` | settings.manage |
 | `GET /api/settings/function-list` | meetings.edit, settings.manage |
 | `PUT /api/settings/function-list` | meetings.edit, settings.manage |
+| `GET /api/settings/function-list/preview` | meetings.edit, settings.manage |
 | `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
 | `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
 | `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |

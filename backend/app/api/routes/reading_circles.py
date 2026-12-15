@@ -269,6 +269,7 @@ def create_matrix_set(payload: CircleMatrixSetCreate, db: Session = Depends(get_
     require_permission(user, P.READING_CIRCLES_MANAGE)
     source = circle_source_matrix.create_column_set(
         db, user, template_element_id=payload.template_element_id, block_key=payload.block_key, row_id=payload.row_id,
+        column_ids=payload.column_ids,
     )
     return circle_source_service.read_sources(db, user.current_tenant_id, [source])[0]
 

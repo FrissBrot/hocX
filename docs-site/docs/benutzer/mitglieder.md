@@ -120,9 +120,14 @@ Spalten Funktion und Personen lassen sich nicht löschen und nicht im Typ änder
 weitere Spalten anlegen geht.
 
 Führt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter
-**Einstellungen › Personen › Funktions-Liste** (Recht «Einstellungen verwalten»). Wählbar sind aktive
-Listen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und
-Verantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.
+**Einstellungen › Personen › Funktions-Liste** (Recht «Einstellungen verwalten») die Liste und
+bestätigt mit **Übernehmen**. Wählbar sind aktive Listen mit Textspalte (Bezeichnung) und
+Personenspalte. Die Seite erklärt **Was sich beim Wechsel ändert**, die Rückfrage nennt Zahlen
+(Einträge, Lesekreise an der Liste, Personen, die im Profil die neuen Einträge sehen):
+
+- Im Profil erscheinen die Einträge der neuen Liste.
+- Lesekreise und Abgaben bleiben an ihrer Liste gebunden. Nur das Kennzeichen «Funktions-Liste» wandert.
+- Die bisherige Funktions-Liste wird eine gewöhnliche Liste; ihr Verlauf bleibt erhalten.
 
 ## Login vergeben {#login}
 

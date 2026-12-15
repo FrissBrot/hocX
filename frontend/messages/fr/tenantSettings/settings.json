@@ -535,19 +535,25 @@
   },
   "functionList": {
     "title": "Liste des fonctions",
-    "description": "Par défaut la liste «Fonctions». Si l'organisation tient déjà sa propre liste de charges ou de fonctions, celle-ci peut reprendre le rôle.",
-    "label": "Liste des fonctions",
+    "description": "Cette liste montre dans le profil de chaque personne quelle fonction elle a.",
+    "label": "Liste",
     "option": "{name} ({count, plural, one {# entrée} other {# entrées}})",
-    "help": "Peuvent être choisies les listes actives avec une colonne de texte (intitulé) et une colonne de personnes. Entrées, cercles de lecture, dépôts et responsables de la liste choisie restent ; l'ancienne liste des fonctions devient une liste ordinaire.",
+    "help": "Les listes actives avec une colonne de texte (désignation) et une colonne de personnes sont sélectionnables. Par défaut, la liste «Fonctions» s’applique.",
     "confirm": "«{list}» devient la liste des fonctions et apparaît toujours dans le profil des membres. «{previous}» reste une liste ordinaire. Continuer ?",
     "confirmLabel": "Reprendre",
     "saved": "«{list}» est maintenant la liste des fonctions.",
     "saveFailed": "La liste des fonctions n'a pas pu être enregistrée.",
     "loadFailed": "La liste des fonctions n'a pas pu être chargée.",
-    "openList": "Ouvrir la liste des fonctions",
+    "openList": "Ouvrir la liste",
     "errors": {
       "list_function_unsuitable": "Cette liste doit être active et avoir une colonne de texte comme intitulé et une colonne de personnes.",
       "list_not_found": "Liste introuvable."
-    }
+    },
+    "changesTitle": "Ce qui change lors du changement",
+    "changeProfile": "Le profil montre les entrées de la nouvelle liste.",
+    "changeBindings": "Les cercles de lecture et les remises restent liés à leur liste. Seule la marque «liste des fonctions» se déplace.",
+    "changePrevious": "L’ancienne liste des fonctions devient une liste ordinaire; son historique est conservé.",
+    "confirmTitle": "Changer la liste des fonctions?",
+    "confirmWithNumbers": "«{list}» ({entries, plural, one {# entrée} other {# entrées}}) devient la liste des fonctions. {circles, plural, =0 {Aucun cercle de lecture ne dépend de la liste.} one {# cercle de lecture reste lié à la liste.} other {# cercles de lecture restent liés à la liste.}} {people, plural, =0 {Personne ne voit de nouvelles entrées dans son profil.} one {# personne voit} other {# personnes voient}} les nouvelles entrées dans son profil. «{previous}» reste une liste ordinaire."
   }
 }

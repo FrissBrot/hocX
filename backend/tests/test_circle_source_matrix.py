@@ -254,6 +254,37 @@ def test_column_set_creates_renames_archives_and_restores(db, org):
     assert by_key["c2"].archived_at is None and _derived(db, by_key["c2"].id) == {p["anna"].id}
 
 
+def test_column_set_with_selection_only_creates_chosen_columns(db, org):
+    """1.18: «Kreise aus Matrix» mit Häkchen je Spalte (column_ids); gleicher Name wie ein bestehender Kreis
+    ergibt «(2)», der bestehende Kreis bleibt unberührt (Entscheid 9)."""
+    p = org.people
+    _protocol(db, org, "M-1", day=1, cells={"c1": [p["anna"]], "c2": [p["beat"]]}, status="abgeschlossen")
+    preview = routes.preview_matrix_source(
+        payload=CircleMatrixPreviewRequest(kind="matrix_columns", template_element_id=org.template_element.public_id, block_key=BLOCK_KEY, row_id="r1"),
+        db=db, user=org.users["verwalter"],
+    )
+    assert [item.final_name for item in preview.circles] == [None, None]
+    read = routes.create_matrix_set(
+        payload=CircleMatrixSetCreate(template_element_id=org.template_element.public_id, block_key=BLOCK_KEY, row_id="r1", column_ids=["c2"]),
+        db=db, user=org.users["verwalter"],
+    )
+    assert [circle.name for circle in read.circles] == ["Gruppe B"]
+    assert read.matrix_column_id is None
+    again = routes.preview_matrix_source(
+        payload=CircleMatrixPreviewRequest(kind="matrix_columns", template_element_id=org.template_element.public_id, block_key=BLOCK_KEY, row_id="r1"),
+        db=db, user=org.users["verwalter"],
+    )
+    taken = {item.name: item for item in again.circles}
+    assert taken["Gruppe B"].existing_circle_id is not None and taken["Gruppe B"].final_name == "Gruppe B (2)"
+    assert taken["Gruppe A"].existing_circle_id is None
+    with pytest.raises(HTTPException) as exc:
+        routes.create_matrix_set(
+            payload=CircleMatrixSetCreate(template_element_id=org.template_element.public_id, block_key=BLOCK_KEY, row_id="r1", column_ids=["nope"]),
+            db=db, user=org.users["verwalter"],
+        )
+    assert _code(exc) == "circle_source_column_invalid"
+
+
 # ── Einfrieren: erst abgleichen, dann einfrieren ─────────────────────────────────────────────
 
 

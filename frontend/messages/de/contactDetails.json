@@ -25,7 +25,10 @@
     "note": "Nur mit «Kontaktdaten ansehen» und zweitem Faktor sichtbar"
   },
   "profile": {
-    "description": "Deine Adresse, Telefonnummern, dein Geburtsdatum und Übername. Du kannst sie selbst ändern; der Übername ist für alle Mitglieder sichtbar, der Rest nur für Personen mit dem Recht «Kontaktdaten ansehen»."
+    "description": "Deine Adresse, Telefonnummern, dein Geburtsdatum und Übername. Du kannst sie selbst ändern; der Übername ist für alle Mitglieder sichtbar, der Rest nur für Personen mit dem Recht «Kontaktdaten ansehen».",
+    "title": "Meine Kontaktdaten",
+    "foot": "Du siehst nur deine eigenen Angaben. Änderungen stehen mit dem alten Wert im Verlauf.",
+    "mfaMessage": "Deine Kontaktdaten zeigt hocX erst nach der Bestätigung mit dem zweiten Faktor."
   },
   "mfa": {
     "message": "Kontaktdaten sind nur in einer Sitzung mit zweitem Faktor sichtbar. Bestätige dich mit deinem Code oder Passkey.",
