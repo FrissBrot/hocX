@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  adminStepUpPurpose,
   ApiError,
   backendFetch,
   bindingFor,
@@ -315,22 +314,22 @@ describe("403 admin_step_up_required (1.17: Passkey-Abfrage zentral im Admin-Pan
     return spy;
   }
 
-  it("fragt den Passkey für Zweck, Methode, Pfad und Body ab und wiederholt genau einmal mit dem Header", async () => {
+  it("übergibt Pfad, Anfrage und Antwort an den Handler und wiederholt genau einmal mit dessen Headern", async () => {
     const handler = vi.fn(async () => ({ "X-Hocx-Step-Up": "bestaetigt" }));
     const unregister = setAdminStepUpHandler(handler);
     const spy = serverAnswers([403, ADMIN_STEP_UP], [200, { saved: true }]);
     const body = JSON.stringify({ models: { answer: "m" } });
-    const result = await browserApiFetch<{ saved: boolean }>("/api/admin/assistant?x=1", { method: "PUT", body });
+    const result = await browserApiFetch<{ saved: boolean }>("/api/admin/assistant", { method: "PUT", body });
     unregister();
     expect(result.saved).toBe(true);
-    expect(handler).toHaveBeenCalledWith("platform-settings", "PUT", "/api/admin/assistant", body);
+    expect(handler).toHaveBeenCalledWith("/api/admin/assistant", expect.objectContaining({ method: "PUT", body }), JSON.stringify(ADMIN_STEP_UP));
     expect(spy).toHaveBeenCalledTimes(2);
     const retry = spy.mock.calls[1][1] as RequestInit;
     expect((retry.headers as Record<string, string>)["X-Hocx-Step-Up"]).toBe("bestaetigt");
     expect(retry.body).toBe(body);
   });
 
-  it("Bestätigung erneut abgelehnt: kein dritter Versuch, Fehler mit Code", async () => {
+  it("erneut abgelehnt: kein dritter Versuch, Fehler mit Code", async () => {
     const handler = vi.fn(async () => ({ "X-Hocx-Step-Up": "abgelaufen" }));
     const unregister = setAdminStepUpHandler(handler);
     const spy = serverAnswers([403, ADMIN_STEP_UP], [403, ADMIN_STEP_UP]);
@@ -341,32 +340,19 @@ describe("403 admin_step_up_required (1.17: Passkey-Abfrage zentral im Admin-Pan
     expect((error.detail as { code: string }).code).toBe("admin_step_up_required");
   });
 
-  it("Passkey-Abfrage abgebrochen: Fehler, kein zweiter Versuch", async () => {
-    const unregister = setAdminStepUpHandler(async () => {
+  it("Handler nicht zuständig (null) oder Passkey-Abfrage abgebrochen: kein zweiter Versuch", async () => {
+    let unregister = setAdminStepUpHandler(async () => null);
+    let spy = serverAnswers([403, ADMIN_STEP_UP]);
+    expect(((await browserApiFetch("/api/admin/x", { method: "PUT" }).catch((err: unknown) => err)) as ApiError).status).toBe(403);
+    expect(spy).toHaveBeenCalledTimes(1);
+    unregister();
+    vi.restoreAllMocks();
+    unregister = setAdminStepUpHandler(async () => {
       throw new DOMException("abgebrochen", "NotAllowedError");
     });
-    const spy = serverAnswers([403, ADMIN_STEP_UP]);
+    spy = serverAnswers([403, ADMIN_STEP_UP]);
     await expect(browserApiFetch("/api/admin/assistant", { method: "PUT", body: "{}" })).rejects.toThrow();
     unregister();
     expect(spy).toHaveBeenCalledTimes(1);
-  });
-
-  it("schon bestätigte Anfrage (stepUpFetch), FormData oder Pfad ausserhalb /api/admin: nicht erneut fragen", async () => {
-    const handler = vi.fn(async () => ({ "X-Hocx-Step-Up": "x" }));
-    const unregister = setAdminStepUpHandler(handler);
-    serverAnswers([403, ADMIN_STEP_UP], [403, ADMIN_STEP_UP], [403, ADMIN_STEP_UP]);
-    await browserApiFetch("/api/admin/admins", { method: "POST", body: "{}", headers: { "X-Hocx-Step-Up": "schon" } }).catch(() => undefined);
-    await browserApiFetch("/api/admin/tenants/import", { method: "POST", body: new FormData() }).catch(() => undefined);
-    await browserApiFetch("/api/users/me", { method: "PATCH", body: "{}" }).catch(() => undefined);
-    unregister();
-    expect(handler).not.toHaveBeenCalled();
-  });
-
-  it("ohne Zweck in der Antwort (ältere Backends) oder ohne Admin-Shell: Fehler wie bisher", async () => {
-    serverAnswers([403, { detail: { code: "admin_step_up_required", message: "x" } }]);
-    const error = (await browserApiFetch("/api/admin/assistant", { method: "PUT", body: "{}" }).catch((err: unknown) => err)) as ApiError;
-    expect(error.status).toBe(403);
-    expect(adminStepUpPurpose(JSON.stringify(ADMIN_STEP_UP))).toBe("platform-settings");
-    expect(adminStepUpPurpose(JSON.stringify({ detail: { code: "step_up_required", purpose: "x" } }))).toBeNull();
   });
 });
