@@ -43,6 +43,9 @@ describe("TenantAssistantSettings (Schritte)", () => {
   it("zeigt bei eingeschaltetem Assistenten Schritt 2 mit den Bereichen", () => {
     render(<TenantAssistantSettings initialSettings={settings(true)} />);
     expect(screen.queryByText("Braucht Schritt 1.")).toBeNull();
+    // Fragen zu Daten sind optional: erst «Einrichten» zeigt die Bereiche
+    expect(screen.queryByText("Freigegebene Bereiche")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Einrichten" }));
     expect(screen.getByText("Freigegebene Bereiche")).toBeTruthy();
   });
 });

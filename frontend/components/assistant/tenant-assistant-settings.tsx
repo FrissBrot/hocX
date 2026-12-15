@@ -52,12 +52,17 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
       setEnabled(next.enabled);
       setAcknowledged(false);
       resetAssistantStatusCache();
-      showToast(t("saved"), "success");
+      showToast(next.enabled && !settings.enabled ? t("enabledSaved") : t("saved"), "success");
     } catch (error) {
       showToast(error instanceof ApiError && error.message ? error.message : t("saveFailed"), "error");
     } finally {
       setSaving(false);
     }
+  }
+
+  function discard() {
+    setEnabled(settings.enabled);
+    setAcknowledged(false);
   }
 
   const ackErrorId = useId();
@@ -71,14 +76,14 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
           id="assistant-step-1"
           number={1}
           title={t("step1Title")}
-          badge={!settings.enabled ? <Badge variant="neutral">{t("defaultOff")}</Badge> : undefined}
+          badge={settings.enabled ? <Badge variant="success" dot>{t("statusOn")}</Badge> : <Badge variant="neutral">{settings.offer_reason === "feature_not_booked" ? t("statusNotBooked") : t("statusOff")}</Badge>}
         />
         <Switch checked={enabled} onChange={setEnabled} label={t("switchLabel")} help={t("switchHelp")} disabled={blocked || saving} />
         <div className="section-stack">
           <strong>{t("privacyTitle")}</strong>
           <ul className="prose">
             {PRIVACY.map((key) => (
-              <li key={key}>{t(`privacy.${key}`, { provider: settings.provider ?? "none" })}</li>
+              <li key={key}><strong>{t(`privacyTitles.${key}`)}</strong> {t(`privacy.${key}`, { provider: settings.provider ?? "none" })}</li>
             ))}
           </ul>
         </div>
@@ -95,12 +100,16 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
           <button type="button" className="button-primary" onClick={() => void save()} disabled={saving || blocked || enabled === settings.enabled || (needsAck && !acknowledged)}>
             {t("save")}
           </button>
+          {enabled !== settings.enabled || acknowledged ? (
+            <button type="button" className="button-ghost" onClick={discard} disabled={saving}>{t("discard")}</button>
+          ) : null}
         </div>
       </section>
       {settings.data ? <TenantAssistantData settings={settings} onSaved={setSettings} parentEnabled={settings.enabled} /> : null}
       {settings.history ? <TenantAssistantHistory settings={settings} onSaved={setSettings} /> : null}
       {settings.enabled || settings.usage.used > 0 ? (
         <p className="muted">
+          {settings.enabled && settings.usage.quota > 0 ? <span className="num">{t("usage.bar", { used: settings.usage.used, quota: settings.usage.quota })} · </span> : null}
           {/* B2 (1.17): Verbrauch, Pakete und «Paket anfragen» stehen unter Abo & Nutzung › Assistent */}
           <Link href="/tenant-settings/abo?tab=assistant">{t("usageMoved")}</Link>
         </p>
@@ -143,6 +152,8 @@ function TenantAssistantData({ settings, onSaved, parentEnabled }: { settings: A
   const areasErrorId = "assistant-data-areas-error";
   const ackErrorId = useId();
   const confidentialAckErrorId = useId();
+  // Neue Fassung «KI-Assistent Einstellung»: Fragen zu Daten sind optional, bis «Einrichten» gewählt ist
+  const [setup, setSetup] = useState(data.enabled);
 
   function toggleEnabled(next: boolean) {
     setEnabled(next);
@@ -190,6 +201,18 @@ function TenantAssistantData({ settings, onSaved, parentEnabled }: { settings: A
         <StepHead id="assistant-data-title" number={2} title={t("title")} badge={<Badge variant="neutral">{t("defaultOff")}</Badge>} />
         <p className="muted">{t("needsStep1")}</p>
         <Switch checked={false} onChange={() => undefined} label={t("switchLabel")} help={t("switchHelp")} disabled />
+      </section>
+    );
+  }
+
+  if (!setup) {
+    return (
+      <section className="card section-stack assistant-step" aria-labelledby="assistant-data-title">
+        <StepHead id="assistant-data-title" number={2} title={t("title")} badge={<Badge variant="neutral">{t("defaultOff")}</Badge>} />
+        <p className="muted">{t("teaser")}</p>
+        <div>
+          <button type="button" className="button-secondary" onClick={() => setSetup(true)}>{t("setup")}</button>
+        </div>
       </section>
     );
   }

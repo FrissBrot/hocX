@@ -127,7 +127,10 @@ Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltes
 die Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander
 aufbauen: **1 KI-Assistent**, **2 Fragen zu euren Daten** (mit **3 Vertrauliche Inhalte** darin) und
 **Verlauf**. Alles ist ab Werk aus («Standard aus»); ein Schritt ohne den vorigen bleibt sichtbar,
-ist aber ausgegraut mit «Braucht Schritt 1». Jeder Schritt hat sein eigenes **Speichern**. Beim Einschalten bestätigst du, dass Fragen an einen externen
+ist aber ausgegraut mit «Braucht Schritt 1». Jeder Schritt hat sein eigenes **Speichern**; solange etwas nicht gespeichert ist, steht daneben
+**Verwerfen**. Oben am Schritt zeigt ein Etikett **Aktiv**, **Aus** oder **Nicht im Abo**, und bei
+eingeschaltetem Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). **Fragen
+zu euren Daten** sind optional und erscheinen zuerst als kurze Karte mit **Einrichten**. Beim Einschalten bestätigst du, dass Fragen an einen externen
 KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
 
 Wer fragen darf, regelt das Recht **Assistent nutzen** in den Rollen. Beim Update erhalten alle

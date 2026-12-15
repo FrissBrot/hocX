@@ -1,5 +1,5 @@
 {
-  "button": "Assistent",
+  "button": "Fragen",
   "buttonAria": "Assistent öffnen ({shortcut})",
   "panel": {
     "title": "Assistent",
@@ -191,7 +191,9 @@
       "defaultOff": "Standard aus",
       "needsStep1": "Braucht Schritt 1.",
       "switchHelp": "z. B. «Welche Pendenzen sind offen?»",
-      "confidentialTitle": "Vertrauliche Inhalte"
+      "confidentialTitle": "Vertrauliche Inhalte",
+      "teaser": "Optional, ab Werk aus. Erst möglich, wenn der Assistent eingeschaltet ist.",
+      "setup": "Einrichten"
     },
     "usageMoved": "Verbrauch, Kontingent und Pakete: Abo & Nutzung › Assistent",
     "history": {
@@ -214,7 +216,18 @@
     "step1Title": "KI-Assistent",
     "defaultOff": "Standard aus",
     "switchHelp": "Hilfe zu hocX, für alle mit Zugang",
-    "ackRequired": "Bitte bestätige den Hinweis zu Fragen an den KI-Anbieter."
+    "ackRequired": "Bitte bestätige den Hinweis zu Fragen an den KI-Anbieter.",
+    "statusOn": "Aktiv",
+    "statusOff": "Aus",
+    "statusNotBooked": "Nicht im Abo",
+    "discard": "Verwerfen",
+    "enabledSaved": "Assistent eingeschaltet. Mitglieder sehen ihn ab sofort.",
+    "privacyTitles": {
+      "0": "Nur die Frage.",
+      "1": "Nichts gespeichert.",
+      "2": "Europäischer Anbieter.",
+      "3": "Ihr bestimmt, wer fragt."
+    }
   },
   "steps": {
     "label": "Fortschritt",

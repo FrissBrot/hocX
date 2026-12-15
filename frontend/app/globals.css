@@ -11769,9 +11769,25 @@ html .submission-link-input { flex: 1; min-width: 160px; }
 }
 
 /* ── KI-Assistent A1 (1.16): Knopf in der Kopfzeile, Schublade rechts, Spotlight ───────────── */
+/* Kopfzeile 1.18 (Variante B): eigener Knopf «Fragen», gleich hoch wie die Suche, Symbol und Farbe des Assistenten */
 .assistant-trigger {
   margin-left: auto;
   gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.assistant-trigger:hover { background: var(--accent-soft); border-color: var(--accent-strong); }
+.assistant-trigger::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .assistant-trigger + .global-search-trigger { margin-left: 0; }
 .help-spotlight-target {

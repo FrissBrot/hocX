@@ -1,5 +1,5 @@
 {
-  "button": "Assistant",
+  "button": "Ask",
   "buttonAria": "Open assistant ({shortcut})",
   "panel": {
     "title": "Assistant",
@@ -191,7 +191,9 @@
       "defaultOff": "Off by default",
       "needsStep1": "Needs step 1.",
       "switchHelp": "e.g. “Which to-dos are open?”",
-      "confidentialTitle": "Confidential content"
+      "confidentialTitle": "Confidential content",
+      "teaser": "Optional, off by default. Only possible once the assistant is turned on.",
+      "setup": "Set up"
     },
     "usageMoved": "Usage, quota and packages: Plan & usage › Assistant",
     "history": {
@@ -214,7 +216,18 @@
     "step1Title": "AI assistant",
     "defaultOff": "Off by default",
     "switchHelp": "Help with hocX, for everyone with access",
-    "ackRequired": "Please confirm the notice about questions going to the AI provider."
+    "ackRequired": "Please confirm the notice about questions going to the AI provider.",
+    "statusOn": "Active",
+    "statusOff": "Off",
+    "statusNotBooked": "Not in plan",
+    "discard": "Discard",
+    "enabledSaved": "Assistant turned on. Members see it right away.",
+    "privacyTitles": {
+      "0": "Only the question.",
+      "1": "Nothing stored.",
+      "2": "European provider.",
+      "3": "You decide who can ask."
+    }
   },
   "steps": {
     "label": "Progress",

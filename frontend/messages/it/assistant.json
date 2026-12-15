@@ -1,5 +1,5 @@
 {
-  "button": "Assistente",
+  "button": "Chiedi",
   "buttonAria": "Apri l'assistente ({shortcut})",
   "panel": {
     "title": "Assistente",
@@ -191,7 +191,9 @@
       "defaultOff": "Disattivato di default",
       "needsStep1": "Richiede il passo 1.",
       "switchHelp": "p. es. «Quali compiti sono aperti?»",
-      "confidentialTitle": "Contenuti riservati"
+      "confidentialTitle": "Contenuti riservati",
+      "teaser": "Facoltativo, disattivato di default. Possibile solo con l'assistente attivato.",
+      "setup": "Configura"
     },
     "usageMoved": "Utilizzo, contingente e pacchetti: Abbonamento e utilizzo › Assistente",
     "history": {
@@ -214,7 +216,18 @@
     "step1Title": "Assistente IA",
     "defaultOff": "Disattivato di default",
     "switchHelp": "Aiuto su hocX, per tutti con accesso",
-    "ackRequired": "Conferma l'avviso sulle domande inviate al fornitore di IA."
+    "ackRequired": "Conferma l'avviso sulle domande inviate al fornitore di IA.",
+    "statusOn": "Attivo",
+    "statusOff": "Disattivato",
+    "statusNotBooked": "Non nell'abbonamento",
+    "discard": "Annulla modifiche",
+    "enabledSaved": "Assistente attivato. I membri lo vedono subito.",
+    "privacyTitles": {
+      "0": "Solo la domanda.",
+      "1": "Niente memorizzato.",
+      "2": "Fornitore europeo.",
+      "3": "Decidete voi chi può chiedere."
+    }
   },
   "steps": {
     "label": "Avanzamento",

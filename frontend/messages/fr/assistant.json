@@ -1,5 +1,5 @@
 {
-  "button": "Assistant",
+  "button": "Demander",
   "buttonAria": "Ouvrir l'assistant ({shortcut})",
   "panel": {
     "title": "Assistant",
@@ -191,7 +191,9 @@
       "defaultOff": "Désactivé par défaut",
       "needsStep1": "Nécessite l'étape 1.",
       "switchHelp": "p. ex. « Quelles tâches sont ouvertes ? »",
-      "confidentialTitle": "Contenus confidentiels"
+      "confidentialTitle": "Contenus confidentiels",
+      "teaser": "Facultatif, désactivé par défaut. Possible seulement lorsque l'assistant est activé.",
+      "setup": "Configurer"
     },
     "usageMoved": "Utilisation, contingent et packs : Abonnement & utilisation › Assistant",
     "history": {
@@ -214,7 +216,18 @@
     "step1Title": "Assistant IA",
     "defaultOff": "Désactivé par défaut",
     "switchHelp": "Aide pour hocX, pour toutes les personnes ayant accès",
-    "ackRequired": "Merci de confirmer l'avis sur les questions envoyées au fournisseur d'IA."
+    "ackRequired": "Merci de confirmer l'avis sur les questions envoyées au fournisseur d'IA.",
+    "statusOn": "Actif",
+    "statusOff": "Désactivé",
+    "statusNotBooked": "Pas dans l'abonnement",
+    "discard": "Annuler les modifications",
+    "enabledSaved": "Assistant activé. Les membres le voient immédiatement.",
+    "privacyTitles": {
+      "0": "Seulement la question.",
+      "1": "Rien n'est enregistré.",
+      "2": "Fournisseur européen.",
+      "3": "Vous décidez qui peut demander."
+    }
   },
   "steps": {
     "label": "Progression",
