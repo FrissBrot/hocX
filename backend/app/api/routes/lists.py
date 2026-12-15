@@ -75,8 +75,7 @@ submission_service = SubmissionService()
 def _config_references_list(config: dict | None, list_definition_id: int) -> bool:
     """True if a block/row config's `linked_list_id` (whole-list "Gekoppelte Liste" mode)
     or any `rows[].linked_list_id` (row-link "Zeile aus Liste" mode) points at this list.
-    Mirrors the shape read by list_snapshot_service.py and word_import_service.py's
-    _template_linked_list_ids - there's no FK for this JSONB link."""
+    Mirrors the shape read by list_snapshot_service.py - there's no FK for this JSONB link."""
     if not isinstance(config, dict):
         return False
     # A stored linked_list_id that isn't cleanly numeric only happens with already-

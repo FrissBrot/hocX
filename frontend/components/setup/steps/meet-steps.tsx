@@ -106,7 +106,6 @@ export function TemplateStep({ ctx }: SetupStepProps) {
           meta: key === "leitersitzung" ? t("recommended") : undefined,
         }))}
       />
-      <SetupLinkCard title={t("wordTitle")} description={t("wordText")} href="/tools/word-import" label={t("wordOpen")} />
     </SetupStepForm>
   );
 }

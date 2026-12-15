@@ -157,7 +157,6 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canReop
                       <span className={`mobile-editor-status mobile-editor-status-${STATUSES.indexOf(protocol.status as (typeof STATUSES)[number])}`}>
                         {protocolStatusLabel(protocol.status, tRoot)}
                       </span>
-                      {protocol.import_source_filename ? <span className="mobile-status-pill">{t("imported")}</span> : null}
                     </span>
                   </span>
                 </button>

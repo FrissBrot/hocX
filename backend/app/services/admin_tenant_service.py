@@ -35,7 +35,6 @@ from app.models import (
     Tenant,
     TenantFeature,
     TenantStoragePackage,
-    WordImportDocument,
 )
 from app.schemas.admin import (
     AdminFeatureRead,
@@ -980,10 +979,6 @@ class AdminTenantService:
           list_definition.
         - template: takes template_element/_block with it, clearing their restrict into
           element_definition, and its own restricts.
-        - word_import_document: has its own (non-nullable) restricts straight into template
-          and stored_file - it doesn't cascade from protocol/submission_assignment/template
-          (its protocol_id link is SET NULL, not CASCADE), so it must be cleared explicitly
-          before the template delete below and before tenant cascades into stored_file.
         """
         # Mandantenzeile exklusiv sperren, bevor die Speicherobjekte gesammelt werden: jede Zeile,
         # die auf den Mandanten verweist (Upload, Logo, Asset, Export), braucht beim Einfügen eine
@@ -1069,7 +1064,6 @@ class AdminTenantService:
         from app.services import erasure_journal
 
         erasure_journal.record(db, "tenant", tenant.public_id, tenant_public_id=tenant.public_id)
-        db.execute(delete(WordImportDocument).where(WordImportDocument.tenant_id == tenant_id))
         db.execute(delete(Protocol).where(Protocol.tenant_id == tenant_id))
         db.execute(delete(SubmissionAssignment).where(SubmissionAssignment.tenant_id == tenant_id))
         db.execute(delete(Template).where(Template.tenant_id == tenant_id))

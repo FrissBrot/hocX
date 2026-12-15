@@ -14,7 +14,7 @@ eine separate Plattform-Administration und eine mit MkDocs gebaute Dokumentation
 - konfigurierbare Protokoll- und Dokumentvorlagen
 - kollaborative Protokollbearbeitung mit Autosave, Präsenz und Konfliktbehandlung
 - Aufgaben, strukturierte Listen, Finanzen, Bussen und Statistiken
-- Word-, PDF- und ZIP-Import sowie PDF-/Dokumentexport
+- PDF-/Dokumentexport
 - öffentliche Abgabebox mit Zugang über Abgabe-Links, optionalem Virenscan und CAPTCHA
 - Fotos-Galerie und Dateiverwaltung mit ZIP-Upload, iPhone-Fotos (HEIC) und Live Photos, Tags, Qualitätsanalyse, Serien-Bereinigung und automatischen Alben
 - Duplikaterkennung bei Uploads (App und Abgabebox)
@@ -288,9 +288,6 @@ Wichtige Skripte:
 Für ein öffentliches Deployment müssen die DNS-Einträge vor dem ersten Start auf den
 Server zeigen, damit Traefik die Let's-Encrypt-Zertifikate ohne fehlgeschlagene
 Autorisierungen beziehen kann.
-
-Die Import-Regressionen und ihre generierten Testdateien sind im
-[Import-Testbook](docs-site/docs/technik/import-testbook.md) dokumentiert.
 
 Die Prüfungen für den Zugang zur Abgabebox per Link stehen im
 [Abgabe-Links-Testbook](docs-site/docs/technik/abgabe-links-testbook.md).

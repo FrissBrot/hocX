@@ -66,7 +66,6 @@ type ProtocolCreateDialogProps = {
 export function ProtocolCreateDialog({ templates, preferredTemplateId, onClose, onCreated, sheet = false, reloadTemplates = false }: ProtocolCreateDialogProps) {
   const t = useTranslations("protocols.createDialog");
   const tb = useTranslations("protocols.builder");
-  const tMobile = useTranslations("mobile");
   const locale = useLocale();
   const showToast = useToast();
   const formId = useId();
@@ -343,14 +342,6 @@ export function ProtocolCreateDialog({ templates, preferredTemplateId, onClose, 
 
   const footer = (
     <>
-      {sheet ? (
-        <span className="protocol-create-word">{tMobile("protocols.wordImportHint")}</span>
-      ) : (
-        <Link href="/tools/word-import" className="protocol-create-word">
-          <NavIcon name="import" />
-          {tb("importWord")}
-        </Link>
-      )}
       <div className="modal-footer-actions">
         <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>
           {tb("cancel")}

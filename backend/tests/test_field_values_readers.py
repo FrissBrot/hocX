@@ -22,8 +22,7 @@ from app.documents.providers import lists as list_provider
 from app.models.entities import ListColumn
 from app.schemas.list_definition import ListValueType
 from app.services import field_values, list_columns, tenant_transfer_common
-from app.services import submission_service, word_import_service
-from app.services.list_import_service import ListImportService
+from app.services import submission_service
 from app.services.protocol_service import _matrix_auto_cell_value
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -135,19 +134,6 @@ def test_tenant_transfer_keeps_values(value_type):
         value_type, SAMPLES[value_type], {11: 111, 12: 112}, {21: 121}, config=CONFIGS.get(value_type),
     )
     assert not field_values.is_empty(field_values.Field(value_type=value_type, config=CONFIGS.get(value_type, {})), remapped)
-
-
-@pytest.mark.parametrize("value_type", field_values.SCALAR_TYPES)
-def test_import_and_word_import_read_formatted_text(value_type):
-    """Import liest den formatierten Text wieder (Rundlauf Anzeige -> Import)."""
-    column = _column(value_type)
-    text = list_columns.text_of(SAMPLES[value_type], column, yes="x")
-    cell = ListImportService._scalar_cell(column, text)
-    assert cell.stored == SAMPLES[value_type]
-    assert ListImportService._stored_value(cell) == SAMPLES[value_type]
-    assert word_import_service._value_key(value_type, SAMPLES[value_type])
-    if value_type != "choice":  # Word-Import kennt keine Optionen (schreibt nie Auswahl)
-        assert word_import_service._display_value(value_type, SAMPLES[value_type], {})
 
 
 @pytest.mark.parametrize("value_type", field_values.FIELD_TYPES)

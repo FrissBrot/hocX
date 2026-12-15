@@ -33,13 +33,10 @@ def _preload() -> None:
     nach (seccomp verbietet z. B. execve, das ctypes.util.find_library nutzen würde)."""
     import imagehash  # noqa: F401
     import numpy  # noqa: F401
-    import pdfplumber  # noqa: F401
-    from docx import Document  # noqa: F401
     from PIL import Image
     from scipy import ndimage  # noqa: F401
 
     import app.parser.ops  # noqa: F401
-    import app.parser.ops.documents  # noqa: F401
     import app.parser.ops.privacy  # noqa: F401
 
     Image.init()

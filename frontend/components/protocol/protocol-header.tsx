@@ -65,7 +65,6 @@ type Props = {
   templateChangeVisible: boolean;
   templateChangeBusy: boolean;
   onTemplateReload: () => void;
-  importSourceUrl?: string | null;
   onOpenSearch: () => void;
   pdfBusy: boolean;
   onOpenPdf: () => void;
@@ -102,7 +101,6 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   templateChangeVisible,
   templateChangeBusy,
   onTemplateReload,
-  importSourceUrl,
   onOpenSearch,
   pdfBusy,
   onOpenPdf,
@@ -148,9 +146,6 @@ export const ProtocolHeader = memo(function ProtocolHeader({
     { label: t("header.exportDialog"), onClick: () => setExportOpen(true) },
   ];
   const moreItems: ActionMenuItem[] = [
-    ...(importSourceUrl
-      ? [{ label: t("openOriginalDocument"), onClick: () => { window.location.href = importSourceUrl; } }]
-      : []),
     { label: t("header.workflowHelpItem"), onClick: () => setWorkflowHelpOpen(true) },
   ];
 

@@ -3,9 +3,7 @@
 Bewusst eigener Durchlauf über w:body statt Document.paragraphs/tables: nur so bleibt die
 Reihenfolge von Absätzen und Tabellen erhalten. Verbundene Zellen werden nicht vervielfacht
 (gridSpan/vMerge -> leere Zellen), mc:Fallback-Inhalte (Doppelungen von Textfeldern) und
-gelöschte Änderungen (w:delText) werden übersprungen.
-
-Unabhängig vom domänenspezifischen Protokollimport (word_import_service.parse_document)."""
+gelöschte Änderungen (w:delText) werden übersprungen."""
 
 from __future__ import annotations
 

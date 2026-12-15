@@ -38,7 +38,6 @@ from app.models.entities import (
     ShareLinkFile,
     StoredFile,
     SubmissionUploadFile,
-    WordImportDocument,
 )
 from app.models.video_entities import VideoAsset
 from app.services import document_service
@@ -48,7 +47,6 @@ _REFERENCES = (
     ProtocolImage.stored_file_id,
     GalleryImage.stored_file_id,
     GalleryImage.live_video_stored_file_id,
-    WordImportDocument.stored_file_id,
     SubmissionUploadFile.stored_file_id,
     ProtocolTodoFile.stored_file_id,
     DocumentExport.stored_file_id,

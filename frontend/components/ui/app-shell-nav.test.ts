@@ -107,7 +107,7 @@ describe("buildNav", () => {
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
       "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/tenant-settings/assistant", "/shared-links",
-      "/tenant-settings/activity", "/tenant-settings/security", "/tools/import",
+      "/tenant-settings/activity", "/tenant-settings/security",
     ]);
   });
 
@@ -269,7 +269,7 @@ describe("buildNav", () => {
     expect(hrefs("kassier")).not.toContain("/templates");
     expect(hrefs("writer")).toContain("/participants");
     expect(hrefs("writer")).not.toContain("/tenant-settings");
-    expect(hrefs("admin")).toEqual(expect.arrayContaining(["/users", "/tenant-settings", "/tools/import"]));
+    expect(hrefs("admin")).toEqual(expect.arrayContaining(["/users", "/tenant-settings"]));
   });
 });
 

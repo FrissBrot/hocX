@@ -99,9 +99,9 @@
 .protocol-create-manual { display: grid; gap: var(--space-3); }
 
 /* Fuss: Word-Import links */
-.protocol-create-word { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: var(--text-sm); text-decoration: none; }
-a.protocol-create-word:hover { color: var(--accent-strong); }
-.protocol-create-word svg { width: 16px; height: 16px; }
+
+/* Fusszeile nur mit den Aktionen (Word-Import-Link entfernt in 1.17): rechtsbündig */
+.protocol-create .modal-footer { justify-content: flex-end; }
 
 @media (max-width: 640px) {
   .protocol-create-row, .protocol-create-chip { min-height: var(--touch-target); }

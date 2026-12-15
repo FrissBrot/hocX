@@ -27,7 +27,7 @@ from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -109,9 +109,6 @@ from app.models import (
     ProtocolWriter,
     UserProtocolScroll,
     UserTemplateAccess,
-    WordImportDocument,
-    WordImportProfile,
-    WordImportSuggestionOutcome,
 )
 from app.models.entities import (
     SearchSynonymGroup,
@@ -123,7 +120,7 @@ from app.models.entities import (
     ShareLinkFile,
     submission_assignment_link_table,
 )
-from app.services import list_columns, list_legacy_adapter, todo_fine_transfer
+from app.services import content_access, list_columns, list_legacy_adapter, todo_fine_transfer
 from app.services import (
     calendar_feed_service,
     domain_verification_service,
@@ -139,7 +136,6 @@ from app.services.tenant_transfer_common import (
     USER_ID_COLUMNS,
     LookupCodeCache,
     UserIdentityCache,
-    WordImportIdMaps,
     build_row,
     coerce_value,
     new_uuid7,
@@ -151,18 +147,15 @@ from app.services.tenant_transfer_common import (
     remap_responsible_assignments,
     remap_table_snapshot_rows,
     remap_template_element_config,
-    remap_word_import_analysis,
-    remap_word_import_profile_config,
     remap_todos_snapshot,
     replace_public_ids,
 )
 
 SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}  # 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
-# Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
-# word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
-# more files (every stored_file/protocol_image/abgabebox upload the tenant has) and be much
-# larger than a single word-import ZIP, but it still needs a hard ceiling so a corrupted or
+# Zip-bomb guard: a full-tenant export can legitimately contain many files (every
+# stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
+# needs a hard ceiling so a corrupted or
 # malicious archive can't exhaust disk via extractall() (M19, 2026-08-12 audit - _safe_extract
 # previously only guarded against zip-slip path traversal, not entry count/decompressed size).
 MAX_IMPORT_ZIP_ENTRIES = 20_000
@@ -332,7 +325,7 @@ class TenantImportService:
         """build_row() plus public_id handling: the exported public_id is reused whenever it
         is still free on this installation, so everything that references a row by public_id
         instead of by FK (element_ref strings, photo_album_item.file_id, table snapshots,
-        word-import drafts, bookmarked URLs) keeps working after a restore. Only when it is
+        bookmarked URLs) keeps working after a restore. Only when it is
         already taken - typically re-importing an export while the source tenant still exists
         here - a fresh one is assigned and recorded in _public_id_map, which every
         public_id-based reference is rewritten through (replace_public_ids).
@@ -509,14 +502,6 @@ class TenantImportService:
             list_entry_map=list_entry_map,
             finance_account_map=finance_account_map,
         )
-        self._import_word_import_profiles(
-            new_tenant.id, template_map,
-            WordImportIdMaps(
-                participant_map=participant_map, event_map=event_map, list_definition_map=list_definition_map,
-                list_entry_map=list_entry_map, template_element_map=template_element_map,
-            ),
-        )
-        self._restore_last_word_import_template(new_tenant, template_map)
         self._import_search_synonyms(new_tenant.id)
         self._import_template_participants(template_map, participant_map)
         submission_assignment_map = self._import_submission_assignments(new_tenant.id, list_definition_map, cycle_config_map)
@@ -533,14 +518,6 @@ class TenantImportService:
         )
         self._import_video_assets(new_tenant.id, stored_file_map)
         protocol_map = self._import_protocols(new_tenant.id, template_map, event_map)
-        self._import_word_import_documents(
-            new_tenant.id, template_map, stored_file_map, protocol_map,
-            WordImportIdMaps(
-                participant_map=participant_map, event_map=event_map, list_definition_map=list_definition_map,
-                list_entry_map=list_entry_map, template_element_map=template_element_map, protocol_map=protocol_map,
-            ),
-        )
-        self._import_word_import_suggestion_outcomes(new_tenant.id, template_map)
         protocol_element_map = self._import_protocol_elements(
             protocol_map, template_element_map,
             participant_map=participant_map, list_definition_map=list_definition_map, list_entry_map=list_entry_map,
@@ -586,6 +563,7 @@ class TenantImportService:
         self._import_user_protocol_access(new_tenant.id, protocol_map)
         self._import_user_protocol_scrolls(protocol_map)
         self._import_protocol_writers(new_tenant.id, protocol_map)
+        self._adopt_legacy_word_import_files(new_tenant.id, stored_file_map, protocol_map)
         return new_tenant
 
     def _restore_todo_snapshots(self, protocol_map: dict[int, int], protocol_element_block_map: dict[int, int]) -> None:
@@ -623,16 +601,9 @@ class TenantImportService:
 
     def _import_tenant_base(self, new_name: str) -> Tenant:
         data = self._resolve_row("tenant", self.tables["tenant"])
-        # last_word_import_template_id is dropped here and reassigned in _run() once
-        # template_map exists (see below) - it's a source-tenant template id, which means
-        # nothing in the freshly assigned target id space and, worse, is an FK the DB
-        # enforces: committing it unchanged would either crash the whole import outright
-        # (no template with that id exists yet on the target) or, on a coincidental id
-        # collision, silently point at a template belonging to a completely different
-        # tenant.
-        overrides: dict[str, Any] = {
-            "name": new_name, "profile_image_path": None, "last_word_import_template_id": None,
-        }
+        # Ältere Archive tragen noch tenant.last_word_import_template_id (Word-Import, entfernt in
+        # 1.17) - build_row übernimmt nur Spalten des Modells, der Wert entfällt von selbst.
+        overrides: dict[str, Any] = {"name": new_name, "profile_image_path": None}
         # plan.code is installation-wide seed data maintained in the admin panel - a plan
         # the source had doesn't necessarily exist here (FK would abort the whole import).
         if data.get("plan_code") and self.db.get(Plan, data["plan_code"]) is None:
@@ -661,17 +632,6 @@ class TenantImportService:
             self.db.commit()
             self.db.refresh(new_tenant)
         return new_tenant
-
-    def _restore_last_word_import_template(self, new_tenant: Tenant, template_map: dict[int, int]) -> None:
-        old_template_id = self.tables.get("tenant", {}).get("last_word_import_template_id")
-        if old_template_id is None:
-            return
-        new_template_id = template_map.get(old_template_id)
-        if new_template_id is None:
-            return
-        new_tenant.last_word_import_template_id = new_template_id
-        self.db.add(new_tenant)
-        self.db.commit()
 
     def _legacy_role_codes_by_email(self) -> dict[str, str] | None:
         """format_version 2 kept roles in a separate user_tenant_role table (export scoped to
@@ -1679,17 +1639,6 @@ class TenantImportService:
             ))
         self.db.commit()
 
-    def _import_word_import_profiles(self, new_tenant_id: int, template_map: dict[int, int], maps: WordImportIdMaps) -> None:
-        for row in self._t("word_import_profile"):
-            old_template_id = row.get("template_id")
-            self.db.add(self._build(WordImportProfile, row, {
-                "tenant_id": new_tenant_id,
-                "template_id": template_map.get(old_template_id) if old_template_id else None,
-                # Learned mappings point at participants/events/lists/template elements by id.
-                "mapping_config_json": remap_word_import_profile_config(row.get("mapping_config_json"), maps),
-            }))
-        self.db.commit()
-
     def _import_search_synonyms(self, new_tenant_id: int) -> None:
         """Synonymgruppen (Migration 0217): normalisierte Begriffe werden aus den Wörtern neu
         berechnet (nicht aus dem Archiv übernommen), mit denselben Grenzen wie in der Einstellung."""
@@ -1851,7 +1800,7 @@ class TenantImportService:
             # SECURITY (audit S4, 2026-08-16): never trust data["scan_status"] from the
             # manifest (self._build() forces it to "pending" regardless, see
             # FORCED_SECURE_DEFAULTS) - actually run the restored bytes past ClamAV here,
-            # the same way a fresh upload does (file_service.py's save_word_import_document).
+            # the same way a fresh upload does.
             # Bleibt das Ergebnis «pending» (ClamAV nicht erreichbar), holen es die Rescan-Schleifen
             # nach: sie finden Dateien über ihre Herkunftstabellen (file_repository.
             # list_pending_internal_files bzw. Abgabebox-Einreichungen, dort ohne Quarantäne-
@@ -2060,40 +2009,78 @@ class TenantImportService:
         self.db.commit()
         return id_map
 
-    def _import_word_import_documents(
-        self, new_tenant_id: int, template_map: dict[int, int], stored_file_map: dict[int, int],
-        protocol_map: dict[int, int], maps: WordImportIdMaps,
-    ) -> None:
-        for row in self._t("word_import_document"):
+    def _adopt_legacy_word_import_files(self, new_tenant_id: int, stored_file_map: dict[int, int], protocol_map: dict[int, int]) -> None:
+        """Archive vor 1.17 enthalten die Tabelle word_import_document (Word-Import, entfernt in 1.17).
+        Wie Migration 1650_remove_word_import: das Original eines Protokolls wird Anhang dieses
+        Protokolls (Abschnitt «Word-Original», nie im Export, Stufe mindestens die des Protokolls),
+        übrige Originale werden vertrauliche Dokumente der Ablage; alle mit Tag «Word-Import». Der Kreis
+        der Berechtigten erweitert sich nie. Lernprofile, Lernsignale und Analysen entfallen."""
+        from app.models.entities import ElementType, RenderType
+        from app.services import word_import_legacy
+
+        linked: dict[int, list[tuple[int, str]]] = {}
+        unlinked: dict[int, int | None] = {}
+        for row in sorted(self._t("word_import_document"), key=lambda item: item.get("id") or 0):
             data = self._resolve_row("word_import_document", row)
-            new_template_id = template_map.get(data["template_id"])
-            new_stored_file_id = stored_file_map.get(data["stored_file_id"])
-            if new_template_id is None or new_stored_file_id is None:
-                self.warnings.append(
-                    f"Word-Import '{data.get('original_filename')}': Vorlage oder Quelldatei fehlt, übersprungen."
-                )
+            stored_file_id = stored_file_map.get(data.get("stored_file_id"))
+            stored_file = self.db.get(StoredFile, stored_file_id) if stored_file_id is not None else None
+            if stored_file is None or stored_file.tenant_id != new_tenant_id:
                 continue
-            self.db.add(self._build(WordImportDocument, data, {
-                "tenant_id": new_tenant_id,
-                "template_id": new_template_id,
-                "stored_file_id": new_stored_file_id,
-                "protocol_id": protocol_map.get(data["protocol_id"]) if data.get("protocol_id") else None,
-                # The analysis holds internal ids (participants, events, lists, template
-                # elements, protocols) ...
-                "analysis_snapshot_json": remap_word_import_analysis(data.get("analysis_snapshot_json"), maps),
-                # ... the reviewer's draft only public ids (it's written by the frontend).
-                "review_draft_json": self._remap_public_refs(data.get("review_draft_json") or {}),
-            }))
+            protocol_id = protocol_map.get(data.get("protocol_id")) if data.get("protocol_id") else None
+            if protocol_id is not None:
+                if all(stored_file_id != existing for items in linked.values() for existing, _ in items):
+                    linked.setdefault(protocol_id, []).append((stored_file_id, data.get("original_filename") or stored_file.original_name))
+                unlinked.pop(stored_file_id, None)
+            elif all(stored_file_id != existing for items in linked.values() for existing, _ in items):
+                unlinked.setdefault(stored_file_id, data.get("created_by"))
+        if not linked and not unlinked:
+            return
+        image_type = self.db.scalar(select(ElementType.id).where(ElementType.code == "image"))
+        image_render = self.db.scalar(select(RenderType.id).where(RenderType.code == "image"))
+        for protocol_id, files in linked.items():
+            protocol = self.db.get(Protocol, protocol_id)
+            if protocol is None or protocol.tenant_id != new_tenant_id:
+                continue
+            last = self.db.scalar(select(func.max(ProtocolElement.sort_index)).where(ProtocolElement.protocol_id == protocol_id)) or 0
+            element = ProtocolElement(
+                protocol_id=protocol_id, sort_index=last + 10, section_name_snapshot=word_import_legacy.SECTION,
+                element_title_snapshot=word_import_legacy.SECTION, origin="import", is_visible_snapshot=True, export_visible_snapshot=False,
+            )
+            self.db.add(element)
+            self.db.flush()
+            block = ProtocolElementBlock(
+                protocol_element_id=element.id, element_type_id=image_type, render_type_id=image_render,
+                title_snapshot=word_import_legacy.SECTION, is_editable_snapshot=False, allows_multiple_values_snapshot=True,
+                sort_index=10, render_order=10, export_visible_snapshot=False, origin="protocol",
+            )
+            self.db.add(block)
+            self.db.flush()
+            level = max(protocol.classification or 0, protocol.classification_min or 0)
+            for index, (stored_file_id, filename) in enumerate(files, start=1):
+                self.db.add(ProtocolImage(protocol_element_block_id=block.id, stored_file_id=stored_file_id, sort_index=index * 10, title=filename))
+                stored_file = self.db.get(StoredFile, stored_file_id)
+                stored_file.classification = max(stored_file.classification or 0, level)
+                self._tag_legacy_word_import(stored_file)
+        already_listed = set(self.db.scalars(select(GalleryImage.stored_file_id).where(GalleryImage.stored_file_id.in_(unlinked)))) if unlinked else set()
+        for stored_file_id, created_by in unlinked.items():
+            stored_file = self.db.get(StoredFile, stored_file_id)
+            if stored_file_id not in already_listed:
+                self.db.add(GalleryImage(tenant_id=new_tenant_id, stored_file_id=stored_file_id, created_by=created_by))
+            stored_file.classification = max(stored_file.classification or 0, content_access.CONFIDENTIAL)
+            self._tag_legacy_word_import(stored_file)
+        self.warnings.append(
+            f"Früherer Word-Import: {sum(len(files) for files in linked.values())} Original(e) als Protokollanhang, "
+            f"{len(unlinked)} als vertrauliche Dokumente der Ablage übernommen (Tag «Word-Import»)."
+        )
         self.db.commit()
 
-    def _import_word_import_suggestion_outcomes(self, new_tenant_id: int, template_map: dict[int, int]) -> None:
-        for row in self._t("word_import_suggestion_outcome"):
-            old_template_id = row.get("template_id")
-            self.db.add(self._build(WordImportSuggestionOutcome, row, {
-                "tenant_id": new_tenant_id,
-                "template_id": template_map.get(old_template_id) if old_template_id else None,
-            }))
-        self.db.commit()
+    @staticmethod
+    def _tag_legacy_word_import(stored_file: StoredFile) -> None:
+        from app.services.word_import_legacy import TAG
+
+        tags = list(stored_file.tags or [])
+        if TAG not in tags:
+            stored_file.tags = [*tags, TAG]
 
     def _import_protocol_elements(
         self, protocol_map: dict[int, int], template_element_map: dict[int, int], *,
@@ -2840,8 +2827,7 @@ IMPORT_FREE_RESERVE_BYTES = 1024**3
 def _safe_extract(zf: zipfile.ZipFile, dest_dir: Path) -> None:
     infolist = zf.infolist()
 
-    # Zip-bomb guard (M19): check declared entry count/uncompressed size - same as
-    # file_service.py's extract_word_import_files_from_zip - before ever calling extractall,
+    # Zip-bomb guard (M19): check declared entry count/uncompressed size before ever calling extractall,
     # which would otherwise happily write an unbounded amount of data to disk.
     if len(infolist) > MAX_IMPORT_ZIP_ENTRIES:
         raise ValueError(

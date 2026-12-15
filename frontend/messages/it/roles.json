@@ -96,7 +96,7 @@
       },
       "edit": {
         "label": "Modificare le sedute",
-        "description": "Creare, modificare ed eliminare eventi, verbali, punti all’ordine del giorno, compiti e liste; importazione Word."
+        "description": "Creare, modificare ed eliminare eventi, verbali, punti all’ordine del giorno, compiti e liste."
       },
       "approve": {
         "label": "Approvare i verbali",

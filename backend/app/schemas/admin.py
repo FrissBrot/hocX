@@ -506,7 +506,7 @@ class SystemErrorLogFilterOptions(BaseModel):
     sources: list[str]
 
 
-UploadPipelineSource = Literal["protocol_image", "gallery_upload", "word_import", "submission_upload"]
+UploadPipelineSource = Literal["protocol_image", "gallery_upload", "submission_upload"]
 
 
 class UploadPipelineFileRead(BaseModel):

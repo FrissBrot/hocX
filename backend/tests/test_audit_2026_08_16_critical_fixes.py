@@ -1,24 +1,8 @@
-"""Regression tests for the two CRITICAL findings from the 2026-08-16 audit, both in
-word_import_service.py:
+"""Regression tests from the 2026-08-16 audit.
 
-- S3 (cross-tenant data leak): WordImportService.analyze() used to accept a
-  client-supplied template_id without ever checking it belongs to the caller's tenant,
-  so a writer in tenant A could point analyze() at tenant B's template_id and have its
-  structure (TemplateElements, Matrix/List targets) and attendance roster
-  (Participants) reflected back in the analysis response. Fixed by checking
-  template.tenant_id == tenant_id once at the very top of analyze(), mirroring the
-  guard WordImportQueueService.ingest() already had.
-
-- D10 (broken cleanup after freeze commit): WordImportService.commit() freezes the new
-  Protocol (status="abgeschlossen") partway through - and ProtocolService.update_protocol
-  commits that transition to the DB immediately (see _run_status_transition_hooks). If a
-  later step in commit() (list snapshot patching, outcome-row logging) then raises, the
-  except-block's cleanup used to call protocol_service.delete_protocol(db, protocol_id),
-  which itself calls get_protocol_or_404_not_frozen() and 409s on an "abgeschlossen"
-  protocol - so cleanup failed too, masking the real error and leaving a permanently
-  locked, broken protocol behind. Fixed by adding delete_protocol(..., bypass_freeze_check)
-  - an internal-only escape hatch never reachable from the public delete-protocol route -
-  and using it exactly in this cleanup path.
+Die Word-Import-Befunde (S3: fremde Vorlage in analyze(), D10: Aufräumen nach dem Einfrieren)
+entfielen mit dem Word-Import (1.17). Den Ausweg delete_protocol(..., bypass_freeze_check)
+brauchte nur der Word-Import; er ist ebenfalls entfernt. Die übrigen Befunde bleiben.
 """
 import json
 import zipfile
@@ -32,78 +16,17 @@ from app.models import Protocol, StoredFile
 from app.services.protocol_service import ProtocolService
 from app.services.tenant_import_service import TenantImportService
 from app.services.tenant_transfer_common import build_row
-from app.services.word_import_service import WordImportService
 
 from tests.factories import make_protocol, make_template, make_tenant
-from tests.test_word_import_e2e import _build_template, _commit_payload_from_analysis
-from tests.word_import_fixtures import default_spec, render_docx
 from tests.render_helpers import render_now
 
 
-# --- S3: cross-tenant template_id in analyze() -----------------------------------
-
-
-def test_analyze_rejects_template_id_belonging_to_another_tenant(db):
-    tenant_a = make_tenant(db, name="Tenant A")
-    tenant_b = make_tenant(db, name="Tenant B")
-    template_b = make_template(db, tenant_b.id, name="Tenant B Template")
-    db.flush()
-
-    raw_bytes = render_docx(default_spec())
-    service = WordImportService()
-
-    with pytest.raises(ValueError, match="Vorlage nicht gefunden"):
-        service.analyze(
-            db,
-            tenant_id=tenant_a.id,
-            template_id=template_b.id,
-            protocol_date_hint=None,
-            raw_bytes=raw_bytes,
-        )
-
-
-def test_analyze_rejects_nonexistent_template_id(db):
-    tenant = make_tenant(db)
-    db.flush()
-
-    raw_bytes = render_docx(default_spec())
-    service = WordImportService()
-
-    with pytest.raises(ValueError, match="Vorlage nicht gefunden"):
-        service.analyze(
-            db,
-            tenant_id=tenant.id,
-            template_id=999_999_999,
-            protocol_date_hint=None,
-            raw_bytes=raw_bytes,
-        )
-
-
-def test_analyze_still_succeeds_for_the_owning_tenants_own_template(db):
-    """Sanity check that the new tenant guard doesn't break the legitimate same-tenant
-    path - full happy-path coverage already lives in test_word_import_e2e.py."""
-    ctx = _build_template(db)
-    raw_bytes = render_docx(default_spec())
-    service = WordImportService()
-
-    analysis = service.analyze(
-        db,
-        tenant_id=ctx["tenant"].id,
-        template_id=ctx["template"].id,
-        protocol_date_hint=None,
-        raw_bytes=raw_bytes,
-    )
-
-    assert analysis.protocol_date == date(2026, 10, 18)
-
-
-# --- D10: cleanup after a freeze commit followed by a later failure --------------
+# --- D10: abgeschlossene Protokolle lassen sich nicht löschen ------------------------
 
 
 def test_delete_protocol_rejects_frozen_protocol_by_default(db):
-    """Unchanged public behaviour: the ordinary delete_protocol() (as used by the
-    public DELETE /protocols/{id} route) must still 409 on an already-frozen protocol -
-    bypass_freeze_check must never be reachable from that route."""
+    """delete_protocol() (auch über DELETE /protocols/{id}) lehnt ein abgeschlossenes
+    Protokoll mit 409 ab; einen Ausweg daran vorbei gibt es nicht (mehr)."""
     tenant = make_tenant(db)
     template = make_template(db, tenant.id)
     protocol = make_protocol(db, tenant.id, template.id, status="abgeschlossen")
@@ -116,62 +39,6 @@ def test_delete_protocol_rejects_frozen_protocol_by_default(db):
 
     # Still there - the rejected delete must not have removed anything.
     assert db.get(Protocol, protocol.id) is not None
-
-
-def test_delete_protocol_bypass_freeze_check_removes_frozen_protocol(db):
-    tenant = make_tenant(db)
-    template = make_template(db, tenant.id)
-    protocol = make_protocol(db, tenant.id, template.id, status="abgeschlossen")
-    db.flush()
-
-    service = ProtocolService()
-    deleted = service.delete_protocol(db, protocol.id, bypass_freeze_check=True)
-
-    assert deleted is True
-    assert db.get(Protocol, protocol.id) is None
-
-
-def test_commit_cleans_up_frozen_protocol_when_a_step_after_freeze_fails(db, monkeypatch):
-    """End-to-end reproduction of D10: monkeypatches ProtocolService.update_protocol so
-    that, right after it performs the real freeze transition (status="abgeschlossen",
-    committed internally by _run_status_transition_hooks - exactly what happens on the
-    real code path), it raises - simulating a downstream write (list snapshots /
-    outcome rows) failing right after the freeze already landed. Before the fix, the
-    except-block's cleanup call to delete_protocol() would itself 409 on the now-frozen
-    protocol - that competing exception would replace the original RuntimeError below
-    instead of the bare `raise` re-raising it cleanly. After the fix, cleanup succeeds
-    silently and the original RuntimeError propagates untouched.
-
-    Doesn't assert "no leftover Protocol row" via a post-rollback query on this same
-    session: commit()'s own db.rollback() in the except-block rolls back the fixture's
-    entire ambient SAVEPOINT (including _build_template's tenant/template setup done
-    earlier in this same test), not a scope local to this one call - see the identical
-    note on EventService.update_event's rollback path in
-    test_audit_2026_08_12_critical_fixes.py and conftest.db's SAVEPOINT-restart design.
-    The RuntimeError-propagates-cleanly assertion below already proves delete_protocol
-    succeeded without raising its own competing exception, which is what this test needs.
-    """
-    ctx = _build_template(db)
-    raw_bytes = render_docx(default_spec())
-    service = WordImportService()
-    analysis = service.analyze(
-        db, tenant_id=ctx["tenant"].id, template_id=ctx["template"].id,
-        protocol_date_hint=None, raw_bytes=raw_bytes,
-    )
-    payload = _commit_payload_from_analysis(analysis, template_id=ctx["template"].id)
-
-    real_update_protocol = ProtocolService.update_protocol
-
-    def _update_protocol_then_boom(self, db, protocol_id, update_payload):
-        result = real_update_protocol(self, db, protocol_id, update_payload)
-        if update_payload.status == "abgeschlossen":
-            raise RuntimeError("simulated failure after freeze commit landed")
-        return result
-
-    monkeypatch.setattr(ProtocolService, "update_protocol", _update_protocol_then_boom)
-
-    with pytest.raises(RuntimeError, match="simulated failure after freeze commit landed"):
-        service.commit(db, tenant_id=ctx["tenant"].id, user_id=1, payload=payload)
 
 
 # --- S4 (tenant_import_service.py): manifest-controlled path traversal + ClamAV bypass ----

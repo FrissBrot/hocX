@@ -36,7 +36,7 @@ abweicht und warum. «OFFEN» markiert fachliche Punkte, die noch eine Entscheid
   eingebundene Galerie-Fotos.
 - «Upload-Pfade setzen den Kontext explizit»: stattdessen setzt die Datenbank ihn beim Verknüpfen
   (Trigger auf `submission_upload_file`, `gallery_image`, `protocol_image`, `document_export`,
-  `word_import_document`; Funktion `hocx_file_context`). Grund: Dateien legen auch die Abgabebox und
+  bis 1.17 auch `word_import_document`; Funktion `hocx_file_context`). Grund: Dateien legen auch die Abgabebox und
   der Foto-Worker an; ein Weg, der eine Stelle vergisst, ist so ausgeschlossen. Neue Dateien
   starten als «ablage».
 - Dry-Run: `app.services.file_context_service.report(db, tenant_id=…)` berechnet die Zuordnung
@@ -73,9 +73,8 @@ abweicht und warum. «OFFEN» markiert fachliche Punkte, die noch eine Entscheid
 
 ## Security-Review Phase 3 (18.11.2026) – Entscheide
 
-- **Word-Import** legt Protokolle abgeschlossen an und verlangt dafür `meetings.approve`. Das
-  Vier-Augen-Prinzip gilt dort bewusst nicht: importiert werden ausserhalb von hocX genehmigte,
-  historische Protokolle. Protokolle ohne Verfasser (Altbestand, gelöschtes Konto) kann jede Person
+- **Word-Import** (entfernt in 1.17) legte Protokolle abgeschlossen an und verlangte dafür
+  `meetings.approve`, ohne Vier-Augen-Prinzip (historische, extern genehmigte Protokolle). Protokolle ohne Verfasser (Altbestand, gelöschtes Konto) kann jede Person
   mit `meetings.approve` abschliessen.
 - **Öffentliche Links:** Bilder brauchen `photos.read`, Dokumente `files.read` – beim Erstellen je
   Datei, beim Auflisten und Widerrufen je Link (sonst öffnete die Token-URL Inhalte, die man im
@@ -221,7 +220,7 @@ abweicht und warum. «OFFEN» markiert fachliche Punkte, die noch eine Entscheid
 - Standardrollen Leser und Kassier behalten «Abgaben ansehen» für **alle** Aufträge (nur lesend,
   Menüpunkt «Abgaben» sichtbar).
 - Rollen-Vorlagen wie vorgeschlagen freigegeben.
-- Word-Import bleibt vom Vier-Augen-Prinzip ausgenommen (historische, extern genehmigte Protokolle).
+- Word-Import war vom Vier-Augen-Prinzip ausgenommen (entfernt in 1.17).
 - Benutzerlimit: offene Einladungen zählen schon beim Einladen mit
   (`user_limit_service.pending_invite_count`); die eigene Einladung der Person nicht.
 ## Phase 5 – Kontext-Freigaben

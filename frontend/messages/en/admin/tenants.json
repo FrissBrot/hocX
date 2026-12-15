@@ -245,7 +245,7 @@
       "categories": {
         "protocols": {
           "title": "Protocols",
-          "description": "All protocols - manually created and imported - including the Word-import queue."
+          "description": "All protocols - manually created and imported."
         },
         "list_entries": {
           "title": "Data from lists",
@@ -269,7 +269,7 @@
         },
         "documents": {
           "title": "Uploaded documents",
-          "description": "Word/PDF imports and Abgabebox uploads, including files orphaned as a result."
+          "description": "Uploaded documents and Abgabebox uploads, including files orphaned as a result."
         }
       }
     },

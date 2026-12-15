@@ -8,8 +8,7 @@
   des Connectors (Kanal ``connector``, K8) öffnet den Assistenten nie mit.
 - **Filter:** keine Verbindung, darum feste Standardfilter: alles, was die Person in der App bis
   «intern» sieht - abgeschlossene Protokolle, sichtbare Pendenzen (offen und erledigt), Termine,
-  Dateien der Standardquellen (Ablage, Protokollanhänge; ohne Word-Importe, Abgaben und Cloud-
-  Importe). Keine Fotos und keine Abgaben (Inhalte Aussenstehender, Plan A2 1.3).
+  Dateien der Standardquellen (Ablage, Protokollanhänge; ohne Abgaben und Cloud-Importe). Keine Fotos und keine Abgaben (Inhalte Aussenstehender, Plan A2 1.3).
 - **Pseudonymisierung (Paket ANON, ``anon.py``):** immer an, nicht abschaltbar (Grundsatz 14.12.2026).
   Ein ``Pseudonymizer`` je Frage (``masker``): typisierte Platzhalter («[Person 3]», «[Betrag 1]» …)
   bedeuten über alle Werkzeugaufrufe und die Frage dasselbe; ``policy.emit`` schickt jedes

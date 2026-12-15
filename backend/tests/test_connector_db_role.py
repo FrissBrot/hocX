@@ -237,7 +237,7 @@ STEP2_CASES = [
     ("todo_stats", {"per_day_days": 30}, {"todos": {"only_open": False, "mask_names": False}}),
     ("events_list", {"date_from": "2020-01-01", "query": "lager", "category": "holiday", "exclude_cancelled": True}, {"events": {"mask_names": False}}),
     ("hocx_whoami", {}, {"todos": {}}),
-    ("files_search", {}, {"files": {"mask_names": False, "sources": ["gallery_upload", "word_import", "protocol_image", "submission_upload"]}}),
+    ("files_search", {}, {"files": {"mask_names": False, "sources": ["gallery_upload", "protocol_image", "submission_upload"]}}),
     ("files_search", {"query": "bericht"}, {"files": {}}),
     ("file_get_text", "document", {"files": {}}),
     ("submissions_list", {}, "submissions"),

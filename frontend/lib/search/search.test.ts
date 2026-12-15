@@ -83,7 +83,7 @@ describe("buildStaticEntries", () => {
     const settingsHrefs = entries.filter((entry) => entry.group === "settings").map((entry) => entry.href);
     for (const href of ["/settings", "/templates", "/task-packages", "/fine-settings", "/users", "/documents", "/documents/brand",
       "/tenant-settings/domains", "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/retention",
-      "/tenant-settings/links", "/shared-links", "/tenant-settings/activity", "/tools/import"]) {
+      "/tenant-settings/links", "/shared-links", "/tenant-settings/activity"]) {
       expect(settingsHrefs).toContain(href);
     }
     expect(rankEntries(entries, "einstellungen")[0]).toMatchObject({ href: "/settings" });

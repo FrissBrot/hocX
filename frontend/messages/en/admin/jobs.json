@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "File pipeline",
-    "description": "Where files from every upload path (protocol image, gallery, Word import, Abgabebox) currently stand - scan result and origin per file, refreshed every 15 seconds.",
+    "description": "Where files from every upload path (protocol image, gallery, Abgabebox) currently stand - scan result and origin per file, refreshed every 15 seconds.",
     "noUploadsYet": "No uploads yet.",
     "tenantLabel": "Organization",
     "originLabel": "Origin",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Rescan internal uploads",
-        "description": "Rescans protocol images, gallery uploads and Word imports that could not be virus-scanned at upload time."
+        "description": "Rescans protocol images and gallery uploads that could not be virus-scanned at upload time."
       },
       "abgabebox_rescan": {
         "title": "Rescan Abgabebox",

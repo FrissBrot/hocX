@@ -20,7 +20,7 @@ Link- und Abo-URLs (TenantImportService behandelt fehlende Werte schon so).
 
 Every row keeps its public_id; the import reuses it whenever it is still free on the
 target (see TenantImportService._claim_public_id), so references stored by public_id
-(element_ref strings, album items, word-import drafts, bookmarked URLs) keep working.
+(element_ref strings, album items, bookmarked URLs) keep working.
 
 See tenant_transfer_common.py for why lookup-table and app_user references are exported
 by code/email rather than by (installation-specific) numeric id.
@@ -115,9 +115,6 @@ from app.models import (
     UserProtocolScroll,
     UserMfaFactor,
     UserTemplateAccess,
-    WordImportDocument,
-    WordImportProfile,
-    WordImportSuggestionOutcome,
 )
 from app.models.entities import (
     SearchSynonymGroup,
@@ -477,12 +474,6 @@ class TenantExportService:
             {"public_id": str(note.public_id), "body": note.body, "created_at": note.created_at.isoformat(), "updated_at": note.updated_at.isoformat()}
             for note in db.scalars(select(TenantAdminNote).where(TenantAdminNote.tenant_id == tenant_id).order_by(TenantAdminNote.created_at)).all()
         ]
-        # Learned Word-import mappings are template configuration and therefore belong
-        # to every structure backup, not only to exports containing operational data.
-        tables["word_import_profile"] = self._rows(
-            db.scalars(select(WordImportProfile).where(WordImportProfile.tenant_id == tenant_id)).all(),
-            "word_import_profile",
-        )
         # Synonyme der Suche (Migration 0217) sind Vereinskonfiguration: in jedes Struktur-Backup.
         tables["search_synonym_group"] = self._rows(
             db.scalars(
@@ -681,20 +672,6 @@ class TenantExportService:
         protocols = db.scalars(select(Protocol).where(Protocol.tenant_id == tenant_id)).all()
         tables["protocol"] = self._rows(protocols, "protocol")
         protocol_ids = [p.id for p in protocols]
-
-        # Keep the import queue/history as well as its link to the generated protocol.
-        # The referenced original files are already included through the tenant-wide
-        # StoredFile export above.
-        tables["word_import_document"] = self._rows(
-            db.scalars(select(WordImportDocument).where(WordImportDocument.tenant_id == tenant_id)).all(),
-            "word_import_document",
-        )
-        tables["word_import_suggestion_outcome"] = self._rows(
-            db.scalars(
-                select(WordImportSuggestionOutcome).where(WordImportSuggestionOutcome.tenant_id == tenant_id)
-            ).all(),
-            "word_import_suggestion_outcome",
-        )
 
         protocol_elements = (
             db.scalars(select(ProtocolElement).where(ProtocolElement.protocol_id.in_(protocol_ids))).all()
