@@ -1,4 +1,0 @@
----
-rubrik: Neu
----
-- **Claude-Verbindung: Suche in Protokollen und Dateien, Anwesenheit und Statistik.** Claude kann neu in den Texten abgeschlossener Protokolle suchen und bekommt je Treffer die Fundstelle (Protokoll, Traktandum, Block, kurzer Auszug), ebenso im erkannten Text freigegebener Dokumente. Dazu kommen von hocX gerechnete Zahlen zur Anwesenheit je Termin (Zu- und Absagen, festgestellte Anwesenheit) und eine Übersicht aus den Protokollen (Anzahl, Anwesenheit je Monat). Es gelten dieselben Regeln wie bisher: nur abgeschlossene Protokolle, höchstens «intern», Lesekreise und die Filter der Verbindung; keine Abmeldegründe, Bussen oder Finanzen. Mit Namensmaskierung ist die Suche nach Namen gesperrt, Personen erscheinen als «Person 1». Die Werkzeuge sind zugleich die Grundlage für Fragen zu euren Daten im KI-Assistenten (dort zusätzlich Listen, ohne Spalten mit Kontakt- oder vertraulichen Angaben).

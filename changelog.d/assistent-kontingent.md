@@ -1,4 +1,0 @@
----
-rubrik: Neu
----
-- **KI-Assistent: Kontingent je Organisation.** Jedes Abo kann ein monatliches Kontingent an «Fragen» für den Assistenten enthalten (Plattform-Admin › Preise). Eine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5, eine gründliche Auswertung wie 25; gezählt werden nur Antworten mit Quelle. Unter *Einstellungen › Assistent* zeigt hocX Verbrauch und Rest des Monats sowie die letzten Monate. Ist das Kontingent leer, sind Datenfragen bis zum Monatswechsel pausiert, Hilfe-Fragen gehen mit einem Tageslimit je Person weiter – ohne Mehrkosten. Die Plattform-Konsole zeigt den Verbrauch je Organisation, die Modelltabelle hat neu die Stufen Daten und Gründlich mit Tarif und Einkaufspreis, und ein Monatsbudget für den Einkauf setzt bei Erreichen automatisch den Notschalter (im neuen Monat wieder gelöst).

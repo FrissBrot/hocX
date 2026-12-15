@@ -1,4 +1,0 @@
----
-rubrik: Sicherheit
----
-- **KI-Assistent: Pseudonymisierung vor jedem Senden.** Bevor hocX etwas an den KI-Anbieter schickt, ersetzt es Namen von Personen (auch Übernamen), den Namen der eigenen und von Partnerorganisationen, E-Mail-Adressen, Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder-, AHV-Nummer) durch Platzhalter wie «[Person 1]» und setzt sie in der Antwort wieder ein. Kalenderdaten, Sitzungs- und Traktandennummern bleiben, Geburtsdaten gehen nie hinaus. Die Erkennung läuft lokal in hocX (bekannte Personen, Organisationen und Adressen plus feste Muster) und ist nicht abschaltbar. Gilt ab sofort für die Frage selbst und für jedes Werkzeugergebnis der kommenden Datenfragen. Platzhalter werden nur für tatsächlich gesendete Angaben zurückgesetzt; gleich lautender Text in den Daten wird nie ersetzt.
