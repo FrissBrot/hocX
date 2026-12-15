@@ -378,9 +378,6 @@
       "existing": "Già presenti: {count, plural, one {# modello} other {# modelli}}",
       "create": "Creare il modello e continuare",
       "created": "Modello «{name}» creato",
-      "wordTitle": "Vecchi verbali in Word?",
-      "wordText": "hocX legge i verbali esistenti, con presenze, compiti e date.",
-      "wordOpen": "Aprire l'importazione Word",
       "previewTitle": "{name} del 04.12.2026"
     },
     "events": {

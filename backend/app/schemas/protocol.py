@@ -153,10 +153,6 @@ class ProtocolRead(PublicIdModel):
     created_at: datetime
     updated_at: datetime
     latest_pdf_url: str | None = None
-    # Set when this protocol was created via the Word-Import queue (/tools/import) -
-    # lets the UI show an "Importiert" badge + a link back to the source .docx/.pdf.
-    import_source_filename: str | None = None
-    import_source_url: str | None = None
     # Nur in der Liste (GET /api/protocols) gesetzt, siehe _build_protocol_reads.
     cycle: ProtocolListCycle | None = None
     # Nur in GET /api/protocols/{id}: Revision des Inhalts (Collaboration 1.7, Migration 0283),

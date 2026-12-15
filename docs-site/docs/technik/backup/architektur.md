@@ -53,7 +53,7 @@ persistente Ort aus der Speichermatrix ([Dateispeicher](../storage/architektur.m
 
 | Ort | Gesichert | Bemerkung |
 |---|---|---|
-| Uploads (Galerie, Dokumente, Protokollbilder, Live-Photo-Clips, Word-Importe), Mandantenlogos | ja | Objekte `main` |
+| Uploads (Galerie, Dokumente, Protokollbilder, Live-Photo-Clips), Mandantenlogos | ja | Objekte `main` |
 | Erzeugte PDF-Exporte der Dokument-Engine | ja | Objekte `main`, im Rahmen von `EXPORT_RETENTION_DAYS`; Versionen logischer Dokumente (Dateien-Tab) ohne Frist |
 | Document-Studio-Assets (Logos, Bilder, Schriften, auch aus alten Vorlagen übernommene) | ja | Objekte `main` (`document_asset.storage_path`) |
 | Erzeugte Dateien logischer Dokumente (PDF-Ansicht, Vorschaubild der ersten Seite) | ja | Objekte `main`; die Extraktion liegt in der Datenbank |

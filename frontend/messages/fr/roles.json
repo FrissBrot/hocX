@@ -96,7 +96,7 @@
       },
       "edit": {
         "label": "Modifier les séances",
-        "description": "Créer, modifier et supprimer événements, procès-verbaux, points de l’ordre du jour, tâches et listes ; import Word."
+        "description": "Créer, modifier et supprimer événements, procès-verbaux, points de l’ordre du jour, tâches et listes."
       },
       "approve": {
         "label": "Valider les procès-verbaux",

@@ -55,7 +55,6 @@
     "tenant-settings-privacy": "protection des données lpd rgpd",
     "tenant-settings-retention": "conservation suppression délais",
     "tenant-settings-activity": "activité journal historique logs modifications audit",
-    "import": "import word outils",
     "profile": "profil compte mot de passe langue mfa sécurité mon double authentification 2fa notifications e-mail",
     "connections": "connexions liaisons calendrier abonnement ics rappels caldav claude",
     "theme": "apparence thème sombre clair mode",

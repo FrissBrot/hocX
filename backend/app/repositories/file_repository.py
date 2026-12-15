@@ -27,7 +27,6 @@ from app.models import (
     SubmissionUpload,
     SubmissionUploadFile,
     Tenant,
-    WordImportDocument,
 )
 # Not re-exported from app.models (the package __init__) like the others above - imported
 # straight from .entities instead, same convention photo_album_service.py already uses.
@@ -67,16 +66,15 @@ class StoredFileRepository:
         db.delete(stored_file)
 
     def list_pending_internal_files(self, db: Session) -> list[StoredFile]:
-        """Pending-scan StoredFile rows from any of the three internal upload paths
-        (protocol image, gallery upload, word import) - joined through their respective
-        origin table's stored_file_id (all three indexed) rather than a storage_path prefix
+        """Pending-scan StoredFile rows from the internal upload paths (protocol image,
+        gallery upload/document, finance receipt) - joined through their respective
+        origin table's stored_file_id (all indexed) rather than a storage_path prefix
         match. Includes the Live-Photo clip of a gallery upload (its own StoredFile, linked
         only via gallery_image.live_video_stored_file_id): without it a clip left pending by a
-        ClamAV outage stayed unplayable forever (Feature-Recovery-Audit FAR-001). Safe to join rather than match by path: each of the three save_* methods
+        ClamAV outage stayed unplayable forever (Feature-Recovery-Audit FAR-001). Safe to join rather than match by path: each save_* method
         creates the StoredFile row and its origin row in the same transaction and commits
-        them together (see FileService.save_gallery_uploads/save_word_import_document), so
-        there's no window where a committed, pending StoredFile row of these three kinds
-        exists without its origin row yet.
+        them together (see FileService.save_gallery_uploads), so there's no window where a
+        committed, pending StoredFile row of these kinds exists without its origin row yet.
 
         Deliberately excludes submission_upload (abgabebox) - those still-pending files sit
         in abgabebox-backend's quarantine directory and need SubmissionService's own
@@ -92,7 +90,6 @@ class StoredFileRepository:
                         StoredFile.id.in_(
                             select(GalleryImage.live_video_stored_file_id).where(GalleryImage.live_video_stored_file_id.is_not(None))
                         ),
-                        StoredFile.id.in_(select(WordImportDocument.stored_file_id)),
                         # Belege an Buchungen (1.16): ohne Nachprüfung blieben sie bei einem
                         # ClamAV-Ausfall für immer gesperrt
                         StoredFile.id.in_(select(FinanceReceipt.stored_file_id)),
@@ -187,20 +184,20 @@ class StoredFileRepository:
         ]
 
     def _files_overview_branches(self, tenant_id: int | None, *, include_exports: bool = True):
-        """The four differently-joined SELECTs behind list_tenant_files/list_tag_sources
+        """The differently-joined SELECTs behind list_tenant_files/list_tag_sources
         (tenant_id given) and the admin cross-tenant upload-pipeline-status view (tenant_id
         None), each labelling an `origin_tag` expression - a human-readable "where did this
-        come from" string (protocol+block, word-import document, submission assignment) that
+        come from" string (protocol+block, submission assignment) that
         behaves as an extra, non-editable tag: filterable the same way as `tags` but always
         computed fresh from the live relation instead of stored, so it never goes stale if
         e.g. a protocol number or assignment title is renamed later.
 
-        Each branch also labels `group_date` (the photo's logical date - protocol/word-
-        import date, the Termin's event_date for a gallery upload, else the upload
+        Each branch also labels `group_date` (the photo's logical date - protocol
+        date, the Termin's event_date for a gallery upload, else the upload
         timestamp's date - used to group the Fotos page into date sections) and
         `context_label` (a short human label for that date group's header: protocol title +
-        block title, word-import display name, submission assignment title, or event
-        title/None). Column position must stay identical across all four SELECTs - union_all
+        block title, submission assignment title, or event
+        title/None). Column position must stay identical across all SELECTs - union_all
         matches columns positionally, not by label."""
         tenant_filter = (StoredFile.tenant_id == tenant_id,) if tenant_id is not None else ()
         protocol_branch = (
@@ -247,33 +244,6 @@ class StoredFileRepository:
             .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolImage.protocol_element_block_id)
             .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
             .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
-            .where(*tenant_filter)
-        )
-
-        word_import_branch = (
-            select(
-                *self._shared_file_overview_columns(),
-                literal("word_import").label("source"),
-                WordImportDocument.id.label("ref_id"),
-                cast(null(), PG_UUID(as_uuid=True)).label("ref_public_id"),
-                WordImportDocument.display_name.label("ref_label"),
-                WordImportDocument.protocol_date.label("ref_date"),
-                cast(null(), Date).label("ref_end_date"),
-                cast(null(), BigInteger).label("upload_id"),
-                cast(null(), PG_UUID(as_uuid=True)).label("upload_public_id"),
-                func.concat("Word-Import: ", WordImportDocument.display_name).label("origin_tag"),
-                func.coalesce(WordImportDocument.protocol_date, effective_capture_date_sql(StoredFile)).label("group_date"),
-                WordImportDocument.display_name.label("context_label"),
-                cast(null(), String).label("ref_kind"),
-                cast(null(), PG_UUID(as_uuid=True)).label("live_video_public_id"),
-                case(
-                    (WordImportDocument.protocol_date.is_not(None), literal("context")),
-                    else_=date_source_sql(StoredFile),
-                ).label("date_source"),
-            )
-            .select_from(StoredFile)
-            .join(Tenant, Tenant.id == StoredFile.tenant_id)
-            .join(WordImportDocument, WordImportDocument.stored_file_id == StoredFile.id)
             .where(*tenant_filter)
         )
 
@@ -377,7 +347,6 @@ class StoredFileRepository:
 
         branches = {
             "protocol_image": protocol_branch,
-            "word_import": word_import_branch,
             "submission_upload": submission_branch,
             "gallery_upload": gallery_branch,
         }
@@ -726,7 +695,7 @@ class StoredFileRepository:
         connector_scope: "ConnectorPhotoScope | None" = None,
     ) -> list[Row]:
         """Every "Dateien"/"Fotos" the tenant has produced by uploading something - protocol
-        images, the raw .docx/.pdf a word-import was read from, abgabebox submission uploads,
+        images, abgabebox submission uploads,
         and direct gallery uploads - merged into one shape via UNION ALL (one differently-
         joined branch per origin table) so a single paginated/sorted/filtered query can page
         across all of them. only_images/exclude_images back the "Fotos" vs. "Dateien" pages

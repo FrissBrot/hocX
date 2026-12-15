@@ -26,7 +26,7 @@
       },
       "syncNone": "Nicht speichern",
       "syncHelp": {
-        "event": "Der Blockinhalt wird zusätzlich in dieses Feld des Termins geschrieben (immer überschrieben). Beim Word-Import entscheidet bei abweichendem Wert die Prüfung.",
+        "event": "Der Blockinhalt wird zusätzlich in dieses Feld des Termins geschrieben (immer überschrieben).",
         "todo": "Der Blockinhalt wird zusätzlich in dieses Feld der Pendenz geschrieben (immer überschrieben)."
       },
       "whichEvents": "Welche Termine?",

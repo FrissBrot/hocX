@@ -29,7 +29,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_agenda_service import ChangesOutdated, ProtocolAgendaService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.models.collaboration_entities import ProtocolRevision
-from app.models.entities import AttendanceFine, CycleConfig, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference, WordImportDocument
+from app.models.entities import AttendanceFine, CycleConfig, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference
 
 router = APIRouter()
 service = ProtocolService()
@@ -184,8 +184,8 @@ def _reading_circle_infos(db: Session, protocols: list, user: CurrentUser | None
 
 
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:
-    """Converts raw Protocol ORM rows to ProtocolRead, bulk-attaching the latest PDF url
-    and Word-Import source link. Side-loaded data is looked up by the ORM rows' *internal*
+    """Converts raw Protocol ORM rows to ProtocolRead, bulk-attaching the latest PDF url.
+    Side-loaded data is looked up by the ORM rows' *internal*
     ids (still available here, before conversion to ProtocolRead's public id) - keep this
     combined instead of splitting into separate pre/post-conversion passes, since anything
     keying off ProtocolRead.id after conversion would only have the public UUID, not the
@@ -209,17 +209,6 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
         if row.protocol_id not in pdf_by_protocol:
             pdf_by_protocol[row.protocol_id] = row.file_public_id
 
-    import_rows = db.execute(
-        select(
-            WordImportDocument.protocol_id,
-            WordImportDocument.original_filename,
-            StoredFile.public_id.label("stored_file_public_id"),
-        )
-        .join(StoredFile, StoredFile.id == WordImportDocument.stored_file_id)
-        .where(WordImportDocument.protocol_id.in_(internal_ids))
-    ).all()
-    import_by_protocol = {row.protocol_id: (row.original_filename, row.stored_file_public_id) for row in import_rows}
-
     cycle_by_template, template_versions = _template_infos(db, {p.template_id for p in protocols})
     circle_infos = _reading_circle_infos(db, protocols, user)
     ProtocolRead.prime_public_ids(db, protocols)
@@ -235,10 +224,6 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
             r.reading_circle_name, r.reading_circle_frozen_at = circle_infos[p.reading_circle_id]
         if p.id in pdf_by_protocol:
             r.latest_pdf_url = f"/api/stored-files/{pdf_by_protocol[p.id]}/content"
-        if p.id in import_by_protocol:
-            filename, stored_file_public_id = import_by_protocol[p.id]
-            r.import_source_filename = filename
-            r.import_source_url = f"/api/stored-files/{stored_file_public_id}/content"
         result.append(r)
     return result
 

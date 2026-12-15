@@ -665,7 +665,7 @@ export type SubmissionFile = {
   scan_status: string;
 };
 
-export type FileOverviewSource = "protocol_image" | "word_import" | "submission_upload" | "gallery_upload" | "protocol_export";
+export type FileOverviewSource = "protocol_image" | "submission_upload" | "gallery_upload" | "protocol_export";
 
 // Logische Dokumente (backend/app/schemas/documents.py): ein Eintrag im Dateien-Tab, dahinter
 // Originaldatei, PDF-Darstellung, extrahierter Inhalt und ggf. mehrere Versionen.
@@ -817,14 +817,14 @@ export type FileOverviewItem = {
   // real capture date, estimated date, upload date - see backend capture_date.py).
   group_date: string | null;
   // Where group_date comes from: real EXIF date, user estimate, upload-date fallback or the
-  // protocol/word-import date. Drives the subtle date markers in the gallery.
+  // protocol date. Drives the subtle date markers in the gallery.
   date_source?: PhotoDateSource;
   exif_taken_at?: string | null;
   // Calendar date only ("YYYY-MM-DD") - never carries a time or time zone.
   estimated_taken_on?: string | null;
   // Vom Benutzer korrigiertes Aufnahmedatum (Vorrang vor EXIF), floating wie exif_taken_at.
   capture_corrected_at?: string | null;
-  // Short context label for that date group's header (protocol/word-import/submission/
+  // Short context label for that date group's header (protocol/submission/
   // event) - null when there's nothing more specific than the plain date.
   context_label: string | null;
   // Live Photo: content URL of the short MP4 played on hover (null for ordinary photos).
@@ -2564,8 +2564,6 @@ export type ProtocolSummary = {
   created_at?: string;
   updated_at?: string;
   latest_pdf_url?: string | null;
-  import_source_filename?: string | null;
-  import_source_url?: string | null;
   cycle?: ProtocolListCycle | null;
   /** Revision des Inhalts (nur GET /api/protocols/{id}, Collaboration 1.7) */
   revision?: number | null;
@@ -2935,7 +2933,7 @@ export type ProtocolElement = {
   export_visible_snapshot: boolean;
   show_when_empty: boolean;
   blocks: ProtocolElementBlock[];
-  /** Herkunft: aus der Vorlage, im Protokoll hinzugefügt, «Sitzungsnotizen» oder Word-Import */
+  /** Herkunft: aus der Vorlage, im Protokoll hinzugefügt, «Sitzungsnotizen» oder importiert (Altbestand des früheren Word-Imports) */
   origin?: "template" | "protocol" | "session" | "import";
   /** Titel laut Vorlage, wenn im Protokoll umbenannt (sonst null) */
   template_title?: string | null;

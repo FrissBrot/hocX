@@ -118,7 +118,7 @@ def test_is_narrowing(old, new, narrowing):
     ({"todos": {"all_todos": True}}, True),
     ({"events": {"date_from": "2026-01-01", "date_to": "2026-12-31"}}, False), ({"events": {"tags_any": ["Lager"]}}, True),
     ({"events": {"all_events": True}}, True),
-    ({"files": {"sources": ["word_import"], "tags_any": ["a"]}}, False), ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, True),
+    ({"files": {"sources": ["gallery_upload"], "tags_any": ["a"]}}, False), ({"files": {"file_ids": [str(uuid.UUID(int=4))]}}, True),
     ({"files": {"all_files": True}}, True),
 ])
 def test_release_is_explicit(raw, released):

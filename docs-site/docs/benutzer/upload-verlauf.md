@@ -8,7 +8,7 @@ zusammen – auch wenn hocX grosse Auswahlen intern in mehrere Pakete teilt, Dup
 ## Liste der Uploads {#liste}
 
 Je Upload siehst du Zeitpunkt, Person (bzw. «Abgabebox», «Persönlicher Link», «Plattform-Import»),
-den Weg (Foto-Upload, Ablage, Pendenz, Datei-Import, Word-Import, Abgabe …), den Bezug (Termin,
+den Weg (Foto-Upload, Ablage, Pendenz, Datei-Import, Abgabe …; ältere Einträge auch «Word-Import»), den Bezug (Termin,
 Abgabe, Zyklus, Protokoll) und das Ergebnis, z. B. «48 hochgeladen · 3 Duplikate · 1 abgelehnt».
 
 - **Meine / Alle:** Alle Uploads siehst du mit dem Recht des Bereichs (Fotos bzw. Ablage verwalten).

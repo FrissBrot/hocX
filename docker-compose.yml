@@ -512,26 +512,6 @@ services:
       - "traefik.http.routers.hocx-tenant-import.middlewares=tenant-import-body-limit,admin-gate@file"
       - "traefik.http.services.hocx-tenant-import.loadbalancer.server.port=8000"
       - "traefik.http.middlewares.tenant-import-body-limit.buffering.maxRequestBodyBytes=2149580800"
-      # Dedicated router for the Word/PDF/ZIP import upload endpoints - defense in depth
-      # in front of the application-level checks in routes/word_import.py (MAX_UPLOAD_BYTES/
-      # MAX_WORD_IMPORT_BATCH_BYTES etc.): rejects an oversized request body at the proxy
-      # before it ever reaches a backend worker, and throttles repeated upload bursts from
-      # a single (potentially compromised) writer account. Scoped to POST only so the
-      # listing/detail GET endpoints under the same path prefix keep using the unthrottled
-      # generic hocx-backend router.
-      - "traefik.http.routers.hocx-word-import.rule=Host(`${TRAEFIK_DOMAIN}`) && PathPrefix(`/api/tools/word-import`) && Method(`POST`)"
-      - "traefik.http.routers.hocx-word-import.entrypoints=websecure"
-      - "traefik.http.routers.hocx-word-import.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.hocx-word-import.priority=200"
-      - "traefik.http.routers.hocx-word-import.service=hocx-word-import"
-      - "traefik.http.routers.hocx-word-import.middlewares=word-import-ratelimit,word-import-body-limit"
-      - "traefik.http.services.hocx-word-import.loadbalancer.server.port=8000"
-      - "traefik.http.middlewares.word-import-ratelimit.ratelimit.average=20"
-      - "traefik.http.middlewares.word-import-ratelimit.ratelimit.burst=10"
-      - "traefik.http.middlewares.word-import-ratelimit.ratelimit.period=1m"
-      - "traefik.http.middlewares.word-import-ratelimit.ratelimit.sourcecriterion.ipstrategy.ipv6subnet=64"
-      # 150 MB - matches MAX_WORD_IMPORT_BATCH_BYTES in routes/word_import.py
-      - "traefik.http.middlewares.word-import-body-limit.buffering.maxRequestBodyBytes=157286400"
 
       # Galerie streamt direkt zum Backend (10 GiB + 1 MiB, dort begrenzt).
       # Kein Traefik-Buffer: sonst läge jedes ZIP doppelt auf Platte.

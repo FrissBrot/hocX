@@ -21,7 +21,7 @@ Wird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdati
 Nummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.
 Abgeschlossene Protokolle werden nie umnummeriert.
 
-Ältere Protokolle aus Word-Dateien übernimmt der [Word-Import](word-import.md).
+Ältere Protokolle aus Word-Dateien legst du vorerst unter [Dateien](dateien.md) ab; der [Word-Import](word-import.md) wird neu gebaut.
 
 !!! note "Jedes Protokoll gehört zu einem Termin"
     Seit 1.16 gehört jedes Protokoll zu genau einem [Termin](termine.md); höchstens ein Protokoll

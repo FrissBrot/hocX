@@ -27,7 +27,6 @@
     "gallery_upload": "Galerie-Upload",
     "protocol_image": "Bild im Protokoll",
     "submission_upload": "Abgabebox",
-    "word_import": "Word-Import",
     "protocol_export": "Protokoll-Export",
     "cloud_import": "Cloud-Import",
     "ecamp": "eCamp"
@@ -167,7 +166,7 @@
       "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos.",
       "narrow": "Eingrenzen (gilt für alle Dateien oben):",
       "sources": "Quelle",
-      "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
+      "defaultSources": "Ablage und Protokoll (ohne Abgaben)",
       "tags": "Tags",
       "anyTag": "Alle Tags",
       "maskHelp": "Ersetzt bekannte Namen in Dateinamen und Text. Die Suche nach Dateinamen ist dann für Claude nicht verfügbar.",

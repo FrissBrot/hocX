@@ -255,8 +255,8 @@
       },
       "import": {
         "label": "Import",
-        "title": "Reprendre les anciens procès-verbaux au lieu de les retaper.",
-        "text": "Un assistant reprend des dossiers entiers. hocX reconnaît les anciens procès-verbaux Word comme procès-verbaux.",
+        "title": "Reprendre les anciens documents, des dossiers entiers d’un coup.",
+        "text": "Un assistant reprend des dossiers entiers dans les Fichiers, y compris les anciens procès-verbaux Word.",
         "point1": "Depuis OneDrive, Google Drive, Dropbox et d’autres stockages en ligne",
         "point2": "Aperçu avant toute reprise",
         "point3": "E-mail dès qu’une grande importation est terminée"
@@ -338,7 +338,7 @@
       "importProgress": "Import depuis OneDrive en cours",
       "importCount": "2 104 sur 3 280 fichiers",
       "importFile1": "PV_AG.docx",
-      "importFile1Status": "Repris comme procès-verbal",
+      "importFile1Status": "Dans les Fichiers",
       "importFile2": "Comite_mars.docx",
       "importFile2Status": "À vérifier",
       "sourceOneDrive": "Microsoft 365",
@@ -348,9 +348,7 @@
       "sourceDropbox": "lecture seule",
       "sourceWebdav": "et d’autres",
       "sourceZip": "depuis votre appareil",
-      "sourceWord": "dossiers entiers",
       "sourceZipName": "ZIP ou dossier",
-      "sourceWordName": "Procès-verbaux Word",
       "video": "Vidéo · 0:42",
       "submission": {
         "url": "depot.votre-entreprise.ch/documents-projet",

@@ -255,8 +255,8 @@
       },
       "import": {
         "label": "Importazione",
-        "title": "Portare con sé i vecchi verbali invece di ribatterli.",
-        "text": "Un assistente riprende intere cartelle. hocX riconosce i vecchi verbali Word come verbali.",
+        "title": "Portare con sé i vecchi documenti, intere cartelle in una volta.",
+        "text": "Un assistente riprende intere cartelle nei File, compresi i vecchi verbali Word.",
         "point1": "Da OneDrive, Google Drive, Dropbox e altri spazi di archiviazione online",
         "point2": "Anteprima prima di riprendere qualcosa",
         "point3": "E-mail appena un’importazione grande è conclusa"
@@ -338,7 +338,7 @@
       "importProgress": "Importazione da OneDrive in corso",
       "importCount": "2'104 di 3'280 file",
       "importFile1": "Verbale_AG.docx",
-      "importFile1Status": "Ripreso come verbale",
+      "importFile1Status": "Nei File",
       "importFile2": "Comitato_marzo.docx",
       "importFile2Status": "Da verificare",
       "sourceOneDrive": "Microsoft 365",
@@ -348,9 +348,7 @@
       "sourceDropbox": "sola lettura",
       "sourceWebdav": "e altri",
       "sourceZip": "dal proprio dispositivo",
-      "sourceWord": "intere cartelle",
       "sourceZipName": "ZIP o cartella",
-      "sourceWordName": "Verbali Word",
       "video": "Video · 0:42",
       "submission": {
         "url": "consegna.la-sua-azienda.ch/documenti-progetto",

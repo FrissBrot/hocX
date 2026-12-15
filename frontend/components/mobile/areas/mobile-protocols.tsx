@@ -154,7 +154,6 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canReop
                       <span className={`mobile-editor-status mobile-editor-status-${STATUSES.indexOf(protocol.status as (typeof STATUSES)[number])}`}>
                         {protocolStatusLabel(protocol.status, tRoot)}
                       </span>
-                      {protocol.import_source_filename ? <span className="mobile-status-pill">{t("imported")}</span> : null}
                     </span>
                   </span>
                 </button>
@@ -199,7 +198,6 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canReop
 
 function CreateProtocolSheet({ templates, onClose, preferredTemplateId, onTemplateChange }: { templates: TemplateSummary[]; onClose: () => void; preferredTemplateId?: string | null; onTemplateChange: (id: string) => void }) {
   const t = useTranslations("protocols.builder");
-  const tMobile = useTranslations("mobile");
   const router = useRouter();
   const showToast = useToast();
   const [templateId, setTemplateId] = useState(templates.find((template) => template.id === preferredTemplateId)?.id ?? templates[0]?.id ?? "");
@@ -273,7 +271,6 @@ function CreateProtocolSheet({ templates, onClose, preferredTemplateId, onTempla
             <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("titlePlaceholder")} />
           )}
         </label>
-        <p className="mobile-desktop-hint-text">{tMobile("protocols.wordImportHint")}</p>
         <div className="modal-actions mobile-sheet-footer">
           <button type="button" className="button-ghost" onClick={onClose}>
             {t("cancel")}

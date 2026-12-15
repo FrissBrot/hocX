@@ -378,9 +378,6 @@
       "existing": "Déjà présent : {count, plural, one {# modèle} other {# modèles}}",
       "create": "Créer le modèle et continuer",
       "created": "Modèle « {name} » créé",
-      "wordTitle": "D'anciens procès-verbaux dans Word ?",
-      "wordText": "hocX lit les procès-verbaux existants, avec présences, tâches et dates.",
-      "wordOpen": "Ouvrir l'import Word",
       "previewTitle": "{name} du 04.12.2026"
     },
     "events": {

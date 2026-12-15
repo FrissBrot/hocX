@@ -2940,7 +2940,6 @@ export function ProtocolEditor({
         templateChangeVisible={!isReadOnly && templateChangedSinceSync({ ...protocol, status: protocolStatus })}
         templateChangeBusy={templateSyncing}
         onTemplateReload={headerHandlers.reloadFromTemplate}
-        importSourceUrl={protocol.import_source_url ?? null}
         onOpenSearch={headerHandlers.openSearch}
         pdfBusy={!!pdfBusyByProtocol[protocol.id]}
         onOpenPdf={headerHandlers.openPdf}

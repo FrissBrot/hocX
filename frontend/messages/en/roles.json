@@ -96,7 +96,7 @@
       },
       "edit": {
         "label": "Edit meetings",
-        "description": "Create, edit and delete events, minutes, agenda items, tasks and lists; Word import."
+        "description": "Create, edit and delete events, minutes, agenda items, tasks and lists."
       },
       "approve": {
         "label": "Approve protocols",

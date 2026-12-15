@@ -1,44 +1,20 @@
-# Word-Import
+# Word-Import (entfernt)
 
-Altprotokolle als **.docx** oder **.pdf** (auch als **.zip** mit mehreren Dateien)
-einlesen und daraus neue, echte hocX-Protokolle anlegen – statt sie manuell
-nachzutippen.
+Den bisherigen Word-Import-Assistenten für Altprotokolle gibt es seit hocX 1.17 nicht mehr. Er
+erkannte nur Dokumente, die schon zu einer bestehenden Vorlage passten, und konnte Inhalte
+unbemerkt auslassen. **Der Word-Import wird neu gebaut**: Altprotokolle sollen vollständig
+übernommen werden, und aus dem eigenen Word-Dokument soll eine passende Protokollvorlage
+entstehen.
 
-## Ablauf
+Bis dahin legst du Altprotokolle als Datei ab: unter [Dateien](dateien.md) hochladen (einzeln
+oder als ganzer Ordner). Ihr Text ist dort durchsuchbar.
 
-1. Datei(en) unter **Tools → Word-Protokoll-Import** (`/tools/word-import`) hochladen.
-2. hocX analysiert den Text automatisch und schlägt vor:
-   - **Anwesenheit** (wer war da / entschuldigt / unentschuldigt)
-   - **Termine** (nächste Sitzung, weitere erwähnte Daten)
-   - **Listen-Zuordnungen** (z. B. Zeilen aus einer zentralen [Liste](listen.md))
-   - **Matrizen** und **Freitext-Abschnitte** (inkl. Fett-/Kursiv-Formatierung und
-     Absätze aus dem Originaldokument)
-3. Ein Review-Wizard zeigt alle Vorschläge zur Kontrolle. Unklare Abschnitte werden als
-   **"Unvollständig"** markiert statt geraten – sie lassen sich manuell korrigieren oder
-   bewusst **ignorieren**.
-4. Erst nach Bestätigung wird daraus ein reguläres Protokoll erzeugt (Vorlage und
-   Teilnehmerkreis werden vorher ausgewählt).
+## Was mit bisherigen Importen passiert ist
 
-## Warteschlange für mehrere Dokumente
-
-Unter **Tools → Import** (`/tools/import`) lassen sich mehrere Altprotokolle sammeln und
-nacheinander abarbeiten. Jeder bestätigte Import analysiert die restlichen, noch offenen
-Dokumente in der Warteschlange automatisch neu, um deren Vorschläge zu verbessern –
-bereits vorgenommene manuelle Korrekturen bleiben dabei erhalten.
-
-## Historische Listen
-
-Bestätigte Listenwerte bleiben im importierten Protokoll gespeichert. Für abgeschlossene
-Zyklen ergänzt der Import außerdem fehlende Stände in der historischen Listenansicht.
-Entscheidend ist das bestätigte Protokolldatum, nicht das Upload-Datum.
-
-Wenn mehrere alte Protokolle denselben Zyklus betreffen, verwendet die automatisch
-ergänzte Historie den neuesten Protokollstand. Bereits vorhandene reguläre oder manuell
-bearbeitete historische Werte werden geschützt. Bei gleichem Datum bleibt der erste
-bestätigte Stand erhalten. Aktuelle Live-Listen werden dabei nicht verändert.
-
-## Grenzen
-
-Der Import ist eine **Hilfestellung**, kein Automatismus ohne Kontrolle: Er ersetzt nicht
-das Gegenlesen vor dem Abschliessen des Protokolls. Layout-Elemente, die im Originaldokument
-nicht eindeutig einem Blocktyp der Vorlage zuordenbar sind, werden als Freitext übernommen.
+- **Bereits importierte Protokolle** sind normale Protokolle und bleiben unverändert. Nur der
+  Hinweis «Importiert» mit dem Link auf das Original fehlt.
+- **Die hochgeladenen Originaldateien** (auch noch nicht importierte aus der Warteschlange) liegen
+  jetzt unter [Dateien](dateien.md), mit dem Tag «Word-Import». Sie sind als **vertraulich**
+  eingestuft, weil sie bisher nur zusammen mit ihrem Protokoll sichtbar waren. Wer sie breiter
+  zeigen will, stuft sie über die Klassifizierung herab.
+- Gelernte Zuordnungen und Analysen des Assistenten sind gelöscht.

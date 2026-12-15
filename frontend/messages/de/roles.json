@@ -96,7 +96,7 @@
       },
       "edit": {
         "label": "Sitzungen bearbeiten",
-        "description": "Termine, Protokolle, Traktanden, Aufgaben und Listen anlegen, bearbeiten und löschen; Word-Import."
+        "description": "Termine, Protokolle, Traktanden, Aufgaben und Listen anlegen, bearbeiten und löschen."
       },
       "approve": {
         "label": "Protokolle abschliessen",

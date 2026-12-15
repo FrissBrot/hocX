@@ -26,7 +26,7 @@
       },
       "syncNone": "Do not save",
       "syncHelp": {
-        "event": "The block content is also written to this event field (always overwritten). In the Word import, a differing value is decided during review.",
+        "event": "The block content is also written to this event field (always overwritten).",
         "todo": "The block content is also written to this todo field (always overwritten)."
       },
       "whichEvents": "Which events?",

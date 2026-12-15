@@ -158,7 +158,7 @@ nichts Veröffentlichtes ausserhalb der App.
 |---|---|---|
 | Sitzungen & Protokolle | Sitzungen ansehen | Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export |
 | | Entwürfe ansehen | Auch nicht abgeschlossene Protokolle |
-| | Sitzungen bearbeiten | Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import |
+| | Sitzungen bearbeiten | Termine, Protokolle, Traktanden, Aufgaben, Listen |
 | | Protokolle freigeben | Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) |
 | | Alle Pendenzen sehen | Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe [Pendenzen](todos.md#sichtbarkeit)) |
 | | Anwesenheit erfassen | Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) |
@@ -392,7 +392,7 @@ Regeln:
   (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet
   aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix
   wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte
-  Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste, Word-Import)
+  Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste)
   – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält
   hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll
   ab, gilt dieses.

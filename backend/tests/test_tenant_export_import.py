@@ -17,7 +17,6 @@ Covers:
   a half-imported tenant behind
 - verified custom domains (tenant_domain) travel with the same verification_token/status,
   with global-uniqueness collisions on the target skipped (not crashed) and warned about
-- tenant.last_word_import_template_id is remapped to the imported template's new id
   instead of crashing the import on a dangling source-installation id
 - gallery_image (the "Fotos" gallery join table) is recreated pointing at the imported
   stored_file's new id
@@ -69,17 +68,9 @@ from app.models.entities import (
     TodoStatus,
     UserMfaFactor,
     UserProtocolScroll,
-    WordImportDocument,
-    WordImportProfile,
-    WordImportSuggestionOutcome,
 )
 from app.services.tenant_export_service import TenantExportService
 from app.services.tenant_import_service import TenantImportService
-from app.services.tenant_transfer_common import (
-    WordImportIdMaps,
-    remap_word_import_analysis,
-    remap_word_import_profile_config,
-)
 from tests.image_fixtures import png as png_bytes
 from tests.factories import (
     make_app_user,
@@ -202,60 +193,49 @@ def test_export_import_roundtrip_recreates_core_entities_with_new_ids(db):
     assert imported_participant.display_name == "Anna Muster"
 
 
-def test_export_import_roundtrip_keeps_word_import_document_and_source_file(db, monkeypatch, tmp_path):
+def test_import_of_a_legacy_archive_adopts_word_import_files_as_confidential_documents(db, monkeypatch, tmp_path):
+    """Archive vor 1.17 enthalten word_import_document: die Originaldatei wird ein Ablage-Dokument
+    (gallery_image ohne Bezug), Tag «Word-Import», Stufe vertraulich - wie Migration 1650."""
     from app.services import tenant_import_service as import_module
 
     monkeypatch.setattr(import_module.scanner, "scan_file", lambda *args, **kwargs: "clean")
-
     monkeypatch.setattr(import_module.scanner, "scan_bytes", lambda *args, **kwargs: "clean")  # Assets/Logo (1.9.1)
 
     tenant = make_tenant(db, "Word Import Tenant")
     creator = make_app_user(db, email="word-import@example.com", tenant_id=tenant.id, role_code="writer")
     template = make_template(db, tenant.id, name="Importvorlage")
-    protocol = make_protocol(db, tenant.id, template.id, protocol_number="WI-1")
     get_object_store().put_bytes(db, MAIN, "word-imports/source.docx", b"docx-test-content")
     stored_file = StoredFile(
         tenant_id=tenant.id, storage_path="word-imports/source.docx",
         original_name="Sitzung.docx", mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        file_size_bytes=17, scan_status="clean", created_by=creator.id,
+        file_size_bytes=17, scan_status="clean", created_by=creator.id, tags=["Altbestand"],
     )
     db.add(stored_file)
-    db.flush()
-    document = WordImportDocument(
-        tenant_id=tenant.id, template_id=template.id, stored_file_id=stored_file.id,
-        original_filename="Sitzung.docx", display_name="Sitzung", status="importiert",
-        analysis_snapshot_json={"title": "Test"}, review_draft_json={"approved": True},
-        protocol_id=protocol.id, created_by=creator.id, imported_by=creator.id,
-    )
-    db.add(document)
     db.flush()
 
     zip_path, _filename = TenantExportService().export(db, tenant.id, "full", include_credentials=True)
     try:
-        manifest = _read_manifest(zip_path)
-        assert manifest["tables"]["word_import_document"][0]["original_filename"] == "Sitzung.docx"
-        # Fresh target installation: the source account (which lives in the source tenant)
-        # isn't there, so the import recreates it inside the new tenant.
-        db.delete(creator)
-        db.flush()
+        def add_legacy_rows(manifest):
+            manifest["tables"]["word_import_document"] = [{
+                "id": 1, "tenant_id": tenant.id, "template_id": template.id, "stored_file_id": stored_file.id,
+                "original_filename": "Sitzung.docx", "display_name": "Sitzung", "status": "eingelesen",
+                "analysis_snapshot_json": {}, "review_draft_json": {}, "protocol_id": None,
+                "created_by": str(creator.public_id), "imported_by": None,
+            }]
+            manifest["tables"]["word_import_profile"] = [{"id": 1, "tenant_id": tenant.id, "template_id": template.id, "mapping_config_json": {}}]
+            manifest["tables"]["tenant"]["last_word_import_template_id"] = template.id
+
+        _rewrite_manifest(zip_path, add_legacy_rows)
         new_tenant, warnings = TenantImportService().import_zip(db, zip_path, "Word Import Tenant (Import)")
     finally:
         zip_path.unlink(missing_ok=True)
 
-    imported = db.scalar(select(WordImportDocument).where(WordImportDocument.tenant_id == new_tenant.id))
-    imported_template = db.scalar(select(Template).where(Template.tenant_id == new_tenant.id))
-    imported_protocol = db.scalar(select(Protocol).where(Protocol.tenant_id == new_tenant.id))
-    imported_file = db.get(StoredFile, imported.stored_file_id)
-    assert warnings == []
-    assert imported.template_id == imported_template.id
-    assert imported.protocol_id == imported_protocol.id
-    restored_creator = db.scalar(select(AppUser).where(AppUser.email == "word-import@example.com"))
-    assert restored_creator.tenant_id == new_tenant.id
-    assert imported.created_by == restored_creator.id
-    assert imported.imported_by == restored_creator.id
-    assert imported.analysis_snapshot_json == {"title": "Test"}
-    assert imported.review_draft_json == {"approved": True}
-    assert imported_file.original_name == "Sitzung.docx"
+    imported_file = db.scalar(select(StoredFile).where(StoredFile.tenant_id == new_tenant.id, StoredFile.original_name == "Sitzung.docx"))
+    gallery = db.scalars(select(GalleryImage).where(GalleryImage.stored_file_id == imported_file.id)).all()
+    assert len(gallery) == 1 and gallery[0].tenant_id == new_tenant.id
+    assert imported_file.tags == ["Altbestand", "Word-Import"]
+    assert imported_file.classification == 2
+    assert any("Word-Import" in warning for warning in warnings)
     assert get_object_store().get_bytes(MAIN, imported_file.storage_path) == b"docx-test-content"
 
 
@@ -279,14 +259,6 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
     db.add(generated_file)
     db.flush()
     db.add_all([
-        WordImportProfile(
-            tenant_id=tenant.id, template_id=template.id,
-            mapping_config_json={"learned": {"source": "target"}},
-        ),
-        WordImportSuggestionOutcome(
-            tenant_id=tenant.id, template_id=template.id, signal_type="event_match",
-            suggested_score=0.87, was_accepted=True,
-        ),
         DocumentExport(
             tenant_id=tenant.id, protocol_id=protocol.id, document_type="protocol", version_label="v0.1",
             content_hash="ab" * 32, stored_file_id=generated_file.id,
@@ -338,12 +310,11 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
         assert len(manifest["tables"]["document_brand"]) == 1 and len(manifest["tables"]["document_brand_revision"]) == 1
         assert len(manifest["tables"]["document_template"]) == 1 and len(manifest["tables"]["document_template_revision"]) == 1
         assert len(manifest["tables"]["document_component"]) == 1 and len(manifest["tables"]["document_template_assignment"]) == 1
-        assert len(manifest["tables"]["word_import_profile"]) == 1
-        assert len(manifest["tables"]["word_import_suggestion_outcome"]) == 1
+        assert "word_import_profile" not in manifest["tables"] and "word_import_document" not in manifest["tables"]
         assert len(manifest["tables"]["document_export"]) == 2
         assert len(manifest["tables"]["document_registry"]) == 1
         assert manifest["tables"]["user_protocol_scroll"][0]["user_id"] == str(user.public_id)
-        # Fresh target installation: the source account isn't there (see the word import test),
+        # Fresh target installation: the source account isn't there,
         # and neither is the source tenant's document registry.
         registry_id = db.scalar(select(DocumentRegistry.public_id).where(DocumentRegistry.tenant_id == tenant.id))
         db.query(DocumentRegistry).filter(DocumentRegistry.tenant_id == tenant.id).delete()
@@ -355,8 +326,6 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
 
     imported_template = db.scalar(select(Template).where(Template.tenant_id == imported_tenant.id))
     imported_protocol = db.scalar(select(Protocol).where(Protocol.tenant_id == imported_tenant.id))
-    profile = db.scalar(select(WordImportProfile).where(WordImportProfile.tenant_id == imported_tenant.id))
-    outcome = db.scalar(select(WordImportSuggestionOutcome).where(WordImportSuggestionOutcome.tenant_id == imported_tenant.id))
     cache = db.scalar(select(DocumentExport).where(DocumentExport.protocol_id == imported_protocol.id))
     imported_brand = db.scalar(select(DocumentBrand).where(DocumentBrand.tenant_id == imported_tenant.id, DocumentBrand.name == "Verein"))
     imported_logo = db.scalar(select(DocumentAsset).where(DocumentAsset.tenant_id == imported_tenant.id))
@@ -367,10 +336,6 @@ def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp
     scroll = db.get(UserProtocolScroll, (restored_user.id, imported_protocol.id))
 
     assert warnings == []
-    assert profile.template_id == imported_template.id
-    assert profile.mapping_config_json == {"learned": {"source": "target"}}
-    assert outcome.template_id == imported_template.id
-    assert outcome.suggested_score == pytest.approx(0.87)
     assert cache.stored_file_id is not None and cache.version_label == "v0.1" and cache.content_hash == "ab" * 32
     assert db.get(StoredFile, cache.stored_file_id).tenant_id == imported_tenant.id
     assert get_object_store().get_bytes(MAIN, db.get(StoredFile, cache.stored_file_id).storage_path) == b"pdf-cache"
@@ -951,39 +916,6 @@ def test_import_skips_domain_reserved_by_the_installation_itself(db, monkeypatch
     assert db.scalar(select(TenantDomain).where(TenantDomain.tenant_id == new_tenant.id)) is None
 
 
-# --- tenant.last_word_import_template_id must not carry a source-installation id --------
-#
-# Tenant.last_word_import_template_id is an FK to template.id. Importing it unchanged
-# previously either crashed the whole import outright (no template with that id exists yet
-# on a freshly created target tenant at the point _import_tenant_base commits, long before
-# any template has been imported) or, on a coincidental id collision, silently pointed the
-# new tenant at an unrelated template belonging to a completely different tenant.
-
-
-def test_export_import_roundtrip_remaps_last_word_import_template_id(db):
-    tenant_a = make_tenant(db, "Tenant A")
-    template = make_template(db, tenant_a.id, name="Sitzungsprotokoll")
-    tenant_a.last_word_import_template_id = template.id
-    db.add(tenant_a)
-    db.flush()
-
-    zip_path, _filename = TenantExportService().export(db, tenant_a.id, "structure", include_credentials=True)
-    try:
-        # Must not raise an IntegrityError from a dangling/foreign template id.
-        new_tenant, _warnings = TenantImportService().import_zip(db, zip_path, "Tenant A (Import)")
-    finally:
-        zip_path.unlink(missing_ok=True)
-
-    imported_template = db.scalar(select(Template).where(Template.tenant_id == new_tenant.id))
-    db.refresh(new_tenant)
-    assert imported_template is not None
-    assert imported_template.id != template.id
-    assert new_tenant.last_word_import_template_id == imported_template.id
-
-
-# --- gallery_image (the "Fotos" gallery join table) survives export/import --------------
-
-
 def test_export_import_roundtrip_recreates_gallery_image(db, monkeypatch, tmp_path):
     from app.services import tenant_import_service as import_svc_module
 
@@ -1380,92 +1312,6 @@ def test_import_drops_plan_unknown_on_target_instead_of_failing(db):
 
     assert new_tenant.plan_code is None
     assert any("does-not-exist" in warning for warning in warnings)
-
-
-_MAPS = WordImportIdMaps(
-    participant_map={1: 101}, event_map={2: 102}, list_definition_map={3: 103},
-    list_entry_map={4: 104}, template_element_map={5: 105}, protocol_map={6: 106},
-)
-
-
-def test_word_import_profile_config_is_remapped():
-    config = {
-        "heading_to_target": {"kurse": {"template_element_id": 5, "block_sort_index": 0}, "alt": {"template_element_id": 9}},
-        "table_roles_by_signature": {"sig": {"role": "list", "list_definition_id": 3, "matrix_key": None},
-                                     "m": {"role": "matrix", "list_definition_id": None, "matrix_key": "5:2"}},
-        "participant_name_overrides": {"anna": 1, "fremd": 77, "total": None},
-        "matrix_column_overrides": {"5:2:jungs": "gen-p-1", "5:2:fix": "col-a", "9:0:x": "col-b"},
-        "rejected_candidates": {
-            "event:2026-01-01|lager": {"rejected": [2, 88], "chosen": 2},
-            "name:anna": {"rejected": [1], "chosen": None},
-            "list_entry:3:zelt": {"rejected": [4], "chosen": 4},
-            "matrix_column:5:2:jungs": {"rejected": ["gen-e-2"], "chosen": "col-a"},
-            "table_role:sig": {"rejected": ["ignore"], "chosen": "list"},
-        },
-        "event_conflict_resolutions": {"2|lager": {"title_source": "doc"}, "88|weg": {"title_source": "doc"}},
-        "new_event_link_resolutions": {"sitzung": {"linked_event_id": 2}},
-        "event_ignored_keys": ["kategorie", "5:2:row1:gen-e-2:lager"],
-        "no_link_names": ["total"],
-    }
-
-    result = remap_word_import_profile_config(config, _MAPS)
-
-    assert result["heading_to_target"] == {"kurse": {"template_element_id": 105, "block_sort_index": 0}}
-    assert result["table_roles_by_signature"] == {
-        "sig": {"role": "list", "list_definition_id": 103, "matrix_key": None},
-        "m": {"role": "matrix", "list_definition_id": None, "matrix_key": "105:2"},
-    }
-    assert result["participant_name_overrides"] == {"anna": 101, "total": None}
-    assert result["matrix_column_overrides"] == {"105:2:jungs": "gen-p-101", "105:2:fix": "col-a"}
-    assert result["rejected_candidates"] == {
-        "event:2026-01-01|lager": {"rejected": [102], "chosen": 102},
-        "name:anna": {"rejected": [101], "chosen": None},
-        "list_entry:103:zelt": {"rejected": [104], "chosen": 104},
-        "matrix_column:105:2:jungs": {"rejected": ["gen-e-102"], "chosen": "col-a"},
-        "table_role:sig": {"rejected": ["ignore"], "chosen": "list"},
-    }
-    assert result["event_conflict_resolutions"] == {"102|lager": {"title_source": "doc"}}
-    assert result["new_event_link_resolutions"] == {"sitzung": {"linked_event_id": 102}}
-    assert result["event_ignored_keys"] == ["kategorie", "105:2:row1:gen-e-102:lager"]
-    assert result["no_link_names"] == ["total"]
-
-
-def test_word_import_analysis_is_remapped():
-    name = {"raw_name": "Anna", "participant_id": 1, "originally_suggested_participant_id": 77,
-            "candidates": [{"participant_id": 1}, {"participant_id": 77}]}
-    analysis = {
-        "tables": [{"index": 0, "list_definition_id": 3, "matrix_key": "5:0"}],
-        "text_mappings": [{"template_element_id": 5, "matched_event_id": 2, "event_candidates": [{"event_id": 2}, {"event_id": 88}],
-                           "form_fields": [{"names": [dict(name)]}], "form_fields_by_target": {"5:1": [{"names": []}], "9:0": []}}],
-        "text_targets": [{"template_element_id": 5}, {"template_element_id": 9}],
-        "attendance_mappings": [{"suggested_participant_id": 1, "candidates": [{"participant_id": 1}]}],
-        "event_mappings": [{"matched_event_id": 2, "candidates": [{"event_id": 2}], "matrix_key": "5:0", "column_key": "gen-e-2"}],
-        "list_definitions": [{"id": 3, "name": "Material"}, {"id": 99, "name": "Fremd"}],
-        "list_mappings": [{"matched_entry_id": 4, "first_names": [dict(name)], "second_names": [], "candidates": [{"entry_id": 4}]}],
-        "matrix_options": [{"matrix_key": "5:0"}, {"matrix_key": "9:0"}],
-        "matrix_mappings": [{"matrix_key": "5:0", "column_key": "gen-l-4", "column_candidates": [{"column_key": "gen-p-77"}, {"column_key": "fix"}], "names": []},
-                            {"matrix_key": "9:9", "names": []}],
-        "duplicate_protocols": [{"id": 6}, {"id": 66}],
-    }
-
-    result = remap_word_import_analysis(analysis, _MAPS)
-
-    remapped_name = {"raw_name": "Anna", "participant_id": 101, "originally_suggested_participant_id": None, "candidates": [{"participant_id": 101}]}
-    assert result["tables"] == [{"index": 0, "list_definition_id": 103, "matrix_key": "105:0"}]
-    text = result["text_mappings"][0]
-    assert (text["template_element_id"], text["matched_event_id"], text["event_candidates"]) == (105, 102, [{"event_id": 102}])
-    assert text["form_fields"] == [{"names": [remapped_name]}]
-    assert text["form_fields_by_target"] == {"105:1": [{"names": []}]}
-    assert result["text_targets"] == [{"template_element_id": 105}]
-    assert result["attendance_mappings"] == [{"suggested_participant_id": 101, "candidates": [{"participant_id": 101}]}]
-    assert result["event_mappings"] == [{"matched_event_id": 102, "candidates": [{"event_id": 102}], "matrix_key": "105:0", "column_key": "gen-e-102"}]
-    assert result["list_definitions"] == [{"id": 103, "name": "Material"}]
-    assert result["list_mappings"][0]["matched_entry_id"] == 104
-    assert result["list_mappings"][0]["first_names"] == [remapped_name]
-    assert result["list_mappings"][0]["candidates"] == [{"entry_id": 104}]
-    assert result["matrix_options"] == [{"matrix_key": "105:0"}]
-    assert result["matrix_mappings"] == [{"matrix_key": "105:0", "column_key": "gen-l-104", "column_candidates": [{"column_key": "fix"}], "names": []}]
-    assert result["duplicate_protocols"] == [{"id": 106}]
 
 
 # --- links, subscriptions, partner relations, tenant settings (full backup) ---------
