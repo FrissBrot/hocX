@@ -38,7 +38,7 @@ Rückbau: stellt Tabellen, Spalte, Policies, Rechte, Trigger und Funktionen wied
 Daten der gelöschten Tabellen kommen nicht zurück; übernommene Anhänge und Ablage-Dokumente bleiben.
 
 Revision ID: 1650_remove_word_import
-Revises: 1520_list_profile
+Revises: 1620_assistant_a2
 Create Date: 2026-12-15
 """
 
@@ -48,7 +48,7 @@ from pathlib import Path
 from alembic import op
 
 revision = "1650_remove_word_import"
-down_revision = "1520_list_profile"
+down_revision = "1620_assistant_a2"
 branch_labels = None
 depends_on = None
 

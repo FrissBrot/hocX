@@ -86,6 +86,17 @@
         "reader"
       ]
     },
+    "POST /api/assistant/ask/stream": {
+      "handler": "assistant.ask_assistant_stream",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
     "POST /api/assistant/feedback": {
       "handler": "assistant.post_assistant_feedback",
       "allowed": [
@@ -104,6 +115,12 @@
     },
     "PUT /api/assistant/tenant": {
       "handler": "assistant.put_assistant_tenant",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/assistant/tenant/data": {
+      "handler": "assistant.put_assistant_tenant_data",
       "allowed": [
         "admin"
       ]
@@ -2736,6 +2753,13 @@
     },
     "PUT /api/participants/{participant_id}/templates": {
       "handler": "participants.replace_participant_templates",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/people-block-options": {
+      "handler": "protocol_elements.get_people_block_options",
       "allowed": [
         "admin",
         "writer"
