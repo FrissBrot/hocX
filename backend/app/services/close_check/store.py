@@ -97,12 +97,18 @@ class TooManyDecisions(ValueError):
     pass
 
 
-def save_decision(db: Session, *, protocol_id: int, key: str, content_hash: str, decision: str, user_id: int) -> None:
-    existing = db.scalar(text("SELECT count(*) FROM protocol_check_decision WHERE protocol_id = :protocol"), {"protocol": protocol_id}) or 0
-    known = db.scalar(text("SELECT 1 FROM protocol_check_decision WHERE protocol_id = :protocol AND finding_key = :key"),
-                      {"protocol": protocol_id, "key": key})
-    if not known and existing >= MAX_DECISIONS_PER_PROTOCOL:
-        raise TooManyDecisions("too_many_decisions")
+def save_decision(db: Session, *, protocol_id: int, key: str, content_hash: str, decision: str, user_id: int) -> bool:
+    """Entscheid speichern. True nur, wenn er neu ist oder sich geändert hat (anderer Entscheid oder
+    Hash) - nur dann zählt er (sonst könnte eine Person den plattformweiten Zähler hochtreiben)."""
+    previous = db.execute(text(
+        "SELECT decision, content_hash FROM protocol_check_decision WHERE protocol_id = :protocol AND finding_key = :key"
+    ), {"protocol": protocol_id, "key": key}).first()
+    if previous is not None and previous.decision == decision and previous.content_hash == content_hash:
+        return False
+    if previous is None:
+        existing = db.scalar(text("SELECT count(*) FROM protocol_check_decision WHERE protocol_id = :protocol"), {"protocol": protocol_id}) or 0
+        if existing >= MAX_DECISIONS_PER_PROTOCOL:
+            raise TooManyDecisions("too_many_decisions")
     # tenant_id setzt der Trigger aus dem Protokoll (Platzhalter 0 wird überschrieben)
     db.execute(text(
         """
@@ -112,6 +118,7 @@ def save_decision(db: Session, *, protocol_id: int, key: str, content_hash: str,
             decided_by = EXCLUDED.decided_by, decided_at = now()
         """
     ), {"protocol": protocol_id, "key": key, "hash": content_hash, "decision": decision, "user": user_id})
+    return True
 
 
 def delete_decision(db: Session, *, protocol_id: int, key: str) -> str | None:
@@ -130,6 +137,15 @@ def stats(db: Session, *, since: date, source: str = "local") -> dict[str, dict[
     ), {"since": since, "source": source}):
         result.setdefault(row.rule, {})[row.outcome] = int(row.total)
     return result
+
+
+def tenants_with_ignored(db: Session, rule: str, *, since: date) -> int:
+    """Anzahl Organisationen (nur die Zahl, keine Kennung), die ``rule`` seit ``since`` ignoriert haben.
+    Für den Job im Systemkontext: ein einzelner Mandant soll eine Regel nicht für alle abschalten."""
+    return int(db.scalar(text(
+        "SELECT count(DISTINCT tenant_id) FROM protocol_check_decision "
+        "WHERE decision = 'ignored' AND decided_at >= :since AND split_part(finding_key, ':', 1) = :rule"
+    ), {"rule": rule, "since": since}) or 0)
 
 
 def window_start(days: int) -> date:

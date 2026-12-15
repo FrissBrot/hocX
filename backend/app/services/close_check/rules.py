@@ -41,6 +41,8 @@ MAX_FALSE_ALARM_RATE_HOLDOUT = 0.25
 # Selbstkorrektur (Job close_check_rule_review): mehr als 60 % ignoriert über mindestens 30 Fälle
 REVIEW_IGNORED_SHARE = 0.60
 REVIEW_MIN_CASES = 30
+# … und aus mindestens so vielen Organisationen (Security-Review 1.18: ein Mandant allein schaltet nichts ab)
+REVIEW_MIN_TENANTS = 3
 # Höchstens so viele Hinweise je Prüfung (die Oberfläche zeigt davon höchstens 5 offen)
 MAX_FINDINGS = 40
 

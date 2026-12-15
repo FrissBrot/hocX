@@ -180,7 +180,7 @@ def _load_people(db: Session, tenant_id: int) -> People:
     rows = db.execute(
         select(
             Participant.id, Participant.public_id, Participant.first_name, Participant.last_name, Participant.display_name,
-            Participant.nickname, Participant.left_at, Participant.is_active, Participant.login_enabled, Participant.email,
+            Participant.nickname, Participant.left_at, Participant.is_active, Participant.login_enabled,
         ).where(Participant.tenant_id == tenant_id)
     ).all()
     return People({row.id: row for row in rows})
@@ -379,10 +379,12 @@ def _agenda_checks(blocks: list[BlockRow], todos: list[TodoRow]) -> list[Finding
     return found
 
 
-def _series_check(db: Session, protocol: Protocol, template: Template | None) -> list[Finding]:
+def _series_check(db: Session, user: CurrentUser, protocol: Protocol, template: Template | None) -> list[Finding]:
     if template is None or not template.auto_create_next_protocol:
         return []
-    next_date = db.scalar(select(Event.event_date).where(Event.id == template.next_event_id)) if template.next_event_id else None
+    next_date = db.scalar(
+        select(Event.event_date).where(Event.id == template.next_event_id, event_read_scope(user).clause(Event))
+    ) if template.next_event_id else None
     if next_date is not None and next_date > protocol.protocol_date:
         return []
     return [Finding(
@@ -435,7 +437,7 @@ def _circle_checks(db: Session, user: CurrentUser, protocol: Protocol, people: P
 # ── Textregeln einbinden ──────────────────────────────────────────────────
 
 
-def _known_event_dates(db: Session, protocol: Protocol, template: Template | None, blocks: list[BlockRow]) -> frozenset[date]:
+def _known_event_dates(db: Session, user: CurrentUser, protocol: Protocol, template: Template | None, blocks: list[BlockRow]) -> frozenset[date]:
     linked_ids = {protocol.event_id}
     if template is not None and template.next_event_id:
         linked_ids.add(template.next_event_id)
@@ -444,7 +446,7 @@ def _known_event_dates(db: Session, protocol: Protocol, template: Template | Non
         if isinstance(value, int):
             linked_ids.add(value)
     dates = set(db.scalars(select(Event.event_date).where(
-        Event.tenant_id == protocol.tenant_id, or_(Event.id.in_(linked_ids), Event.origin_protocol_id == protocol.id),
+        event_read_scope(user).clause(Event), or_(Event.id.in_(linked_ids), Event.origin_protocol_id == protocol.id),
     )))
     return frozenset(dates)
 
@@ -536,7 +538,7 @@ def compute(db: Session, user: CurrentUser, protocol: Protocol, *, modes: dict[s
     findings += _attendance_check(blocks, counts)
     findings += _agenda_checks(blocks, todos)
     if "series_no_next_event" in wanted:
-        findings += _series_check(db, protocol, template)
+        findings += _series_check(db, user, protocol, template)
 
     person_rows = [row for row in people.by_id.values()]
     text_people = tuple(
@@ -556,7 +558,7 @@ def compute(db: Session, user: CurrentUser, protocol: Protocol, *, modes: dict[s
             protocol_date=protocol.protocol_date,
             people=text_people,
             existing_todos=tuple(todo.task for todo in todos) + tuple(row.task or "" for row in others),
-            known_event_dates=_known_event_dates(db, protocol, template, blocks) if "text_event" in text_wanted else frozenset(),
+            known_event_dates=_known_event_dates(db, user, protocol, template, blocks) if "text_event" in text_wanted else frozenset(),
             events_by_date=_events_by_date(db, user, protocol) if "text_event" in text_wanted else {},
             level=content_access.effective_level(protocol.classification, protocol.classification_min),
             org_contacts=_org_contacts(db, protocol.tenant_id) if "contacts_in_text" in text_wanted else frozenset(),

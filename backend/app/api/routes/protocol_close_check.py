@@ -1,7 +1,8 @@
 """Abschluss-Check eines Protokolls (hocX 1.18, D1/D2; ``app/services/close_check``).
 
-- ``GET /protocols/{id}/close-check``: Hinweise im festen Format (Datenprüfungen und Textregeln
-  Stufe 1), dazu die schon entschiedenen (eingeklappte Zeile «n ignoriert») und ``ignored_count``.
+- ``POST /protocols/{id}/close-check``: Prüfung starten; Hinweise im festen Format (Datenprüfungen
+  und Textregeln Stufe 1), dazu die schon entschiedenen (eingeklappte Zeile «n ignoriert») und
+  ``ignored_count``. POST, weil jede Prüfung Zähler ohne Inhalt schreibt (SECURITY-RULES 3.1).
 - ``POST /protocols/{id}/close-check/decisions``: einen aktuellen Hinweis ignorieren bzw. als
   übernommen vermerken (nach dem Übernehmen über den vorhandenen Weg).
 - ``DELETE /protocols/{id}/close-check/decisions/{key}``: Entscheid rückgängig machen.
@@ -35,7 +36,7 @@ router = APIRouter()
 access_service = AccessService()
 
 CHECK_LIMIT_PER_MINUTE = 30
-DECISION_LIMIT_PER_MINUTE = 120
+DECISION_LIMIT_PER_MINUTE = 30
 KEY_PATTERN = r"^[a-z_]{1,48}:[0-9a-z:-]{1,160}$"
 
 
@@ -72,8 +73,8 @@ def _open_protocol(db: Session, user: CurrentUser, protocol_id: uuid.UUID, *, lo
     return protocol
 
 
-@router.get("/protocols/{protocol_id}/close-check", response_model=CloseCheckRead)
-def get_close_check(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+@router.post("/protocols/{protocol_id}/close-check", response_model=CloseCheckRead)
+def run_close_check(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_EDIT)
     enforce_rate_limit(f"close-check:{user.user_id}", limit=CHECK_LIMIT_PER_MINUTE, period_seconds=60)
     protocol = _open_protocol(db, user, protocol_id)
@@ -89,20 +90,25 @@ def post_close_check_decision(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     enforce_rate_limit(f"close-check-decision:{user.user_id}", limit=DECISION_LIMIT_PER_MINUTE, period_seconds=60)
-    protocol = _open_protocol(db, user, protocol_id, lock=True)
-    # Nur ein Hinweis, den die Prüfung gerade liefert, mit genau diesem Inhalt (kein Speichern beliebiger Schlüssel)
+    protocol = _open_protocol(db, user, protocol_id)
+    # Nur ein Hinweis, den die Prüfung gerade liefert, mit genau diesem Inhalt (kein Speichern beliebiger
+    # Schlüssel). Gerechnet wird ohne Sperre; gesperrt wird nur für das Speichern (kurz).
     finding = service.find(db, user, protocol, payload.key)
     if finding is None or finding.content_hash != payload.content_hash:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "finding_changed", "message": "Finding no longer current"})
+    protocol = _open_protocol(db, user, protocol_id, lock=True)
     try:
-        store.save_decision(db, protocol_id=protocol.id, key=payload.key, content_hash=payload.content_hash, decision=payload.decision, user_id=user.user_id)
+        changed = store.save_decision(
+            db, protocol_id=protocol.id, key=payload.key, content_hash=payload.content_hash, decision=payload.decision, user_id=user.user_id,
+        )
     except store.TooManyDecisions as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "too_many_decisions", "message": "Too many decisions"}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Decision could not be saved") from exc
-    store.count(db, [finding.rule], payload.decision)
+    if changed:
+        store.count(db, [finding.rule], payload.decision)
     db.commit()
     return DecisionRead(key=payload.key, decision=payload.decision)
 

@@ -5103,8 +5103,8 @@
         "meetings.edit"
       ]
     },
-    "GET /api/protocols/{protocol_id}/close-check": {
-      "handler": "protocol_close_check.get_close_check",
+    "POST /api/protocols/{protocol_id}/close-check": {
+      "handler": "protocol_close_check.run_close_check",
       "requires": [
         "meetings.edit"
       ]

@@ -104,7 +104,8 @@ def fold(value: str) -> str:
     return "".join(char for char in unicodedata.normalize("NFKD", value or "") if not unicodedata.combining(char)).casefold()
 
 
-_MD_LINK = re.compile(r"!?\[([^\]\n]*)\]\(([^)\s]*)\)")
+# Begrenzt und ohne verschachtelte Klammern: lineare Laufzeit auch bei «[[[[…» (Security-Review 1.18)
+_MD_LINK = re.compile(r"!?\[([^\[\]\n]{0,500})\]\(([^()\s]{0,2000})\)")
 _MD_MARKS = re.compile(r"(\*\*|__|~~|`)")
 _MD_PREFIX = re.compile(r"^\s{0,6}(?:#{1,6}\s+|>\s*|[-*+•]\s+(?:\[[ xX]\]\s+)?|\d{1,3}[.)]\s+)")
 _SPACES = re.compile(r"[ \t ]+")
@@ -113,7 +114,7 @@ _CONTROL = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁦-⁩]"
 
 def clean_text(text: str | None) -> str:
     """Markdown grob entfernen, Zeilen behalten (eine Zeile = mindestens ein Satz)."""
-    value = _CONTROL.sub("", unicodedata.normalize("NFC", text or ""))
+    value = _CONTROL.sub("", unicodedata.normalize("NFC", (text or "")[:MAX_BLOCK_CHARS]))
     value = _MD_LINK.sub(r"\1", value)
     value = _MD_MARKS.sub("", value)
     lines = [_SPACES.sub(" ", _MD_PREFIX.sub("", line)).strip() for line in value.splitlines()]
@@ -121,7 +122,8 @@ def clean_text(text: str | None) -> str:
 
 
 def has_link(text: str | None) -> bool:
-    return bool(_MD_LINK.search(text or "") or re.search(r"https?://\S+", text or ""))
+    value = (text or "")[:MAX_BLOCK_CHARS]
+    return bool(_MD_LINK.search(value) or re.search(r"https?://\S", value))
 
 
 # Abkürzungen, nach deren Punkt kein Satz endet
@@ -138,7 +140,11 @@ _SENTENCE_STARTERS = frozenset({
     "dazu", "ab", "bis", "ausserdem", "weiter", "weitere", "zum", "zur", "beim", "mit", "kein", "keine", "wer", "was",
     "wann", "wo", "wie", "this", "unser", "unsere", "jede", "jeder", "alles", "nun", "jetzt", "anschliessend",
 })
-_BOUNDARY = re.compile(r"[.!?]+[\"»“”)]*\s+")
+# Treffer beginnt nur am Anfang einer Folge von Satzzeichen (sonst quadratisch bei «.....»)
+_BOUNDARY = re.compile(r"(?<![.!?])[.!?]+[\"»“”)]*\s+")
+# Obergrenzen der Eingabe (Rest wird nicht geprüft): je Block und je Prüfung
+MAX_BLOCK_CHARS = 100_000
+MAX_TOTAL_CHARS = 500_000
 
 
 def sentences(text: str) -> list[str]:
@@ -696,8 +702,13 @@ def analyse(blocks: Iterable[TextBlock], ctx: TextContext, *, rules: Iterable[st
     }
     index = PersonIndex.build(ctx.people)
     hits: list[TextHit] = []
+    budget = MAX_TOTAL_CHARS
     for block in blocks:
-        for sentence in sentences(block.text):
+        if budget <= 0:
+            break
+        text = block.text[:min(budget, MAX_BLOCK_CHARS)]
+        budget -= len(text)
+        for sentence in sentences(text):
             candidates = (
                 ("text_event", lambda: _event_hit(block, sentence, ctx)),
                 ("text_todo", lambda: _todo_hit(block, sentence, ctx, index)),

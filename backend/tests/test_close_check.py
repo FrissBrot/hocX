@@ -58,7 +58,7 @@ def org(db):
 
 
 def _check(db, org, user=None):
-    return routes.get_close_check(org.protocol.public_id, db=db, user=user or org.user)
+    return routes.run_close_check(org.protocol.public_id, db=db, user=user or org.user)
 
 
 def _rules(result) -> list[str]:
@@ -266,6 +266,26 @@ def test_ignore_keeps_hint_collapsed_until_content_changes_and_undo(db, org):
     assert missing.value.status_code == 404
 
 
+def test_repeated_decision_counts_only_once(db, org):
+    make_protocol_todo(db, org.todo_block.id, "Zelte flicken", 0)
+    db.flush()
+    finding = _finding(_check(db, org), "todo_no_due")
+    payload = routes.DecisionWrite(key=finding["key"], content_hash=finding["content_hash"], decision="accepted")
+    before = store.stats(db, since=store.window_start(1)).get("todo_no_due", {}).get("accepted", 0)
+    for _ in range(3):
+        routes.post_close_check_decision(org.protocol.public_id, payload, db=db, user=org.user)
+    assert store.stats(db, since=store.window_start(1))["todo_no_due"]["accepted"] == before + 1
+
+
+def test_pathological_text_runs_in_linear_time():
+    ctx = text_rules.TextContext(protocol_date=date(2026, 12, 15), people=(text_rules.Person("p", "Lea", "Muster"),))
+    for value in ("." * 200_000, "[" * 200_000, "!" * 200_000, "?" * 200_000, "a. " * 70_000, "Lea " * 60_000):
+        started = time.perf_counter()
+        text_rules.analyse([text_rules.TextBlock("b", value)], ctx)
+        text_rules.has_link(value)
+        assert time.perf_counter() - started < 3, value[:10]
+
+
 def test_decision_only_for_current_finding_with_matching_hash(db, org):
     make_protocol_todo(db, org.todo_block.id, "Zelte flicken", 0)
     db.flush()
@@ -291,7 +311,7 @@ def test_only_editors_of_readable_open_protocols(db, org):
         _check(db, org, _user(stranger))
     assert hidden.value.status_code == 404
     with pytest.raises(HTTPException) as unknown:
-        routes.get_close_check(org.template.public_id, db=db, user=org.user)
+        routes.run_close_check(org.template.public_id, db=db, user=org.user)
     assert unknown.value.status_code == 404
     org.protocol.status = "abgeschlossen"
     db.flush()
@@ -357,9 +377,26 @@ def _stat(db, rule, outcome, count, day=None):
     ), {"day": day or date.today(), "rule": rule, "outcome": outcome, "count": count})
 
 
+def _ignored_in_tenants(db, rule, count):
+    """Ignorierte Entscheide derselben Regel in ``count`` Organisationen (für die Mindestzahl im Job)."""
+    for index in range(count):
+        tenant = make_tenant(db, f"Job-Organisation {rule} {index}")
+        protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id, f"J-{index}", date(2026, 12, 1))
+        db.execute(text(
+            "INSERT INTO protocol_check_decision (tenant_id, protocol_id, finding_key, content_hash, decision) "
+            "VALUES (0, :p, :key, :h, 'ignored')"
+        ), {"p": protocol.id, "key": f"{rule}:job{index}", "h": "d" * 32})
+
+
 def test_review_job_quiets_then_switches_off_and_respects_console(db):
     db.execute(text("DELETE FROM close_check_rule_state"))
     db.execute(text("DELETE FROM close_check_rule_stat"))
+    db.execute(text("DELETE FROM protocol_check_decision"))
+    _ignored_in_tenants(db, "todo_no_due", 3)
+    _ignored_in_tenants(db, "agenda_empty", 3)
+    # Viele Fälle, aber nur aus einer Organisation: kein Wechsel
+    _ignored_in_tenants(db, "attendance_missing", 1)
+    _stat(db, "attendance_missing", "ignored", 100)
     _stat(db, "todo_no_due", "ignored", 25)
     _stat(db, "todo_no_due", "accepted", 5)
     _stat(db, "event_no_time", "ignored", 10)  # zu wenige Fälle
@@ -369,11 +406,13 @@ def test_review_job_quiets_then_switches_off_and_respects_console(db):
     assert result["changed"] == [{"rule": "todo_no_due", "mode": "quiet", "cases": 30, "ignored": 25}]
     modes = store.modes(db)
     assert modes["todo_no_due"] == "quiet" and modes["event_no_time"] == "active" and modes["agenda_empty"] == "active"
+    assert modes["attendance_missing"] == "active"
     # Idempotent: am selben Tag kein zweiter Wechsel
     assert review.run(db)["changed"] == []
     # Nach dem Wechsel wieder über der Schwelle -> aus
     db.execute(text("UPDATE close_check_rule_state SET changed_at = now() - interval '3 days' WHERE rule = 'todo_no_due'"))
     _stat(db, "todo_no_due", "ignored", 31, day=date.today() - timedelta(days=1))
+    db.execute(text("UPDATE protocol_check_decision SET decided_at = now() - interval '1 day' WHERE finding_key LIKE 'todo_no_due:%'"))
     assert review.run(db)["changed"][0]["mode"] == "off"
     assert store.modes(db)["todo_no_due"] == "off"
 
