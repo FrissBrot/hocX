@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/assistant-steps.css";
+
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";

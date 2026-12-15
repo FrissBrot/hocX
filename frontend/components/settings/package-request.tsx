@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/package-request.css";
+
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 

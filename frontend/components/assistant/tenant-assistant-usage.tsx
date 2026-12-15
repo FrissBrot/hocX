@@ -91,7 +91,7 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
           </tr>
         ))}
       </DataTable>
-      <p className="muted assistant-small">{t("privacy")}</p>
+      <p className="muted field-help">{t("privacy")}</p>
     </section>
   );
 }

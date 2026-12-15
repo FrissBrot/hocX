@@ -107,7 +107,8 @@ def _status(db: Session, user: CurrentUser) -> dict:
     quota = None
     if reason is None:
         usage = credits.tenant_usage(db, user.current_tenant_id)
-        quota = {"quota": usage["quota"], "remaining": usage["remaining"], "limit_reached": usage["limit_reached"]}
+        quota = {"quota": usage["quota"], "remaining": usage["remaining"], "limit_reached": usage["limit_reached"],
+                 "help_tariff": platform.models.S.tariff, "can_request_package": user.can(P.SETTINGS_MANAGE)}
     return {"available": reason is None, "quota": quota, "reason": reason, "max_question_chars": platform.max_question_chars,
             "data_available": data_available,
             "data_confidential": bool(data_available and access is not None and data_service.can_confirm(user, access)),

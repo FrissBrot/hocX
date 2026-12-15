@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/assistant-panel.css";
+
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -26,6 +28,7 @@ import {
   type AssistantNumberCard,
   type AssistantTarget,
 } from "@/lib/assistant/api";
+import { loadAssistantStatus, type AssistantQuota } from "@/lib/assistant/status";
 import { askAssistantStream, type AssistantStep } from "@/lib/assistant/stream";
 import { formatDate, formatDateTime, formatInteger, formatPercentNumber } from "@/lib/utils/format";
 
@@ -107,9 +110,6 @@ export function AssistantPanel({
   dataConfidential = false,
   initialQuestion,
   historyDays = 0,
-  quota = null,
-  tariffHelp = 1,
-  canManageSettings = false,
   onNavigate,
 }: {
   onClose: () => void;
@@ -121,11 +121,6 @@ export function AssistantPanel({
   initialQuestion?: string;
   /** Verlauf (1.17): wirksame Frist der Organisation in Tagen, 0 = kein Verlauf. */
   historyDays?: number;
-  /** Monatskontingent der Organisation (Stand beim Öffnen), für «noch x von y Fragen». */
-  quota?: { quota: number; remaining: number; limit_reached: boolean } | null;
-  /** Tarif einer Hilfe-Frage: darunter ist das Kontingent für Datenfragen leer. */
-  tariffHelp?: number;
-  canManageSettings?: boolean;
   onNavigate: (target: AssistantTarget) => void;
 }) {
   const t = useTranslations("assistant");
@@ -159,6 +154,16 @@ export function AssistantPanel({
   }, [currentConversation]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  // Stand des Monatskontingents beim Öffnen (nur Zahlen der Organisation) für «noch x von y Fragen»
+  const [quota, setQuota] = useState<AssistantQuota | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    loadAssistantStatus(true)
+      .then((status) => { if (!cancelled) setQuota(status.quota ?? null); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   async function ask(question: string, confidentialToken?: string) {
     const text = question.trim();
@@ -511,8 +516,8 @@ export function AssistantPanel({
   const hasQuota = quota !== null && quota.quota !== 0;
   const quotaShare = quota !== null && hasQuota ? (quota.quota - quota.remaining) / quota.quota : 0;
   const quotaRemaining = quota?.remaining ?? 0;
-  const quotaNearly = hasQuota && quotaShare >= 0.8 && quotaRemaining >= tariffHelp;
-  const quotaEmpty = quota !== null && (quota.limit_reached || (hasQuota && quotaRemaining < tariffHelp));
+  const quotaNearly = hasQuota && quotaShare >= 0.8 && quotaRemaining >= (quota?.help_tariff ?? 1);
+  const quotaEmpty = quota !== null && (quota.limit_reached || (hasQuota && quotaRemaining < (quota?.help_tariff ?? 1)));
 
   // Verlauf (x1): Knöpfe im Kopf nur mit Verlauf der Organisation
   const headerActions = withHistory ? (
@@ -625,7 +630,7 @@ export function AssistantPanel({
             <section className="assistant-quota-empty" aria-label={t("usage.emptyTitle")}>
               <strong>{t("usage.emptyTitle")}</strong>
               <p>{quota?.limit_reached ? t("errors.costCap") : t("usage.emptyText")}</p>
-              {canManageSettings ? (
+              {quota?.can_request_package ? (
                 <Link href={"/tenant-settings/abo?tab=assistant" as Route} className="button-secondary assistant-goto" onClick={onClose}>
                   {t("usage.requestPackage")}
                 </Link>
