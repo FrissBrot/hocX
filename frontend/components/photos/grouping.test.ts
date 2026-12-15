@@ -118,6 +118,14 @@ describe("groupPhotosByDate", () => {
     expect(groups[0].contextLabel).toBe("Sommerlager, Tag 2");
   });
 
+  it("beschriftet den Tag eines mehrtägigen Termins mit der übergebenen Übersetzung", () => {
+    const item = (id: string) => makeItem({ id, group_date: "2026-07-11", context_label: "Sommerlager", ref_date: "2026-07-10", ref_end_date: "2026-07-13" });
+
+    const groups = groupPhotosByDate([item("a"), item("b")], (day) => `Day ${day}`);
+
+    expect(groups[0].contextLabel).toBe("Sommerlager, Day 2");
+  });
+
   it("does not add a day index for a single-day Termin", () => {
     const items = [
       makeItem({ id: "a", group_date: "2026-07-10", context_label: "Vorstandssitzung", ref_date: "2026-07-10", ref_end_date: null }),
