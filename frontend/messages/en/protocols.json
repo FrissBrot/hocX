@@ -401,7 +401,8 @@
         "event_list": "Event list",
         "other": "Block",
         "event_link": "Link event",
-        "list": "Show list"
+        "list": "Show list",
+        "people": "Show people"
       },
       "typeHint": {
         "text": "Paragraphs, lists, bold, links",
@@ -409,7 +410,8 @@
         "image": "Photo or graphic with caption",
         "event_list": "Events by period and tag",
         "event_link": "Date, place and people of an event – editable right here",
-        "list": "A list from «Lists», with column choice"
+        "list": "A list from «Lists», with column choice",
+        "people": "Members with function, nickname or contact details – as of the meeting date"
       },
       "named": "{type} “{title}”",
       "menu": {
@@ -607,6 +609,47 @@
         "undoRefused": "Undo is no longer possible: the event stays in the calendar.",
         "undoFailed": "Undo failed",
         "createFailed": "Event could not be created"
+      },
+      "people": {
+        "who": "Who",
+        "source": "People",
+        "sourceMembers": "All active members",
+        "sourceParticipants": "Participants of this meeting",
+        "sourceCircle": "Members of a circle",
+        "sourceProfileList": "Assigned in a profile list",
+        "circle": "Circle",
+        "list": "Profile list",
+        "entry": "Entry",
+        "allEntries": "All entries",
+        "choose": "Please choose",
+        "columns": "Columns",
+        "column": {
+          "name": "Name",
+          "nickname": "Nickname",
+          "address": "Address",
+          "phone": "Phone",
+          "birthdate": "Date of birth"
+        },
+        "contactsConfidential": "With “{columns}” this minutes document becomes confidential when it is closed.",
+        "contactsFrozen": "Closed minutes keep the contact details, even if they are changed or deleted later.",
+        "display": "Display",
+        "displayTable": "Table",
+        "displayGroups": "Groups",
+        "displayNames": "Name list",
+        "groupBy": "Group by",
+        "noGroups": "Do not group",
+        "groupHelp": "A person appears in each of their groups; people without an assignment appear under “none”.",
+        "showVacant": "Show vacant",
+        "sort": "Sort",
+        "sortLastName": "Last name",
+        "sortFirstName": "First name",
+        "asOfHelp": "Assignments apply as of the meeting date. “Refresh data” in the block loads the current state; it is frozen when the minutes are closed.",
+        "optionsFailed": "The options could not be loaded.",
+        "empty": "No people.",
+        "knownFrom": "Assignments are only known from {date}.",
+        "hiddenColumns": "Column hidden: {columns} (only with the permission “View contact details”).",
+        "noGroup": "none",
+        "vacant": "vacant"
       }
     },
     "elementVisibilityFailed": "Visibility could not be changed",
@@ -1160,7 +1203,8 @@
     "reason": {
       "fines": "fines",
       "personnel": "joins and departures",
-      "images": "confidential images"
+      "images": "confidential images",
+      "person_contacts": "contact details"
     },
     "projectedMinimum": "Contains {reasons}: when closed, the protocol becomes at least «{level}».",
     "exceptionActive": "Contains {reasons} but stays «Internal»: the organisation and this meeting template allow it.",

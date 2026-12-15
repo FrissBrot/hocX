@@ -4433,6 +4433,12 @@
         "participants.manage"
       ]
     },
+    "GET /api/people-block-options": {
+      "handler": "protocol_elements.get_people_block_options",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/photo-places/assign": {
       "handler": "photo_places.assign_place",
       "requires": [

@@ -352,8 +352,10 @@ def test_protocol_tools_send_no_contact_amount_or_id(db, club):  # noqa: F811
     ]
     for result in results:
         assert result.outcome == "ok", (result.reason, result.text)
+        # IDs (UUIDs) können Ziffernfolgen wie «480» zufällig enthalten: vor dem Vergleich entfernen
+        text_without_ids = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", result.text)
         for secret in ("Anna", "Muster", "480", "CH93", "4711", "765 43 21", "anna@example.com"):
-            assert secret not in result.text, secret
+            assert secret not in text_without_ids, secret
     full = results[0].text
     assert "[Betrag " in full and "[Konto " in full and "[Kennnummer " in full and "im Wald" in full
     amount = re.search(r"\[Betrag \d+\]", full).group(0)

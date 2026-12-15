@@ -229,6 +229,12 @@ class ProtocolElementService:
             if expected_version is not None and expected_version != protocol_element_block.config_version:
                 raise BlockConfigConflict(protocol_element_block)
         previous_config = dict(protocol_element_block.configuration_snapshot_json or {})
+        if "configuration_snapshot_json" in values:
+            # «Personen anzeigen» (1.17, P4): Auswahl, Spalten und Momentaufnahme nur über die Routen
+            # settings/refresh (Rechte der handelnden Person), nie über das freie Konfigurations-JSON
+            from app.services import people_block_service
+
+            values["configuration_snapshot_json"] = people_block_service.protect_config(previous_config, values["configuration_snapshot_json"])
         updated = self.block_repository.update(db, protocol_element_block, values)
         if "configuration_snapshot_json" in values:
             self._sync_event_attendance(db, updated, previous_config, actor_id)

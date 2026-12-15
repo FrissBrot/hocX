@@ -274,7 +274,10 @@ def _sync_merge_block_config(old: dict, fresh: dict, element_type_code: str | No
         if key in old:
             merged[key] = old[key]
     if element_type_code == "form":
-        if old.get("linked_list_id") == fresh.get("linked_list_id") and "list_snapshot" in old:
+        # Personen-Block (1.17, P4): Momentaufnahme nur behalten, wenn der Block die Art nicht wechselt
+        # (sonst blieben Kontaktdaten unter einem Block, den die Klassifizierung nicht mehr erkennt)
+        same_kind = (old.get("people_block") is True) == (fresh.get("people_block") is True)
+        if same_kind and old.get("linked_list_id") == fresh.get("linked_list_id") and "list_snapshot" in old:
             merged["list_snapshot"] = old["list_snapshot"]
         merged["rows"] = _sync_merge_form_rows(old.get("rows") or [], fresh.get("rows") or [])
     elif element_type_code == "matrix":
@@ -1919,6 +1922,11 @@ class ProtocolService:
             if created_element is not None:
                 sort_index += 10
         self._carry_over_protocol_todo_blocks(db, protocol=protocol, template=template, todo_visible=todo_visible)
+        # «Personen anzeigen» (1.17, P4): Momentaufnahme mit den Rechten der anlegenden Person (ohne
+        # Person, z. B. Folgeprotokoll: ohne Kontaktdaten) - kein Umweg über Vorlagen
+        from app.services import people_block_service
+
+        people_block_service.refresh_protocol(db, protocol, actor=actor)
 
         if creator_is_writer:
             collab_events.record_writer(db, protocol.id, created_by)
@@ -3194,6 +3202,9 @@ class ProtocolService:
                     protocol_classification.apply_at_close(db, updated)
                     self._freeze_responsible_titles(db, protocol_id, updated.tenant_id, commit=False)
                     list_snapshot_service.freeze_list_snapshots_for_protocol(db, protocol_id, updated.tenant_id, commit=False)
+                    from app.services import people_block_service
+
+                    people_block_service.freeze_for_protocol(db, updated)
                     # Todos bleiben danach live bearbeitbar - das Protokoll selbst zeigt ab
                     # jetzt diese Momentaufnahme (siehe ProtocolTodoService.frozen_snapshot).
                     updated.todos_snapshot_json = ProtocolTodoService().build_protocol_snapshot(db, updated)

@@ -257,8 +257,8 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
 - **Block hinzufügen:** am Ende jedes Traktandums **Block hinzufügen** wählen, zwischen zwei Blöcken
   das **+** (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste **/** drücken.
   Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (**Text**, **Pendenzen**, **Bild**) und «Aus
-  hocX» (**Termin verknüpfen**, **Terminliste**, **Liste anzeigen**). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und
-  Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,
+  hocX» (**Termin verknüpfen**, **Terminliste**, **Liste anzeigen**, **Personen anzeigen**). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und
+  Pendenzen öffnen sich gleich zum Schreiben, Bild, Terminliste und Personen anzeigen mit den Einstellungen. Anwesenheit,
   Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur
   in der Vorlage («Vorlage öffnen»).
 - **Termin verknüpfen:** zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste
@@ -299,6 +299,30 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein
   abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt
   werden.
+- **Personen anzeigen:** zeigt Personen mit ihren Funktionen, zum Beispiel den Vorstand oder eine
+  Adressliste für das Lager. In den Einstellungen unter **Wer**: «Alle aktiven Mitglieder»,
+  «Teilnehmende dieser Sitzung», «Mitglieder eines Kreises» (nur für Personen, die Kreise verwalten)
+  oder «Zugewiesen in einer Profil-Liste» (mit **Eintrag**, z. B. nur «Kassier»). Unter **Spalten**
+  steht der **Name** immer, dazu wählbar **Übername**, je Profil-Liste deren Bezeichnungen (z. B.
+  «Funktion: Kassier») und – nur mit dem Recht «Kontaktdaten ansehen» und angemeldet mit dem zweiten
+  Faktor – **Adresse**, **Telefon** und **Geburtsdatum**. **Darstellung**: **Tabelle**, **Gruppen**
+  oder **Namensliste** («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit **Gruppieren
+  nach** einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter
+  «ohne», **Unbesetzte zeigen** ergänzt leere Einträge. **Sortieren** nach Nachname, Vorname oder
+  einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor
+  dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». **Daten
+  aktualisieren** holt im offenen Protokoll den aktuellen Stand (mit **Rückgängig**), beim
+  Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das
+  abgeschlossene Protokoll nicht.
+  **Kontaktdaten:** Mit Adresse, Telefon oder Geburtsdatum wird das Protokoll beim Abschliessen
+  **vertraulich** – ohne Ausnahme der Organisation oder Vorlage; der Dialog zeigt das schon beim
+  Wählen («Mit «Telefon» wird dieses Protokoll beim Abschliessen vertraulich.»). Ein abgeschlossenes
+  Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das
+  Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten
+  oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte
+  stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten
+  erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue
+  Blöcke in die Vorlage übernehmen.
 - **Sortieren:** am Griff **⋮⋮** ziehen; mit der Tastatur den Griff ansteuern und **Alt+Pfeil
   hoch/runter** drücken, oder im Menü «Nach oben»/«Nach unten».
 - **Block-Aktionen:** das Menü «⋮» rechts am Block bietet **Einstellungen**, **Titel ändern** (bzw.
