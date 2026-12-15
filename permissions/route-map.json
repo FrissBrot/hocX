@@ -2847,6 +2847,9 @@
       "handler": "event_attendance.attendance_summary",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "attendance.manage"
       ]
     },
     "POST /api/events/import-csv": {
