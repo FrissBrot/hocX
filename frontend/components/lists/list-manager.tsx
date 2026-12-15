@@ -191,12 +191,11 @@ export function ListManager({
     setFromFileOpen(true);
   }
 
-  async function openImport() {
-    if (!ImportDialog) {
-      const loaded = await import("@/components/lists/list-import-dialog");
+  function openImport() {
+    void import("@/components/lists/list-import-dialog").then((loaded) => {
       setImportDialog(() => loaded.ListImportDialog);
-    }
-    setImportOpen(true);
+      setImportOpen(true);
+    });
   }
 
   function openEdit(definition: StructuredListDefinition) {
@@ -521,7 +520,7 @@ export function ListManager({
                   )}
                   {isLive && <span data-help-id="lists.columns"><ActionMenu items={[
                     { label: t("export"), onClick: () => setExportOpen(true) },
-                    { label: t("import.action"), onClick: () => void openImport() },
+                    { label: t("import.action"), onClick: openImport },
                     { label: t("edit"), onClick: () => openEdit(selectedList) },
                     // Funktions-Liste (1.17, P3): nicht löschbar, Rolle wandert in den Einstellungen
                     ...(selectedList.system_key ? [] : [{ label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) }]),

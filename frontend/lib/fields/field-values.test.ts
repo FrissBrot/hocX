@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  canConvert,
   compareTyped,
   displayText,
   formatFieldNumber,
   formatNumber,
   isEmptyValue,
-  looksLike,
   missingRequired,
   numberInputText,
   parseNumberInput,
   totalOf,
 } from "./field-values";
+import { canConvert } from "./can-convert";
+import { looksLike } from "./looks-like";
 
 const words = { yes: "Ja", no: "Nein" };
 const gewicht = { value_type: "number" as const, config: { decimals: 1, unit: "kg" } };

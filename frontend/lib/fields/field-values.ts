@@ -228,25 +228,3 @@ export function compareTyped(field: FieldLike, left: FieldValue | null | undefin
 
 /** Typ, für den die Sortierung typisiert läuft (sonst Text). */
 export const hasTypedSort = (type: StructuredListValueType) => type === "number" || type === "date" || type === "choice" || type === "boolean";
-
-// Spaltenköpfe, unter denen Ziffern Kennungen sind (wie field_values.parse.is_identifier_header)
-const IDENTIFIER_TITLE = /(?:^|[^a-zà-ü])(?:plz|postleitzahl|zip|postcode|npa|cap|tel|telefon|phone|natel|handy|mobile|nr|nummer|no|num[ée]ro|id|iban|ahv|avs|kennung)(?:$|[^a-zà-ü])/i;
-const DATE_TEXT = /^(?:\d{1,2}\.\d{1,2}\.(?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})$/;
-
-/** Sieht eine Textspalte nach Zahlen bzw. Daten aus? Nur ein Hinweis «umwandeln?» im
- * Spaltendialog, nie automatisch (Entscheid F9). Alle gefüllten Werte müssen passen; führende
- * Nullen (Postleitzahl, Telefon, Mitgliedernummer) und Spalten wie «PLZ» oder «Nr.» nie als Zahl. */
-export function looksLike(texts: string[], title?: string): "number" | "date" | null {
-  const filled = texts.map((text) => text.trim()).filter(Boolean);
-  if (!filled.length) return null;
-  if (filled.every((text) => DATE_TEXT.test(text))) return "date";
-  if (!IDENTIFIER_TITLE.test(title ?? "") && filled.every((text) => parseNumberInput(text))) return "number";
-  return null;
-}
-
-/** Umwandlung statt Leeren beim Typwechsel (1.17, L4): Text <-> Zahl, Datum, Auswahl, Ja/Nein. */
-export function canConvert(from: StructuredListValueType, to: StructuredListValueType): boolean {
-  if (from === to) return false;
-  if (from === "text") return to === "number" || to === "date" || to === "choice" || to === "boolean";
-  return to === "text" && (from === "number" || from === "date" || from === "choice" || from === "boolean");
-}

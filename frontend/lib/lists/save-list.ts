@@ -3,7 +3,8 @@
 // ihren Startspalten in einem Aufruf; bestehende Spalten über die Spalten-Endpunkte (entfernen,
 // ändern, anlegen, Reihenfolge), danach Name und Rollen. Löschen und Typwechsel fragen vorher nach.
 import { browserApiFetch } from "@/lib/api/client";
-import { canConvert, isRequirable, optionsOf } from "@/lib/fields/field-values";
+import { canConvert } from "@/lib/fields/can-convert";
+import { isRequirable, optionsOf } from "@/lib/fields/field-values";
 import type { ListColumn, ListColumnConfig, StructuredListDefinition, StructuredListValueType } from "@/types/api";
 
 export const MAX_COLUMNS = 20;
@@ -226,12 +227,10 @@ export async function updateListDefinition(
     if (!(await confirmations.confirmRemove(column, usages))) return null;
   }
   const retyped = request.columns.filter((column) => column.id && column.savedType && column.savedType !== column.value_type);
-  const details = retyped.map((column) => ({
-    title: column.title,
-    convert: convertsOnSave(column),
-    failing: convertsOnSave(column) ? column.conversion!.preview.failing : 0,
-    filled: convertsOnSave(column) ? column.conversion!.preview.filled : 0,
-  }));
+  const details = retyped.map((column) => {
+    const preview = convertsOnSave(column) ? column.conversion?.preview : undefined;
+    return { title: column.title, convert: Boolean(preview), failing: preview?.failing ?? 0, filled: preview?.filled ?? 0 };
+  });
   if (retyped.length && !(await confirmations.confirmRetype(retyped.map((column) => column.title), details))) return null;
 
   let current = original;

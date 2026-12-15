@@ -11,7 +11,8 @@ import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { reorderKeyDown } from "@/lib/a11y/reorder";
-import { canConvert, isRequirable, MAX_DECIMALS, MAX_OPTION_LABEL, MAX_OPTIONS, MAX_UNIT } from "@/lib/fields/field-values";
+import { canConvert } from "@/lib/fields/can-convert";
+import { isRequirable, MAX_DECIMALS, MAX_OPTION_LABEL, MAX_OPTIONS, MAX_UNIT } from "@/lib/fields/field-values";
 import { ColumnFormState, FormOption, newOptionKey, optionMoveOf, removedOptions, requiredOf } from "@/lib/lists/save-list";
 
 export type ListColumnSettingsProps = {
