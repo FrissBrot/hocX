@@ -62,7 +62,7 @@ steht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).
   richtet ihn über **Zweiten Faktor einrichten** unter [Mein Profil › Sicherheit](konto.md#mfa) ein.
 - **Bearbeiten** und **Verlauf** (oben in der Karte) gibt es nur mit **Teilnehmende verwalten** zusätzlich. Im Dialog
   entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden
-  (`079 123 45 67`, `+49 30 1234567`); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.
+  (`079 555 00 11`, `+49 30 1234567`); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.
 - **Verlauf** zeigt jede Änderung mit dem Wert **Vorher** und **Nachher**, wann und **Durch** wen
   (selbst, Verwaltung, Import …).
 - **Wert samt Verlauf entfernen** (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,
