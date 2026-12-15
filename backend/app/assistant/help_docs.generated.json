@@ -3859,11 +3859,20 @@
    "anchor": "anlegen",
    "page_title": "Termine",
    "heading": "Termin anlegen und bearbeiten",
-   "text": "1. Klicke unter Termine auf Neuer Termin oder im Kalender auf einen freien Tag.\n2. Pflicht sind Startdatum und Titel. Ein Enddatum setzt du nur bei mehrtägigen\n Terminen (z. B. Lager); es darf nicht vor dem Startdatum liegen.\n3. Optional: genau ein Tag, Beschreibung, Standort, Teilnehmerzahl, Personen in den\n Rollen und die Zyklus-Zuordnung.\nEin bestehender Termin öffnet sich per Klick. Änderungen speichert hocX automatisch:\nText- und Zahlenfelder kurz nach der letzten Eingabe bzw. sobald du das Feld verlässt,\nAuswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular steht, ob\ngerade gespeichert wird («Speichert…») oder alles gespeichert ist. Schliesst du den Dialog\noder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.\nTermine lassen sich auch direkt im Protokoll anlegen («Termin verknüpfen» › Neuen Termin\nerstellen, siehe Protokolle). Solche Termine zeigen im Dialog\n«Angelegt in Protokoll …» mit Link zum Protokoll – den Titel und Link sieht nur, wer das Protokoll\nlesen darf; alle anderen sehen «Angelegt in einem Protokoll». Wird das Protokoll gelöscht, bleibt\nder Termin bestehen.",
+   "text": "1. Klicke unter Termine auf Neuer Termin oder im Kalender auf einen freien Tag.\n2. Pflicht sind Startdatum und Titel. Ein Enddatum setzt du nur bei mehrtägigen\n Terminen (z. B. Lager); es darf nicht vor dem Startdatum liegen.\n3. Optional: genau ein Tag, Beschreibung, Programm, Standort und die\n Zyklus-Zuordnung. Termin erstellen (unten rechts) legt den Termin an; erst danach\n lassen sich die Reiter Personen, Anwesenheit und Weitere Felder öffnen – der Dialog\n bleibt dafür offen.\nDer Termin-Dialog zeigt oben Datum, Titel, Zeit und Standort sowie Chips für Tag, Stufe und\n«Abgesagt». Der Reiter Übersicht hat links Beschreibung und Programm, rechts die\nEckdaten (Zeitraum, Standort, Tag, Zyklus, Teilnehmeranzahl, Herkunft); auf dem Handy stehen\ndie Eckdaten oben. Die Reiter zeigen eine Zahl: Personen der Rolle Teilnehmer, Zusagen bzw.\nAnwesende von Eingeladenen (oder «aus»), ausgefüllte weitere Felder.\nIst die Anwesenheit abgeschlossen, schlägt die Teilnehmeranzahl die Zahl der\nAnwesenden vor («Aus der Anwesenheit: … anwesend. Von Hand überschreibbar.»); … übernehmen\nsetzt sie, sonst bleibt deine Zahl.\nEin bestehender Termin öffnet sich per Klick. Änderungen speichert hocX automatisch:\n",
    "part": 0
   },
   {
-   "id": "termine#abrechnung#2",
+   "id": "termine#anlegen#2",
+   "page": "benutzer/termine/",
+   "anchor": "anlegen",
+   "page_title": "Termine",
+   "heading": "Termin anlegen und bearbeiten",
+   "text": "Text- und Zahlenfelder kurz nach der letzten Eingabe bzw. sobald du das Feld verlässt,\nAuswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular steht, ob\ngerade gespeichert wird («Speichert…») oder alles gespeichert ist; bei «Nicht gespeichert»\nsendet Nochmals die Änderung erneut. Schliesst du den Dialog\noder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.\nTermine lassen sich auch direkt im Protokoll anlegen («Termin verknüpfen» › Neuen Termin\nerstellen, siehe Protokolle). Solche Termine zeigen im Dialog\n«Angelegt in Protokoll …» mit Link zum Protokoll – den Titel und Link sieht nur, wer das Protokoll\nlesen darf; alle anderen sehen «Angelegt in einem Protokoll». Wird das Protokoll gelöscht, bleibt\nder Termin bestehen.",
+   "part": 1
+  },
+  {
+   "id": "termine#abrechnung#3",
    "page": "benutzer/termine/",
    "anchor": "abrechnung",
    "page_title": "Termine",
@@ -3872,21 +3881,12 @@
    "part": 0
   },
   {
-   "id": "termine#absagen-und-loeschen#3",
+   "id": "termine#absagen-und-loeschen#4",
    "page": "benutzer/termine/",
    "anchor": "absagen-und-loeschen",
    "page_title": "Termine",
    "heading": "Absagen und Löschen",
-   "text": "- Absagen (Häkchen «Termin abgesagt» oder Menü der Terminzeile): Der Termin bleibt mit\n allem, was daran hängt, erhalten und wird durchgestrichen angezeigt. Das ist der richtige\n Weg, wenn ein Anlass einfach nicht stattfindet.\n- Löschen entfernt den Termin endgültig und aus allen Protokollen. Ein Termin, zu dem ein\n Protokoll gehört, lässt sich erst löschen, wenn das Protokoll gelöscht ist. Dabei werden auch alle\n Abgabe-Einreichungen zu diesem Termin samt ihren Dateien unwiderruflich gelöscht. Die\n Rückfrage nennt die Anzahl der betroffenen Einreichungen und Dateien.",
-   "part": 0
-  },
-  {
-   "id": "termine#stufe#4",
-   "page": "benutzer/termine/",
-   "anchor": "stufe",
-   "page_title": "Termine",
-   "heading": "Stufe eines Termins",
-   "text": "Jeder Termin hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe in der Terminliste neben dem Titel; im geöffneten Termin steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Terminliste, im Kalender, unter «Meine Termine», in der\n Übersicht, bei der Anwesenheit und in Auswahllisten (z. B. Buchung zu einem Termin). Für alle\n anderen gibt es den Termin nicht; das gilt auch für Eingeladene.\n- Ändern: im Termin ⋯ › Stufe ändern. Hochstufen darf, wer Termine bearbeiten darf,\n höchstens bis zur eigenen Stufe. Stufe senken braucht eine Begründung und die Bestätigung\n mit dem zweiten Faktor; die Änderung wird protokolliert.\n- Kalender-Abo und CalDAV zeigen einen vertraulichen Termin nur als Block «Vertraulich – in\n hocX öffnen» mit Zeit, ohne Titel, Beschreibung und Ort (siehe\n Verbindungen und Kalender-Abo).\n- Mitteilungen zur Anwesenheit (Termin verschoben, Abmeldungen) nennen bei vertraulichen\n Terminen keinen Titel, kein Datum und keinen Namen, nur «Vertraulicher Termin» mit dem Link in\n hocX.\n- Über die Claude-Verbindung und Abgabe-Links sind vertraul",
+   "text": "- Absagen (Menü ⋯ im Termin-Dialog › Als abgesagt markieren oder Menü der\n Terminzeile): Der Termin bleibt mit\n allem, was daran hängt, erhalten und wird durchgestrichen angezeigt. Das ist der richtige\n Weg, wenn ein Anlass einfach nicht stattfindet.\n- Löschen entfernt den Termin endgültig und aus allen Protokollen. Ein Termin, zu dem ein\n Protokoll gehört, lässt sich erst löschen, wenn das Protokoll gelöscht ist. Dabei werden auch alle\n Abgabe-Einreichungen zu diesem Termin samt ihren Dateien unwiderruflich gelöscht. Die\n Rückfrage nennt die Anzahl der betroffenen Einreichungen und Dateien.",
    "part": 0
   },
   {
@@ -3895,11 +3895,20 @@
    "anchor": "stufe",
    "page_title": "Termine",
    "heading": "Stufe eines Termins",
+   "text": "Jeder Termin hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe in der Terminliste neben dem Titel; im geöffneten Termin steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Terminliste, im Kalender, unter «Meine Termine», in der\n Übersicht, bei der Anwesenheit und in Auswahllisten (z. B. Buchung zu einem Termin). Für alle\n anderen gibt es den Termin nicht; das gilt auch für Eingeladene.\n- Ändern: im Termin ⋯ › Stufe ändern. Hochstufen darf, wer Termine bearbeiten darf,\n höchstens bis zur eigenen Stufe. Stufe senken braucht eine Begründung und die Bestätigung\n mit dem zweiten Faktor; die Änderung wird protokolliert.\n- Kalender-Abo und CalDAV zeigen einen vertraulichen Termin nur als Block «Vertraulich – in\n hocX öffnen» mit Zeit, ohne Titel, Beschreibung und Ort (siehe\n Verbindungen und Kalender-Abo).\n- Mitteilungen zur Anwesenheit (Termin verschoben, Abmeldungen) nennen bei vertraulichen\n Terminen keinen Titel, kein Datum und keinen Namen, nur «Vertraulicher Termin» mit dem Link in\n hocX.\n- Über die Claude-Verbindung und Abgabe-Links sind vertraul",
+   "part": 0
+  },
+  {
+   "id": "termine#stufe#6",
+   "page": "benutzer/termine/",
+   "anchor": "stufe",
+   "page_title": "Termine",
+   "heading": "Stufe eines Termins",
    "text": "iche Termine nie sichtbar. In\n Dokumenten (Terminliste, Kalender, Jahresprogramm) fehlen sie; Abgaben und Fotos zu einem\n vertraulichen Termin erscheinen ohne dessen Titel.\n- Bestehende Termine bleiben «Intern».",
    "part": 1
   },
   {
-   "id": "termine#tags#6",
+   "id": "termine#tags#7",
    "page": "benutzer/termine/",
    "anchor": "tags",
    "page_title": "Termine",
@@ -3908,7 +3917,7 @@
    "part": 0
   },
   {
-   "id": "termine#zyklen#7",
+   "id": "termine#zyklen#8",
    "page": "benutzer/termine/",
    "anchor": "zyklen",
    "page_title": "Termine",
@@ -3917,7 +3926,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#8",
+   "id": "termine#csv-import#9",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3926,7 +3935,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#9",
+   "id": "termine#csv-import#10",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3935,7 +3944,7 @@
    "part": 1
   },
   {
-   "id": "termine#csv-import#10",
+   "id": "termine#csv-import#11",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3944,7 +3953,7 @@
    "part": 2
   },
   {
-   "id": "termine#ansicht#11",
+   "id": "termine#ansicht#12",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -3953,21 +3962,12 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#12",
+   "id": "termine#rollen-und-zusatzfelder#13",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
    "heading": "Rollen und Zusatzfelder",
-   "text": "Im Reiter Teilnehmer & Status ordnest du Personen den Rollen Organisatoren, Leitungsteam\nund Teilnehmer zu, dazu drei frei verwendbare Personenfelder («Spezial 1–3»). Im Reiter\nWeitere Felder gibt es den Standort und drei freie Textfelder («Spezial Text 1–3»).\nWofür die Spezialfelder stehen, legt ihr selbst fest: Unter Einstellungen › Termine\n(Einstellungen) lassen sie sich umbenennen (z. B. «Küche», «Material»)\noder ausblenden.",
-   "part": 0
-  },
-  {
-   "id": "termine#anwesenheit#13",
-   "page": "benutzer/termine/",
-   "anchor": "anwesenheit",
-   "page_title": "Termine",
-   "heading": "Anwesenheit am Termin",
-   "text": "Seit 1.16 gehört die Anwesenheit zum Termin: Je eingeladene Person gibt es eine Zeile mit\nihrer Rückmeldung (offen · zugesagt · abgemeldet) und der festgestellten Anwesenheit\n(anwesend · verspätet · entschuldigt · unentschuldigt). Ein Protokoll am Termin zeigt und\nbearbeitet dieselben Zeilen; so funktioniert die Anwesenheit auch bei Trainings, Lagern und\nAnlässen ohne Protokoll.\nIm Termin öffnet der Reiter Anwesenheit:\n- Anwesenheit erfassen schaltet die Liste für diesen Termin ein. Die Vorgabe kommt bei\n Sitzungen aus der Sitzungsvorlage (siehe Vorlagen), sonst aus dem\n Tag. «Als Vorgabe für den Tag «…» speichern» übernimmt die Einstellungen des Termins für neue\n Termine mit diesem Tag (Recht «Vorlagen verwalten»).\n- Eingeladen wählt einen Kreis aus Rollen und Personen – derselbe\n Kreis wie beim Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis leg",
+   "text": "Im Reiter Personen («Wer ist dabei») steht je Rolle eine Zeile: Organisatoren, Leitungsteam\nund Teilnehmer, dazu drei frei verwendbare Personenfelder («Spezial 1–3»). Bearbeiten bzw.\nHinzufügen klappt die Auswahl in der Zeile auf, Fertig schliesst sie. Im Reiter\nWeitere Felder stehen die freien Zeiten, Zahlen und Texte («Spezial Zeit 1–2», «Spezial\nZahl 1–3», «Spezial Text 1–3»), gruppiert nach Zeiten, Zahlen und Texte; ausgeblendete Felder\nerscheinen nicht.\nWofür die Spezialfelder stehen, legt ihr selbst fest: Unter Einstellungen › Termine\n(Einstellungen) lassen sie sich umbenennen (z. B. «Küche», «Material»)\noder ausblenden.",
    "part": 0
   },
   {
@@ -3976,29 +3976,47 @@
    "anchor": "anwesenheit",
    "page_title": "Termine",
    "heading": "Anwesenheit am Termin",
-   "text": "t die Frist fest («Bis zum Beginn», 12 Stunden vorher …).\n- Die Zahlen zeigen vor dem Termin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit direkt in der Liste, Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik. Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst; der Abschluss des\n Protokolls schliesst auch die Anwesenheit des Termins ab.",
-   "part": 1
-  },
-  {
-   "id": "termine#abmelden#15",
-   "page": "benutzer/termine/",
-   "anchor": "abmelden",
-   "page_title": "Termine",
-   "heading": "Abmelden und Gründe",
-   "text": "Unter Meine Termine (Seitenleiste) stehen alle Termine, zu denen du eingeladen bist, mit\nIch komme und Ich komme nicht; dieselben Knöpfe zeigt die Übersicht bei der nächsten\nSitzung. Beim Abmelden wählst du einen Grund (Ohne Angabe, Beruf/Schule, Ferien,\nKrankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Details zur Gesundheit.\n- In der Frist abgemeldet: die Anwesenheit ist als «entschuldigt» vorbelegt. Die\n Protokollführung kann es ändern.\n- Nach der Frist: Vermerk «verspätet abgemeldet», die Anwesenheit bleibt offen; die Leitung\n entscheidet. Eine Busse entsteht dabei nie automatisch.\n- Ändern ist bis zum Beginn des Termins möglich.\n- Den Grund sehen nur du und Konten mit «Anwesenheit erfassen» – nie im Protokoll, im\n PDF, in der Statistik, im Kalender, in Mitteilungen oder über die Claude-Verbindung. Die Notiz\n wird 90 Tage nach dem Termin automatisch gelöscht; die Kategorie bleibt.\n- Ob Eingeladene sehen, wer sonst zu- oder abgesagt hat, stellt die Organisation unter\n Einstellungen › Datenschutz › Sichtbarkeit ein (Standard: ja, ohne Grund).\n- Wird ein Termin verschoben, setzt hocX die Rückmeldungen zurück und meldet es den\n Betroffenen in hocX und per E-Ma",
+   "text": "Seit 1.16 gehört die Anwesenheit zum Termin: Je eingeladene Person gibt es eine Zeile mit\nihrer Rückmeldung (offen · zugesagt · abgemeldet) und der festgestellten Anwesenheit\n(anwesend · verspätet · entschuldigt · unentschuldigt). Ein Protokoll am Termin zeigt und\nbearbeitet dieselben Zeilen; so funktioniert die Anwesenheit auch bei Trainings, Lagern und\nAnlässen ohne Protokoll.\nIm Termin öffnet der Reiter Anwesenheit. Ist sie aus, zeigt er den Schalter Anwesenheit\nerfassen und die drei Schritte Einladen, Rückmeldungen und Erfassen. Ist sie an, steht oben eine\nZeile mit Eingeladen, Abmelden bis und Vorgabe; Einstellungen klappt sie auf\n(«Einstellungen der Anwesenheit», «Gilt nur für diesen Termin.»). Darunter folgen die Zahlen mit\nBalken, deine eigene Rückmeldung und die Liste mit Filter und Person suchen.\n- Anwesenheit erfassen schaltet die Liste für diesen Termin ein. Die Vorgabe kommt bei\n Sitzungen aus der Sitzungsvorlage (siehe Vorlagen), sonst aus dem\n Tag. «Als Vorgabe für den Tag «…» speichern» übernimmt die Einstellungen des Termins für neue\n Termine mit diesem Tag (Recht «Vorlagen verwalten»).\n- Eingeladen wählt einen Kreis aus Rollen und Personen – derselbe\n Kreis wie be",
    "part": 0
   },
   {
-   "id": "termine#abmelden#16",
+   "id": "termine#anwesenheit#15",
+   "page": "benutzer/termine/",
+   "anchor": "anwesenheit",
+   "page_title": "Termine",
+   "heading": "Anwesenheit am Termin",
+   "text": "im Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …).\n- Die Zahlen zeigen vor dem Termin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit ab Beginn des Termins direkt in der Liste: je Person\n vier Knöpfe Anwesend, Verspätet, Entschuldigt, Unentschuldigt (auf dem Handy als Kürzel). Mit der\n Tastatur ist jede Zeile ein Halt; die Pfeiltasten wandern zwischen den Knöpfen, Leertaste oder\n Enter setzt den Status, ein erneuter Druck auf den gewählten Knopf setzt ihn wieder auf offen.\n Ab",
+   "part": 1
+  },
+  {
+   "id": "termine#anwesenheit#16",
+   "page": "benutzer/termine/",
+   "anchor": "anwesenheit",
+   "page_title": "Termine",
+   "heading": "Anwesenheit am Termin",
+   "text": "gemeldete sind nicht automatisch entschuldigt. Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik («Die Liste ändert sich nicht mehr und zählt\n in der Statistik.»). Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst («Die Anwesenheit wird im\n Protokoll erfasst», mit Link); der Reiter zeigt dann nur die Rückmeldungen. Der Abschluss des\n Protokolls schliesst auch die Anwesenheit des Termins ab.",
+   "part": 2
+  },
+  {
+   "id": "termine#abmelden#17",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
    "heading": "Abmelden und Gründe",
-   "text": "il (je nach Benachrichtigungen). Die\n Leitung des Termins bekommt neue Abmeldungen gesammelt.\n Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
+   "text": "Unter Meine Termine (Seitenleiste) stehen alle Termine, zu denen du eingeladen bist, mit\nIch komme und Ich komme nicht; dieselben Knöpfe zeigt die Übersicht bei der nächsten\nSitzung. Beim Abmelden wählst du per Knopf einen Grund (Ohne Angabe, Beruf/Schule, Ferien,\nKrankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Details zur Gesundheit.\n- In der Frist abgemeldet: die Anwesenheit ist als «entschuldigt» vorbelegt. Die\n Protokollführung kann es ändern.\n- Nach der Frist: Vermerk «verspätet abgemeldet», die Anwesenheit bleibt offen; die Leitung\n entscheidet. Eine Busse entsteht dabei nie automatisch.\n- Ändern ist bis zum Beginn des Termins möglich.\n- Den Grund sehen nur du und Konten mit «Anwesenheit erfassen» – nie im Protokoll, im\n PDF, in der Statistik, im Kalender, in Mitteilungen oder über die Claude-Verbindung. Die Notiz\n wird 90 Tage nach dem Termin automatisch gelöscht; die Kategorie bleibt.\n- Ob Eingeladene sehen, wer sonst zu- oder abgesagt hat, stellt die Organisation unter\n Einstellungen › Datenschutz › Sichtbarkeit ein (Standard: ja, ohne Grund).\n- Wird ein Termin verschoben, setzt hocX die Rückmeldungen zurück und meldet es den\n Betroffenen in hocX un",
+   "part": 0
+  },
+  {
+   "id": "termine#abmelden#18",
+   "page": "benutzer/termine/",
+   "anchor": "abmelden",
+   "page_title": "Termine",
+   "heading": "Abmelden und Gründe",
+   "text": "d per E-Mail (je nach Benachrichtigungen). Die\n Leitung des Termins bekommt neue Abmeldungen gesammelt.\n Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#17",
+   "id": "termine#ferien-feiertage#19",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -4007,7 +4025,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#18",
+   "id": "termine#mobil#20",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",
