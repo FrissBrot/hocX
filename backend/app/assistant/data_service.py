@@ -365,20 +365,30 @@ def _number_card(principal: AssistantPrincipal, card_id: Any) -> dict | None:
 # ── Vertrauliche Objekte (nur anzeigen, anonymisiert) ───────────────────────────
 
 
-def _offer_objects(db: Session, tenant_id: int, ids: list[uuid.UUID], preview: Pseudonymizer) -> list[dict]:
-    """Bereich, anonymisierter Titel und Datum der Objekte, die nur mit Bestätigung dazukämen. Gelesen
-    mit der App-Rolle im Mandanten; die IDs stammen aus Werkzeugen mit den Rechten der Person."""
+def _offer_objects(db: Session, user: CurrentUser, ids: list[uuid.UUID], preview: Pseudonymizer) -> list[dict]:
+    """Bereich, anonymisierter Titel und Datum der Objekte, die nur mit Bestätigung dazukämen. Die IDs
+    stammen aus Werkzeugen mit den Rechten der Person; Termine lädt hocX hier zusätzlich nur über die
+    Leseregel der App (``event_read_scope`` der Person: Stufe, Lesekreis), Protokolle und Dateien nur
+    bis zur App-Stufe der Person - was sie in der App nicht sähe, erscheint auch hier nicht."""
     from app.models import Event, Protocol, ProtocolTodo, StoredFile
+    from app.services.content_access import clearance_for, stored_file_within
+    from app.services.event_visibility import event_read_scope
+
+    tenant_id = user.current_tenant_id
+    app_clearance = clearance_for(user, "app")
 
     wanted = list(dict.fromkeys(ids))[:MAX_OFFER_OBJECTS]
     if not wanted:
         return []
     found: dict[uuid.UUID, dict] = {}
     queries = (
-        ("protocols", select(Protocol.public_id, Protocol.title, Protocol.protocol_date).where(Protocol.tenant_id == tenant_id)),
-        ("events", select(Event.public_id, Event.title, Event.event_date).where(Event.tenant_id == tenant_id)),
+        ("protocols", select(Protocol.public_id, Protocol.title, Protocol.protocol_date).where(
+            Protocol.tenant_id == tenant_id, app_clearance.allows(Protocol))),
+        ("events", select(Event.public_id, Event.title, Event.event_date).where(
+            Event.tenant_id == tenant_id, event_read_scope(user).clause())),
         ("todos", select(ProtocolTodo.public_id, ProtocolTodo.task, ProtocolTodo.due_date).where(ProtocolTodo.tenant_id == tenant_id)),
-        ("files", select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at).where(StoredFile.tenant_id == tenant_id)),
+        ("files", select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at).where(
+            StoredFile.tenant_id == tenant_id, stored_file_within(app_clearance.max_level))),
     )
     for area, query in queries:
         model_id = query.selected_columns[0]
@@ -552,7 +562,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     offer = None
     if withheld:
         preview = Pseudonymizer(known=anon.known)
-        objects = _offer_objects(db, principal.tenant_id, withheld, preview)
+        objects = _offer_objects(db, user, withheld, preview)
         if objects:
             offer = {"count": len(set(withheld)), "objects": objects,
                      "token": confirmation_token(principal.tenant_id, user.user_id, question, len(set(withheld)),
