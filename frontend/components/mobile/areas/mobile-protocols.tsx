@@ -2,28 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { FormEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAllPages } from "@/components/mobile/mobile-data";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useOpenMore } from "@/components/mobile/mobile-shell";
 import { MobileActionSheet, MobileChip, MobileChipRow, MobileEmpty, MobileFab, MobileSubHeader } from "@/components/mobile/mobile-ui";
-import { dateParts, todayIso } from "@/components/mobile/mobile-utils";
+import { dateParts } from "@/components/mobile/mobile-utils";
 import { groupProtocolsByCycle, visibleCycleGroupCount } from "@/components/protocol/protocol-cycle-groups";
 import { protocolStatusLabel } from "@/components/protocol/protocol-status";
-import { DateInput } from "@/components/ui/date-input";
-import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { useDeleteWithFiles } from "@/components/ui/delete-with-files-modal";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { useProtocolCreation } from "@/lib/hooks/use-protocol-creation";
 import { usePdfExport } from "@/lib/hooks/use-pdf-export";
 import type { ProtocolListCycle, ProtocolSummary, TemplateSummary } from "@/types/api";
-import { Select } from "@/components/ui/select";
+
+type CreateDialogComponent = typeof import("@/components/protocol/protocol-create-dialog").ProtocolCreateDialog;
 
 const STATUSES = ["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"] as const;
 const PREVIOUS_STATUS: Record<string, string> = { vorbereitet: "geplant", durchgeführt: "vorbereitet", abgeschlossen: "durchgeführt" };
@@ -46,7 +44,12 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canReop
   const [showOlder, setShowOlder] = useState(false);
   const [actionsFor, setActionsFor] = useState<ProtocolSummary | null>(null);
   const [creating, setCreating] = useState(false);
-  const [rememberedTemplateId, setRememberedTemplateId] = useState(preferredTemplateId);
+  // Dialog «Neues Protokoll» (1.17) als Bottom-Sheet, lädt erst beim Öffnen
+  const [CreateDialog, setCreateDialog] = useState<CreateDialogComponent | null>(null);
+  function openCreate() {
+    setCreating(true);
+    if (!CreateDialog) void import("@/components/protocol/protocol-create-dialog").then((loaded) => setCreateDialog(() => loaded.ProtocolCreateDialog));
+  }
 
   const groups = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -176,7 +179,7 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canReop
       ) : null}
       {groups.length === 0 ? <MobileEmpty title={protocols.length ? t("noProtocolsFound") : t("emptyTitle")} hint={protocols.length ? undefined : t("emptyHint")} /> : null}
 
-      {!readOnly ? <MobileFab label={tMobile("protocols.fab")} onClick={() => setCreating(true)} /> : null}
+      {!readOnly ? <MobileFab label={tMobile("protocols.fab")} onClick={openCreate} /> : null}
 
       {actionsFor ? (
         <MobileActionSheet
@@ -191,95 +194,18 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canReop
           ]}
         />
       ) : null}
-      {creating ? <CreateProtocolSheet templates={templates} preferredTemplateId={rememberedTemplateId} onTemplateChange={setRememberedTemplateId} onClose={() => setCreating(false)} /> : null}
+      {creating && CreateDialog ? (
+        <CreateDialog
+          sheet
+          templates={templates}
+          preferredTemplateId={preferredTemplateId}
+          onClose={() => setCreating(false)}
+          onCreated={(id) => {
+            setCreating(false);
+            router.push(`/protocols/${id}` as Route);
+          }}
+        />
+      ) : null}
     </div>
-  );
-}
-
-function CreateProtocolSheet({ templates, onClose, preferredTemplateId, onTemplateChange }: { templates: TemplateSummary[]; onClose: () => void; preferredTemplateId?: string | null; onTemplateChange: (id: string) => void }) {
-  const t = useTranslations("protocols.builder");
-  const router = useRouter();
-  const showToast = useToast();
-  const [templateId, setTemplateId] = useState(templates.find((template) => template.id === preferredTemplateId)?.id ?? templates[0]?.id ?? "");
-  const [date, setDate] = useState(todayIso());
-  const [number, setNumber] = useState("");
-  const [title, setTitle] = useState("");
-  const [saving, setSaving] = useState(false);
-  const template = templates.find((item) => item.id === templateId) ?? null;
-  const numberPattern = template?.protocol_number_pattern?.trim() || null;
-  const titlePattern = template?.title_pattern?.trim() || null;
-
-  const { preview, previewMessage, rememberTemplate } = useProtocolCreation(true, templateId, date);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!templateId || !date || saving) return;
-    setSaving(true);
-    rememberTemplate(templateId);
-    onTemplateChange(templateId);
-    try {
-      const created = await browserApiFetch<{ id: string }>("/api/protocols/from-template", {
-        method: "POST",
-        body: JSON.stringify({
-          template_id: templateId,
-          protocol_number: numberPattern ? null : number || null,
-          protocol_date: date,
-          title: titlePattern ? null : title || null,
-          created_by: null,
-          event_id: null,
-        }),
-      });
-      onClose();
-      router.push(`/protocols/${created.id}` as Route);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("createFailed"), "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Modal open size="sheet" title={t("createTitle")} description={t("createDescription")} onClose={onClose} className="mobile-sheet">
-      <form className="grid mobile-sheet-body" onSubmit={submit}>
-        <label className="field-stack">
-          <span className="field-label">{t("template")}</span>
-          <Select value={templateId} onChange={(event) => { setTemplateId(event.target.value); onTemplateChange(event.target.value); rememberTemplate(event.target.value); }}>
-            {templates.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="field-stack">
-          <span className="field-label">{t("date")}</span>
-          <DateInput value={date} onChange={setDate} />
-        </label>
-        <label className="field-stack">
-          <span className="field-label">{t("number")}</span>
-          {numberPattern ? (
-            <span className="mobile-muted-sm">{preview ? t("numberPreview", { preview: preview.protocol_number ?? "" }) : previewMessage}</span>
-          ) : (
-            <input value={number} onChange={(event) => setNumber(event.target.value)} placeholder={t("numberPlaceholder")} />
-          )}
-        </label>
-        <label className="field-stack">
-          <span className="field-label">{t("protocolTitle")}</span>
-          {titlePattern ? (
-            <span className="mobile-muted-sm">{preview ? t("titlePreview", { preview: preview.title ?? "" }) : previewMessage}</span>
-          ) : (
-            <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("titlePlaceholder")} />
-          )}
-        </label>
-        <div className="modal-actions mobile-sheet-footer">
-          <button type="button" className="button-ghost" onClick={onClose}>
-            {t("cancel")}
-          </button>
-          <button type="submit" className="button-primary" data-modal-save disabled={!templateId || !date || saving}>
-            {t("create")}
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }

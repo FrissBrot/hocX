@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1073 (Plattform-Admin: 252)
-- Mandanten-Routen mit Rechteprüfung: 673
+- Routen gesamt: 1074 (Plattform-Admin: 252)
+- Mandanten-Routen mit Rechteprüfung: 674
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 139
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -724,6 +724,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocol-todos/{todo_id}/submission` | submissions.read oder todos.complete_own · je nach Fall: meetings.read, submissions.read · Feature abgabebox (lesen) |
 | `POST /api/protocol-todos/{todo_id}/submission-upload` | je nach Fall: submissions.manage, todos.complete_own · Feature abgabebox |
 | `GET /api/protocols` | meetings.read |
+| `GET /api/protocols/create-suggestion` | meetings.edit |
 | `POST /api/protocols/from-template` | meetings.edit |
 | `GET /api/protocols/next-session` | meetings.read |
 | `GET /api/protocols/preview` | meetings.edit |
