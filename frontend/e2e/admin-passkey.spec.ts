@@ -66,7 +66,7 @@ test("neuer Admin: Passwort, Passkey einrichten (Pflicht), danach Login nur mit 
     // Passkey-Abfrage zentral im API-Client (1.17): ein Knopf ohne eigene Step-up-Logik (Konsole ›
     // Assistent › Speichern, unveränderte Werte) löst die WebAuthn-Abfrage aus und speichert danach -
     // vorher erschien nur der Toast «Diese Aktion muss mit einem Passkey bestätigt werden».
-    await page.goto("/admin/assistant");
+    await page.goto("/admin/assistant?tab=config");
     const saved = page.waitForResponse((response) => response.url().endsWith("/api/admin/assistant")
       && response.request().method() === "PUT" && response.request().headers()["x-hocx-step-up"] !== undefined);
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
