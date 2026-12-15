@@ -4317,6 +4317,12 @@
         "access.manage"
       ]
     },
+    "GET /api/participants/{participant_id}/assignments": {
+      "handler": "list_profiles.get_participant_assignments",
+      "requires": [
+        "participants.read"
+      ]
+    },
     "GET /api/participants/{participant_id}/contact": {
       "handler": "person_contacts.get_participant_contact",
       "requires": [
@@ -5468,6 +5474,20 @@
     "PUT /api/search-synonyms": {
       "handler": "search_synonyms.put_search_synonyms",
       "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/settings/function-list": {
+      "handler": "list_profiles.get_function_list",
+      "requires": [
+        "meetings.edit",
+        "settings.manage"
+      ]
+    },
+    "PUT /api/settings/function-list": {
+      "handler": "list_profiles.put_function_list",
+      "requires": [
+        "meetings.edit",
         "settings.manage"
       ]
     },
@@ -6876,6 +6896,10 @@
     "PATCH /api/users/me": {
       "handler": "users.patch_me",
       "note": "eigenes Konto"
+    },
+    "GET /api/users/me/assignments": {
+      "handler": "list_profiles.get_my_assignments",
+      "note": "eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto"
     },
     "GET /api/users/me/contact": {
       "handler": "person_contacts.get_my_contact",
