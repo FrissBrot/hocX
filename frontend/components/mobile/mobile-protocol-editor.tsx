@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/protocol-mobile.css";
 import { filterTransactions, useBalancesAsOf, useProtocolPeriod } from "@/lib/element-types/period";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";

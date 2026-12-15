@@ -120,6 +120,13 @@ meist harmlos, alles andere prüfen.
 Die Referenz lief ohne TLS und Traefik auf anderer Hardware. Vergleiche Grössenordnungen, keine
 Millisekunden. Bleibt ein Wert knapp über der Grenze, einmal wiederholen, bevor du ihn meldest.
 
+**CSS je Seite misst die CI gleich** (seit 1.16.0): `frontend/e2e/css-page-weight.spec.ts` lädt
+dieselben Seiten im Produktions-Build und summiert `decodedBodySize` aller .css-Ressourcen nach 3 s,
+inklusive CSS, das Next.js beim Vorladen der Seitenleiste mitlädt (z. B. `todos.css` aus dem Layout
+von «Meine Aufgaben»). `scripts/check-bundle-budget.py` rechnet das statisch nach. Ein CSS-Fund hier
+bei grüner CI heisst: neuer Vorlade-Pfad oder anderes Protokoll (Bausteine mit eigenem CSS) - im Spec
+nachführen. Nur der Test-Host misst TTFB, Blockaden und Tippen (Traefik, TLS, echte Datenmenge).
+
 **Screenshots ansehen.** Öffne mit dem Read-Tool etwa 15 Bilder aus `shots/`: alle `*-dialog-*`
 der Bereiche Dokumente, Vorlagen, Mandanten-Einstellungen, Admin, dazu Protokollseite und zwei
 Mobilseiten. Worauf achten: Text ohne Abstand, Schaltflächen ohne Rahmen, Modals ohne Hintergrund,
