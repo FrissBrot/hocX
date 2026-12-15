@@ -283,9 +283,10 @@ und von Hand gewählten Personen:
 **Bedienen** (unter **Zugriff → Lesekreise**, Listen wählen kann nur, wer auch «Sitzungen bearbeiten»
 hat):
 
-- Im Dialog eines Lesekreises schaltet **Personen aus einer Liste übernehmen** den Abschnitt
-  **Mitglieder aus Liste** ein: **Liste**, **Personenspalte** und optional **Nur Einträge mit**
-  (eine Textspalte) samt **Wert**. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
+- Im Dialog eines Lesekreises schaltet **Personen aus einer Liste oder Matrix übernehmen** den
+  Abschnitt **Mitglieder aus Liste oder Matrix** ein; bei **Liste** folgen **Liste**, **Personenspalte** und optional **Nur Einträge mit**
+  samt **Wert** (Textspalte), **Option** (Auswahl-Spalte) oder **Wert** «Ja»/«Nein» (Ja/Nein-Spalte).
+  Eine Option ist an sich selbst gebunden, nicht an ihren Text: Umbenennen ändert nichts. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
   7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und
   damit den Lesekreis verändern können. **Speichern** bindet die Liste.
 - Die Personen aus der Liste stehen im Dialog unter **Personen aus der Liste**, markiert mit
@@ -319,6 +320,13 @@ Regeln:
   Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.
 - Eine gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,
   lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.
+- Fällt die gefilterte Option weg (in der Liste entfernt): Werden ihre Einträge **auf eine andere
+  Option umgehängt**, zieht der Lesekreis mit und filtert danach diese Option. Werden die Werte
+  **geleert** (oder war die Option unbenutzt), bleibt der Lesekreis mit seinen letzten Mitgliedern
+  stehen und zeigt «Die gefilterte Option gibt es nicht mehr – Abgleich ruht, die letzten Mitglieder
+  bleiben. Filter neu wählen.» – er wird nie still geleert. Beides steht im **Verlauf**. Wer ohne
+  «Lesekreise verwalten» Optionen umhängt, unterliegt denselben Schutzregeln wie bei einer
+  Eintragsänderung.
 - Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im
   Lesekreis, gilt der Eintrag von Hand.
 - Personen **ohne Login** oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie
@@ -334,6 +342,68 @@ Regeln:
 - Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere
   Listenänderungen wirken nicht mehr auf dieses Protokoll
   (siehe [Stand beim Abschluss](protokolle.md#lesekreis-stand)).
+
+### Lesekreise aus Matrizen {#lesekreise-aus-matrizen}
+
+Wird die Einteilung in einer Sitzung festgelegt – etwa in einer Matrix «Leitung» mit den Gruppen als
+Spalten –, kann ein Lesekreis seine Personen aus einer **Personen-Zeile einer Matrix** der
+Sitzungsvorlage übernehmen:
+
+- **Ein Lesekreis aus einer Matrix-Zeile:** alle Personen dieser Zeile, über alle Spalten oder nur
+  aus einer gewählten Spalte.
+- **Je Spalte ein Lesekreis** (**Kreise aus Matrix**): jede Spalte der Matrix ergibt einen eigenen
+  Lesekreis, benannt nach dem Spaltentitel, mit den Personen der gewählten Zeile in dieser Spalte.
+  Nur Spalten aus der Vorlage oder aus einer Liste ergeben einen Lesekreis; im Protokoll frei
+  angelegte Spalten zählen nur bei «ein Lesekreis aus einer Zeile» mit. Fehlt eine Spalte im
+  massgebenden Protokoll, wird ihr Lesekreis archiviert (er behält die letzten Mitglieder) und
+  kehrt zurück, sobald die Spalte wieder vorkommt.
+
+**Massgebend** ist das jüngste abgeschlossene Protokoll der Vorlage (nach Sitzungsdatum). Ein später
+abgeschlossenes, aber älteres Protokoll ändert nichts. Wird das massgebende Protokoll wiedereröffnet,
+bleibt der Lesekreis, wie er ist, bis wieder eines abgeschlossen wird. Fehlt die Zeile im Protokoll
+(z. B. Block ausgeblendet), gleicht hocX nicht ab und vermerkt das im Verlauf.
+
+**Bedienen** (unter **Zugriff → Lesekreise**):
+
+- Im Dialog eines Lesekreises **Personen aus einer Liste oder Matrix übernehmen** einschalten,
+  **Matrix** wählen, dann **Sitzungsvorlage**, **Matrix-Zeile** (Traktandum › Block › Zeile) und
+  **Spalte** («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene
+  Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). **Speichern** bindet die Zeile
+  und übernimmt diesen Stand gleich.
+- **Kreise aus Matrix** (neben **Kreise aus Gruppenliste**): Vorlage und Zeile wählen; die Vorschau
+  zeigt je Spalte den künftigen Lesekreis. **Lesekreise anlegen** legt sie an. Solche Lesekreise
+  heissen immer wie ihre Spalte.
+- In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein
+  Abgleich, zeigt das Kennzeichen **Abgleich wartet**; im Aktionsmenü übernimmt **Abgleich
+  übernehmen** ihn. **Matrix lösen** löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen
+  werden zu von Hand gewählten Mitgliedern).
+
+Regeln:
+
+- Binden, Lösen und Übernehmen kann nur, wer «Lesekreise verwalten» hat.
+- Der Abgleich geschieht **beim Abschliessen** des Protokolls, und zwar bevor hocX den Stand des
+  Lesekreises festhält: Wer in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.
+- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in
+  einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile
+  wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise
+  verwalten» hat. Übrige Zeilen der Matrix bleiben frei.
+- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst
+  (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet
+  aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix
+  wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte
+  Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste, Word-Import)
+  – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält
+  hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll
+  ab, gilt dieses.
+- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die Vorlage selbst) nicht
+  löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.
+  Zuerst die Bindung lösen.
+- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen
+  **steuert Lesekreis …**.
+- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;
+  Personen anderer Organisationen und unbekannte Einträge zählen nie.
+- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten
+  Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.
 
 ## Wer fehlt? {#wer-fehlt}
 

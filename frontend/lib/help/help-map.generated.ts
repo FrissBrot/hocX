@@ -28,6 +28,7 @@ export const HELP_TARGETS = {
   "reading_circles": { kind: "setting", route: "/users/reading-circles" },
   "access_who_missing": { kind: "action", route: "/users" },
   "reading_circles.from_list": { kind: "action", route: "/users/reading-circles" },
+  "reading_circles.from_matrix": { kind: "action", route: "/users/reading-circles" },
   "tenant_profile": { kind: "setting", route: "/tenant-settings" },
   "subscription": { kind: "setting", route: "/tenant-settings/abo" },
   "privacy": { kind: "setting", route: "/tenant-settings/privacy" },

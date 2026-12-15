@@ -1903,7 +1903,7 @@ class ProtocolService:
         demselben Titel neu. Blöcke, die beim Abschliessen in die Vorlage übernommen wurden, sind
         Vorlagen-Blöcke und laufen über den normalen Weg (_open_todos_for_template_block)."""
         from app.services.protocol_agenda_service import ProtocolAgendaService, element_title
-        from app.services.protocol_block_service import ProtocolBlockService
+        from app.services.protocol_block_service import TITLE_MAX_LENGTH, ProtocolBlockService
 
         latest_protocol_id = self._latest_previous_protocol_id(
             db, tenant_id=protocol.tenant_id, template_id=template.id, protocol_date=protocol.protocol_date,
@@ -1949,7 +1949,10 @@ class ProtocolService:
                 recreated[source_element.id] = target
             source_config = source_block.configuration_snapshot_json or {}
             new_block = block_service.create_block(
-                db, protocol, target, code="todo", title=source_block.block_title_snapshot or source_block.title_snapshot,
+                db, protocol, target, code="todo",
+                # Gekürzt: ältere bzw. per API gesetzte Titel können länger sein - sonst scheiterte jedes
+                # Folgeprotokoll der Vorlage am abgeschlossenen Vorgänger (BlockError title_too_long)
+                title=" ".join((source_block.block_title_snapshot or source_block.title_snapshot or "").split())[:TITLE_MAX_LENGTH],
                 after_block_id=None,
                 extra_config={
                     key: source_config[key]
@@ -2605,6 +2608,8 @@ class ProtocolService:
                     "value_column_heading": block_config.get("value_column_heading") or legacy_repeat_config.get("value_column_heading"),
                     "repeat_context": (repeat_context or {}).get("tokens", {}),
                     "source_sort_index": block["sort_index"],
+                    # Stabiler Anker des Definitions-Blocks (1.17, L4: Lesekreise aus Matrizen)
+                    "source_block_id": block.get("id"),
                     "repeat_source_type": repeat_source_type or None,
                     "repeat_source_id": repeat_source_id,
                     "repeat_source_label": (repeat_context or {}).get("source_label"),
@@ -3174,6 +3179,12 @@ class ProtocolService:
             from app.services import event_attendance_service
 
             event_attendance_service.on_protocol_status(db, updated, previous_status, updated.status)
+            if crossed_into_abgeschlossen:
+                # Lesekreise aus Matrizen (1.17, L4): erst abgleichen, dann einfrieren - die neu
+                # Eingeteilten lesen das Protokoll, das die Einteilung festlegt
+                from app.services import circle_source_matrix
+
+                circle_source_matrix.on_protocol_closed(db, updated, actor_user_id=notify_actor_id)
             # Lesekreis mit Liste beim Abschluss einfrieren bzw. beim Wiedereröffnen freigeben (1.16, L2)
             from app.services import circle_freeze
 

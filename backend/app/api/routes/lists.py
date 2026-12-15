@@ -260,6 +260,8 @@ def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, a
         db.rollback()
         raise HTTPException(status_code=400, detail="Spalte konnte nicht gespeichert werden") from exc
     _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
+    # Umgehängte Auswahl-Werte wirken sofort auf gebundene Lesekreise (1.17, L3)
+    circle_source_service.after_list_change(db, user, definition, reason="column_changed")
     return result
 
 

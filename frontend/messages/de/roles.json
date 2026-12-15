@@ -116,15 +116,19 @@
     "participants": {
       "manage": {
         "label": "Teilnehmende verwalten",
-        "description": "Teilnehmende samt Kontaktdaten ansehen, anlegen, bearbeiten, importieren und Vorlagen zuordnen."
+        "description": "Teilnehmende samt E-Mail-Adressen ansehen, anlegen, bearbeiten, importieren und Vorlagen zuordnen. Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen»."
       },
       "read": {
         "label": "Mitglieder ansehen",
         "description": "Mitgliederliste und Personenseiten ansehen, ohne Kontaktdaten."
       },
       "contacts": {
-        "label": "Kontaktdaten ansehen",
+        "label": "E-Mail-Adressen ansehen",
         "description": "E-Mail-Adressen der Mitglieder ansehen."
+      },
+      "contact_details": {
+        "label": "Kontaktdaten ansehen",
+        "description": "Adresse, Telefon und Geburtsdatum der Mitglieder ansehen. Verlangt den zweiten Faktor."
       },
       "export": {
         "label": "Personendaten exportieren",

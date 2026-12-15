@@ -296,7 +296,12 @@ class ListTableParams(_Params):
     filter_participant_id: uuid.UUID | None = Field(None, json_schema_extra=_source("participants"))
     filter_event_id: uuid.UUID | None = Field(None, json_schema_extra=_source("events"))
     filter_text: str | None = Field(None, max_length=200)
+    # Auswahl-Spalte: Option (ID, Quelle «list_choice_options»); Ja/Nein-Spalte: nur Ja bzw. Nein (1.17, L3)
+    filter_option_id: str | None = Field(None, max_length=32, json_schema_extra={**_source("list_choice_options"), "x-source-param": "list_id"})
+    filter_bool: Literal["", "yes", "no"] = ""
     highlight_empty: bool = False
+    # Summenzeile je Zahlspalte (Entscheid F4)
+    show_totals: bool = False
 
 
 # ── Finanzen ────────────────────────────────────────────────────────────────

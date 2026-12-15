@@ -150,7 +150,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 13  # 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 14  # 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -212,6 +212,7 @@ class TenantExportService:
         self._pending_files: list[tuple[str, str, str]] = []
 
         tables: dict[str, Any] = {}
+        full_scope = scope in ("full", "full_abgabebox")
         tables["tenant"] = self._row(tenant, "tenant")
         if tenant.profile_image_path:
             member = self._register_file(settings.storage_root, tenant.profile_image_path, "files/tenant_profile_image")
@@ -234,14 +235,14 @@ class TenantExportService:
         role_permissions: dict[int, list[str]] = {}
         # Reichweite «nur zugewiesene» (Migration 0195); fehlt sie, gilt beim Import «alle».
         role_scopes: dict[int, dict[str, str]] = {}
-        for role_id, key, scope in db.execute(
+        for role_id, key, permission_scope in db.execute(
             select(TenantRolePermission.role_id, TenantRolePermission.permission_key, TenantRolePermission.scope)
             .where(TenantRolePermission.role_id.in_([role.id for role in roles]))
             .order_by(TenantRolePermission.permission_key)
         ):
             role_permissions.setdefault(role_id, []).append(key)
-            if scope is not None:
-                role_scopes.setdefault(role_id, {})[key] = scope
+            if permission_scope is not None:
+                role_scopes.setdefault(role_id, {})[key] = permission_scope
         role_rows = self._rows(roles, "tenant_role")
         for row in role_rows:
             row.pop("tenant_id", None)
@@ -277,6 +278,9 @@ class TenantExportService:
             row.pop("secret_encrypted", None)
             factor_rows.append(row)
         tables["user_mfa_factor"] = factor_rows
+        # Kontaktdaten (1.17) nur im vollen Export: Struktur-Exporte sind Konfiguration (Datensparsamkeit)
+        if full_scope:
+            self._export_person_contacts(db, tenant_id, tables)
         self._export_tenant_settings(db, tenant_id, tables)
         self._export_calendar_feeds(db, tenant_id, tables)
         self._export_tenant_trusts(db, tenant_id, tables)
@@ -292,6 +296,31 @@ class TenantExportService:
             "tables": tables,
         }
         return manifest, list(self._pending_files)
+
+    def _export_person_contacts(self, db: Session, tenant_id: int, tables: dict[str, Any]) -> None:
+        """Kontaktdaten und Verlauf mit alten Werten (1.17), nur im vollen Export (Sicherung/Umzug).
+        Personen als Verweis (public_id) wie user_mfa_factor."""
+        from app.models import PersonContact, PersonContactChange
+
+        rows = []
+        for contact in db.scalars(select(PersonContact).where(PersonContact.tenant_id == tenant_id).order_by(PersonContact.user_id)):
+            row = row_to_dict(contact)
+            row.pop("tenant_id", None)
+            row["user_id"] = self._user_cache.reference_for(contact.user_id)
+            row["updated_by"] = self._user_cache.reference_for(contact.updated_by)
+            rows.append(row)
+        tables["person_contact"] = rows
+        history = []
+        for change in db.scalars(
+            select(PersonContactChange).where(PersonContactChange.tenant_id == tenant_id).order_by(PersonContactChange.id)
+        ):
+            row = row_to_dict(change)
+            for key in ("tenant_id", "id"):
+                row.pop(key, None)
+            row["user_id"] = self._user_cache.reference_for(change.user_id)
+            row["actor_id"] = self._user_cache.reference_for(change.actor_id)
+            history.append(row)
+        tables["person_contact_change"] = history
 
     # ── generic row/file helpers ─────────────────────────────────────────
 

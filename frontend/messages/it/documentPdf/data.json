@@ -210,7 +210,9 @@
       "claude_access_log": "Registro accessi Claude",
       "inbox": "Notifiche in hocX",
       "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
-      "event_attendance": "Presenze agli appuntamenti"
+      "event_attendance": "Presenze agli appuntamenti",
+      "contact": "Dati di contatto",
+      "contact_history": "Dati di contatto – storico"
     },
     "col": {
       "first_name": "Nome",
@@ -318,7 +320,22 @@
       "rsvp": "Risposta",
       "rsvp_at": "Risposta il",
       "note": "Nota",
-      "receipts": "Giustificativi"
+      "receipts": "Giustificativi",
+      "nickname": "Soprannome",
+      "birthdate": "Data di nascita",
+      "phone_mobile": "Cellulare",
+      "phone_other": "Altro numero",
+      "address_extra": "Complemento d’indirizzo",
+      "street": "Via e n.",
+      "zip": "NPA",
+      "town": "Località",
+      "country": "Paese",
+      "updated_at": "Modificato il",
+      "changed_at": "Modificato il",
+      "field": "Campo",
+      "old_value": "Valore precedente",
+      "new_value": "Nuovo valore",
+      "actor": "Modificato da"
     },
     "file": {
       "workbook": "Rapporto dati",

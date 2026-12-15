@@ -36,7 +36,8 @@
       "creditsMonth": "Crediti questo mese",
       "p95": "Tempo di risposta p95 (24 h)",
       "errors": "Errori (24 h)",
-      "ms": "{value, number} ms"
+      "ms": "{value, number} ms",
+      "budget": "Acquisto / budget questo mese"
     },
     "config": {
       "availability": "Disponibilità",
@@ -51,11 +52,13 @@
       "maxChars": "Caratteri per domanda (quelle più lunghe vengono rifiutate)",
       "globalPerMinute": "Limite comune a tutte le organizzazioni: {value, number} richieste al minuto (configurazione server)",
       "models": "Modelli per livello",
-      "modelsHelp": "Solo modelli stabili del fornitore. Pesi in crediti per 1000 token.",
+      "modelsHelp": "Solo modelli stabili del fornitore. Pesi in crediti per 1000 token (interno). Tariffa = «domande» addebitate per domanda a questo livello. Prezzo d'acquisto in CHF per 1 milione di token.",
       "stage": "Livello",
       "stages": {
         "R": "R · Classificazione",
-        "S": "S · Aiuto"
+        "S": "S · Aiuto",
+        "M": "M · Dati",
+        "L": "L · Approfondito"
       },
       "model": "Modello",
       "fallback": "Riserva",
@@ -68,7 +71,15 @@
       "pilotTitle": "Organizzazioni pilota",
       "pilotAdd": "Aggiungi organizzazione",
       "pilotRemove": "Rimuovi",
-      "pilotEmpty": "Ancora nessuna organizzazione pilota."
+      "pilotEmpty": "Ancora nessuna organizzazione pilota.",
+      "tariff": "Tariffa (domande)",
+      "priceIn": "Acquisto input (CHF/1 Mio.)",
+      "priceOut": "Acquisto output (CHF/1 Mio.)",
+      "budget": "Budget mensile d'acquisto (CHF)",
+      "budgetHelp": "Vuoto = nessun budget. Quando il costo d'acquisto di tutte le organizzazioni raggiunge il budget, hocX rifiuta nuove domande e attiva l'arresto d'emergenza; viene rilasciato il mese successivo. Il limite di spesa presso il fornitore resta il freno complessivo.",
+      "helpPerDay": "Domande di aiuto per persona al giorno a contingente esaurito",
+      "helpPerDayHelp": "Quando il contingente di un'organizzazione è esaurito, le domande sui dati sono sospese; le domande di aiuto proseguono senza addebito fino a questo limite.",
+      "modelsFallback": "La tabella dei modelli salvata non è valida; vale la tabella predefinita. Verificare e salvare."
     },
     "stats": {
       "daily": "Domande al giorno (30 giorni)",
@@ -100,6 +111,39 @@
       "yes": "Sì",
       "no": "No",
       "empty": "Ancora nessuna domanda."
+    },
+    "budget": {
+      "none": "Nessun budget",
+      "value": "CHF {cost, number} / {budget, number}",
+      "paused": "Il budget mensile è stato raggiunto: hocX ha messo in pausa l'assistente. Riprende il mese prossimo, oppure aumenti il budget e disattivi l'arresto d'emergenza."
+    },
+    "usage": {
+      "title": "Contingente per organizzazione (questo mese)",
+      "description": "Addebitato in «domande» (tariffa), con crediti misurati e costo d'acquisto - visibili solo qui, mai contenuti.",
+      "quota": "Contingente",
+      "used": "Addebitato",
+      "percent": "Utilizzato",
+      "percentValue": "{value, number}%",
+      "free": "Senza contingente",
+      "measured": "Crediti misurati",
+      "cost": "Acquisto",
+      "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Tetto di costi per organizzazione",
+      "intro": "Limite dei costi d’acquisto di un’organizzazione al mese (misurati internamente, conta anche l’aiuto gratuito). Raggiunto il limite, l’assistente si sospende solo per questa organizzazione fino a fine mese. Valore predefinito dall’abbonamento; qui un’eccezione per organizzazione.",
+      "tenant": "Organizzazione",
+      "amount": "Tetto (CHF al mese)",
+      "amountHelp": "Vuoto = nessun tetto per questa organizzazione.",
+      "save": "Salva eccezione",
+      "cap": "Tetto",
+      "planCap": "Predefinito abbonamento",
+      "status": "Stato",
+      "reached": "raggiunto",
+      "ok": "aperto",
+      "reset": "Predefinito abbonamento",
+      "none": "nessuno",
+      "empty": "Nessuna organizzazione con un tetto proprio."
     }
   }
 }

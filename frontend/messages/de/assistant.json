@@ -36,7 +36,9 @@
     "feedbackLabel": "War das hilfreich?",
     "feedbackUp": "Hilfreich",
     "feedbackDown": "Nicht hilfreich",
-    "feedbackThanks": "Danke für die Rückmeldung."
+    "feedbackThanks": "Danke für die Rückmeldung.",
+    "dataPaused": "Das Kontingent eurer Organisation reicht diesen Monat nicht für Fragen zu euren Daten. Hilfe-Fragen zur Bedienung gehen weiter. Bis dahin findest du die Inhalte hier:",
+    "deepQuota": "Für eine gründlichere Auswertung reicht das Kontingent nicht; die Antwort stammt aus der Standardstufe."
   },
   "access": {
     "title": "Darum siehst du das nicht",
@@ -51,7 +53,9 @@
     "tooLong": "Die Frage ist zu lang (höchstens {max, number} Zeichen).",
     "unavailable": "Der Assistent ist gerade nicht verfügbar.",
     "provider": "Der Assistent antwortet gerade nicht. Bitte versuche es später nochmals.",
-    "generic": "Das hat nicht geklappt. Bitte versuche es nochmals."
+    "generic": "Das hat nicht geklappt. Bitte versuche es nochmals.",
+    "quotaExhausted": "Das Kontingent eurer Organisation ist aufgebraucht und du hast heute dein Tageslimit für Hilfe-Fragen erreicht. Morgen geht es wieder.",
+    "costCap": "Der Assistent pausiert für eure Organisation bis Ende Monat: die Monatsgrenze ist erreicht."
   },
   "spotlight": {
     "done": "Fertig",
@@ -86,6 +90,27 @@
       "platform_off": "Der Assistent ist noch nicht freigegeben.",
       "feature_not_booked": "Der Assistent ist im Abo eurer Organisation nicht enthalten.",
       "not_in_pilot": "Der Assistent steht zurzeit nur ausgewählten Organisationen zur Verfügung."
+    },
+    "usage": {
+      "title": "Verbrauch im {month}",
+      "noQuota": "Das Abo eurer Organisation enthält kein Kontingent für den Assistenten. Fragen zu euren Daten sind darum pausiert; Hilfe-Fragen zur Bedienung gehen weiter, höchstens {limit, plural, one {# Frage} other {# Fragen}} je Person und Tag.",
+      "empty": "Das Kontingent für diesen Monat ist aufgebraucht. Fragen zu euren Daten sind bis zum Monatswechsel pausiert; Hilfe-Fragen zur Bedienung gehen weiter, höchstens {limit, plural, one {# Frage} other {# Fragen}} je Person und Tag. Es entstehen keine Mehrkosten.",
+      "nearlyEmpty": "Noch {remaining, number} von {quota, number} Fragen diesen Monat.",
+      "meterLabel": "Verbrauchte Fragen diesen Monat",
+      "bar": "{used, number} von {quota, number} Fragen diesen Monat",
+      "kpiLabel": "Verbrauch des Assistenten",
+      "used": "Verbraucht",
+      "remaining": "Noch übrig",
+      "help": "Hilfe",
+      "data": "Daten",
+      "deep": "Gründlich",
+      "tariffs": "Eine Hilfe-Frage zählt wie {help, plural, one {# Frage} other {# Fragen}}, eine Frage zu euren Daten wie {data, plural, one {# Frage} other {# Fragen}}, eine gründliche Auswertung wie {deep, plural, one {# Frage} other {# Fragen}}. Gezählt wird nur eine Antwort mit Quelle.",
+      "free": "{count, plural, one {# Hilfe-Frage lief} other {# Hilfe-Fragen liefen}} ohne Kontingent (Tageslimit je Person).",
+      "historyTitle": "Letzte Monate",
+      "month": "Monat",
+      "questions": "Antworten",
+      "privacy": "Gezählt wird je Organisation, nicht je Person. Das Kontingent beginnt jeden Kalendermonat neu.",
+      "limitReached": "Die Monatsgrenze eurer Organisation ist erreicht. Der Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen."
     }
   }
 }

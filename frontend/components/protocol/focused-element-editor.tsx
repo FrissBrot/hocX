@@ -13,6 +13,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { restoreFine, useFineDelete } from "@/components/finances/fine-delete";
 import { useToast } from "@/contexts/toast-context";
 import { Badge } from "@/components/ui/badge";
+import { useMatrixCircleBindings } from "@/lib/reading-circles/matrix-bindings";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { TodoAssigneeMenu } from "@/components/todos/todo-assignee-menu";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
@@ -107,7 +108,7 @@ import {
 } from "@/components/protocol/protocol-editor-shared";
 import { attendanceFineConfig, runAttendanceChangeSerialized, syncAttendanceFine } from "@/components/protocol/attendance-fines";
 import { MatrixEmbeddedBlockEditor } from "@/components/protocol/matrix-embedded-block-editor";
-import { resolveListDisplay } from "@/lib/lists/list-display";
+import { listRowFilter, resolveListDisplay } from "@/lib/lists/list-display";
 import {
   MatrixAddColumnCard,
   MatrixBoardHeader,
@@ -522,6 +523,8 @@ function FocusedElementEditorImpl({
   // 1.12.2): eine Anfrage je Punkt für alle zugewiesenen Personen seiner Pendenzen
   const elementAssigneeIds = element.blocks.flatMap((block) => (todosByBlock[block.id] ?? []).map((todo) => todo.assigned_participant_id));
   const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: protocol.id }, elementAssigneeIds, !isReadOnly);
+  // Lesekreise aus Matrizen (1.17, L4): Kennzeichen an gebundenen Matrix-Zeilen
+  const matrixCircleBindings = useMatrixCircleBindings(protocol.id, !isReadOnly && blockCodes.includes("matrix"));
   // Ungefilterte Bussen; die Bussenliste wendet ihre Block-Optionen darauf an.
   const allPendingFines = pendingFines;
   // Löschen mit Begründung wird in diesem Protokoll aufgeführt (MAIN-BE-002).
@@ -2700,11 +2703,8 @@ function FocusedElementEditorImpl({
                             sortDirection={linkedListSortDirection}
                             protocolView={linkedListProtocolView}
                             highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
-                            rowFilter={
-                              typeof blockConfig.linked_list_filter_column === "string" && blockConfig.linked_list_filter_column && blockConfig.linked_list_filter_text
-                                ? { column: blockConfig.linked_list_filter_column, text: String(blockConfig.linked_list_filter_text) }
-                                : null
-                            }
+                            rowFilter={listRowFilter(blockConfig)}
+                            showTotals={blockConfig.linked_list_show_totals === true}
                             entryTrackedStatusById={entryTrackedStatusById}
                             onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                             onCreateEntry={() => Promise.resolve(false)}
@@ -2748,6 +2748,7 @@ function FocusedElementEditorImpl({
                           sortDirection={linkedListSortDirection}
                           protocolView={linkedListProtocolView}
                             highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
+                          showTotals={blockConfig.linked_list_show_totals === true}
                           entryTrackedStatusById={entryTrackedStatusById}
                           onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                           onCreateEntry={(payload) => createListEntryFromBlock(block.id, linkedListId, payload)}
@@ -3479,7 +3480,18 @@ function FocusedElementEditorImpl({
                                       <MatrixRowLabel
                                         label={String(row.label ?? t("matrixEditor.defaultRowLabel"))}
                                         locked={rowLocked}
-                                        extra={cellLockHolder ? <LockBadge holder={cellLockHolder} onTakeover={isReadOnly ? undefined : () => takeOverCell(cellFieldKey)} /> : null}
+                                        extra={
+                                          <>
+                                            {(matrixCircleBindings[block.id]?.[rowId] ?? []).length > 0 ? (
+                                              <span title={t("matrixBoard.circleRowHint")} data-testid="matrix-circle-row">
+                                                <Badge variant="info">
+                                                  {t("matrixBoard.circleRow", { names: (matrixCircleBindings[block.id]?.[rowId] ?? []).flatMap((item) => item.circles).join(", ") })}
+                                                </Badge>
+                                              </span>
+                                            ) : null}
+                                            {cellLockHolder ? <LockBadge holder={cellLockHolder} onTakeover={isReadOnly ? undefined : () => takeOverCell(cellFieldKey)} /> : null}
+                                          </>
+                                        }
                                       />
                                       <div className="matrix-board-row-value">
                                         {renderCell(row, rowId, column, columnId, cellEditable)}

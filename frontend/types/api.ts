@@ -126,9 +126,9 @@ export type CircleRead = {
 };
 
 /** Kreise aus Listen (1.16, L1, backend schemas/circle_source.py). Spalten über ihren Key. */
-export type CircleSourceKind = "list_column" | "list_entries";
+export type CircleSourceKind = "list_column" | "list_entries" | "matrix_row" | "matrix_columns";
 
-export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null };
+export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null; column_id?: string | null };
 
 export type CircleSourceRead = {
   id: string;
@@ -140,9 +140,67 @@ export type CircleSourceRead = {
   label_column: string | null;
   filter_column: string | null;
   filter_value: string | null;
+  /** Filter auf Auswahl-Spalte (ID der Option) bzw. Ja/Nein-Spalte (1.17, L3) */
+  filter_option_id?: string | null;
+  filter_bool?: boolean | null;
   missing: boolean;
+  /** Gefilterte Option gibt es nicht mehr: kein Abgleich, letzte Mitglieder bleiben («Quelle fehlt») */
+  filter_missing?: boolean;
   last_synced_at: string | null;
   circles: CircleSourceCircleRef[];
+  /** Matrix-Quelle (1.17, L4): Vorlage, Traktandum, Block, Zeile (+ Spalte), geltender und wartender Stand */
+  template_id?: string | null;
+  template_name?: string | null;
+  template_element_id?: string | null;
+  matrix_block_key?: string | null;
+  matrix_block_title?: string | null;
+  matrix_row_id?: string | null;
+  matrix_row_label?: string | null;
+  matrix_column_id?: string | null;
+  matrix_column_title?: string | null;
+  source_protocol_id?: string | null;
+  source_protocol_number?: string | null;
+  source_protocol_date?: string | null;
+  pending_protocol_id?: string | null;
+  pending_protocol_number?: string | null;
+  missing_in_protocol?: boolean;
+};
+
+export type MatrixOptions = {
+  template_id: string;
+  template_name: string;
+  blocks: {
+    template_element_id: string;
+    section: string;
+    block_key: string;
+    block_title: string;
+    rows: { id: string; label: string }[];
+    columns: { id: string; title: string }[];
+    auto_columns: string | null;
+  }[];
+};
+
+export type MatrixPreview = {
+  circles: { name: string; column_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  people_count: number;
+  lacks_read_count: number;
+  lacks_login_count: number;
+  list_editor_count: number;
+  protocol_id: string | null;
+  protocol_number: string | null;
+  protocol_date: string | null;
+  missing: boolean;
+};
+
+export type MatrixCircleBinding = {
+  block_id: string | null;
+  template_element_id: string | null;
+  block_key: string | null;
+  row_id: string;
+  column_id: string | null;
+  per_column: boolean;
+  circles: string[];
+  requires_mfa: boolean;
 };
 
 export type CircleSourcePerson = { id: string; display_name: string; lacks_read: boolean; lacks_login: boolean };
@@ -1496,6 +1554,10 @@ export type AdminPlan = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
+  /** KI-Assistent (1605): Kostendeckel je Monat in Rappen Einkauf (null = keiner). */
+  assistant_cost_cap_rp: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -1516,6 +1578,10 @@ export type AdminPlanWrite = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
+  /** KI-Assistent (1605): Kostendeckel je Monat in Rappen Einkauf (null = keiner). */
+  assistant_cost_cap_rp: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -2149,6 +2215,8 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  /** Übername (1.17), für alle mit participants.read sichtbar */
+  nickname?: string | null;
   // Letzte erfolgreiche Anmeldung; nur mit access.manage
   last_login_at?: string | null;
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */

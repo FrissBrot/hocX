@@ -768,10 +768,10 @@ class TenantCloneService:
         }
         circle_map: dict[int, int] = {}
         # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_clone_circle_sources)
-        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        later = {"source_id": None, "source_entry_id": None, "source_key": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
         self._circle_rows = [
-            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "frozen_from_id": row.frozen_from_id,
-             "frozen_at": row.frozen_at, "member_hash": row.member_hash}
+            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "source_key": row.source_key,
+             "frozen_from_id": row.frozen_from_id, "frozen_at": row.frozen_at, "member_hash": row.member_hash}
             for row in circles
         ]
         self._derived_circle_members: list[tuple[int, int, int]] = []
@@ -835,7 +835,20 @@ class TenantCloneService:
             db.flush()
             id_map[row.id] = new_row.id
         db.commit()
+        self._clone_person_contacts(db, source_tenant_id, new_tenant_id, participant_map=id_map)
         return id_map
+
+    def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:
+        """Kontaktdaten (1.17): nur der aktuelle Stand, nie der Verlauf mit alten Werten (der Klon ist
+        eine neue Organisation, kein Umzug; Übername reist mit app_user)."""
+        from app.models import PersonContact
+
+        for row in db.scalars(select(PersonContact).where(PersonContact.tenant_id == source_tenant_id)).all():
+            new_user_id = participant_map.get(row.user_id)
+            if new_user_id is None:
+                continue
+            db.add(_copy_row(row, {"tenant_id": new_tenant_id, "user_id": new_user_id, "updated_by": None}))
+        db.commit()
 
     def _clone_events(
         self, db: Session, source_tenant_id: int, new_tenant_id: int, *, group_map: dict[int, int], participant_map: dict[int, int]

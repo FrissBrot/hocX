@@ -55,20 +55,33 @@ stateDiagram-v2
 **Sitzung abschliessen** fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins
 Protokoll übernommen.
 
-**Protokoll abschliessen** fragt ebenfalls nach, denn der Schritt hat Folgen:
+**Protokoll abschliessen** fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:
 
-- Das Protokoll wird eingefroren. Live-Werte (z. B. «Verantwortlich»-Namen aus einer Liste,
-  Mitgliedschaften, Listenzeilen) werden endgültig festgehalten.
-- Der Stand aller Todos wird als Momentaufnahme gesichert. Die Todos selbst bleiben
+- **Wird eingefroren** – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.
+  «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig
+  festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben
   bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.
-- hocX erzeugt das signierte PDF (Version `v1.x`).
-- Die Verantwortlichen offener Todos erhalten ihre E-Mail-Benachrichtigung.
+- **Signiertes PDF** – hocX erstellt das PDF (Version `v1.x`) und legt es beim Protokoll ab.
+- **E-Mails** – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der
+  Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).
 
-Wurden im Protokoll Traktanden hinzugefügt, umbenannt, ausgeblendet oder umsortiert, listet der
-Dialog diese Abweichungen von der Vorlage einzeln auf (mit altem und neuem Wert). Wer Vorlagen
-bearbeiten darf, wählt aus, welche davon in die Vorlage übernommen werden; alle anderen sehen nur
-den Hinweis. Das Abschliessen selbst hängt nicht davon ab (siehe
+Darunter steht klein der Weg zurück (**Status zurücksetzen**). Haben andere das Protokoll gerade
+offen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.
+
+Wurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,
+zeigt der Dialog eingeklappt **Vorlage «…» anpassen?** mit der Anzahl Änderungen. Wer Vorlagen
+bearbeiten darf, öffnet die Liste mit **Auswählen**: unter **In die Vorlage «…» übernehmen** stehen
+die Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit
+**Alle** und **Keine** je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten
+Protokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht
+für die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe
 [Traktanden im Protokoll anpassen](#traktanden)).
+
+Nach **Protokoll abschliessen** bleibt der Dialog offen und zeigt den Fortschritt: **Eingefroren**,
+**E-Mails** und **PDF erstellt**. Das dauert meist wenige Sekunden; danach öffnet **PDF öffnen** das
+fertige PDF, **Fertig** schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne
+Exportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone
+erscheint derselbe Dialog als Blatt.
 
 Vor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die
 Bestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert
@@ -213,7 +226,7 @@ Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht 
 
 **Die Vorlage ändert sich dadurch nie.** Das nächste Protokoll entsteht wieder aus der Vorlage,
 ein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim **Protokoll abschliessen**
-listet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die
+listet ein Dialog alle Abweichungen gruppiert auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die
 Vorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).
 Ein Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei
 nur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.
@@ -260,8 +273,14 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
 - **Liste anzeigen:** eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie
   fehlt). In den Einstellungen: **Liste**, **Darstellung** (Automatisch, Tabelle, Zuordnung),
   **Spalten** (ein-/ausschalten, sortieren), **Gruppieren nach**, **Sortieren nach**, **Filter:
-  Spalte** mit «enthält» und **Leere Felder hervorheben**. Einträge ändern sich in der Liste selbst –
-  für alle Protokolle und unter «Listen».
+  Spalte** mit «enthält» (bei einer Auswahl-Spalte stattdessen **Option**, bei Ja/Nein **Wert** mit
+  «Nur Ja» bzw. «Nur Nein»), **Leere Felder hervorheben** und – wenn die Liste Zahl-Spalten hat –
+  **Summe anzeigen** (Summenzeile je Zahl-Spalte im Protokoll und im PDF, bei Gruppierung im PDF
+  die Summe je Gruppe). Zahlen stehen rechtsbündig im Schweizer Format, Ja/Nein als Haken; Sortieren
+  folgt dem Typ (Zahlen der Grösse nach, Datum chronologisch, Auswahl in der Reihenfolge der
+  Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein
+  abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt
+  werden.
 - **Sortieren:** am Griff **⋮⋮** ziehen; mit der Tastatur den Griff ansteuern und **Alt+Pfeil
   hoch/runter** drücken, oder im Menü «Nach oben»/«Nach unten».
 - **Block-Aktionen:** das Menü «⋮» rechts am Block bietet **Einstellungen**, **Titel ändern** (bzw.
@@ -503,6 +522,17 @@ später in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es 
   Lesekreis für ein anderes Protokoll wählen.
 - Übernehmen aus dem letzten Protokoll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den
   festgehaltenen Stand wie den Lesekreis, aus dem er stammt.
+
+### Matrix-Zeile steuert einen Lesekreis {#matrix-lesekreis}
+
+Ist eine Personen-Zeile einer Matrix an einen Lesekreis gebunden
+([Lesekreise aus Matrizen](rollen.md#lesekreise-aus-matrizen)), trägt sie im Editor das Kennzeichen
+**steuert Lesekreis …**. Zellen dieser Zeile ändern nur Personen in einer Sitzung mit zweitem Faktor;
+hocX fragt bei Bedarf nach einer erneuten Bestätigung. Sich selbst eintragen kann dort nur, wer
+«Lesekreise verwalten» hat. Wirksam wird die Einteilung beim **Abschliessen**: hocX gleicht den
+Lesekreis zuerst ab und hält dann seinen Stand fest – die neu Eingeteilten lesen also das Protokoll,
+das sie eingeteilt hat. Bei mehr als 10 Neuen oder einem Selbsteintrag wartet der Abgleich auf die
+Kreis-Verwaltenden; das Protokoll schliesst trotzdem ab.
 
 ## Häufige Fragen {#faq}
 

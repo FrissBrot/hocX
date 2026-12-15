@@ -5,10 +5,12 @@ keine Antwort, keine Suchbegriffe), nur Zahlen, Bereich, Pfad und Ergebnis."""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, Text, text
+from sqlalchemy import (
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, SmallInteger, Text, text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -35,6 +37,12 @@ class AssistantPlatform(Base):
     user_per_minute: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("6"), default=6)
     max_question_chars: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("2000"), default=2000)
     models: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
+    # B1 (1600): Monatsbudget in Franken Einkauf (NULL = keines), Tageslimit je Person für Hilfe-Fragen
+    # bei leerem Kontingent, Grund des Notschalters und Monat einer Budget-Pause
+    monthly_budget_chf: Mapped[int | None] = mapped_column(Integer)
+    help_per_day: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("20"), default=20)
+    paused_reason: Mapped[str | None] = mapped_column(Text)
+    paused_month: Mapped[date | None] = mapped_column(Date)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
 
@@ -48,9 +56,30 @@ class AssistantTenant(Base):
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     pilot: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Kostendeckel je Organisation (1605, nur Plattform-Konsole; Wächter-Trigger wie beim Pilot):
+    # override = true -> cost_cap_rp gilt (NULL = kein Deckel), sonst der Standard des Abos
+    cost_cap_override: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    cost_cap_rp: Mapped[int | None] = mapped_column(Integer)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AssistantHelpDay(Base):
+    """Hilfe-Fragen ohne Abbuchung je Person und Tag (1605): atomarer Zähler für das Tageslimit.
+    Job ``assistant_credits`` löscht Zeilen nach zwei Tagen."""
+
+    __tablename__ = "assistant_help_day"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE"),
+        CheckConstraint("count >= 0", name="ck_assistant_help_day_count"),
+        Index("idx_assistant_help_day_day", "day"),
+    )
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
 
 
 class AssistantQuestion(Base):
@@ -93,3 +122,64 @@ class AssistantQuestion(Base):
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     feedback: Mapped[int | None] = mapped_column(SmallInteger)
     error_code: Mapped[str | None] = mapped_column(Text)
+
+
+class AssistantUsageMonth(Base):
+    """Monatskonto einer Organisation (B1, Migration 1600). Bleibt bestehen (Rechnungsbeleg ohne
+    Personenbezug). ``booked``/``reserved`` in Tarif-Einheiten («Fragen»), ``measured`` = gemessene
+    Credits aus Tokens × Gewicht (alle Stufen, nur Plattform), ``cost_uchf`` = Einkauf in
+    Mikrofranken. Schreiben nur über ``app/assistant/credits.py``."""
+
+    __tablename__ = "assistant_usage_month"
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    month: Mapped[date] = mapped_column(Date, primary_key=True)
+    booked: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    reserved: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    measured: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    cost_uchf: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    questions_help: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    questions_data: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    questions_deep: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    questions_free: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    tokens_in: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    tokens_out: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AssistantCreditHold(Base):
+    """Reservierung einer Frage (B1): ``reserved`` -> ``settled`` (abgebucht) oder ``released``.
+    Übergänge nur aus ``reserved`` - eine Wiederholung bucht nie doppelt."""
+
+    __tablename__ = "assistant_credit_hold"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "month"], ["assistant_usage_month.tenant_id", "assistant_usage_month.month"],
+                             ondelete="CASCADE"),
+        CheckConstraint("stage IN ('S', 'M', 'L')", name="ck_assistant_credit_hold_stage"),
+        CheckConstraint("amount > 0", name="ck_assistant_credit_hold_amount"),
+        CheckConstraint("state IN ('reserved', 'settled', 'released')", name="ck_assistant_credit_hold_state"),
+        CheckConstraint("(state = 'reserved') = (closed_at IS NULL)", name="ck_assistant_credit_hold_closed"),
+        Index("idx_assistant_credit_hold_tenant_month", "tenant_id", "month"),
+        Index("idx_assistant_credit_hold_open", "created_at", postgresql_where=text("state = 'reserved'")),
+        Index("idx_assistant_credit_hold_closed", "closed_at", postgresql_where=text("state <> 'reserved'")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()"))
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    month: Mapped[date] = mapped_column(Date, nullable=False)
+    stage: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'reserved'"), default="reserved")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AssistantPlatformMonth(Base):
+    """Einkauf aller Organisationen je Monat (Plattformdaten, ohne Mandant) für das Monatsbudget."""
+
+    __tablename__ = "assistant_platform_month"
+
+    month: Mapped[date] = mapped_column(Date, primary_key=True)
+    cost_uchf: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    budget_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

@@ -268,6 +268,10 @@ class Plan(Base):
     # NULL = kein Limit (z.B. der 'legacy'-Plan fuer Bestandsmandanten oder ein Premium-Tarif).
     included_user_limit: Mapped[int | None] = mapped_column(Integer)
     included_storage_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    # KI-Assistent B1 (1600): Gratis-Kontingent je Monat in «Fragen» (Tarif-Einheiten); NULL = keines
+    included_assistant_credits: Mapped[int | None] = mapped_column(Integer)
+    # Kostendeckel des KI-Assistenten je Monat in Rappen Einkauf (1605); NULL = kein Deckel
+    assistant_cost_cap_rp: Mapped[int | None] = mapped_column(Integer)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     description: Mapped[str | None] = mapped_column(Text)
     # False = erscheint nicht bei "Neuer Mandant", kann aber einzelnen Mandanten zugewiesen
@@ -475,6 +479,7 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
             "preferred_mfa_factor_type IN ('totp', 'webauthn')",
             name="ck_app_user_preferred_mfa_factor_type",
         ),
+        CheckConstraint("nickname IS NULL OR char_length(nickname) BETWEEN 1 AND 60", name="ck_app_user_nickname"),
         UniqueConstraint("tenant_id", "id", name="uq_app_user_tenant_id"),
         Index("idx_app_user_email", "email"),
     )
@@ -506,6 +511,9 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     last_name: Mapped[str | None] = mapped_column(Text)
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
     name: Mapped[str] = mapped_column(Text, Computed("display_name", persisted=True))
+    # Übername (1.17, Migration 1500): für alle Mitglieder sichtbar, steht beim Namen; Verlauf in
+    # person_contact_change. Nur über services/person_contact_service.py ändern.
+    nickname: Mapped[str | None] = mapped_column(Text)
     email: Mapped[str | None] = mapped_column(Text)
     password_hash: Mapped[str | None] = mapped_column(Text)
     login_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
@@ -813,6 +821,67 @@ class EventAttendanceReason(Base):
     note_delete_after: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class PersonContact(Base):
+    """Kontaktdaten einer Person (1.17, Migration 1500): 1:1 zu app_user, fällt mit der Person
+    (CASCADE). Sichtbar nur mit participants.contact_details (MFA) bzw. für die Person selbst; kein
+    Recht für Connector, Abgabebox oder Foto-Dienst. Schreiben nur über
+    services/person_contact_service.py (Verlauf und Audit)."""
+
+    __tablename__ = "person_contact"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_person_contact_user"),
+        CheckConstraint("birthdate IS NULL OR birthdate >= DATE '1900-01-01'", name="ck_person_contact_birthdate"),
+        CheckConstraint("phone_mobile IS NULL OR phone_mobile ~ '^\\+[1-9][0-9]{6,14}$'", name="ck_person_contact_phone_mobile"),
+        CheckConstraint("phone_other IS NULL OR phone_other ~ '^\\+[1-9][0-9]{6,14}$'", name="ck_person_contact_phone_other"),
+        CheckConstraint("country IS NULL OR country ~ '^[A-Z]{2}$'", name="ck_person_contact_country"),
+        Index("idx_person_contact_tenant", "tenant_id"),
+        Index("idx_person_contact_updated_by", "updated_by", postgresql_where=text("updated_by IS NOT NULL")),
+    )
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    birthdate: Mapped[date | None] = mapped_column(Date)
+    phone_mobile: Mapped[str | None] = mapped_column(Text)
+    phone_other: Mapped[str | None] = mapped_column(Text)
+    address_extra: Mapped[str | None] = mapped_column(Text)
+    street: Mapped[str | None] = mapped_column(Text)
+    zip: Mapped[str | None] = mapped_column(Text)
+    town: Mapped[str | None] = mapped_column(Text)
+    country: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class PersonContactChange(Base):
+    """Verlauf der Kontaktdaten mit alten Werten (1.17, Migration 1500). Aufbewahrung je Organisation
+    (tenant_retention_policy.contact_history_months, ab Werk unbegrenzt; Job contact_history_purge)."""
+
+    __tablename__ = "person_contact_change"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_person_contact_change_user",
+        ),
+        CheckConstraint(
+            "field IN ('nickname', 'birthdate', 'phone_mobile', 'phone_other', 'address_extra', 'street', 'zip', 'town', 'country')",
+            name="ck_person_contact_change_field",
+        ),
+        CheckConstraint("source IN ('self', 'manual', 'import', 'hitobito', 'retention')", name="ck_person_contact_change_source"),
+        Index("idx_person_contact_change_user", "tenant_id", "user_id", "changed_at"),
+        Index("idx_person_contact_change_age", "tenant_id", "changed_at"),
+        Index("idx_person_contact_change_actor", "actor_id", postgresql_where=text("actor_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    field: Mapped[str] = mapped_column(Text, nullable=False)
+    old_value: Mapped[str | None] = mapped_column(Text)
+    new_value: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
@@ -2029,6 +2098,30 @@ class ProtocolText(Base, TimestampMixin, UpdatedAtMixin):
     content: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
     tracked_baseline_content: Mapped[str | None] = mapped_column(Text)
     tracked_dirty: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+
+
+class ProtocolSearchDoc(Base):
+    """Suchindex der Protokolltexte (1.17, Paket W, Migration 1610): eine Zeile je exportsichtbarem
+    Textbaustein mit Fundstelle. Nur lesen - geschrieben wird ausschliesslich von den Triggern
+    (``hocx_protocol_search_refresh``). Leseregeln (Status, Lesekreis, Stufe) gelten über den Join
+    aufs Protokoll, nicht im Index (``claude_access/sources/protocol_search.py``)."""
+
+    __tablename__ = "protocol_search_doc"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    protocol_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="CASCADE"), nullable=False)
+    protocol_element_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("protocol_element.id", ondelete="CASCADE"), nullable=False)
+    protocol_element_block_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("protocol_element_block.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    element_sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    block_sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    element_title: Mapped[str | None] = mapped_column(Text)
+    block_title: Mapped[str | None] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    haystack: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
 class ProtocolDisplaySnapshot(Base, TimestampMixin):
@@ -3897,11 +3990,16 @@ class TenantRetentionPolicy(Base):
     __table_args__ = (
         CheckConstraint("submissions_months > 0", name="tenant_retention_policy_submissions_months_check"),
         CheckConstraint("unlinked_gallery_years > 0", name="tenant_retention_policy_unlinked_gallery_years_check"),
+        CheckConstraint(
+            "contact_history_months IS NULL OR contact_history_months BETWEEN 1 AND 600", name="ck_tenant_retention_contact_history",
+        ),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     submissions_months: Mapped[int | None] = mapped_column(SmallInteger)
     unlinked_gallery_years: Mapped[int | None] = mapped_column(SmallInteger)
+    # Verlauf der Kontaktdaten (1.17, Migration 1500): Monate; NULL = unbegrenzt (ab Werk)
+    contact_history_months: Mapped[int | None] = mapped_column(SmallInteger)
     auto_apply: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
@@ -3946,7 +4044,7 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_circle_source_tenant_id"),
         ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"], name="fk_circle_source_list"),
-        CheckConstraint("kind IN ('list_column', 'list_entries')", name="ck_circle_source_kind"),
+        CheckConstraint("kind IN ('list_column', 'list_entries', 'matrix_row', 'matrix_columns')", name="ck_circle_source_kind"),
         Index("idx_circle_source_tenant", "tenant_id"),
     )
 
@@ -3961,8 +4059,20 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     label_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
     filter_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
     filter_value: Mapped[str | None] = mapped_column(Text)
+    # Filter auf Auswahl-Spalte (ID der Option, nie der Text) bzw. Ja/Nein-Spalte (1.17, Migration 1440)
+    filter_option_id: Mapped[str | None] = mapped_column(Text)
+    filter_bool: Mapped[bool | None] = mapped_column(Boolean)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Matrix-Quelle (1.17, Paket L4, Migration 1420, services/circle_source_matrix.py): Anker
+    # Traktandum der Vorlage + Block-ID der Element-Definition + Zeilen-ID (+ Spalte); NULL-Traktandum
+    # = Quelle fehlt. source_protocol_id: Stand, der gilt; pending_protocol_id: zurückgehaltener Abgleich.
+    template_element_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template_element.id", ondelete="SET NULL"))
+    matrix_block_key: Mapped[str | None] = mapped_column(Text)
+    matrix_row_id: Mapped[str | None] = mapped_column(Text)
+    matrix_column_id: Mapped[str | None] = mapped_column(Text)
+    source_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
+    pending_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
 
 
 # circle: Quelle (NULL = von Hand), Eintrag der Gruppenliste, eingefrorene Kopie (Paket L2)
@@ -3971,6 +4081,8 @@ Circle.source_entry_id = mapped_column("source_entry_id", BigInteger, ForeignKey
 Circle.frozen_from_id = mapped_column("frozen_from_id", BigInteger)
 Circle.frozen_at = mapped_column("frozen_at", DateTime(timezone=True))
 Circle.member_hash = mapped_column("member_hash", Text)
+# Matrix «je Spalte ein Kreis» (1.17, L4): Spalten-ID der Matrix (Gegenstück zu source_entry_id)
+Circle.source_key = mapped_column("source_key", Text)
 # circle_member: abgeleitete Zeile aus einer Quelle (NULL = von Hand gesetzt)
 CircleMember.source_id = mapped_column("source_id", BigInteger)
 

@@ -69,7 +69,7 @@
     "cloudBlocked": "Cloud imports: blocked",
     "cloudReleased": "Cloud imports: Microsoft, Dropbox, WebDAV released (never Google)"
   },
-  "maskingLimits": "Only known names of the organisation’s people are masked. Contact details (email, phone, IBAN, AHV number) are hidden as well. Nicknames, abbreviations, names of third parties and unusually written contact details remain.",
+  "maskingLimits": "Only known names and recorded nicknames of the organisation’s people are masked. Contact details (email, phone, IBAN, AHV number) are hidden as well. Unrecorded nicknames, abbreviations, names of third parties and unusually written contact details remain.",
   "errors": {
     "claude_unavailable": "Claude access is currently not possible for you.",
     "claude_ack_required": "Please confirm the notice first.",
@@ -472,7 +472,11 @@
       "submission_get": "View submission",
       "submission_file_get": "Load submission file",
       "hocx_whoami": "Explain visibility",
-      "todo_stats": "Count todos"
+      "todo_stats": "Count todos",
+      "protocol_search": "Search minutes",
+      "file_text_search": "Search file texts",
+      "attendance_stats": "Count attendance",
+      "stats_overview": "Statistics from minutes"
     },
     "loadMore": "Load older",
     "outcomeWithReason": "{outcome}: {reason}",

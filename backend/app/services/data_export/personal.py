@@ -31,6 +31,7 @@ from app.services.todo_fine_service import today  # Schweizer «heute», nie dat
 from app.services.data_export import workbook
 from app.services.data_export.archive import EncryptedZip, safe_name
 from app.core.sql_like import contains_pattern
+from app.services.event_labels import INTERNAL as _EVENT_TITLE_MAX_LEVEL
 
 _MAX_MENTIONS = 500
 # Ein «Satz» ohne Satzzeichen kann ein ganzer Absatz sein - dann nur ein Fenster um die Erwähnung.
@@ -106,6 +107,7 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
 
 def collect(
     db: Session, person: AppUser, *, mentions: MentionAccess | None = None, absence_reasons: bool = False,
+    contact_details: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
     """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime.
     Erwähnungen nur mit ``mentions`` (wer die Auskunft auslöst, siehe MentionAccess)."""
@@ -118,12 +120,34 @@ def collect(
 
     data["person"] = [{
         "first_name": person.first_name, "last_name": person.last_name, "display_name": person.display_name,
-        "email": person.email, "role": role, "login_enabled": person.login_enabled, "is_active": person.is_active,
+        "email": person.email, "nickname": person.nickname, "role": role, "login_enabled": person.login_enabled, "is_active": person.is_active,
         "joined_at": person.joined_at, "left_at": person.left_at, "preferred_language": person.preferred_language,
         "created_at": person.created_at,
         "fine_tariff": db.scalar(sql("SELECT name FROM fine_tariff_group WHERE id = :gid AND tenant_id = :tenant_id"),
                                  {"gid": person.fine_tariff_group_id, "tenant_id": tenant_id}) if person.fine_tariff_group_id else None,
     }]
+
+    # Kontaktdaten und ihr Verlauf mit alten Werten (1.17): in der Selbstauskunft immer, in einer
+    # formellen Auskunft durch Dritte nur mit participants.contact_details (contact_details)
+    data["contact"] = []
+    data["contact_history"] = []
+    if contact_details:
+        data["contact"] = [dict(row) for row in _rows(db, """
+            SELECT birthdate, phone_mobile, phone_other, address_extra, street, zip, town, country, updated_at
+            FROM person_contact WHERE tenant_id = :tenant_id AND user_id = :pid
+        """, params)]
+        data["contact_history"] = [dict(row) for row in _rows(db, """
+            SELECT c.changed_at, c.field, c.old_value, c.new_value, c.source, a.display_name AS actor
+            FROM person_contact_change c LEFT JOIN app_user a ON a.id = c.actor_id AND a.tenant_id = c.tenant_id
+            WHERE c.tenant_id = :tenant_id AND c.user_id = :pid ORDER BY c.changed_at, c.id
+        """, params)]
+    else:
+        # Übername ist für alle sichtbar: sein Verlauf gehört immer in die Auskunft
+        data["contact_history"] = [dict(row) for row in _rows(db, """
+            SELECT c.changed_at, c.field, c.old_value, c.new_value, c.source, a.display_name AS actor
+            FROM person_contact_change c LEFT JOIN app_user a ON a.id = c.actor_id AND a.tenant_id = c.tenant_id
+            WHERE c.tenant_id = :tenant_id AND c.user_id = :pid AND c.field = 'nickname' ORDER BY c.changed_at, c.id
+        """, params)]
 
     # Anwesenheit: nur die eigene Zeile aus jedem Anwesenheitsblock
     data["attendance"] = []
@@ -147,14 +171,17 @@ def collect(
     # Gesundheitsangaben) nur in der Selbstauskunft bzw. für wer die Anwesenheit erfasst
     # (absence_reasons), nie in einer formellen Auskunft durch Dritte ohne dieses Recht.
     data["event_attendance"] = [dict(row) for row in _rows(db, """
-        SELECT ev.event_date AS date, ev.title, a.rsvp, a.rsvp_at, a.status,
+        SELECT ev.event_date AS date,
+               -- Titel nur bis «intern» (K6/K7 wie das Postfach unten): die Auskunft verlässt hocX als Datei
+               CASE WHEN GREATEST(ev.classification, ev.classification_min) <= :title_max THEN ev.title END AS title,
+               a.rsvp, a.rsvp_at, a.status,
                CASE WHEN :reasons THEN r.category END AS category, CASE WHEN :reasons THEN r.note END AS note
         FROM event_attendance a
         JOIN event ev ON ev.id = a.event_id AND ev.tenant_id = a.tenant_id
         LEFT JOIN event_attendance_reason r ON r.attendance_id = a.id AND r.tenant_id = a.tenant_id
         WHERE a.tenant_id = :tenant_id AND a.participant_id = :pid
         ORDER BY ev.event_date, ev.id
-    """, {**params, "reasons": absence_reasons})]
+    """, {**params, "reasons": absence_reasons, "title_max": _EVENT_TITLE_MAX_LEVEL})]
     data["membership_changes"] = []
     for row in _rows(db, """
         SELECT p.protocol_number, p.protocol_date, b.configuration_snapshot_json AS config
@@ -330,10 +357,13 @@ def collect(
     data["events"] = []
     for column, label in roles:
         for row in _rows(db, f"""
-            SELECT event_date, title, location FROM event
+            SELECT event_date,
+                   CASE WHEN GREATEST(classification, classification_min) <= :title_max THEN title END AS title,
+                   CASE WHEN GREATEST(classification, classification_min) <= :title_max THEN location END AS location
+            FROM event
             WHERE tenant_id = :tenant_id AND {column} @> CAST(:id_array AS jsonb)
             ORDER BY event_date LIMIT {_MAX_EVENTS}
-        """, {**params, "id_array": json.dumps([pid])}):  # sql-ok: Spaltenname aus der festen Liste roles
+        """, {**params, "id_array": json.dumps([pid]), "title_max": _EVENT_TITLE_MAX_LEVEL}):  # sql-ok: Spaltenname aus der festen Liste roles
             data["events"].append({"date": row["event_date"], "title": row["title"], "location": row["location"], "role": label})
     data["events"].sort(key=lambda item: (item["date"] or date.min, item["title"] or ""))
 
@@ -646,7 +676,9 @@ def _mentions(db: Session, person: AppUser, access: MentionAccess) -> list[dict[
 
 # Spalten je Bereich (Schlüssel -> Übersetzung dataExport.col.<key>)
 _SECTIONS: dict[str, list[str]] = {
-    "person": ["first_name", "last_name", "display_name", "email", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
+    "person": ["first_name", "last_name", "display_name", "email", "nickname", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
+    "contact": ["birthdate", "phone_mobile", "phone_other", "address_extra", "street", "zip", "town", "country", "updated_at"],
+    "contact_history": ["changed_at", "field", "old_value", "new_value", "source", "actor"],
     "attendance": ["protocol", "title", "date", "status"],
     "event_attendance": ["date", "title", "rsvp", "rsvp_at", "status", "category", "note"],
     "membership_changes": ["protocol", "type", "date"],
@@ -758,7 +790,11 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
         require_permission(actor, P.PARTICIPANTS_EXPORT)
         access = FORMAL_REQUEST
     reasons = self_export or person.id == actor.user_id or actor.can(P.ATTENDANCE_MANAGE)
-    data = collect(db, person, mentions=access, absence_reasons=reasons)
+    from app.services.person_contact_service import can_see_contact_details
+
+    own = self_export or person.id == actor.user_id
+    contact_included = own or can_see_contact_details(actor)
+    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=contact_included)
     try:
         archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:
@@ -768,7 +804,9 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
         # Art der Auskunft und Anzahl Fundstellen, nie Inhalte
         AuditService().log(
             db, action="personal_data.exported", actor=actor, entity_type="participant", entity_id=person.id,
-            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"])},
+            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"]),
+                     # Adresse/Telefon/Geburtsdatum nur mit contact_details (MFA) - sonst fehlen sie nachweisbar
+                     "contact_included": contact_included},
         )
     except Exception:
         path.unlink(missing_ok=True)

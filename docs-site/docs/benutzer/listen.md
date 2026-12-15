@@ -168,6 +168,15 @@ markiert Einträge ohne Person bzw. leere Zellen. Sichtbare Spalten, Sortierung,
 Filter stehen eingeklappt unter *Weitere Anzeigeoptionen*; mit einer Gruppierung zeigt der Block
 im Protokoll immer die Tabelle.
 
+Filter und Summen nach Datentyp:
+
+- *Nur Zeilen zeigen, deren Spalte …* filtert Text, Zahl, Datum, Personen und Termine über *… diesen
+  Text enthält* (auf dem angezeigten Wert, z. B. «1’234»). Bei einer Auswahl-Spalte heisst das Feld
+  *… diese Option hat*, bei einer Ja/Nein-Spalte *… diesen Wert hat* (Ja oder Nein). Der Filter merkt
+  sich die Option selbst: Umbenennen ändert nichts.
+- *Summe anzeigen* (nur bei Listen mit Zahl-Spalten) zeigt im Protokoll und im PDF eine Summenzeile je
+  Zahl-Spalte über die angezeigten Einträge.
+
 ## Quelle für Abgaben und Aufgabenpakete {#abgaben}
 
 Eine Liste kann Quelle einer [Abgabe](abgabebox.md#quelle) sein: Jede Zeile bekommt ein eigenes
@@ -185,7 +194,14 @@ wird erst nach der Bestätigung.
 ## Exportieren {#export}
 
 Über das Aktionsmenü der Liste → *Exportieren* entsteht ein Dokument mit dem Inhalt der Liste,
-gestaltet mit den Vorlagen aus dem [Document Studio](dokumente.md).
+gestaltet mit den Vorlagen aus dem [Document Studio](dokumente.md). Die Komponente «Liste» kennt
+dieselben Filter (*Filter: Option*, *Filter: Ja/Nein*) und *Summe anzeigen*.
+
+Im **CSV- und Excel-Export** behalten die Datentypen ihre Form: Zahlen als echte Zahl (CSV ohne
+Tausendertrenner, z. B. `1234.50`; Excel als Zahlzelle mit den Nachkommastellen der Spalte), Datum als
+Datum (CSV `TT.MM.JJJJ`, Excel als Datumszelle), Ja/Nein als «Ja»/«Nein» in der Sprache des Dokuments
+und Auswahl als Text der Option. Zellen, die Excel als Formel lesen würde, bleiben wie bisher
+geschützt.
 
 ## Importieren (CSV/Excel) {#import}
 

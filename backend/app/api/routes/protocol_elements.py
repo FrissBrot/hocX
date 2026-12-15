@@ -38,7 +38,7 @@ from app.schemas.protocol import (
     ProtocolTextUpdate,
 )
 from app.services.event_visibility import event_level_cap_for_protocol, event_read_scope
-from app.services import list_columns, list_snapshot_service, public_id_service
+from app.services import field_values, list_columns, list_snapshot_service, public_id_service
 from app.services.snapshot_reference_ids import (
     normalize_attendance_entries,
     normalize_list_snapshot_refs,
@@ -52,6 +52,7 @@ from app.services.block_config_shape import BlockConfigShapeError, check_block_c
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
 from app.services import collab_events, linked_todo, protocol_block_event, todo_collective_service, todo_fine_service
+from app.services import circle_source_matrix
 from app.services.audit_service import AuditService
 from app.services.event_service import EventService
 from app.services.submission_service import SubmissionService
@@ -68,6 +69,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_block_service import (
     EVENT_DISPLAY_KEYS,
     LIST_SETTING_KEYS,
+    TITLE_MAX_LENGTH,
     BlockError,
     BlockOrderConflict,
     ProtocolBlockService,
@@ -572,8 +574,22 @@ def patch_protocol_element_block(
         payload.configuration_snapshot_json = protocol_block_event.keep_stored_marker(
             payload.configuration_snapshot_json, existing.configuration_snapshot_json
         )
+        if element_type_code(existing.element_type_id) == "matrix":
+            # Lesekreise aus Matrizen (1.17, L4): Anker bleibt beim Server; gebundene Zeile nur mit MFA/Step-up
+            payload.configuration_snapshot_json = circle_source_matrix.keep_anchor(
+                payload.configuration_snapshot_json, existing.configuration_snapshot_json
+            )
+            payload.configuration_snapshot_json = circle_source_matrix.guard_block_change(
+                db, user, protocol, existing, existing.configuration_snapshot_json, payload.configuration_snapshot_json
+            )
     if payload.block_title_snapshot is not None and payload.block_title_snapshot != existing.block_title_snapshot:
-        # Titel am Ort (1.16): ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
+        # Titel am Ort (1.16): dieselbe Längengrenze wie beim Anlegen und in den Einstellungen
+        if len(" ".join(payload.block_title_snapshot.split())) > TITLE_MAX_LENGTH:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "title_too_long", "message": f"Der Titel darf höchstens {TITLE_MAX_LENGTH} Zeichen lang sein"},
+            )
+        # Ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
         block_service.mark_customized(existing)
     _ensure_protocol_still_open(db, protocol.id)
     _note_block_change(db, protocol.id, existing, "config", user)
@@ -665,6 +681,8 @@ def set_matrix_cells(
     config = normalize_attendance_entries(db, config, protocol.tenant_id, stored_config=block.configuration_snapshot_json)
     config = normalize_list_snapshot_refs(db, config, protocol.tenant_id)
     config = list_columns.normalize_config_column_keys(db, config, tenant_id=protocol.tenant_id)
+    # Lesekreise aus Matrizen (1.17, L4): gebundene Zeile nur mit MFA/Step-up, kein Selbsteintrag, Audit
+    config = circle_source_matrix.guard_block_change(db, user, protocol, block, block.configuration_snapshot_json, config)
     _note_block_change(db, protocol.id, block, "matrix_cells", user)
     try:
         updated = service.update_protocol_element_block(
@@ -1227,6 +1245,8 @@ _LIST_DISPLAY_FIELDS = {
     "sort_by": "linked_list_sort_by", "sort_direction": "linked_list_sort_direction",
     "filter_column": "linked_list_filter_column", "filter_text": "linked_list_filter_text",
     "highlight_empty": "linked_list_highlight_empty",
+    "filter_option_id": "linked_list_filter_option_id", "filter_bool": "linked_list_filter_bool",
+    "show_totals": "linked_list_show_totals",
 }
 assert set(_LIST_DISPLAY_FIELDS.values()) == set(LIST_SETTING_KEYS)
 
@@ -1243,8 +1263,12 @@ def _list_display_values(raw: dict) -> dict:
             ok = value in (None, "table", "assignment")
         elif key == "sort_direction":
             ok = value in (None, "asc", "desc")
-        elif key == "highlight_empty":
+        elif key in ("highlight_empty", "show_totals"):
             ok = isinstance(value, bool)
+        elif key == "filter_bool":
+            ok = value is None or isinstance(value, bool)
+        elif key == "filter_option_id":
+            ok = value is None or value == "" or (isinstance(value, str) and bool(field_values.OPTION_ID_PATTERN.fullmatch(value)))
         elif key == "visible_columns":
             ok = value is None or (isinstance(value, list) and len(value) <= 20 and all(isinstance(item, str) and len(item) <= 64 for item in value))
         elif key == "filter_text":
@@ -1287,6 +1311,7 @@ def _settings_values(
         values.update({"linked_list_id": definition.id, "list_snapshot": _list_snapshot(db, definition)})
         values.update({key: None for key in LIST_SETTING_KEYS})
         values["linked_list_highlight_empty"] = False
+        values["linked_list_show_totals"] = False
     if payload.list_display is not None:
         display = _list_display_values(payload.list_display)
         normalized = list_columns.normalize_config_column_keys(db, {"linked_list_id": list_id, **display}, tenant_id=protocol.tenant_id) or {}

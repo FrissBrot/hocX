@@ -36,7 +36,9 @@
     "feedbackLabel": "È stato utile?",
     "feedbackUp": "Utile",
     "feedbackDown": "Non utile",
-    "feedbackThanks": "Grazie per il riscontro."
+    "feedbackThanks": "Grazie per il riscontro.",
+    "dataPaused": "Il contingente della vostra organizzazione non basta questo mese per domande sui vostri dati. Le domande di aiuto sull'uso di hocX restano possibili. Nel frattempo trovi i contenuti qui:",
+    "deepQuota": "Il contingente non basta per un'analisi più approfondita; questa risposta proviene dal livello standard."
   },
   "access": {
     "title": "Perché non lo vedi",
@@ -51,7 +53,9 @@
     "tooLong": "La domanda è troppo lunga (al massimo {max, number} caratteri).",
     "unavailable": "L'assistente non è al momento disponibile.",
     "provider": "L'assistente non risponde al momento. Riprova più tardi.",
-    "generic": "Non ha funzionato. Riprova."
+    "generic": "Non ha funzionato. Riprova.",
+    "quotaExhausted": "Il contingente della vostra organizzazione è esaurito e hai raggiunto il limite giornaliero di domande di aiuto. Domani potrai di nuovo chiedere.",
+    "costCap": "L’assistente è sospeso per la vostra organizzazione fino a fine mese: il limite mensile è stato raggiunto."
   },
   "spotlight": {
     "done": "Fatto",
@@ -86,6 +90,27 @@
       "platform_off": "L'assistente non è ancora disponibile.",
       "feature_not_booked": "L'assistente non è incluso nell'abbonamento della vostra organizzazione.",
       "not_in_pilot": "L'assistente è attualmente disponibile solo per organizzazioni selezionate."
+    },
+    "usage": {
+      "title": "Consumo di {month}",
+      "noQuota": "L'abbonamento della vostra organizzazione non include un contingente per l'assistente. Le domande sui vostri dati sono quindi sospese; le domande di aiuto sull'uso di hocX restano possibili, al massimo {limit, plural, one {# domanda} other {# domande}} per persona al giorno.",
+      "empty": "Il contingente di questo mese è esaurito. Le domande sui vostri dati sono sospese fino al mese prossimo; le domande di aiuto sull'uso di hocX restano possibili, al massimo {limit, plural, one {# domanda} other {# domande}} per persona al giorno. Non ci sono costi aggiuntivi.",
+      "nearlyEmpty": "Ancora {remaining, number} domande su {quota, number} questo mese.",
+      "meterLabel": "Domande utilizzate questo mese",
+      "bar": "{used, number} domande su {quota, number} questo mese",
+      "kpiLabel": "Consumo dell'assistente",
+      "used": "Utilizzato",
+      "remaining": "Rimanente",
+      "help": "Aiuto",
+      "data": "Dati",
+      "deep": "Approfondito",
+      "tariffs": "Una domanda di aiuto conta come {help, plural, one {# domanda} other {# domande}}, una domanda sui vostri dati come {data, plural, one {# domanda} other {# domande}}, un'analisi approfondita come {deep, plural, one {# domanda} other {# domande}}. Viene conteggiata solo una risposta con fonte.",
+      "free": "{count, plural, one {# domanda di aiuto è stata elaborata} other {# domande di aiuto sono state elaborate}} senza contingente (limite giornaliero per persona).",
+      "historyTitle": "Ultimi mesi",
+      "month": "Mese",
+      "questions": "Risposte",
+      "privacy": "Il conteggio avviene per organizzazione, non per persona. Il contingente riparte ogni mese di calendario.",
+      "limitReached": "Il limite mensile della vostra organizzazione è stato raggiunto. L’assistente è sospeso per voi fino a fine mese; le altre organizzazioni non sono interessate."
     }
   }
 }

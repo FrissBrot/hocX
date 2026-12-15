@@ -9,11 +9,11 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Date, cast, func, select
+from sqlalchemy import Date, case, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.core.features_generated import F
-from app.models import AssistantQuestion, AssistantTenant, Tenant, TenantFeature
+from app.models import AssistantQuestion, AssistantTenant, AssistantUsageMonth, Plan, Tenant, TenantFeature
 
 Q = AssistantQuestion
 
@@ -123,3 +123,42 @@ def tenants(db: Session, *, since: datetime, limit: int = 200) -> list[dict[str,
     ).all()
     return [{"id": str(row[0]), "name": row[1], "enabled": bool(row[2]), "pilot": bool(row[3]), "questions": _int(row[4]),
              "credits": _int(row[5])} for row in rows]
+
+
+def cost_caps(db: Session, *, month: date, limit: int = 200) -> list[dict[str, Any]]:
+    """1605: Organisationen mit eigenem Kostendeckel (Konsole) - Deckel, Standard des Abos, Einkauf im
+    Monat und ob erreicht. Nur Plattform."""
+    U = AssistantUsageMonth
+    rows = db.execute(
+        select(Tenant.public_id, Tenant.name, AssistantTenant.cost_cap_rp, Plan.assistant_cost_cap_rp, U.cost_uchf)
+        .select_from(AssistantTenant).join(Tenant, Tenant.id == AssistantTenant.tenant_id)
+        .outerjoin(Plan, Plan.code == Tenant.plan_code)
+        .outerjoin(U, (U.tenant_id == AssistantTenant.tenant_id) & (U.month == month))
+        .where(AssistantTenant.cost_cap_override.is_(True))
+        .order_by(Tenant.name)
+        .limit(limit)
+    ).all()
+    return [{"id": str(row[0]), "name": row[1], "cap_rp": row[2], "plan_cap_rp": row[3],
+             "cost_chf": round(_int(row[4]) / 1_000_000, 4),
+             "reached": row[2] is not None and _int(row[4]) >= row[2] * 10_000} for row in rows]
+
+
+def usage_month(db: Session, *, month: date, limit: int = 200) -> list[dict[str, Any]]:
+    """B1: Monatskonto je Organisation (laufender Monat) - Kontingent, abgebucht, reserviert, Fragen,
+    gemessene Credits und Einkauf. Nur Plattform (Kosten/Marge), nie Inhalte oder Personen."""
+    U = AssistantUsageMonth
+    rows = db.execute(
+        select(Tenant.public_id, Tenant.name, Plan.included_assistant_credits, U.booked, U.reserved, U.measured, U.cost_uchf,
+               U.questions_help, U.questions_data, U.questions_deep, U.questions_free,
+               case((AssistantTenant.cost_cap_override.is_(True), AssistantTenant.cost_cap_rp), else_=Plan.assistant_cost_cap_rp))
+        .select_from(U).join(Tenant, Tenant.id == U.tenant_id).outerjoin(Plan, Plan.code == Tenant.plan_code)
+        .outerjoin(AssistantTenant, AssistantTenant.tenant_id == U.tenant_id)
+        .where(U.month == month)
+        .order_by(U.cost_uchf.desc(), Tenant.name)
+        .limit(limit)
+    ).all()
+    return [{"id": str(row[0]), "name": row[1], "quota": _int(row[2]), "used": _int(row[3]), "reserved": _int(row[4]),
+             "measured": _int(row[5]), "cost_chf": round(_int(row[6]) / 1_000_000, 4),
+             "questions": _int(row[7]) + _int(row[8]) + _int(row[9]), "free": _int(row[10]),
+             # 1605: wirksamer Kostendeckel (Rappen, None = keiner) und ob erreicht
+             "cap_rp": row[11], "cap_reached": row[11] is not None and _int(row[6]) >= row[11] * 10_000} for row in rows]

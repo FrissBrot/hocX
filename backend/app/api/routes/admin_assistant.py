@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assistant import metrics, provider, settings_service
+from app.assistant import credits, metrics, provider, settings_service
 from app.assistant.provider import ChatRequest, ProviderError
 from app.auth_security import admin_action_alert
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner
@@ -25,7 +25,7 @@ from app.core.admin_step_up import require_step_up
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
-from app.models import Tenant
+from app.models import AssistantTenant, Tenant
 from app.services.audit_service import AuditService
 
 router = APIRouter(dependencies=[Depends(get_current_admin)])
@@ -40,6 +40,20 @@ class PlatformUpdate(BaseModel):
     user_per_minute: int = Field(ge=1, le=60)
     max_question_chars: int = Field(ge=200, le=4000)
     models: settings_service.ModelTable
+    # B1: Plattform-Monatsbudget in CHF Einkauf (None = keines) und Tageslimit Hilfe bei leerem Kontingent
+    # Pflichtfelder: ein Client ohne diese Felder darf das Budget nicht still löschen
+    monthly_budget_chf: int | None = Field(ge=0, le=1_000_000)
+    help_per_day: int = Field(ge=1, le=500)
+
+
+class CostCapUpdate(BaseModel):
+    """1605: Kostendeckel einer Organisation. ``override`` = False: Standard des Abos gilt."""
+
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: uuid.UUID
+    override: bool
+    # Rappen Einkauf je Monat; None = kein Deckel (nur mit override)
+    cost_cap_rp: int | None = Field(default=None, ge=0, le=10_000_000)
 
 
 class PilotUpdate(BaseModel):
@@ -47,6 +61,18 @@ class PilotUpdate(BaseModel):
 
     tenant_id: uuid.UUID
     pilot: bool
+
+
+def _budget(db: Session, platform: settings_service.Platform) -> dict:
+    """Plattform-Monatsbudget: Einkauf des laufenden Monats (aus gemessenen Tokens × Einkaufspreis)."""
+    month = credits.month_of()
+    cost = credits.platform_cost_uchf(db, month)
+    budget = platform.monthly_budget_chf
+    return {
+        "month": month.isoformat(), "budget_chf": budget, "cost_chf": round(cost / 1_000_000, 4),
+        "percent": None if not budget else round(cost / (budget * 10_000), 1),
+        "reached": credits.budget_reached(db, budget, month),
+    }
 
 
 def _read(db: Session) -> dict:
@@ -66,7 +92,13 @@ def _read(db: Session) -> dict:
         "max_question_chars": platform.max_question_chars,
         "global_per_minute": settings.assistant_global_requests_per_minute,
         "models": platform.models.model_dump(),
+        "models_fallback": platform.models_fallback,
         "updated_at": platform.updated_at,
+        "paused_reason": platform.paused_reason,
+        "help_per_day": platform.help_per_day,
+        "budget": _budget(db, platform),
+        "usage_month": metrics.usage_month(db, month=credits.month_of(now)),
+        "cost_caps": metrics.cost_caps(db, month=credits.month_of(now)),
         "metrics": metrics.overview(db, now=now),
         "outcomes_30d": metrics.outcomes(db, since=month_ago),
         "areas_30d": metrics.areas(db, since=month_ago),
@@ -87,12 +119,14 @@ def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin:
     settings_service.update_platform(
         db, admin_id=admin.admin_id, availability=payload.availability, paused=payload.paused,
         user_per_minute=payload.user_per_minute, max_question_chars=payload.max_question_chars, models=payload.models,
+        monthly_budget_chf=payload.monthly_budget_chf, help_per_day=payload.help_per_day,
     )
     audit.log(db, action="assistant.platform_updated", actor_email=admin.email, entity_type="assistant_platform",
               details={"availability": payload.availability, "paused": payload.paused, "user_per_minute": payload.user_per_minute,
-                       "max_question_chars": payload.max_question_chars,
-                       "models": {stage: {"model": row.model, "fallback": row.fallback} for stage, row in
-                                  (("R", payload.models.R), ("S", payload.models.S))}})
+                       "max_question_chars": payload.max_question_chars, "monthly_budget_chf": payload.monthly_budget_chf,
+                       "help_per_day": payload.help_per_day,
+                       "models": {stage: {"model": row.model, "fallback": row.fallback, "tariff": row.tariff} for stage, row in
+                                  ((stage, getattr(payload.models, stage)) for stage in settings_service.STAGES)}})
     db.commit()
     admin_action_alert.alert(db, "security_settings_changed", actor=admin, area="assistant")
     return _read(db)
@@ -106,6 +140,22 @@ def put_assistant_pilot(payload: PilotUpdate, db: Session = Depends(get_db), adm
     settings_service.set_tenant_pilot(db, tenant_id, payload.pilot)
     audit.log(db, action="assistant.pilot_updated", actor_email=admin.email, tenant_id=tenant_id, entity_type="assistant_tenant",
               details={"pilot": payload.pilot})
+    db.commit()
+    return _read(db)
+
+
+@router.put("/assistant/cost-cap", dependencies=[Depends(require_step_up("platform-settings"))])
+def put_assistant_cost_cap(payload: CostCapUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    """Kostendeckel je Organisation (Konsole, Owner, frische Bestätigung), mit Audit."""
+    tenant_id = db.scalar(select(Tenant.id).where(Tenant.public_id == payload.tenant_id))
+    if tenant_id is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    previous = credits.cost_cap_rp(db, tenant_id)
+    previous_override = bool(db.scalar(select(AssistantTenant.cost_cap_override).where(AssistantTenant.tenant_id == tenant_id)))
+    settings_service.set_tenant_cost_cap(db, tenant_id, override=payload.override, cost_cap_rp=payload.cost_cap_rp)
+    audit.log(db, action="assistant.cost_cap_updated", actor_email=admin.email, tenant_id=tenant_id, entity_type="assistant_tenant",
+              details={"override": payload.override, "cost_cap_rp": payload.cost_cap_rp if payload.override else None,
+                       "previous_rp": previous, "previous_override": previous_override})
     db.commit()
     return _read(db)
 

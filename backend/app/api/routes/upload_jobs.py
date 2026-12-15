@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.services.content_access import effective_level_expr
+from app.services.content_access import effective_level_expr, stored_file_app_clause
 from app.services.event_visibility import event_read_scope
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_video_mime
 from app.core.db import get_db
@@ -287,7 +287,11 @@ def _protocol_visible(db: Session, user: CurrentUser):
     hängen (z. B. in einen Entwurf übernommene Fotos), erscheinen im Upload-Verlauf weder mit ID
     noch in Zählern. None = keine Einschränkung."""
     scope = AccessService().protocol_read_scope(db, user)
-    return None if scope is None else protocol_file_clause(StoredFile.id, scope)
+    if scope is None:
+        return None
+    # Klassifizierung (K5): eigene Stufe der Datei/ihres Auftrags bis zur Clearance - wie GET /files
+    # (protocol_overview_clause); eine später hochgestufte Datei fehlt in IDs und Zählern
+    return and_(protocol_file_clause(StoredFile.id, scope), stored_file_app_clause(StoredFile.id, scope.max_level))
 
 
 def _file_states(db: Session, user: CurrentUser, file_ids: set[int]) -> dict[int, UploadJobItemFile]:

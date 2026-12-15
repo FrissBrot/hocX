@@ -243,6 +243,12 @@ STEP2_CASES = [
     ("submissions_list", {}, "submissions"),
     ("submission_get", "assignment", "submissions"),
     ("submission_file_get", "upload_file", "submissions"),
+    # 1.17 (Paket W, Migration 1610): Suchindex der Protokolle und Rückmeldungen je Termin
+    ("protocol_search", {"query": "lager"}, {"protocols": {"mask_names": False}}),
+    ("protocol_search", {"query": "lager"}, {"protocols": {}}),
+    ("file_text_search", {"query": "lager"}, {"files": {"mask_names": False}}),
+    ("attendance_stats", {"date_from": "2020-01-01"}, {"events": {}}),
+    ("stats_overview", {"year": 2026}, {"protocols": {}}),
 ]
 
 

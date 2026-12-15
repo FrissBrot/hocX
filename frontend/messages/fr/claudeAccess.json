@@ -69,7 +69,7 @@
     "cloudBlocked": "Importations cloud : bloquées",
     "cloudReleased": "Importations cloud : Microsoft, Dropbox, WebDAV autorisés (jamais Google)"
   },
-  "maskingLimits": "Seuls les noms connus des personnes de l'organisation sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
+  "maskingLimits": "Seuls les noms connus et les surnoms enregistrés des personnes de l'organisation sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms non enregistrés, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
   "errors": {
     "claude_unavailable": "L'accès Claude n'est actuellement pas possible pour vous.",
     "claude_ack_required": "Veuillez d'abord confirmer la remarque.",
@@ -472,7 +472,11 @@
       "submission_get": "Voir une remise",
       "submission_file_get": "Charger un fichier de remise",
       "hocx_whoami": "Expliquer la visibilité",
-      "todo_stats": "Compter les tâches"
+      "todo_stats": "Compter les tâches",
+      "protocol_search": "Rechercher dans les procès-verbaux",
+      "file_text_search": "Rechercher dans le texte des fichiers",
+      "attendance_stats": "Compter les présences",
+      "stats_overview": "Statistiques des procès-verbaux"
     },
     "loadMore": "Charger les plus anciens",
     "outcomeWithReason": "{outcome} : {reason}",

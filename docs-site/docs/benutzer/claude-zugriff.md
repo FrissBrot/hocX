@@ -104,6 +104,15 @@ Seit 1.16 hat Claude zusätzlich:
 | `hocx_whoami` | «Warum sieht Claude das nicht?» | Je Bereich, ob er lesbar ist, und sonst den Grund: nicht in der Verbindung gewählt, von der Organisation nicht erlaubt, Leserecht fehlt deiner Rolle (mit Name des Rechts) oder in der Verbindung nichts ausgewählt. Dazu deine Leserechte über Claude, die Namensmaskierung je Bereich und die Obergrenze «intern». Keine Inhalte und keine Namen. |
 | `todo_stats` | Fragen wie «Wie viele Pendenzen sind überfällig?» | Von hocX gerechnete Zahlen: gesamt, offen, in Arbeit, erledigt, abgebrochen, überfällig, ohne Fälligkeit, fällig in 7 und 30 Tagen, erledigt in den letzten 30 Tagen, wahlweise offene je Fälligkeitstag (bis 60 Tage). Gezählt wird genau, was die Pendenzenliste für Claude zeigen würde – mit denselben Filtern der Verbindung, ohne Entwürfe und ohne Vertrauliches. Keine Bussen. |
 
+Seit 1.17 kommen Suche und Auswertungen dazu:
+
+| Werkzeug | Wofür | Was Claude bekommt |
+|---|---|---|
+| `protocol_search` | «Was wurde zum Budget beschlossen?» | Volltextsuche in den Texten abgeschlossener Protokolle (Texte, Aufzählungen). Je Treffer die Fundstelle – Protokoll, Traktandum, Block – und ein kurzer Auszug. Es gilt dieselbe Leseregel wie für die Protokollliste: keine Entwürfe, kein Vertrauliches, Lesekreise und die Filter der Verbindung. Mit Namensmaskierung kann Claude nicht nach einem Namen suchen, nur nach einem Platzhalter wie «Person 3». |
+| `file_text_search` | «In welchem Dokument steht etwas zum Lagerplatz?» | Volltextsuche im erkannten Text der Dokumente, die die Verbindung freigibt, mit kurzem Auszug. Stufe je Datei: höchstens «intern». Den ganzen Text liefert weiterhin `file_get_text`. |
+| `attendance_stats` | «Wie viele haben fürs Lager zugesagt?» | Von hocX gerechnete Zahlen je Termin mit Anwesenheitserfassung (eingeladen, zugesagt, abgemeldet, offen, anwesend, verspätet, entschuldigt, abwesend) und die Summe über den Zeitraum. Keine Namen, keine Abmeldegründe. |
+| `stats_overview` | «Wie war die Anwesenheit dieses Jahr?» | Anzahl abgeschlossener Protokolle und Anwesenheit aus den Anwesenheitsblöcken, gesamt und je Monat. Je Person nur deine eigene Zeile, ausser die Organisation zeigt die Statistik je Person allen. Keine Bussen, keine Finanzen. |
+
 Die Terminliste lässt sich zusätzlich nach Kategorie filtern, abgesagte Termine ausblenden und –
 nur ohne Namensmaskierung – nach einem Text im Titel durchsuchen (mit Maskierung wird die Suche wie
 der Tag-Filter ignoriert, damit die Treffer keine Namen verraten).

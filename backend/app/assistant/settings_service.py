@@ -6,6 +6,7 @@ Plan. Anbieter, Endpunkt und Schlüssel stehen nie hier (nur Server-Konfiguratio
 """
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -22,9 +23,12 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import AssistantPlatform, AssistantTenant
 
+_logger = logging.getLogger("hocx.assistant")
+
 AVAILABILITY = ("none", "pilot", "all")
-# Stufen in A1: R = Einordnung, S = einfache Hilfe. M/L (Werkzeuge, gründlich) folgen mit A2.
-STAGES = ("R", "S")
+# Stufen: R = Einordnung, S = einfache Hilfe, M = Daten (Werkzeuge, A2), L = gründlich (A2). M/L sind
+# seit B1 (1.17) Pflicht in der Tabelle, damit Tarif und Preise feststehen, bevor A2 sie nutzt.
+STAGES = ("R", "S", "M", "L")
 ModelName = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,119}$")]
 
 
@@ -37,6 +41,11 @@ class StageModel(BaseModel):
     # Credits je 1000 Tokens (Plan 6), intern; angezeigt werden «Fragen»
     weight_in: float = Field(ge=0, le=100)
     weight_out: float = Field(ge=0, le=100)
+    # B1: Tarif = abgebuchte «Fragen» je Frage dieser Stufe (fest, vorhersehbar; R wird nie abgebucht)
+    tariff: int = Field(ge=0, le=1000)
+    # B1: Einkaufspreis in CHF je 1 Mio. Tokens (Monatsbudget, Einkauf/Marge nur für die Plattform)
+    price_in: float = Field(ge=0, le=1000)
+    price_out: float = Field(ge=0, le=1000)
 
 
 class ModelTable(BaseModel):
@@ -44,13 +53,25 @@ class ModelTable(BaseModel):
 
     R: StageModel
     S: StageModel
+    M: StageModel
+    L: StageModel
 
 
+# Tarif-Stufe je Art der Frage (Anzeige «Fragen»): Hilfe = S, Daten = M, Gründlich = L
+TARIFF_STAGES = ("S", "M", "L")
+
+_GEMMA = "google/gemma-4-31B-it"
+_MINISTRAL = "mistralai/Ministral-3-14B-Instruct-2512"
+_MISTRAL_SMALL = "mistralai/Mistral-Small-4-119B-2603"
 DEFAULT_MODELS = ModelTable(
-    R=StageModel(model="google/gemma-4-31B-it", fallback="mistralai/Ministral-3-14B-Instruct-2512", max_tokens=200,
-                 weight_in=0.16, weight_out=0.32),
-    S=StageModel(model="google/gemma-4-31B-it", fallback="mistralai/Ministral-3-14B-Instruct-2512", max_tokens=700,
-                 weight_in=0.16, weight_out=0.32),
+    R=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=200, weight_in=0.16, weight_out=0.32, tariff=0, price_in=0.20,
+                 price_out=0.40),
+    S=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=700, weight_in=0.16, weight_out=0.32, tariff=1, price_in=0.20,
+                 price_out=0.40),
+    M=StageModel(model=_MISTRAL_SMALL, fallback=_GEMMA, max_tokens=900, weight_in=0.16, weight_out=0.60, tariff=5, price_in=0.20,
+                 price_out=0.75),
+    L=StageModel(model=_MISTRAL_SMALL, fallback=None, max_tokens=2500, weight_in=0.16, weight_out=0.60, tariff=25, price_in=0.20,
+                 price_out=0.75),
 )
 
 
@@ -62,13 +83,22 @@ class Platform:
     max_question_chars: int = 2000
     models: ModelTable = field(default_factory=lambda: DEFAULT_MODELS)
     updated_at: datetime | None = None
+    # B1: Monatsbudget (CHF Einkauf, None = keines), Tageslimit Hilfe bei leerem Kontingent, Grund
+    # des Notschalters (manual/budget)
+    monthly_budget_chf: int | None = None
+    help_per_day: int = 20
+    paused_reason: str | None = None
+    models_fallback: bool = False
 
 
 def parse_models(raw: object) -> ModelTable:
-    """Gespeicherte Tabelle; ungültig/leer = Standard (nie eine halbe Tabelle verwenden)."""
+    """Gespeicherte Tabelle; ungültig/leer = Standard (nie eine halbe Tabelle verwenden). Der Rückfall
+    wird gemeldet (Log, Konsole) - Migration 1600 ergänzt gespeicherte Tabellen um M/L, Tarif und Preise."""
     try:
         return ModelTable.model_validate(raw)
     except ValueError:
+        if raw:
+            _logger.warning("assistant: gespeicherte Modelltabelle ungültig, Standardtabelle aktiv")
         return DEFAULT_MODELS
 
 
@@ -76,12 +106,21 @@ def platform(db: Session) -> Platform:
     row = db.get(AssistantPlatform, True)
     if row is None:
         return Platform()
+    models = parse_models(row.models)
     return Platform(availability=row.availability, paused=row.paused, user_per_minute=row.user_per_minute,
-                    max_question_chars=row.max_question_chars, models=parse_models(row.models), updated_at=row.updated_at)
+                    max_question_chars=row.max_question_chars, models=models, updated_at=row.updated_at,
+                    monthly_budget_chf=row.monthly_budget_chf, help_per_day=row.help_per_day, paused_reason=row.paused_reason,
+                    models_fallback=bool(row.models) and models is DEFAULT_MODELS)
+
+
+_KEEP = object()
 
 
 def update_platform(db: Session, *, admin_id: int | None, availability: str, paused: bool, user_per_minute: int,
-                    max_question_chars: int, models: ModelTable) -> AssistantPlatform:
+                    max_question_chars: int, models: ModelTable, monthly_budget_chf: int | None | object = _KEEP,
+                    help_per_day: int | None = None) -> AssistantPlatform:
+    """Konsole (Owner). Der Notschalter von Hand gilt als ``manual``; bleibt er gesetzt, bleibt ein
+    vom Budget gesetzter Grund stehen (der Monatswechsel hebt nur Budget-Pausen auf)."""
     if availability not in AVAILABILITY:
         raise ValueError("availability")
     row = db.get(AssistantPlatform, True)
@@ -89,7 +128,16 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
         row = AssistantPlatform(id=True)
         db.add(row)
     row.availability = availability
+    if not paused:
+        row.paused_reason = None
+        row.paused_month = None
+    elif not row.paused:
+        row.paused_reason = "manual"
     row.paused = paused
+    if monthly_budget_chf is not _KEEP:
+        row.monthly_budget_chf = monthly_budget_chf  # type: ignore[assignment]
+    if help_per_day is not None:
+        row.help_per_day = help_per_day
     row.user_per_minute = user_per_minute
     row.max_question_chars = max_question_chars
     row.models = models.model_dump()
@@ -120,6 +168,13 @@ def set_tenant_pilot(db: Session, tenant_id: int, pilot: bool) -> None:
     _upsert_tenant(db, tenant_id, {"pilot": pilot})
 
 
+def set_tenant_cost_cap(db: Session, tenant_id: int, *, override: bool, cost_cap_rp: int | None) -> None:
+    """Kostendeckel der Organisation (1605). Nur Plattform-Administration (Systemkontext; mit
+    gebundenem Mandanten hält der Wächter-Trigger die Spalten fest). ``override`` = False: Standard
+    des Abos gilt wieder (der gespeicherte Wert wird geleert)."""
+    _upsert_tenant(db, tenant_id, {"cost_cap_override": override, "cost_cap_rp": cost_cap_rp if override else None})
+
+
 def offer_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
     """Warum die Organisation den Assistenten gerade nicht einschalten/nutzen kann (unabhängig von
     ihrem eigenen Opt-in). None = angeboten."""
@@ -148,6 +203,11 @@ def availability_reason(db: Session, user: CurrentUser, settings: Platform | Non
     if row is None or not row.enabled:
         return "tenant_disabled"
     if settings.paused:
+        return "paused"
+    # Plattform-Monatsbudget erreicht: sofort wie Notschalter (der Job setzt ihn innert Minuten)
+    from app.assistant import credits
+
+    if credits.budget_reached(db, settings.monthly_budget_chf):
         return "paused"
     if not user.can(P.ASSISTANT_USE):
         return "permission_missing"

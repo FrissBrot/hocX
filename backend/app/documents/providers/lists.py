@@ -11,7 +11,7 @@ from sqlalchemy import select
 from app.core.permissions import P
 from app.documents.catalog import BlockSpec, ListTableParams
 from app.documents.context import BuildContext, DocumentPermissionError, format_date_range
-from app.documents.model import Cell, ListTableBlock, TableColumn, TableData, TableGroup, TableRow
+from app.documents.model import Cell, CellExport, ListTableBlock, TableColumn, TableData, TableGroup, TableRow
 from app.documents.providers.common import inline_text, sort_key, spec_fields, text_cell
 from app.models import Event, ListDefinition, ListEntry, Participant
 from app.services import field_values, list_columns, list_display, list_legacy_adapter
@@ -145,6 +145,62 @@ def _sort_value(ctx: BuildContext, view: "_View", key: str, value: dict) -> tupl
     return field_values.sort_key(field, value, text=text)
 
 
+def _decimals(field: field_values.Field) -> int | None:
+    decimals = field.config.get("decimals")
+    return decimals if isinstance(decimals, int) and not isinstance(decimals, bool) and 0 <= decimals <= field_values.MAX_DECIMALS else None
+
+
+def _value_cell(view: "_View", key: str, value: dict, text: str, *, highlight_empty: bool = False) -> Cell:
+    """Zelle einer Listenspalte (1.17, L3): Zahl rechtsbündig (``amount``), Ja/Nein als Haken
+    (``check``), sonst Text. ``export`` trägt Zahl/Datum/Ja-Nein typisiert für CSV/Excel."""
+    value_type = view.types[key]
+    if value_type == field_values.BOOLEAN:
+        flag = field_values.bool_of(value)
+        return Cell(k="check", checked=flag, export=CellExport(kind="bool", value="1" if flag else "0"))
+    if not str(text or "").strip():
+        return Cell(k="text", v="—", tone="warning") if highlight_empty else text_cell("")
+    if value_type == field_values.NUMBER:
+        number = field_values.number_of(value)
+        field = view.fields.get(key) or field_values.Field(value_type=value_type)
+        export = CellExport(kind="number", value=format(number, "f"), decimals=_decimals(field)) if number is not None else None
+        return Cell(k="amount", v=text, export=export)
+    if value_type == field_values.DATE:
+        parsed = field_values.date_of(value)
+        return text_cell(text, export=CellExport(kind="date", value=parsed.isoformat()) if parsed else None)
+    return text_cell(text)
+
+
+def _number_keys(view: "_View", keys: list[str]) -> list[str]:
+    return [key for key in keys if view.types[key] in field_values.SUMMABLE_TYPES]
+
+
+def _total_cells(ctx: BuildContext, view: "_View", keys: list[str], entries: list[dict], *, label: str) -> list[Cell]:
+    """Summenzeile: Summe je Zahlspalte (exakt, Decimal), Beschriftung in der ersten anderen Spalte."""
+    cells: list[Cell] = []
+    labelled = False
+    for key in keys:
+        if view.types[key] in field_values.SUMMABLE_TYPES:
+            field = view.fields.get(key) or field_values.Field(value_type=view.types[key])
+            result = field_values.total(field, (entry["values"].get(key) for entry in entries))
+            amount = result[0] if result else None
+            cells.append(Cell(
+                k="amount", v=field_values.format_total(field, amount) if result and result[1] else "",
+                export=CellExport(kind="number", value=format(amount, "f"), decimals=_decimals(field)) if result and result[1] else None,
+            ))
+        elif not labelled:
+            cells.append(text_cell(label))
+            labelled = True
+        else:
+            cells.append(text_cell(""))
+    return cells
+
+
+def _total_label(ctx: BuildContext) -> str:
+    from app.documents.strings import strings_for
+
+    return strings_for(getattr(ctx, "language", None)).get("label.total", "")
+
+
 def _sort_text(ctx: BuildContext, value_type: str, value: dict) -> str:
     if value_type == "participant":
         participant = ctx.entity_by_ref(Participant, value.get("participant_id"))
@@ -222,7 +278,9 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
         others = [key for key in keys if key not in (label_key, assignment_key)]
         keys = ([label_key] if label_key else []) + others + [assignment_key]
     titles = {key: title for key, title, _type in view.columns}
-    columns = [TableColumn(key=key, label=titles[key]) for key in keys]
+    # Zahl rechtsbündig, Ja/Nein mittig (Haken)
+    aligns = {field_values.NUMBER: "right", field_values.BOOLEAN: "center"}
+    columns = [TableColumn(key=key, label=titles[key], align=aligns.get(view.types[key], "left")) for key in keys]
     items_source = view.entries
 
     filter_column = _resolve_key(view, definition, config.get("linked_list_filter_column"))
@@ -231,9 +289,16 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
         filter_participant = ctx.ref_to_internal_id(Participant, config.get("linked_list_filter_participant_id"))
         filter_event = ctx.ref_to_internal_id(Event, config.get("linked_list_filter_event_id"))
         filter_text = str(config.get("linked_list_filter_text") or "").strip().lower()
+        # Auswahl über die ID der Option, Ja/Nein über den Wert (1.17, L3)
+        filter_option = config.get("linked_list_filter_option_id")
+        filter_bool = config.get("linked_list_filter_bool")
 
         def matches(entry: dict) -> bool:
             value = entry["values"].get(filter_column) or {}
+            if filter_type == field_values.CHOICE and isinstance(filter_option, str) and filter_option:
+                return value.get("option_id") == filter_option
+            if filter_type == field_values.BOOLEAN and isinstance(filter_bool, bool):
+                return field_values.bool_of(value) is filter_bool
             if filter_type == "participant" and filter_participant:
                 return ctx.ref_to_internal_id(Participant, value.get("participant_id")) == filter_participant
             if filter_type == "participants" and filter_participant:
@@ -268,42 +333,51 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
         items = filled + [item for item in items if item["sort"][0] != 0]
 
     highlight_empty = bool(config.get("linked_list_highlight_empty", False))
+    # Summenzeile je Zahlspalte (Entscheid F4: Schalter am Block «Summe anzeigen»)
+    show_totals = config.get("linked_list_show_totals") is True and bool(_number_keys(view, keys))
+    shown_entries = [item["entry"] for item in items]
+    totals = _total_cells(ctx, view, keys, shown_entries, label=_total_label(ctx)) if show_totals and items else None
 
-    def cell(value: str) -> Cell:
-        if not str(value or "").strip() and highlight_empty:
-            return Cell(k="text", v="—", tone="warning")
-        return text_cell(value)
+    def cell(key: str, item: dict) -> Cell:
+        return _value_cell(view, key, item["entry"]["values"].get(key) or {}, item["texts"][key], highlight_empty=highlight_empty)
 
-    def assignment_cell(key: str, value: str) -> Cell:
+    def assignment_cell(key: str, item: dict) -> Cell:
+        value = item["texts"][key]
         if key != assignment_key:
-            return text_cell(value)
+            return _value_cell(view, key, item["entry"]["values"].get(key) or {}, value)
         if str(value or "").strip():
             return text_cell(value)
         return Cell(k="text", v="", note_key="listAssignment.open", tone="warning" if highlight_empty else "default")
 
     if assignment_key:
-        rows = [TableRow(cells=[assignment_cell(key, item["texts"][key]) for key in keys]) for item in items]
-        return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [])
+        rows = [TableRow(cells=[assignment_cell(key, item) for key in keys]) for item in items]
+        return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [], totals=totals)
 
     if not group_by:
-        rows = [TableRow(cells=[cell(item["texts"][key]) for key in keys]) for item in items]
-        return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [])
+        rows = [TableRow(cells=[cell(key, item) for key in keys]) for item in items]
+        return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [], totals=totals)
 
     # Gruppiert: eine Zeile pro Gruppenwert, die Werte der anderen Spalten zusammengefasst.
+    # Mit «Summe anzeigen» stehen Zahlspalten als Summe der Gruppe statt als Aufzählung.
     grouped: dict[str, dict] = {}
     for item in items:
         group_key = sort_key(item["group"]) or "__empty__"
-        bucket = grouped.setdefault(group_key, {"label": item["group"], "texts": {key: [] for key in keys}})
+        bucket = grouped.setdefault(group_key, {"label": item["group"], "texts": {key: [] for key in keys}, "entries": []})
+        bucket["entries"].append(item["entry"])
         for key in keys:
             bucket["texts"][key].append(inline_text(item["texts"][key]))
+    summed = set(_number_keys(view, keys)) if show_totals else set()
     rows: list[TableRow] = []
     for bucket in grouped.values():
         label_cell = text_cell(bucket["label"]) if bucket["label"] else Cell(k="text", v="", note_key="group.noValue")
+        group_sums = dict(zip(keys, _total_cells(ctx, view, keys, bucket["entries"], label=""))) if summed else {}
         rows.append(TableRow(cells=[
-            label_cell if key == group_by else text_cell(", ".join(value for value in bucket["texts"][key] if value))
+            label_cell if key == group_by
+            else group_sums[key] if key in summed and key != group_by
+            else text_cell(", ".join(value for value in bucket["texts"][key] if value))
             for key in keys
         ]))
-    return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [])
+    return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [], totals=totals)
 
 
 def provide(ctx: BuildContext, spec: BlockSpec, params: ListTableParams):
@@ -324,6 +398,9 @@ def provide(ctx: BuildContext, spec: BlockSpec, params: ListTableParams):
         "linked_list_filter_participant_id": params.filter_participant_id,
         "linked_list_filter_event_id": params.filter_event_id,
         "linked_list_filter_text": params.filter_text,
+        "linked_list_filter_option_id": params.filter_option_id,
+        "linked_list_filter_bool": {"yes": True, "no": False}.get(params.filter_bool),
+        "linked_list_show_totals": params.show_totals,
         "linked_list_highlight_empty": params.highlight_empty,
         "linked_list_visible_columns": params.visible_columns,
         # Listen-Dokument (Document Studio): immer die Tabelle, die Zuordnung gibt es nur im Protokoll

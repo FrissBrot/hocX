@@ -35,6 +35,9 @@ class CatalogPlanEntry(_CatalogEntry):
     price_yearly_chf: Decimal | None = Field(default=None, ge=0)
     included_users: int | None = Field(default=None, ge=0)
     included_storage_gb: Decimal | None = Field(default=None, ge=0)
+    # KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen»; fehlt das Feld (ältere Dateien), gilt keines
+    included_assistant_credits: int | None = Field(default=None, ge=0, le=10_000_000)
+    assistant_cost_cap_rp: int | None = Field(default=None, ge=0, le=10_000_000)
     feature_codes: list[str] = []
     is_bookable: bool = True
     is_featured: bool = False

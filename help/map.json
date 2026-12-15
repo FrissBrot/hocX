@@ -626,6 +626,30 @@
       }
     },
     {
+      "id": "reading_circles.from_matrix",
+      "kind": "action",
+      "route": "/users/reading-circles",
+      "title_key": "readingCircles.matrix.setOpen",
+      "permission": "reading_circles.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/rollen/",
+        "anchor": "lesekreise-aus-matrizen"
+      },
+      "hint": {
+        "de": "Je Spalte einer Matrix einen Lesekreis anlegen; Personen aus einer Zeile, Stand des jüngsten abgeschlossenen Protokolls.",
+        "en": "Create one reading circle per matrix column; people from one row, as of the latest closed minutes.",
+        "fr": "Créer un cercle de lecture par colonne de matrice ; personnes d'une ligne, état du dernier procès-verbal clôturé.",
+        "it": "Creare una cerchia di lettura per colonna della matrice; persone da una riga, stato dell'ultimo verbale chiuso."
+      },
+      "keywords": {
+        "de": "lesekreise aus matrix einteilung spalten gruppen protokoll abschluss",
+        "en": "reading circles from matrix assignment columns groups minutes",
+        "fr": "cercles depuis matrice répartition colonnes groupes",
+        "it": "cerchie da matrice suddivisione colonne gruppi"
+      }
+    },
+    {
       "id": "tenant_profile",
       "kind": "setting",
       "route": "/tenant-settings",

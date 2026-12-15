@@ -36,7 +36,9 @@
     "feedbackLabel": "Was this helpful?",
     "feedbackUp": "Helpful",
     "feedbackDown": "Not helpful",
-    "feedbackThanks": "Thanks for the feedback."
+    "feedbackThanks": "Thanks for the feedback.",
+    "dataPaused": "Your organization's allowance for this month is not enough for questions about your data. Help questions about using hocX still work. Meanwhile, you can find the content here:",
+    "deepQuota": "The allowance is not enough for a more thorough analysis; this answer comes from the standard level."
   },
   "access": {
     "title": "Why you can't see this",
@@ -51,7 +53,9 @@
     "tooLong": "The question is too long (at most {max, number} characters).",
     "unavailable": "The assistant is currently not available.",
     "provider": "The assistant is not responding right now. Please try again later.",
-    "generic": "That didn't work. Please try again."
+    "generic": "That didn't work. Please try again.",
+    "quotaExhausted": "Your organization's allowance is used up and you have reached today's limit for help questions. You can ask again tomorrow.",
+    "costCap": "The assistant is paused for your organisation until the end of the month: the monthly limit has been reached."
   },
   "spotlight": {
     "done": "Done",
@@ -86,6 +90,27 @@
       "platform_off": "The assistant is not released yet.",
       "feature_not_booked": "The assistant is not included in your organisation's plan.",
       "not_in_pilot": "The assistant is currently only available to selected organisations."
+    },
+    "usage": {
+      "title": "Usage in {month}",
+      "noQuota": "Your organization's subscription includes no assistant allowance. Questions about your data are therefore paused; help questions about using hocX still work, up to {limit, plural, one {# question} other {# questions}} per person and day.",
+      "empty": "This month's allowance is used up. Questions about your data are paused until the next month; help questions about using hocX still work, up to {limit, plural, one {# question} other {# questions}} per person and day. There are no extra costs.",
+      "nearlyEmpty": "{remaining, number} of {quota, number} questions left this month.",
+      "meterLabel": "Questions used this month",
+      "bar": "{used, number} of {quota, number} questions this month",
+      "kpiLabel": "Assistant usage",
+      "used": "Used",
+      "remaining": "Remaining",
+      "help": "Help",
+      "data": "Data",
+      "deep": "Thorough",
+      "tariffs": "A help question counts as {help, plural, one {# question} other {# questions}}, a question about your data as {data, plural, one {# question} other {# questions}}, a thorough analysis as {deep, plural, one {# question} other {# questions}}. Only answers with a source are counted.",
+      "free": "{count, plural, one {# help question ran} other {# help questions ran}} without allowance (daily limit per person).",
+      "historyTitle": "Recent months",
+      "month": "Month",
+      "questions": "Answers",
+      "privacy": "Usage is counted per organization, not per person. The allowance restarts every calendar month.",
+      "limitReached": "Your organisation's monthly limit has been reached. The assistant is paused for you until the end of the month; other organisations are not affected."
     }
   }
 }

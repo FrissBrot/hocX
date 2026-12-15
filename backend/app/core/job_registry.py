@@ -173,6 +173,12 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
     # KI-Assistent (1.16): Zählzeilen ohne Inhalt nach 90 Tagen löschen (app/assistant/cleanup.py)
     _loop("assistant_cleanup", "cleanup", 24 * 60),
+    # KI-Assistent B1 (1.17): hängende Reservierungen freigeben, Notschalter bei erreichtem
+    # Monatsbudget, Budget-Pause im neuen Monat lösen (app/assistant/credits.py)
+    _loop("assistant_credits", "maintenance", 5),
+    # Verlauf der Kontaktdaten (1.17): Zeilen älter als die Frist der Organisation löschen; ohne Frist
+    # (ab Werk unbegrenzt) nichts (services/person_contact_service.py)
+    _loop("contact_history_purge", "cleanup", 24 * 60),
     # Ansichtsstufe der Galerie (1.12): Obergrenze und Einträge gelöschter Dateien. Im Backend, weil
     # dort das Cache-Volume liegt; nur Cache-Dateien, darum auch von Hand auslösbar.
     _loop("photo_display_cache_cleanup", "cleanup", 30, manual=True),
