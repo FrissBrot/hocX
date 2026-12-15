@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { TrashModal } from "@/components/files/trash-modal";
 import { MediaSettingsSection } from "@/components/settings/media-settings";
-import { PackageRequestPanel } from "@/components/settings/package-request";
+import { LazyPackageRequestPanel } from "@/components/settings/package-request-lazy";
 import { CATEGORY_COLORS, categoryHints, categoryLabels } from "@/components/storage/storage-usage-view";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -389,7 +389,7 @@ function MoreStorageCard({ nearlyFull, canOpenTrash, canRequestPackages }: { nea
     <section className={nearlyFull ? "card tenant-storage-side-card tenant-storage-more-warn" : "card tenant-storage-side-card"}>
       <div className="eyebrow">{t("moreTitle")}</div>
       <p className="muted">{t("moreText")}</p>
-      {canRequestPackages ? <PackageRequestPanel kind="storage" /> : null}
+      {canRequestPackages ? <LazyPackageRequestPanel kind="storage" /> : null}
       {canOpenTrash ? (
         <div>
           <button type="button" className="button-secondary" onClick={() => setTrashOpen(true)}>

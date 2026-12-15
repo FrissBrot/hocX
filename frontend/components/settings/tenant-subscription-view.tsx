@@ -24,7 +24,7 @@ import { colorForUser, initials } from "@/components/protocol/collaboration-pres
 import { STORAGE_WARN_RATIO, storageShare, TenantStorageTab } from "@/components/settings/tenant-storage-tab";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { TenantNonprofitPanel } from "@/components/settings/tenant-nonprofit-panel";
-import { TenantAssistantTab } from "@/components/settings/tenant-assistant-tab";
+import { LazyTenantAssistantTab } from "@/components/settings/package-request-lazy";
 import { CATEGORY_COLORS, categoryLabels, StorageQuotaComposition } from "@/components/storage/storage-usage-view";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatFileSize, formatPercentNumber, formatRappen } from "@/lib/utils/format";
@@ -213,7 +213,7 @@ export function TenantSubscriptionView({ initialTenant, canManageMedia = false, 
             content: <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} canRequestPackages={canApplyNonprofit} />,
           },
           // 1.17 B2: Kontingent des KI-Assistenten, Pakete und «Paket anfragen» (settings.manage)
-          ...(canApplyNonprofit ? [{ id: "assistant", label: t("abo.tabs.assistant"), content: <TenantAssistantTab /> }] : []),
+          ...(canApplyNonprofit ? [{ id: "assistant", label: t("abo.tabs.assistant"), content: <LazyTenantAssistantTab /> }] : []),
           {
             id: "invoices",
             label: t("abo.tabs.invoices"),
