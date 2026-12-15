@@ -33,7 +33,11 @@ ALLOWED_TYPES = frozenset({"text", "participant", "participants", "event", "numb
 _SENSITIVE_TITLE = re.compile(
     r"(e-?mail|mail|telefon|tel\b|natel|handy|mobil|phone|adresse|address|strasse|street|plz|postleitzahl|wohnort|"
     r"geburt|birth|jahrgang|alter\b|iban|konto|bank|ahv|avs|sozialvers|versicherten|krankenkasse|gesundheit|allergi|"
-    r"medizin|medikament|notfall|religion|konfession|nationalit|pass\b|ausweis)"
+    r"medizin|medikament|notfall|religion|konfession|nationalit|pass\b|ausweis|"
+    # Kennnummern (ANON-Grundsatz): Mitglieder-, Kunden-, Lizenz-Nr. u. ä. - der Wert allein («JV-1023»)
+    # trägt kein Stichwort, das die Pseudonymisierung erkennen könnte (Fund der Evaluation 1.17)
+    r"kennnummer|(mitglied|member|membre|socio|kunden|client|lizenz|licen|versicherung|personal|j\+s|midata)\w*[ .-]?"
+    r"(nr\b|nr\.|nummer|number|numero|no\b|n°|id\b))"
 )
 
 

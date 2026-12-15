@@ -58,6 +58,9 @@ ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset({P.MEETINGS_READ.value, P.F
 # Bereiche, die der Kanal überhaupt kennt
 ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
+# Stufe L («Gründlicher», Plan 2.2): Listen bis 30 Zeilen; die Zeichen wachsen mit, sonst kürzte ``emit``
+# eine Liste mit 30 Zeilen wieder ab (Deckel der Eingabe-Tokens von L: 150'000)
+ASSISTANT_BUDGET_DEEP = Budget(response_chars=12_000, list_rows=30)
 
 # Feste Standardfilter (keine Verbindung): alles, was die Person in der App bis «intern» sieht
 _FILTERS: dict[str, Any] = {
@@ -92,6 +95,8 @@ class AssistantPrincipal:
     sources: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
     numbers: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
     current_tool: str | None = None
+    # Stufe L («Gründlicher»): grösseres Budget je Werkzeugergebnis (``data_service`` setzt es beim Hochstufen)
+    deep: bool = False
     # Verlauf (1630): (Bereich, Kennung) jedes Objekts, das tatsächlich an den Anbieter ging
     # (``policy.emit`` nach Nachprüfung, Stufe und ANON) - für die erneute Prüfung beim Öffnen
     emitted: list[tuple[str, Any]] = field(default_factory=list, repr=False, compare=False)
@@ -125,7 +130,7 @@ class AssistantPrincipal:
 
     @property
     def budget(self) -> Budget:
-        return ASSISTANT_BUDGET
+        return ASSISTANT_BUDGET_DEEP if self.deep else ASSISTANT_BUDGET
 
     @property
     def originals_allowed(self) -> bool:

@@ -78,7 +78,8 @@ class Caps:
     seconds: float
 
 
-# Deckel je Stufe (Plan 2.2): Modellaufrufe, Eingabe-Tokens gesamt, Zeit
+# Deckel je Stufe (Plan 2.2): Modellaufrufe, Eingabe-Tokens gesamt, Zeit. Die Zeit gilt je Stufe
+# (M höchstens 60 s, danach L höchstens 120 s); ein Schlussaufruf nach dem Deckel kommt dazu.
 CAPS: dict[str, Caps] = {"M": Caps(calls=5, tokens_in=40_000, seconds=60), "L": Caps(calls=8, tokens_in=150_000, seconds=120)}
 # Zwei ungültige Werkzeugaufrufe hintereinander beenden die Stufe
 MAX_INVALID_STREAK = 2
@@ -562,6 +563,10 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                 if base.escalate_deep(db, account, models):
                     progress("deep")
                     state.stage, state.calls, state.stage_tokens, state.invalid_streak = "L", 0, 0, 0
+                    # Stufe L liest Listen bis 30 Zeilen (Plan 2.2), auch in der stillen Nachprüfung
+                    principal.deep = True
+                    if shadow is not None:
+                        shadow.deep = True
                     state.stage_started = time.monotonic()
                     unfinished = False
                     continue

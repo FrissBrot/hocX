@@ -103,8 +103,11 @@ Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe lie
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
   wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).
 - **Gründlicher:** Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,
-  prüft er automatisch gründlicher und sagt das in der Antwort («Gründlicher beantwortet – zählt wie
-  25 Fragen»). Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
+  prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der
+  Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts
+  abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
+- **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
+  Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
 
 ### Vertrauliche Inhalte {#vertraulich}
