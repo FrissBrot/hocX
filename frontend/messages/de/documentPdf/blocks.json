@@ -17,9 +17,9 @@
     "place": "Ort"
   },
   "protocolStatus": {
-    "planned": "Geplant",
-    "prepared": "Vorbereitet",
-    "held": "Durchgeführt",
+    "planned": "In Vorbereitung",
+    "prepared": "Sitzung",
+    "held": "Nachbearbeitung",
     "closed": "Abgeschlossen"
   },
   "todoStatus": {
