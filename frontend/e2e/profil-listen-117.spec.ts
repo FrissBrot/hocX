@@ -10,7 +10,7 @@ import { authFiles } from "./auth";
 // hell/dunkel, 1440 und 390 px; Verlauf per Tastatur (details/summary).
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const p = loadNamespace("messages/de", "participants") as any;
+const p = loadNamespace("messages/de", "contactDetails") as any;
 const lists = loadNamespace("messages/de", "lists") as any;
 const ts = loadNamespace("messages/de", "tenantSettings") as any;
 const nav = loadNamespace("messages/de", "nav") as any;
