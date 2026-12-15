@@ -299,6 +299,10 @@ def test_confirmation_token_is_bound_to_person_and_question():
     for tenant_id, user_id, question in ((9, 2, "Was steht an?"), (1, 9, "Was steht an?"), (1, 2, "Etwas anderes?")):
         with pytest.raises(data_service.ConfidentialInvalid):
             data_service.verify_confirmation(token, tenant_id, user_id, question)
+    bound = data_service.confirmation_token(1, 2, "Was steht an?", 3, session="s1")
+    assert data_service.verify_confirmation(bound, 1, 2, "Was steht an?", session="s1") == 3
+    with pytest.raises(data_service.ConfidentialInvalid):
+        data_service.verify_confirmation(bound, 1, 2, "Was steht an?", session="s2")
     expired = data_service.confirmation_token(1, 2, "Was steht an?", 3, now=0)
     with pytest.raises(data_service.ConfidentialInvalid):
         data_service.verify_confirmation(expired, 1, 2, "Was steht an?")
@@ -389,6 +393,12 @@ def test_tenant_data_opt_in_requires_ack_confidential_ack_and_fresh_login(db, ar
     assert caught.value.status_code == 403
     body = routes.put_assistant_tenant_data(update(enabled=True, areas=["todos", "events"], acknowledged=True), db=db, user=user)
     assert body["data"]["enabled"] and body["data"]["areas"] == ["todos", "events"] and not body["data"]["confidential"]
+    # Bereiche erweitern = mehr Inhalte hinaus: frische Anmeldung; abwählen geht ohne
+    with pytest.raises(HTTPException) as caught:
+        routes.put_assistant_tenant_data(update(enabled=True, areas=["todos", "events", "files"]), db=db, user=stale)
+    assert caught.value.status_code == 403
+    body = routes.put_assistant_tenant_data(update(enabled=True, areas=["todos"]), db=db, user=stale)
+    assert body["data"]["areas"] == ["todos"]
     # Ausschalten geht ohne Bestätigung
     body = routes.put_assistant_tenant_data(update(enabled=False, areas=["todos"], confidential=True), db=db, user=user)
     assert not body["data"]["enabled"] and not body["data"]["confidential"]

@@ -385,7 +385,8 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         access = settings_service.data_access(db, user, platform)
         if access.reason is not None or not data_service.can_confirm(user, access):
             raise data_service.ConfidentialInvalid()
-        confirmed = data_service.verify_confirmation(confidential_token, user.current_tenant_id, user.user_id, question)
+        confirmed = data_service.verify_confirmation(confidential_token, user.current_tenant_id, user.user_id, question,
+                                                     session=user.session_id)
 
     # Schicht 0: Gruss/Dank ohne Modell
     if not confidential_token and len(question) <= 40 and _is_greeting(question):

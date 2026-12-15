@@ -26,12 +26,15 @@ Entscheide 14.12.2026, Grundsatz Anonymisierung).
      Tabellen ``claude_*``), Schreiben nur ``INSERT`` ins Fehlerprotokoll;
    - jede Policy mit Rollenliste, die ``hocx_connector`` nennt, nennt auch ``hocx_assistant``
      (``tests/test_connector_db_role.py`` prüft das künftig für beide Rollen);
-   - eigene RESTRICTIVE-Policies auf ``event``, ``stored_file``, ``protocol_search_doc`` und
-     ``event_attendance``: höchstens die Stufe aus ``hocx_assistant_max_level()`` - «intern», nur
+   - eigene RESTRICTIVE-Policies auf ``protocol``, ``event``, ``stored_file``, ``protocol_search_doc``
+     und ``event_attendance``: höchstens die Stufe aus ``hocx_assistant_max_level()`` - «intern», nur
      wenn die Werkzeug-Session ``hocx.assistant_level = 2`` setzt (bestätigte Frage) «vertraulich»;
      nie darüber;
    - ``hocx_app`` wird Mitglied mit ``INHERIT FALSE, SET TRUE`` (wie 1590) und verliert die
-     Mitgliedschaft in ``hocx_connector`` (nicht mehr gebraucht).
+     Mitgliedschaft in ``hocx_connector`` (nicht mehr gebraucht). Achtung: Rollen und Mitgliedschaften
+     gelten clusterweit - eine zweite Datenbank im selben Cluster mit Code vor 1620 verliert damit
+     die Werkzeug-Rolle (Datenfragen schlagen dort geschlossen fehl). Full-Restore in einen neuen
+     Cluster legt die Rolle an (``backup/restore_core.ensure_app_roles``).
    Die Rolle ist ``NOLOGIN`` (``SET ROLE`` braucht kein Passwort, kein neues Secret).
 
 Revision ID: 1620_assistant_a2
@@ -59,6 +62,8 @@ LEVEL = f"(SELECT {LEVEL_FUNCTION})"
 # RESTRICTIVE-Policies der Rolle (Tabelle -> (Name, Bedingung)); dieselben Tabellen wie die
 # Obergrenzen des Connectors (1220, 1240, 1610), aber mit der Stufe aus der Werkzeug-Session
 LEVEL_POLICIES: dict[str, tuple[str, str]] = {
+    # Protokolle: der Connector hat hier keine Datenbank-Grenze (nur im Code); der Assistent schon
+    "protocol": ("protocol_classification_assistant", f"GREATEST(classification, classification_min) <= {LEVEL}"),
     "event": ("event_classification_assistant", f"GREATEST(classification, classification_min) <= {LEVEL}"),
     "stored_file": ("stored_file_classification_assistant", f"GREATEST(classification, classification_min) <= {LEVEL}"),
     "protocol_search_doc": (

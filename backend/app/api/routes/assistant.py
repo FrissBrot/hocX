@@ -291,10 +291,12 @@ def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(g
     was_confidential = bool(row and row.data_confidential)
     enabling = payload.enabled and not was_enabled
     confidential_on = payload.enabled and payload.confidential and not was_confidential
+    # Mehr Bereiche = mehr Inhalte an den Anbieter: ebenfalls frische Anmeldung
+    widening = payload.enabled and was_enabled and bool(set(payload.areas) - set(row.data_areas if row is not None else []))
     if payload.enabled and not payload.areas:
         raise HTTPException(status_code=422, detail={"code": "assistant_data_areas_required", "message": "Mindestens einen Bereich wählen.",
                                                      "params": {}})
-    if enabling or confidential_on:
+    if enabling or confidential_on or widening:
         require_feature(user, F.ASSISTANT)
         reason = settings_service.data_offer_reason(db, user)
         if reason is not None:

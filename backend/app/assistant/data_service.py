@@ -81,6 +81,10 @@ MAX_SOURCES = 6
 MAX_CARD_VALUES = 12
 MAX_OFFER_OBJECTS = 10
 CONFIRM_TTL_SECONDS = 15 * 60
+# Gleichzeitige Datenfragen je Prozess: jede hält bis zu drei DB-Verbindungen (Anfrage, Werkzeug-
+# Session, stille Vorschau) über mehrere Anbieteraufrufe - darüber «ausgelastet» statt Pool-Erschöpfung
+MAX_CONCURRENT = 3
+_SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT)
 # Pfad der «Gefilterten Liste» je Zähl-Werkzeug (fest, relativ zur App)
 CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/events", "stats_overview": "/statistics"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
@@ -171,19 +175,22 @@ def _question_digest(question: str) -> str:
     return hashlib.sha256(" ".join(question.split()).encode("utf-8")).hexdigest()
 
 
-def _confirm_mac(tenant_id: int, user_id: int, question: str, expires: int, count: int) -> str:
-    message = f"{tenant_id}|{user_id}|{expires}|{count}|{_question_digest(question)}".encode()
+def _confirm_mac(tenant_id: int, user_id: int, question: str, expires: int, count: int, session: Any) -> str:
+    # An die Sitzung gebunden: Abmelden oder eine neue Anmeldung macht die Bestätigung ungültig
+    message = f"{tenant_id}|{user_id}|{session or ''}|{expires}|{count}|{_question_digest(question)}".encode()
     return hmac.new(_confirm_key(), message, hashlib.sha256).hexdigest()[:40]
 
 
-def confirmation_token(tenant_id: int, user_id: int, question: str, count: int, *, now: float | None = None) -> str:
+def confirmation_token(tenant_id: int, user_id: int, question: str, count: int, *, session: Any = None,
+                       now: float | None = None) -> str:
     """Signierte Bestätigung je Frage: Person, Organisation, Wortlaut (nur als Hash in der Signatur),
     Anzahl Objekte, Ablauf. Nichts davon wird gespeichert."""
     expires = int((now or time.time()) + CONFIRM_TTL_SECONDS)
-    return f"{expires}.{count}.{_confirm_mac(tenant_id, user_id, question, expires, count)}"
+    return f"{expires}.{count}.{_confirm_mac(tenant_id, user_id, question, expires, count, session)}"
 
 
-def verify_confirmation(token: str, tenant_id: int, user_id: int, question: str, *, now: float | None = None) -> int:
+def verify_confirmation(token: str, tenant_id: int, user_id: int, question: str, *, session: Any = None,
+                        now: float | None = None) -> int:
     """Anzahl der bestätigten Objekte oder ``ConfidentialInvalid``."""
     parts = (token or "").split(".")
     if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit() or len(parts[0]) > 12 or len(parts[1]) > 6:
@@ -191,7 +198,7 @@ def verify_confirmation(token: str, tenant_id: int, user_id: int, question: str,
     expires, count = int(parts[0]), int(parts[1])
     if expires < (now or time.time()) or expires > (now or time.time()) + CONFIRM_TTL_SECONDS + 60:
         raise ConfidentialInvalid()
-    if not hmac.compare_digest(parts[2], _confirm_mac(tenant_id, user_id, question, expires, count)):
+    if not hmac.compare_digest(parts[2], _confirm_mac(tenant_id, user_id, question, expires, count, session)):
         raise ConfidentialInvalid()
     return count
 
@@ -253,7 +260,7 @@ class _ToolOutcome:
     ok: bool
 
 
-def _run(db: Session, principal: AssistantPrincipal, offered: dict[str, ToolSpec], name: str, raw_arguments: str) -> _ToolOutcome:
+def _call_tool(db: Session, principal: AssistantPrincipal, offered: dict[str, ToolSpec], name: str, raw_arguments: str) -> _ToolOutcome:
     if name not in offered:
         return _ToolOutcome(text="[hocX] Unbekanntes Werkzeug.", invalid=True, object_ids=[], ok=False)
     try:
@@ -426,6 +433,21 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
     """Werkzeug-Schleife einer Datenfrage (Stufe M, bei Bedarf L). ``usage``/``account`` aus
     ``service`` (Messung, Reservierung); abgerechnet wird dort."""
     from app.assistant import service as base
+
+    if not _SLOTS.acquire(blocking=False):
+        raise base._busy()
+    try:
+        return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
+                    platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
+                    progress=progress, cancel=cancel)
+    finally:
+        _SLOTS.release()
+
+
+def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
+         platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
+         confidential: bool, progress: Progress | None, cancel: threading.Event | None) -> DataResult:
+    from app.assistant import service as base
     from app.services.event_service import swiss_today
 
     progress = progress or _no_progress
@@ -492,14 +514,14 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
                     for call in reply.tool_calls]})
                 for call in reply.tool_calls:
                     check_cancel()
-                    outcome = _run(tool_db, principal, offered, call.name, call.arguments)
+                    outcome = _call_tool(tool_db, principal, offered, call.name, call.arguments)
                     state.tool_calls += 1
                     state.invalid_streak = state.invalid_streak + 1 if outcome.invalid else 0
                     state.messages.append({"role": "tool", "tool_call_id": call.id, "content": outcome.text})
                     spec = offered.get(call.name)
                     progress("tool", group=spec.group if spec is not None else None, count=len(outcome.object_ids) if outcome.ok else None)
                     if outcome.ok and shadow is not None and preview_db is not None:
-                        extra = _run(preview_db, shadow, offered, call.name, call.arguments)
+                        extra = _call_tool(preview_db, shadow, offered, call.name, call.arguments)
                         if extra.ok:
                             seen = set(outcome.object_ids) | set(withheld)
                             withheld.extend(item for item in extra.object_ids if item not in seen)
@@ -532,7 +554,8 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
         objects = _offer_objects(db, principal.tenant_id, withheld, preview)
         if objects:
             offer = {"count": len(set(withheld)), "objects": objects,
-                     "token": confirmation_token(principal.tenant_id, user.user_id, question, len(set(withheld)))}
+                     "token": confirmation_token(principal.tenant_id, user.user_id, question, len(set(withheld)),
+                                                 session=user.session_id)}
     if final is None:
         return DataResult(kind="data_unfinished", stage=state.stage, tool_calls=state.tool_calls, notice=notice,
                           confidential_offer=offer)
