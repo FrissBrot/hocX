@@ -401,7 +401,8 @@
         "event_list": "Liste d’événements",
         "other": "Bloc",
         "event_link": "Lier un rendez-vous",
-        "list": "Afficher une liste"
+        "list": "Afficher une liste",
+        "people": "Afficher des personnes"
       },
       "typeHint": {
         "text": "Paragraphes, listes, gras, liens",
@@ -409,7 +410,8 @@
         "image": "Photo ou graphique avec légende",
         "event_list": "Événements par période et tag",
         "event_link": "Date, lieu et responsables d’un rendez-vous – modifiables directement",
-        "list": "Une liste de «Listes», avec choix des colonnes"
+        "list": "Une liste de «Listes», avec choix des colonnes",
+        "people": "Membres avec fonction, surnom ou coordonnées – état à la date de la séance"
       },
       "named": "{type} « {title} »",
       "menu": {
@@ -607,6 +609,47 @@
         "undoRefused": "Annulation impossible : l'événement reste dans le calendrier.",
         "undoFailed": "L'annulation a échoué",
         "createFailed": "L'événement n'a pas pu être créé"
+      },
+      "people": {
+        "who": "Qui",
+        "source": "Personnes",
+        "sourceMembers": "Tous les membres actifs",
+        "sourceParticipants": "Participants à cette séance",
+        "sourceCircle": "Membres d'un cercle",
+        "sourceProfileList": "Attribués dans une liste de profil",
+        "circle": "Cercle",
+        "list": "Liste de profil",
+        "entry": "Entrée",
+        "allEntries": "Toutes les entrées",
+        "choose": "Veuillez choisir",
+        "columns": "Colonnes",
+        "column": {
+          "name": "Nom",
+          "nickname": "Surnom",
+          "address": "Adresse",
+          "phone": "Téléphone",
+          "birthdate": "Date de naissance"
+        },
+        "contactsConfidential": "Avec « {columns} », ce procès-verbal devient confidentiel lors de la clôture.",
+        "contactsFrozen": "Un procès-verbal clôturé conserve les coordonnées, même si elles sont modifiées ou supprimées par la suite.",
+        "display": "Affichage",
+        "displayTable": "Tableau",
+        "displayGroups": "Groupes",
+        "displayNames": "Liste de noms",
+        "groupBy": "Grouper par",
+        "noGroups": "Ne pas grouper",
+        "groupHelp": "Une personne figure dans chacun de ses groupes ; les personnes sans attribution figurent sous « sans ».",
+        "showVacant": "Afficher les postes vacants",
+        "sort": "Trier",
+        "sortLastName": "Nom",
+        "sortFirstName": "Prénom",
+        "asOfHelp": "Les attributions valent à la date de la séance. « Actualiser les données » dans le bloc charge l'état actuel ; il est figé lors de la clôture.",
+        "optionsFailed": "La sélection n'a pas pu être chargée.",
+        "empty": "Aucune personne.",
+        "knownFrom": "Les attributions ne sont connues qu'à partir du {date}.",
+        "hiddenColumns": "Colonne masquée : {columns} (uniquement avec le droit « Voir les coordonnées »).",
+        "noGroup": "sans",
+        "vacant": "vacant"
       }
     },
     "elementVisibilityFailed": "La visibilité n’a pas pu être modifiée",
@@ -1160,7 +1203,8 @@
     "reason": {
       "fines": "des amendes",
       "personnel": "des entrées et sorties",
-      "images": "images confidentielles"
+      "images": "images confidentielles",
+      "person_contacts": "coordonnées"
     },
     "projectedMinimum": "Contient {reasons} : à la clôture, le procès-verbal devient au moins « {level} ».",
     "exceptionActive": "Contient {reasons}, mais reste « Interne » : l'organisation et ce modèle de séance l'autorisent.",

@@ -2758,6 +2758,13 @@
         "writer"
       ]
     },
+    "GET /api/people-block-options": {
+      "handler": "protocol_elements.get_people_block_options",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/photo-places/assign": {
       "handler": "photo_places.assign_place",
       "allowed": [

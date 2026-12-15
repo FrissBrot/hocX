@@ -122,6 +122,30 @@
       }
     },
     {
+      "id": "protocols.block.people",
+      "kind": "action",
+      "route": "/protocols",
+      "title_key": "protocols.editor.blocks.type.people",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/protokolle/",
+        "anchor": "bloecke"
+      },
+      "hint": {
+        "de": "Im Protokoll-Editor über «Block hinzufügen» › «Personen anzeigen» Mitglieder mit Funktion, Übername oder Kontaktdaten per Sitzungsdatum zeigen.",
+        "en": "In the protocol editor, use «Add block» › «Show people» to show members with function, nickname or contact details as of the meeting date.",
+        "fr": "Dans l'éditeur de procès-verbal, «Ajouter un bloc» › «Afficher des personnes» montre les membres avec fonction, surnom ou coordonnées à la date de la séance.",
+        "it": "Nell'editor del verbale, «Aggiungi blocco» › «Mostra persone» mostra i membri con funzione, soprannome o dati di contatto alla data della seduta."
+      },
+      "keywords": {
+        "de": "personen anzeigen block funktionen vorstand mitgliederliste kontaktdaten adressliste protokoll",
+        "en": "show people block functions board member list contact details address list protocol",
+        "fr": "afficher personnes bloc fonctions comité liste des membres coordonnées procès-verbal",
+        "it": "mostra persone blocco funzioni comitato elenco membri dati di contatto verbale"
+      }
+    },
+    {
       "id": "events",
       "kind": "page",
       "route": "/events",

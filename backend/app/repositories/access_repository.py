@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import and_, delete, distinct, exists, func, or_, select, union_all
 from sqlalchemy.orm import Session
 
+from app.core.request_memo import memoized
 from app.models import (
     CircleMember,
     DocumentExport,
@@ -66,7 +67,8 @@ class AccessRepository:
                 ),
             )
         )
-        return sorted(db.scalars(statement))
+        # Übersicht (1.17): je Anfrage einmal statt je Widget (core/request_memo.py, nur dort aktiv)
+        return list(memoized(db, ("circle_ids_for_user", user_id, tenant_id), lambda: tuple(sorted(db.scalars(statement)))))
 
     def has_scoped_access(self, db: Session, *, user_id: int, tenant_id: int) -> bool:
         return bool(

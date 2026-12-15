@@ -413,6 +413,8 @@ class ProtocolElementBlockCreate(BaseModel):
     event_fields: list[EventLinkField] | None = Field(default=None, max_length=40)
     editable: bool = True
     list_id: uuid.UUID | None = None
+    # «Personen anzeigen» (1.17, P4): Einstellungen wie im PATCH settings (people_block_service.clean_settings)
+    people: dict | None = None
 
 
 class ProtocolElementBlockOrderUpdate(BaseModel):
@@ -445,6 +447,9 @@ class ProtocolElementBlockSettingsUpdate(BaseModel):
     # Liste anzeigen (Teil 2): Liste wechseln und Anzeige
     list_id: uuid.UUID | None = None
     list_display: dict | None = None
+    # Personen anzeigen (1.17, P4): source, circle_id, list_id, entry_id, columns, display, group_list_id,
+    # show_vacant, sort
+    people: dict | None = None
     expected_config_version: int | None = None
 
 
