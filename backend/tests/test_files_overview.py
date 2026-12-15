@@ -27,9 +27,9 @@ from tests.factories import (
 service = FileService()
 
 
-def _make_protocol_image(db, tenant_id, *, mime_type="image/png", scan_status="clean", created_by=None):
+def _make_protocol_image(db, tenant_id, *, mime_type="image/png", scan_status="clean", created_by=None, protocol_number="7/2026"):
     template = make_template(db, tenant_id)
-    protocol = make_protocol(db, tenant_id, template.id, protocol_number="7/2026", protocol_date=date(2026, 3, 4))
+    protocol = make_protocol(db, tenant_id, template.id, protocol_number=protocol_number, protocol_date=date(2026, 3, 4))
     element = make_protocol_element(db, protocol.id)
     block = make_protocol_element_block(db, element.id, configuration_snapshot_json={})
     stored_file = StoredFile(
@@ -764,7 +764,7 @@ def test_connector_never_lists_word_originals_attached_to_a_protocol(db):
 
     tenant = make_tenant(db)
     _, photo = _make_protocol_image(db, tenant.id, mime_type="image/png")
-    _, original = _make_protocol_image(db, tenant.id, mime_type="application/pdf")
+    _, original = _make_protocol_image(db, tenant.id, mime_type="application/pdf", protocol_number="9/2026")
     from app.models.entities import ProtocolElement, ProtocolElementBlock, ProtocolImage
 
     block = db.get(ProtocolElementBlock, db.scalar(select(ProtocolImage.protocol_element_block_id).where(ProtocolImage.stored_file_id == original.id)))
