@@ -2,6 +2,7 @@
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
 import { ListImportDialog } from "@/components/lists/list-import-dialog";
+import { listDeleteErrorMessage } from "@/components/lists/list-delete-error";
 import { ListCircleBadge, ListCircleNotice, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
@@ -20,7 +21,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils/format";
 import { SearchInput } from "@/components/ui/search-input";
-import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { browserApiFetch } from "@/lib/api/client";
 import { Switch } from "@/components/ui/switch";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -69,18 +70,8 @@ type ListDefinitionFormState = {
 // «Neue Liste aus Datei» (1.16) erst beim Öffnen nachladen (Budget der Listen-Seite)
 type FromFileDialogComponent = typeof import("@/components/lists/list-from-file-dialog").ListFromFileDialog;
 
-type ListUsage = { kind: "element" | "protocol"; name: string; number?: string };
-
-/** 409 beim Löschen: Fundstellen nennen statt nur «noch verknüpft» (Audit 07, U4). */
-export function listDeleteErrorMessage(error: unknown, t: TFunc): string | null {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
-  const detail = error.detail as { code?: string; usages?: ListUsage[] } | undefined;
-  if (detail?.code !== "list_in_use" || !Array.isArray(detail.usages)) return null;
-  const places = detail.usages
-    .map((usage) => (usage.kind === "protocol" ? t("usage.protocol", { number: usage.number ?? usage.name }) : t("usage.element", { name: usage.name })))
-    .join(", ");
-  return t("toasts.listInUse", { places });
-}
+// Weiterhin hier erreichbar (list-delete-error.test.ts)
+export { listDeleteErrorMessage };
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 

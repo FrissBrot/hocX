@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { listDeleteErrorMessage } from "@/components/lists/list-delete-error";
+import { useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession, useOpenMore } from "@/components/mobile/mobile-shell";
 import {
@@ -83,6 +85,7 @@ export function MobileLists({
   const confirm = useConfirm();
   const showToast = useToast();
   const valueLabel = useValueLabel(participants, events);
+  const boundListError = useBoundListErrorMessage();
   const [lists, setLists] = useState(initialLists);
   const [entries, setEntries] = useState(initialEntriesByList);
   const [search, setSearch] = useState("");
@@ -121,7 +124,7 @@ export function MobileLists({
       setOpenListId(null);
       showToast(t("toasts.listDeleted"), "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.listDeleteFailed"), "error");
+      showToast(listDeleteErrorMessage(error, t) ?? boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.listDeleteFailed")), "error");
     }
   }
 
@@ -269,6 +272,7 @@ export function MobileLists({
 function ListFormSheet({ list, onClose, onSaved }: { list: StructuredListDefinition | null; onClose: () => void; onSaved: (list: StructuredListDefinition, created: boolean) => void }) {
   const t = useTranslations("lists");
   const showToast = useToast();
+  const boundListError = useBoundListErrorMessage();
   const confirm = useConfirm();
   const [form, setForm] = useState(() => ({
     name: list?.name ?? "",
@@ -320,7 +324,7 @@ function ListFormSheet({ list, onClose, onSaved }: { list: StructuredListDefinit
       showToast(list ? t("toasts.listSaved") : t("toasts.listCreated"), "success");
       onSaved(saved, !list);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.listSaveFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.listSaveFailed")), "error");
     } finally {
       setSaving(false);
     }
@@ -478,6 +482,7 @@ function EntrySheet({
   const tMobile = useTranslations("mobile");
   const confirm = useConfirm();
   const showToast = useToast();
+  const boundListError = useBoundListErrorMessage();
   const [values, setValues] = useState<Record<string, Value>>(() =>
     Object.fromEntries(orderedColumns(list).map((column) => [column.id, entry?.values?.[column.id] ?? emptyValue(column.value_type)]))
   );
@@ -496,7 +501,7 @@ function EntrySheet({
       showToast(entry ? t("toasts.entrySaved") : t("toasts.entryCreated"), "success");
       onSaved(saved, !entry);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : entry ? t("toasts.entrySaveFailed") : t("toasts.entryCreateFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : entry ? t("toasts.entrySaveFailed") : t("toasts.entryCreateFailed")), "error");
     } finally {
       setSaving(false);
     }
@@ -509,7 +514,7 @@ function EntrySheet({
       showToast(t("toasts.entryDeleted"), "success");
       onDeleted(entry.id);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.entryDeleteFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entryDeleteFailed")), "error");
     }
   }
 
