@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { TrackedWordDiff } from "@/components/protocol/tracked-word-diff";
@@ -47,10 +47,28 @@ export const ProtocolTextBlock = memo(function ProtocolTextBlock({
   const t = useTranslations("protocols");
   const text = useTextDraft(store, blockId) ?? serverText;
   const tracked = trackedBaseline != null && trackedBaseline !== text;
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  // Der Editor lädt nach und fokussiert sich selbst (autoFocus). Geht das ins Leere (Vorgängerblock
+  // hängt gerade aus, Fokus liegt auf <body>), nachfassen, bis der Cursor im Feld ist. Ein bewusst
+  // anderswo gesetzter Fokus bleibt unangetastet.
+  useEffect(() => {
+    if (!editing) return;
+    let frames = 0;
+    let handle = 0;
+    const ensureFocus = () => {
+      const field = boxRef.current?.querySelector<HTMLElement>(".rich-text-editor-content");
+      if (field && (document.activeElement === field || (document.activeElement !== document.body && frames > 2))) return;
+      if (field && document.activeElement === document.body) field.focus({ preventScroll: true });
+      if (++frames < 90) handle = requestAnimationFrame(ensureFocus);
+    };
+    ensureFocus();
+    return () => cancelAnimationFrame(handle);
+  }, [editing]);
 
   if (editing) {
     return (
-      <div className="tracked-text-block">
+      <div className="tracked-text-block" ref={boxRef}>
         <LazyRichTextEditor
           value={text}
           onChange={(markdown) => onChange(blockId, markdown)}
