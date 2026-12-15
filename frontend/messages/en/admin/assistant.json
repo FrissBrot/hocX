@@ -144,6 +144,21 @@
       "reset": "Plan default",
       "none": "none",
       "empty": "No organisation with its own cap."
+    },
+    "data": {
+      "title": "Questions about data",
+      "hint": "Without written confirmation from the provider (location Switzerland, no storage, sub-processors), questions about data stay at “nobody”.",
+      "confirmedOn": "Written confirmation Infomaniak: date",
+      "confirmedRef": "Reference",
+      "confirmedRefHelp": "e.g. ticket or document number, at most 200 characters.",
+      "availability": "Questions about data",
+      "availabilityOptions": {
+        "none": "Nobody",
+        "pilot": "Pilot organisations only",
+        "all": "All"
+      },
+      "availabilityHelp": "Same pilot list as for the assistant. Organisations still switch on questions about data themselves.",
+      "needsConfirmation": "First enter the date and reference of the confirmation."
     }
   }
 }

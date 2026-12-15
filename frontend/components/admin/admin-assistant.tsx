@@ -7,6 +7,7 @@ import { MetricHistory, type MetricDef } from "@/components/admin/metric-history
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
+import { DateInput } from "@/components/ui/date-input";
 import { Select } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -39,6 +40,11 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
   const [models, setModels] = useState(initialOverview.models);
   const [budget, setBudget] = useState(initialOverview.budget.budget_chf === null ? "" : String(initialOverview.budget.budget_chf));
   const [helpPerDay, setHelpPerDay] = useState(initialOverview.help_per_day);
+  // A2 (1.17): Datenfragen nur mit schriftlicher Bestätigung des Anbieters (Datum + Referenz)
+  const [dataAvailability, setDataAvailability] = useState(initialOverview.data_availability ?? "none");
+  const [confirmedOn, setConfirmedOn] = useState(initialOverview.provider_confirmed_on ?? "");
+  const [confirmedRef, setConfirmedRef] = useState(initialOverview.provider_confirmed_ref ?? "");
+  const providerConfirmed = confirmedOn.trim() !== "" && confirmedRef.trim() !== "";
   const [busy, setBusy] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; code: string | null; duration_ms: number } | null>(null);
   // 1605: Kostendeckel je Organisation (Eingabe in CHF, gespeichert in Rappen; leer = kein Deckel)
@@ -64,9 +70,15 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
         body: JSON.stringify({
           availability, paused, user_per_minute: userPerMinute, max_question_chars: maxChars, models,
           monthly_budget_chf: budget.trim() === "" ? null : Number(budget), help_per_day: helpPerDay,
+          data_availability: providerConfirmed ? dataAvailability : "none",
+          provider_confirmed_on: confirmedOn.trim() === "" ? null : confirmedOn,
+          provider_confirmed_ref: confirmedRef.trim() === "" ? null : confirmedRef.trim(),
         }),
       });
       setOverview(next);
+      setDataAvailability(next.data_availability ?? "none");
+      setConfirmedOn(next.provider_confirmed_on ?? "");
+      setConfirmedRef(next.provider_confirmed_ref ?? "");
       showToast(t("config.saved"), "success");
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("config.saveFailed"), "error");
@@ -188,6 +200,35 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           <span className="field-help">{t("config.availabilityHelp")}</span>
         </label>
         <Switch checked={paused} onChange={setPaused} label={t("config.paused")} />
+        <fieldset className="fieldset-plain section-stack">
+          <legend className="field-label">{t("data.title")}</legend>
+          <p className="muted">{t("data.hint")}</p>
+          <div className="grid">
+            <div className="field-stack">
+              <label className="field-label" htmlFor="admin-assistant-confirmed-on">{t("data.confirmedOn")}</label>
+              <DateInput id="admin-assistant-confirmed-on" value={confirmedOn} onChange={setConfirmedOn} />
+            </div>
+            <label className="field-stack">
+              <span className="field-label">{t("data.confirmedRef")}</span>
+              <input value={confirmedRef} maxLength={200} onChange={(event) => setConfirmedRef(event.target.value)} />
+              <span className="field-help">{t("data.confirmedRefHelp")}</span>
+            </label>
+          </div>
+          <label className="field-stack">
+            <span className="field-label">{t("data.availability")}</span>
+            <Select
+              value={providerConfirmed ? dataAvailability : "none"}
+              disabled={!providerConfirmed}
+              aria-describedby="admin-assistant-data-help"
+              onChange={(event) => setDataAvailability(event.target.value as typeof dataAvailability)}
+            >
+              {AVAILABILITY.map((option) => <option key={option} value={option}>{t(`data.availabilityOptions.${option}`)}</option>)}
+            </Select>
+            <span id="admin-assistant-data-help" className="field-help">
+              {providerConfirmed ? t("data.availabilityHelp") : t("data.needsConfirmation")}
+            </span>
+          </label>
+        </fieldset>
         <div className="grid">
           <label className="field-stack">
             <span className="field-label">{t("config.userPerMinute")}</span>

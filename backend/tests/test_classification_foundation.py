@@ -440,4 +440,5 @@ def test_event_attendance_migration_matches_generated_catalog():
     spec.loader.exec_module(module)
     assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        # assistant.data kam mit 1620 dazu (Vergleich in test_assistant_a2.py)
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"}, role

@@ -7,7 +7,7 @@ Claude-Connector (``ConnectionPrincipal``) und den KI-Assistenten (``AssistantPr
 - Kanal ``assistant``: eigene Obergrenze «intern», ein Opt-in des Connectors öffnet ihn nie mit.
 - Maskierung: umkehrbar, für den Assistenten immer an, ein Masker je Frage.
 - Parität: jedes Werkzeug des Assistenten läuft mit beiden Principals auf demselben Mandanten
-  (auch unter der Rolle ``hocx_connector``, zweite Linie, Migration 1590).
+  (auch unter der Rolle ``hocx_assistant``, zweite Linie, Migration 1620).
 """
 from __future__ import annotations
 
@@ -222,7 +222,7 @@ def _assistant(db, areas):  # noqa: F811
 
 
 def _run(db, principal, name: str, args: dict, *, tool_role: bool = True):
-    """Assistent wie mit A2: Werkzeug-Phase unter der Rolle hocx_connector (zweite Linie). Die Rolle
+    """Assistent wie mit A2: Werkzeug-Phase unter der Rolle hocx_assistant (zweite Linie). Die Rolle
     gilt nur im Savepoint (SET LOCAL), danach läuft der Test wieder mit seiner eigenen Rolle."""
     bind_tenant_scope(db, principal.tenant_id)
     try:
@@ -246,6 +246,7 @@ def _tool_role(db):
         yield
     finally:
         db.info.pop(TOOL_ROLE_KEY, None)
+        db.info.pop("tool_db_level", None)
         if nested.is_active:
             nested.rollback()
 

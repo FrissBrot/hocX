@@ -1,22 +1,30 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Modal } from "@/components/ui/modal";
 import { ApiError } from "@/lib/api/client";
 import {
-  askAssistant,
   docsUrlForPath,
+  safeAppPath,
   sendAssistantFeedback,
   type AssistantAccess,
   type AssistantAnswer,
+  type AssistantConfidentialOffer,
+  type AssistantNumberCard,
   type AssistantTarget,
 } from "@/lib/assistant/api";
+import { askAssistantStream, type AssistantStep } from "@/lib/assistant/stream";
+import { formatDate, formatInteger, formatPercentNumber } from "@/lib/utils/format";
 
 type Message =
-  | { key: number; role: "user"; text: string }
-  | { key: number; role: "assistant"; answer: AssistantAnswer; feedback?: 1 | -1 }
+  | { key: number; role: "user"; text: string; confidential?: boolean }
+  | { key: number; role: "assistant"; answer: AssistantAnswer; question: string; feedback?: 1 | -1; offerUsed?: boolean }
   | { key: number; role: "error"; text: string };
 
 // Unterhaltung nur im Speicher des Tabs (Entscheid A1: kein Verlauf); endet beim Neuladen
@@ -24,8 +32,18 @@ let conversation: Message[] = [];
 let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
+const DATA_EXAMPLES = ["0", "1"] as const;
+const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none"] as const;
+const AREAS = ["protocols", "todos", "events", "files", "lists", "stats"] as const;
+const NUMBER_KEYS = [
+  "gesamt", "offen", "in_arbeit", "erledigt", "abgebrochen", "ueberfaellig", "ohne_faelligkeit", "erledigt_letzte_30_tage",
+  "faellig_7_tage", "faellig_30_tage", "eingeladen", "zugesagt", "abgemeldet", "anwesend", "verspaetet", "entschuldigt",
+  "abwesend", "termine", "total", "protokolle", "quote_zugesagt_prozent", "quote_anwesend_prozent",
+] as const;
 
-function errorKey(error: unknown): "busy" | "rateLimited" | "quotaExhausted" | "costCap" | "tooLong" | "unavailable" | "provider" | "generic" {
+type ErrorKey = "busy" | "rateLimited" | "quotaExhausted" | "costCap" | "tooLong" | "unavailable" | "provider" | "confidentialInvalid" | "generic";
+
+function errorKey(error: unknown): ErrorKey {
   if (!(error instanceof ApiError)) return "generic";
   const detail = error.detail as { code?: string; params?: { reason?: string } } | undefined;
   const code = detail?.code;
@@ -36,19 +54,31 @@ function errorKey(error: unknown): "busy" | "rateLimited" | "quotaExhausted" | "
   if (code === "assistant_question_too_long") return "tooLong";
   if (code === "assistant_unavailable") return "unavailable";
   if (code === "assistant_provider_failed") return "provider";
+  // A2: Bestätigung für vertrauliche Inhalte abgelaufen oder ungültig
+  if (code === "assistant_confidential_invalid") return "confidentialInvalid";
   return "generic";
 }
 
+/** Letztes Segment eines Zahlen-Keys («todos.offen» -> «offen»). */
+function numberKey(key: string): string {
+  const dot = key.lastIndexOf(".");
+  return dot === -1 ? key : key.slice(dot + 1);
+}
+
 /**
- * KI-Assistent A1 (1.16): Hilfe zur Bedienung von hocX in einer Schublade rechts (auf dem
- * Smartphone bildschirmfüllend). Antworten werden nur als Text gezeigt (keine Links aus dem
- * Modell); Quellen sind Seiten der Benutzerdoku, Ziele Kennungen der Hilfe-Landkarte.
+ * KI-Assistent (A1 1.16, A2 1.17): Hilfe zur Bedienung von hocX und – wenn die Organisation es
+ * eingeschaltet hat – Fragen zu ihren Daten, in einer Schublade rechts (auf dem Smartphone
+ * bildschirmfüllend). Antworten werden nur als Text gezeigt (keine Links aus dem Modell); Quellen
+ * sind Seiten der Benutzerdoku bzw. Objekte der App, Ziele Kennungen der Hilfe-Landkarte. Werte,
+ * die hocX nach der Antwort statt eines Platzhalters eingesetzt hat, sind markiert.
  */
 export function AssistantPanel({
   onClose,
   pageLabel,
   area,
   maxChars,
+  dataAvailable = false,
+  dataConfidential = false,
   initialQuestion,
   onNavigate,
 }: {
@@ -56,6 +86,8 @@ export function AssistantPanel({
   pageLabel: string;
   area: string;
   maxChars: number;
+  dataAvailable?: boolean;
+  dataConfidential?: boolean;
   initialQuestion?: string;
   onNavigate: (target: AssistantTarget) => void;
 }) {
@@ -67,6 +99,7 @@ export function AssistantPanel({
   // entscheidet, ob der Text an den Anbieter geht)
   const [draft, setDraft] = useState(initialQuestion ?? "");
   const [pending, setPending] = useState(false);
+  const [steps, setSteps] = useState<AssistantStep[]>([]);
   const controllerRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -79,21 +112,25 @@ export function AssistantPanel({
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
-  async function ask(question: string) {
+  async function ask(question: string, confidentialToken?: string) {
     const text = question.trim();
     if (!text || pending) return;
     if (text.length > maxChars) {
       setMessages((current) => [...current, { key: nextKey++, role: "error", text: t("errors.tooLong", { max: maxChars }) }]);
       return;
     }
-    setDraft("");
-    setMessages((current) => [...current, { key: nextKey++, role: "user", text }]);
+    if (!confidentialToken) setDraft("");
+    setMessages((current) => [...current, { key: nextKey++, role: "user", text, confidential: Boolean(confidentialToken) }]);
     const controller = new AbortController();
     controllerRef.current = controller;
     setPending(true);
+    setSteps([]);
     try {
-      const answer = await askAssistant(text, area, locale, controller.signal);
-      setMessages((current) => [...current, { key: nextKey++, role: "assistant", answer }]);
+      const answer = await askAssistantStream(
+        { question: text, area, locale, confidential_token: confidentialToken ?? null },
+        { signal: controller.signal, onStep: (step) => setSteps((current) => [...current, step]) },
+      );
+      setMessages((current) => [...current, { key: nextKey++, role: "assistant", answer, question: text }]);
     } catch (error) {
       if (!controller.signal.aborted) {
         const key = errorKey(error);
@@ -102,6 +139,7 @@ export function AssistantPanel({
     } finally {
       if (controllerRef.current === controller) controllerRef.current = null;
       setPending(false);
+      setSteps([]);
       window.requestAnimationFrame(() => inputRef.current?.focus());
     }
   }
@@ -125,6 +163,25 @@ export function AssistantPanel({
     } catch {
       // Rückmeldung ist freiwillig; ein Fehler ändert an der Antwort nichts
     }
+  }
+
+  // Der Klick ist die Bestätigung für genau diese Frage (kein zweiter Dialog); das Angebot gilt nur einmal
+  function askConfidential(messageKey: number, question: string, offer: AssistantConfidentialOffer) {
+    setMessages((current) => current.map((message) => (message.key === messageKey && message.role === "assistant" ? { ...message, offerUsed: true } : message)));
+    void ask(question, offer.token);
+  }
+
+  function areaLabel(value: string): string {
+    const known = AREAS.find((key) => key === value);
+    return known ? t(`areas.${known}`) : value;
+  }
+
+  function stepLabel(step: AssistantStep): string {
+    if (step.step === "routing") return t("steps.routing");
+    if (step.step === "deep") return t("steps.deep");
+    if (step.step === "answer") return t("steps.answer");
+    const group = step.group ?? "other";
+    return step.count === null ? t(`steps.tool.${group}`) : t(`steps.toolCount.${group}`, { count: step.count });
   }
 
   function targetButton(target: AssistantTarget) {
@@ -151,20 +208,114 @@ export function AssistantPanel({
     );
   }
 
+  function numberCard(card: AssistantNumberCard) {
+    const path = safeAppPath(card.path);
+    return (
+      <section className="assistant-numbers" aria-label={t(`numbers.title.${card.tool}`)}>
+        <strong>{t(`numbers.title.${card.tool}`)}</strong>
+        {card.stand ? <span className="muted assistant-small num">{t("numbers.stand", { date: formatDate(card.stand) })}</span> : null}
+        <dl className="assistant-numbers-list">
+          {card.values.map((entry) => {
+            const key = numberKey(entry.key);
+            const known = NUMBER_KEYS.find((candidate) => candidate === key);
+            const value = key.endsWith("_prozent")
+              ? t("numbers.percent", { value: formatPercentNumber(entry.value, locale) })
+              : formatInteger(entry.value, locale);
+            return (
+              <div key={entry.key} className="assistant-numbers-row">
+                <dt>{known ? t(`numbers.${known}`) : entry.key}</dt>
+                <dd className="num">{value}</dd>
+              </div>
+            );
+          })}
+        </dl>
+        {path ? (
+          <Link href={path as Route} className="button-secondary assistant-goto" onClick={onClose}>
+            {t("numbers.openList")}
+          </Link>
+        ) : null}
+      </section>
+    );
+  }
+
+  function confidentialOfferCard(message: Extract<Message, { role: "assistant" }>, offer: AssistantConfidentialOffer) {
+    return (
+      <section className="assistant-offer" aria-label={t("offer.title")}>
+        <strong>{t("offer.title")}</strong>
+        <p>{t("offer.intro", { count: offer.count })}</p>
+        <p className="assistant-small">{t("offer.privacy")}</p>
+        {offer.objects.length > 0 ? (
+          <ul className="assistant-offer-list">
+            {offer.objects.map((object, index) => (
+              <li key={`${object.area}-${index}`}>
+                <span className="muted">{areaLabel(object.area)}</span> {object.title}
+                {object.date ? <span className="muted num"> · {formatDate(object.date)}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {message.offerUsed ? (
+          <span className="muted assistant-small" role="status">{t("offer.used")}</span>
+        ) : (
+          <button
+            type="button"
+            className="button-secondary assistant-goto"
+            disabled={pending}
+            onClick={() => askConfidential(message.key, message.question, offer)}
+          >
+            {t("offer.ask")}
+          </button>
+        )}
+      </section>
+    );
+  }
+
+  function answerText(answer: AssistantAnswer) {
+    if (answer.segments && answer.segments.length > 0) {
+      return (
+        <p className="assistant-message-text">
+          {answer.segments.map((segment, index) =>
+            segment.inserted ? (
+              <mark key={index} className="assistant-inserted" title={t("answer.inserted")}>
+                {segment.text}
+                <span className="visually-hidden"> ({t("answer.inserted")})</span>
+              </mark>
+            ) : (
+              <span key={index}>{segment.text}</span>
+            ),
+          )}
+        </p>
+      );
+    }
+    return <p className="assistant-message-text">{answer.text}</p>;
+  }
+
   function renderAnswer(message: Extract<Message, { role: "assistant" }>) {
     const { answer } = message;
+    const dataReason = DATA_REASONS.find((key) => key === answer.data_reason) ?? "platform_off";
     const fixed =
       answer.kind === "greeting" ? t("answer.greeting")
         : answer.kind === "refused" ? t("answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
             : answer.kind === "data_paused" ? t("answer.dataPaused")
-            : answer.kind === "no_source" ? t("answer.noSource")
-              : null;
+              : answer.kind === "no_source" ? t("answer.noSource")
+                : answer.kind === "data_off" ? t(`answer.dataOff.${dataReason}`)
+                  : answer.kind === "data_no_source" ? t("answer.dataNoSource")
+                    : answer.kind === "data_unfinished" ? t("answer.dataUnfinished")
+                      : null;
+    const dataSources = (answer.data_sources ?? []).filter((source) => source.title);
+    const hasFeedback = (answer.kind === "answer" || answer.kind === "data_answer") && answer.question_id;
     return (
       <div className="assistant-message assistant-message-bot">
-        <span className="assistant-message-role">{t("panel.assistant")}</span>
-        <p className="assistant-message-text">{fixed ?? answer.text}</p>
+        <span className="assistant-message-role">
+          {t("panel.assistant")}
+          {answer.confidential ? <> <ClassificationBadge level={2} /></> : null}
+        </span>
+        {fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer)}
+        {answer.segments?.some((segment) => segment.inserted) ? <p className="muted assistant-small">{t("answer.insertedHint")}</p> : null}
         {answer.notice === "deep_quota" ? <p className="muted assistant-small">{t("answer.deepQuota")}</p> : null}
+        {answer.notice === "deep_used" ? <p className="muted assistant-small">{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</p> : null}
+        {answer.number_card ? numberCard(answer.number_card) : null}
         {answer.access ? accessCard(answer.access) : null}
         {answer.target ? targetButton(answer.target) : null}
         {answer.suggestions.length > 0 ? (
@@ -173,9 +324,31 @@ export function AssistantPanel({
             {answer.suggestions.map((target) => <span key={target.id}>{targetButton(target)}</span>)}
           </div>
         ) : null}
-        {answer.sources.length > 0 ? (
+        {dataSources.length > 0 ? (
           <div className="assistant-sources">
             <span className="muted">{t("answer.sources")}</span>
+            <ul className="assistant-data-sources">
+              {dataSources.map((source) => {
+                const path = safeAppPath(source.path);
+                const label = (
+                  <>
+                    <span className="assistant-data-source-area">{areaLabel(source.area)}</span>
+                    <span>{source.title}</span>
+                    {source.date ? <span className="muted num">{formatDate(source.date)}</span> : null}
+                  </>
+                );
+                return (
+                  <li key={`${source.area}-${source.id}`}>
+                    {path ? <Link href={path as Route} className="assistant-data-source" onClick={onClose}>{label}</Link> : <span className="assistant-data-source">{label}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+        {answer.sources.length > 0 ? (
+          <div className="assistant-sources">
+            <span className="muted">{dataSources.length > 0 ? t("answer.helpSources") : t("answer.sources")}</span>
             <ul>
               {answer.sources.map((source) => {
                 const url = docsUrlForPath(source.page, source.anchor);
@@ -185,7 +358,8 @@ export function AssistantPanel({
             </ul>
           </div>
         ) : null}
-        {answer.kind === "answer" && answer.question_id ? (
+        {answer.confidential_offer && answer.confidential_offer.count > 0 ? confidentialOfferCard(message, answer.confidential_offer) : null}
+        {hasFeedback ? (
           <div className="assistant-feedback" role="group" aria-label={t("answer.feedbackLabel")}>
             {message.feedback ? (
               <span className="muted" role="status">{t("answer.feedbackThanks")}</span>
@@ -201,18 +375,24 @@ export function AssistantPanel({
     );
   }
 
+  const footer = !dataAvailable ? t("panel.footer") : dataConfidential ? t("panel.footerDataConfidential") : t("panel.footerData");
+  const examples = [
+    ...(dataAvailable ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
+    ...EXAMPLES.map((key) => t(`panel.examples.${key}`)),
+  ];
+
   return (
     <Modal open size="wide" className="assistant-drawer" title={t("panel.title")} description={t("panel.context", { page: pageLabel })} onClose={onClose}>
       <div className="assistant-body">
         <div className="assistant-messages" ref={listRef} aria-live="polite" aria-label={t("panel.conversation")}>
           {messages.length === 0 ? (
             <div className="assistant-intro">
-              <p>{t("panel.greeting")}</p>
+              <p>{dataAvailable ? t("panel.greetingData") : t("panel.greeting")}</p>
               <span className="muted">{t("panel.examplesLabel")}</span>
               <div className="assistant-examples">
-                {EXAMPLES.map((key) => (
-                  <button key={key} type="button" className="button-secondary assistant-example" onClick={() => void ask(t(`panel.examples.${key}`))}>
-                    {t(`panel.examples.${key}`)}
+                {examples.map((example) => (
+                  <button key={example} type="button" className="button-secondary assistant-example" onClick={() => void ask(example)}>
+                    {example}
                   </button>
                 ))}
               </div>
@@ -222,7 +402,10 @@ export function AssistantPanel({
           {messages.map((message) =>
             message.role === "user" ? (
               <div key={message.key} className="assistant-message assistant-message-user">
-                <span className="assistant-message-role">{t("panel.you")}</span>
+                <span className="assistant-message-role">
+                  {t("panel.you")}
+                  {message.confidential ? <> <Badge variant="warning" dot>{t("offer.withConfidential")}</Badge></> : null}
+                </span>
                 <p className="assistant-message-text">{message.text}</p>
               </div>
             ) : message.role === "error" ? (
@@ -235,8 +418,16 @@ export function AssistantPanel({
           )}
           {pending ? (
             <div className="assistant-message assistant-message-bot" role="status">
-              <span className="muted">{t("panel.sending")}</span>
-              <button type="button" className="button-ghost" onClick={() => controllerRef.current?.abort()}>{t("panel.cancel")}</button>
+              {steps.length === 0 ? (
+                <span className="muted">{t("panel.sending")}</span>
+              ) : (
+                <ol className="assistant-steps" aria-label={t("steps.label")}>
+                  {steps.map((step, index) => (
+                    <li key={index} className={index === steps.length - 1 ? "assistant-step-current" : "muted"}>{stepLabel(step)}</li>
+                  ))}
+                </ol>
+              )}
+              <button type="button" className="button-ghost assistant-goto" onClick={() => controllerRef.current?.abort()}>{t("panel.cancel")}</button>
             </div>
           ) : null}
         </div>
@@ -248,16 +439,16 @@ export function AssistantPanel({
               value={draft}
               maxLength={maxChars}
               rows={3}
-              placeholder={t("panel.placeholder")}
+              placeholder={dataAvailable ? t("panel.placeholderData") : t("panel.placeholder")}
               aria-describedby={hintId}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onInputKeyDown}
               autoFocus
             />
-            <span id={hintId} className="field-help">{t("panel.sendHint")} {t("panel.privacyHint")}</span>
+            <span id={hintId} className="field-help">{t("panel.sendHint")} {dataAvailable ? t("panel.privacyHintData") : t("panel.privacyHint")}</span>
           </label>
           <div className="assistant-form-actions">
-            <span className="muted assistant-small">{t("panel.footer")}</span>
+            <span className="muted assistant-small">{footer}</span>
             <button type="submit" className="button-primary" disabled={pending || !draft.trim()}>{t("panel.send")}</button>
           </div>
         </form>

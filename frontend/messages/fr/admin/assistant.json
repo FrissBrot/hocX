@@ -144,6 +144,21 @@
       "reset": "Défaut abonnement",
       "none": "aucun",
       "empty": "Aucune organisation avec son propre plafond."
+    },
+    "data": {
+      "title": "Questions sur les données",
+      "hint": "Sans confirmation écrite du fournisseur (lieu Suisse, pas de stockage, sous-traitants), les questions sur les données restent à «personne».",
+      "confirmedOn": "Confirmation écrite Infomaniak : date",
+      "confirmedRef": "Référence",
+      "confirmedRefHelp": "p. ex. numéro de ticket ou de document, 200 caractères au plus.",
+      "availability": "Questions sur les données",
+      "availabilityOptions": {
+        "none": "Personne",
+        "pilot": "Organisations pilotes uniquement",
+        "all": "Toutes"
+      },
+      "availabilityHelp": "Même liste pilote que pour l'assistant. Les organisations activent quand même elles-mêmes les questions sur les données.",
+      "needsConfirmation": "Saisis d'abord la date et la référence de la confirmation."
     }
   }
 }

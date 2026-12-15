@@ -144,6 +144,21 @@
       "reset": "Predefinito abbonamento",
       "none": "nessuno",
       "empty": "Nessuna organizzazione con un tetto proprio."
+    },
+    "data": {
+      "title": "Domande sui dati",
+      "hint": "Senza conferma scritta del fornitore (sede Svizzera, nessun salvataggio, subresponsabili), le domande sui dati restano su «nessuno».",
+      "confirmedOn": "Conferma scritta Infomaniak: data",
+      "confirmedRef": "Riferimento",
+      "confirmedRefHelp": "ad es. numero di ticket o documento, al massimo 200 caratteri.",
+      "availability": "Domande sui dati",
+      "availabilityOptions": {
+        "none": "Nessuno",
+        "pilot": "Solo organizzazioni pilota",
+        "all": "Tutte"
+      },
+      "availabilityHelp": "Stessa lista pilota dell'assistente. Le organizzazioni attivano comunque da sé le domande sui dati.",
+      "needsConfirmation": "Inserisci prima data e riferimento della conferma."
     }
   }
 }

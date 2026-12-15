@@ -23,7 +23,16 @@
     "assistant": "Assistent",
     "conversation": "Unterhaltung",
     "noHistory": "Die Unterhaltung wird nicht gespeichert und endet beim Neuladen der Seite.",
-    "privacyHint": "Bitte keine Namen oder Inhalte eurer Organisation eintippen."
+    "privacyHint": "Bitte keine Namen oder Inhalte eurer Organisation eintippen.",
+    "greetingData": "Ich helfe dir bei der Bedienung von hocX und beantworte Fragen zu den Inhalten eurer Organisation, die du sehen darfst.",
+    "dataExamples": {
+      "0": "Welche Pendenzen sind überfällig?",
+      "1": "Was wurde zum Budget beschlossen?"
+    },
+    "placeholderData": "Frage zu hocX oder zu euren Daten …",
+    "privacyHintData": "Namen, Kontaktangaben und Beträge ersetzt hocX vor dem Senden durch Platzhalter.",
+    "footerData": "Sieht nur, was du sehen darfst · höchstens interne Inhalte · Antworten können Fehler enthalten",
+    "footerDataConfidential": "Sieht nur, was du sehen darfst · höchstens interne Inhalte, vertrauliche nur nach Bestätigung je Frage · Antworten können Fehler enthalten"
   },
   "answer": {
     "greeting": "Gern geschehen! Frag mich jederzeit zur Bedienung von hocX.",
@@ -38,7 +47,20 @@
     "feedbackDown": "Nicht hilfreich",
     "feedbackThanks": "Danke für die Rückmeldung.",
     "dataPaused": "Das Kontingent eurer Organisation reicht diesen Monat nicht für Fragen zu euren Daten. Hilfe-Fragen zur Bedienung gehen weiter. Bis dahin findest du die Inhalte hier:",
-    "deepQuota": "Für eine gründlichere Auswertung reicht das Kontingent nicht; die Antwort stammt aus der Standardstufe."
+    "deepQuota": "Für eine gründlichere Auswertung reicht das Kontingent nicht; die Antwort stammt aus der Standardstufe.",
+    "inserted": "von hocX eingesetzt",
+    "insertedHint": "Markierte Stellen hat hocX nach der Antwort eingesetzt (Namen, Beträge usw.); der KI-Anbieter hat sie nicht gesehen.",
+    "helpSources": "Hilfe",
+    "deepUsed": "Gründlicher beantwortet – zählt wie {tariff, plural, one {# Frage} other {# Fragen}}.",
+    "dataNoSource": "Dazu finde ich nichts, was du sehen darfst.",
+    "dataUnfinished": "Das konnte ich nicht ermitteln.",
+    "dataOff": {
+      "platform_off": "Fragen zu Daten sind zurzeit nicht verfügbar. Die Inhalte findest du hier:",
+      "not_in_pilot": "Fragen zu Daten sind zurzeit nicht verfügbar. Die Inhalte findest du hier:",
+      "tenant_disabled": "Fragen zu Daten sind für eure Organisation nicht eingeschaltet. Die Inhalte findest du hier:",
+      "permission_missing": "Dir fehlt das Recht «Assistent: Fragen zu Daten». Die Inhalte findest du hier:",
+      "area_none": "Für diese Frage ist kein Bereich freigegeben. Die Inhalte findest du hier:"
+    }
   },
   "access": {
     "title": "Darum siehst du das nicht",
@@ -55,7 +77,8 @@
     "provider": "Der Assistent antwortet gerade nicht. Bitte versuche es später nochmals.",
     "generic": "Das hat nicht geklappt. Bitte versuche es nochmals.",
     "quotaExhausted": "Das Kontingent eurer Organisation ist aufgebraucht und du hast heute dein Tageslimit für Hilfe-Fragen erreicht. Morgen geht es wieder.",
-    "costCap": "Der Assistent pausiert für eure Organisation bis Ende Monat: die Monatsgrenze ist erreicht."
+    "costCap": "Der Assistent pausiert für eure Organisation bis Ende Monat: die Monatsgrenze ist erreicht.",
+    "confidentialInvalid": "Die Bestätigung ist abgelaufen. Bitte die Frage neu stellen."
   },
   "spotlight": {
     "done": "Fertig",
@@ -111,6 +134,120 @@
       "questions": "Antworten",
       "privacy": "Gezählt wird je Organisation, nicht je Person. Das Kontingent beginnt jeden Kalendermonat neu.",
       "limitReached": "Die Monatsgrenze eurer Organisation ist erreicht. Der Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen."
+    },
+    "data": {
+      "title": "Fragen zu euren Daten",
+      "intro": "Zusätzlich zur Hilfe kann der Assistent Fragen zu Inhalten eurer Organisation beantworten, z. B. «Welche Pendenzen sind überfällig?». Standard: aus.",
+      "privacyTitle": "Was dabei hinausgeht",
+      "privacy": {
+        "0": "Die Frage und Auszüge aus Pendenzen, Protokollen, Terminen, Listen und Dateitexten bis zur Stufe «intern» – nur was die fragende Person selbst sehen darf.",
+        "1": "Namen, Kontaktangaben, Beträge und Kennnummern ersetzt hocX immer durch Platzhalter und setzt sie erst in der Antwort wieder ein.",
+        "2": "Beantwortet wird vom KI-Anbieter{provider, select, none {} other { {provider}}}. Laut Vereinbarung mit dem Anbieter werden die Daten dort nicht gespeichert und nicht zum Training verwendet.",
+        "3": "Fragen und Antworten speichert hocX nicht. Gezählt wird nur, wie viele Fragen gestellt wurden.",
+        "4": "Wer Fragen zu Daten stellen darf, legt das Recht «Assistent: Fragen zu Daten» in den Rollen fest."
+      },
+      "switchLabel": "Fragen zu euren Daten einschalten",
+      "ack": "Ich habe zur Kenntnis genommen, dass Auszüge aus unseren Inhalten anonymisiert an einen externen KI-Anbieter gehen.",
+      "areasLabel": "Freigegebene Bereiche",
+      "areas": {
+        "protocols": "Protokolle",
+        "todos": "Pendenzen",
+        "events": "Termine",
+        "files": "Dateien"
+      },
+      "areasHelp": "Listen und Statistiken laufen unter Protokolle bzw. Termine.",
+      "confidentialLabel": "Vertrauliche Inhalte mit Bestätigung je Frage",
+      "confidentialHelp": "Ohne diesen Schalter bleiben vertrauliche Inhalte immer draussen. Mit ihm bietet der Assistent an, eine Frage mit vertraulichen Inhalten zu wiederholen – nur wenn die Person das bei der einzelnen Frage bestätigt; jede Bestätigung wird protokolliert.",
+      "confidentialNeedsData": "Erst möglich, wenn Fragen zu euren Daten eingeschaltet sind.",
+      "confidentialAck": "Ich habe zur Kenntnis genommen, dass nach Bestätigung je Frage auch vertrauliche Inhalte anonymisiert an den KI-Anbieter gehen.",
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "reasons": {
+        "platform_off": "Fragen zu Daten sind noch nicht freigegeben.",
+        "not_in_pilot": "Fragen zu Daten stehen zurzeit nur ausgewählten Organisationen zur Verfügung.",
+        "assistant_disabled": "Schalte zuerst den Assistenten für die Organisation ein.",
+        "not_configured": "Der Assistent ist auf dieser hocX-Installation nicht eingerichtet.",
+        "feature_not_booked": "Der Assistent ist im Abo eurer Organisation nicht enthalten."
+      },
+      "errors": {
+        "ackRequired": "Bitte bestätige den Hinweis zu Fragen zu euren Daten.",
+        "confidentialAckRequired": "Bitte bestätige den Hinweis zu vertraulichen Inhalten.",
+        "areasRequired": "Wähle mindestens einen Bereich.",
+        "unavailable": "Fragen zu Daten sind zurzeit nicht verfügbar."
+      }
     }
+  },
+  "steps": {
+    "label": "Fortschritt",
+    "routing": "Ordnet die Frage ein …",
+    "deep": "Prüft gründlicher …",
+    "answer": "Stellt die Antwort zusammen …",
+    "tool": {
+      "todos": "Liest Pendenzen …",
+      "protocols": "Sucht in Protokollen …",
+      "events": "Liest Termine …",
+      "files": "Sucht in Dateien …",
+      "lists": "Liest Listen …",
+      "stats": "Zählt nach …",
+      "other": "Sucht in euren Daten …"
+    },
+    "toolCount": {
+      "todos": "Liest Pendenzen ({count, number})",
+      "protocols": "Sucht in Protokollen ({count, number})",
+      "events": "Liest Termine ({count, number})",
+      "files": "Sucht in Dateien ({count, number})",
+      "lists": "Liest Listen ({count, number})",
+      "stats": "Zählt nach ({count, number})",
+      "other": "Sucht in euren Daten ({count, number})"
+    }
+  },
+  "areas": {
+    "protocols": "Protokoll",
+    "todos": "Pendenz",
+    "events": "Termin",
+    "files": "Datei",
+    "lists": "Liste",
+    "stats": "Statistik"
+  },
+  "numbers": {
+    "title": {
+      "todo_stats": "Pendenzen in Zahlen",
+      "attendance_stats": "Anwesenheit in Zahlen",
+      "stats_overview": "Übersicht in Zahlen"
+    },
+    "stand": "Stand {date}",
+    "percent": "{value} %",
+    "openList": "Gefilterte Liste öffnen",
+    "gesamt": "Gesamt",
+    "offen": "Offen",
+    "in_arbeit": "In Arbeit",
+    "erledigt": "Erledigt",
+    "abgebrochen": "Abgebrochen",
+    "ueberfaellig": "Überfällig",
+    "ohne_faelligkeit": "Ohne Fälligkeit",
+    "erledigt_letzte_30_tage": "Erledigt in den letzten 30 Tagen",
+    "faellig_7_tage": "Fällig in 7 Tagen",
+    "faellig_30_tage": "Fällig in 30 Tagen",
+    "eingeladen": "Eingeladen",
+    "zugesagt": "Zugesagt",
+    "abgemeldet": "Abgemeldet",
+    "anwesend": "Anwesend",
+    "verspaetet": "Verspätet",
+    "entschuldigt": "Entschuldigt",
+    "abwesend": "Abwesend",
+    "termine": "Termine",
+    "total": "Total",
+    "protokolle": "Protokolle",
+    "quote_zugesagt_prozent": "Zusagequote",
+    "quote_anwesend_prozent": "Anwesenheitsquote"
+  },
+  "offer": {
+    "title": "Mit vertraulichen Inhalten fragen?",
+    "intro": "Die Antwort lief ohne vertrauliche Inhalte. Dazu gäbe es {count, plural, one {# vertrauliches Objekt} other {# vertrauliche Objekte}}.",
+    "privacy": "Fragst du damit, gehen Auszüge daraus anonymisiert an den KI-Anbieter – nur nach deiner Bestätigung mit diesem Knopf. Das wird protokolliert und zählt als neue Frage.",
+    "ask": "Mit vertraulichen Inhalten fragen",
+    "used": "Erneut gefragt.",
+    "withConfidential": "mit vertraulichen Inhalten"
   }
 }

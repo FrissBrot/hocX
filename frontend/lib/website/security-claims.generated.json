@@ -2218,6 +2218,45 @@
           "type": "test",
           "path": "backend/tests/test_assistant_a1.py",
           "label": "test_question_goes_out_pseudonymized_and_answer_comes_back"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_a2.py",
+          "label": "test_data_answer_pseudonymized_with_sources_and_number_card"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-ASSISTANT-DB-ROLE",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Liest der KI-Assistent für eine Frage Inhalte nach, läuft das mit den Rechten der fragenden Person und zusätzlich unter einer eigenen, nur lesenden Datenbankrolle: Sie sieht keine Kontaktdaten und hält die Stufe «intern» auch in der Datenbank – «vertraulich» nur für eine Frage, die die Person ausdrücklich bestätigt hat, nie darüber",
+        "en": "When the AI assistant reads content for a question, it does so with the asking person's permissions and additionally under its own read-only database role: it cannot see contact details and the database itself enforces the level «internal» – «confidential» only for a question the person has explicitly confirmed, never above",
+        "fr": "Lorsque l’assistant IA lit des contenus pour une question, il le fait avec les droits de la personne qui la pose et en plus sous son propre rôle de base de données en lecture seule : il ne voit pas les coordonnées et la base de données impose elle-même le niveau « interne » – « confidentiel » seulement pour une question que la personne a explicitement confirmée, jamais au-delà",
+        "it": "Quando l’assistente IA legge contenuti per una domanda, lo fa con i diritti della persona che chiede e in più con un proprio ruolo di database in sola lettura: non vede i recapiti e il database stesso impone il livello «interno» – «confidenziale» solo per una domanda confermata esplicitamente dalla persona, mai oltre"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/tool_db_role.py",
+          "label": "def tool_session"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1620_assistant_a2.py",
+          "label": "LEVEL_POLICIES"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "label": "test_app_keeps_confidential_tool_role_only_after_confirmation"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "label": "test_tool_role_cannot_write_app_tables"
         }
       ]
     },
@@ -2246,16 +2285,16 @@
       "slot": "planned",
       "status": "geplant",
       "title": {
-        "de": "KI-Assistent für die Bedienung, ohne Ihre Daten",
-        "en": "AI assistant for using hocX, without your data",
-        "fr": "Assistant IA pour l’utilisation, sans vos données",
-        "it": "Assistente IA per l’uso, senza i vostri dati"
+        "de": "KI-Assistent: Fragen zu Ihren Daten",
+        "en": "AI assistant: questions about your data",
+        "fr": "Assistant IA : questions sur vos données",
+        "it": "Assistente IA: domande sui vostri dati"
       },
       "text": {
-        "de": "Ein Assistent für die Bedienung von hocX ist vorbereitet, aber ausgeschaltet. Er soll nur einen europäischen Anbieter nutzen, keine Inhalte Ihrer Organisation sehen und weder Fragen noch Antworten speichern. Eingeschaltet wird er erst nach schriftlicher Bestätigung des Anbieters, und auch dann nur, wenn Ihre Organisation ihn selbst einschaltet.",
-        "en": "An assistant for using hocX is prepared but switched off. It is to use a European provider only, see none of your organisation’s content and store neither questions nor answers. It will only be switched on after written confirmation from the provider, and even then only if your organisation turns it on itself.",
-        "fr": "Un assistant pour l’utilisation de hocX est préparé mais désactivé. Il doit utiliser uniquement un prestataire européen, ne voir aucun contenu de votre organisation et n’enregistrer ni questions ni réponses. Il ne sera activé qu’après confirmation écrite du prestataire, et seulement si votre organisation l’active elle-même.",
-        "it": "Un assistente per l’uso di hocX è pronto ma disattivato. Dovrà usare solo un fornitore europeo, non vedere alcun contenuto della vostra organizzazione e non salvare né domande né risposte. Sarà attivato solo dopo una conferma scritta del fornitore, e anche allora solo se la vostra organizzazione lo attiva da sé."
+        "de": "Fragen zu den Inhalten Ihrer Organisation sind vorbereitet, aber auf der Plattform ausgeschaltet, bis der Anbieter Verarbeitungsort, Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat. Danach nur, wenn Ihre Organisation sie mit einem eigenen Schalter einschaltet: Der Assistent liest dann nur, was die fragende Person selbst sehen darf, höchstens «intern», immer pseudonymisiert; vertrauliche Inhalte nur mit Ihrer Erlaubnis und Bestätigung je Frage.",
+        "en": "Questions about your organisation's content are prepared but switched off on the platform until the provider has confirmed in writing the processing location, temporary storage and subprocessors. After that only if your organisation turns them on with a separate switch: the assistant then reads only what the asking person may see, at most «internal», always pseudonymised; confidential content only with your permission and confirmation per question.",
+        "fr": "Les questions sur les contenus de votre organisation sont préparées mais désactivées sur la plateforme jusqu’à ce que le prestataire ait confirmé par écrit le lieu de traitement, le stockage temporaire et les sous-traitants. Ensuite uniquement si votre organisation les active avec un interrupteur distinct : l’assistant ne lit alors que ce que la personne qui pose la question peut voir, au plus « interne », toujours pseudonymisé ; les contenus confidentiels uniquement avec votre autorisation et une confirmation par question.",
+        "it": "Le domande sui contenuti della vostra organizzazione sono pronte ma disattivate sulla piattaforma finché il fornitore non avrà confermato per iscritto luogo di trattamento, memorizzazione temporanea e subfornitori. Poi solo se la vostra organizzazione le attiva con un interruttore separato: l’assistente legge solo ciò che la persona che chiede può vedere, al massimo «interno», sempre pseudonimizzato; contenuti confidenziali solo con il vostro permesso e una conferma per ogni domanda."
       },
       "planned_version": "1.17",
       "evidence": [
@@ -2267,7 +2306,8 @@
         {
           "type": "runbook",
           "path": "docs-site/docs/benutzer/assistent.md",
-          "label": "standardmässig aus"
+          "label": "Fragen zu euren Daten",
+          "anchor": "fragen-zu-euren-daten-daten"
         }
       ]
     },

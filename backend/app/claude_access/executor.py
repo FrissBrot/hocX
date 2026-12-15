@@ -98,7 +98,7 @@ def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: Lo
         return _error("Unbekanntes Werkzeug.", "denied", "unknown_tool")
     try:
         if ctx.channel == "assistant" and not _tool_role_bound(db):
-            # Zweite Linie (Migration 1590): Werkzeuge des Assistenten nur in tool_db_role.tool_session
+            # Zweite Linie (Migration 1620, Rolle hocx_assistant): Werkzeuge des Assistenten nur in tool_db_role.tool_session
             _logger.error("assistant: Werkzeug %s ohne Werkzeug-Rolle aufgerufen", name)
             raise policy.ToolDenied("tool_role_missing", "Datenfragen sind gerade nicht verfügbar.")
         if ctx.blocked_reason is not None:

@@ -271,6 +271,10 @@
       "use": {
         "label": "Assistent nutzen",
         "description": "Darf den KI-Assistenten (Hilfe zur Bedienung von hocX) fragen, sofern die Organisation ihn eingeschaltet hat."
+      },
+      "data": {
+        "label": "Assistent: Fragen zu Daten",
+        "description": "Darf dem KI-Assistenten Fragen zu Inhalten der Organisation stellen (nur was die Person selbst sehen darf, höchstens «intern»), sofern die Organisation Datenfragen eingeschaltet hat."
       }
     },
     "attendance": {

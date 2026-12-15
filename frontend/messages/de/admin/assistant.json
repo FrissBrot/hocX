@@ -144,6 +144,21 @@
       "reset": "Abo-Standard",
       "none": "keiner",
       "empty": "Keine Organisation mit eigenem Deckel."
+    },
+    "data": {
+      "title": "Fragen zu Daten",
+      "hint": "Ohne schriftliche Bestätigung des Anbieters (Ort Schweiz, keine Speicherung, Unterauftragsbearbeiter) bleiben Datenfragen bei «niemand».",
+      "confirmedOn": "Schriftliche Bestätigung Infomaniak: Datum",
+      "confirmedRef": "Referenz",
+      "confirmedRefHelp": "z. B. Ticket- oder Dokumentnummer, höchstens 200 Zeichen.",
+      "availability": "Datenfragen",
+      "availabilityOptions": {
+        "none": "Niemand",
+        "pilot": "Nur Pilot-Organisationen",
+        "all": "Alle"
+      },
+      "availabilityHelp": "Dieselbe Pilot-Liste wie beim Assistenten. Organisationen schalten Datenfragen trotzdem selbst ein.",
+      "needsConfirmation": "Erst Datum und Referenz der Bestätigung eintragen."
     }
   }
 }

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -44,6 +44,11 @@ class PlatformUpdate(BaseModel):
     # Pflichtfelder: ein Client ohne diese Felder darf das Budget nicht still löschen
     monthly_budget_chf: int | None = Field(ge=0, le=1_000_000)
     help_per_day: int = Field(ge=1, le=500)
+    # A2: Datenfragen (eigene Verfügbarkeit) - von «niemand» weg nur mit schriftlicher Bestätigung
+    # des Anbieters (Datum, Referenz). Pflichtfelder wie oben.
+    data_availability: Literal["none", "pilot", "all"]
+    provider_confirmed_on: date | None
+    provider_confirmed_ref: str | None = Field(max_length=200)
 
 
 class CostCapUpdate(BaseModel):
@@ -87,6 +92,9 @@ def _read(db: Session) -> dict:
             "configured": provider.configured(),
         },
         "availability": platform.availability,
+        "data_availability": platform.data_availability,
+        "provider_confirmed_on": platform.provider_confirmed_on,
+        "provider_confirmed_ref": platform.provider_confirmed_ref,
         "paused": platform.paused,
         "user_per_minute": platform.user_per_minute,
         "max_question_chars": platform.max_question_chars,
@@ -116,15 +124,24 @@ def get_assistant(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(r
 
 @router.put("/assistant", dependencies=[Depends(require_step_up("platform-settings"))])
 def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
-    settings_service.update_platform(
-        db, admin_id=admin.admin_id, availability=payload.availability, paused=payload.paused,
-        user_per_minute=payload.user_per_minute, max_question_chars=payload.max_question_chars, models=payload.models,
-        monthly_budget_chf=payload.monthly_budget_chf, help_per_day=payload.help_per_day,
-    )
+    try:
+        settings_service.update_platform(
+            db, admin_id=admin.admin_id, availability=payload.availability, paused=payload.paused,
+            user_per_minute=payload.user_per_minute, max_question_chars=payload.max_question_chars, models=payload.models,
+            monthly_budget_chf=payload.monthly_budget_chf, help_per_day=payload.help_per_day,
+            data_availability=payload.data_availability, provider_confirmed_on=payload.provider_confirmed_on,
+            provider_confirmed_ref=payload.provider_confirmed_ref,
+        )
+    except settings_service.ProviderConfirmationMissing as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail={"code": "assistant_provider_confirmation_required",
+                                                     "message": "Schriftliche Bestätigung des Anbieters fehlt.", "params": {}}) from exc
     audit.log(db, action="assistant.platform_updated", actor_email=admin.email, entity_type="assistant_platform",
               details={"availability": payload.availability, "paused": payload.paused, "user_per_minute": payload.user_per_minute,
                        "max_question_chars": payload.max_question_chars, "monthly_budget_chf": payload.monthly_budget_chf,
-                       "help_per_day": payload.help_per_day,
+                       "help_per_day": payload.help_per_day, "data_availability": payload.data_availability,
+                       "provider_confirmed_on": payload.provider_confirmed_on.isoformat() if payload.provider_confirmed_on else None,
+                       "provider_confirmed_ref": payload.provider_confirmed_ref,
                        "models": {stage: {"model": row.model, "fallback": row.fallback, "tariff": row.tariff} for stage, row in
                                   ((stage, getattr(payload.models, stage)) for stage in settings_service.STAGES)}})
     db.commit()
