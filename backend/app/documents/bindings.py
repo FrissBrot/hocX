@@ -401,6 +401,15 @@ def _load_protocol(resolver: BindingResolver) -> dict[str, Any]:
     strings = resolver.strings
     template = ctx.db.get(Template, protocol.template_id)
     event = ctx.db.get(Event, protocol.event_id) if protocol.event_id else None
+    if event is not None:
+        # Klassifizierung (K6, wie _linked_event in providers/protocol.py): Angaben des Termins nur
+        # bis zur Stufe des Protokolls (mindestens «intern») - ein später hochgestufter Termin gibt
+        # seinen Titel nicht über ein internes Protokoll-PDF weiter
+        from app.services.content_access import effective_level
+        from app.services.event_visibility import event_level_cap_for_protocol
+
+        if effective_level(event.classification, event.classification_min) > event_level_cap_for_protocol(ctx.db, protocol.id):
+            event = None
     status_code = protocol_provider.protocol_status_code(protocol)
 
     elements = protocol_provider.element_blocks(ctx, protocol, include_session_todos=False)

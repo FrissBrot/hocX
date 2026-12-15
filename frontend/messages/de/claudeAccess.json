@@ -472,7 +472,11 @@
       "submission_get": "Abgabe ansehen",
       "submission_file_get": "Datei einer Abgabe laden",
       "hocx_whoami": "Sichtbarkeit erklären",
-      "todo_stats": "Pendenzen zählen"
+      "todo_stats": "Pendenzen zählen",
+      "protocol_search": "In Protokollen suchen",
+      "file_text_search": "In Dateitexten suchen",
+      "attendance_stats": "Anwesenheit zählen",
+      "stats_overview": "Statistik aus Protokollen"
     },
     "loadMore": "Ältere laden",
     "outcomeWithReason": "{outcome}: {reason}",

@@ -19,6 +19,7 @@ BlockFormState -> configuration_json mapping):
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from sqlalchemy import select
@@ -34,6 +35,30 @@ def _encode_id(db: Session, model: type, value: Any) -> Any:
     return public_id_service.resolve_public_id(db, model, int(value))
 
 
+def _as_uuid(model: type, value: Any) -> uuid.UUID:
+    """Id aus der Konfiguration als UUID lesen; alles andere (Text, Zahl, Objekt, Liste) ist wie eine
+    unbekannte Id ein ValueError. Sonst ginge der Wert ungeprüft an die Abfrage: PostgreSQL meldet
+    «invalid input syntax for type uuid» bzw. «uuid = integer» als DataError/ProgrammingError, die
+    Route antwortet 400 und schreibt einen Eintrag ins Fehlerprotokoll, obwohl nur die Eingabe falsch war."""
+    if isinstance(value, uuid.UUID):
+        return value
+    if isinstance(value, str):
+        try:
+            return uuid.UUID(value)
+        except ValueError:
+            pass
+    raise ValueError(f"{model.__name__} {str(value)[:60]!r} not found")
+
+
+def _id_list(model: type, value: Any) -> list[Any]:
+    """Liste von Ids aus der Konfiguration; ein anderer Typ (Zahl, Text, Objekt) ist ein ValueError."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(f"{model.__name__} ids must be a list")
+    return value
+
+
 def _decode_id(db: Session, model: type, value: Any, *, tenant_id: int) -> Any:
     """Raises directly on an unresolvable/foreign uuid, rather than returning a sentinel -
     element_definition_service.py's/template_element_service.py's existing
@@ -42,7 +67,7 @@ def _decode_id(db: Session, model: type, value: Any, *, tenant_id: int) -> Any:
     invalid reference through, so this has to fail closed here instead."""
     if value is None:
         return None
-    internal_id = public_id_service.resolve_internal_id(db, model, value, tenant_id=tenant_id)
+    internal_id = public_id_service.resolve_internal_id(db, model, _as_uuid(model, value), tenant_id=tenant_id)
     if internal_id is None:
         raise ValueError(f"{model.__name__} {value} not found")
     return internal_id
@@ -57,7 +82,7 @@ def _decode_list_entry(db: Session, value: Any, *, tenant_id: int, list_definiti
     statement = (
         select(ListEntry.id)
         .join(ListDefinition, ListDefinition.id == ListEntry.list_definition_id)
-        .where(ListEntry.public_id == value, ListDefinition.tenant_id == tenant_id)
+        .where(ListEntry.public_id == _as_uuid(ListEntry, value), ListDefinition.tenant_id == tenant_id)
     )
     if list_definition_id is not None:
         statement = statement.where(ListEntry.list_definition_id == list_definition_id)
@@ -92,7 +117,7 @@ def _decode_row(db: Session, row: Any, *, tenant_id: int) -> Any:
     row = dict(row)
     row["template_participant_id"] = _decode_id(db, Participant, row.get("template_participant_id"), tenant_id=tenant_id)
     row["template_participant_ids"] = [
-        _decode_id(db, Participant, pid, tenant_id=tenant_id) for pid in (row.get("template_participant_ids") or []) if pid
+        _decode_id(db, Participant, pid, tenant_id=tenant_id) for pid in _id_list(Participant, row.get("template_participant_ids")) if pid
     ]
     row["template_event_id"] = _decode_id(db, Event, row.get("template_event_id"), tenant_id=tenant_id)
     row_config = row.get("row_config")
@@ -173,7 +198,8 @@ def decode_block_config(db: Session, config: dict | None, *, tenant_id: int) -> 
         result["todo_assignee_participant_id"] = _decode_id(db, Participant, result["todo_assignee_participant_id"], tenant_id=tenant_id)
     if result.get("attendance_excluded_participant_ids"):
         result["attendance_excluded_participant_ids"] = [
-            _decode_id(db, Participant, pid, tenant_id=tenant_id) for pid in result["attendance_excluded_participant_ids"] if pid
+            _decode_id(db, Participant, pid, tenant_id=tenant_id)
+            for pid in _id_list(Participant, result["attendance_excluded_participant_ids"]) if pid
         ]
     auto_source = result.get("auto_source")
     if isinstance(auto_source, dict) and auto_source.get("list_id") is not None:
