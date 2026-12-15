@@ -355,7 +355,8 @@ export function ProtocolCreateDialog({ templates, preferredTemplateId, onClose, 
         <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>
           {tb("cancel")}
         </button>
-        <button type="submit" form={formId} data-modal-save className="button-primary" disabled={!templateId || !date || busy || !!existingId}>
+        {/* Kein data-modal-save: Escape bricht das Anlegen ab, es legt nie ein Protokoll an */}
+        <button type="submit" form={formId} className="button-primary" disabled={!templateId || !date || busy || !!existingId}>
           {busy ? t("submitting") : t("submit")}
         </button>
       </div>
