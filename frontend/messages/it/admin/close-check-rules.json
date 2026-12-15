@@ -1,0 +1,50 @@
+{
+  "assistant": {
+    "tabs": {
+      "closeCheck": "Regole di controllo"
+    },
+    "closeCheck": {
+      "title": "Regole del controllo alla chiusura",
+      "intro": "Ultimi 30 giorni, tutte le organizzazioni. Solo contatori, mai contenuti né organizzazione.",
+      "explain": "Una regola ignorata oltre il 60 % su almeno 30 casi di almeno 3 organizzazioni diventa più discreta, poi viene spenta. Le nuove regole iniziano in ombra: calcolano ma non mostrano nulla. Le modalità impostate a mano non vengono mai cambiate dall’autocorrezione.",
+      "loadFailed": "Impossibile caricare le regole.",
+      "emptyText": "Ancora nessun contatore: Non appena le organizzazioni controllano i verbali, qui compaiono le cifre degli ultimi 30 giorni.",
+      "loading": "Caricamento …",
+      "none": "Nessuna regola",
+      "saved": "Modalità salvata.",
+      "saveFailed": "Impossibile salvare la modalità.",
+      "modeMenu": "Cambia modalità: {rule}",
+      "col": {
+        "rule": "Regola",
+        "source": "Fonte",
+        "shown": "mostrato",
+        "accepted": "accettato",
+        "ignored": "ignorato",
+        "mode": "Modalità",
+        "reason": "Motivo"
+      },
+      "source": {
+        "local": "locale",
+        "ai": "IA",
+        "both": "entrambe"
+      },
+      "mode": {
+        "active": "attiva",
+        "quiet": "discreta",
+        "shadow": "ombra",
+        "off": "spenta"
+      },
+      "setMode": {
+        "active": "Imposta su «attiva»",
+        "quiet": "Imposta su «discreta»",
+        "shadow": "Sposta in ombra",
+        "off": "Spegni"
+      },
+      "reason": {
+        "default": "di fabbrica",
+        "auto": "automatico",
+        "console": "console"
+      }
+    }
+  }
+}

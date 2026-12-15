@@ -1,0 +1,26 @@
+{
+  "version": "1.18.0",
+  "draft": true,
+  "title": {
+    "de": "Abschluss-Check für Protokolle",
+    "en": "Close check for protocols",
+    "fr": "Contrôle à la clôture des procès-verbaux",
+    "it": "Controllo alla chiusura dei verbali"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Abschluss-Check: Hinweise vor dem Abschliessen und «Protokoll prüfen»",
+        "en": "Close check: notes before finishing and «Check protocol»",
+        "fr": "Contrôle à la clôture : remarques avant de clôturer et «Vérifier le procès-verbal»",
+        "it": "Controllo alla chiusura: avvisi prima di concludere e «Controlla il verbale»"
+      },
+      "text": {
+        "de": "Vor dem Abschliessen zeigt hocX eine ruhige Zeile «n Hinweise»: Pendenz ohne Frist, Anwesenheit nicht erfasst, ein Termin im Text ohne Termin im Kalender und mehr. Aus der Karte lassen sich Termin und Pendenz direkt anlegen, Hinweise ignorieren (mit Rückgängig) oder einzelne Arten für sich ausschalten. Die Hinweise sind nur Empfehlungen und blockieren nie. Dieselbe Prüfung gibt es im Editor unter «⋯ › Protokoll prüfen». Alles rechnet lokal auf dem Server, ohne KI.",
+        "en": "Before finishing, hocX shows a calm line «n notes»: todo without due date, attendance not recorded, an event in the text without an event in the calendar and more. From the card you can create the event or todo directly, ignore notes (with undo) or switch off single kinds for yourself. The notes are recommendations only and never block. The same check is available in the editor under «⋯ › Check protocol». Everything is computed locally on the server, without AI.",
+        "fr": "Avant la clôture, hocX affiche une ligne discrète «n remarques» : tâche sans échéance, présences non saisies, un rendez-vous dans le texte sans rendez-vous au calendrier, etc. Depuis la carte, on crée directement le rendez-vous ou la tâche, on ignore une remarque (avec annulation) ou on désactive un type pour soi. Les remarques ne sont que des recommandations et ne bloquent jamais. Le même contrôle existe dans l'éditeur sous «⋯ › Vérifier le procès-verbal». Tout est calculé localement sur le serveur, sans IA.",
+        "it": "Prima di concludere, hocX mostra una riga discreta «n avvisi»: compito senza scadenza, presenze non registrate, un appuntamento nel testo senza appuntamento nel calendario e altro. Dalla scheda si creano subito appuntamento e compito, si ignorano gli avvisi (con annulla) o si disattivano singoli tipi per sé. Gli avvisi sono solo raccomandazioni e non bloccano mai. Lo stesso controllo è disponibile nell'editor sotto «⋯ › Controlla il verbale». Tutto è calcolato localmente sul server, senza IA."
+      }
+    }
+  ]
+}

@@ -81,6 +81,8 @@ type Props = {
   classification?: ReactNode;
   /** «Design ändern» (Designer D4): nur wer gestalten darf (templates.edit + Feature) */
   canDesign?: boolean;
+  /** «Protokoll prüfen» (Abschluss-Check, 1.18): nur im offenen Protokoll mit Bearbeitungsrecht */
+  onCheck?: () => void;
 };
 
 export const ProtocolHeader = memo(function ProtocolHeader({
@@ -112,6 +114,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   readingCircle,
   classification,
   canDesign = false,
+  onCheck,
 }: Props) {
   const t = useTranslations("protocols.editor");
   const tHelp = useTranslations("common.help");
@@ -146,6 +149,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
     { label: t("header.exportDialog"), onClick: () => setExportOpen(true) },
   ];
   const moreItems: ActionMenuItem[] = [
+    ...(onCheck && !isReadOnly && !finished ? [{ label: t("header.closeCheckItem"), onClick: onCheck }] : []),
     { label: t("header.workflowHelpItem"), onClick: () => setWorkflowHelpOpen(true) },
   ];
 
@@ -188,6 +192,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
           ariaLabel={t("header.moreMenu")}
           icon="⋯"
           triggerClassName="button-secondary button-icon protocol-header-icon"
+          data-help-id="protocols.close_check"
           items={moreItems}
         />
         {!isReadOnly && ctaLabel ? (

@@ -1,0 +1,50 @@
+{
+  "assistant": {
+    "tabs": {
+      "closeCheck": "Check rules"
+    },
+    "closeCheck": {
+      "title": "Close check rules",
+      "intro": "Last 30 days, all organisations. Counters only, never content or organisation.",
+      "explain": "A rule with more than 60% “ignored” over at least 30 cases from at least 3 organisations becomes quieter, then off. New rules start in shadow: they compute but show nothing. Modes set by hand are never changed by the automatic self-correction.",
+      "loadFailed": "The check rules could not be loaded.",
+      "emptyText": "No counters yet: As soon as organisations check protocols, the figures of the last 30 days appear here.",
+      "loading": "Loading …",
+      "none": "No rules",
+      "saved": "Mode saved.",
+      "saveFailed": "The mode could not be saved.",
+      "modeMenu": "Change mode: {rule}",
+      "col": {
+        "rule": "Rule",
+        "source": "Source",
+        "shown": "shown",
+        "accepted": "accepted",
+        "ignored": "ignored",
+        "mode": "Mode",
+        "reason": "Reason"
+      },
+      "source": {
+        "local": "local",
+        "ai": "AI",
+        "both": "both"
+      },
+      "mode": {
+        "active": "active",
+        "quiet": "quiet",
+        "shadow": "shadow",
+        "off": "off"
+      },
+      "setMode": {
+        "active": "Set to “active”",
+        "quiet": "Set to “quiet”",
+        "shadow": "Move to shadow",
+        "off": "Switch off"
+      },
+      "reason": {
+        "default": "default",
+        "auto": "automatic",
+        "console": "console"
+      }
+    }
+  }
+}

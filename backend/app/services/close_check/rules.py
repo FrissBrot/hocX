@@ -45,6 +45,9 @@ REVIEW_MIN_CASES = 30
 REVIEW_MIN_TENANTS = 3
 # Höchstens so viele Hinweise je Prüfung (die Oberfläche zeigt davon höchstens 5 offen)
 MAX_FINDINGS = 40
+# Textregeln, die im Dialog unter «Unvollständig» stehen (Konzept §10: Kontaktdaten im Fliesstext eines
+# internen Protokolls sind ein Mangel, kein Vorschlag)
+INCOMPLETE_TEXT_RULES: frozenset[str] = frozenset({"contacts_in_text"})
 
 
 @dataclass(frozen=True)

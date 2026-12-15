@@ -1,0 +1,50 @@
+{
+  "assistant": {
+    "tabs": {
+      "closeCheck": "Prüfregeln"
+    },
+    "closeCheck": {
+      "title": "Prüfregeln des Abschluss-Checks",
+      "intro": "Letzte 30 Tage, alle Organisationen. Nur Zähler, nie Inhalt oder Organisation.",
+      "explain": "Eine Regel mit über 60 % «ignoriert» bei mindestens 30 Fällen aus mindestens 3 Organisationen wird leiser, danach aus. Neue Regeln starten im Schatten: sie rechnen, zeigen aber nichts. Von Hand gesetzte Modi ändert die automatische Selbstkorrektur nie.",
+      "loadFailed": "Die Prüfregeln konnten nicht geladen werden.",
+      "emptyText": "Noch keine Zähler: Sobald Organisationen Protokolle prüfen, erscheinen hier die Zahlen der letzten 30 Tage.",
+      "loading": "Lädt …",
+      "none": "Keine Regeln",
+      "saved": "Modus gespeichert.",
+      "saveFailed": "Der Modus konnte nicht gespeichert werden.",
+      "modeMenu": "Modus ändern: {rule}",
+      "col": {
+        "rule": "Regel",
+        "source": "Quelle",
+        "shown": "angezeigt",
+        "accepted": "übernommen",
+        "ignored": "ignoriert",
+        "mode": "Modus",
+        "reason": "Grund"
+      },
+      "source": {
+        "local": "lokal",
+        "ai": "KI",
+        "both": "beide"
+      },
+      "mode": {
+        "active": "aktiv",
+        "quiet": "leise",
+        "shadow": "Schatten",
+        "off": "aus"
+      },
+      "setMode": {
+        "active": "Auf «aktiv» setzen",
+        "quiet": "Auf «leise» setzen",
+        "shadow": "In den Schatten setzen",
+        "off": "Ausschalten"
+      },
+      "reason": {
+        "default": "ab Werk",
+        "auto": "automatisch",
+        "console": "Konsole"
+      }
+    }
+  }
+}

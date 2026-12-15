@@ -38,6 +38,16 @@ export function ProtocolClassification({ protocolId, initialLevel, editable, con
     if (open && !Dialog) void import("@/components/classification/protocol-classification-dialog").then((loaded) => setDialog(() => loaded.ProtocolClassificationDialog));
   }, [open, Dialog]);
 
+  // Stufe wurde anderswo erhöht (Abschluss-Check «Protokoll vertraulich machen»)
+  useEffect(() => {
+    const onLevel = (event: Event) => {
+      const detail = (event as CustomEvent<{ protocolId?: string; level?: number }>).detail;
+      if (detail?.protocolId === protocolId && typeof detail.level === "number") setLevel(detail.level);
+    };
+    window.addEventListener("hocx:protocol-classification", onLevel);
+    return () => window.removeEventListener("hocx:protocol-classification", onLevel);
+  }, [protocolId]);
+
   // Neuer Stand vom Server (z. B. nach dem Abschliessen: Mindeststufe aus dem Inhalt)
   useEffect(() => {
     setLevel(initialLevel);
