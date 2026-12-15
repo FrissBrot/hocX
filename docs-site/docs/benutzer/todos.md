@@ -78,6 +78,13 @@ bleiben.
   nächster Monat» und **Termine**. Wählst du einen Termin, ist die Pendenz auf dessen Datum
   fällig und folgt ihm, wenn der Termin verschoben wird.
 
+**Pendenzen desselben Termins.** Hängen zwei oder mehr Pendenzen am selben Termin, fasst die Liste
+sie wie eine Sammelpendenz zusammen, auch in «Meine Aufgaben» und auf dem Smartphone: oben ein Kopf
+mit dem Termin (Titel, Datum, «2 Pendenzen» und dem Fortschritt, z. B. «1 von 2»), darunter jede
+Pendenz mit eigener Frist und eigener verantwortlicher Person. Mit dem Pfeil links klappst du die
+Pendenzen ein und aus. Darfst du den Termin selbst nicht sehen, heisst der Kopf nur «Gemeinsamer
+Termin», ohne Titel und Datum. Eine einzelne Pendenz eines Termins bleibt eine normale Zeile.
+
 ## Mehrere Verantwortliche {#verantwortliche}
 
 Eine Pendenz kann eine oder mehrere verantwortliche Personen haben. Alle Verantwortlichen sehen
@@ -161,13 +168,35 @@ Dialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dial
 
 **Erinnern.** Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der
 Sammelpendenz über das Aktionen-Menü einer Person mit **Erinnern** oder alle auf einmal mit **Alle
-Offenen erinnern**, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit **Erinnern**. Die Person
+Offenen erinnern**, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit **Erinnern** (siehe
+[Erinnern im Pendenz-Dialog](#erinnern-dialog)). Die Person
 bekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre
 [Benachrichtigungs-Einstellungen](benachrichtigungen.md#kategorien) («Erinnerungen an Aufgaben»). Je
 Pendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation
 höchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene
 Person und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht
 danach z. B. «erinnert 12.12.2026 · Anna Muster».
+
+## Erinnern im Pendenz-Dialog {#erinnern-dialog}
+
+Im Pendenz-Dialog steht **Erinnern** im Feld «Fällig» neben dem Stand der Frist («Überfällig seit 46
+Tagen», «in 5 Tagen»). Der Knopf öffnet **Erinnerung senden**:
+
+- Die verantwortlichen Personen mit Häkchen. Neben dem Namen steht, wie die Erinnerung sie erreicht
+  («E-Mail, App», nach ihren Benachrichtigungs-Einstellungen). Erhält jemand keine Erinnerungen,
+  steht dort «Erhält keine Erinnerungen (eigene Einstellungen)» und die Person lässt sich nicht
+  wählen. Dich selbst («(du)») erinnerst du nie. Angezeigt wird nur der Kanal, nie die Adresse.
+- Unter **Diese Nachricht geht raus** steht der feste Text, z. B. «Erinnerung: «Hütte reservieren»
+  war am 30.10.2026 fällig. Bitte erledigen oder melden.»
+- **An 1 Person senden** schickt die Erinnerung an die gewählten Personen; danach meldet hocX z. B.
+  «Erinnerung an Lukas Weber gesendet.».
+
+Unter dem Knopf steht die letzte Erinnerung: «Erinnert heute 20:51 · Lukas Weber» bzw. «Zuletzt
+erinnert am 05.11.2026». Sind alle Personen in den letzten 24 Stunden schon erinnert, heisst der
+Knopf «Heute erinnert» und ist gesperrt; darunter steht z. B. «Heute 14:10 von dir erinnert · morgen
+ab 14:10 wieder möglich». Bei einer erledigten Pendenz steht «Erledigt am …», Erinnern gibt es dann
+nicht. Es gelten dieselben Regeln wie oben (fester Text, einmal pro Person und Tag, Grenze der
+Organisation).
 
 **Frist je Person.** In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das
 Aktionen-Menü mit **Frist ändern** eine **Eigene Frist** (nur ein Datum). Die Tabelle zeigt sie mit

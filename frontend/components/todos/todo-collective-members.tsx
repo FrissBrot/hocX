@@ -220,13 +220,19 @@ export function useTodoReminder() {
   const t = useTranslations("todosCollective");
   const locale = useLocale();
   const showToast = useToast();
-  return async (todoId: string): Promise<TodoReminderResult | null> => {
+  /** `selection` (1.18, Popover «Erinnerung senden»): nur diese Personen; `names` für die Meldung. */
+  return async (todoId: string, selection?: { participantIds: string[]; names: string[] }): Promise<TodoReminderResult | null> => {
     try {
-      const result = await browserApiFetch<TodoReminderResult>(`/api/protocol-todos/${todoId}/remind`, { method: "POST" });
+      const result = await browserApiFetch<TodoReminderResult>(`/api/protocol-todos/${todoId}/remind`, {
+        method: "POST",
+        ...(selection ? { body: JSON.stringify({ participant_ids: selection.participantIds }) } : {}),
+      });
       const skipped = result.too_soon + result.limited;
       showToast(skipped > 0
         ? t("remind.sentPartly", { count: result.reminded, skipped })
-        : t("remind.sent", { count: result.reminded }), "success");
+        : selection && selection.names.length > 0 && result.reminded === selection.names.length
+          ? t("remind.sentTo", { names: selection.names.join(", ") })
+          : t("remind.sent", { count: result.reminded }), "success");
       return result;
     } catch (error) {
       const { code, retryAt } = apiCode(error);

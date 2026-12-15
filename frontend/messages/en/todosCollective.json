@@ -72,7 +72,8 @@
     "notReleased": "Tasks from a draft protocol can only be reminded once it is closed.",
     "failed": "The reminder could not be sent.",
     "confirmAll": "Remind {count, plural, one {the open person} other {all # open people}}? They get a short message with a fixed text.",
-    "hint": "Short message with a fixed text, at most once a day per person. The person's notification settings apply."
+    "hint": "Short message with a fixed text, at most once a day per person. The person's notification settings apply.",
+    "sentTo": "Reminder sent to {names}."
   },
   "lastReminded": "reminded {date} · {name}",
   "lastRemindedNoName": "reminded {date}",
@@ -92,5 +93,31 @@
       "todo_own_due_self": "Someone else changes your own deadline.",
       "todo_own_due_invalid": "This deadline is too far away."
     }
+  },
+  "reminder": {
+    "title": "Send reminder",
+    "peopleLabel": "People",
+    "you": "{name} (you)",
+    "channelEmail": "Email",
+    "channelApp": "App",
+    "noChannel": "Receives no reminders (own settings)",
+    "messageLabel": "This message will be sent",
+    "messageOverdue": "Reminder: “{task}” was due on {date}. Please complete it or get in touch.",
+    "messageDue": "Reminder: “{task}” is due on {date}. Please complete it or get in touch.",
+    "messageNoDue": "Reminder: “{task}”. Please complete it or get in touch.",
+    "cancel": "Cancel",
+    "send": "{count, plural, =0 {Send} one {Send to # person} other {Send to # people}}",
+    "done": "Reminded",
+    "doneToday": "Reminded today",
+    "whenToday": "Today {time}",
+    "byYou": "{when} reminded by you",
+    "byName": "{when} reminded by {name}",
+    "blockedLine": "{by} · {retry}",
+    "retryToday": "possible again from {time}",
+    "retryTomorrow": "possible again tomorrow from {time}",
+    "retryOn": "possible again from {date}, {time}",
+    "todayLine": "Reminded today {time} · {names}",
+    "todayLineNoNames": "Reminded today {time}",
+    "lastLine": "Last reminded on {date}"
   }
 }

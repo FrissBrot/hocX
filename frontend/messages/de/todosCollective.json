@@ -72,7 +72,8 @@
     "notReleased": "Pendenzen aus einem Protokoll-Entwurf lassen sich erst nach dem Abschluss erinnern.",
     "failed": "Die Erinnerung konnte nicht verschickt werden.",
     "confirmAll": "{count, plural, one {Die offene Person} other {Alle # offenen Personen}} erinnern? Sie bekommen eine kurze Nachricht mit festem Text.",
-    "hint": "Kurze Nachricht mit festem Text, je Person höchstens einmal pro Tag. Es gelten die Benachrichtigungs-Einstellungen der Person."
+    "hint": "Kurze Nachricht mit festem Text, je Person höchstens einmal pro Tag. Es gelten die Benachrichtigungs-Einstellungen der Person.",
+    "sentTo": "Erinnerung an {names} gesendet."
   },
   "lastReminded": "erinnert {date} · {name}",
   "lastRemindedNoName": "erinnert {date}",
@@ -92,5 +93,31 @@
       "todo_own_due_self": "Deine eigene Frist ändert jemand anderes.",
       "todo_own_due_invalid": "Diese Frist liegt zu weit weg."
     }
+  },
+  "reminder": {
+    "title": "Erinnerung senden",
+    "peopleLabel": "Personen",
+    "you": "{name} (du)",
+    "channelEmail": "E-Mail",
+    "channelApp": "App",
+    "noChannel": "Erhält keine Erinnerungen (eigene Einstellungen)",
+    "messageLabel": "Diese Nachricht geht raus",
+    "messageOverdue": "Erinnerung: «{task}» war am {date} fällig. Bitte erledigen oder melden.",
+    "messageDue": "Erinnerung: «{task}» ist am {date} fällig. Bitte erledigen oder melden.",
+    "messageNoDue": "Erinnerung: «{task}». Bitte erledigen oder melden.",
+    "cancel": "Abbrechen",
+    "send": "{count, plural, =0 {Senden} one {An # Person senden} other {An # Personen senden}}",
+    "done": "Erinnert",
+    "doneToday": "Heute erinnert",
+    "whenToday": "Heute {time}",
+    "byYou": "{when} von dir erinnert",
+    "byName": "{when} von {name} erinnert",
+    "blockedLine": "{by} · {retry}",
+    "retryToday": "ab {time} wieder möglich",
+    "retryTomorrow": "morgen ab {time} wieder möglich",
+    "retryOn": "ab {date}, {time} wieder möglich",
+    "todayLine": "Erinnert heute {time} · {names}",
+    "todayLineNoNames": "Erinnert heute {time}",
+    "lastLine": "Zuletzt erinnert am {date}"
   }
 }

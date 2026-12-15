@@ -4345,11 +4345,20 @@
    "anchor": "faelligkeit",
    "page_title": "Pendenzen",
    "heading": "Fälligkeit",
-   "text": "Über das Fälligkeitsmenü einer Pendenz wählst du:\n- Kein Enddatum: Die Pendenz hat keine Fälligkeit.\n- Nächster Hock: Ein Sitzungsmarker. Die Pendenz ist auf die nächste Sitzung fällig und\n rutscht automatisch mit, bis sie erledigt ist.\n- Schnellwahl: «Ende Woche», «Ende Monat» oder «In 2 Wochen» – das berechnete Datum steht\n jeweils daneben.\n- Eigenes Datum: ein beliebiges Datum (TT.MM.JJJJ).\n- Suche: Im Feld «Datum oder Termin suchen …» findest du Daten wie «Morgen» oder «Ende\n nächster Monat» und Termine. Wählst du einen Termin, ist die Pendenz auf dessen Datum\n fällig und folgt ihm, wenn der Termin verschoben wird.",
+   "text": "Über das Fälligkeitsmenü einer Pendenz wählst du:\n- Kein Enddatum: Die Pendenz hat keine Fälligkeit.\n- Nächster Hock: Ein Sitzungsmarker. Die Pendenz ist auf die nächste Sitzung fällig und\n rutscht automatisch mit, bis sie erledigt ist.\n- Schnellwahl: «Ende Woche», «Ende Monat» oder «In 2 Wochen» – das berechnete Datum steht\n jeweils daneben.\n- Eigenes Datum: ein beliebiges Datum (TT.MM.JJJJ).\n- Suche: Im Feld «Datum oder Termin suchen …» findest du Daten wie «Morgen» oder «Ende\n nächster Monat» und Termine. Wählst du einen Termin, ist die Pendenz auf dessen Datum\n fällig und folgt ihm, wenn der Termin verschoben wird.\nPendenzen desselben Termins. Hängen zwei oder mehr Pendenzen am selben Termin, fasst die Liste\nsie wie eine Sammelpendenz zusammen, auch in «Meine Aufgaben» und auf dem Smartphone: oben ein Kopf\nmit dem Termin (Titel, Datum, «2 Pendenzen» und dem Fortschritt, z. B. «1 von 2»), darunter jede\nPendenz mit eigener Frist und eigener verantwortlicher Person. Mit dem Pfeil links klappst du die\nPendenzen ein und aus. Darfst du den Termin selbst nicht sehen, heisst der Kopf nur «Gemeinsamer\nTermin», ohne Titel und Datum. Eine einzelne Pendenz eines Termins bleibt eine normale",
    "part": 0
   },
   {
-   "id": "todos#verantwortliche#6",
+   "id": "todos#faelligkeit#6",
+   "page": "benutzer/todos/",
+   "anchor": "faelligkeit",
+   "page_title": "Pendenzen",
+   "heading": "Fälligkeit",
+   "text": " Zeile.",
+   "part": 1
+  },
+  {
+   "id": "todos#verantwortliche#7",
    "page": "benutzer/todos/",
    "anchor": "verantwortliche",
    "page_title": "Pendenzen",
@@ -4358,7 +4367,7 @@
    "part": 0
   },
   {
-   "id": "todos#sichtbarkeit#7",
+   "id": "todos#sichtbarkeit#8",
    "page": "benutzer/todos/",
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
@@ -4367,7 +4376,7 @@
    "part": 0
   },
   {
-   "id": "todos#sichtbarkeit#8",
+   "id": "todos#sichtbarkeit#9",
    "page": "benutzer/todos/",
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
@@ -4376,7 +4385,7 @@
    "part": 1
   },
   {
-   "id": "todos#sammelpendenz#9",
+   "id": "todos#sammelpendenz#10",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
@@ -4385,7 +4394,7 @@
    "part": 0
   },
   {
-   "id": "todos#sammelpendenz#10",
+   "id": "todos#sammelpendenz#11",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
@@ -4394,61 +4403,70 @@
    "part": 1
   },
   {
-   "id": "todos#sammelpendenz#11",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern. Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».\nFrist je Person. In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das\nAktionen-Menü mit Frist ändern eine Eigene Frist (nur ein Datum). Die Tabelle zeigt sie mit\n«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; Gemeinsame\nFrist verwenden setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der\nPerson. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.\nÜbernahme ins nächste Protokoll. Offene Pendenzen, die ins nächste Protokoll übernommen w",
-   "part": 2
-  },
-  {
    "id": "todos#sammelpendenz#12",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "erden,\nbehalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der\nVorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.\nAls Abgabe einsammeln. Eine Sammelpendenz lässt sich Als Abgabe einsammeln: ein Abgabefeld\nje Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch\nmit «Auch über einen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben\nerledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der\nAbgabebox.\nFristen bei einer Abgabe. Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe\noder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also\nverschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe\n«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,\nz. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald\nkommt. Eine eingesammelte Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum\neinsortiert (z. B. unter «",
+   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "part": 2
+  },
+  {
+   "id": "todos#erinnern-dialog#13",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "Im Pendenz-Dialog steht Erinnern im Feld «Fällig» neben dem Stand der Frist («Überfällig seit 46\nTagen», «in 5 Tagen»). Der Knopf öffnet Erinnerung senden:\n- Die verantwortlichen Personen mit Häkchen. Neben dem Namen steht, wie die Erinnerung sie erreicht\n («E-Mail, App», nach ihren Benachrichtigungs-Einstellungen). Erhält jemand keine Erinnerungen,\n steht dort «Erhält keine Erinnerungen (eigene Einstellungen)» und die Person lässt sich nicht\n wählen. Dich selbst («(du)») erinnerst du nie. Angezeigt wird nur der Kanal, nie die Adresse.\n- Unter Diese Nachricht geht raus steht der feste Text, z. B. «Erinnerung: «Hütte reservieren»\n war am 30.10.2026 fällig. Bitte erledigen oder melden.»\n- An 1 Person senden schickt die Erinnerung an die gewählten Personen; danach meldet hocX z. B.\n «Erinnerung an Lukas Weber gesendet.».\nUnter dem Knopf steht die letzte Erinnerung: «Erinnert heute 20:51 · Lukas Weber» bzw. «Zuletzt\nerinnert am 05.11.2026». Sind alle Personen in den letzten 24 Stunden schon erinnert, heisst der\nKnopf «Heute erinnert» und ist gesperrt; darunter steht z. B. «Heute 14:10 von dir erinnert · morgen\nab 14:10 wieder möglich». Bei einer erledigten Pendenz steht «Erledigt am …»",
+   "part": 0
+  },
+  {
+   "id": "todos#erinnern-dialog#14",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": ", Erinnern gibt es dann\nnicht. Es gelten dieselben Regeln wie oben (fester Text, einmal pro Person und Tag, Grenze der\nOrganisation).\nFrist je Person. In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das\nAktionen-Menü mit Frist ändern eine Eigene Frist (nur ein Datum). Die Tabelle zeigt sie mit\n«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; Gemeinsame\nFrist verwenden setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der\nPerson. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.\nÜbernahme ins nächste Protokoll. Offene Pendenzen, die ins nächste Protokoll übernommen werden,\nbehalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der\nVorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.\nAls Abgabe einsammeln. Eine Sammelpendenz lässt sich Als Abgabe einsammeln: ein Abgabefeld\nje Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch\nmit «Auch über e",
+   "part": 1
+  },
+  {
+   "id": "todos#erinnern-dialog#15",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "inen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben\nerledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der\nAbgabebox.\nFristen bei einer Abgabe. Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe\noder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also\nverschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe\n«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,\nz. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald\nkommt. Eine eingesammelte Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum\neinsortiert (z. B. unter «Später»), solange jede offene Person eine Frist hat; massgebend ist die\nfrüheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7\nWochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,\nstehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14\nTage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt si",
+   "part": 2
+  },
+  {
+   "id": "todos#erinnern-dialog#16",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "ch mit der Datei»), ohne\nAbhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf\ndem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,\n«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …\nTagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene\nPendenz trägt, sieht wie bisher nur diese.\nAnlass, «öffnet am» und laufende Busse je Person. Bei einer Termin- oder Listen-Abgabe kennt jede\nPerson zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch\nnicht offen ist, das Datum «öffnet am». Läuft für eine Person eine Busse, ist das vermerkt («Busse\nläuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der\nOrganisation aus, gibt es keinen Hinweis auf Bussen.\nDialog der Sammelpendenz. Oben stehen drei Kennzahlen: Erledigt (z. B. «1 von 9»),\nÜberfällig (mit «am längsten seit … Tagen») und Nächste Frist (Person und «in … Tagen»). Die\nPersonen filterst du nach Alle, Offen, Überfällig, Öffnet spä",
    "part": 3
   },
   {
-   "id": "todos#sammelpendenz#13",
+   "id": "todos#erinnern-dialog#17",
    "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
+   "anchor": "erinnern-dialog",
    "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Später»), solange jede offene Person eine Frist hat; massgebend ist die\nfrüheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7\nWochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,\nstehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14\nTage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt sich mit der Datei»), ohne\nAbhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf\ndem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,\n«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …\nTagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene\nPendenz trägt, sieht wie bisher nur diese.\nAnlass, «öffnet am» und laufende Busse je Person. Bei einer Termin- oder Listen-Abgabe kennt jede\nPerson zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch\nnicht offen ist, das Datum «öffnet am». Läuft für e",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "ter (Abgabefeld noch nicht offen)\nund Erledigt. Die Tabelle zeigt je Person Anlass (nur bei Termin- und Listen-Abgaben), Status,\nFrist («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder\nBerichtsrecht die Spalte Busse («läuft · CHF …»); ohne dieses Recht steht beim Status nur\n«Busse läuft». Das Menü Aktionen für … je Person bietet Pendenz öffnen, bei einer Abgabe\nAbgabefeld öffnen und bei einer von Hand erfassten Sammelpendenz … entfernen.\nLäuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und In Abgaben\nöffnen. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene\nabbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je\nPerson · Frist des Abgabefelds».\nMit dem Zusatzmodul Pendenzen-Bussen fasst eine Zeile die Busse in Klartext zusammen,\nz. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet\nBusse bei verpasster Frist zwischen automatisch nach Regeln und keiner Busse um (gilt nach\n«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.\nDie eigene Pendenz einer ",
    "part": 4
   },
   {
-   "id": "todos#sammelpendenz#14",
+   "id": "todos#erinnern-dialog#18",
    "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
+   "anchor": "erinnern-dialog",
    "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "ine Person eine Busse, ist das vermerkt («Busse\nläuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der\nOrganisation aus, gibt es keinen Hinweis auf Bussen.\nDialog der Sammelpendenz. Oben stehen drei Kennzahlen: Erledigt (z. B. «1 von 9»),\nÜberfällig (mit «am längsten seit … Tagen») und Nächste Frist (Person und «in … Tagen»). Die\nPersonen filterst du nach Alle, Offen, Überfällig, Öffnet später (Abgabefeld noch nicht offen)\nund Erledigt. Die Tabelle zeigt je Person Anlass (nur bei Termin- und Listen-Abgaben), Status,\nFrist («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder\nBerichtsrecht die Spalte Busse («läuft · CHF …»); ohne dieses Recht steht beim Status nur\n«Busse läuft». Das Menü Aktionen für … je Person bietet Pendenz öffnen, bei einer Abgabe\nAbgabefeld öffnen und bei einer von Hand erfassten Sammelpendenz … entfernen.\nLäuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und In Abgaben\nöffnen. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene\nabbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je\nPe",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "Sammelpendenz. Öffnest du deine eigene Pendenz, steht oben\n«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst\ndabei ist, siehst du nicht – nur die Zahl.». Rechts steht Deine Frist mit «in … Tagen» bzw.\n«in … Wochen». Mit dem Zusatzmodul Pendenzen-Bussen zeigt der Kasten Busse, was\nanfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls\ndie Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das\nBussen-System ausgeschaltet, fehlt der Kasten. Mit Als erledigt markieren setzt du den Status\nund speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der\nhochgeladenen Datei.\nAuf dem Smartphone. Eine Sammelpendenz klappst du in der Liste mit dem Pfeil links auf: zuerst\nerscheinen fünf Personen mit Status, Frist und «Busse läuft», mit Alle N Personen die übrigen.\nEin Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer\nSammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», Deine Frist und die Busse.",
    "part": 5
   },
   {
-   "id": "todos#sammelpendenz#15",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "rson · Frist des Abgabefelds».\nMit dem Zusatzmodul Pendenzen-Bussen fasst eine Zeile die Busse in Klartext zusammen,\nz. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet\nBusse bei verpasster Frist zwischen automatisch nach Regeln und keiner Busse um (gilt nach\n«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.\nDie eigene Pendenz einer Sammelpendenz. Öffnest du deine eigene Pendenz, steht oben\n«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst\ndabei ist, siehst du nicht – nur die Zahl.». Rechts steht Deine Frist mit «in … Tagen» bzw.\n«in … Wochen». Mit dem Zusatzmodul Pendenzen-Bussen zeigt der Kasten Busse, was\nanfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls\ndie Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das\nBussen-System ausgeschaltet, fehlt der Kasten. Mit Als erledigt markieren setzt du den Status\nund speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der\nhochgeladenen Datei.\nAuf dem Smartphone. Eine Sammelpend",
-   "part": 6
-  },
-  {
-   "id": "todos#sammelpendenz#16",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "enz klappst du in der Liste mit dem Pfeil links auf: zuerst\nerscheinen fünf Personen mit Status, Frist und «Busse läuft», mit Alle N Personen die übrigen.\nEin Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer\nSammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», Deine Frist und die Busse.",
-   "part": 7
-  },
-  {
-   "id": "todos#abgabe-pendenzen#17",
+   "id": "todos#abgabe-pendenzen#19",
    "page": "benutzer/todos/",
    "anchor": "abgabe-pendenzen",
    "page_title": "Pendenzen",
@@ -4457,7 +4475,7 @@
    "part": 0
   },
   {
-   "id": "todos#erinnerungen#18",
+   "id": "todos#erinnerungen#20",
    "page": "benutzer/todos/",
    "anchor": "erinnerungen",
    "page_title": "Pendenzen",
@@ -4466,7 +4484,7 @@
    "part": 0
   },
   {
-   "id": "todos#notizen-und-dateien#19",
+   "id": "todos#notizen-und-dateien#21",
    "page": "benutzer/todos/",
    "anchor": "notizen-und-dateien",
    "page_title": "Pendenzen",
@@ -4475,7 +4493,7 @@
    "part": 0
   },
   {
-   "id": "todos#busse#20",
+   "id": "todos#busse#22",
    "page": "benutzer/todos/",
    "anchor": "busse",
    "page_title": "Pendenzen",
@@ -4484,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "todos#faq#21",
+   "id": "todos#faq#23",
    "page": "benutzer/todos/",
    "anchor": "faq",
    "page_title": "Pendenzen",

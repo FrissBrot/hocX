@@ -72,7 +72,8 @@
     "notReleased": "Les tâches d’un procès-verbal en brouillon ne peuvent être rappelées qu’après sa clôture.",
     "failed": "Le rappel n’a pas pu être envoyé.",
     "confirmAll": "Rappeler {count, plural, one {la personne ouverte} other {les # personnes ouvertes}} ? Elles reçoivent un court message au texte fixe.",
-    "hint": "Court message au texte fixe, au plus une fois par jour et par personne. Les réglages de notification de la personne s’appliquent."
+    "hint": "Court message au texte fixe, au plus une fois par jour et par personne. Les réglages de notification de la personne s’appliquent.",
+    "sentTo": "Rappel envoyé à {names}."
   },
   "lastReminded": "rappelé le {date} · {name}",
   "lastRemindedNoName": "rappelé le {date}",
@@ -92,5 +93,31 @@
       "todo_own_due_self": "C’est une autre personne qui modifie ta propre échéance.",
       "todo_own_due_invalid": "Cette échéance est trop éloignée."
     }
+  },
+  "reminder": {
+    "title": "Envoyer un rappel",
+    "peopleLabel": "Personnes",
+    "you": "{name} (toi)",
+    "channelEmail": "E-mail",
+    "channelApp": "App",
+    "noChannel": "Ne reçoit pas de rappels (ses paramètres)",
+    "messageLabel": "Ce message sera envoyé",
+    "messageOverdue": "Rappel : « {task} » était à faire pour le {date}. Merci de la terminer ou de te manifester.",
+    "messageDue": "Rappel : « {task} » est à faire pour le {date}. Merci de la terminer ou de te manifester.",
+    "messageNoDue": "Rappel : « {task} ». Merci de la terminer ou de te manifester.",
+    "cancel": "Annuler",
+    "send": "{count, plural, =0 {Envoyer} one {Envoyer à # personne} other {Envoyer à # personnes}}",
+    "done": "Rappel envoyé",
+    "doneToday": "Rappel envoyé aujourd’hui",
+    "whenToday": "Aujourd’hui {time}",
+    "byYou": "{when}, rappel envoyé par toi",
+    "byName": "{when}, rappel envoyé par {name}",
+    "blockedLine": "{by} · {retry}",
+    "retryToday": "à nouveau possible dès {time}",
+    "retryTomorrow": "à nouveau possible demain dès {time}",
+    "retryOn": "à nouveau possible dès le {date}, {time}",
+    "todayLine": "Rappel envoyé aujourd’hui {time} · {names}",
+    "todayLineNoNames": "Rappel envoyé aujourd’hui {time}",
+    "lastLine": "Dernier rappel le {date}"
   }
 }

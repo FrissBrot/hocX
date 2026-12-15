@@ -230,7 +230,8 @@
     "memberDueSoon": "Scadenza {date} · {count, plural, =0 {oggi} one {domani} other {tra # giorni}}",
     "orDragHere": "o trascinalo qui",
     "dropToUpload": "Rilascia per caricare",
-    "rowUploaded": "{count, plural, one {{name} caricato} other {# file caricati}}"
+    "rowUploaded": "{count, plural, one {{name} caricato} other {# file caricati}}",
+    "viewLoadFailed": "Non è stato possibile caricare la vista."
   },
   "createEyebrow": "Nuova attività",
   "toSubmission": {
@@ -380,5 +381,13 @@
     "collectText": "Ogni persona riceve un campo di consegna, p. es. per una conferma. {open} aperti – si chiudono con il file; {done} già fatti – campo chiuso subito.",
     "collectButton": "Crea consegna",
     "fromSubmissionHint": "Compito collettivo da una consegna: compito, scadenza e persone vengono dalla consegna e si modificano lì. Ogni compito si chiude con il suo file."
+  },
+  "doneOn": "Completata il {date}",
+  "eventGroup": {
+    "sourceLine": "Evento",
+    "hiddenTitle": "Evento comune",
+    "count": "{count, plural, one {# compito} other {# compiti}}",
+    "show": "Mostra i compiti di «{title}»",
+    "hide": "Nascondi i compiti di «{title}»"
   }
 }
