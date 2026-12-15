@@ -28,6 +28,27 @@ Unter **Vorlagen** wählst du, zu welchen Sitzungsvorlagen die Person gehört (z
 
 Ist **Speichern** ausgegraut, steht daneben, was noch fehlt.
 
+## Die Personenseite {#personenseite}
+
+Ein Klick auf eine Person öffnet ihre Personenseite. Oben stehen Name (mit Übername), E-Mail-Adresse
+(mit Knopf zum Kopieren) und Kurzangaben: Status (**Aktiv seit** Monat und Jahr bzw. **Austritt**),
+Login und Rollen. Mit **Ansehen als …** siehst du, was das Konto sieht ([Rollen](rollen.md#ansehen-als));
+das Menü daneben enthält die Datenauskunft und **Login entziehen**. Die Reiter **Übersicht**,
+**Kontaktdaten**, **Funktionen**, **Mitgliedschaft**, **Login & Rollen** und **Bussen** springen zur
+jeweiligen Karte; was du nicht sehen darfst, hat keinen Reiter. Auf dem Smartphone stehen die Karten
+untereinander.
+
+- **Lesen zuerst:** Die Karten **Stammdaten**, **Mitgliedschaft** und **Bussen** zeigen die Werte als
+  Text. **Bearbeiten** öffnet nur diese Karte; **Speichern** und **Abbrechen** gelten für sie allein.
+  Eine Änderung in einer anderen Karte bleibt dabei unberührt.
+- Links stehen **Stammdaten**, **Kontaktdaten** und **Funktionen und Zuweisungen**, rechts
+  **Mitgliedschaft**, **Login & Rollen** und **Bussen** (nur mit Bussen im Abo und dem Recht
+  «Finanzen ansehen»).
+- **Login & Rollen** fasst Login, zweiten Faktor und Rollen zusammen. **Verwalten ›** (mit «Benutzer &
+  Rollen verwalten») öffnet darunter den ganzen Bereich mit Einladung, Rollen und Rechten; geänderte
+  Rollen speicherst du mit der Leiste unten.
+- Ganz unten stehen, wann die Person erfasst und zuletzt geändert wurde, und **Mitglied löschen**.
+
 ## Kontaktdaten {#kontaktdaten}
 
 Auf der Personenseite steht die Karte **Kontaktdaten** mit **Übername**, **Adresse** (Adresszusatz,
@@ -39,7 +60,7 @@ steht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).
 - Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten
   ein Hinweis mit **Mit zweitem Faktor bestätigen** (Code oder Passkey). Wer noch keinen Faktor hat,
   richtet ihn über **Zweiten Faktor einrichten** unter [Mein Profil › Sicherheit](konto.md#mfa) ein.
-- **Bearbeiten** und **Verlauf** gibt es nur mit **Teilnehmende verwalten** zusätzlich. Im Dialog
+- **Bearbeiten** und **Verlauf** (oben in der Karte) gibt es nur mit **Teilnehmende verwalten** zusätzlich. Im Dialog
   entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden
   (`079 123 45 67`, `+49 30 1234567`); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.
 - **Verlauf** zeigt jede Änderung mit dem Wert **Vorher** und **Nachher**, wann und **Durch** wen
@@ -77,7 +98,7 @@ in hocX bearbeitbar ([Details](externe-quellen.md#hitobito-abgleich)).
 
 ## Funktionen und Zuweisungen {#funktionen}
 
-Auf der Personenseite steht der Abschnitt **Funktionen und Zuweisungen**. Er zeigt, welchem Eintrag
+Auf der Personenseite steht die Karte **Funktionen und Zuweisungen**. Er zeigt, welchem Eintrag
 einer Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder
 «Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.
 

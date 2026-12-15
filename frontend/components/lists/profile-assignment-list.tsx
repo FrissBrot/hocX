@@ -23,8 +23,10 @@ export async function ProfileAssignmentList({ rows }: { rows: ProfileAssignment[
     <ul className="person-assignment-list">
       {items.map((row, index) => (
         <li key={`${row.list_name}-${row.value}-${row.valid_from ?? ""}-${index}`} className="person-assignment-row">
-          <span className="person-assignment-label muted">{row.label}</span>
-          <span className="person-assignment-value">{value(row) || t("noLabel")}</span>
+          <span className="person-assignment-main">
+            <strong className="person-assignment-value">{value(row) || t("noLabel")}</strong>
+            <small className="person-assignment-label muted">{row.label}</small>
+          </span>
           <span className="person-assignment-period muted num">{period(row)}</span>
           {row.list_id ? (
             <Link className="person-assignment-link" href={`/lists?open=${encodeURIComponent(row.list_id)}`} aria-label={t("openList", { list: row.list_name })}>

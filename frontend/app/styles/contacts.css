@@ -20,22 +20,39 @@
 
 .person-assignment-row {
   display: grid;
-  grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr) auto auto;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
   gap: var(--space-3);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.person-assignment-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.person-assignment-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
 }
 
 .person-assignment-value {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-weight: 600;
 }
 
 .person-assignment-label,
 .person-assignment-period {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+}
+
+.person-assignment-history .person-assignment-row {
+  color: var(--muted);
 }
 
 .person-assignment-history > summary {
@@ -58,8 +75,14 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .person-assignment-label {
-    grid-column: 1 / -1;
+  .person-assignment-period {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .person-assignment-link {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 }
 

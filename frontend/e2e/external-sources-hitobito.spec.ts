@@ -149,6 +149,9 @@ for (const width of [1440, 390]) {
     await page.goto(`/participants/${id}`);
     const notice = page.getByRole("note").filter({ hasText: "Verwaltet über jubla.db" });
     await expect(notice).toBeVisible({ timeout: 30_000 });
+    // Personenseite 1.17: die Felder erscheinen mit «Bearbeiten» in den Karten «Stammdaten» und «Mitgliedschaft»
+    await page.locator("#person-master").getByRole("button", { name: "Bearbeiten", exact: true }).click();
+    await page.locator("#person-membership").getByRole("button", { name: "Bearbeiten", exact: true }).click();
     // Gesperrte Felder (1.13.1): statischer Wert mit Schloss statt Eingabefeld, Sperrgrund als Beschreibung
     for (const label of ["Vorname", "Nachname", "Anzeigename", "E-Mail", "Eintrittsdatum", "Austrittsdatum"]) {
       const field = page.getByRole("group", { name: label, exact: true }).first();
@@ -212,6 +215,11 @@ for (const width of [1440, 390]) {
     await confirm.getByRole("button", { name: "Verknüpfung aufheben" }).click();
     await expect(page.getByText("Verknüpfung mit jubla.db aufgehoben", { exact: false })).toBeVisible({ timeout: 30_000 });
     await expect(notice).toHaveCount(0);
+    // nach dem Neuladen (mobil) sind die Karten wieder im Lesemodus
+    for (const card of ["#person-master", "#person-membership"]) {
+      const edit = page.locator(card).getByRole("button", { name: "Bearbeiten", exact: true });
+      if (await edit.count()) await edit.click();
+    }
     await expect(page.getByRole("textbox", { name: "Vorname", exact: true }).first()).toBeEditable();
     await expect(page.locator("[data-locked-field]")).toHaveCount(0);
 

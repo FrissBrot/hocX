@@ -21,7 +21,8 @@
   "person": {
     "description": "Übername, Adresse, Telefon und Geburtsdatum. Sichtbar nur mit dem Recht «Kontaktdaten ansehen» und in einer Sitzung mit zweitem Faktor.",
     "empty": "Noch keine Kontaktdaten erfasst.",
-    "readOnly": "Ändern dürfen Personen, die zusätzlich «Teilnehmende verwalten» haben."
+    "readOnly": "Ändern dürfen Personen, die zusätzlich «Teilnehmende verwalten» haben.",
+    "note": "Nur mit «Kontaktdaten ansehen» und zweitem Faktor sichtbar"
   },
   "profile": {
     "description": "Deine Adresse, Telefonnummern, dein Geburtsdatum und Übername. Du kannst sie selbst ändern; der Übername ist für alle Mitglieder sichtbar, der Rest nur für Personen mit dem Recht «Kontaktdaten ansehen»."
@@ -31,7 +32,8 @@
     "stillMissing": "Die Sitzung ist noch nicht mit dem zweiten Faktor bestätigt. Richte unter «Mein Profil › Sicherheit» einen Code oder Passkey ein und bestätige dich damit.",
     "confirm": "Mit zweitem Faktor bestätigen",
     "setup": "Zweiten Faktor einrichten",
-    "stepUpDescription": "Adresse, Telefon und Geburtsdatum sind besonders geschützt. Bestätige dich mit Code oder Passkey."
+    "stepUpDescription": "Adresse, Telefon und Geburtsdatum sind besonders geschützt. Bestätige dich mit Code oder Passkey.",
+    "title": "Geschützt mit zweitem Faktor"
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -119,5 +121,6 @@
     "listLink": "Liste ›",
     "openList": "Liste «{list}» öffnen",
     "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}"
-  }
+  },
+  "age": "{years, plural, one {# Jahr} other {# Jahre}}"
 }

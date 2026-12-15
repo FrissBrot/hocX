@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }) }));
@@ -13,6 +13,11 @@ const base = {
   id: "p-1", tenant_id: "t-1", first_name: "Anna", last_name: "Muster", display_name: "Anna Muster", email: "anna@example.org",
   is_active: true, joined_at: null, left_at: null, created_at: "", updated_at: "", roles: [],
 } as ParticipantSummary;
+
+/** Karten «Person» und «Mitgliedschaft» lesen zuerst; «Bearbeiten» öffnet die Felder (Design Personenseite, 1.17) */
+function openEditors() {
+  for (const button of screen.getAllByRole("button", { name: "Bearbeiten" })) fireEvent.click(button);
+}
 
 function mount(person: Partial<ParticipantSummary>, permissions: Partial<PersonPermissions> = {}) {
   render(
@@ -31,6 +36,7 @@ function mount(person: Partial<ParticipantSummary>, permissions: Partial<PersonP
       tenantRequiresMfa={false}
     />
   );
+  openEditors();
 }
 
 describe("Personenseite ohne «Benutzer & Rollen verwalten» (1.12.2, A-7/A-8/A-11)", () => {
@@ -52,9 +58,10 @@ describe("Personenseite ohne «Benutzer & Rollen verwalten» (1.12.2, A-7/A-8/A-
     expect(screen.queryByTestId("person-email-no-permission")).toBeNull();
   });
 
-  it("zeigt eine Einladung neutral statt «wird in Kürze verschickt»", () => {
+  it("zeigt eine Einladung als Stand statt «wird in Kürze verschickt»", () => {
     mount({ login_enabled: false, login_status: "invited" });
-    expect(screen.getByText("Eingeladen. Die Einladung ist noch nicht angenommen.")).toBeTruthy();
+    // Ohne Zugangsrecht zeigt die Karte «Login & Rollen» nur den Stand, keine Einladungsdetails
+    expect(screen.getAllByText("Eingeladen").length).toBeGreaterThan(0);
     expect(screen.queryByText(/in Kürze verschickt/)).toBeNull();
   });
 

@@ -484,7 +484,7 @@
    "anchor": null,
    "page_title": "Aufgabenpakete",
    "heading": "Aufgabenpakete",
-   "text": "Ein Aufgabenpaket bündelt wiederkehrende Aufgaben, die in jedem Zyklus wieder anfallen –\nzum Beispiel «Sommerlager» mit «Lagerplatz reservieren», «Anmeldung verschicken» und\n«Lagerbericht schreiben». Weist du das Paket einem Zyklus zu, entstehen daraus in\njedem Zyklus automatisch echte Pendenzen. Die Verantwortlichen kommen auf Wunsch\ndirekt aus einer Liste wie der Ämtliliste.\nEingerichtet wird alles unter Aufgabenpakete in der Navigation.\n Aufgabenpakete ansehen und verwalten braucht «Vorlagen verwalten» (Admin, Schreiber). Die\n erzeugten Pendenzen bearbeitest du wie alle anderen Pendenzen. Siehe\n Rollen & Berechtigungen.",
+   "text": "Ein Aufgabenpaket bündelt wiederkehrende Aufgaben, die in jedem Zyklus wieder anfallen –\nzum Beispiel «Sommerlager» mit «Lagerplatz reservieren», «Anmeldung verschicken» und\n«Lagerbericht schreiben». Weist du das Paket einem Zyklus zu, entstehen daraus in\njedem Zyklus automatisch echte Pendenzen. Die Verantwortlichen kommen auf Wunsch\ndirekt aus einer Liste wie der Funktionsliste.\nEingerichtet wird alles unter Aufgabenpakete in der Navigation.\n Aufgabenpakete ansehen und verwalten braucht «Vorlagen verwalten» (Admin, Schreiber). Die\n erzeugten Pendenzen bearbeitest du wie alle anderen Pendenzen. Siehe\n Rollen & Berechtigungen.",
    "part": 0
   },
   {
@@ -556,7 +556,7 @@
    "anchor": "verantwortliche-aus-listen",
    "page_title": "Aufgabenpakete",
    "heading": "Verantwortliche aus Listen",
-   "text": "Unter Verantwortlich gibt es zwei Arten von Einträgen, die du mischen kannst:\n- + Aus Liste: eine Zeile aus einer Liste (z. B. das Ämtli «Kassier» aus der\n Ämtliliste). Verantwortlich sind die Personen, die dort eingetragen sind. In Frage kommen\n Listen mit einer Text- und einer Personenspalte.\n- + Person: eine feste Person, die immer gleich bleibt.\nÄndert sich die Liste, passen sich die offenen Pendenzen des laufenden Zyklus an.\nPendenzen vergangener Zyklen bleiben, wie sie waren. Neu verantwortliche Personen werden\nbenachrichtigt.",
+   "text": "Unter Verantwortlich gibt es zwei Arten von Einträgen, die du mischen kannst:\n- + Aus Liste: eine Zeile aus einer Liste (z. B. die Funktion «Kassier» aus der\n Funktionsliste). Verantwortlich sind die Personen, die dort eingetragen sind. In Frage kommen\n Listen mit einer Text- und einer Personenspalte.\n- + Person: eine feste Person, die immer gleich bleibt.\nÄndert sich die Liste, passen sich die offenen Pendenzen des laufenden Zyklus an.\nPendenzen vergangener Zyklen bleiben, wie sie waren. Neu verantwortliche Personen werden\nbenachrichtigt.",
    "part": 0
   },
   {
@@ -2842,7 +2842,7 @@
    "anchor": null,
    "page_title": "Listen",
    "heading": "Listen",
-   "text": "Unter Ablage → Listen pflegt die Organisation frei aufgebaute Tabellen mit bis zu 20 Spalten,\nz. B. eine Vorstandsliste (Funktion, Person), eine Ämtliliste oder ein Inventar. Die Seite steht\nallen offen, die Protokolle bearbeiten dürfen.",
+   "text": "Unter Ablage → Listen pflegt die Organisation frei aufgebaute Tabellen mit bis zu 20 Spalten,\nz. B. eine Vorstandsliste (Funktion, Person), eine Funktionsliste oder ein Inventar. Die Seite steht\nallen offen, die Protokolle bearbeiten dürfen.",
    "part": 0
   },
   {
@@ -3071,25 +3071,43 @@
    "part": 0
   },
   {
-   "id": "mitglieder#kontaktdaten#2",
+   "id": "mitglieder#personenseite#2",
    "page": "benutzer/mitglieder/",
-   "anchor": "kontaktdaten",
+   "anchor": "personenseite",
    "page_title": "Mitglieder & Logins",
-   "heading": "Kontaktdaten",
-   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 123 45 67, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werd",
+   "heading": "Die Personenseite",
+   "text": "Ein Klick auf eine Person öffnet ihre Personenseite. Oben stehen Name (mit Übername), E-Mail-Adresse\n(mit Knopf zum Kopieren) und Kurzangaben: Status (Aktiv seit Monat und Jahr bzw. Austritt),\nLogin und Rollen. Mit Ansehen als … siehst du, was das Konto sieht (Rollen);\ndas Menü daneben enthält die Datenauskunft und Login entziehen. Die Reiter Übersicht,\nKontaktdaten, Funktionen, Mitgliedschaft, Login & Rollen und Bussen springen zur\njeweiligen Karte; was du nicht sehen darfst, hat keinen Reiter. Auf dem Smartphone stehen die Karten\nuntereinander.\n- Lesen zuerst: Die Karten Stammdaten, Mitgliedschaft und Bussen zeigen die Werte als\n Text. Bearbeiten öffnet nur diese Karte; Speichern und Abbrechen gelten für sie allein.\n Eine Änderung in einer anderen Karte bleibt dabei unberührt.\n- Links stehen Stammdaten, Kontaktdaten und Funktionen und Zuweisungen, rechts\n Mitgliedschaft, Login & Rollen und Bussen (nur mit Bussen im Abo und dem Recht\n «Finanzen ansehen»).\n- Login & Rollen fasst Login, zweiten Faktor und Rollen zusammen. Verwalten › (mit «Benutzer &\n Rollen verwalten») öffnet darunter den ganzen Bereich mit Einladung, Rollen und Rechten; geänderte\n Rollen speicherst du mit der Leis",
    "part": 0
   },
   {
-   "id": "mitglieder#kontaktdaten#3",
+   "id": "mitglieder#personenseite#3",
+   "page": "benutzer/mitglieder/",
+   "anchor": "personenseite",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Die Personenseite",
+   "text": "te unten.\n- Ganz unten stehen, wann die Person erfasst und zuletzt geändert wurde, und Mitglied löschen.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#kontaktdaten#4",
    "page": "benutzer/mitglieder/",
    "anchor": "kontaktdaten",
    "page_title": "Mitglieder & Logins",
    "heading": "Kontaktdaten",
-   "text": "en gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
+   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf (oben in der Karte) gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 123 45 67, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Wer",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#kontaktdaten#5",
+   "page": "benutzer/mitglieder/",
+   "anchor": "kontaktdaten",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Kontaktdaten",
+   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
    "part": 1
   },
   {
-   "id": "mitglieder#mitgliedschaft#4",
+   "id": "mitglieder#mitgliedschaft#6",
    "page": "benutzer/mitglieder/",
    "anchor": "mitgliedschaft",
    "page_title": "Mitglieder & Logins",
@@ -3098,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#hitobito#5",
+   "id": "mitglieder#hitobito#7",
    "page": "benutzer/mitglieder/",
    "anchor": "hitobito",
    "page_title": "Mitglieder & Logins",
@@ -3107,16 +3125,16 @@
    "part": 0
   },
   {
-   "id": "mitglieder#funktionen#6",
+   "id": "mitglieder#funktionen#8",
    "page": "benutzer/mitglieder/",
    "anchor": "funktionen",
    "page_title": "Mitglieder & Logins",
    "heading": "Funktionen und Zuweisungen",
-   "text": "Auf der Personenseite steht der Abschnitt Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
+   "text": "Auf der Personenseite steht die Karte Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
    "part": 0
   },
   {
-   "id": "mitglieder#funktions-liste#7",
+   "id": "mitglieder#funktions-liste#9",
    "page": "benutzer/mitglieder/",
    "anchor": "funktions-liste",
    "page_title": "Mitglieder & Logins",
@@ -3125,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login#8",
+   "id": "mitglieder#login#10",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3134,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#9",
+   "id": "mitglieder#einladung#11",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3143,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#10",
+   "id": "mitglieder#login-entziehen#12",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3152,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#11",
+   "id": "mitglieder#import#13",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
@@ -3161,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#12",
+   "id": "mitglieder#loeschen#14",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3170,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#13",
+   "id": "mitglieder#datenauskunft#15",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -3697,7 +3715,7 @@
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Ansehen als …",
-   "text": "Auf der Personenseite (Abschnitt «Login & Rollen») zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken e",
+   "text": "Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken",
    "part": 0
   },
   {
@@ -3706,7 +3724,7 @@
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Ansehen als …",
-   "text": "rst, wenn das Modul\ngebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)\nsind immer zugänglich.",
+   "text": " erst, wenn das Modul\ngebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)\nsind immer zugänglich.",
    "part": 1
   },
   {
