@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.features_generated import F
 from app.core.permissions import P
+from app.services.list_classification import max_level as list_max_level
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.core.db import get_db
 from app.api.routes.protocol_elements import broadcast_template_block_config
@@ -414,7 +415,9 @@ def create_template_element(
     require_permission(user, P.TEMPLATES_EDIT)
     template = _get_template_or_404(db, template_id, user)
     try:
-        return template_element_service.create_template_element(db, template.id, payload, can_configure_fines=_can_configure_fines(user))
+        return template_element_service.create_template_element(
+            db, template.id, payload, can_configure_fines=_can_configure_fines(user), list_max_level=list_max_level(user),
+        )
     except FineListPermissionError as exc:
         # Geprüft wird vor jedem Schreiben: nichts zurückzurollen
         raise _fine_list_forbidden(exc) from exc
@@ -450,7 +453,7 @@ def patch_template_element(
     require_permission(user, P.TEMPLATES_EDIT)
     internal_id = _ensure_template_element_in_tenant(db, user, template_element_id)
     try:
-        template_element = template_element_service.update_template_element(db, internal_id, payload)
+        template_element = template_element_service.update_template_element(db, internal_id, payload, list_max_level=list_max_level(user))
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
@@ -574,7 +577,7 @@ def create_element_definition(
     _check_people_blocks(db, user, payload.blocks)
     try:
         return element_definition_service.create_element_definition(
-            db, payload, tenant_id=user.current_tenant_id, can_configure_fines=_can_configure_fines(user)
+            db, payload, tenant_id=user.current_tenant_id, can_configure_fines=_can_configure_fines(user), list_max_level=list_max_level(user),
         )
     except FineListPermissionError as exc:
         # Geprüft wird vor jedem Schreiben: nichts zurückzurollen
@@ -602,7 +605,7 @@ def patch_element_definition(
     try:
         element_definition = element_definition_service.update_element_definition(
             db, current.id, payload, can_configure_fines=_can_configure_fines(user),
-            changed_protocol_blocks=changed_protocol_blocks,
+            changed_protocol_blocks=changed_protocol_blocks, list_max_level=list_max_level(user),
         )
     except FineListPermissionError as exc:
         # Geprüft wird vor jedem Schreiben: nichts zurückzurollen

@@ -106,7 +106,8 @@ def person_columns(definition: ListDefinition | None) -> list[ListColumn]:
         chosen = [c for c in columns if c.key in wanted and c.value_type in list_columns.PARTICIPANT_TYPES]
     if chosen:
         return chosen
-    responsible = list_columns.responsible_column(definition)
+    # Ohne Wahl: Spalte «Verantwortliche» bzw. erste Personenspalte, auch bei vertraulichen Listen (P5)
+    responsible = list_columns.responsible_column(definition, any_level=True)
     return [responsible] if responsible is not None else []
 
 
@@ -504,20 +505,24 @@ def run_job(db: Session) -> dict[str, int]:
 # ── Lesen fürs Profil ────────────────────────────────────────────────────────────────────────
 
 
-def _viewer_sees_profile_lists(viewer) -> bool:
-    """R6: in 1.17 sind alle Profil-Listen «intern» - sichtbar ab Höchststufe «intern»."""
-    from app.services import content_access
+def _viewer_level(viewer) -> int:
+    """R6 mit P5 (1.18): Profil-Listen sieht, wer ihre Stufe sieht - «intern» ab Höchststufe «intern»,
+    «vertraulich» nur mit Höchststufe 2 UND MFA-Nachweis (``clearance_for``)."""
+    from app.services import list_classification
 
-    return content_access.clearance_for(viewer).can_see(content_access.INTERNAL)
+    return list_classification.max_level(viewer)
 
 
 def visible_lists(db: Session, viewer, *, own: bool) -> list[ListDefinition]:
-    """Die eine Stelle, die entscheidet, welche Profil-Listen eine Person sieht (Konzept 2.5)."""
-    if not own and not _viewer_sees_profile_lists(viewer):
-        return []
-    return list(db.scalars(
-        select(ListDefinition).where(ListDefinition.tenant_id == viewer.current_tenant_id, ListDefinition.show_in_profile.is_(True))
-    ))
+    """Die eine Stelle, die entscheidet, welche Profil-Listen eine Person sieht (Konzept 2.5). Eine
+    Liste über der Stufe der Person fehlt ganz (kein Zähler, kein leerer Titel). Eigene Zuweisungen
+    (``own``) sieht die Person immer - wie in der Auskunft."""
+    from app.services import list_classification
+
+    query = select(ListDefinition).where(ListDefinition.tenant_id == viewer.current_tenant_id, ListDefinition.show_in_profile.is_(True))
+    if not own:
+        query = query.where(list_classification.level_clause(_viewer_level(viewer)))
+    return list(db.scalars(query))
 
 
 def visible_rows(db: Session, viewer, person: Participant, *, history: bool) -> list[dict[str, Any]]:
@@ -653,5 +658,9 @@ def single_system_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         label = row.get("profile_label")
         row["profile_label"] = _clip(label, PROFILE_LABEL_MAX) if isinstance(label, str) else None
         row["show_in_profile"] = row.get("show_in_profile") is True
+        # Klassifizierung (1.18, P5, Format 17): nur «intern»/«vertraulich»; ältere Archive «intern»
+        row["classification"] = 2 if row.get("classification") == 2 else 1
+        minimum = row.get("classification_min")
+        row["classification_min"] = minimum if isinstance(minimum, int) and not isinstance(minimum, bool) and 0 <= minimum <= 2 else 0
         result.append(row)
     return result

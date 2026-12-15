@@ -18,6 +18,8 @@ export type EligibleResponsibleList = {
 const isPersonType = (type: string) => type === "participant" || type === "participants";
 
 export function eligibleResponsibleList(definition: StructuredListDefinition): EligibleResponsibleList | null {
+  // Vertrauliche Liste (1.18, P5): keine Rolle «Verantwortliche» (wie list_columns.responsible_column)
+  if ((definition.classification ?? 1) > 1) return null;
   const columns = [...definition.columns].sort((left, right) => left.sort_index - right.sort_index);
   const byId = (id: string | null) => columns.find((column) => column.id === id) ?? null;
   const responsible =

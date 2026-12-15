@@ -3139,6 +3139,60 @@
       ]
     },
     {
+      "id": "MT-D-LIST-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Listen lassen sich als vertraulich einstufen; dann sehen sie nur Berechtigte mit zweitem Faktor, und KI, Connector und Abgabebox erreichen sie nie – den KI-Assistenten nur in einer ausdrücklich bestätigten Frage. Die Datenbank hält diese Grenze zusätzlich für jede dieser Rollen. Eine vertrauliche Liste lässt sich nicht als Quelle für Verantwortliche, Abgaben oder Kreisnamen nutzen, und ein Protokoll mit einem Block aus ihr wird sofort vertraulich",
+        "en": "Lists can be classified as confidential; then only authorised people with a second factor see them, and AI, the connector and the submission box never reach them – the AI assistant only in an explicitly confirmed question. The database additionally enforces this limit for each of these roles. A confidential list cannot serve as a source for responsible people, submissions or circle names, and minutes containing a block from it become confidential at once",
+        "fr": "Les listes peuvent être classées confidentielles ; seules les personnes autorisées avec un second facteur les voient alors, et l'IA, le connecteur et la boîte de dépôt ne les atteignent jamais – l'assistant IA uniquement dans une question explicitement confirmée. La base de données applique en plus cette limite pour chacun de ces rôles. Une liste confidentielle ne peut pas servir de source pour les responsables, les dépôts ou les noms de cercles, et un procès-verbal contenant un bloc de cette liste devient immédiatement confidentiel",
+        "it": "Le liste possono essere classificate come confidenziali; allora le vedono solo le persone autorizzate con un secondo fattore, e l'IA, il connettore e la casella di consegna non le raggiungono mai – l'assistente IA solo in una domanda confermata esplicitamente. La banca dati applica inoltre questo limite per ciascuno di questi ruoli. Una lista confidenziale non può servire come fonte per responsabili, consegne o nomi di cerchie, e un verbale con un blocco di questa lista diventa subito confidenziale"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/list_classification.py",
+          "symbol": "def visible_clause"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1540_list_classification.py",
+          "symbol": "CONDITIONS"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "test": "test_lists_routes_hide_confidential_without_clearance"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "test": "test_connector_role_never_sees_confidential_lists"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "test": "test_assistant_role_sees_confidential_lists_only_when_confirmed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "test": "test_restrictive_policy_per_runtime_role"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "test": "test_sources_are_locked_for_confidential_lists"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "test": "test_open_protocol_with_confidential_list_block_is_confidential_at_once"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOTIFY-CLASSIFICATION",
       "section": "mandanten",
       "slot": "detail",

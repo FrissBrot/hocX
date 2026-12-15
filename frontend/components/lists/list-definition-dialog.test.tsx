@@ -132,4 +132,23 @@ describe("Dialog «Liste bearbeiten»", () => {
     expect(within(dialog).getByText("viel")).toBeInTheDocument();
     expect(vi.mocked(browserApiFetch)).toHaveBeenCalledWith("/api/lists/aemtli/columns/c3/convert/preview", expect.objectContaining({ method: "POST" }));
   });
+
+  it("zeigt Stufe, Hinweis «Prüfen, ob vertraulich» und öffnet «Stufe ändern» (1.18, P5)", async () => {
+    render(<ListManager initialLists={[{ ...aemtli, review_hint: true }]} initialEntriesByList={{ aemtli: [] }} availableParticipants={[]} availableEvents={[]} />);
+    // Hinweis in der Übersicht (Reiter der Liste)
+    expect(screen.getAllByText("Prüfen, ob vertraulich").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Bearbeiten" }));
+    const dialog = await screen.findByRole("dialog", { name: "Liste bearbeiten" });
+    expect(within(dialog).getByText(/heiklen Angaben/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Stufe ändern" }));
+    const levelDialog = await screen.findByRole("dialog", { name: "Stufe der Liste" });
+    fireEvent.click(within(levelDialog).getByRole("radio", { name: "Vertraulich" }));
+    vi.mocked(browserApiFetch).mockResolvedValueOnce({ ...aemtli, classification: 2 } as never);
+    await act(async () => {
+      fireEvent.click(within(levelDialog).getByRole("button", { name: "Speichern" }));
+    });
+    expect(vi.mocked(browserApiFetch)).toHaveBeenCalledWith("/api/lists/aemtli/classification", expect.objectContaining({ method: "PUT" }));
+    expect(within(dialog).getAllByText("Vertraulich").length).toBeGreaterThan(0);
+  });
 });

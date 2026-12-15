@@ -464,5 +464,27 @@
     "sinceHelp": "Une date dans cette colonne vaut début de l'attribution (antidater). Sinon, c'est le jour de la modification qui compte.",
     "notReady": "Pour «Afficher dans le profil», la liste a besoin d'une colonne de texte comme intitulé et d'une colonne de personnes.",
     "protectedColumn": "Colonne principale de la liste des fonctions : type fixe, non supprimable"
+  },
+  "classification": {
+    "title": "Classification",
+    "label": "Niveau",
+    "change": "Modifier le niveau",
+    "confidentialSwitch": "Confidentiel",
+    "confidentialHelp": "Seules les personnes dont le rôle voit «Confidentiel» et qui se sont connectées avec le second facteur voient la liste. L'assistant IA, le connecteur et la boîte de dépôt ne l'atteignent jamais.",
+    "dialogTitle": "Niveau de la liste",
+    "dialogDescription": "Interne ou confidentiel. Toute personne qui modifie les listes peut relever le niveau ; seules les personnes qui gèrent les paramètres peuvent l'abaisser, avec une justification et le second facteur.",
+    "levelHelpInternal": "Interne : visible par toutes les personnes qui voient les listes.",
+    "levelHelpConfidential": "Confidentiel : visible uniquement par les personnes ayant le niveau «Confidentiel» et le second facteur. Sinon, la liste manque partout (listes, profil, recherche, Document Studio). Elle ne peut pas servir de source pour les responsables, les dépôts, les colonnes de matrice ou les noms de cercles. Les procès-verbaux contenant un bloc de la liste deviennent confidentiels.",
+    "rulesHelp": "Une liste qui sert encore de source (responsables, dépôt, matrice ou un cercle par entrée) ne peut passer à «Confidentiel» qu'après suppression de ce lien.",
+    "stepUpDescription": "Abaisser le niveau de la liste",
+    "saved": "Niveau enregistré.",
+    "reviewHint": "Vérifier si confidentiel",
+    "reviewHintText": "La liste contient des colonnes avec des données sensibles (p. ex. téléphone, adresse, santé). Vérifie si elle doit être confidentielle.",
+    "confidentialNoResponsible": "Les listes confidentielles n'ont pas de colonne «Responsables»."
+  },
+  "apiErrors": {
+    "list_confidential_source": "Une liste confidentielle ne peut pas être choisie ici comme source.",
+    "list_classification_bound": "La liste sert encore de source (responsables, dépôt, matrice ou un cercle par entrée). Supprime d'abord ce lien.",
+    "classification_above_clearance": "Ce niveau est supérieur à ton propre niveau."
   }
 }

@@ -83,7 +83,9 @@
       "historyMax": "Verlauf höchstens",
       "historyOff": "Kein Verlauf",
       "historyDays": "{days} Tage",
-      "historyMaxHelp": "Organisationen können kürzer wählen, nie länger. Kürzer stellen blendet ältere Unterhaltungen sofort aus; der tägliche Aufräumjob löscht sie."
+      "historyMaxHelp": "Organisationen können kürzer wählen, nie länger. Kürzer stellen blendet ältere Unterhaltungen sofort aus; der tägliche Aufräumjob löscht sie.",
+      "availabilityTitle": "Verfügbarkeit",
+      "costsTitle": "Kosten und Grenzen"
     },
     "stats": {
       "daily": "Fragen pro Tag (30 Tage)",
@@ -165,7 +167,10 @@
         "all": "Alle"
       },
       "availabilityHelp": "Dieselbe Pilot-Liste wie beim Assistenten. Organisationen schalten Datenfragen trotzdem selbst ein.",
-      "needsConfirmation": "Erst Datum und Referenz der Bestätigung eintragen."
+      "needsConfirmation": "Erst Datum und Referenz der Bestätigung eintragen.",
+      "pledgeTitle": "Fragen zu Daten · Bestätigung des Anbieters",
+      "confirmedBadge": "Bestätigt am {date}",
+      "notConfirmedBadge": "Nicht bestätigt"
     }
   }
 }

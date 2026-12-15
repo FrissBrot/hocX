@@ -2425,6 +2425,12 @@ export type StructuredListDefinition = {
   system_key?: "function" | null;
   /** Kernspalten der Funktions-Liste (Keys): nicht löschbar, Typ fest. */
   protected_column_ids?: string[];
+  /** Klassifizierung (1.18, P5): wirksame Stufe (1 intern, 2 vertraulich). */
+  classification?: number;
+  /** Person darf die Stufe senken (settings.manage); nur in GET /api/lists und nach dem Ändern. */
+  can_lower?: boolean;
+  /** Hinweis «Prüfen, ob vertraulich»: interne Liste mit heiklem Spaltentitel (Telefon, Adresse …). */
+  review_hint?: boolean;
   content_version: number;
   created_at: string;
   updated_at: string;
@@ -2848,6 +2854,39 @@ export type TodoListItem = ProtocolTodo & {
   due_session_title?: string | null;
   /** Titel der Abgabe, die die Pendenz automatisch schliesst. */
   submission_title?: string | null;
+  /** 1.18: Termin dieser Pendenz (Gruppenkopf der Liste); nur über todoLinkedEvent lesen. */
+  linked_event?: TodoLinkedEvent | null;
+};
+
+/** Termin einer Pendenz (backend services/todo_event_link.py). Titel/Datum nur, wenn sichtbar. */
+export type TodoLinkedEvent = {
+  id: string;
+  visible: boolean;
+  title: string | null;
+  event_date: string | null;
+  /** «due_event» (Frist = Termin, 1.18); ab 1.19 die Verknüpfung */
+  via: string;
+};
+
+/** GET /api/protocol-todos/{id}/reminder (1.18): Stand für «Erinnern» im Pendenz-Popup. */
+export type TodoReminderRecipient = {
+  participant_id: string;
+  name: string;
+  is_self: boolean;
+  /** «email»/«app» nach den Benachrichtigungs-Einstellungen der Person; leer = erhielte nichts */
+  channels: string[];
+  last_reminded_at: string | null;
+  available: boolean;
+  retry_at: string | null;
+};
+
+export type TodoReminderStatus = {
+  released: boolean;
+  recipients: TodoReminderRecipient[];
+  last_reminded_at: string | null;
+  last_reminded_by: string | null;
+  last_reminded_by_self: boolean;
+  last_reminded_names: string[];
 };
 
 export type TodoBlock = {
@@ -4576,7 +4615,7 @@ export type ProtocolClassification = {
   classification: number;
   classification_min: number;
   level: number;
-  reasons: ("fines" | "personnel" | "images" | "person_contacts")[];
+  reasons: ("fines" | "personnel" | "images" | "person_contacts" | "confidential_list")[];
   projected_minimum: number | null;
   exception_active: boolean;
   final: boolean;

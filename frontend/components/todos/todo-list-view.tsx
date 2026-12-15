@@ -23,7 +23,6 @@ import { can } from "@/lib/permissions";
 import { Badge } from "@/components/ui/badge";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
 import { useTodoFinesEnabled } from "@/lib/fines";
-import { TodoBoard } from "@/components/todos/todo-board";
 import {
   TodoAssigneeStack,
   TodoAvatar,
@@ -54,6 +53,8 @@ import {
   type TodoGroupKey,
 } from "@/components/todos/todo-overview-utils";
 import { formatDate } from "@/lib/utils/format";
+import { bundleByEvent, toggledSet } from "@/components/todos/todo-event-group";
+import { TodoEventBundleRow } from "@/components/todos/todo-event-parts";
 import { TodoListSkeleton } from "@/components/todos/todo-list-skeleton";
 import { markTodoDone, TodoDropHint, TodoUploadedNote, TodoUploadMark, TodoUploadSourceLink, useTodoRowUpload } from "@/components/todos/todo-row-upload";
 import { ParticipantSummary, TodoBlock, TodoListItem } from "@/types/api";
@@ -74,6 +75,8 @@ const TodoCollectiveModal = dynamic(() => import("@/components/todos/todo-collec
 
 // Kalender-Ansicht (1.15): erst bei Wahl laden, schlichtes import() statt next/dynamic
 type CalendarViewComponent = typeof import("@/components/todos/todo-calendar-view").TodoCalendarView;
+// Board (1.18) ebenso erst bei Wahl laden: hält das Bundle von /todos und /my-tasks (ohne Board) klein
+type BoardViewComponent = typeof import("@/components/todos/todo-board").TodoBoard;
 
 const PAGE_SIZE = 100;
 
@@ -104,6 +107,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   const [search, setSearch] = useState("");
   const [view, setView] = useState<ViewMode>("list");
   const [CalendarView, setCalendarView] = useState<CalendarViewComponent | null>(null);
+  const [BoardView, setBoardView] = useState<BoardViewComponent | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   // Pendenzen-Bussen (Zusatzmodul, Bussen-System eingeschaltet): Busse im Todo-Popup und laufende Bussen
   const finesEnabled = useTodoFinesEnabled();
@@ -148,31 +152,27 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   // Board je Person: die Pendenz jeder Person (Kinder) statt der Eltern-Pendenz ohne eigene Person
   const boardTodos = useMemo(() => scopeTodos.filter((todo) => !isCollectiveParent(todo)), [scopeTodos]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  function toggleExpanded(id: string) {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  const toggleExpanded = (id: string) => setExpanded((current) => toggledSet(current, id));
 
   useEffect(() => {
-    if (view !== "calendar" || CalendarView) return;
+    if (view === "list" || (view === "calendar" ? CalendarView : BoardView)) return;
     let cancelled = false;
-    import("@/components/todos/todo-calendar-view")
-      .then((module) => {
+    (view === "calendar"
+      ? import("@/components/todos/todo-calendar-view").then((module) => {
         if (!cancelled) setCalendarView(() => module.TodoCalendarView);
       })
+      : import("@/components/todos/todo-board").then((module) => {
+        if (!cancelled) setBoardView(() => module.TodoBoard);
+      }))
       .catch(() => {
         if (cancelled) return;
-        showToast(t("v2.calendarLoadFailed"), "error");
+        showToast(t(view === "calendar" ? "v2.calendarLoadFailed" : "v2.viewLoadFailed"), "error");
         setView("list");
       });
     return () => {
       cancelled = true;
     };
-  }, [view, CalendarView, showToast, t]);
+  }, [view, CalendarView, BoardView, showToast, t]);
 
   const canToggle = useCallback((todo: TodoListItem) => canToggleTodo(session, todo), [session]);
   // Öffnen: mit «Pendenzen bearbeiten» jede, sonst die eigene (Status und «Meine Notizen»,
@@ -259,7 +259,18 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     [searched, statusFilter, rowUpload.uploaded]
   );
 
-  const groups = useMemo(() => groupTodos([...filtered, ...digestFiltered], today), [filtered, digestFiltered, today]);
+  // Pendenzen desselben Termins je Fälligkeitsgruppe unter einem Termin-Kopf (1.18, todo-event-group.ts);
+  // Sammelpendenzen und einzeln aufgeführte Personen einer Sammelpendenz bleiben eigene Zeilen
+  const groups = useMemo(
+    () => groupTodos([...filtered, ...digestFiltered], today).map((group) => ({
+      ...group,
+      entries: bundleByEvent(group.items, (todo) => !isCollectiveParent(todo) && !digestIds.has(todo.id)),
+    })),
+    [filtered, digestFiltered, today, digestIds]
+  );
+  // Termin-Köpfe sind aufgeklappt; zugeklappte merken (Schlüssel = Termin)
+  const [collapsedEvents, setCollapsedEvents] = useState<Set<string>>(new Set());
+  const toggleEventCollapsed = (key: string) => setCollapsedEvents((current) => toggledSet(current, key));
   const boardFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return boardTodos.filter((t) => {
@@ -389,6 +400,179 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     done: t("v2.groupDone"),
   };
 
+  /** Eine Pendenzen-Zeile (samt aufgeklappter Sammelpendenz); `nested`: unter einem Termin-Kopf (1.18). */
+  function renderTodo(todo: TodoListItem, nested = false) {
+    const isDone = isTodoDone(todo);
+    const info = dueInfo(todo, today);
+    const sub = dueSubLabel(info, t);
+    const collective = isCollectiveParent(todo);
+    const members = todo.collective_members ?? [];
+    const isExpanded = collective && expanded.has(todo.id);
+    // Sammelpendenz aus einer Abgabe: Personen «eingereicht», sonst «erledigt»
+    const submissionParent = collective && (isSubmissionCollective(todo) || !!todo.collective_with_submission);
+    // Eingesammelte Sammelpendenz mit gemeinsamer Frist: abweichende Frist einer Person («· Rahel bis 28.02.»)
+    const deviation = collective && !isDone && info.kind === "date" ? collectiveDeviation(todo, info.date) : null;
+    // Einzeln aufgeführte Person einer Sammelpendenz aus einer Abgabe: führt zur Sammelpendenz
+    const digestParent = digestIds.has(todo.id) && todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
+    const openTarget = digestParent ?? todo;
+    const openable = canOpen(openTarget);
+    // «Datei hochladen» direkt in der Zeile (s6, 1.17): eigene offene Pendenz mit Abgabe; Knopf und
+    // Link öffnen den Dialog mit der Ablage, Ziehen auf die Zeile lädt direkt hoch
+    const canUpload = !isDone && !collective && !!todo.submission_assignment_id && openable
+      && (personal || (can(session, "todos.complete_own") && isOwnTodo(session, todo)));
+    const openUpload = () => setEditTodoId(todo.id);
+    const dropping = rowUpload.dropId === todo.id || rowUpload.uploadingId === todo.id;
+    const uploadedName = rowUpload.uploaded[todo.id];
+    return (
+      <Fragment key={todo.id}>
+      <tr
+        className={`todo-v2-row${nested ? " todo-event-child-row" : ""}${isDone ? " table-row-done" : ""}${openable ? " table-row-clickable" : ""}${digestParent ? " todo-v2-row-digest" : ""}${collective ? " todo-v2-row-collective" : ""}${dropping ? " todo-v2-row-drop" : ""}`}
+        onClick={() => openable && setEditTodoId(openTarget.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
+        {...rowUpload.rowDropProps(todo.id, canUpload)} // a11y-ok: Ziehen ist Abkürzung, Tastatur über den Knopf «Datei hochladen»
+      >
+        <td className="todo-v2-check-cell">
+          {collective ? (
+            // Status folgt den Personen: kein Abhaken, dafür auf- und zuklappen
+            <button
+              type="button"
+              className="todo-collective-expand"
+              aria-expanded={isExpanded}
+              aria-label={isExpanded ? t("collective.hidePeople", { task: todo.task }) : t("collective.showPeople", { task: todo.task })}
+              title={isExpanded ? t("collective.hidePeople", { task: todo.task }) : t("collective.showPeople", { task: todo.task })}
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleExpanded(todo.id);
+              }}
+            >
+              <span className={`todo-collective-chevron${isExpanded ? " todo-collective-chevron-open" : ""}`} aria-hidden="true">›</span>
+            </button>
+          ) : canUpload ? (
+            // Upload ersetzt Abhak-Feld bzw. Zeichen: gleicher Ort, «hier erledigen» (1.17)
+            <TodoUploadMark task={todo.task} onOpen={openUpload} />
+          ) : digestParent ? (
+            // Person einer Sammelpendenz: erledigt sich mit der Datei, kein Abhak-Feld (s1)
+            <TodoDigestMark label={t("v2.digestMark")} />
+          ) : (
+            <TodoCheckbox todo={todo} allowed={canToggle(todo)} busy={busy[todo.id]} onToggle={(item) => void cycleStatus(item)} />
+          )}
+        </td>
+        <td className="todo-v2-task-cell">
+          <div className="todo-v2-task-line">
+            {openable ? (
+              // Tastatur: der Titel ist der Knopf zum Bearbeiten (die ganze Zeile bleibt für die Maus klickbar)
+              <button
+                type="button"
+                className="table-row-link todo-v2-task"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setEditTodoId(openTarget.id);
+                }}
+              >
+                {todo.task}
+              </button>
+            ) : (
+              <span className="todo-v2-task">{todo.task}</span>
+            )}
+            <TodoTagChips tags={todo.tags ?? []} tagConfig={tagConfig} />
+            {!isDone && runningFines.has(todo.id) ? <Badge variant="danger">{t("fineRunningBadge")}</Badge> : null}
+          </div>
+          <div className="todo-v2-source">
+            {digestParent ? (
+              <>
+                <span className="todo-collective-source">{t("v2.collectiveChildSource", { title: digestParent.task })}</span>
+                {" · "}
+                {canUpload ? <TodoUploadSourceLink task={todo.task} onOpen={openUpload} /> : t("v2.closesWithFile")}
+              </>
+            ) : (
+              <>
+                {collective ? <span className="todo-collective-source">{t("collective.sourceLine")} · </span> : null}
+                {todo.parent_id && !collective ? (
+                  <span className="todo-collective-source">
+                    {t("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })} ·{" "}
+                  </span>
+                ) : null}
+                {todoSourceLabel(todo, t)}
+                {canUpload ? (
+                  <> · <TodoUploadSourceLink task={todo.task} onOpen={openUpload} /></>
+                ) : uploadedName ? (
+                  <> · <TodoUploadedNote name={uploadedName} /></>
+                ) : !isDone && todo.submission_assignment_id && info.kind !== "submission" ? (
+                  // Abgabe-Pendenz MIT Datum: steht nach Datum einsortiert, «Fällig» zeigt nur das Datum.
+                  // Ohne Datum sagt es schon die Gruppe «Schliesst mit Abgabe» und «Mit Abgabe» unter Fällig.
+                  <span className="todo-v2-source-auto"> · {todo.parent_id ? t("v2.closesWithFile") : t("autoClosedShort")}</span>
+                ) : null}
+              </>
+            )}
+          </div>
+          {dropping ? <TodoDropHint uploading={rowUpload.uploadingId === todo.id} /> : null}
+        </td>
+        {personal ? null : (
+          <td className="todo-v2-assigned-cell">
+            {collective ? (
+              <span className="todo-collective-assigned">
+                <span className="todo-v2-avatar-stack">
+                  {members.slice(0, 5).map((member) => (
+                    <TodoAvatar key={member.todo_id} person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} />
+                  ))}
+                  {members.length > 5 ? <span className="participant-avatar todo-v2-avatar todo-v2-avatar-md todo-collective-more" aria-hidden="true">+{members.length - 5}</span> : null} {/* i18n-ok: Zahl */}
+                </span>
+                <TodoCollectiveProgress done={todo.collective_done ?? 0} total={todo.collective_total ?? members.length} />
+              </span>
+            ) : (
+              <TodoAssigneeStack assignees={todoAssignees(todo, nameById)} />
+            )}
+          </td>
+        )}
+        <td className="todo-v2-due-cell">
+          <span className={`todo-v2-due-main todo-v2-tone-${info.tone}`}>{dueMainLabel(info, t)}</span>
+          {sub || deviation ? (
+            <span className={`todo-v2-due-sub todo-v2-tone-${info.tone}`}>
+              {sub}
+              {sub && deviation ? " · " : null}
+              {deviation ? t("v2.collectiveDeviation", { name: deviation.name, date: formatDate(deviation.date).slice(0, 6), more: deviation.more }) : null}
+            </span>
+          ) : null}
+        </td>
+      </tr>
+      {isExpanded ? members.map((member) => {
+        const open = member.todo_status_code === "open" || member.todo_status_code === "in_progress" || !member.todo_status_code;
+        // Frist der Person (bei einer Abgabe die ihres Abgabefelds) bzw. «seit N Tagen überfällig»
+        const memberDue = open ? memberDueLabel(member.due, today, t) : null;
+        // «Meine Aufgaben» hat keine Spalte «Zugewiesen»: Status neben dem Namen
+        const badges = (
+          <span className="todo-collective-member-badges">
+            <TodoMemberStatusBadge code={member.todo_status_code} />
+            {open && runningFines.has(member.todo_id) ? <Badge variant="danger">{t("fineRunningBadge")}</Badge> : null}
+          </span>
+        );
+        return (
+          <tr key={member.todo_id} className="todo-collective-member-row">
+            <td />
+            <td>
+              <span className="todo-collective-member-name">
+                <TodoAvatar person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} size="sm" />
+                {member.name ?? "?"}
+              </span>
+              {personal ? badges : null}
+            </td>
+            {personal ? null : <td>{badges}</td>}
+            <td>
+              {member.todo_status_code === "done" && member.completed_at ? (
+                <span className="todo-v2-due-sub">
+                  {submissionParent
+                    ? t("v2.memberSubmittedOn", { date: formatDate(member.completed_at).slice(0, 6) })
+                    : t("v2.memberDoneOn", { date: formatDate(member.completed_at).slice(0, 6) })}
+                </span>
+              ) : null}
+              {memberDue ? <span className={`todo-v2-due-sub todo-v2-tone-${memberDue.tone}`}>{memberDue.label}</span> : null}
+            </td>
+          </tr>
+        );
+      }) : null}
+      </Fragment>
+    );
+  }
+
   return (
     <div className="grid todos-overview">
       <div className="page-header todo-v2-header">
@@ -491,7 +675,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           hint={can(session, "meetings.read_drafts") ? t("emptyHint") : t("emptyHintAfterClose")}
         />
       ) : view === "board" && !personal ? (
-        <TodoBoard
+        BoardView ? <BoardView
           todos={boardFiltered}
           today={today}
           tagConfig={tagConfig}
@@ -503,7 +687,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           onOpen={(todo) => setEditTodoId(todo.id)}
           canOpen={canOpen}
           onReassign={reassign}
-        />
+        /> : <TodoListSkeleton label={tCommon("loading")} rows={4} />
       ) : view === "calendar" ? (
         CalendarView ? (
           <CalendarView
@@ -535,177 +719,18 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                 {groupHint(group.key, group.items) ? <span className="todo-v2-group-hint">{groupHint(group.key, group.items)}</span> : null}
               </td>
             </tr>
-            {group.items.map((todo) => {
-              const isDone = isTodoDone(todo);
-              const info = dueInfo(todo, today);
-              const sub = dueSubLabel(info, t);
-              const collective = isCollectiveParent(todo);
-              const members = todo.collective_members ?? [];
-              const isExpanded = collective && expanded.has(todo.id);
-              // Sammelpendenz aus einer Abgabe: Personen «eingereicht», sonst «erledigt»
-              const submissionParent = collective && (isSubmissionCollective(todo) || !!todo.collective_with_submission);
-              // Eingesammelte Sammelpendenz mit gemeinsamer Frist: abweichende Frist einer Person («· Rahel bis 28.02.»)
-              const deviation = collective && !isDone && info.kind === "date" ? collectiveDeviation(todo, info.date) : null;
-              // Einzeln aufgeführte Person einer Sammelpendenz aus einer Abgabe: führt zur Sammelpendenz
-              const digestParent = digestIds.has(todo.id) && todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
-              const openTarget = digestParent ?? todo;
-              const openable = canOpen(openTarget);
-              // «Datei hochladen» direkt in der Zeile (s6, 1.17): eigene offene Pendenz mit Abgabe; Knopf und
-              // Link öffnen den Dialog mit der Ablage, Ziehen auf die Zeile lädt direkt hoch
-              const canUpload = !isDone && !collective && !!todo.submission_assignment_id && openable
-                && (personal || (can(session, "todos.complete_own") && isOwnTodo(session, todo)));
-              const openUpload = () => setEditTodoId(todo.id);
-              const dropping = rowUpload.dropId === todo.id || rowUpload.uploadingId === todo.id;
-              const uploadedName = rowUpload.uploaded[todo.id];
-              return (
-                <Fragment key={todo.id}>
-                <tr
-                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${openable ? " table-row-clickable" : ""}${digestParent ? " todo-v2-row-digest" : ""}${collective ? " todo-v2-row-collective" : ""}${dropping ? " todo-v2-row-drop" : ""}`}
-                  onClick={() => openable && setEditTodoId(openTarget.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
-                  {...rowUpload.rowDropProps(todo.id, canUpload)} // a11y-ok: Ziehen ist Abkürzung, Tastatur über den Knopf «Datei hochladen»
-                >
-                  <td className="todo-v2-check-cell">
-                    {collective ? (
-                      // Status folgt den Personen: kein Abhaken, dafür auf- und zuklappen
-                      <button
-                        type="button"
-                        className="todo-collective-expand"
-                        aria-expanded={isExpanded}
-                        aria-label={isExpanded ? t("collective.hidePeople", { task: todo.task }) : t("collective.showPeople", { task: todo.task })}
-                        title={isExpanded ? t("collective.hidePeople", { task: todo.task }) : t("collective.showPeople", { task: todo.task })}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          toggleExpanded(todo.id);
-                        }}
-                      >
-                        <span className={`todo-collective-chevron${isExpanded ? " todo-collective-chevron-open" : ""}`} aria-hidden="true">›</span>
-                      </button>
-                    ) : canUpload ? (
-                      // Upload ersetzt Abhak-Feld bzw. Zeichen: gleicher Ort, «hier erledigen» (1.17)
-                      <TodoUploadMark task={todo.task} onOpen={openUpload} />
-                    ) : digestParent ? (
-                      // Person einer Sammelpendenz: erledigt sich mit der Datei, kein Abhak-Feld (s1)
-                      <TodoDigestMark label={t("v2.digestMark")} />
-                    ) : (
-                      <TodoCheckbox todo={todo} allowed={canToggle(todo)} busy={busy[todo.id]} onToggle={(item) => void cycleStatus(item)} />
-                    )}
-                  </td>
-                  <td className="todo-v2-task-cell">
-                    <div className="todo-v2-task-line">
-                      {openable ? (
-                        // Tastatur: der Titel ist der Knopf zum Bearbeiten (die ganze Zeile bleibt für die Maus klickbar)
-                        <button
-                          type="button"
-                          className="table-row-link todo-v2-task"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setEditTodoId(openTarget.id);
-                          }}
-                        >
-                          {todo.task}
-                        </button>
-                      ) : (
-                        <span className="todo-v2-task">{todo.task}</span>
-                      )}
-                      <TodoTagChips tags={todo.tags ?? []} tagConfig={tagConfig} />
-                      {!isDone && runningFines.has(todo.id) ? <Badge variant="danger">{t("fineRunningBadge")}</Badge> : null}
-                    </div>
-                    <div className="todo-v2-source">
-                      {digestParent ? (
-                        <>
-                          <span className="todo-collective-source">{t("v2.collectiveChildSource", { title: digestParent.task })}</span>
-                          {" · "}
-                          {canUpload ? <TodoUploadSourceLink task={todo.task} onOpen={openUpload} /> : t("v2.closesWithFile")}
-                        </>
-                      ) : (
-                        <>
-                          {collective ? <span className="todo-collective-source">{t("collective.sourceLine")} · </span> : null}
-                          {todo.parent_id && !collective ? (
-                            <span className="todo-collective-source">
-                              {t("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })} ·{" "}
-                            </span>
-                          ) : null}
-                          {todoSourceLabel(todo, t)}
-                          {canUpload ? (
-                            <> · <TodoUploadSourceLink task={todo.task} onOpen={openUpload} /></>
-                          ) : uploadedName ? (
-                            <> · <TodoUploadedNote name={uploadedName} /></>
-                          ) : !isDone && todo.submission_assignment_id && info.kind !== "submission" ? (
-                            // Abgabe-Pendenz MIT Datum: steht nach Datum einsortiert, «Fällig» zeigt nur das Datum.
-                            // Ohne Datum sagt es schon die Gruppe «Schliesst mit Abgabe» und «Mit Abgabe» unter Fällig.
-                            <span className="todo-v2-source-auto"> · {todo.parent_id ? t("v2.closesWithFile") : t("autoClosedShort")}</span>
-                          ) : null}
-                        </>
-                      )}
-                    </div>
-                    {dropping ? <TodoDropHint uploading={rowUpload.uploadingId === todo.id} /> : null}
-                  </td>
-                  {personal ? null : (
-                    <td className="todo-v2-assigned-cell">
-                      {collective ? (
-                        <span className="todo-collective-assigned">
-                          <span className="todo-v2-avatar-stack">
-                            {members.slice(0, 5).map((member) => (
-                              <TodoAvatar key={member.todo_id} person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} />
-                            ))}
-                            {members.length > 5 ? <span className="participant-avatar todo-v2-avatar todo-v2-avatar-md todo-collective-more" aria-hidden="true">+{members.length - 5}</span> : null} {/* i18n-ok: Zahl */}
-                          </span>
-                          <TodoCollectiveProgress done={todo.collective_done ?? 0} total={todo.collective_total ?? members.length} />
-                        </span>
-                      ) : (
-                        <TodoAssigneeStack assignees={todoAssignees(todo, nameById)} />
-                      )}
-                    </td>
-                  )}
-                  <td className="todo-v2-due-cell">
-                    <span className={`todo-v2-due-main todo-v2-tone-${info.tone}`}>{dueMainLabel(info, t)}</span>
-                    {sub || deviation ? (
-                      <span className={`todo-v2-due-sub todo-v2-tone-${info.tone}`}>
-                        {sub}
-                        {sub && deviation ? " · " : null}
-                        {deviation ? t("v2.collectiveDeviation", { name: deviation.name, date: formatDate(deviation.date).slice(0, 6), more: deviation.more }) : null}
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-                {isExpanded ? members.map((member) => {
-                  const open = member.todo_status_code === "open" || member.todo_status_code === "in_progress" || !member.todo_status_code;
-                  // Frist der Person (bei einer Abgabe die ihres Abgabefelds) bzw. «seit N Tagen überfällig»
-                  const memberDue = open ? memberDueLabel(member.due, today, t) : null;
-                  // «Meine Aufgaben» hat keine Spalte «Zugewiesen»: Status neben dem Namen
-                  const badges = (
-                    <span className="todo-collective-member-badges">
-                      <TodoMemberStatusBadge code={member.todo_status_code} />
-                      {open && runningFines.has(member.todo_id) ? <Badge variant="danger">{t("fineRunningBadge")}</Badge> : null}
-                    </span>
-                  );
-                  return (
-                    <tr key={member.todo_id} className="todo-collective-member-row">
-                      <td />
-                      <td>
-                        <span className="todo-collective-member-name">
-                          <TodoAvatar person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} size="sm" />
-                          {member.name ?? "?"}
-                        </span>
-                        {personal ? badges : null}
-                      </td>
-                      {personal ? null : <td>{badges}</td>}
-                      <td>
-                        {member.todo_status_code === "done" && member.completed_at ? (
-                          <span className="todo-v2-due-sub">
-                            {submissionParent
-                              ? t("v2.memberSubmittedOn", { date: formatDate(member.completed_at).slice(0, 6) })
-                              : t("v2.memberDoneOn", { date: formatDate(member.completed_at).slice(0, 6) })}
-                          </span>
-                        ) : null}
-                        {memberDue ? <span className={`todo-v2-due-sub todo-v2-tone-${memberDue.tone}`}>{memberDue.label}</span> : null}
-                      </td>
-                    </tr>
-                  );
-                }) : null}
-                </Fragment>
-              );
-            })}
+            {group.entries.map((entry) => entry.kind === "todo" ? renderTodo(entry.todo) : (
+              <Fragment key={`bundle:${entry.bundle.key}`}>
+                <TodoEventBundleRow
+                  bundle={entry.bundle}
+                  today={today}
+                  personal={personal}
+                  expanded={!collapsedEvents.has(entry.bundle.key)}
+                  onToggle={() => toggleEventCollapsed(entry.bundle.key)}
+                />
+                {!collapsedEvents.has(entry.bundle.key) ? entry.bundle.todos.map((todo) => renderTodo(todo, true)) : null}
+              </Fragment>
+            ))}
           </Fragment>
         ))}
       </DataTable>

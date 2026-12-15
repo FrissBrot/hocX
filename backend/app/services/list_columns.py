@@ -69,8 +69,16 @@ def label_column(definition: ListDefinition | None) -> ListColumn | None:
     return next((c for c in columns if c.value_type in LABEL_TYPES), columns[0] if columns else None)
 
 
-def responsible_column(definition: ListDefinition | None) -> ListColumn | None:
-    """Spalte mit den verantwortlichen Personen: die Rolle, sonst die erste Personen-Spalte."""
+def responsible_column(definition: ListDefinition | None, *, any_level: bool = False) -> ListColumn | None:
+    """Spalte mit den verantwortlichen Personen: die Rolle, sonst die erste Personen-Spalte.
+
+    Vertrauliche Liste (1.18, P5): keine - die Rolle «Verantwortliche» trägt Einträge in Pendenzen,
+    Traktanden und Aufgabenpakete. ``any_level`` nur für die Personenspalten des Profils."""
+    if definition is not None and not any_level:
+        from app.services import content_access
+
+        if content_access.effective_level(definition.classification, definition.classification_min) > content_access.INTERNAL:
+            return None
     column = column_by_id(definition, definition.responsible_column_id if definition else None)
     if column is not None and column.value_type in PARTICIPANT_TYPES:
         return column

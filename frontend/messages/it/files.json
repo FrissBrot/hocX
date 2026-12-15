@@ -480,7 +480,8 @@
       "classification_reason_required": "Indica una motivazione.",
       "classification_above_clearance": "Non puoi scegliere questo livello: in seguito non potresti più vedere tu stesso i contenuti.",
       "classification_mfa_required": "Per abbassare il livello devi aver effettuato l’accesso con il secondo fattore.",
-      "classification_follows_context": "Questo file appartiene a un verbale o a un export e ne ha il livello."
+      "classification_follows_context": "Questo file appartiene a un verbale o a un export e ne ha il livello.",
+      "list_classification_bound": "La lista serve ancora come fonte (responsabili, consegna, matrice o una cerchia per voce). Rimuovi prima questo collegamento."
     }
   }
 }

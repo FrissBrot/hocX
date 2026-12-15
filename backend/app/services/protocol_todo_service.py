@@ -199,17 +199,32 @@ class ProtocolTodoService:
             for row in rows
         ]
 
-    def list_todos_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, todo_scope) -> list[TodoListItem]:
+    def list_todos_for_tenant(
+        self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, todo_scope, event_scope=None,
+    ) -> list[TodoListItem]:
         rows = self.repository.list_for_tenant(db, tenant_id, skip=skip, limit=limit, todo_scope=todo_scope)
         self._prime_public_ids(db, rows)
-        return [self._row_to_list_item(db, row) for row in rows]
+        return self.with_linked_events(db, rows, [self._row_to_list_item(db, row) for row in rows], event_scope)
 
     def list_todos_for_user(
-        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, todo_scope,
+        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, todo_scope, event_scope=None,
     ) -> list[TodoListItem]:
         rows = self.repository.list_for_user(db, tenant_id, user_id, skip=skip, limit=limit, todo_scope=todo_scope)
         self._prime_public_ids(db, rows)
-        return [self._row_to_list_item(db, row) for row in rows]
+        return self.with_linked_events(db, rows, [self._row_to_list_item(db, row) for row in rows], event_scope)
+
+    @staticmethod
+    def with_linked_events(db: Session, rows, items: list[TodoListItem], event_scope) -> list[TodoListItem]:
+        """«Termin dieser Pendenz» (1.18, services/todo_event_link.py) mit der Sicht der Person
+        (``event_read_scope``) an die Listeneinträge hängen. Ohne Scope bleibt ``linked_event`` leer."""
+        if event_scope is None or not items:
+            return items
+        from app.services import todo_event_link
+
+        linked = todo_event_link.linked_events(db, event_scope, [row.ProtocolTodo for row in rows])
+        for row, item in zip(rows, items):
+            item.linked_event = linked.get(row.ProtocolTodo.id)
+        return items
 
     def list_pending_for_protocol(
         self, db: Session, protocol_id: int, template_id: int, protocol_date, *, protocol_scope=None,

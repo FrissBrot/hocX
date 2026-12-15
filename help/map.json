@@ -266,6 +266,30 @@
       }
     },
     {
+      "id": "todos.remind",
+      "kind": "action",
+      "route": "/todos",
+      "title_key": "todosCollective.action.remind",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/todos/",
+        "anchor": "erinnern-dialog"
+      },
+      "hint": {
+        "de": "Im Pendenz-Dialog verantwortliche Personen an eine Pendenz erinnern.",
+        "en": "Remind the people responsible for a todo from the todo dialog.",
+        "fr": "Rappeler une tâche aux personnes responsables depuis la fenêtre de la tâche.",
+        "it": "Ricordare un'attività alle persone responsabili dalla finestra dell'attività."
+      },
+      "keywords": {
+        "de": "erinnern erinnerung pendenz verantwortlich mahnen",
+        "en": "remind reminder todo responsible",
+        "fr": "rappel rappeler tâche responsable",
+        "it": "promemoria ricordare attività responsabile"
+      }
+    },
+    {
       "id": "submissions",
       "kind": "page",
       "route": "/submission-assignments",
@@ -503,6 +527,30 @@
         "en": "column data type number date choice yes no required option total",
         "fr": "colonne type nombre date choix oui non obligatoire option total",
         "it": "colonna tipo numero data scelta sì no obbligatorio opzione totale"
+      }
+    },
+    {
+      "id": "lists.classification",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.classification.title",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "klassifizierung"
+      },
+      "hint": {
+        "de": "Liste als «Intern» oder «Vertraulich» einstufen (Liste bearbeiten › Klassifizierung). Vertrauliche Listen sehen nur Personen mit Stufe «Vertraulich» und zweitem Faktor.",
+        "en": "Classify a list as «Internal» or «Confidential» (edit list › Classification). Only people with the «Confidential» level and the second factor see confidential lists.",
+        "fr": "Classer une liste comme «Interne» ou «Confidentiel» (modifier la liste › Classification). Seules les personnes avec le niveau «Confidentiel» et le second facteur voient les listes confidentielles.",
+        "it": "Classificare una lista come «Interno» o «Confidenziale» (modifica lista › Classificazione). Solo le persone con il livello «Confidenziale» e il secondo fattore vedono le liste confidenziali."
+      },
+      "keywords": {
+        "de": "klassifizierung vertraulich intern stufe liste geheim",
+        "en": "classification confidential internal level list",
+        "fr": "classification confidentiel interne niveau liste",
+        "it": "classificazione confidenziale interno livello lista"
       }
     },
     {
@@ -853,10 +901,10 @@
         "anchor": null
       },
       "hint": {
-        "de": "KI-Assistent für die Organisation ein- oder ausschalten.",
-        "en": "Turn the AI assistant on or off for the organisation.",
-        "fr": "Activer ou désactiver l'assistant IA pour l'organisation.",
-        "it": "Attivare o disattivare l'assistente IA per l'organizzazione."
+        "de": "KI-Assistent in Schritten ein- oder ausschalten: Assistent, Fragen zu Daten, vertrauliche Inhalte, Verlauf.",
+        "en": "Turn the AI assistant on or off in steps: assistant, data questions, confidential content, history.",
+        "fr": "Activer ou désactiver l'assistant IA par étapes : assistant, questions sur les données, contenus confidentiels, historique.",
+        "it": "Attivare o disattivare l'assistente IA per passi: assistente, domande sui dati, contenuti riservati, cronologia."
       },
       "keywords": {
         "de": "assistent ki einschalten",

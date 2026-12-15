@@ -687,6 +687,11 @@ class SubmissionService:
         internal_id = public_id_service.resolve_internal_id(db, ListDefinition, list_definition_public_id, tenant_id=tenant_id)
         if internal_id is None:
             raise ValueError("list_definition_id not found")
+        # Vertrauliche Liste als Abgabe-Quelle gesperrt (1.18, P5): die Abgabebox zeigt Bezeichnungen
+        # der Einträge ohne Anmeldung - 409 list_confidential_source
+        from app.services import list_classification
+
+        list_classification.ensure_ids_usable_as_source(db, [internal_id], "submission")
         return internal_id
 
     def _resolve_cycle_config_tenant(self, db: Session, cycle_config_public_id: uuid.UUID | None, *, tenant_id: int) -> int | None:

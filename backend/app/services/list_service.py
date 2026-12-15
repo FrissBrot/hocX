@@ -23,7 +23,7 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.services import circle_source_service, field_values, list_columns, list_profile_service, public_id_service
+from app.services import circle_source_service, field_values, list_classification, list_columns, list_profile_service, public_id_service
 
 
 class RequiredMissingError(field_values.FieldValueError):
@@ -74,7 +74,7 @@ def _column_bound(db: Session, definition: ListDefinition, column: ListColumn) -
     return False
 
 
-def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None) -> set[int]:
+def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None, max_level: int | None = None) -> set[int]:
     """Sperrt die Listen, die ein Baustein gerade verknüpft, bis zum Commit (Audit 07, C10).
 
     Gegenstück zur Zeilensperre in DELETE /lists/{id}: läuft das Löschen zuerst, wartet das
@@ -82,18 +82,15 @@ def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None
     der Baustein zuerst, sieht das Löschen nach dem Warten die Verknüpfung und antwortet 409.
     FOR SHARE statt FOR UPDATE: blockiert nur das Löschen/Ändern der Liste, nicht gleichzeitige
     Verknüpfungen oder neue Einträge. Feste Reihenfolge gegen Deadlocks.
-    Liefert die gefundenen IDs (nur Listen des Mandanten)."""
+    Liefert die gefundenen IDs (nur Listen des Mandanten; mit ``max_level`` nur bis zu dieser Stufe -
+    eine vertrauliche Liste ohne Stufe der Person gilt wie unbekannt, 1.18 P5)."""
     ids = sorted({int(list_id) for list_id in list_ids if list_id})
     if not ids or tenant_id is None:
         return set()
-    return set(
-        db.scalars(
-            select(ListDefinition.id)
-            .where(ListDefinition.id.in_(ids), ListDefinition.tenant_id == tenant_id)
-            .order_by(ListDefinition.id)
-            .with_for_update(read=True)
-        )
-    )
+    statement = select(ListDefinition.id).where(ListDefinition.id.in_(ids), ListDefinition.tenant_id == tenant_id)
+    if max_level is not None:
+        statement = statement.where(list_classification.level_clause(max_level))
+    return set(db.scalars(statement.order_by(ListDefinition.id).with_for_update(read=True)))
 
 
 def _uuid_or_error(value: Any, message: str) -> uuid.UUID:
@@ -209,7 +206,7 @@ class ListService:
         return result
 
     def _definition_read(self, definition: ListDefinition, *, db: Session | None = None,
-                         stats: dict[str, tuple[int, str | None]] | None = None) -> ListDefinitionRead:
+                         stats: dict[str, tuple[int, str | None]] | None = None, user=None) -> ListDefinitionRead:
         columns = list_columns.columns_of(definition)
         by_id = {column.id: column for column in columns}
         role = lambda column_id: by_id[column_id].key if column_id in by_id else None  # noqa: E731
@@ -230,6 +227,8 @@ class ListService:
                 "responsible_column_id": role(definition.responsible_column_id),
                 # Profil aus Listen und Funktions-Liste (1.17, P3)
                 **list_profile_service.read_fields(definition),
+                # Klassifizierung (1.18, P5)
+                **list_classification.read_fields(definition, user),
             }
         )
 
@@ -292,10 +291,14 @@ class ListService:
             raise RequiredMissingError("Required list columns are empty", keys=blocked)
         return result
 
-    def list_definitions(self, db: Session, *, tenant_id: int) -> list[ListDefinitionRead]:
-        definitions = self.repository.list_definitions(db, tenant_id=tenant_id)
+    def list_definitions(self, db: Session, *, user) -> list[ListDefinitionRead]:
+        """Listen, die die Person sieht (1.18, P5: vertrauliche nur mit Stufe und MFA - sonst fehlen sie ganz)."""
+        definitions = self.repository.list_definitions(db, tenant_id=user.current_tenant_id, max_level=list_classification.max_level(user))
         stats = self.column_stats(db, definitions)
-        return [self._definition_read(item, stats=stats.get(item.id, {})) for item in definitions]
+        return [self._definition_read(item, stats=stats.get(item.id, {}), user=user) for item in definitions]
+
+    def definition_read(self, db: Session, definition: ListDefinition, *, user) -> ListDefinitionRead:
+        return self._definition_read(definition, db=db, user=user)
 
     def get_definition(self, db: Session, list_definition_id: int) -> ListDefinition | None:
         return self.repository.get_definition(db, list_definition_id)
@@ -309,6 +312,7 @@ class ListService:
             description=payload.description,
             is_active=payload.is_active,
             is_group_source=payload.is_group_source,
+            classification=getattr(payload, "classification", 1),
         )
         # Mindestens eine Spalte; Rollen wie bei der Migration: erste Text-/Personen-Spalte
         starts = payload.columns or [ListColumnCreate(title="Name", value_type="text")]
@@ -342,12 +346,15 @@ class ListService:
             return {}
         return {"label_column_id": label.id if label else None, "responsible_column_id": responsible.id if responsible else None}
 
-    def create_definition(self, db: Session, payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinitionRead:
+    def create_definition(self, db: Session, payload: ListDefinitionCreate, *, tenant_id: int, user=None) -> ListDefinitionRead:
         created = self.repository.create_definition(db, self.new_definition(payload, tenant_id=tenant_id))
         roles = self.default_roles(created)
+        if roles and list_classification.is_confidential(created):
+            # Vertrauliche Liste: keine Verantwortlichen-Spalte (Bezeichnungen lecken sonst über Pendenzen, P5)
+            roles = {**roles, "responsible_column_id": None}
         if roles:
             created = self.repository.update_definition(db, created, roles)
-        return self._definition_read(created, db=db)
+        return self._definition_read(created, db=db, user=user)
 
     def update_definition(
         self, db: Session, list_definition_id: int, payload: ListDefinitionUpdate
@@ -362,6 +369,9 @@ class ListService:
                 continue
             if values[role] is None:
                 continue
+            if role == "responsible_column_id":
+                # Vertrauliche Liste: keine Verantwortlichen-Spalte (1.18, P5) - 409
+                list_classification.ensure_usable_as_source(definition, "responsible_column", db)
             column = by_key.get(str(values[role]))
             if column is None:
                 raise ValueError("Unknown list column")
@@ -643,10 +653,10 @@ class ListService:
         self._prime_entry_references(db, definition, entries)
         return [self._entry_read(db, item, definition=definition) for item in entries]
 
-    def entries_by_list(self, db: Session, *, tenant_id: int) -> dict[str, list[ListEntryRead]]:
-        """Einträge aller Listen des Mandanten, nach öffentlicher Listen-ID: zwei Abfragen plus
+    def entries_by_list(self, db: Session, *, user) -> dict[str, list[ListEntryRead]]:
+        """Einträge aller sichtbaren Listen des Mandanten, nach öffentlicher Listen-ID: zwei Abfragen plus
         eine Sammelauflösung je Personen-/Termin-Typ und Liste (statt eines HTTP-Aufrufs je Liste)."""
-        definitions = self.repository.list_definitions(db, tenant_id=tenant_id)
+        definitions = self.repository.list_definitions(db, tenant_id=user.current_tenant_id, max_level=list_classification.max_level(user))
         if not definitions:
             return {}
         by_id = {definition.id: definition for definition in definitions}

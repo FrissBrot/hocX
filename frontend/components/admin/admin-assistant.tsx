@@ -25,7 +25,7 @@ import {
   type AssistantStage,
 } from "@/lib/assistant/api";
 import { CHART_COLORS } from "@/lib/constants/chart-colors";
-import { formatDateTime, formatInteger, formatRappen } from "@/lib/utils/format";
+import { formatDate, formatDateTime, formatInteger, formatRappen } from "@/lib/utils/format";
 
 const STAGES = ASSISTANT_STAGES;
 const AVAILABILITY = ["none", "pilot", "all"] as const;
@@ -80,6 +80,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
   const tabParam = searchParams.get("tab");
   const [tab, setTab] = useState<string>(TABS.find((id) => id === tabParam) ?? "overview");
   const [packageForm, setPackageForm] = useState(EMPTY_PACKAGE);
+  const [packageDialog, setPackageDialog] = useState(false);
   const [assignments, setAssignments] = useState<AdminAssistantTenantPackage[] | null>(null);
   const [assignTenant, setAssignTenant] = useState<string | null>(null);
   const [assignCode, setAssignCode] = useState("");
@@ -109,6 +110,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
         }),
       }));
       setPackageForm(EMPTY_PACKAGE);
+      setPackageDialog(false);
       showToast(t("config.saved"), "success");
     } catch (error) {
       errorToast(error);
@@ -135,6 +137,12 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
       monthly: item.price_monthly_rp === null ? "" : String(item.price_monthly_rp / 100),
       yearly: item.price_yearly_rp === null ? "" : String(item.price_yearly_rp / 100), sort: String(item.sort_order), bookable: item.is_bookable,
     });
+    setPackageDialog(true);
+  }
+
+  function newPackage() {
+    setPackageForm(EMPTY_PACKAGE);
+    setPackageDialog(true);
   }
 
   async function assign(tenantId: string, code: string, quantity: number) {
@@ -333,8 +341,43 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
     </div>
   );
 
+  const pledged = Boolean(overview.provider_confirmed_on && overview.provider_confirmed_ref);
   const configTab = (
     <div className="section-stack">
+      {overview.paused && overview.paused_reason === "budget" ? <StatusBanner tone="warning" message={t("budget.paused")} /> : null}
+      <section className="card section-stack admin-assistant-pledge" aria-labelledby="admin-assistant-data">
+        <div className="admin-assistant-check-head">
+          <h2 id="admin-assistant-data" className="section-title">{t("data.pledgeTitle")}</h2>
+          {pledged ? <Badge variant="success" dot>{t("data.confirmedBadge", { date: formatDate(overview.provider_confirmed_on) })}</Badge> : <Badge variant="neutral" dot>{t("data.notConfirmedBadge")}</Badge>}
+        </div>
+        <p className="muted">{t("data.hint")}</p>
+        <div className="grid">
+          <div className="field-stack">
+            <label className="field-label" htmlFor="admin-assistant-confirmed-on">{t("data.confirmedOn")}</label>
+            <DateInput id="admin-assistant-confirmed-on" value={confirmedOn} onChange={setConfirmedOn} />
+          </div>
+          <label className="field-stack">
+            <span className="field-label">{t("data.confirmedRef")}</span>
+            <input value={confirmedRef} maxLength={200} onChange={(event) => setConfirmedRef(event.target.value)} />
+            <span className="field-help">{t("data.confirmedRefHelp")}</span>
+          </label>
+        </div>
+        <label className="field-stack">
+          <span className="field-label">{t("data.availability")}</span>
+          <Select
+            value={providerConfirmed ? dataAvailability : "none"}
+            disabled={!providerConfirmed}
+            aria-describedby="admin-assistant-data-help"
+            onChange={(event) => setDataAvailability(event.target.value as typeof dataAvailability)}
+          >
+            {AVAILABILITY.map((option) => <option key={option} value={option}>{t(`data.availabilityOptions.${option}`)}</option>)}
+          </Select>
+          <span id="admin-assistant-data-help" className="field-help">
+            {providerConfirmed ? t("data.availabilityHelp") : t("data.needsConfirmation")}
+          </span>
+        </label>
+      </section>
+      <div className="admin-assistant-grid">
       <section className="card section-stack" aria-labelledby="admin-assistant-provider">
         <h2 id="admin-assistant-provider" className="section-title">{t("provider.title")}</h2>
         <dl className="admin-assistant-facts">
@@ -360,7 +403,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
       </section>
 
       <section className="card section-stack" aria-labelledby="admin-assistant-config">
-        <h2 id="admin-assistant-config" className="section-title">{t("tabs.config")}</h2>
+        <h2 id="admin-assistant-config" className="section-title">{t("config.availabilityTitle")}</h2>
         <label className="field-stack">
           <span className="field-label">{t("config.availability")}</span>
           <Select value={availability} onChange={(event) => setAvailability(event.target.value as typeof availability)}>
@@ -369,35 +412,6 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           <span className="field-help">{t("config.availabilityHelp")}</span>
         </label>
         <Switch checked={paused} onChange={setPaused} label={t("config.paused")} />
-        <fieldset className="fieldset-plain section-stack">
-          <legend className="field-label">{t("data.title")}</legend>
-          <p className="muted">{t("data.hint")}</p>
-          <div className="grid">
-            <div className="field-stack">
-              <label className="field-label" htmlFor="admin-assistant-confirmed-on">{t("data.confirmedOn")}</label>
-              <DateInput id="admin-assistant-confirmed-on" value={confirmedOn} onChange={setConfirmedOn} />
-            </div>
-            <label className="field-stack">
-              <span className="field-label">{t("data.confirmedRef")}</span>
-              <input value={confirmedRef} maxLength={200} onChange={(event) => setConfirmedRef(event.target.value)} />
-              <span className="field-help">{t("data.confirmedRefHelp")}</span>
-            </label>
-          </div>
-          <label className="field-stack">
-            <span className="field-label">{t("data.availability")}</span>
-            <Select
-              value={providerConfirmed ? dataAvailability : "none"}
-              disabled={!providerConfirmed}
-              aria-describedby="admin-assistant-data-help"
-              onChange={(event) => setDataAvailability(event.target.value as typeof dataAvailability)}
-            >
-              {AVAILABILITY.map((option) => <option key={option} value={option}>{t(`data.availabilityOptions.${option}`)}</option>)}
-            </Select>
-            <span id="admin-assistant-data-help" className="field-help">
-              {providerConfirmed ? t("data.availabilityHelp") : t("data.needsConfirmation")}
-            </span>
-          </label>
-        </fieldset>
         <div className="grid">
           <label className="field-stack">
             <span className="field-label">{t("config.userPerMinute")}</span>
@@ -409,28 +423,10 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           </label>
         </div>
         <p className="muted">{t("config.globalPerMinute", { value: overview.global_per_minute })}</p>
-        <div className="grid">
-          <label className="field-stack">
-            <span className="field-label">{t("config.budget")}</span>
-            <input type="number" min={0} max={1000000} placeholder={t("budget.none")} value={budget} onChange={(event) => setBudget(event.target.value)} />
-            <span className="field-help">{t("config.budgetHelp")}</span>
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("config.helpPerDay")}</span>
-            <input type="number" min={1} max={500} value={helpPerDay} onChange={(event) => setHelpPerDay(Number(event.target.value))} />
-            <span className="field-help">{t("config.helpPerDayHelp")}</span>
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("config.historyMax")}</span>
-            <Select value={historyMax} onChange={(event) => setHistoryMax(event.target.value)}>
-              {["0", "7", "30"].map((value) => (
-                <option key={value} value={value}>{value === "0" ? t("config.historyOff") : t("config.historyDays", { days: Number(value) })}</option>
-              ))}
-            </Select>
-            <span className="field-help">{t("config.historyMaxHelp")}</span>
-          </label>
-        </div>
-
+      </section>
+      </div>
+      <section className="card section-stack" aria-labelledby="admin-assistant-models">
+        <h2 id="admin-assistant-models" className="visually-hidden">{t("config.models")}</h2>
         <DataToolbar title={t("config.models")} description={t("config.modelsHelp")} />
         <DataTable
           density="compact"
@@ -453,10 +449,34 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
             </tr>
           ))}
         </DataTable>
-        <div>
-          <button type="button" className="button-primary" disabled={busy} onClick={() => void save()}>{t("config.save")}</button>
+      </section>
+      <section className="card section-stack" aria-labelledby="admin-assistant-costs">
+        <h2 id="admin-assistant-costs" className="section-title">{t("config.costsTitle")}</h2>
+        <div className="grid">
+          <label className="field-stack">
+            <span className="field-label">{t("config.budget")}</span>
+            <input type="number" min={0} max={1000000} placeholder={t("budget.none")} value={budget} onChange={(event) => setBudget(event.target.value)} />
+            <span className="field-help">{t("config.budgetHelp")}</span>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("config.helpPerDay")}</span>
+            <input type="number" min={1} max={500} value={helpPerDay} onChange={(event) => setHelpPerDay(Number(event.target.value))} />
+            <span className="field-help">{t("config.helpPerDayHelp")}</span>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("config.historyMax")}</span>
+            <Select value={historyMax} onChange={(event) => setHistoryMax(event.target.value)}>
+              {["0", "7", "30"].map((value) => (
+                <option key={value} value={value}>{value === "0" ? t("config.historyOff") : t("config.historyDays", { days: Number(value) })}</option>
+              ))}
+            </Select>
+            <span className="field-help">{t("config.historyMaxHelp")}</span>
+          </label>
         </div>
       </section>
+      <div className="admin-assistant-savebar">
+        <button type="button" className="button-primary" disabled={busy} onClick={() => void save()}>{t("config.save")}</button>
+      </div>
 
       <section className="card section-stack" aria-labelledby="admin-assistant-cap">
         <h2 id="admin-assistant-cap" className="section-title">{t("cap.title")}</h2>
@@ -566,8 +586,13 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
 
 
   const breakdown = overview.breakdown_30d;
+  const negativeMargin = overview.usage_month.filter((row) => row.margin_chf < 0);
   const billingTab = (
     <div className="section-stack">
+      {overview.paused && overview.paused_reason === "budget" ? <StatusBanner tone="warning" message={t("budget.paused")} /> : null}
+      {negativeMargin.length > 0 ? (
+        <StatusBanner tone="warning" message={t("billing.negativeBanner", { count: negativeMargin.length, names: negativeMargin.map((row) => row.name).join(", ") })} />
+      ) : null}
       <section className="admin-kpi-row" aria-label={t("kpi.label")}>
         <StatTile
           label={t("kpi.budget")}
@@ -647,41 +672,18 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
     </div>
   );
 
+  function assignedCount(code: string): number {
+    return (assignments ?? []).filter((row) => row.package_code === code).length;
+  }
+  const assignedSum = (assignments ?? []).reduce((sum, row) => sum + row.quantity * row.credits, 0);
+
   const packagesTab = (
-    <div className="section-stack">
+    <div className="admin-assistant-grid admin-assistant-packages-grid">
       <section className="card section-stack" aria-labelledby="admin-assistant-packages">
         <h2 id="admin-assistant-packages" className="section-title">{t("packages.title")}</h2>
         <p className="muted">{t("packages.intro")}</p>
-        <div className="grid">
-          <label className="field-stack">
-            <span className="field-label">{t("packages.code")}</span>
-            <input value={packageForm.code} maxLength={40} onChange={(event) => setPackageForm({ ...packageForm, code: event.target.value.trim().toLowerCase() })} />
-            <span className="field-help">{t("packages.codeHelp")}</span>
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("packages.name")}</span>
-            <input value={packageForm.name} maxLength={120} onChange={(event) => setPackageForm({ ...packageForm, name: event.target.value })} />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("packages.credits")}</span>
-            <input type="number" min={1} max={1000000} value={packageForm.credits} onChange={(event) => setPackageForm({ ...packageForm, credits: event.target.value })} />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("packages.monthly")}</span>
-            <input type="number" min={0} step={0.05} value={packageForm.monthly} onChange={(event) => setPackageForm({ ...packageForm, monthly: event.target.value })} />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("packages.yearly")}</span>
-            <input type="number" min={0} step={0.05} value={packageForm.yearly} onChange={(event) => setPackageForm({ ...packageForm, yearly: event.target.value })} />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("packages.sort")}</span>
-            <input type="number" min={0} max={10000} value={packageForm.sort} onChange={(event) => setPackageForm({ ...packageForm, sort: event.target.value })} />
-          </label>
-        </div>
-        <Switch checked={packageForm.bookable} onChange={(value) => setPackageForm({ ...packageForm, bookable: value })} label={t("packages.bookable")} />
         <div>
-          <button type="button" className="button-primary" disabled={busy || !packageValid} onClick={() => void savePackage()}>{t("packages.save")}</button>
+          <button type="button" className="button-secondary" onClick={newPackage}>{t("packages.add")}</button>
         </div>
         <DataTable
           density="compact"
@@ -692,7 +694,10 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           {overview.packages.map((item) => (
             <tr key={item.code}>
               <td><code>{item.code}</code></td>
-              <td>{item.name}</td>
+              <td>
+                {item.name}
+                {assignedCount(item.code) > 0 ? <span className="muted admin-assistant-assigned">{t("packages.assignedTo", { count: assignedCount(item.code) })}</span> : null}
+              </td>
               <td className="num num-end">{n(item.credits)}</td>
               <td className="num num-end">{item.price_monthly_rp === null ? "–" : formatRappen(item.price_monthly_rp, locale)}</td>
               <td className="num num-end">{item.price_yearly_rp === null ? "–" : formatRappen(item.price_yearly_rp, locale)}</td>
@@ -700,14 +705,50 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
               <td>
                 <ActionMenu items={[
                   { label: t("packages.edit"), onClick: () => editPackage(item) },
-                  { label: t("packages.delete"), onClick: () => void deletePackage(item.code), danger: true },
+                  { label: t("packages.delete"), onClick: () => void deletePackage(item.code), danger: true, disabled: assignedCount(item.code) > 0 },
                 ]} />
               </td>
             </tr>
           ))}
         </DataTable>
       </section>
-
+      {packageDialog ? (
+        <section className="card section-stack admin-assistant-form" aria-labelledby="admin-assistant-package-form">
+          <h2 id="admin-assistant-package-form" className="section-title">{t("packages.save")}</h2>
+          <div className="grid">
+            <label className="field-stack">
+              <span className="field-label">{t("packages.code")}</span>
+              <input value={packageForm.code} maxLength={40} onChange={(event) => setPackageForm({ ...packageForm, code: event.target.value.trim().toLowerCase() })} />
+              <span className="field-help">{t("packages.codeHelp")}</span>
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("packages.name")}</span>
+              <input value={packageForm.name} maxLength={120} onChange={(event) => setPackageForm({ ...packageForm, name: event.target.value })} />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("packages.credits")}</span>
+              <input type="number" min={1} max={1000000} value={packageForm.credits} onChange={(event) => setPackageForm({ ...packageForm, credits: event.target.value })} />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("packages.monthly")}</span>
+              <input type="number" min={0} step={0.05} value={packageForm.monthly} onChange={(event) => setPackageForm({ ...packageForm, monthly: event.target.value })} />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("packages.yearly")}</span>
+              <input type="number" min={0} step={0.05} value={packageForm.yearly} onChange={(event) => setPackageForm({ ...packageForm, yearly: event.target.value })} />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("packages.sort")}</span>
+              <input type="number" min={0} max={10000} value={packageForm.sort} onChange={(event) => setPackageForm({ ...packageForm, sort: event.target.value })} />
+            </label>
+          </div>
+          <Switch checked={packageForm.bookable} onChange={(value) => setPackageForm({ ...packageForm, bookable: value })} label={t("packages.bookable")} />
+          <div className="admin-assistant-savebar">
+            <button type="button" className="button-ghost" onClick={() => setPackageDialog(false)}>{t("packages.cancel")}</button>
+            <button type="button" className="button-primary" disabled={busy || !packageValid} onClick={() => void savePackage()}>{t("packages.save")}</button>
+          </div>
+        </section>
+      ) : null}
       <section className="card section-stack" aria-labelledby="admin-assistant-assign">
         <h2 id="admin-assistant-assign" className="section-title">{t("packages.assignTitle")}</h2>
         <p className="muted">
@@ -758,6 +799,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
             </tr>
           ))}
         </DataTable>
+        <p className="muted">{t("packages.summary", { sum: n(assignedSum), count: overview.requests_open })}</p>
       </section>
     </div>
   );

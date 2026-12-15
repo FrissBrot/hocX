@@ -183,3 +183,37 @@ describe("TodoListView Pendenzenliste: Upload bei eigener Abgabe-Pendenz (1.17)"
     expect(screen.queryByRole("button", { name: "Datei hochladen: Bericht Weekend" })).toBeNull();
   });
 });
+
+describe("TodoListView: Pendenzen desselben Termins (1.18)", () => {
+  const camp = { id: "e1", visible: true, title: "Sommerlager", event_date: iso(10), via: "due_event" };
+  const tents = todo({ id: "a", task: "Zelte bestellen", due_event_id: "e1", linked_event: camp, resolved_due_date: iso(10), assigned_participant_ids: ["n"], assigned_participant_names: ["Nico Bär"] });
+  const menu = todo({ id: "b", task: "Menüplan", due_event_id: "e1", linked_event: camp, resolved_due_date: iso(10), assigned_participant_ids: ["l"], assigned_participant_names: ["Lea Huber"] });
+
+  it("fasst sie unter einem Termin-Kopf zusammen, jede mit eigener Person", () => {
+    render(<TodoListView allTodos={[tents, menu, plain]} myTodos={[]} session={session} />);
+    const head = screen.getByTestId("todo-event-head");
+    expect(head).toHaveTextContent("Sommerlager");
+    expect(head).toHaveTextContent("2 Pendenzen");
+    const tentsRow = screen.getByRole("button", { name: "Zelte bestellen" }).closest("tr") as HTMLElement;
+    expect(tentsRow).toHaveClass("todo-event-child-row");
+    expect(within(tentsRow).getByText("Nico Bär")).toBeInTheDocument();
+    // Zuklappen blendet die Pendenzen aus, der Kopf bleibt
+    fireEvent.click(within(head).getByRole("button", { name: "Pendenzen zu «Sommerlager» ausblenden" }));
+    expect(screen.queryByRole("button", { name: "Zelte bestellen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pendenzen zu «Sommerlager» zeigen" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("zeigt ohne Sicht auf den Termin einen neutralen Kopf ohne Titel und Datum", () => {
+    const hidden = { id: "e2", visible: false, title: null, event_date: null, via: "due_event" };
+    render(<TodoListView allTodos={[{ ...tents, due_event_id: "e2", linked_event: hidden }, { ...menu, due_event_id: "e2", linked_event: hidden }]} myTodos={[]} session={session} />);
+    const head = screen.getByTestId("todo-event-head");
+    expect(head).toHaveTextContent("Gemeinsamer Termin");
+    expect(head).not.toHaveTextContent("Sommerlager");
+  });
+
+  it("eine einzelne Pendenz eines Termins bleibt eine normale Zeile", () => {
+    render(<TodoListView allTodos={[tents, plain]} myTodos={[]} session={session} />);
+    expect(screen.queryByTestId("todo-event-head")).toBeNull();
+    expect(screen.getByRole("button", { name: "Zelte bestellen" }).closest("tr")).not.toHaveClass("todo-event-child-row");
+  });
+});

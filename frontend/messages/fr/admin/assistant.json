@@ -83,7 +83,9 @@
       "historyMax": "Historique au maximum",
       "historyOff": "Pas d'historique",
       "historyDays": "{days} jours",
-      "historyMaxHelp": "Les organisations peuvent choisir plus court, jamais plus long. Raccourcir masque immédiatement les conversations plus anciennes ; la tâche de nettoyage quotidienne les supprime."
+      "historyMaxHelp": "Les organisations peuvent choisir plus court, jamais plus long. Raccourcir masque immédiatement les conversations plus anciennes ; la tâche de nettoyage quotidienne les supprime.",
+      "availabilityTitle": "Disponibilité",
+      "costsTitle": "Coûts et limites"
     },
     "stats": {
       "daily": "Questions par jour (30 jours)",
@@ -165,7 +167,10 @@
         "all": "Toutes"
       },
       "availabilityHelp": "Même liste pilote que pour l'assistant. Les organisations activent quand même elles-mêmes les questions sur les données.",
-      "needsConfirmation": "Saisis d'abord la date et la référence de la confirmation."
+      "needsConfirmation": "Saisis d'abord la date et la référence de la confirmation.",
+      "pledgeTitle": "Questions sur les données · confirmation du fournisseur",
+      "confirmedBadge": "Confirmé le {date}",
+      "notConfirmedBadge": "Non confirmé"
     }
   }
 }

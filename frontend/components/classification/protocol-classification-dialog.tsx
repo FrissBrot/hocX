@@ -67,7 +67,9 @@ export function ProtocolClassificationDialog({ protocolId, editable, onClose, on
   const reasons = info?.reasons.map((entry) => t(`reason.${entry}`)).join(", ") ?? "";
   // Kontaktdaten (1.17) gelten im offenen Protokoll sofort, die übrigen Gründe erst beim Abschliessen
   const contactsNow = info !== null && !info.final && info.reasons.includes("person_contacts");
-  const closeReasons = info?.reasons.filter((entry) => !(contactsNow && entry === "person_contacts")) ?? [];
+  // Vertrauliche Liste (1.18, P5) gilt ebenfalls sofort
+  const listNow = info !== null && !info.final && info.reasons.includes("confidential_list");
+  const closeReasons = info?.reasons.filter((entry) => !(contactsNow && entry === "person_contacts") && !(listNow && entry === "confidential_list")) ?? [];
   const closeReasonText = closeReasons.map((entry) => t(`reason.${entry}`)).join(", ");
   const finalBelowContent = info !== null && info.final && info.reasons.length !== 0 && !(info.level >= CONFIDENTIAL);
   const canChoose = editable && info !== null && !info.final && (info.can_raise || info.can_lower);
@@ -173,6 +175,7 @@ export function ProtocolClassificationDialog({ protocolId, editable, onClose, on
         {info !== null ? (
           <>
             {contactsNow ? <StatusBanner tone="warning" message={t("contactsNow", { level: tLevel(levelKey(CONFIDENTIAL)) })} /> : null}
+            {listNow ? <StatusBanner tone="warning" message={t("listNow", { level: tLevel(levelKey(CONFIDENTIAL)) })} /> : null}
             {closeReasons.length > 0 && info.projected_minimum !== null && !info.final ? (
               <StatusBanner
                 tone="warning"

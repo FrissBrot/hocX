@@ -2531,4 +2531,11 @@
 /* Paket-Anfragen und Assistent-Pakete (1.17 B2) */
 .admin-package-request-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 .admin-assistant-findings { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+/* Assistent 1.18: Kartenraster der Konfiguration und der Pakete */
+.admin-assistant-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 901px) {
+  .admin-assistant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.admin-assistant-savebar { display: flex; justify-content: flex-end; }
+.admin-assistant-assigned { display: block; font-size: var(--text-xs); }
 .admin-assistant-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }

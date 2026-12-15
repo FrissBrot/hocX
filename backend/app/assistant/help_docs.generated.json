@@ -475,7 +475,7 @@
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
    "heading": "Vertrauliche Inhalte",
-   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort Mit vertraulichen Inhalten fragen? mit der Liste dieser Inhalte\n(Titel anonymisiert). Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
+   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort die Karte Mit vertraulichen Inhalten fragen? (Schloss-Symbol, ein\nHauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit Betroffene Objekte\nanzeigen auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
    "part": 0
   },
   {
@@ -484,7 +484,7 @@
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter Protokolle bzw. Termine). Der Schalter Vertrauliche Inhalte mit\nBestätigung je Frage hat einen eigenen Hinweis und eine eigene Bestätigung.\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Ro",
+   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander\naufbauen: 1 KI-Assistent, 2 Fragen zu euren Daten (mit 3 Vertrauliche Inhalte darin) und\nVerlauf. Alles ist ab Werk aus («Standard aus»); ein Schritt ohne den vorigen bleibt sichtbar,\nist aber ausgegraut mit «Braucht Schritt 1». Jeder Schritt hat sein eigenes Speichern; solange etwas nicht gespeichert ist, steht daneben\nVerwerfen. Oben am Schritt zeigt ein Etikett Aktiv, Aus oder Nicht im Abo, und bei\neingeschaltetem Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). Fragen\nzu euren Daten sind optional und erscheinen zuerst als kurze Karte mit Einrichten. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den einges",
    "part": 0
   },
   {
@@ -493,7 +493,7 @@
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "llen mit «Assistent nutzen».\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
+   "text": "chalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter Protokolle bzw. Termine). Der Schalter Vertrauliche Inhalte mit\nBestätigung je Frage hat einen eigenen Hinweis und eine eigene Bestätigung.\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Rollen mit «Assistent nutzen».\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
    "part": 1
   },
   {
@@ -502,7 +502,7 @@
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
    "heading": "Kontingent",
-   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,\nDaten und Gründlich, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
+   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», Verbraucht, Noch übrig und\nVerfällt am (Monatsende), die Aufteilung nach Hilfe, Daten und Gründlich mit dem Tarif je Stufe, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
    "part": 0
   },
   {
@@ -511,11 +511,20 @@
    "anchor": "pakete",
    "page_title": "KI-Assistent",
    "heading": "Pakete anfragen",
-   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIm Assistenten selbst zeigt eine ruhige Zeile ab 80 % «Noch x von y Fragen diesen Monat · bald\naufgebraucht». Ist das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht. Der Assistent zeigt dazu eine Karte\n «Kontingent aufgebraucht»; wer Einstellungen verwalten darf, findet darin den Weg zu Paket anfragen.\n- Reicht das Kontingent nicht für eine g",
    "part": 0
   },
   {
-   "id": "assistent#monatsgrenze#15",
+   "id": "assistent#pakete#15",
+   "page": "benutzer/assistent/",
+   "anchor": "pakete",
+   "page_title": "KI-Assistent",
+   "heading": "Pakete anfragen",
+   "text": "ründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "part": 1
+  },
+  {
+   "id": "assistent#monatsgrenze#16",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#16",
+   "id": "assistent#datenschutz#17",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#17",
+   "id": "assistent#datenschutz#18",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#18",
+   "id": "assistent#datenschutz#19",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -3116,7 +3125,25 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#22",
+   "id": "listen#klassifizierung#22",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
+   "text": "Jede Liste hat eine Stufe: Intern (Standard) oder Vertraulich. Beim Anlegen stellst du sie im\nBereich Klassifizierung mit dem Schalter Vertraulich ein, bei einer bestehenden Liste über\nStufe ändern. Vertrauliche Listen tragen in der Übersicht und in der Auswahl «Liste anzeigen» im\nProtokoll das Kennzeichen Vertraulich.\nEine vertrauliche Liste:\n- sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.\n Allen anderen fehlt sie ganz: in den Listen, im Profil, im Block «Personen anzeigen», in der Suche,\n im Document Studio, in der Statistik und in der historischen Ansicht.\n- erreichen der KI-Assistent, der Claude-Connector und die Abgabebox nie. Der KI-Assistent liest sie\n nur in einer Frage, für die du vertrauliche Inhalte ausdrücklich bestätigt hast.\n- lässt sich nicht als Quelle für Verantwortliche, für Abgaben, für Matrix-Spalten und für\n Kreise aus Gruppenliste wählen (sonst wären ihre Einträge über diese Wege sichtbar). Sie hat\n darum keine Spalte «Verantwortliche». Ein Lesekreis aus einer Personenspalte bleibt möglich.\n- macht ein Protokoll vertraulich, sobald es einen Block aus der Liste enthält (Liste anzeigen,\n Zeile aus Liste oder ",
+   "part": 0
+  },
+  {
+   "id": "listen#klassifizierung#23",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
+   "text": "«Personen anzeigen» mit Spalte, Gruppe oder Quelle aus der Liste) – schon im\n offenen Protokoll, ohne Ausnahme.\n- macht ein Dokument aus dem Document Studio vertraulich, das die Liste enthält.\nHochstufen dürfen alle, die Listen bearbeiten. Dient die Liste noch als Quelle (Verantwortliche,\nAbgabe, Matrix oder Kreis je Eintrag), lehnt hocX das ab und nennt die Verbindungen; zuerst diese\nlösen. Senken darf nur, wer die Einstellungen verwaltet, mit Begründung und Bestätigung mit dem\nzweiten Faktor. Jede Änderung wird protokolliert.\nBestehende Listen blieben beim Update auf diese Version Intern. Listen mit Spalten, deren Titel\nauf heikle Angaben deutet (z. B. Telefon, Adresse, Geburtsdatum, Gesundheit, Allergie), tragen in der\nÜbersicht den Hinweis Prüfen, ob vertraulich. Ob die Liste vertraulich sein soll, entscheidest du.",
+   "part": 1
+  },
+  {
+   "id": "listen#lesekreise#24",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -3125,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#23",
+   "id": "listen#loeschen#25",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -4336,11 +4363,20 @@
    "anchor": "faelligkeit",
    "page_title": "Pendenzen",
    "heading": "Fälligkeit",
-   "text": "Über das Fälligkeitsmenü einer Pendenz wählst du:\n- Kein Enddatum: Die Pendenz hat keine Fälligkeit.\n- Nächster Hock: Ein Sitzungsmarker. Die Pendenz ist auf die nächste Sitzung fällig und\n rutscht automatisch mit, bis sie erledigt ist.\n- Schnellwahl: «Ende Woche», «Ende Monat» oder «In 2 Wochen» – das berechnete Datum steht\n jeweils daneben.\n- Eigenes Datum: ein beliebiges Datum (TT.MM.JJJJ).\n- Suche: Im Feld «Datum oder Termin suchen …» findest du Daten wie «Morgen» oder «Ende\n nächster Monat» und Termine. Wählst du einen Termin, ist die Pendenz auf dessen Datum\n fällig und folgt ihm, wenn der Termin verschoben wird.",
+   "text": "Über das Fälligkeitsmenü einer Pendenz wählst du:\n- Kein Enddatum: Die Pendenz hat keine Fälligkeit.\n- Nächster Hock: Ein Sitzungsmarker. Die Pendenz ist auf die nächste Sitzung fällig und\n rutscht automatisch mit, bis sie erledigt ist.\n- Schnellwahl: «Ende Woche», «Ende Monat» oder «In 2 Wochen» – das berechnete Datum steht\n jeweils daneben.\n- Eigenes Datum: ein beliebiges Datum (TT.MM.JJJJ).\n- Suche: Im Feld «Datum oder Termin suchen …» findest du Daten wie «Morgen» oder «Ende\n nächster Monat» und Termine. Wählst du einen Termin, ist die Pendenz auf dessen Datum\n fällig und folgt ihm, wenn der Termin verschoben wird.\nPendenzen desselben Termins. Hängen zwei oder mehr Pendenzen am selben Termin, fasst die Liste\nsie wie eine Sammelpendenz zusammen, auch in «Meine Aufgaben» und auf dem Smartphone: oben ein Kopf\nmit dem Termin (Titel, Datum, «2 Pendenzen» und dem Fortschritt, z. B. «1 von 2»), darunter jede\nPendenz mit eigener Frist und eigener verantwortlicher Person. Mit dem Pfeil links klappst du die\nPendenzen ein und aus. Darfst du den Termin selbst nicht sehen, heisst der Kopf nur «Gemeinsamer\nTermin», ohne Titel und Datum. Eine einzelne Pendenz eines Termins bleibt eine normale",
    "part": 0
   },
   {
-   "id": "todos#verantwortliche#6",
+   "id": "todos#faelligkeit#6",
+   "page": "benutzer/todos/",
+   "anchor": "faelligkeit",
+   "page_title": "Pendenzen",
+   "heading": "Fälligkeit",
+   "text": " Zeile.",
+   "part": 1
+  },
+  {
+   "id": "todos#verantwortliche#7",
    "page": "benutzer/todos/",
    "anchor": "verantwortliche",
    "page_title": "Pendenzen",
@@ -4349,7 +4385,7 @@
    "part": 0
   },
   {
-   "id": "todos#sichtbarkeit#7",
+   "id": "todos#sichtbarkeit#8",
    "page": "benutzer/todos/",
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
@@ -4358,7 +4394,7 @@
    "part": 0
   },
   {
-   "id": "todos#sichtbarkeit#8",
+   "id": "todos#sichtbarkeit#9",
    "page": "benutzer/todos/",
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
@@ -4367,7 +4403,7 @@
    "part": 1
   },
   {
-   "id": "todos#sammelpendenz#9",
+   "id": "todos#sammelpendenz#10",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
@@ -4376,7 +4412,7 @@
    "part": 0
   },
   {
-   "id": "todos#sammelpendenz#10",
+   "id": "todos#sammelpendenz#11",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
@@ -4385,61 +4421,70 @@
    "part": 1
   },
   {
-   "id": "todos#sammelpendenz#11",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern. Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».\nFrist je Person. In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das\nAktionen-Menü mit Frist ändern eine Eigene Frist (nur ein Datum). Die Tabelle zeigt sie mit\n«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; Gemeinsame\nFrist verwenden setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der\nPerson. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.\nÜbernahme ins nächste Protokoll. Offene Pendenzen, die ins nächste Protokoll übernommen w",
-   "part": 2
-  },
-  {
    "id": "todos#sammelpendenz#12",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "erden,\nbehalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der\nVorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.\nAls Abgabe einsammeln. Eine Sammelpendenz lässt sich Als Abgabe einsammeln: ein Abgabefeld\nje Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch\nmit «Auch über einen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben\nerledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der\nAbgabebox.\nFristen bei einer Abgabe. Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe\noder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also\nverschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe\n«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,\nz. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald\nkommt. Eine eingesammelte Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum\neinsortiert (z. B. unter «",
+   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "part": 2
+  },
+  {
+   "id": "todos#erinnern-dialog#13",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "Im Pendenz-Dialog steht Erinnern im Feld «Fällig» neben dem Stand der Frist («Überfällig seit 46\nTagen», «in 5 Tagen»). Der Knopf öffnet Erinnerung senden:\n- Die verantwortlichen Personen mit Häkchen. Neben dem Namen steht, wie die Erinnerung sie erreicht\n («E-Mail, App», nach ihren Benachrichtigungs-Einstellungen). Erhält jemand keine Erinnerungen,\n steht dort «Erhält keine Erinnerungen (eigene Einstellungen)» und die Person lässt sich nicht\n wählen. Dich selbst («(du)») erinnerst du nie. Angezeigt wird nur der Kanal, nie die Adresse.\n- Unter Diese Nachricht geht raus steht der feste Text, z. B. «Erinnerung: «Hütte reservieren»\n war am 30.10.2026 fällig. Bitte erledigen oder melden.»\n- An 1 Person senden schickt die Erinnerung an die gewählten Personen; danach meldet hocX z. B.\n «Erinnerung an Lukas Weber gesendet.».\nUnter dem Knopf steht die letzte Erinnerung: «Erinnert heute 20:51 · Lukas Weber» bzw. «Zuletzt\nerinnert am 05.11.2026». Sind alle Personen in den letzten 24 Stunden schon erinnert, heisst der\nKnopf «Heute erinnert» und ist gesperrt; darunter steht z. B. «Heute 14:10 von dir erinnert · morgen\nab 14:10 wieder möglich». Bei einer erledigten Pendenz steht «Erledigt am …»",
+   "part": 0
+  },
+  {
+   "id": "todos#erinnern-dialog#14",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": ", Erinnern gibt es dann\nnicht. Es gelten dieselben Regeln wie oben (fester Text, einmal pro Person und Tag, Grenze der\nOrganisation).\nFrist je Person. In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das\nAktionen-Menü mit Frist ändern eine Eigene Frist (nur ein Datum). Die Tabelle zeigt sie mit\n«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; Gemeinsame\nFrist verwenden setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der\nPerson. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.\nÜbernahme ins nächste Protokoll. Offene Pendenzen, die ins nächste Protokoll übernommen werden,\nbehalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der\nVorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.\nAls Abgabe einsammeln. Eine Sammelpendenz lässt sich Als Abgabe einsammeln: ein Abgabefeld\nje Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch\nmit «Auch über e",
+   "part": 1
+  },
+  {
+   "id": "todos#erinnern-dialog#15",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "inen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben\nerledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der\nAbgabebox.\nFristen bei einer Abgabe. Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe\noder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also\nverschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe\n«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,\nz. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald\nkommt. Eine eingesammelte Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum\neinsortiert (z. B. unter «Später»), solange jede offene Person eine Frist hat; massgebend ist die\nfrüheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7\nWochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,\nstehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14\nTage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt si",
+   "part": 2
+  },
+  {
+   "id": "todos#erinnern-dialog#16",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "ch mit der Datei»), ohne\nAbhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf\ndem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,\n«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …\nTagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene\nPendenz trägt, sieht wie bisher nur diese.\nAnlass, «öffnet am» und laufende Busse je Person. Bei einer Termin- oder Listen-Abgabe kennt jede\nPerson zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch\nnicht offen ist, das Datum «öffnet am». Läuft für eine Person eine Busse, ist das vermerkt («Busse\nläuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der\nOrganisation aus, gibt es keinen Hinweis auf Bussen.\nDialog der Sammelpendenz. Oben stehen drei Kennzahlen: Erledigt (z. B. «1 von 9»),\nÜberfällig (mit «am längsten seit … Tagen») und Nächste Frist (Person und «in … Tagen»). Die\nPersonen filterst du nach Alle, Offen, Überfällig, Öffnet spä",
    "part": 3
   },
   {
-   "id": "todos#sammelpendenz#13",
+   "id": "todos#erinnern-dialog#17",
    "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
+   "anchor": "erinnern-dialog",
    "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Später»), solange jede offene Person eine Frist hat; massgebend ist die\nfrüheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7\nWochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,\nstehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14\nTage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt sich mit der Datei»), ohne\nAbhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf\ndem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,\n«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …\nTagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene\nPendenz trägt, sieht wie bisher nur diese.\nAnlass, «öffnet am» und laufende Busse je Person. Bei einer Termin- oder Listen-Abgabe kennt jede\nPerson zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch\nnicht offen ist, das Datum «öffnet am». Läuft für e",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "ter (Abgabefeld noch nicht offen)\nund Erledigt. Die Tabelle zeigt je Person Anlass (nur bei Termin- und Listen-Abgaben), Status,\nFrist («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder\nBerichtsrecht die Spalte Busse («läuft · CHF …»); ohne dieses Recht steht beim Status nur\n«Busse läuft». Das Menü Aktionen für … je Person bietet Pendenz öffnen, bei einer Abgabe\nAbgabefeld öffnen und bei einer von Hand erfassten Sammelpendenz … entfernen.\nLäuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und In Abgaben\nöffnen. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene\nabbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je\nPerson · Frist des Abgabefelds».\nMit dem Zusatzmodul Pendenzen-Bussen fasst eine Zeile die Busse in Klartext zusammen,\nz. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet\nBusse bei verpasster Frist zwischen automatisch nach Regeln und keiner Busse um (gilt nach\n«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.\nDie eigene Pendenz einer ",
    "part": 4
   },
   {
-   "id": "todos#sammelpendenz#14",
+   "id": "todos#erinnern-dialog#18",
    "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
+   "anchor": "erinnern-dialog",
    "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "ine Person eine Busse, ist das vermerkt («Busse\nläuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der\nOrganisation aus, gibt es keinen Hinweis auf Bussen.\nDialog der Sammelpendenz. Oben stehen drei Kennzahlen: Erledigt (z. B. «1 von 9»),\nÜberfällig (mit «am längsten seit … Tagen») und Nächste Frist (Person und «in … Tagen»). Die\nPersonen filterst du nach Alle, Offen, Überfällig, Öffnet später (Abgabefeld noch nicht offen)\nund Erledigt. Die Tabelle zeigt je Person Anlass (nur bei Termin- und Listen-Abgaben), Status,\nFrist («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder\nBerichtsrecht die Spalte Busse («läuft · CHF …»); ohne dieses Recht steht beim Status nur\n«Busse läuft». Das Menü Aktionen für … je Person bietet Pendenz öffnen, bei einer Abgabe\nAbgabefeld öffnen und bei einer von Hand erfassten Sammelpendenz … entfernen.\nLäuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und In Abgaben\nöffnen. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene\nabbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je\nPe",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "Sammelpendenz. Öffnest du deine eigene Pendenz, steht oben\n«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst\ndabei ist, siehst du nicht – nur die Zahl.». Rechts steht Deine Frist mit «in … Tagen» bzw.\n«in … Wochen». Mit dem Zusatzmodul Pendenzen-Bussen zeigt der Kasten Busse, was\nanfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls\ndie Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das\nBussen-System ausgeschaltet, fehlt der Kasten. Mit Als erledigt markieren setzt du den Status\nund speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der\nhochgeladenen Datei.\nAuf dem Smartphone. Eine Sammelpendenz klappst du in der Liste mit dem Pfeil links auf: zuerst\nerscheinen fünf Personen mit Status, Frist und «Busse läuft», mit Alle N Personen die übrigen.\nEin Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer\nSammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», Deine Frist und die Busse.",
    "part": 5
   },
   {
-   "id": "todos#sammelpendenz#15",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "rson · Frist des Abgabefelds».\nMit dem Zusatzmodul Pendenzen-Bussen fasst eine Zeile die Busse in Klartext zusammen,\nz. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet\nBusse bei verpasster Frist zwischen automatisch nach Regeln und keiner Busse um (gilt nach\n«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.\nDie eigene Pendenz einer Sammelpendenz. Öffnest du deine eigene Pendenz, steht oben\n«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst\ndabei ist, siehst du nicht – nur die Zahl.». Rechts steht Deine Frist mit «in … Tagen» bzw.\n«in … Wochen». Mit dem Zusatzmodul Pendenzen-Bussen zeigt der Kasten Busse, was\nanfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls\ndie Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das\nBussen-System ausgeschaltet, fehlt der Kasten. Mit Als erledigt markieren setzt du den Status\nund speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der\nhochgeladenen Datei.\nAuf dem Smartphone. Eine Sammelpend",
-   "part": 6
-  },
-  {
-   "id": "todos#sammelpendenz#16",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "enz klappst du in der Liste mit dem Pfeil links auf: zuerst\nerscheinen fünf Personen mit Status, Frist und «Busse läuft», mit Alle N Personen die übrigen.\nEin Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer\nSammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», Deine Frist und die Busse.",
-   "part": 7
-  },
-  {
-   "id": "todos#abgabe-pendenzen#17",
+   "id": "todos#abgabe-pendenzen#19",
    "page": "benutzer/todos/",
    "anchor": "abgabe-pendenzen",
    "page_title": "Pendenzen",
@@ -4448,7 +4493,7 @@
    "part": 0
   },
   {
-   "id": "todos#erinnerungen#18",
+   "id": "todos#erinnerungen#20",
    "page": "benutzer/todos/",
    "anchor": "erinnerungen",
    "page_title": "Pendenzen",
@@ -4457,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "todos#notizen-und-dateien#19",
+   "id": "todos#notizen-und-dateien#21",
    "page": "benutzer/todos/",
    "anchor": "notizen-und-dateien",
    "page_title": "Pendenzen",
@@ -4466,7 +4511,7 @@
    "part": 0
   },
   {
-   "id": "todos#busse#20",
+   "id": "todos#busse#22",
    "page": "benutzer/todos/",
    "anchor": "busse",
    "page_title": "Pendenzen",
@@ -4475,7 +4520,7 @@
    "part": 0
   },
   {
-   "id": "todos#faq#21",
+   "id": "todos#faq#23",
    "page": "benutzer/todos/",
    "anchor": "faq",
    "page_title": "Pendenzen",

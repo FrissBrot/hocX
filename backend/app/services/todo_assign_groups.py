@@ -11,6 +11,7 @@ Sichtbarkeit (nie mehr als anderswo):
   ``GET /reading-circles`` sehen alle anderen nur Namen ohne Mitglieder (K2).
 - Kreise mit Quelle aus einer Liste (1.16, L1, Entscheid 7) zusätzlich für alle, die die Liste ohnehin
   sehen (``meetings.edit``): ihre Personen stehen dort schon. Übrige Kreise bleiben beim Kreis-Recht.
+  Kreise aus einer vertraulichen Liste (1.18, P5) gibt es auf diesem Weg nicht - nur mit Kreis-Recht.
 - Archivierte und eingefrorene Kreise (L2) sind nicht wählbar und fehlen hier.
 - Alles nur im eigenen Mandanten (Filter auf ``tenant_id`` an jeder Tabelle, zusätzlich RLS);
   geliefert werden nur auswählbare Personen (aktiv, nicht ausgetreten).
@@ -25,7 +26,9 @@ from sqlalchemy.orm import Session
 
 from app.core.permissions import P
 from app.core.security import CurrentUser
-from app.models import Circle, CircleMember, Participant, TenantRole, UserRole
+from app.models import Circle, CircleMember, ListDefinition, Participant, TenantRole, UserRole
+from app.models.entities import CircleSource
+from app.services import content_access
 from app.schemas.todo_assign_group import TodoAssignGroup
 from app.services.todo_fine_service import today
 
@@ -96,6 +99,15 @@ def list_groups(db: Session, user: CurrentUser) -> list[TodoAssignGroup]:
         if not show_circles:
             # Nur Kreise mit Quelle - und davon nur die abgeleiteten Personen (unten)
             statement = statement.where(Circle.source_id.is_not(None))
+            # 1.18, P5: Kreise aus vertraulichen Listen nur mit Kreis-Recht (Pendenzen-Gruppen sind als
+            # Quelle gesperrt; Kreise aus Matrizen haben keine Liste und bleiben)
+            confidential_source = (
+                select(CircleSource.id)
+                .join(ListDefinition, ListDefinition.id == CircleSource.list_definition_id)
+                .where(CircleSource.id == Circle.source_id, content_access.effective_level_expr(ListDefinition) > content_access.INTERNAL)
+                .exists()
+            )
+            statement = statement.where(~confidential_source)
         circles = list(db.scalars(statement.order_by(Circle.name, Circle.id)))
         if circles:
             member_statement = select(CircleMember).where(CircleMember.tenant_id == tenant_id, CircleMember.circle_id.in_([c.id for c in circles]))

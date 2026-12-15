@@ -83,7 +83,9 @@
       "historyMax": "Maximum history",
       "historyOff": "No history",
       "historyDays": "{days} days",
-      "historyMaxHelp": "Organisations can choose shorter, never longer. Shortening hides older conversations immediately; the daily cleanup job deletes them."
+      "historyMaxHelp": "Organisations can choose shorter, never longer. Shortening hides older conversations immediately; the daily cleanup job deletes them.",
+      "availabilityTitle": "Availability",
+      "costsTitle": "Costs and limits"
     },
     "stats": {
       "daily": "Questions per day (30 days)",
@@ -165,7 +167,10 @@
         "all": "All"
       },
       "availabilityHelp": "Same pilot list as for the assistant. Organisations still switch on questions about data themselves.",
-      "needsConfirmation": "First enter the date and reference of the confirmation."
+      "needsConfirmation": "First enter the date and reference of the confirmation.",
+      "pledgeTitle": "Data questions · provider confirmation",
+      "confirmedBadge": "Confirmed on {date}",
+      "notConfirmedBadge": "Not confirmed"
     }
   }
 }

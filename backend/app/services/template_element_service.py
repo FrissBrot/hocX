@@ -89,19 +89,20 @@ class TemplateElementService:
                     ids.add(int(row["linked_list_id"]))
         return ids
 
-    def _validate_linked_lists(self, db: Session, config: dict | None, *, tenant_id: int) -> None:
+    def _validate_linked_lists(self, db: Session, config: dict | None, *, tenant_id: int, list_max_level: int | None = None) -> None:
         """Any linked_list_id referenced from a TemplateElement's configuration_json must
         point at a ListDefinition that actually exists and belongs to the same tenant as the
         template - otherwise a foreign or stale id gets stored silently and only surfaces
         much later as a crash when a protocol snapshot tries to resolve it."""
         referenced = self._referenced_list_definition_ids(config)
         # Sperrt die Listen bis zum Commit, damit gleichzeitiges Löschen nicht dazwischenkommt (C10)
-        found = lock_linked_list_definitions(db, referenced, tenant_id=tenant_id)
+        found = lock_linked_list_definitions(db, referenced, tenant_id=tenant_id, max_level=list_max_level)
         for list_id in sorted(referenced):
             if list_id not in found:
                 raise ValueError(f"Linked list {list_id} not found")
 
-    def create_template_element(self, db: Session, template_id: int, payload: TemplateElementCreate, *, can_configure_fines: bool = True):
+    def create_template_element(self, db: Session, template_id: int, payload: TemplateElementCreate, *, can_configure_fines: bool = True,
+                                list_max_level: int | None = None):
         existing_rows = self.repository.list_for_template(db, template_id)
         existing_sort_indexes = [template_element.sort_index for template_element, _definition in existing_rows]
         next_sort_index = payload.sort_index
@@ -125,7 +126,7 @@ class TemplateElementService:
         # Ein Baustein mit Bussenliste bringt sie in die Vorlage: wie Neuanlegen nur mit Finanzzugriff
         ensure_fine_lists_allowed([], (definition.configuration_json or {}).get("blocks"), can_configure_fines=can_configure_fines)
         decoded_config = decode_block_config(db, payload.configuration_json, tenant_id=template.tenant_id)
-        self._validate_linked_lists(db, decoded_config, tenant_id=template.tenant_id)
+        self._validate_linked_lists(db, decoded_config, tenant_id=template.tenant_id, list_max_level=list_max_level)
         decoded_config = list_columns.normalize_config_column_keys(db, decoded_config, tenant_id=template.tenant_id)
         entity = TemplateElement(
             template_id=template_id,
@@ -141,7 +142,7 @@ class TemplateElementService:
         created = self.repository.create(db, entity)
         return self.get_template_element(db, created.id)
 
-    def update_template_element(self, db: Session, template_element_id: int, payload: TemplateElementUpdate):
+    def update_template_element(self, db: Session, template_element_id: int, payload: TemplateElementUpdate, *, list_max_level: int | None = None):
         entity = self.repository.get(db, template_element_id)
         if entity is None:
             return None
@@ -165,7 +166,7 @@ class TemplateElementService:
             values["configuration_json"] = decode_block_config(
                 db, values["configuration_json"], tenant_id=template.tenant_id if template else 0
             )
-            self._validate_linked_lists(db, values["configuration_json"], tenant_id=template.tenant_id if template else None)
+            self._validate_linked_lists(db, values["configuration_json"], tenant_id=template.tenant_id if template else None, list_max_level=list_max_level)
             values["configuration_json"] = list_columns.normalize_config_column_keys(
                 db, values["configuration_json"], tenant_id=template.tenant_id if template else None
             )

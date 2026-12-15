@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1109 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 694
+- Routen gesamt: 1111 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 696
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 44
@@ -641,6 +641,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/lists/from-file/preview` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}` | meetings.edit |
+| `PUT /api/lists/{list_definition_id}/classification` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/columns` | meetings.edit |
 | `PUT /api/lists/{list_definition_id}/columns/order` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |
@@ -744,6 +745,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-todos/{todo_id}/fine/preview` | fines.manage · Feature todo_fines |
 | `PUT /api/protocol-todos/{todo_id}/own-due` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/remind` | meetings.edit |
+| `GET /api/protocol-todos/{todo_id}/reminder` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/stop-submission` | meetings.edit, submissions.manage |
 | `GET /api/protocol-todos/{todo_id}/submission` | submissions.read oder todos.complete_own · je nach Fall: meetings.read, submissions.read · Feature abgabebox (lesen) |
 | `POST /api/protocol-todos/{todo_id}/submission-upload` | je nach Fall: submissions.manage, todos.complete_own · Feature abgabebox |

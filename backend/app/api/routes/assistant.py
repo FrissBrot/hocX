@@ -102,7 +102,14 @@ def _status(db: Session, user: CurrentUser) -> dict:
     reason = settings_service.availability_reason(db, user, platform)
     access = settings_service.data_access(db, user, platform) if reason is None else None
     data_available = access is not None and access.reason is None
-    return {"available": reason is None, "reason": reason, "max_question_chars": platform.max_question_chars,
+    # Stand des Monatskontingents der Organisation für die Anzeige im Dock («noch x von y Fragen»);
+    # nur Zahlen der Organisation, nichts je Person
+    quota = None
+    if reason is None:
+        usage = credits.tenant_usage(db, user.current_tenant_id)
+        quota = {"quota": usage["quota"], "remaining": usage["remaining"], "limit_reached": usage["limit_reached"],
+                 "help_tariff": platform.models.S.tariff, "can_request_package": user.can(P.SETTINGS_MANAGE)}
+    return {"available": reason is None, "quota": quota, "reason": reason, "max_question_chars": platform.max_question_chars,
             "data_available": data_available,
             "data_confidential": bool(data_available and access is not None and data_service.can_confirm(user, access)),
             "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
@@ -114,7 +121,7 @@ def _status(db: Session, user: CurrentUser) -> dict:
 def get_assistant_status(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     if not user.can(P.ASSISTANT_USE):
         return {"available": False, "reason": "permission_missing", "max_question_chars": 0, "data_available": False,
-                "data_confidential": False, "tariffs": {}, "history_days": 0}
+                "data_confidential": False, "tariffs": {}, "history_days": 0, "quota": None}
     return _status(db, user)
 
 

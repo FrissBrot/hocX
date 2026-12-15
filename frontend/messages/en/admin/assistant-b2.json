@@ -24,7 +24,8 @@
       "stageNone": "No stage (rule, greeting)",
       "placeholdersTitle": "Placeholders sent by type (30 days)",
       "placeholdersHint": "How often anonymisation replaced names, contacts, amounts etc. before sending.",
-      "placeholderType": "Type"
+      "placeholderType": "Type",
+      "negativeBanner": "{count, plural, one {Negative margin at # organisation} other {Negative margin at # organisations}}: {names}. Purchase cost exceeds revenue. Check quota or cap."
     },
     "packages": {
       "title": "“Questions per month” packages",
@@ -53,7 +54,11 @@
       "sum": "Questions per month",
       "remove": "Remove",
       "loading": "Loading …",
-      "assignEmpty": "No packages assigned."
+      "assignEmpty": "No packages assigned.",
+      "add": "Add package",
+      "cancel": "Cancel",
+      "assignedTo": "Assigned to {count, plural, one {# organisation} other {# organisations}}; cannot be deleted",
+      "summary": "Total: {sum} additional questions per month · {count, plural, =0 {no open package requests} one {# open package request} other {# open package requests}}"
     },
     "checks": {
       "title": "Reconciliation with the provider",

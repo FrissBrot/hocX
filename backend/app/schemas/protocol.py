@@ -807,6 +807,18 @@ class TodoSubmissionUploadResult(BaseModel):
     errors: list[str] = []
 
 
+class TodoLinkedEvent(BaseModel):
+    """Termin dieser Pendenz für den Gruppenkopf der Pendenzenliste (1.18, services/todo_event_link.py).
+    ``id`` gruppiert; Titel und Datum nur, wenn die Person den Termin sehen darf (``visible``), sonst
+    ein neutraler Kopf. ``via``: heute «due_event» (Frist = Termin), ab 1.19 die Verknüpfung."""
+
+    id: uuid.UUID
+    visible: bool
+    title: str | None = None
+    event_date: date | None = None
+    via: str = "due_event"
+
+
 class TodoListItem(ProtocolTodoRead):
     protocol_id: uuid.UUID | None = None
     protocol_number: str | None = None
@@ -820,6 +832,8 @@ class TodoListItem(ProtocolTodoRead):
     assigned_participant_names: list[str] = []
     due_session_title: str | None = None
     submission_title: str | None = None
+    # 1.18: Termin dieser Pendenz (Gruppierung wie Sammelpendenzen); nur in Listen mit Sicht der Person
+    linked_event: TodoLinkedEvent | None = None
 
 
 class TodoDetailFile(BaseModel):
@@ -874,6 +888,40 @@ class TodoReminderResult(BaseModel):
     limited: int = 0
     retry_at: datetime | None = None
     todo: "TodoListItem | None" = None
+
+
+class TodoReminderRequest(BaseModel):
+    """POST /protocol-todos/{id}/remind (1.18): optional nur diese Personen erinnern (Auswahl im
+    Popover «Erinnerung senden»). Ohne Angabe wie bisher alle Offenen bzw. Verantwortlichen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    participant_ids: list[uuid.UUID] | None = Field(default=None, max_length=200)
+
+
+class TodoReminderRecipient(BaseModel):
+    """Eine Person im Popover «Erinnerung senden»: Kanäle nach ihren Benachrichtigungs-Einstellungen
+    (``email``/``app``, leer = sie bekäme nichts), zuletzt erinnert, und ab wann wieder möglich."""
+
+    participant_id: uuid.UUID
+    name: str
+    is_self: bool = False
+    channels: list[str] = []
+    last_reminded_at: datetime | None = None
+    available: bool = False
+    retry_at: datetime | None = None
+
+
+class TodoReminderStatus(BaseModel):
+    """GET /protocol-todos/{id}/reminder (1.18): Stand für den Bereich «Erinnern» im Pendenz-Popup."""
+
+    released: bool = True
+    recipients: list[TodoReminderRecipient] = []
+    # Letzte manuelle Erinnerung zu dieser Pendenz (bzw. ihren Personen): wann, von wem, an wen
+    last_reminded_at: datetime | None = None
+    last_reminded_by: str | None = None
+    last_reminded_by_self: bool = False
+    last_reminded_names: list[str] = []
 
 
 class TodoDetailsUpdate(BaseModel):
