@@ -60,6 +60,17 @@
       "platform": true,
       "admin_level": "O"
     },
+    "GET /api/admin/assistant/close-check": {
+      "handler": "admin_assistant.get_close_check_rules",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant/close-check/{rule}": {
+      "handler": "admin_assistant.put_close_check_rule",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "PUT /api/admin/assistant/cost-cap": {
       "handler": "admin_assistant.put_assistant_cost_cap",
       "platform": true,
@@ -5088,6 +5099,24 @@
     },
     "PUT /api/protocols/{protocol_id}/classification": {
       "handler": "classification.put_protocol_classification",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check": {
+      "handler": "protocol_close_check.run_close_check",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check/decisions": {
+      "handler": "protocol_close_check.post_close_check_decision",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "DELETE /api/protocols/{protocol_id}/close-check/decisions/{key}": {
+      "handler": "protocol_close_check.delete_close_check_decision",
       "requires": [
         "meetings.edit"
       ]

@@ -188,6 +188,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Token-Summe mit /consumptions und der Modelltabelle mit /models. 202601640/202601641 nach der Migrationsnummer.
     "assistant_reconcile": 202601640,
     "assistant_models_check": 202601641,
+    # Abschluss-Check (1.18, Migration 1690, app/services/close_check/review.py): tägliche Selbstkorrektur
+    # der Regeln (zu oft ignoriert -> leiser -> aus). 202601690 nach der Migrationsnummer.
+    "close_check_rule_review": 202601690,
     # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
     # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
     "publication_consistency": 202601430,
