@@ -4576,7 +4576,7 @@ export type ProtocolClassification = {
   classification: number;
   classification_min: number;
   level: number;
-  reasons: ("fines" | "personnel")[];
+  reasons: ("fines" | "personnel" | "images" | "person_contacts")[];
   projected_minimum: number | null;
   exception_active: boolean;
   final: boolean;

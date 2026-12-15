@@ -7,6 +7,7 @@ export const HELP_TARGETS = {
   "protocols": { kind: "page", route: "/protocols" },
   "protocols.create": { kind: "action", route: "/protocols" },
   "protocols.block.new_event": { kind: "action", route: "/protocols" },
+  "protocols.block.people": { kind: "action", route: "/protocols" },
   "events": { kind: "page", route: "/events" },
   "agenda": { kind: "page", route: "/agenda" },
   "todos": { kind: "page", route: "/todos" },

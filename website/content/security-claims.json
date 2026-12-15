@@ -2684,6 +2684,50 @@
       ]
     },
     {
+      "id": "MT-D-PEOPLE-BLOCK",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Der Protokoll-Block «Personen anzeigen» übernimmt Adresse, Telefon oder Geburtsdatum nur für Personen mit dem Recht für Kontaktdaten und dem zweiten Faktor; ohne dieses Recht führt weder eine Vorlage noch «Daten aktualisieren» zu Kontaktdaten. Ein Protokoll mit solchen Angaben wird beim Abschliessen ohne Ausnahme «vertraulich». Über die Claude-Verbindung und den Assistenten erscheint der Block nur als Namensliste, ohne Übernamen, Funktionen und Kontaktdaten",
+        "en": "The minutes block “Show people” only includes address, phone or date of birth for people with the contact-details permission and the second factor; without it, neither a template nor “Refresh data” leads to contact details. Minutes with such details become “confidential” when closed, without exception. Through the Claude connection and the assistant the block appears only as a list of names, without nicknames, functions or contact details",
+        "fr": "Le bloc de procès-verbal « Afficher des personnes » ne reprend adresse, téléphone ou date de naissance que pour les personnes ayant le droit aux coordonnées et le deuxième facteur ; sans ce droit, ni un modèle ni « Actualiser les données » ne mènent aux coordonnées. Un procès-verbal contenant ces données devient « confidentiel » à la clôture, sans exception. Via la connexion Claude et l’assistant, le bloc n’apparaît que comme liste de noms, sans surnoms, fonctions ni coordonnées",
+        "it": "Il blocco del verbale «Mostra persone» riprende indirizzo, telefono o data di nascita solo per persone con il diritto ai dati di contatto e il secondo fattore; senza questo diritto né un modello né «Aggiorna dati» portano ai dati di contatto. Un verbale con tali dati diventa «confidenziale» alla chiusura, senza eccezioni. Tramite la connessione Claude e l’assistente il blocco appare solo come elenco di nomi, senza soprannomi, funzioni o dati di contatto"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_classification.py",
+          "symbol": "def people_contact_level"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/people_block_service.py",
+          "symbol": "def protect_config"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "test": "test_contacts_make_protocol_confidential_at_close_without_exception"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "test": "test_contact_columns_need_right_and_mfa"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "test": "test_free_config_patch_cannot_add_contact_columns_or_values"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "test": "test_connector_view_is_names_only"
+        }
+      ]
+    },
+    {
       "id": "MT-D-READING-CIRCLE-SOURCES",
       "section": "mandanten",
       "slot": "detail",

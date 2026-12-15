@@ -1877,6 +1877,11 @@ class ProtocolService:
             if created_element is not None:
                 sort_index += 10
         self._carry_over_protocol_todo_blocks(db, protocol=protocol, template=template, todo_visible=todo_visible)
+        # «Personen anzeigen» (1.17, P4): Momentaufnahme mit den Rechten der anlegenden Person (ohne
+        # Person, z. B. Folgeprotokoll: ohne Kontaktdaten) - kein Umweg über Vorlagen
+        from app.services import people_block_service
+
+        people_block_service.refresh_protocol(db, protocol, actor=actor)
 
         if creator_is_writer:
             collab_events.record_writer(db, protocol.id, created_by)
@@ -3152,6 +3157,9 @@ class ProtocolService:
                     protocol_classification.apply_at_close(db, updated)
                     self._freeze_responsible_titles(db, protocol_id, updated.tenant_id, commit=False)
                     list_snapshot_service.freeze_list_snapshots_for_protocol(db, protocol_id, updated.tenant_id, commit=False)
+                    from app.services import people_block_service
+
+                    people_block_service.freeze_for_protocol(db, updated)
                     # Todos bleiben danach live bearbeitbar - das Protokoll selbst zeigt ab
                     # jetzt diese Momentaufnahme (siehe ProtocolTodoService.frozen_snapshot).
                     updated.todos_snapshot_json = ProtocolTodoService().build_protocol_snapshot(db, updated)

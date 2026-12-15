@@ -94,6 +94,17 @@ def image_level(db: Session, protocol_id: int) -> int:
     return min(int(level or 0), content_access.MAX_STORED_LEVEL)
 
 
+def people_contact_level(db: Session, protocol_id: int) -> int:
+    """Adresse, Telefon oder Geburtsdatum in einem Block «Personen anzeigen» (1.17, P4): «vertraulich»
+    ohne Ausnahme der Organisation/Vorlage, wie vertrauliche Bilder. Die SQL-Funktion
+    hocx_protocol_content_reasons erkennt nur Elementtypen und bleibt unverändert; ein eigener Grund in
+    der Übersicht «Klassifizierungs-Abweichungen» entfällt, weil ohne Ausnahme keine Abweichung
+    entstehen kann (die Mindeststufe deckt den Inhalt immer)."""
+    from app.services import people_block_service
+
+    return people_block_service.contact_level(db, protocol_id)
+
+
 def apply_at_close(db: Session, protocol: Protocol) -> None:
     """Beim Abschliessen (in der Transaktion des Statuswechsels): Inhaltsstufe festhalten und - für
     Protokolle ab 1.15 - die Mindeststufe aus dem Inhalt setzen. Senkt eine frühere Mindeststufe nie
@@ -107,6 +118,10 @@ def apply_at_close(db: Session, protocol: Protocol) -> None:
     if images > content_access.INTERNAL:
         # Vertrauliche Bilder (K5) gelten auch für Protokolle aus der Zeit vor 1.15
         protocol.classification_min = max(int(protocol.classification_min or 0), images)
+    contacts = people_contact_level(db, protocol.id)
+    if contacts > content_access.INTERNAL:
+        # Kontaktdaten im Block «Personen anzeigen» (1.17, P4): immer «vertraulich», ohne Ausnahme
+        protocol.classification_min = max(int(protocol.classification_min or 0), contacts)
     db.add(protocol)
     _neutralize_copies(db, protocol)
 
@@ -145,6 +160,11 @@ def info(db: Session, user: CurrentUser, protocol: Protocol) -> ClassificationIn
         # Grund «images» (K5) nur für die Anzeige; die Ausnahme der Organisation betrifft ihn nicht
         reasons = [*reasons, "images"]
         projected = max(projected or 0, images)
+    contacts = people_contact_level(db, protocol.id)
+    if contacts > content_access.INTERNAL:
+        # Grund «person_contacts» (P4) nur für die Anzeige, ebenfalls ohne Ausnahme
+        reasons = [*reasons, "person_contacts"]
+        projected = max(projected or 0, contacts)
     level = content_access.effective_level(protocol.classification, protocol.classification_min)
     final = protocol.status == FINAL_PROTOCOL_STATUS
     edits = user.can(P.MEETINGS_EDIT) and not final

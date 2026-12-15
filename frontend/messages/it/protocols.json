@@ -367,7 +367,8 @@
         "event_list": "Elenco eventi",
         "other": "Blocco",
         "event_link": "Collega appuntamento",
-        "list": "Mostra lista"
+        "list": "Mostra lista",
+        "people": "Mostra persone"
       },
       "typeHint": {
         "text": "Paragrafi, elenchi, grassetto, link",
@@ -375,7 +376,8 @@
         "image": "Foto o grafica con didascalia",
         "event_list": "Eventi per periodo e tag",
         "event_link": "Data, luogo e responsabili di un appuntamento – modificabili subito",
-        "list": "Una lista da «Liste», con scelta delle colonne"
+        "list": "Una lista da «Liste», con scelta delle colonne",
+        "people": "Membri con funzione, soprannome o dati di contatto – stato alla data della seduta"
       },
       "named": "{type} «{title}»",
       "menu": {
@@ -573,6 +575,47 @@
         "undoRefused": "Annullamento non più possibile: l'evento resta nel calendario.",
         "undoFailed": "Annullamento non riuscito",
         "createFailed": "Impossibile creare l'evento"
+      },
+      "people": {
+        "who": "Chi",
+        "source": "Persone",
+        "sourceMembers": "Tutti i membri attivi",
+        "sourceParticipants": "Partecipanti a questa seduta",
+        "sourceCircle": "Membri di una cerchia",
+        "sourceProfileList": "Assegnati in una lista del profilo",
+        "circle": "Cerchia",
+        "list": "Lista del profilo",
+        "entry": "Voce",
+        "allEntries": "Tutte le voci",
+        "choose": "Selezionare",
+        "columns": "Colonne",
+        "column": {
+          "name": "Nome",
+          "nickname": "Soprannome",
+          "address": "Indirizzo",
+          "phone": "Telefono",
+          "birthdate": "Data di nascita"
+        },
+        "contactsConfidential": "Con «{columns}» questo verbale diventa confidenziale alla chiusura.",
+        "contactsFrozen": "Un verbale chiuso conserva i dati di contatto, anche se in seguito vengono modificati o eliminati.",
+        "display": "Visualizzazione",
+        "displayTable": "Tabella",
+        "displayGroups": "Gruppi",
+        "displayNames": "Elenco nomi",
+        "groupBy": "Raggruppa per",
+        "noGroups": "Non raggruppare",
+        "groupHelp": "Una persona figura in ciascuno dei suoi gruppi; le persone senza assegnazione figurano sotto «senza».",
+        "showVacant": "Mostra posti vacanti",
+        "sort": "Ordina",
+        "sortLastName": "Cognome",
+        "sortFirstName": "Nome",
+        "asOfHelp": "Le assegnazioni valgono alla data della seduta. «Aggiorna dati» nel blocco carica lo stato attuale; alla chiusura viene congelato.",
+        "optionsFailed": "Non è stato possibile caricare la selezione.",
+        "empty": "Nessuna persona.",
+        "knownFrom": "Le assegnazioni sono note solo dal {date}.",
+        "hiddenColumns": "Colonna nascosta: {columns} (solo con il diritto «Vedere i dati di contatto»).",
+        "noGroup": "senza",
+        "vacant": "vacante"
       }
     },
     "elementVisibilityFailed": "Impossibile modificare la visibilità",
@@ -1126,7 +1169,8 @@
     "reason": {
       "fines": "multe",
       "personnel": "entrate e uscite",
-      "images": "immagini confidenziali"
+      "images": "immagini confidenziali",
+      "person_contacts": "dati di contatto"
     },
     "projectedMinimum": "Contiene {reasons}: alla chiusura il verbale diventa almeno «{level}».",
     "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",

@@ -853,7 +853,7 @@
    "anchor": "fur-mitglieder-claude-verbinden",
    "page_title": "Claude-Zugriff",
    "heading": "Für Mitglieder: Claude verbinden",
-   "text": "Unter Mein Profil › Verbindungen, Block Claude (noch ohne Verbindung: Einrichten):\n1. Claude verbinden wählen und der Verbindung einen Namen und eine Laufzeit geben.\n2. Bereiche wählen (nur, was die Organisation erlaubt).\n3. Filter setzen:\n - Protokolle: immer nur abgeschlossene; Vorlagen und Zeitraum wählbar.\n Personennamen ausblenden ist standardmässig an. Strukturierte Namen (Anwesenheit,\n Zuständige, Ein- und Austritte) werden sicher entfernt; im Freitext werden bekannte Namen\n ersetzt, Spitznamen und Namen von Dritten können stehen bleiben. Kontaktangaben werden\n ebenfalls ausgeblendet: E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern erscheinen als\n «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]» (ungewöhnliche Schreibweisen wie\n «anna at beispiel punkt ch» erkennt die Maskierung nicht). Bei Pendenzen und Terminen ist der\n Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.\n - Fotos: Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.\n Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit\n eigenem Schalter (siehe Originale). Fotos aus Cloud-Importen (Google, Micr",
+   "text": "Unter Mein Profil › Verbindungen, Block Claude (noch ohne Verbindung: Einrichten):\n1. Claude verbinden wählen und der Verbindung einen Namen und eine Laufzeit geben.\n2. Bereiche wählen (nur, was die Organisation erlaubt).\n3. Filter setzen:\n - Protokolle: immer nur abgeschlossene; Vorlagen und Zeitraum wählbar.\n Personennamen ausblenden ist standardmässig an. Strukturierte Namen (Anwesenheit,\n Zuständige, Ein- und Austritte) werden sicher entfernt; im Freitext werden bekannte Namen\n ersetzt, Spitznamen und Namen von Dritten können stehen bleiben. Kontaktangaben werden\n ebenfalls ausgeblendet: E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern erscheinen als\n «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]» (ungewöhnliche Schreibweisen wie\n «anna at beispiel punkt ch» erkennt die Maskierung nicht). Bei Pendenzen und Terminen ist der\n Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.\n Den Block «Personen anzeigen» sieht Claude nur als Namensliste, ohne Übernamen, Funktionen\n und Kontaktdaten; ein Protokoll mit Kontaktdaten ist vertraulich und erreicht Claude nie.\n - Fotos: Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum gr",
    "part": 0
   },
   {
@@ -862,7 +862,7 @@
    "anchor": "fur-mitglieder-claude-verbinden",
    "page_title": "Claude-Zugriff",
    "heading": "Für Mitglieder: Claude verbinden",
-   "text": "osoft,\n Dropbox, WebDAV) sind standardmässig blockiert; Importe aus Microsoft, Dropbox und WebDAV lassen\n sich mit dem Schalter «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben» ausdrücklich\n freigeben (seit 1.10.2, gilt als Erweitern). Importe aus Google Drive und Google Fotos sind nie\n dabei. Ist ein Foto mit einem Termin verknüpft (beim Hochladen\n gewählt, per Aufnahmedatum zugeordnet, Abgabe zu einem Termin oder Protokoll zum Termin),\n bekommt Claude den Termin mit (Titel, Datum) und kann Fotos nach Termin suchen, z. B.\n «Fotos vom Schneetag». Das gibt keine weiteren Fotos frei und setzt den Bereich Termine\n nicht voraus. Termin-Angaben sieht Claude nur, wenn du Termine lesen darfst und die Organisation\n Termine für Claude erlaubt; enthält die Verbindung den Bereich Termine, nur die dort\n freigegebenen Termine.\n - Pendenzen: standardmässig nur offene; wahlweise nur eigene und nach Tags. Bussen und\n Pendenzen aus Protokoll-Entwürfen sind nie dabei.\n - Termine: Zeitraum und Termin-Tags. Personenlisten (Leitung, Teilnehmende) gehen nie an\n Claude, nur ihre Anzahl.\n - Dateien: Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der\n Dokumente, nie die",
+   "text": "enzen weiter ein.\n Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit\n eigenem Schalter (siehe Originale). Fotos aus Cloud-Importen (Google, Microsoft,\n Dropbox, WebDAV) sind standardmässig blockiert; Importe aus Microsoft, Dropbox und WebDAV lassen\n sich mit dem Schalter «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben» ausdrücklich\n freigeben (seit 1.10.2, gilt als Erweitern). Importe aus Google Drive und Google Fotos sind nie\n dabei. Ist ein Foto mit einem Termin verknüpft (beim Hochladen\n gewählt, per Aufnahmedatum zugeordnet, Abgabe zu einem Termin oder Protokoll zum Termin),\n bekommt Claude den Termin mit (Titel, Datum) und kann Fotos nach Termin suchen, z. B.\n «Fotos vom Schneetag». Das gibt keine weiteren Fotos frei und setzt den Bereich Termine\n nicht voraus. Termin-Angaben sieht Claude nur, wenn du Termine lesen darfst und die Organisation\n Termine für Claude erlaubt; enthält die Verbindung den Bereich Termine, nur die dort\n freigegebenen Termine.\n - Pendenzen: standardmässig nur offene; wahlweise nur eigene und nach Tags. Bussen und\n Pendenzen aus Protokoll-Entwürfen sind nie dabei.\n - Termine: Zeitraum und Termin-Tags. Personen",
    "part": 1
   },
   {
@@ -871,7 +871,7 @@
    "anchor": "fur-mitglieder-claude-verbinden",
    "page_title": "Claude-Zugriff",
    "heading": "Für Mitglieder: Claude verbinden",
-   "text": " Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind\n standardmässig blockiert, Freigabe wie bei den Fotos.\n - Abgaben: nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,\n Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.\n - In allen Bereichen mit Texten ist Personennamen ausblenden standardmässig an.\n4. In der Zusammenfassung zeigt die Vorschau, was Claude sehen würde. Hinweis lesen,\n bestätigen, Anmeldung bestätigen.\n5. Die Verbindung ist 30 Minuten bereit. In Claude unter Einstellungen › Connectors die\n angezeigte Connector-Adresse als eigenen Connector hinzufügen. Claude öffnet hocX:\n anmelden, Verbindung prüfen, Verbinden.\nDu kannst höchstens drei Verbindungen gleichzeitig haben. Ändern oder verlängern,\nZugriffe ansehen (90 Tage) und Widerrufen stehen im Menü jeder Verbindung. Nach einem\nPasswortwechsel oder «überall abmelden» musst du mit Neu verbinden neu bestätigen.\nIn Team- und Enterprise-Konten von Claude fügt ein Owner den Connector hinzu.\nDu bekommst eine E-Mail, wenn in deinem Konto eine Verbindung angelegt oder erweitert wird, wenn\ndie Verwaltung sie widerruft (oder hocX sie aus Sicherhe",
+   "text": "listen (Leitung, Teilnehmende) gehen nie an\n Claude, nur ihre Anzahl.\n - Dateien: Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der\n Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind\n standardmässig blockiert, Freigabe wie bei den Fotos.\n - Abgaben: nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,\n Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.\n - In allen Bereichen mit Texten ist Personennamen ausblenden standardmässig an.\n4. In der Zusammenfassung zeigt die Vorschau, was Claude sehen würde. Hinweis lesen,\n bestätigen, Anmeldung bestätigen.\n5. Die Verbindung ist 30 Minuten bereit. In Claude unter Einstellungen › Connectors die\n angezeigte Connector-Adresse als eigenen Connector hinzufügen. Claude öffnet hocX:\n anmelden, Verbindung prüfen, Verbinden.\nDu kannst höchstens drei Verbindungen gleichzeitig haben. Ändern oder verlängern,\nZugriffe ansehen (90 Tage) und Widerrufen stehen im Menü jeder Verbindung. Nach einem\nPasswortwechsel oder «überall abmelden» musst du mit Neu verbinden neu bestätigen.\nIn Team- und Enterprise-Konten von Claude fügt e",
    "part": 2
   },
   {
@@ -880,7 +880,7 @@
    "anchor": "fur-mitglieder-claude-verbinden",
    "page_title": "Claude-Zugriff",
    "heading": "Für Mitglieder: Claude verbinden",
-   "text": "itsgründen beendet) und 7 Tage vor dem\nAblauf. Deine Verbindungen und dein Zugriffsprotokoll sind auch im Export deiner Daten enthalten.",
+   "text": "in Owner den Connector hinzu.\nDu bekommst eine E-Mail, wenn in deinem Konto eine Verbindung angelegt oder erweitert wird, wenn\ndie Verwaltung sie widerruft (oder hocX sie aus Sicherheitsgründen beendet) und 7 Tage vor dem\nAblauf. Deine Verbindungen und dein Zugriffsprotokoll sind auch im Export deiner Daten enthalten.",
    "part": 3
   },
   {
@@ -3337,7 +3337,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht\nabgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.\n- Block hinzufügen: am Ende jedes Traktandums Block hinzufügen wählen, zwischen zwei Blöcken\n das + (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste / drücken.\n Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (Text, Pendenzen, Bild) und «Aus\n hocX» (Termin verknüpfen, Terminliste, Liste anzeigen). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und\n Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,\n Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur\n in der Vorlage («Vorlage öffnen»).\n- Termin verknüpfen: zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste\n Termine», mit Suche; der Fuss zeigt «Schritt 1 von 2»), dann die Felder («Welche Felder im\n Protokoll stehen», gruppiert nach «Termin», «Personen» und «Weitere Felder (wie in den\n Einstellungen benannt)», je mit «x von y»; vorgewählt sind Datum, Beginn und Ende, Standort,\n Le",
+   "text": "Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht\nabgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.\n- Block hinzufügen: am Ende jedes Traktandums Block hinzufügen wählen, zwischen zwei Blöcken\n das + (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste / drücken.\n Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (Text, Pendenzen, Bild) und «Aus\n hocX» (Termin verknüpfen, Terminliste, Liste anzeigen, Personen anzeigen). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und\n Pendenzen öffnen sich gleich zum Schreiben, Bild, Terminliste und Personen anzeigen mit den Einstellungen. Anwesenheit,\n Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur\n in der Vorlage («Vorlage öffnen»).\n- Termin verknüpfen: zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste\n Termine», mit Suche; der Fuss zeigt «Schritt 1 von 2»), dann die Felder («Welche Felder im\n Protokoll stehen», gruppiert nach «Termin», «Personen» und «Weitere Felder (wie in den\n Einstellungen benannt)», je mit «x von y»; vorgewählt sind",
    "part": 0
   },
   {
@@ -3346,7 +3346,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "itungsteam) und Verknüpfen. Der Block zeigt den Termin mit Im Kalender\n öffnen. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten direkt für\n den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer\n Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die\n man selbst sieht und die nicht höher eingestuft sind als das Protokoll. In den Einstellungen:\n Termin Wechseln, Felder ein- und ausschalten, sortieren und eigen beschriften, Felder im\n Protokoll bearbeitbar. Verknüpfung lösen im Menü entfernt den Block; der Termin bleibt im\n Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.\n- Neuen Termin erstellen: fehlt der Termin, im ersten Schritt Neuen Termin\n erstellen wählen («Neuer Termin – Wird im Kalender angelegt und gleich verknüpft»). Der Titel\n ist mit dem Traktandum vorbelegt; Pflicht sind Titel und Datum, dazu optional Tag (aus den bestehenden Tags),\n Beginn, Ende und Standort. Stufe ist wie das Protokoll vorgewählt (ein Termin aus\n einem vertraulichen Protokoll wird «Vertraulich») und lässt sich auf «Intern» ändern; höher als\n das P",
+   "text": " Datum, Beginn und Ende, Standort,\n Leitungsteam) und Verknüpfen. Der Block zeigt den Termin mit Im Kalender\n öffnen. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten direkt für\n den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer\n Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die\n man selbst sieht und die nicht höher eingestuft sind als das Protokoll. In den Einstellungen:\n Termin Wechseln, Felder ein- und ausschalten, sortieren und eigen beschriften, Felder im\n Protokoll bearbeitbar. Verknüpfung lösen im Menü entfernt den Block; der Termin bleibt im\n Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.\n- Neuen Termin erstellen: fehlt der Termin, im ersten Schritt Neuen Termin\n erstellen wählen («Neuer Termin – Wird im Kalender angelegt und gleich verknüpft»). Der Titel\n ist mit dem Traktandum vorbelegt; Pflicht sind Titel und Datum, dazu optional Tag (aus den bestehenden Tags),\n Beginn, Ende und Standort. Stufe ist wie das Protokoll vorgewählt (ein Termin aus\n einem vertraulichen Protokoll wird «Vertraulich») und lässt sich",
    "part": 1
   },
   {
@@ -3355,7 +3355,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "rotokoll oder als die eigene Rolle geht nicht. Anwesenheit, Einladungskreis und Abmeldefrist\n folgen wie im Kalender der Vorgabe des Tags und stehen nur als Hinweis im Formular; ändern lassen\n sie sich mit Alle Felder im Kalender bearbeiten. Gibt es am gewählten Tag schon einen ähnlichen\n Termin, erscheint «Gibt es schon: …» mit Diesen verknüpfen. Mit Weiter folgen die Felder,\n angelegt wird der Termin erst mit Erstellen und verknüpfen – wer vorher abbricht, hinterlässt\n keinen Termin. Danach erscheint «Termin angelegt und verknüpft» mit Rückgängig: das entfernt\n Block und Termin wieder, aber nur gleich danach (bis 10 Minuten), nur für die Person, die ihn\n angelegt hat, und nur, solange niemand den Termin geändert oder verwendet hat. Sonst bleibt der\n Termin im Kalender («Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.»). Der\n Termin trägt im Kalender den Hinweis «Angelegt in Protokoll …».\n- Liste anzeigen: eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie\n fehlt). In den Einstellungen: Liste, Darstellung (Automatisch, Tabelle, Zuordnung),\n Spalten (ein-/ausschalten, sortieren), Gruppieren nach, Sortieren nach, Filter:\n Spalte mit «ent",
+   "text": " auf «Intern» ändern; höher als\n das Protokoll oder als die eigene Rolle geht nicht. Anwesenheit, Einladungskreis und Abmeldefrist\n folgen wie im Kalender der Vorgabe des Tags und stehen nur als Hinweis im Formular; ändern lassen\n sie sich mit Alle Felder im Kalender bearbeiten. Gibt es am gewählten Tag schon einen ähnlichen\n Termin, erscheint «Gibt es schon: …» mit Diesen verknüpfen. Mit Weiter folgen die Felder,\n angelegt wird der Termin erst mit Erstellen und verknüpfen – wer vorher abbricht, hinterlässt\n keinen Termin. Danach erscheint «Termin angelegt und verknüpft» mit Rückgängig: das entfernt\n Block und Termin wieder, aber nur gleich danach (bis 10 Minuten), nur für die Person, die ihn\n angelegt hat, und nur, solange niemand den Termin geändert oder verwendet hat. Sonst bleibt der\n Termin im Kalender («Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.»). Der\n Termin trägt im Kalender den Hinweis «Angelegt in Protokoll …».\n- Liste anzeigen: eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie\n fehlt). In den Einstellungen: Liste, Darstellung (Automatisch, Tabelle, Zuordnung),\n Spalten (ein-/ausschalten, sortieren), Gruppieren nach, So",
    "part": 2
   },
   {
@@ -3364,7 +3364,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "hält» (bei einer Auswahl-Spalte stattdessen Option, bei Ja/Nein Wert mit\n «Nur Ja» bzw. «Nur Nein»), Leere Felder hervorheben und – wenn die Liste Zahl-Spalten hat –\n Summe anzeigen (Summenzeile je Zahl-Spalte im Protokoll und im PDF, bei Gruppierung im PDF\n die Summe je Gruppe). Zahlen stehen rechtsbündig im Schweizer Format, Ja/Nein als Haken; Sortieren\n folgt dem Typ (Zahlen der Grösse nach, Datum chronologisch, Auswahl in der Reihenfolge der\n Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein\n abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt\n werden.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Eins",
+   "text": "rtieren nach, Filter:\n Spalte mit «enthält» (bei einer Auswahl-Spalte stattdessen Option, bei Ja/Nein Wert mit\n «Nur Ja» bzw. «Nur Nein»), Leere Felder hervorheben und – wenn die Liste Zahl-Spalten hat –\n Summe anzeigen (Summenzeile je Zahl-Spalte im Protokoll und im PDF, bei Gruppierung im PDF\n die Summe je Gruppe). Zahlen stehen rechtsbündig im Schweizer Format, Ja/Nein als Haken; Sortieren\n folgt dem Typ (Zahlen der Grösse nach, Datum chronologisch, Auswahl in der Reihenfolge der\n Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein\n abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt\n werden.\n- Personen anzeigen: zeigt Personen mit ihren Funktionen, zum Beispiel den Vorstand oder eine\n Adressliste für das Lager. In den Einstellungen unter Wer: «Alle aktiven Mitglieder»,\n «Teilnehmende dieser Sitzung», «Mitglieder eines Kreises» (nur für Personen, die Kreise verwalten)\n oder «Zugewiesen in einer Profil-Liste» (mit Eintrag, z. B. nur «Kassier»). Unter Spalten\n steht der Name immer, dazu wählbar Übername, je Profil-Liste deren Bezeichnungen (z. B.\n «Funktion: Kassier») und – nur mit dem Recht «",
    "part": 3
   },
   {
@@ -3373,7 +3373,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "tellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellu",
+   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum wird das Protokoll beim Abschliessen\n vertraulich – ohne Ausnahme der Organisation oder Vorlage; der Dialog zeigt das schon beim\n Wählen («Mit «Telefon» wird dieses Protokoll beim Abschliessen vertraulich.»). Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht h",
    "part": 4
   },
   {
@@ -3382,11 +3382,29 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "ngen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "text": "at, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für",
    "part": 5
   },
   {
-   "id": "protokolle#vorlage-neu-laden#23",
+   "id": "protokolle#bloecke#23",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten da",
+   "part": 6
+  },
+  {
+   "id": "protokolle#bloecke#24",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "rf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "part": 7
+  },
+  {
+   "id": "protokolle#vorlage-neu-laden#25",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3395,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#24",
+   "id": "protokolle#mehrbenutzer#26",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3404,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#25",
+   "id": "protokolle#mehrbenutzer#27",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3413,7 +3431,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#26",
+   "id": "protokolle#mehrbenutzer#28",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3422,7 +3440,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#27",
+   "id": "protokolle#pdf#29",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3431,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#28",
+   "id": "protokolle#design#30",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3440,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#29",
+   "id": "protokolle#design#31",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3449,7 +3467,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#30",
+   "id": "protokolle#klassifizierung#32",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3458,7 +3476,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#31",
+   "id": "protokolle#klassifizierung#33",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3467,7 +3485,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#32",
+   "id": "protokolle#historisch#34",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3476,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#33",
+   "id": "protokolle#loeschen#35",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3485,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#34",
+   "id": "protokolle#rechte#36",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3494,7 +3512,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#35",
+   "id": "protokolle#rechte#37",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3503,7 +3521,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#36",
+   "id": "protokolle#lesekreis-stand#38",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3512,7 +3530,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#37",
+   "id": "protokolle#lesekreis-stand#39",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3521,7 +3539,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#38",
+   "id": "protokolle#matrix-lesekreis#40",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -3530,7 +3548,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#39",
+   "id": "protokolle#faq#41",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",

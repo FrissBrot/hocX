@@ -19,6 +19,7 @@ import { blockKind, type EventLinkField, isEditorBlockType } from "@/lib/protoco
 import { eventLinkFields } from "@/lib/protocol/event-link-fields";
 import { formatShortWeekdayDate } from "@/lib/utils/format";
 import { optionsOf } from "@/lib/fields/field-values";
+import { PeopleSettings } from "@/components/protocol/protocol-block-people-settings";
 import type { EventSummary, ListColumn, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
 
 // Einstellungen eines Blocks im Protokoll-Editor (1.16; 1.17 im Seitenbereich rechts, Design «Popups
@@ -40,6 +41,8 @@ export type BlockSettingsPatch = {
   editable?: boolean;
   list_id?: string;
   list_display?: Record<string, unknown>;
+  /** Personen anzeigen (1.17, P4): source, circle_id, list_id, entry_id, columns, display, group_list_id, show_vacant, sort */
+  people?: Record<string, unknown>;
 };
 
 type Props = {
@@ -70,7 +73,7 @@ const EVENT_COLUMNS = [
 /** Typbezeichnung wie im Blockkopf (protocols.blockType*). */
 function blockTypeLabel(t: (key: string) => string, code: string): string {
   const labels: Record<string, string> = {
-    event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"),
+    event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"), people: t("editor.blocks.type.people"),
     text: t("blockTypeText"), static_text: t("blockTypeText"), todo: t("blockTypeTodo"), image: t("blockTypeImage"),
     event_list: t("eventsLabel"), form: t("blockTypeForm"), attendance: t("blockTypeAttendance"), matrix: t("blockTypeMatrix"),
     session_date: t("blockTypeSessionDate"), finance_balance: t("blockTypeFinanceBalance"),
@@ -252,6 +255,8 @@ export function ProtocolBlockSettings({
           />
         ) : null}
 
+        {code === "people" ? <PeopleSettings config={config} onSave={save} /> : null}
+
         {code === "event_list" ? (
           <>
             <section className="popup-section" aria-labelledby={`${headingId}-which`}>
@@ -356,6 +361,7 @@ function blockIcon(code: string): ActionIconKey {
   if (code === "todo") return "task";
   if (code === "image") return "image";
   if (code === "list" || code === "bullet_list") return "list";
+  if (code === "people") return "people";
   if (code === "matrix" || code === "form") return "grid";
   if (code === "finance_balance" || code === "finance_transactions" || code === "fine_list") return "receipt";
   return "protocol";
