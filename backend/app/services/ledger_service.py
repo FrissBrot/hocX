@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount, LedgerEntry, LedgerLine
 from app.services import public_id_service
-from app.services.ledger_templates import CATEGORY_KINDS, SYSTEM_KEYS, TEMPLATES
+from app.services.ledger_templates import CATEGORY_KINDS, GROUP_FOR_KIND, SYSTEM_KEYS, TEMPLATES
 
 
 class LedgerError(ValueError):
@@ -31,6 +31,44 @@ class LedgerError(ValueError):
 
 def ensure_chart(db: Session, tenant_id: int) -> None:
     db.execute(text("SELECT public.hocx_ledger_ensure_chart(:tenant_id)"), {"tenant_id": tenant_id})
+
+
+def money_account_id(db: Session, finance_account_id: int, tenant_id: int) -> int:
+    """Hauptbuchkonto eines Geldkontos (legt es bei Bedarf an, Datenbankfunktion aus 0860)."""
+    return int(db.scalar(
+        text("SELECT public.hocx_ledger_money_account(:finance_account, :tenant)"),
+        {"finance_account": finance_account_id, "tenant": tenant_id},
+    ))
+
+
+def number_taken(db: Session, tenant_id: int, number: str | None, *, exclude_id: int | None = None) -> bool:
+    """Kontonummer schon an ein anderes, nicht archiviertes Konto vergeben (Teilindex
+    ``uq_ledger_account_number``, 1700)? Leere Nummer: nie vergeben."""
+    if not number:
+        return False
+    query = select(LedgerAccount.id).where(
+        LedgerAccount.tenant_id == tenant_id, LedgerAccount.number == number, LedgerAccount.is_archived.is_(False)
+    )
+    if exclude_id is not None:
+        query = query.where(LedgerAccount.id != exclude_id)
+    return db.scalar(query.limit(1)) is not None
+
+
+def ensure_number_free(db: Session, tenant_id: int, number: str | None, *, exclude_id: int | None = None) -> None:
+    if number_taken(db, tenant_id, number, exclude_id=exclude_id):
+        raise LedgerError("Diese Nummer ist schon vergeben.", code="number_taken")
+
+
+def template_group_id(db: Session, tenant_id: int, kind: str) -> int | None:
+    """Hauptgruppe des Kontenrahmens für eine Kontoart (nur wenn die Organisation sie hat)."""
+    key = GROUP_FOR_KIND.get(kind)
+    if key is None:
+        return None
+    return db.scalar(
+        select(LedgerAccount.id).where(
+            LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key == key, LedgerAccount.is_group.is_(True)
+        )
+    )
 
 
 # ── Kategorien ────────────────────────────────────────────────────────────────
@@ -52,7 +90,8 @@ def list_categories(db: Session, tenant_id: int) -> list[CategoryRow]:
     rows = db.execute(
         select(LedgerAccount, func.coalesce(usage.c.count, 0).label("usage"))
         .outerjoin(usage, usage.c.category_id == LedgerAccount.id)
-        .where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind.in_(CATEGORY_KINDS))
+        # Gruppen des Kontenrahmens (1700) sind keine Kategorien: sie tragen keine Buchungen
+        .where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind.in_(CATEGORY_KINDS), LedgerAccount.is_group.is_(False))
         .order_by(LedgerAccount.kind, LedgerAccount.sort_index, LedgerAccount.number, LedgerAccount.id)
     ).all()
     return [CategoryRow(row.LedgerAccount, int(row.usage)) for row in rows]
@@ -60,7 +99,7 @@ def list_categories(db: Session, tenant_id: int) -> list[CategoryRow]:
 
 def get_category(db: Session, tenant_id: int, public_id: uuid.UUID) -> LedgerAccount | None:
     account = public_id_service.get_by_public_id(db, LedgerAccount, public_id, tenant_id=tenant_id)
-    if account is None or account.kind not in CATEGORY_KINDS:
+    if account is None or account.kind not in CATEGORY_KINDS or account.is_group:
         return None
     return account
 
@@ -82,10 +121,15 @@ def create_category(db: Session, tenant_id: int, *, name: str, kind: str, number
     if kind not in ("income", "expense"):
         raise LedgerError("Ungültige Art", code="invalid_kind")
     ensure_chart(db, tenant_id)
+    ensure_number_free(db, tenant_id, number)
     max_sort = db.scalar(
         select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind == kind)
     ) or 0
-    account = LedgerAccount(tenant_id=tenant_id, kind=kind, name=name, number=number or None, sort_index=int(max_sort) + 1)
+    # Mit Kontenrahmen (Buchhaltung, 1.18): neue Kategorie gleich in die Hauptgruppe ihrer Art
+    account = LedgerAccount(
+        tenant_id=tenant_id, kind=kind, name=name, number=number or None, sort_index=int(max_sort) + 1,
+        parent_id=template_group_id(db, tenant_id, kind),
+    )
     db.add(account)
     db.flush()
     return account
@@ -100,6 +144,11 @@ def update_category(
         raise LedgerError("Name fehlt", code="name_required")
     if "is_archived" in fields and is_archived and (account.is_system or account.template_key in SYSTEM_KEYS):
         raise LedgerError("Systemkategorien lassen sich nicht archivieren.", code="system_category")
+    if "number" in fields and number and number != account.number:
+        ensure_number_free(db, account.tenant_id, number, exclude_id=account.id)
+    if "is_archived" in fields and is_archived is False and account.is_archived:
+        # Wiederherstellen: die Nummer könnte inzwischen ein anderes Konto tragen
+        ensure_number_free(db, account.tenant_id, number if "number" in fields else account.number, exclude_id=account.id)
     if "name" in fields:
         account.name = name or None
     if "number" in fields:
@@ -122,26 +171,36 @@ def delete_category(db: Session, account: LedgerAccount) -> None:
 
 
 def apply_template(db: Session, tenant_id: int, template: str) -> int:
-    """Ergänzt die Konten einer Vorlage, die noch fehlen (idempotent). Gibt die Zahl neuer zurück."""
+    """Ergänzt die Konten einer Vorlage, die noch fehlen (idempotent). Gibt die Zahl neuer zurück.
+
+    Nie umnummerieren (1700): trägt ein anderes Konto die Nummer schon, bekommt das neue keine.
+    Gruppen stehen in der Vorlage vor ihren Konten; ein Konto kommt in seine Gruppe, sofern es sie gibt."""
     accounts = TEMPLATES.get(template)
     if accounts is None:
         raise LedgerError("Unbekannte Vorlage", code="unknown_template")
     ensure_chart(db, tenant_id)
-    existing = set(
-        db.scalars(select(LedgerAccount.template_key).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key.is_not(None)))
-    )
-    added = 0
-    for item in accounts:
-        if item.key in existing:
-            continue
-        db.add(
-            LedgerAccount(
-                tenant_id=tenant_id, kind=item.kind, number=item.number, template_key=item.key,
-                sort_index=item.sort_index, is_system=item.is_system,
+    by_key = {
+        row.template_key: (row.id, row.is_group)
+        for row in db.execute(
+            select(LedgerAccount.template_key, LedgerAccount.id, LedgerAccount.is_group).where(
+                LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key.is_not(None)
             )
         )
+    }
+    added = 0
+    for item in accounts:
+        if item.key in by_key:
+            continue
+        parent = by_key.get(item.group) if item.group else None
+        account = LedgerAccount(
+            tenant_id=tenant_id, kind=item.kind, template_key=item.key, sort_index=item.sort_index, is_system=item.is_system,
+            number=None if number_taken(db, tenant_id, item.number) else item.number,
+            is_group=item.is_group, parent_id=parent[0] if parent and parent[1] else None,
+        )
+        db.add(account)
+        db.flush()
+        by_key[item.key] = (account.id, account.is_group)
         added += 1
-    db.flush()
     return added
 
 
@@ -159,7 +218,9 @@ def category_map_for_copy(db: Session, source_tenant_id: int, target_tenant_id: 
     }
     mapping: dict[int, int] = {}
     for source in db.scalars(
-        select(LedgerAccount).where(LedgerAccount.tenant_id == source_tenant_id, LedgerAccount.kind.in_(CATEGORY_KINDS)).order_by(LedgerAccount.id)
+        select(LedgerAccount).where(
+            LedgerAccount.tenant_id == source_tenant_id, LedgerAccount.kind.in_(CATEGORY_KINDS), LedgerAccount.is_group.is_(False)
+        ).order_by(LedgerAccount.id)
     ):
         mapping[source.id] = copy_category(db, target_tenant_id, target_by_key, {
             "kind": source.kind, "number": source.number, "name": source.name, "template_key": source.template_key,
@@ -176,13 +237,17 @@ def copy_category(db: Session, tenant_id: int, target_by_key: dict[str, int], va
         target = db.get(LedgerAccount, target_by_key[key])
         if target is not None:
             target.name = values.get("name")
-            target.number = values.get("number") or target.number
+            number = values.get("number")
+            if number and not number_taken(db, tenant_id, number, exclude_id=target.id):
+                target.number = number
             target.is_archived = bool(values.get("is_archived")) and not target.is_system
             db.flush()
             return target.id
     kind = values.get("kind") if values.get("kind") in CATEGORY_KINDS else "expense"
+    number = values.get("number")
     account = LedgerAccount(
-        tenant_id=tenant_id, kind=kind, number=values.get("number"), name=values.get("name") or (None if key else "?"),
+        tenant_id=tenant_id, kind=kind, number=None if number_taken(db, tenant_id, number) else number,
+        name=values.get("name") or (None if key else "?"),
         template_key=key, is_system=bool(values.get("is_system")), is_archived=bool(values.get("is_archived")),
         sort_index=int(values.get("sort_index") or 0),
     )

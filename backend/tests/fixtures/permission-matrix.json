@@ -1852,6 +1852,21 @@
         "admin"
       ]
     },
+    "GET /api/finance/accounting/settings": {
+      "handler": "finance_accounting.get_accounting_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/accounting/settings": {
+      "handler": "finance_accounting.put_accounting_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "allowed": [
@@ -1997,17 +2012,47 @@
         "kassier"
       ]
     },
-    "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
-      "handler": "finance_ledger.close_fiscal_year",
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
+      "handler": "finance_ledger.reopen_fiscal_year",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.list_accounts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.create_account",
       "allowed": [
         "admin",
         "kassier"
       ]
     },
-    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
-      "handler": "finance_ledger.reopen_fiscal_year",
+    "POST /api/finance/ledger-accounts/apply-template": {
+      "handler": "finance_accounting.apply_account_template",
       "allowed": [
-        "admin"
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.delete_account",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.update_account",
+      "allowed": [
+        "admin",
+        "kassier"
       ]
     },
     "GET /api/finance/ledger/balances": {

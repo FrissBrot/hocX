@@ -144,6 +144,10 @@
         "label": "Finanzen verwalten",
         "description": "Buchungen, Konten und Bussen erfassen, ändern und löschen.",
         "descriptionNoFines": "Buchungen und Konten erfassen, ändern und löschen."
+      },
+      "close": {
+        "label": "Geschäftsjahr abschliessen",
+        "description": "Geschäftsjahre der Buchhaltung abschliessen und wiedereröffnen (verlangt zweiten Faktor und Passkey)."
       }
     },
     "reports": {

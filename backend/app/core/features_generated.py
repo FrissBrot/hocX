@@ -17,6 +17,7 @@ class F(StrEnum):
     DOCUMENT_DESIGNER = "document_designer"
     FINES = "fines"
     TODO_FINES = "todo_fines"
+    ACCOUNTING = "accounting"
     CLAUDE_ACCESS = "claude_access"
     ASSISTANT = "assistant"
 
@@ -43,6 +44,7 @@ FEATURES: dict[F, FeatureDef] = {
     F.DOCUMENT_DESIGNER: FeatureDef(module="documents", downgrade="read_only", read_permissions=frozenset(), requires=()),
     F.FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
     F.TODO_FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", "fines", )),
+    F.ACCOUNTING: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
     F.CLAUDE_ACCESS: FeatureDef(module="administration", downgrade="blocked", read_permissions=frozenset(), requires=()),
     F.ASSISTANT: FeatureDef(module="administration", downgrade="blocked", read_permissions=frozenset(), requires=()),
 }

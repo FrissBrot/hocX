@@ -144,6 +144,10 @@
         "label": "Gestire le finanze",
         "description": "Registrare, modificare ed eliminare registrazioni, conti e multe.",
         "descriptionNoFines": "Registrare, modificare ed eliminare registrazioni e conti."
+      },
+      "close": {
+        "label": "Chiudere l'esercizio",
+        "description": "Chiudere e riaprire gli esercizi della contabilità (richiede il secondo fattore e una passkey)."
       }
     },
     "reports": {

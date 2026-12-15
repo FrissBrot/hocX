@@ -144,6 +144,10 @@
         "label": "Manage finances",
         "description": "Record, change and delete transactions, accounts and fines.",
         "descriptionNoFines": "Record, change and delete transactions and accounts."
+      },
+      "close": {
+        "label": "Close fiscal year",
+        "description": "Close and reopen fiscal years of the accounting (requires the second factor and a passkey)."
       }
     },
     "reports": {

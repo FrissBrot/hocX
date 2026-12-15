@@ -2219,7 +2219,8 @@ class TenantImportService:
         }
         mapping: dict[int, int] = {}
         for row in self._t("ledger_account"):
-            if row.get("kind") not in CATEGORY_KINDS or row.get("id") is None:
+            # Gruppen des Kontenrahmens (1.18) sind keine Kategorien
+            if row.get("kind") not in CATEGORY_KINDS or row.get("id") is None or row.get("is_group"):
                 continue
             name = row.get("name")
             mapping[row["id"]] = ledger_service.copy_category(self.db, new_tenant_id, target_by_key, {

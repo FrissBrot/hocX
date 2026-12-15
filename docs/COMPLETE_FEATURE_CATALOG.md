@@ -68,6 +68,7 @@ Abo: Basic = Plan `starter`, Pro = `standard`, Business = `premium` (Codes bleib
 | `documents.verify_domain` | Dokumente und Erscheinungsbild | Eigene Prüf-Domain | EXISTING | P2 | Add-on | `verify_domain` |
 | `documents.signature` | Dokumente und Erscheinungsbild | Digitale Signatur | PLANNED | P3 | Add-on | – |
 | `finance.ledger` | Finanzen | Kassenbuch | EXISTING | P1 | Pro | `finance` |
+| `finance.accounting` | Finanzen | Buchhaltung (Kontenrahmen, Journal, Jahresrechnung) | IN PROGRESS (1.18) | P1 | Add-on | `accounting` |
 | `finance.fines` | Finanzen | Bussen | EXISTING | P1 | Pro | `finance` |
 | `finance.reports` | Finanzen | Finanzberichte | EXISTING | P1 | Pro | `finance` |
 | `finance.dues` | Finanzen | Mitgliederbeiträge | PROPOSED | P1 | Pro | – |
@@ -858,9 +859,9 @@ PAdES-Signatur je Mandant.
 
 ## Modul: Finanzen (`finance`)
 
-### `finance.ledger` – Kassenbuch
+### `finance.ledger` – Kassenbuch (Feature `finance`)
 
-Konten und Buchungen mit laufendem Saldo.
+Konten und Buchungen mit laufendem Saldo (einfache Buchhaltung; das Hauptbuch läuft seit 1.13 im Hintergrund mit).
 
 | Feld | Wert |
 |---|---|
@@ -875,6 +876,20 @@ Konten und Buchungen mit laufendem Saldo.
 | Implementierungsaufwand | – |
 | Codefundstellen | `routes/finance.py`, `/finances` |
 | Migrationsbedarf | 0084 |
+
+### `finance.accounting` – Buchhaltung (Feature `accounting`)
+
+Doppelte Buchhaltung auf dem Hauptbuch des Kassenbuchs: Kontenrahmen mit Gruppen (Vorlagen «Jugendorganisation 100–500» und «Verein allgemein»), Bilanzkonten, später Journal (F2) und Bilanz/Erfolgsrechnung (F3).
+
+| Feld | Wert |
+|---|---|
+| Status / Priorität | IN PROGRESS (1.18, F1 Backend) / P1 |
+| Enthaltene Funktionen | Organisationsschalter (Einstellungen › Finanzen); Kontenplan mit Gruppen; Bilanzkonten als Gegenkonto einfacher Buchungen; Recht «Geschäftsjahr abschliessen» (`finances.close`, MFA) |
+| Technische Abhängigkeiten | Kassenbuch (`finance`) |
+| Abo | Add-on (Zuordnung zu Paketen in der Plattform-Administration) |
+| Entitlement-Code | `accounting` (braucht `finance`; Schalter `tenant_finance_settings.accounting_enabled`) |
+| Codefundstellen | `routes/finance_accounting.py`, `services/accounting_service.py`, `core/accounting_switch.py` |
+| Migrationsbedarf | 1700 |
 
 ### `finance.fines` – Bussen
 
