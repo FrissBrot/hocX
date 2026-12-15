@@ -117,6 +117,11 @@ meist harmlos, alles andere prüfen.
 | Längste Blockade Protokoll | 652 ms (1018 ms) | > 1000 ms | |
 | Pendenz tippen, p50 (TH-25) | 60 ms (488 ms) | > 150 ms | > 250 ms |
 
+Seit 1.17 steht in den TH-22-Details zusätzlich `/api/dashboard (Server-Timing ms)`: Laufzeit je
+Widget (`w-<id>`) und gesamt (`total`) aus dem Server-Timing-Header, Median aus 3 Abrufen. Die
+Startseite wartet beim Rendern auf diese Anfrage; ist «/» langsam, steht hier das verantwortliche
+Widget (nur Information, keine eigene Grenze; Ziel `total` deutlich unter 300 ms).
+
 Die Referenz lief ohne TLS und Traefik auf anderer Hardware. Vergleiche Grössenordnungen, keine
 Millisekunden. Bleibt ein Wert knapp über der Grenze, einmal wiederholen, bevor du ihn meldest.
 

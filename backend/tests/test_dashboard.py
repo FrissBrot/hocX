@@ -655,3 +655,74 @@ def test_widget_that_commits_or_rolls_back_is_isolated(db, monkeypatch):
         assert result["widgets"]["todos"]["state"] in {"normal", "empty"}, method
         assert result["widgets"]["agenda"]["state"] in {"normal", "empty"}, method
         assert db.execute(text("SHOW statement_timeout")).scalar() == f"{dashboard_service.SUMMARY_STATEMENT_TIMEOUT_MS}ms"
+
+
+# ── Ladezeit (1.17, TTFB Startseite) ─────────────────────────────────────
+
+
+def test_visibility_building_blocks_are_loaded_once_per_request(db):
+    """Lesekreise und Aufträge über der Clearance: je Anfrage eine Abfrage statt eine je Widget;
+    ausserhalb der Übersicht gilt der Zwischenspeicher nicht (Schreibwege sehen nie einen alten Stand)."""
+    from sqlalchemy import event
+
+    from app.core.db import engine
+    from app.core.request_memo import memoized, request_memo
+
+    tenant = make_tenant(db)
+    writer = _account(db, tenant, "writer")
+    _put(db, writer, "meet", None)
+    statements: list[str] = []
+
+    def _before(_conn, _cursor, statement, _params, _ctx, _many):
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", _before)
+    try:
+        result = _get(db, writer)
+    finally:
+        event.remove(engine, "before_cursor_execute", _before)
+    assert {"todos", "files", "session"} <= set(result["widgets"])
+    assert sum("FROM circle_member" in sql for sql in statements) == 1
+    assert sum("FROM submission_assignment WHERE" in sql and "greatest" in sql for sql in statements) <= 1
+    assert "hocx.request_memo" not in db.info
+
+    calls = []
+    assert memoized(db, ("k",), lambda: calls.append(1) or 1) == 1
+    assert memoized(db, ("k",), lambda: calls.append(1) or 1) == 1
+    assert len(calls) == 2  # ohne request_memo immer frisch
+    with request_memo(db):
+        memoized(db, ("k",), lambda: calls.append(1) or 1)
+        memoized(db, ("k",), lambda: calls.append(1) or 1)
+    assert len(calls) == 3
+
+
+def test_dashboard_sends_server_timing_per_widget(db):
+    from fastapi import Response
+
+    tenant = make_tenant(db)
+    writer = _account(db, tenant, "writer")
+    _put(db, writer, "meet", None)
+    response = Response()
+    result = dashboard_routes.get_dashboard(request=_Request(), response=response, db=db, user=writer)
+    header = response.headers["server-timing"]
+    names = [part.split(";")[0].strip() for part in header.split(",")]
+    assert names == [f"w-{item['id']}" for item in result["layout"]] + ["total"]
+    assert all(";dur=" in part for part in header.split(","))
+
+
+def test_dashboard_runs_without_jit(db, monkeypatch):
+    """JIT übersetzte die Dateiliste (hohe Kostenschätzung durch die K5-Bedingungen) bei jedem
+    Aufruf neu (gemessen 190 ms bei 45 ms Laufzeit); die Übersicht schaltet ihn je Transaktion ab."""
+    from sqlalchemy import text as sql_text
+
+    tenant = make_tenant(db)
+    writer = _account(db, tenant, "writer")
+    seen = {}
+
+    def _probe(db_, user_):
+        seen["jit"] = db_.scalar(sql_text("SELECT current_setting('jit')"))
+        return {"empty": True}
+
+    monkeypatch.setitem(dashboard_service.SUMMARIES, "todos", _probe)
+    _get(db, writer)
+    assert seen["jit"] == "off"
