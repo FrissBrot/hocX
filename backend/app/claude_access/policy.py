@@ -69,6 +69,9 @@ class ConnectionPrincipal:
     # Limit-Reservierungen dieses Aufrufs (Bilder/Originale), die der Executor zurückbucht, wenn
     # nichts ausgeliefert wird (limits.Reservation, 1.10.2)
     reservations: list = field(default_factory=list, repr=False, compare=False)
+    # Lesenachweise (context.ToolContext.read_proofs): der Connector hat keine - Listen gibt es nur im
+    # Assistenten (1.17, Paket W)
+    read_proofs: frozenset[str] = field(default=frozenset(), init=False)
     channel: str = field(default="connector", init=False)
 
     @property

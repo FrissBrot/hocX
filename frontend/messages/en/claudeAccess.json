@@ -472,7 +472,11 @@
       "submission_get": "View submission",
       "submission_file_get": "Load submission file",
       "hocx_whoami": "Explain visibility",
-      "todo_stats": "Count todos"
+      "todo_stats": "Count todos",
+      "protocol_search": "Search minutes",
+      "file_text_search": "Search file texts",
+      "attendance_stats": "Count attendance",
+      "stats_overview": "Statistics from minutes"
     },
     "loadMore": "Load older",
     "outcomeWithReason": "{outcome}: {reason}",

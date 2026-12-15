@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/protocol-mobile.css";
 import { filterTransactions, useBalancesAsOf, useProtocolPeriod } from "@/lib/element-types/period";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
@@ -56,6 +57,8 @@ import type {
 // mitlaufen.
 
 const STATUS_FLOW = ["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"] as const;
+// «Protokoll abschliessen» (Design 1.17): derselbe Dialog wie am Desktop, als Bottom-Sheet, erst beim Klick geladen
+type FinishDialogComponent = typeof import("@/components/protocol/finish-protocol-dialog").FinishProtocolDialog;
 const ATTENDANCE_STATUSES = ["present", "late", "excused", "absent"] as const;
 type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 // Blocktypen, die mobil bearbeitet oder sinnvoll gelesen werden koennen; alles andere zeigt
@@ -364,19 +367,47 @@ export function MobileProtocolEditor({
           : null;
   const canAdvance = !forceReadOnly && !!nextStatus && !!ctaLabel;
 
+  const [FinishDialog, setFinishDialog] = useState<FinishDialogComponent | null>(null);
+  const [finishOpen, setFinishOpen] = useState(false);
+
+  /** Statuswechsel nach der Rückfrage; false = unverändert (Meldung gezeigt). */
+  async function commitStatus(next: string): Promise<boolean> {
+    // Eine beim Schliessen des Notiz-Blatts ausgelöste Speicherung muss vor dem
+    // Statuswechsel angekommen sein, sonst scheitert sie am eingefrorenen Protokoll.
+    if (pendingNotesSaveRef.current && !(await pendingNotesSaveRef.current)) {
+      showToast(tProtocols("editor.statusChangeUnsavedChanges"), "error");
+      return false;
+    }
+    try {
+      await browserApiFetch(`/api/protocols/${protocol.id}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+      setStatus(next);
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("editor.statusFailed"), "error");
+      return false;
+    }
+  }
+
   async function advanceStatus() {
     if (!nextStatus) return;
-    // Wie am Desktop: Sitzung/Protokoll abschliessen immer mit Rückfrage und den Folgen.
-    if (nextStatus === "abgeschlossen" || nextStatus === "durchgeführt") {
-      const consequences =
-        nextStatus === "abgeschlossen"
-          ? tProtocols("editor.finishProtocolConfirmMessage")
-          : tProtocols("editor.finishSessionConfirmMessage");
+    if (nextStatus === "abgeschlossen") {
+      try {
+        if (!FinishDialog) {
+          const loaded = await import("@/components/protocol/finish-protocol-dialog");
+          setFinishDialog(() => loaded.FinishProtocolDialog);
+        }
+        setSheet(null);
+        setFinishOpen(true);
+      } catch {
+        showToast(t("editor.statusFailed"), "error");
+      }
+      return;
+    }
+    // Wie am Desktop: Sitzung abschliessen immer mit Rückfrage und den Folgen.
+    if (nextStatus === "durchgeführt") {
+      const consequences = tProtocols("editor.finishSessionConfirmMessage");
       const ok = await confirm({
-        title:
-          nextStatus === "abgeschlossen"
-            ? tProtocols("editor.finishProtocolConfirmTitle")
-            : tProtocols("editor.finishSessionConfirmTitle"),
+        title: tProtocols("editor.finishSessionConfirmTitle"),
         message: collab.hasOtherActiveEditors() ? tProtocols("editor.confirmWithOtherEditors", { consequences }) : consequences,
         confirmLabel: ctaLabel ?? "",
       });
@@ -384,21 +415,10 @@ export function MobileProtocolEditor({
     } else if (collab.hasOtherActiveEditors() && !(await confirm({ message: t("editor.othersEditingConfirm"), confirmLabel: ctaLabel ?? "" }))) {
       return;
     }
-    // Eine beim Schliessen des Notiz-Blatts ausgelöste Speicherung muss vor dem
-    // Statuswechsel angekommen sein, sonst scheitert sie am eingefrorenen Protokoll.
-    if (pendingNotesSaveRef.current && !(await pendingNotesSaveRef.current)) {
-      showToast(tProtocols("editor.statusChangeUnsavedChanges"), "error");
-      return;
-    }
-    try {
-      await browserApiFetch(`/api/protocols/${protocol.id}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) });
-      setStatus(nextStatus);
-      showToast(t("editor.statusAdvanced", { status: protocolStatusLabel(nextStatus, tProtocols) }), "success");
-      setSheet(null);
-      router.refresh();
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("editor.statusFailed"), "error");
-    }
+    if (!(await commitStatus(nextStatus))) return;
+    showToast(t("editor.statusAdvanced", { status: protocolStatusLabel(nextStatus, tProtocols) }), "success");
+    setSheet(null);
+    router.refresh();
   }
 
   // Blöcke im Editor (1.16, Teil 2, mobil das Mindeste): hinzufügen und Block-Menü. «Termin
@@ -735,6 +755,22 @@ export function MobileProtocolEditor({
         </Modal>
       ) : null}
       {sheet?.kind === "photo" ? <PhotoSheet onPick={(file, includeGps) => void uploadPhoto(sheet.blockId, file, includeGps)} onClose={() => setSheet(null)} /> : null}
+      {FinishDialog ? (
+        <FinishDialog
+          open={finishOpen}
+          sheet
+          protocolId={protocol.id}
+          protocolTitle={protocol.title || protocol.protocol_number}
+          otherEditors={presenceNames}
+          todos={protocolTodos}
+          onFinish={() => commitStatus("abgeschlossen")}
+          onCancel={() => setFinishOpen(false)}
+          onDone={() => {
+            setFinishOpen(false);
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

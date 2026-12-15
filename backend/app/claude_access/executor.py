@@ -20,7 +20,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from app.claude_access import access_log, limits, policy
-from app.claude_access.context import ToolContext
+from app.claude_access.context import READ_PROOF_PERMISSIONS, ToolContext
 from app.claude_access.tools.registry import ToolSpec, load_all
 from app.core.rate_limit import LimiterUnavailable
 from app.core.security import require_permission
@@ -109,10 +109,15 @@ def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: Lo
             if denial is not None:
                 raise policy.ToolDenied(denial)
         if spec.permission is not None:
-            try:
-                require_permission(ctx.user, spec.permission)
-            except HTTPException as exc:
-                raise policy.ToolDenied("permission_missing") from exc
+            if spec.permission.value in READ_PROOF_PERMISSIONS:
+                # Lesenachweis aus der vollen Rolle (1.17, Paket W: Listen), nie im gekürzten Benutzer
+                if spec.permission.value not in ctx.read_proofs:
+                    raise policy.ToolDenied("permission_missing")
+            else:
+                try:
+                    require_permission(ctx.user, spec.permission)
+                except HTTPException as exc:
+                    raise policy.ToolDenied("permission_missing") from exc
         try:
             args = spec.input_model.model_validate(arguments or {})
         except ValidationError as exc:

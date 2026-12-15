@@ -220,7 +220,6 @@
     "viewLabel": "Vista",
     "calendarLoadFailed": "Non è stato possibile caricare il calendario.",
     "statusSaveFailed": "Stato non salvato – «{task}» è di nuovo {done, select, true {completato} other {aperto}}. {reason}",
-    "colActions": "Azione",
     "digestMark": "Persona di un compito collettivo – si completa con il file",
     "closesWithFile": "si completa con il file",
     "collectiveDeviation": "{name} entro il {date}{more, plural, =0 {} other { (+# altri)}}",
@@ -228,7 +227,10 @@
     "uploadFileFor": "Carica file: {task}",
     "memberDoneOn": "completato il {date}",
     "memberSubmittedOn": "consegnato il {date}",
-    "memberDueSoon": "Scadenza {date} · {count, plural, =0 {oggi} one {domani} other {tra # giorni}}"
+    "memberDueSoon": "Scadenza {date} · {count, plural, =0 {oggi} one {domani} other {tra # giorni}}",
+    "orDragHere": "o trascinalo qui",
+    "dropToUpload": "Rilascia per caricare",
+    "rowUploaded": "{count, plural, one {{name} caricato} other {# file caricati}}"
   },
   "createEyebrow": "Nuova attività",
   "toSubmission": {

@@ -159,7 +159,9 @@ def fetch_attendance_blocks(
         # Termine mit Protokoll zählen weiter über den Block-Schnappschuss (event_attendance_service)
         from app.services.event_attendance_service import statistics_rows
 
-        extra = statistics_rows(db, tenant_id, bounds)
+        # Klassifizierung (K6): Termine über der Clearance zählen nicht (Stufe aus dem Protokoll-
+        # Scope, der auch im Cache-Schlüssel steht; ohne Scope sieht die Person alle Stufen)
+        extra = statistics_rows(db, tenant_id, bounds, max_level=None if protocol_scope is None else protocol_scope.max_level)
         if extra:
             blocks = sorted(blocks + extra, key=lambda item: item[0])
     return blocks
