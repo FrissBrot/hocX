@@ -475,7 +475,7 @@
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
    "heading": "Vertrauliche Inhalte",
-   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort Mit vertraulichen Inhalten fragen? mit der Liste dieser Inhalte\n(Titel anonymisiert). Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
+   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort die Karte Mit vertraulichen Inhalten fragen? (Schloss-Symbol, ein\nHauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit Betroffene Objekte\nanzeigen auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
    "part": 0
   },
   {
@@ -484,7 +484,7 @@
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter Protokolle bzw. Termine). Der Schalter Vertrauliche Inhalte mit\nBestätigung je Frage hat einen eigenen Hinweis und eine eigene Bestätigung.\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Ro",
+   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander\naufbauen: 1 KI-Assistent, 2 Fragen zu euren Daten (mit 3 Vertrauliche Inhalte darin) und\nVerlauf. Alles ist ab Werk aus («Standard aus»); ein Schritt ohne den vorigen bleibt sichtbar,\nist aber ausgegraut mit «Braucht Schritt 1». Jeder Schritt hat sein eigenes Speichern; solange etwas nicht gespeichert ist, steht daneben\nVerwerfen. Oben am Schritt zeigt ein Etikett Aktiv, Aus oder Nicht im Abo, und bei\neingeschaltetem Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). Fragen\nzu euren Daten sind optional und erscheinen zuerst als kurze Karte mit Einrichten. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den einges",
    "part": 0
   },
   {
@@ -493,7 +493,7 @@
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "llen mit «Assistent nutzen».\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
+   "text": "chalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter Protokolle bzw. Termine). Der Schalter Vertrauliche Inhalte mit\nBestätigung je Frage hat einen eigenen Hinweis und eine eigene Bestätigung.\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Rollen mit «Assistent nutzen».\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
    "part": 1
   },
   {
@@ -502,7 +502,7 @@
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
    "heading": "Kontingent",
-   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,\nDaten und Gründlich, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
+   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», Verbraucht, Noch übrig und\nVerfällt am (Monatsende), die Aufteilung nach Hilfe, Daten und Gründlich mit dem Tarif je Stufe, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
    "part": 0
   },
   {
@@ -511,11 +511,20 @@
    "anchor": "pakete",
    "page_title": "KI-Assistent",
    "heading": "Pakete anfragen",
-   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIm Assistenten selbst zeigt eine ruhige Zeile ab 80 % «Noch x von y Fragen diesen Monat · bald\naufgebraucht». Ist das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht. Der Assistent zeigt dazu eine Karte\n «Kontingent aufgebraucht»; wer Einstellungen verwalten darf, findet darin den Weg zu Paket anfragen.\n- Reicht das Kontingent nicht für eine g",
    "part": 0
   },
   {
-   "id": "assistent#monatsgrenze#15",
+   "id": "assistent#pakete#15",
+   "page": "benutzer/assistent/",
+   "anchor": "pakete",
+   "page_title": "KI-Assistent",
+   "heading": "Pakete anfragen",
+   "text": "ründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "part": 1
+  },
+  {
+   "id": "assistent#monatsgrenze#16",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#16",
+   "id": "assistent#datenschutz#17",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#17",
+   "id": "assistent#datenschutz#18",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#18",
+   "id": "assistent#datenschutz#19",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

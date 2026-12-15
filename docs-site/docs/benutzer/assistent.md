@@ -119,15 +119,22 @@ Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe lie
 Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
 Bestätigung je Frage** eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem
 Faktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt
-der Assistent nach der Antwort **Mit vertraulichen Inhalten fragen?** mit der Liste dieser Inhalte
-(Titel anonymisiert). Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut
+der Assistent nach der Antwort die Karte **Mit vertraulichen Inhalten fragen?** (Schloss-Symbol, ein
+Hauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit **Betroffene Objekte
+anzeigen** auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut
 mit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer
 Organisation festgehalten (ohne Inhalt) und zählt als neue Frage.
 
 ## Einschalten für die Organisation {#einschalten}
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für
-die Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen
+die Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander
+aufbauen: **1 KI-Assistent**, **2 Fragen zu euren Daten** (mit **3 Vertrauliche Inhalte** darin) und
+**Verlauf**. Alles ist ab Werk aus («Standard aus»); ein Schritt ohne den vorigen bleibt sichtbar,
+ist aber ausgegraut mit «Braucht Schritt 1». Jeder Schritt hat sein eigenes **Speichern**; solange etwas nicht gespeichert ist, steht daneben
+**Verwerfen**. Oben am Schritt zeigt ein Etikett **Aktiv**, **Aus** oder **Nicht im Abo**, und bei
+eingeschaltetem Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). **Fragen
+zu euren Daten** sind optional und erscheinen zuerst als kurze Karte mit **Einrichten**. Beim Einschalten bestätigst du, dass Fragen an einen externen
 KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
 
 Wer fragen darf, regelt das Recht **Assistent nutzen** in den Rollen. Beim Update erhalten alle
@@ -157,8 +164,8 @@ hocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang 
 Kontingent neu, Reste werden nicht übertragen.
 
 Unter *Einstellungen › Abo & Nutzung › Assistent* sehen Personen mit dem Recht «Einstellungen
-verwalten» **Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,
-Daten und Gründlich, die **Zusammensetzung des Kontingents** (im Abo enthalten plus gebuchte Pakete)
+verwalten» **Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», **Verbraucht**, **Noch übrig** und
+**Verfällt am** (Monatsende), die Aufteilung nach Hilfe, Daten und Gründlich mit dem Tarif je Stufe, die **Zusammensetzung des Kontingents** (im Abo enthalten plus gebuchte Pakete)
 und die **Letzten Monate**. Gezählt wird je Organisation, nicht je Person.
 
 ### Pakete anfragen {#pakete}
@@ -171,11 +178,13 @@ ist, steht sie mit «Angefragt» im Reiter und lässt sich **Zurückziehen**. Je
 eine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;
 ein Rest verfällt am Monatsende.
 
-Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
+Im Assistenten selbst zeigt eine ruhige Zeile ab 80 % «Noch x von y Fragen diesen Monat · bald
+aufgebraucht». Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
 
 - Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.
 - Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach
-  meldet der Assistent, dass es morgen wieder geht.
+  meldet der Assistent, dass es morgen wieder geht. Der Assistent zeigt dazu eine Karte
+  «Kontingent aufgebraucht»; wer Einstellungen verwalten darf, findet darin den Weg zu **Paket anfragen**.
 - Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der
   Standardstufe; der Assistent sagt das in der Antwort.
 

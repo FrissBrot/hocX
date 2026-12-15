@@ -4,6 +4,17 @@ import { browserApiFetch } from "@/lib/api/client";
  * Teil des KI-Assistenten, den die App-Shell auf jeder Seite braucht (klein halten: der Rest liegt
  * in lib/assistant/api.ts und wird nur mit der Schublade geladen).
  */
+/** Monatskontingent der Organisation für die Anzeige im Dock (nur Zahlen). */
+export type AssistantQuota = {
+  quota: number;
+  remaining: number;
+  limit_reached: boolean;
+  /** Tarif einer Hilfe-Frage: darunter ist das Kontingent für Datenfragen leer. */
+  help_tariff: number;
+  /** Die Person darf Pakete anfragen (Einstellungen verwalten). */
+  can_request_package: boolean;
+};
+
 export type AssistantStatus = {
   available: boolean;
   reason: string | null;
@@ -15,6 +26,8 @@ export type AssistantStatus = {
   tariffs?: { S: number; M: number; L: number };
   /** Verlauf (1.17): wirksame Frist in Tagen, 0 = kein Verlauf. */
   history_days?: number;
+  /** Monatskontingent der Organisation (nur Zahlen; null ohne Zugang). */
+  quota?: AssistantQuota | null;
 };
 
 const STATUS_PATH = "/api/assistant/status";

@@ -1,5 +1,5 @@
 {
-  "button": "Assistant",
+  "button": "Demander",
   "buttonAria": "Ouvrir l'assistant ({shortcut})",
   "panel": {
     "title": "Assistant",
@@ -143,7 +143,9 @@
       "compositionSum": "Questions par mois",
       "compositionPlan": "Inclus dans l'abonnement",
       "compositionPackage": "Pack « {name} » ({credits} questions)",
-      "compositionTotal": "Contingent"
+      "compositionTotal": "Contingent",
+      "expires": "Expire le",
+      "tariffNote": "compte pour {tariff, number}"
     },
     "data": {
       "title": "Questions sur vos données",
@@ -185,7 +187,13 @@
         "confidentialAckRequired": "Merci de confirmer la remarque sur les contenus confidentiels.",
         "areasRequired": "Choisis au moins un domaine.",
         "unavailable": "Les questions sur les données ne sont pas disponibles pour l'instant."
-      }
+      },
+      "defaultOff": "Désactivé par défaut",
+      "needsStep1": "Nécessite l'étape 1.",
+      "switchHelp": "p. ex. « Quelles tâches sont ouvertes ? »",
+      "confidentialTitle": "Contenus confidentiels",
+      "teaser": "Facultatif, désactivé par défaut. Possible seulement lorsque l'assistant est activé.",
+      "setup": "Configurer"
     },
     "usageMoved": "Utilisation, contingent et packs : Abonnement & utilisation › Assistant",
     "history": {
@@ -203,6 +211,22 @@
       "save": "Enregistrer",
       "saved": "Enregistré.",
       "saveFailed": "L'enregistrement a échoué."
+    },
+    "stepsIntro": "Tout est désactivé par défaut. Chaque étape repose sur la précédente.",
+    "step1Title": "Assistant IA",
+    "defaultOff": "Désactivé par défaut",
+    "switchHelp": "Aide pour hocX, pour toutes les personnes ayant accès",
+    "ackRequired": "Merci de confirmer l'avis sur les questions envoyées au fournisseur d'IA.",
+    "statusOn": "Actif",
+    "statusOff": "Désactivé",
+    "statusNotBooked": "Pas dans l'abonnement",
+    "discard": "Annuler les modifications",
+    "enabledSaved": "Assistant activé. Les membres le voient immédiatement.",
+    "privacyTitles": {
+      "0": "Seulement la question.",
+      "1": "Rien n'est enregistré.",
+      "2": "Fournisseur européen.",
+      "3": "Vous décidez qui peut demander."
     }
   },
   "steps": {
@@ -276,7 +300,8 @@
     "ask": "Demander avec les contenus confidentiels",
     "used": "Question reposée.",
     "withConfidential": "avec contenus confidentiels",
-    "context": "{count, plural, one {S'y ajouterait une réponse précédente avec des contenus confidentiels de cette conversation.} other {S'y ajouteraient # réponses précédentes avec des contenus confidentiels de cette conversation.}}"
+    "context": "{count, plural, one {S'y ajouterait une réponse précédente avec des contenus confidentiels de cette conversation.} other {S'y ajouteraient # réponses précédentes avec des contenus confidentiels de cette conversation.}}",
+    "objectsShow": "{count, plural, one {Afficher l'objet concerné} other {Afficher les # objets concernés}}"
   },
   "history": {
     "open": "Historique",
@@ -295,5 +320,11 @@
     "deleteAllTitle": "Supprimer tout l'historique ?",
     "deleteAllMessage": "Toutes tes conversations enregistrées avec l'assistant seront supprimées.",
     "back": "Retour à la conversation"
+  },
+  "usage": {
+    "nearlyEmpty": "Encore {remaining, number} questions sur {quota, number} ce mois-ci · bientôt épuisé",
+    "emptyTitle": "Quota épuisé",
+    "emptyText": "Les questions sur vos données sont suspendues jusqu'au changement de mois. Les questions d'aide continuent, avec une limite quotidienne par personne.",
+    "requestPackage": "Demander un paquet"
   }
 }

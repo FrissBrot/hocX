@@ -1526,7 +1526,8 @@
     "GET /api/assistant/status": {
       "handler": "assistant.get_assistant_status",
       "branches": [
-        "assistant.use"
+        "assistant.use",
+        "settings.manage"
       ],
       "note": "eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use"
     },

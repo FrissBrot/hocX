@@ -901,10 +901,10 @@
         "anchor": null
       },
       "hint": {
-        "de": "KI-Assistent für die Organisation ein- oder ausschalten.",
-        "en": "Turn the AI assistant on or off for the organisation.",
-        "fr": "Activer ou désactiver l'assistant IA pour l'organisation.",
-        "it": "Attivare o disattivare l'assistente IA per l'organizzazione."
+        "de": "KI-Assistent in Schritten ein- oder ausschalten: Assistent, Fragen zu Daten, vertrauliche Inhalte, Verlauf.",
+        "en": "Turn the AI assistant on or off in steps: assistant, data questions, confidential content, history.",
+        "fr": "Activer ou désactiver l'assistant IA par étapes : assistant, questions sur les données, contenus confidentiels, historique.",
+        "it": "Attivare o disattivare l'assistente IA per passi: assistente, domande sui dati, contenuti riservati, cronologia."
       },
       "keywords": {
         "de": "assistent ki einschalten",
