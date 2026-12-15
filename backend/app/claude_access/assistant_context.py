@@ -58,6 +58,9 @@ ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset({P.MEETINGS_READ.value, P.F
 # Bereiche, die der Kanal überhaupt kennt
 ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
+# Stufe L («Gründlicher», Plan 2.2): Listen bis 30 Zeilen; die Zeichen wachsen mit, sonst kürzte ``emit``
+# eine Liste mit 30 Zeilen wieder ab (Deckel der Eingabe-Tokens von L: 150'000)
+ASSISTANT_BUDGET_DEEP = Budget(response_chars=12_000, list_rows=30)
 
 # Feste Standardfilter (keine Verbindung): alles, was die Person in der App bis «intern» sieht
 _FILTERS: dict[str, Any] = {
@@ -92,6 +95,8 @@ class AssistantPrincipal:
     sources: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
     numbers: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
     current_tool: str | None = None
+    # Stufe L («Gründlicher»): grösseres Budget je Werkzeugergebnis (``data_service`` setzt es beim Hochstufen)
+    deep: bool = False
     # Verlauf (1630): (Bereich, Kennung) jedes Objekts, das tatsächlich an den Anbieter ging
     # (``policy.emit`` nach Nachprüfung, Stufe und ANON) - für die erneute Prüfung beim Öffnen
     emitted: list[tuple[str, Any]] = field(default_factory=list, repr=False, compare=False)
@@ -125,7 +130,7 @@ class AssistantPrincipal:
 
     @property
     def budget(self) -> Budget:
-        return ASSISTANT_BUDGET
+        return ASSISTANT_BUDGET_DEEP if self.deep else ASSISTANT_BUDGET
 
     @property
     def originals_allowed(self) -> bool:
@@ -189,26 +194,28 @@ class AssistantPrincipal:
                 return [walk(item) for item in value]
             if not isinstance(value, dict):
                 return value
-            result = {key: walk(item) for key, item in value.items() if key not in ("quelle", "zahlen")}
-            source = value.get("quelle")
-            if isinstance(source, dict) and isinstance(source.get("pfad"), str):
-                key = f"q{len(self.sources) + 1}"
-                self.sources[key] = {"title": source.get("titel"), "date": source.get("datum"), "path": source["pfad"],
-                                     "tool": self.current_tool}
-                result["quelle"] = {**source, "kennung": key}
-            elif "quelle" in value:
-                result["quelle"] = walk(source)
-            numbers = value.get("zahlen")
-            if isinstance(numbers, dict):
-                flat = _flat_numbers(numbers)
-                if flat:
-                    key = f"z{len(self.numbers) + 1}"
-                    self.numbers[key] = {"values": flat, "stand": value.get("stand"), "tool": self.current_tool}
-                    result["zahlen"] = {"kennung": key, **numbers}
+            # Reihenfolge der Schlüssel bleibt (``emit`` kürzt am Ende: Zahlen und Quellen, die eine Quelle
+            # bewusst früh liefert, dürfen nicht hinter lange Listen rutschen)
+            result = {}
+            for key, item in value.items():
+                if key == "quelle":
+                    if isinstance(item, dict) and isinstance(item.get("pfad"), str):
+                        kennung = f"q{len(self.sources) + 1}"
+                        self.sources[kennung] = {"title": item.get("titel"), "date": item.get("datum"), "path": item["pfad"],
+                                                 "tool": self.current_tool}
+                        result[key] = {**item, "kennung": kennung}
+                    else:
+                        result[key] = walk(item)
+                elif key == "zahlen":
+                    flat = _flat_numbers(item) if isinstance(item, dict) else {}
+                    if flat:
+                        kennung = f"z{len(self.numbers) + 1}"
+                        self.numbers[kennung] = {"values": flat, "stand": value.get("stand"), "tool": self.current_tool}
+                        result[key] = {"kennung": kennung, **item}
+                    else:
+                        result[key] = walk(item) if not isinstance(item, dict) else item
                 else:
-                    result["zahlen"] = numbers
-            elif "zahlen" in value:
-                result["zahlen"] = walk(numbers)
+                    result[key] = walk(item)
             return result
 
         return walk(data)

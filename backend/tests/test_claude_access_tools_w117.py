@@ -259,7 +259,8 @@ def test_lists_only_for_the_assistant_with_read_proof(db, club):  # noqa: F811
     writer = _assistant(db, club["anna"])
     assert "meetings.edit" in writer.read_proofs and "meetings.edit" not in writer.user.permissions
     found = _payload(_run(db, writer, "lists_search", {"query": "mate"}))["listen"]
-    assert found == [{"id": str(definition.public_id), "name": "Material", "eintraege": 1}]
+    assert found == [{"id": str(definition.public_id), "name": "Material", "eintraege": 1,
+                      "quelle": {"titel": "Material", "datum": None, "pfad": f"/lists?open={definition.public_id}", "kennung": "q1"}}]
     result = _run(db, writer, "list_get", {"list_id": str(definition.public_id)})
     data = _payload(result)
     assert [column["titel"] for column in data["spalten"]] == ["Gegenstand", "Verantwortlich", "Preis"]

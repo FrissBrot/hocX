@@ -74,4 +74,7 @@ ORG_GENERIC_WORDS: frozenset[str] = frozenset({
     "chor", "gemischter", "männerchor", "frauenchor", "jodlerklub", "feuerwehr", "samariterverein", "genossenschaft",
     "stiftung", "gemeinde", "kirchgemeinde", "schule", "lager", "group", "groupe", "gruppo", "société", "societa",
     "association", "associazione", "e.v.", "ev", "gmbh", "ag", "sa", "der", "die", "das", "de", "la", "le", "du",
+    # Fund der Evaluation 1.17: «Lagerreglement des Jugendvereins Chäsloch» liess den Namen stehen
+    "jugendverein", "jugendgruppe", "sportverein", "skiclub", "veloclub", "tennisclub", "fussballclub", "quartierverein",
+    "elternverein", "kulturverein", "trachtengruppe", "theatergruppe", "unihockeyclub", "handballclub", "volleyballclub",
 })
