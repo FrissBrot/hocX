@@ -74,7 +74,7 @@ test.describe("Termin im Protokoll-Block anlegen (1.17)", () => {
     expect(before).toBe(0);
     await form.getByRole("button", { name: "Weiter" }).click();
     const fields = page.getByRole("dialog", { name: "Neuer Termin" });
-    await expect(fields.getByText("Schritt 2 von 2 · Felder wählen")).toBeVisible();
+    await expect(fields.getByText("Welche Felder im Protokoll stehen")).toBeVisible();
     expect((await events(request)).filter((row) => row.title === agenda).length).toBe(0);
     await fields.getByRole("button", { name: "Erstellen und verknüpfen" }).focus();
     await page.keyboard.press("Enter");

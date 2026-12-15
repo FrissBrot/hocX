@@ -449,7 +449,12 @@
         "failed": "Nicht gespeichert",
         "defaultPerson": "Standardmässig zuweisen an",
         "defaultPersonNone": "Niemand",
-        "defaultPersonHelp": "Neue Pendenzen in diesem Block bekommen diese Person, solange keine andere gewählt ist."
+        "defaultPersonHelp": "Neue Pendenzen in diesem Block bekommen diese Person, solange keine andere gewählt ist.",
+        "retry": "Nochmals",
+        "newTodos": "Neue Pendenzen",
+        "columnsShort": "Spalten",
+        "columnsHelp": "gilt im Protokoll und im PDF",
+        "appearance": "Darstellung"
       },
       "insertAria": "Block einfügen in «{title}»",
       "grip": "«{block}» verschieben",
@@ -504,8 +509,6 @@
       },
       "link": {
         "eventTitle": "Termin verknüpfen",
-        "stepEvent": "Schritt 1 von 2 · Termin wählen",
-        "stepFields": "Schritt 2 von 2 · Felder wählen",
         "stepPickOnly": "Anderen Termin wählen",
         "search": "Termin suchen",
         "matching": "Passend zum Traktandum",
@@ -519,7 +522,6 @@
         "back": "Zurück",
         "link": "Verknüpfen",
         "change": "Ändern",
-        "fieldsLegend": "Diese Felder im Protokoll zeigen",
         "writesEvent": "Was hier geändert wird, ändert den Termin. Im PDF stehen die Werte beim Abschliessen.",
         "listTitle": "Liste anzeigen",
         "listQuestion": "Welche Liste soll im Protokoll stehen?",
@@ -551,7 +553,18 @@
           "dialogTitle": "Neuer Termin",
           "title": "Titel",
           "noTag": "Kein Tag"
-        }
+        },
+        "stepPick": "Termin wählen",
+        "stepPickFooter": "Schritt 1 von 2",
+        "stepFieldsShort": "Welche Felder im Protokoll stehen",
+        "stepFieldsFooter": "Schritt 2 von 2 · {count, plural, one {# Feld} other {# Felder}}",
+        "cancel": "Abbrechen",
+        "fieldGroup": {
+          "event": "Termin",
+          "people": "Personen",
+          "more": "Weitere Felder (wie in den Einstellungen benannt)"
+        },
+        "fieldGroupCount": "{selected} von {total}"
       },
       "newEvent": {
         "created": "Termin angelegt und verknüpft",
@@ -1141,6 +1154,19 @@
     "templateHelp": "Neue Protokolle dieser Vorlage starten mit dieser Stufe. Bussen oder Ein- und Austritte machen ein Protokoll beim Abschliessen ohnehin «Vertraulich».",
     "templateException": "Protokolle dürfen trotz Bussen oder Ein- und Austritten «Intern» bleiben",
     "templateExceptionHelp": "Nur möglich, wenn die Organisation das unter Zugriff › Sicherheit erlaubt.",
-    "templateStepUp": "Bestätige die Änderung der Klassifizierung mit deinem zweiten Faktor."
-  }
+    "templateStepUp": "Bestätige die Änderung der Klassifizierung mit deinem zweiten Faktor.",
+    "reasonLabel": "Begründung",
+    "reasonPlaceholder": "Warum soll die Stufe tiefer sein?",
+    "lowerMfa": "Bestätigung mit dem zweiten Faktor.",
+    "optionHelp": {
+      "internal": "Lesen alle, die das Protokoll lesen dürfen.",
+      "confidential": "Nur Rollen mit «Vertraulich», mit zweitem Faktor."
+    }
+  },
+  "editListAutosave": "Automatisch gespeichert",
+  "editListDone": "Fertig",
+  "editListLive": "Änderungen gelten für die Liste selbst – in allen Protokollen und unter «Listen».",
+  "candidateFilter": "Anzeigen",
+  "candidateFilterAll": "Alle {count}",
+  "candidateFilterChecked": "Gewählt {count}"
 }

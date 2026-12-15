@@ -25,6 +25,7 @@
     "applying": "Applying …",
     "applied": "Design applied. New PDFs use it, existing ones stay unchanged.",
     "appliedCopy": "Separate design «{copy}» created for «{name}» and applied.",
-    "applyFailed": "The design could not be applied."
+    "applyFailed": "The design could not be applied.",
+    "subtitle": "New PDFs use it, existing ones stay unchanged."
   }
 }

@@ -449,7 +449,12 @@
         "failed": "Not saved",
         "defaultPerson": "Assign by default to",
         "defaultPersonNone": "Nobody",
-        "defaultPersonHelp": "New action items in this block get this person unless someone else is chosen."
+        "defaultPersonHelp": "New action items in this block get this person unless someone else is chosen.",
+        "retry": "Try again",
+        "newTodos": "New to-dos",
+        "columnsShort": "Columns",
+        "columnsHelp": "applies in the minutes and the PDF",
+        "appearance": "Display"
       },
       "insertAria": "Insert block in «{title}»",
       "grip": "Move «{block}»",
@@ -504,8 +509,6 @@
       },
       "link": {
         "eventTitle": "Link event",
-        "stepEvent": "Step 1 of 2 · choose event",
-        "stepFields": "Step 2 of 2 · choose fields",
         "stepPickOnly": "Choose another event",
         "search": "Search events",
         "matching": "Matching the agenda item",
@@ -519,7 +522,6 @@
         "back": "Back",
         "link": "Link",
         "change": "Change",
-        "fieldsLegend": "Show these fields in the minutes",
         "writesEvent": "What you change here changes the event. The PDF shows the values at closing.",
         "listTitle": "Show list",
         "listQuestion": "Which list should appear in the minutes?",
@@ -551,7 +553,18 @@
           "dialogTitle": "New event",
           "title": "Title",
           "noTag": "No tag"
-        }
+        },
+        "stepPick": "Choose an event",
+        "stepPickFooter": "Step 1 of 2",
+        "stepFieldsShort": "Which fields appear in the minutes",
+        "stepFieldsFooter": "Step 2 of 2 · {count, plural, one {# field} other {# fields}}",
+        "cancel": "Cancel",
+        "fieldGroup": {
+          "event": "Event",
+          "people": "People",
+          "more": "More fields (named as in the settings)"
+        },
+        "fieldGroupCount": "{selected} of {total}"
       },
       "newEvent": {
         "created": "Event created and linked",
@@ -1141,6 +1154,19 @@
     "templateHelp": "New protocols of this template start with this level. Fines or joins and departures make a protocol «Confidential» when it is closed anyway.",
     "templateException": "Protocols may stay «Internal» despite fines or joins and departures",
     "templateExceptionHelp": "Only possible if the organisation allows it under Access › Security.",
-    "templateStepUp": "Confirm the classification change with your second factor."
-  }
+    "templateStepUp": "Confirm the classification change with your second factor.",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Why should the level be lower?",
+    "lowerMfa": "Confirm with your second factor.",
+    "optionHelp": {
+      "internal": "Everyone who may read the minutes.",
+      "confidential": "Only roles with «Confidential», with a second factor."
+    }
+  },
+  "editListAutosave": "Saved automatically",
+  "editListDone": "Done",
+  "editListLive": "Changes apply to the list itself – in all minutes and under «Lists».",
+  "candidateFilter": "Show",
+  "candidateFilterAll": "All {count}",
+  "candidateFilterChecked": "Selected {count}"
 }

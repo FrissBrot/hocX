@@ -49,7 +49,7 @@ describe("Neuer Termin im Block", () => {
     expect(screen.getByText(/Anwesenheit: aus/)).toBeInTheDocument();
     await waitFor(() => expect(next).toBeEnabled());
     fireEvent.click(next);
-    expect(screen.getByText("Schritt 2 von 2 · Felder wählen")).toBeInTheDocument();
+    expect(screen.getByText("Welche Felder im Protokoll stehen")).toBeInTheDocument();
     expect(onCreateEvent).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Erstellen und verknüpfen" }));
     await waitFor(() => expect(onCreateEvent).toHaveBeenCalled());
@@ -71,7 +71,7 @@ describe("Neuer Termin im Block", () => {
     fireEvent.change(date, { target: { value: "14.03.2027" } });
     fireEvent.blur(date);
     fireEvent.click(await screen.findByRole("button", { name: "Diesen verknüpfen" }));
-    expect(screen.getByText("Schritt 2 von 2 · Felder wählen")).toBeInTheDocument();
+    expect(screen.getByText("Welche Felder im Protokoll stehen")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Verknüpfen" }));
     await waitFor(() => expect(onLinkEvent).toHaveBeenCalledWith(expect.objectContaining({ id: "e-1" }), expect.any(Array)));
   });

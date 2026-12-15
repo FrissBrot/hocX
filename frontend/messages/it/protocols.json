@@ -449,7 +449,12 @@
         "failed": "Non salvato",
         "defaultPerson": "Assegna di default a",
         "defaultPersonNone": "Nessuno",
-        "defaultPersonHelp": "Le nuove pendenze di questo blocco ricevono questa persona, se non ne viene scelta un’altra."
+        "defaultPersonHelp": "Le nuove pendenze di questo blocco ricevono questa persona, se non ne viene scelta un’altra.",
+        "retry": "Riprova",
+        "newTodos": "Nuove attività",
+        "columnsShort": "Colonne",
+        "columnsHelp": "vale nel verbale e nel PDF",
+        "appearance": "Visualizzazione"
       },
       "insertAria": "Inserisci blocco in «{title}»",
       "grip": "Sposta «{block}»",
@@ -504,8 +509,6 @@
       },
       "link": {
         "eventTitle": "Collega appuntamento",
-        "stepEvent": "Passo 1 di 2 · scegli l’appuntamento",
-        "stepFields": "Passo 2 di 2 · scegli i campi",
         "stepPickOnly": "Scegli un altro appuntamento",
         "search": "Cerca appuntamento",
         "matching": "Adatti al punto",
@@ -519,7 +522,6 @@
         "back": "Indietro",
         "link": "Collega",
         "change": "Cambia",
-        "fieldsLegend": "Mostra questi campi nel verbale",
         "writesEvent": "Ciò che modifichi qui modifica l’appuntamento. Il PDF contiene i valori alla chiusura.",
         "listTitle": "Mostra lista",
         "listQuestion": "Quale lista deve comparire nel verbale?",
@@ -551,7 +553,18 @@
           "dialogTitle": "Nuovo evento",
           "title": "Titolo",
           "noTag": "Nessun tag"
-        }
+        },
+        "stepPick": "Scegli un evento",
+        "stepPickFooter": "Passo 1 di 2",
+        "stepFieldsShort": "Quali campi compaiono nel verbale",
+        "stepFieldsFooter": "Passo 2 di 2 · {count, plural, one {# campo} other {# campi}}",
+        "cancel": "Annulla",
+        "fieldGroup": {
+          "event": "Evento",
+          "people": "Persone",
+          "more": "Altri campi (nominati come nelle impostazioni)"
+        },
+        "fieldGroupCount": "{selected} di {total}"
       },
       "newEvent": {
         "created": "Evento creato e collegato",
@@ -1141,6 +1154,19 @@
     "templateHelp": "I nuovi verbali di questo modello iniziano con questo livello. Multe o entrate e uscite rendono comunque un verbale «Confidenziale» alla chiusura.",
     "templateException": "I verbali possono restare «Interno» nonostante multe o entrate e uscite",
     "templateExceptionHelp": "Possibile solo se l'organizzazione lo consente in Accesso › Sicurezza.",
-    "templateStepUp": "Conferma la modifica della classificazione con il tuo secondo fattore."
-  }
+    "templateStepUp": "Conferma la modifica della classificazione con il tuo secondo fattore.",
+    "reasonLabel": "Motivazione",
+    "reasonPlaceholder": "Perché il livello deve essere più basso?",
+    "lowerMfa": "Conferma con il secondo fattore.",
+    "optionHelp": {
+      "internal": "Tutte le persone che possono leggere il verbale.",
+      "confidential": "Solo ruoli con «Confidenziale», con secondo fattore."
+    }
+  },
+  "editListAutosave": "Salvato automaticamente",
+  "editListDone": "Fatto",
+  "editListLive": "Le modifiche valgono per la lista stessa – in tutti i verbali e in «Liste».",
+  "candidateFilter": "Mostra",
+  "candidateFilterAll": "Tutti {count}",
+  "candidateFilterChecked": "Selezionati {count}"
 }

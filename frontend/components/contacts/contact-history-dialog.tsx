@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/contacts.css";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 

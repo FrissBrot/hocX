@@ -449,7 +449,12 @@
         "failed": "Non enregistré",
         "defaultPerson": "Attribuer par défaut à",
         "defaultPersonNone": "Personne",
-        "defaultPersonHelp": "Les nouvelles tâches de ce bloc reçoivent cette personne, sauf si une autre est choisie."
+        "defaultPersonHelp": "Les nouvelles tâches de ce bloc reçoivent cette personne, sauf si une autre est choisie.",
+        "retry": "Réessayer",
+        "newTodos": "Nouvelles tâches",
+        "columnsShort": "Colonnes",
+        "columnsHelp": "s’applique au procès-verbal et au PDF",
+        "appearance": "Affichage"
       },
       "insertAria": "Insérer un bloc dans «{title}»",
       "grip": "Déplacer «{block}»",
@@ -504,8 +509,6 @@
       },
       "link": {
         "eventTitle": "Lier un rendez-vous",
-        "stepEvent": "Étape 1 sur 2 · choisir le rendez-vous",
-        "stepFields": "Étape 2 sur 2 · choisir les champs",
         "stepPickOnly": "Choisir un autre rendez-vous",
         "search": "Rechercher un rendez-vous",
         "matching": "Correspond au point",
@@ -519,7 +522,6 @@
         "back": "Retour",
         "link": "Lier",
         "change": "Changer",
-        "fieldsLegend": "Afficher ces champs dans le procès-verbal",
         "writesEvent": "Ce qui est modifié ici modifie le rendez-vous. Le PDF contient les valeurs au moment de la clôture.",
         "listTitle": "Afficher une liste",
         "listQuestion": "Quelle liste doit figurer dans le procès-verbal ?",
@@ -551,7 +553,18 @@
           "dialogTitle": "Nouvel événement",
           "title": "Titre",
           "noTag": "Aucun tag"
-        }
+        },
+        "stepPick": "Choisir un événement",
+        "stepPickFooter": "Étape 1 sur 2",
+        "stepFieldsShort": "Quels champs figurent au procès-verbal",
+        "stepFieldsFooter": "Étape 2 sur 2 · {count, plural, one {# champ} other {# champs}}",
+        "cancel": "Annuler",
+        "fieldGroup": {
+          "event": "Événement",
+          "people": "Personnes",
+          "more": "Autres champs (nommés comme dans les paramètres)"
+        },
+        "fieldGroupCount": "{selected} sur {total}"
       },
       "newEvent": {
         "created": "Événement créé et lié",
@@ -1141,6 +1154,19 @@
     "templateHelp": "Les nouveaux procès-verbaux de ce modèle commencent avec ce niveau. Des amendes ou des entrées et sorties rendent de toute façon un procès-verbal « Confidentiel » à la clôture.",
     "templateException": "Les procès-verbaux peuvent rester « Interne » malgré des amendes ou des entrées et sorties",
     "templateExceptionHelp": "Possible uniquement si l'organisation l'autorise sous Accès › Sécurité.",
-    "templateStepUp": "Confirme la modification de la classification avec ton deuxième facteur."
-  }
+    "templateStepUp": "Confirme la modification de la classification avec ton deuxième facteur.",
+    "reasonLabel": "Justification",
+    "reasonPlaceholder": "Pourquoi le niveau doit-il être plus bas ?",
+    "lowerMfa": "Confirmation avec le deuxième facteur.",
+    "optionHelp": {
+      "internal": "Toutes les personnes autorisées à lire le procès-verbal.",
+      "confidential": "Uniquement les rôles avec « Confidentiel », avec deuxième facteur."
+    }
+  },
+  "editListAutosave": "Enregistré automatiquement",
+  "editListDone": "Terminé",
+  "editListLive": "Les modifications s’appliquent à la liste elle-même – dans tous les procès-verbaux et sous « Listes ».",
+  "candidateFilter": "Afficher",
+  "candidateFilterAll": "Tous {count}",
+  "candidateFilterChecked": "Sélectionnés {count}"
 }
