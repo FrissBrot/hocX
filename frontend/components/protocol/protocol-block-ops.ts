@@ -146,12 +146,14 @@ export async function deleteBlock(ctx: BlockOpsContext, blockId: string, title: 
   const ok = await ctx.confirm(mode === "unlink" ? {
     title: ctx.t("blocks.unlinkTitle"),
     message: ctx.t("blocks.unlinkMessage", { title }),
-    tone: "danger",
+    // Design «Popups im Editor»: blau, der Termin bleibt bestehen
+    icon: "link",
     confirmLabel: ctx.t("blocks.unlinkAction"),
   } : {
     title: ctx.t("blocks.deleteTitle", { title }),
     message: ctx.t("blocks.deleteMessage"),
     tone: "danger",
+    icon: "delete",
     confirmLabel: ctx.t("blocks.deleteAction"),
   });
   if (!ok) return;
@@ -219,7 +221,7 @@ export async function saveBlockSettings(ctx: BlockOpsContext, blockId: string, p
 }
 
 export async function resetBlockToTemplate(ctx: BlockOpsContext, blockId: string) {
-  const ok = await ctx.confirm({ title: ctx.t("blocks.resetTitle"), message: ctx.t("blocks.resetMessage"), confirmLabel: ctx.t("blocks.resetAction") });
+  const ok = await ctx.confirm({ title: ctx.t("blocks.resetTitle"), message: ctx.t("blocks.resetMessage"), confirmLabel: ctx.t("blocks.resetAction"), icon: "reverse" });
   if (!ok) return;
   try {
     const updated = await browserApiFetch<Block>(`/api/protocol-element-blocks/${blockId}/reset-to-template`, { method: "POST" });

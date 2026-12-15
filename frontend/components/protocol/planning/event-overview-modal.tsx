@@ -165,7 +165,7 @@ export function EventOverviewModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t("overviewModal.title")} size="fullscreen">
+    <Modal open={open} onClose={onClose} title={t("overviewModal.title")} size="l" icon="calendar">
       <div className="event-overview-modal">
         {visibleEvents.length === 0 ? (
           <p className="muted">{t("overviewModal.noEventsShown")}</p>

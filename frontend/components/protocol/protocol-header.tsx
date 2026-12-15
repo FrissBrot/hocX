@@ -1,13 +1,13 @@
 "use client";
 
-import { memo, ReactNode, useState, useSyncExternalStore } from "react";
+import { memo, ReactNode, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { HelpPopover } from "@/components/ui/help-popover";
-import { Modal } from "@/components/ui/modal";
+import { Popover } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { docsUrl } from "@/lib/docs";
 import { useModifierLabel, useShortcutLabel } from "@/lib/search/shortcuts";
@@ -122,6 +122,8 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   const modifier = useModifierLabel();
   const [exportOpen, setExportOpen] = useState(false);
   const [workflowHelpOpen, setWorkflowHelpOpen] = useState(false);
+  // «Hilfe zum Ablauf» als Menü am Ort an den vier Schritten (1.17, Design «Popups im Editor»)
+  const stepsRef = useRef<HTMLOListElement>(null);
   // Seitenpanel «Design ändern» erst beim Öffnen nachladen (Budget der Protokollseite, D4)
   const [DesignPanel, setDesignPanel] = useState<DesignPanelComponent | null>(null);
   const [designOpen, setDesignOpen] = useState(false);
@@ -234,7 +236,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
           </span>
         ) : null}
         <span className="protocol-header-spacer" aria-hidden="true" />
-        <ol className="protocol-workflow-steps" aria-label={t("header.workflowLabel")}>
+        <ol className="protocol-workflow-steps" aria-label={t("header.workflowLabel")} ref={stepsRef}>
           {PROTOCOL_WORKFLOW_STEPS.map((step, index) => {
             const isCurrent = index === currentIndex;
             const isDone = index < currentIndex || (finished && isCurrent);
@@ -257,14 +259,33 @@ export const ProtocolHeader = memo(function ProtocolHeader({
         <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "protocol", protocolId, protocolClosed: finished }} />
       ) : null}
       {DesignPanel && designOpen ? <DesignPanel protocolId={protocolId} onClose={() => setDesignOpen(false)} /> : null}
-      <Modal open={workflowHelpOpen} title={t("workflowHelpTopic")} onClose={() => setWorkflowHelpOpen(false)}>
-        <p className="protocol-workflow-help-text">{t("workflowHelp")}</p>
+      <Popover
+        open={workflowHelpOpen}
+        onOpenChange={setWorkflowHelpOpen}
+        anchorRef={stepsRef}
+        align="end"
+        role="dialog"
+        label={t("workflowHelpTopic")}
+        className="help-popover-panel"
+        initialFocus="panel"
+      >
+        <div className="help-popover-text">
+          <p><strong>{t("workflowHelpTopic")}</strong></p>
+          <ol>
+            {PROTOCOL_WORKFLOW_STEPS.map((step, index) => (
+              <li key={step} aria-current={index === currentIndex ? "step" : undefined}>
+                {index === currentIndex ? <strong>{t(STEP_LABEL_KEYS[step])}</strong> : t(STEP_LABEL_KEYS[step])}
+              </li>
+            ))}
+          </ol>
+          <p>{t("workflowHelp")}</p>
+        </div>
         {workflowDocsHref ? (
           <a className="help-popover-link" href={workflowDocsHref} target="_blank" rel="noopener noreferrer">
             {tHelp("moreInDocs")}
           </a>
         ) : null}
-      </Modal>
+      </Popover>
     </header>
   );
 });

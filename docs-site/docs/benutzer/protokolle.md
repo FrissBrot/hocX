@@ -204,7 +204,8 @@ bestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Ma
 
 Auf dem Mac gilt ⌘ statt Strg und ⌥ statt Alt.
 
-- **Strg+F** öffnet die Suche im Protokoll und springt zum Treffer; ein zweites **Strg+F** öffnet
+- **Strg+F** öffnet die Suche im Protokoll (oben, mit ↑ ↓ zum Auswählen und Enter zum Hinspringen)
+  und springt zum Treffer; ein zweites **Strg+F** öffnet
   die Suche des Browsers. **Strg+K** bleibt die Suche in ganz hocX.
 - **Strg+Enter** öffnet den nächsten Block zum Bearbeiten, **Strg+Umschalt+Enter** den vorherigen.
   Nach dem letzten Block bleibt der Editor dort; der Status ändert sich nie.
@@ -261,8 +262,10 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur
   in der Vorlage («Vorlage öffnen»).
 - **Termin verknüpfen:** zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste
-  Termine», mit Suche), dann die Felder («Diese Felder im Protokoll zeigen», z. B. Datum, Beginn und
-  Ende, Standort, Leitungsteam) und **Verknüpfen**. Der Block zeigt den Termin mit **Im Kalender
+  Termine», mit Suche; der Fuss zeigt «Schritt 1 von 2»), dann die Felder («Welche Felder im
+  Protokoll stehen», gruppiert nach «Termin», «Personen» und «Weitere Felder (wie in den
+  Einstellungen benannt)», je mit «x von y»; vorgewählt sind Datum, Beginn und Ende, Standort,
+  Leitungsteam) und **Verknüpfen**. Der Block zeigt den Termin mit **Im Kalender
   öffnen**. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten direkt für
   den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer
   Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die
@@ -303,11 +306,14 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   und **Block löschen**. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die
   Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen
   sich stattdessen aus dem PDF nehmen.
-- **Einstellungen:** speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: **Titel**
+- **Einstellungen:** öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;
+  **Escape** oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss
+  zeigt «Gespeichert» bzw. «Nicht gespeichert · **Nochmals**». Für alle Blöcke: **Titel**
   (leer lassen: ohne Überschrift), **Im PDF ausgeben** und **Titel im PDF als Untertitel**. Dazu bei
   Pendenzen **Fälligkeit: nur Termine mit Tag** und **Standardmässig zuweisen an** (neue Pendenzen
   im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste **Zeitraum**, **Tag enthält**,
-  **Höchstens**, **Sortierung**, **Ferien und Feiertage zeigen** und die **Spalten**. Bilder lädt,
+  **Höchstens**, **Sortierung**, **Ferien und Feiertage zeigen** und die **Spalten** (als Chips zum
+  An- und Abwählen). Bilder lädt,
   sortiert und beschriftet man direkt im Block.
 - **Blöcke aus der Vorlage:** dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen
   hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;
@@ -404,12 +410,13 @@ Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 
 ## Design ändern {#design}
 
-Im Kopf des Protokolls öffnet **Design ändern** ein Seitenpanel mit der Vorschau der ersten Seite
-dieses Protokolls (echte Daten) und drei Einstellungen: **Stil** («Wie im Profil» oder ein Design wie
+Im Kopf des Protokolls öffnet **Design ändern** einen Dialog mit der Vorschau der ersten Seite
+dieses Protokolls (echte Daten, links) und rechts drei Einstellungen: **Stil** («Wie im Profil» oder ein Design wie
 Alpin, Kreide, Signal), **Hauptfarbe** aus dem Erscheinungsbild und **Abschnitte** zum Ein- und
 Ausblenden. Ausgeblendete Abschnitte erscheinen nicht im PDF. **So übernehmen** prüft und
 veröffentlicht die Änderung sofort; neue PDFs verwenden sie, bestehende bleiben unverändert.
-**Im Designer öffnen** führt zu allen weiteren Einstellungen.
+**Im Designer öffnen** (links im Fuss) führt zu allen weiteren Einstellungen; **Abbrechen** schliesst
+ohne Änderung.
 
 Die Änderung gilt nie nur für dieses eine Protokoll, sondern für die Gestaltung der Sitzungsvorlage
 und damit für alle Protokolle damit:
@@ -438,14 +445,14 @@ Gestaltung bearbeitet ihr auch in der Sitzungsvorlage unter **PDF** (siehe
 
 Im Kopf des Protokolls steht seine Stufe: **Intern** oder **Vertraulich**. Ein Klick darauf öffnet
 den Dialog **Klassifizierung** mit Erklärung und – für Personen mit «Sitzungen bearbeiten» im offenen
-Protokoll – der Auswahl **Stufe**.
+Protokoll – der Auswahl **Stufe** als zwei Karten («Intern», «Vertraulich») und **Speichern**.
 
 - Neue Protokolle übernehmen die Stufe der Sitzungsvorlage (Vorlage › Einstellungen,
   **Klassifizierung neuer Protokolle**).
 - **Hochstufen** darf, wer das Protokoll bearbeitet – aber nur auf eine Stufe, die man selbst
   danach noch lesen darf.
-- **Stufe senken** verlangt eine Begründung und die Bestätigung mit dem zweiten Faktor; die
-  Begründung wird mit dem Namen gespeichert.
+- **Stufe senken** ist ein eigener Schritt: Stufe, **Begründung** und der rote Knopf **Stufe senken**;
+  danach folgt die Bestätigung mit dem zweiten Faktor. Die Begründung wird mit dem Namen gespeichert.
 - **Mindeststufe aus dem Inhalt:** Enthält ein Protokoll Bussen (Bussenliste, Anwesenheits- oder
   Pendenzenbussen, nur mit eingeschaltetem Bussen-System) oder Ein- und Austritte, wird es beim
   Abschliessen mindestens «Vertraulich». Bis dahin zeigt der Dialog, was beim Abschluss gilt.

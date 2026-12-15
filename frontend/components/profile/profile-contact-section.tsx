@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/contacts.css";
 import { useTranslations } from "next-intl";
 
 import { ContactFacts } from "@/components/contacts/contact-facts";

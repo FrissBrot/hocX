@@ -2165,7 +2165,7 @@ function FocusedElementEditorImpl({
                   </button>
                 ) : null}
                 {blockMenuItems.length ? (
-                  <ActionMenu items={blockMenuItems} ariaLabel={t("editor.blocks.menu.label", { block: blockLabel })} />
+                  <ActionMenu items={blockMenuItems} ariaLabel={t("editor.blocks.menu.label", { block: blockLabel })} heading={shownBlockTitle ? t("editor.blocks.named", { type: typeLabel, title: shownBlockTitle }) : typeLabel} />
                 ) : null}
                 </div>
               </div>

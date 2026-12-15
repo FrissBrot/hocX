@@ -64,7 +64,6 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 .protocol-workflow-step + .protocol-workflow-step::before { content: ""; width: 14px; height: 1px; margin-right: var(--space-1); background: var(--border-strong); }
 .protocol-workflow-step-done { color: var(--success-fg); }
 .protocol-workflow-step-current { background: var(--accent-soft); color: var(--accent-strong); }
-.protocol-workflow-help-text { margin: 0 0 var(--space-3); }
 /* Gliederung ein-/ausblenden: nur in schmalen Fenstern (Container-Abfrage unten) */
 .protocol-outline-toggle { display: none; }
 
@@ -225,132 +224,6 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
   font-size: var(--text-sm);
   font-weight: 600;
   border: 1px solid transparent;
-}
-
-/* Ctrl+F Kapitel-/Volltextsuche im Protokoll-Editor (protocol-search.tsx). Command-Palette-
-   artiges Popup: eigener Shell-Zuschnitt auf Modal (hideHeader), 3. Zeile fuer Treffer-Ausschnitt. */
-.protocol-search-shell {
-  width: min(640px, 100%);
-}
-
-.protocol-search-field-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.protocol-search-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.protocol-search-section-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.protocol-search-list {
-  max-height: min(56vh, 460px);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.protocol-search-item {
-  display: grid;
-  grid-template-columns: 22px 1fr;
-  column-gap: var(--space-2);
-  row-gap: 1px;
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
-  --button-bg: transparent;
-  --button-hover-bg: color-mix(in srgb, var(--accent) 6%, transparent 94%);
-  background: var(--button-bg);
-  color: var(--text);
-  font-weight: 400;
-  letter-spacing: normal;
-  text-align: left;
-  cursor: pointer;
-}
-
-.protocol-search-item-active {
-  --button-bg: var(--neutral-bg);
-}
-
-.protocol-search-item-index {
-  grid-column: 1;
-  grid-row: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: start;
-  margin-top: 2px;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--muted) 14%, transparent 86%);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.protocol-search-item-title {
-  grid-column: 2;
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: var(--leading-snug);
-  color: var(--text);
-}
-
-.protocol-search-item-subtitle,
-.protocol-search-item-snippet {
-  grid-column: 2;
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.protocol-search-highlight {
-  background: none;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.protocol-search-empty {
-  padding: var(--space-5) var(--space-3);
-  text-align: center;
-  color: var(--muted);
-  font-size: var(--text-base);
-}
-
-.protocol-search-footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.protocol-search-footer-hint {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .editor-panel-header {
@@ -2321,10 +2194,6 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
   color: var(--on-solid);
 }
 
-.event-picker-result {
-  margin: 0;
-}
-
 .editor-block-empty-placeholder-auto {
   display: flex;
   align-items: center;
@@ -3068,11 +2937,10 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
 /* Sammelpendenz (1.14): statt der Personenwahl Fortschritt und Namen (Personen im Pendenzen-Dialog) */
 .todo-inline-collective { flex: none; width: 170px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--muted); }
 
-/* Blöcke im Editor (1.16): Kopf-Aktionen, «Block hinzufügen», Einstellungen */
+/* Blöcke im Editor (1.16): Kopf-Aktionen, «Block hinzufügen» (Menü und Dialoge: editor-popups.css) */
 .protocol-block-head-actions { display: flex; align-items: center; gap: var(--space-1); }
 .protocol-block-origin { margin-left: var(--space-2); }
 .protocol-add-block { margin-top: var(--space-1); }
-.protocol-add-block-menu { width: min(360px, calc(100vw - var(--space-6))); }
 /* Blöcke im Editor, Teil 2: «+» zwischen Blöcken, Griff, Auswahl Termin/Liste, verknüpfter Termin */
 .protocol-add-block-key { margin-left: var(--space-1); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-xs); color: var(--muted); font-size: var(--text-xs); }
 .protocol-add-block-between { display: flex; justify-content: center; height: 0; margin: 0; position: relative; z-index: 1; }

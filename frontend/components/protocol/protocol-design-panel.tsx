@@ -1,6 +1,6 @@
 "use client";
 
-// «Design ändern» im Protokoll (Designer D4, 1.15): Seitenpanel mit Live-Vorschau des echten
+// «Design ändern» im Protokoll (Designer D4, 1.15; 1.17 als L-Dialog mit Vorschau links): Live-Vorschau des echten
 // Protokolls, Stil, Hauptfarbe und Abschnitten ein/aus. Wirkt immer auf die Gestaltung der
 // Sitzungsvorlage (nie nur auf dieses Protokoll, Entscheid 10.12.2026) und veröffentlicht direkt
 // («So übernehmen»); bestehende PDFs bleiben unverändert. Regeln (Rechte, geteilte Gestaltung,
@@ -35,6 +35,7 @@ export function ProtocolDesignPanel({ protocolId, onClose }: Props) {
   const t = useTranslations("documentStudio.protocolDesign");
   const tStudio = useTranslations("documentStudio");
   const tTemplates = useTranslations("templates.studio");
+  const tCommon = useTranslations("common");
   const headingId = useId();
   const [panel, setPanel] = useState<ProtocolDesign | null>(null);
   const [failed, setFailed] = useState(false);
@@ -151,30 +152,33 @@ export function ProtocolDesignPanel({ protocolId, onClose }: Props) {
   const shared = !!panel && !panel.design.owned;
   const blocked = !!panel && (scope === "design" ? !panel.can_apply : !panel.can_customize);
 
-  const header = (
-    <div className="protocol-design-head">
-      <span className="protocol-design-eyebrow">{t("eyebrow")}</span>
-      <h2 id={headingId}>{t("title")}</h2>
+  const footer = (
+    <div className="modal-footer-actions">
+      <button type="button" className="button-secondary" onClick={onClose}>{tCommon("cancel")}</button>
+      <button type="button" className="button-primary" disabled={!panel || !dirty || busy || blocked} onClick={() => void apply()}>
+        {busy ? t("applying") : t("apply")}
+      </button>
     </div>
   );
 
-  const footer = (
-    <>
-      {panel?.design.editable ? (
+  // 1.17 (Design «Popups im Editor»): L mit Vorschau links und Einstellungen rechts statt Seitenpanel
+  return (
+    <Modal
+      open
+      size="l"
+      icon={<StudioIcon name="design" size={18} />}
+      onClose={onClose}
+      eyebrow={t("eyebrow")}
+      title={t("title")}
+      description={t("subtitle")}
+      footerStart={panel?.design.editable ? (
         <a className="protocol-design-designer-link" href={`/documents/templates/${panel.design.template_id}`} target="_blank" rel="noopener noreferrer">
           {t("openDesigner")} <span aria-hidden="true">↗</span>
         </a>
-      ) : null}
-      <div className="modal-footer-actions">
-        <button type="button" className="button-primary" disabled={!panel || !dirty || busy || blocked} onClick={() => void apply()}>
-          {busy ? t("applying") : t("apply")}
-        </button>
-      </div>
-    </>
-  );
-
-  return (
-    <Modal open onClose={onClose} title={t("title")} header={header} labelledBy={headingId} footer={footer} className="protocol-design-panel">
+      ) : undefined}
+      footer={footer}
+      className="protocol-design-panel"
+    >
       {!panel ? (
         <LoadState failed={failed} onRetry={load} loadingLabel={tStudio("common.loading")} />
       ) : (
@@ -188,6 +192,7 @@ export function ProtocolDesignPanel({ protocolId, onClose }: Props) {
             )}
             {previewError ? <StatusBanner tone="error" message={previewError} /> : null}
           </div>
+          <div className="protocol-design-settings">
 
           <div className="protocol-design-group">
             <span className="field-label" id={`${headingId}-style`}>{t("style")}</span>
@@ -293,6 +298,7 @@ export function ProtocolDesignPanel({ protocolId, onClose }: Props) {
           {panel.draft === "shared" ? <StatusBanner tone="warning" message={t("draftShared", { name: sessionName })} /> : null}
           {error ? <StatusBanner tone="error" message={error} /> : null}
           {notice ? <StatusBanner tone="success" message={notice} /> : null}
+          </div>
         </div>
       )}
     </Modal>
