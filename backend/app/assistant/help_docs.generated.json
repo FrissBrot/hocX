@@ -2860,7 +2860,7 @@
    "anchor": "aus-datei",
    "page_title": "Listen",
    "heading": "Liste aus Datei anlegen",
-   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - sonst Freier Text. Zahlen, Daten und Ja/Nein bleiben hier noch Text, wie sie in der Datei\n stehen; die Typen Zahl, Datum, Auswahl und Ja/Nein erkennt «Aus Datei» noch nicht.\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie ",
+   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - Datum, wenn jeder Wert ein Datum ist (TT.MM.JJJJ, T.M.JJ, JJJJ-MM-TT oder ein Excel-Datum).\n - Zahl, wenn jeder Wert eine Zahl ist (12, 12.5, 12,5, 1’234.50). Werte mit führender\n Null (Postleitzahl, Telefon, Mitgliedernummer) und Spalten wie «PLZ», «Telefon» oder «Nr.»\n bleiben Text.\n - Ja/Nein, wenn jeder Wert Ja oder Nein ist (ja/nein, yes/no, oui/non, sì/no, x).\n - Auswahl, wenn die Spalte nur wenige verschiedene Werte hat (höchstens 1",
    "part": 0
   },
   {
@@ -2869,7 +2869,7 @@
    "anchor": "aus-datei",
    "page_title": "Listen",
    "heading": "Liste aus Datei anlegen",
-   "text": "beim Import: mehrdeutige oder nicht gefundene Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen.\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
+   "text": "2, bei mindestens\n 6 gefüllten Zeilen); die Werte werden die Optionen.\n - sonst Freier Text.\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefundene Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen. Werte, die nicht zum gewählten Typ passen, bleiben leer und lassen\n sich als Fehlerzeilen herunterladen (siehe Importieren).\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
    "part": 1
   },
   {
@@ -2887,11 +2887,29 @@
    "anchor": "datentypen",
    "page_title": "Listen",
    "heading": "Datentypen",
-   "text": " denen eine Person oder ein Termin noch fehlt,\nzählt der Filter … unbesetzt.\nWird der Datentyp einer Spalte nachträglich geändert, leert hocX die bisherigen Werte dieser\nSpalte, weil sie zum neuen Typ nicht mehr passen. Der Dialog weist darauf hin und bietet\nRückgängig an; vor dem Speichern fragt hocX noch einmal nach. Bestehende Text-Spalten bleiben\nText, auch wenn sie nur Zahlen enthalten.",
+   "text": " denen eine Person oder ein Termin noch fehlt,\nzählt der Filter … unbesetzt.",
    "part": 1
   },
   {
-   "id": "listen#optionen#6",
+   "id": "listen#umwandeln#6",
+   "page": "benutzer/listen/",
+   "anchor": "umwandeln",
+   "page_title": "Listen",
+   "heading": "Spalte umwandeln",
+   "text": "Wechselt eine Spalte von Freier Text zu Zahl, Datum, Auswahl oder Ja/Nein (oder von\neinem dieser Typen zurück zu Text), wandelt hocX die bisherigen Werte um, statt sie zu leeren:\n1. Im Dialog Bearbeiten den neuen Datentyp wählen. Unter der Spalte erscheint die Vorschau\n Umwandeln in …: wie viele Werte passen, wie viele nicht passen, wie viele Einträge leer sind,\n dazu Beispiele «vorher → nachher» und die Werte, die nicht passen. Bei Auswahl entstehen die\n Optionen aus den vorhandenen Werten (höchstens 50 verschiedene).\n2. Beim Speichern fragt hocX nach: Abbrechen lässt alles, wie es ist; Umwandeln und Unpassende\n leeren wandelt um und leert nur die Werte, die nicht passen (passen alle: Umwandeln).\nZahlen mit führender Null (Postleitzahl, Telefon, Mitgliedernummer) passen nie zu Zahl.\nBestimmt die Spalte Mitglieder eines Lesekreises, ist das Umwandeln gesperrt.\nBestehende Text-Spalten bleiben Text, auch wenn sie nur Zahlen oder Daten enthalten. Der Dialog\nzeigt dann nur den Hinweis Diese Spalte sieht nach Zahlen aus – umwandeln? bzw. … nach Daten\naus … mit dem Knopf In Zahl umwandeln bzw. In Datum umwandeln; geändert wird erst beim\nSpeichern.\nAndere Wechsel (zum Beispiel zu oder von",
+   "part": 0
+  },
+  {
+   "id": "listen#umwandeln#7",
+   "page": "benutzer/listen/",
+   "anchor": "umwandeln",
+   "page_title": "Listen",
+   "heading": "Spalte umwandeln",
+   "text": " Ein Teilnehmer oder Ein Termin) leeren die bisherigen\nWerte dieser Spalte, weil sie zum neuen Typ nicht passen. Der Dialog weist darauf hin und bietet\nRückgängig an; vor dem Speichern fragt hocX noch einmal nach.",
+   "part": 1
+  },
+  {
+   "id": "listen#optionen#8",
    "page": "benutzer/listen/",
    "anchor": "optionen",
    "page_title": "Listen",
@@ -2900,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "listen#pflicht#7",
+   "id": "listen#pflicht#9",
    "page": "benutzer/listen/",
    "anchor": "pflicht",
    "page_title": "Listen",
@@ -2909,7 +2927,7 @@
    "part": 0
   },
   {
-   "id": "listen#summen#8",
+   "id": "listen#summen#10",
    "page": "benutzer/listen/",
    "anchor": "summen",
    "page_title": "Listen",
@@ -2918,7 +2936,7 @@
    "part": 0
   },
   {
-   "id": "listen#verknuepfen#9",
+   "id": "listen#verknuepfen#11",
    "page": "benutzer/listen/",
    "anchor": "verknuepfen",
    "page_title": "Listen",
@@ -2927,7 +2945,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#10",
+   "id": "listen#darstellung#12",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -2936,7 +2954,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#11",
+   "id": "listen#darstellung#13",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -2945,7 +2963,7 @@
    "part": 1
   },
   {
-   "id": "listen#abgaben#12",
+   "id": "listen#abgaben#14",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -2954,7 +2972,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#13",
+   "id": "listen#historisch#15",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -2963,7 +2981,7 @@
    "part": 0
   },
   {
-   "id": "listen#export#14",
+   "id": "listen#export#16",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
@@ -2972,7 +2990,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#15",
+   "id": "listen#import#17",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2981,25 +2999,25 @@
    "part": 0
   },
   {
-   "id": "listen#import#16",
+   "id": "listen#import#18",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
    "heading": "Importieren (CSV/Excel)",
-   "text": "ennt ein Komma, Semikolon oder Zeilenumbruch.\n Gibt es mehrere Treffer, steht Mehrdeutig – bitte wählen; bei Nicht gefunden lässt sich\n eine Person von Hand wählen. Personen ordnet nur zu, wer Personen sehen darf.\n - Termine werden über «TT.MM.JJJJ – Titel», nur das Datum oder nur den Titel gesucht.\n - Werte ohne Zuordnung bleiben leer; die Zusammenfassung zählt sie.\n4. Optionen:\n - Bestehende Einträge aktualisieren mit einer Schlüsselspalte (Text, eine Person oder ein\n Termin): steht der Wert schon in der Liste, ändert die Zeile diesen Eintrag, sonst wird sie\n angehängt. Leere Zellen lassen den bisherigen Wert stehen.\n - Nicht gefundene Personen anlegen (nur mit dem Recht, Personen zu verwalten): Namen ohne\n Treffer werden als Person ohne Login angelegt, E-Mail-Adressen nie.\n5. Zeilen importieren übernimmt die ganze Datei auf einmal; leere Zeilen werden übersprungen.\nExport → bearbeiten → Import: Der CSV- oder Excel-Export der Liste (Exportieren, ohne Passwort)\nhat dasselbe Format und lässt sich nach dem Bearbeiten ohne Umbenennen wieder importieren – mit\nBestehende Einträge aktualisieren ohne doppelte Einträge. Eine Excel-Datei mit Passwort muss vor\ndem Import ohne Passwort gespe",
+   "text": "ennt ein Komma, Semikolon oder Zeilenumbruch.\n Gibt es mehrere Treffer, steht Mehrdeutig – bitte wählen; bei Nicht gefunden lässt sich\n eine Person von Hand wählen. Personen ordnet nur zu, wer Personen sehen darf.\n - Termine werden über «TT.MM.JJJJ – Titel», nur das Datum oder nur den Titel gesucht.\n - Zahl: 12, 12.5, 12,5, 1’234.50 oder eine Excel-Zahl; Datum: TT.MM.JJJJ,\n JJJJ-MM-TT oder ein Excel-Datum; Ja/Nein: ja/nein, yes/no, oui/non, sì/no oder x;\n Auswahl: der Text einer Option. Unbekannte Werte einer Auswahl werden als Neue Option\n angelegt (bis 50 Optionen).\n - Werte ohne Zuordnung bleiben leer; die Zusammenfassung zählt sie.\n4. Optionen:\n - Bestehende Einträge aktualisieren mit einer Schlüsselspalte (Text, eine Person oder ein\n Termin): steht der Wert schon in der Liste, ändert die Zeile diesen Eintrag, sonst wird sie\n angehängt. Leere Zellen lassen den bisherigen Wert stehen.\n - Nicht gefundene Personen anlegen (nur mit dem Recht, Personen zu verwalten): Namen ohne\n Treffer werden als Person ohne Login angelegt, E-Mail-Adressen nie.\n5. Zeilen importieren übernimmt die ganze Datei auf einmal; leere Zeilen werden übersprungen.",
    "part": 1
   },
   {
-   "id": "listen#import#17",
+   "id": "listen#fehlerzeilen#19",
    "page": "benutzer/listen/",
-   "anchor": "import",
+   "anchor": "fehlerzeilen",
    "page_title": "Listen",
-   "heading": "Importieren (CSV/Excel)",
-   "text": "ichert werden.",
-   "part": 2
+   "heading": "Fehlerzeilen",
+   "text": "- Eine Zelle, die nicht zum Typ der Spalte passt (zum Beispiel «viel» in einer Zahl-Spalte), bleibt\n leer; die Vorschau zeigt den Grund (Keine Zahl – bleibt leer) und zählt sie.\n- Fehlt einer neuen Zeile ein Wert in einem Pflichtfeld, wird die Zeile ausgelassen\n (Ausgelassen). Alle anderen Zeilen werden importiert.\n- Fehlerzeilen: CSV bzw. Excel in der Zusammenfassung lädt diese Zeilen herunter: Zeilennummer,\n alle Zellen der Datei unverändert und eine Spalte Grund. Die Datei lässt sich korrigieren und\n erneut importieren. Werte, die wie Formeln beginnen (=, +, -, @), werden geschützt\n ausgegeben.\nExport → bearbeiten → Import: Der CSV- oder Excel-Export der Liste (Exportieren, ohne Passwort)\nhat dasselbe Format und lässt sich nach dem Bearbeiten ohne Umbenennen wieder importieren – mit\nBestehende Einträge aktualisieren ohne doppelte Einträge. Eine Excel-Datei mit Passwort muss vor\ndem Import ohne Passwort gespeichert werden.",
+   "part": 0
   },
   {
-   "id": "listen#gruppen-statistik#18",
+   "id": "listen#gruppen-statistik#20",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -3008,7 +3026,7 @@
    "part": 0
   },
   {
-   "id": "listen#profil#19",
+   "id": "listen#profil#21",
    "page": "benutzer/listen/",
    "anchor": "profil",
    "page_title": "Listen",
@@ -3017,7 +3035,7 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#20",
+   "id": "listen#lesekreise#22",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -3026,7 +3044,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#21",
+   "id": "listen#loeschen#23",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",

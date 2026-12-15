@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-TokenStatus = Literal["ok", "ambiguous", "notFound", "notAllowed", "invalid"]
+TokenStatus = Literal["ok", "ambiguous", "notFound", "notAllowed", "invalid", "newOption"]
 RowAction = Literal["create", "update"]
 
 
@@ -24,6 +24,8 @@ class ListImportToken(BaseModel):
     id: uuid.UUID | None = None
     label: str | None = None
     candidates: list[ListImportCandidate] = Field(default_factory=list)
+    # «invalid» (1.17): notNumber, notDate, notBoolean, unknownOption, optionLimit, tooLong
+    reason: str | None = None
 
 
 class ListImportCell(BaseModel):
@@ -38,6 +40,8 @@ class ListImportRow(BaseModel):
     action: RowAction
     cells: list[ListImportCell] = Field(default_factory=list)
     open_count: int = 0  # Werte ohne eindeutige Zuordnung
+    # Pflichtspalten ohne gültigen Wert (neue Zeile wird dann ausgelassen, Entscheid F8)
+    missing_required: list[str] = Field(default_factory=list)
 
 
 class ListImportPreview(BaseModel):
@@ -47,6 +51,8 @@ class ListImportPreview(BaseModel):
     create_count: int
     update_count: int
     open_count: int
+    invalid_count: int = 0  # Zellen, die nicht zum Typ passen (bleiben leer)
+    skip_count: int = 0  # neue Zeilen ohne Pflichtwert (ohne Auswahl in der Vorschau)
     skipped_empty: int
     people_allowed: bool
     can_create_people: bool
@@ -62,6 +68,8 @@ class ListImportOptions(BaseModel):
     create_missing_people: bool = False
     # Bestehende Einträge über diese Spalte aktualisieren (None = nur anhängen)
     key_column: str | None = Field(default=None, max_length=64)
+    # Auswahl-Spalten: unbekannte Werte als neue Optionen anlegen (bis zur Grenze, 1.17)
+    create_missing_options: bool = True
 
 
 class ListImportResult(BaseModel):
@@ -69,6 +77,9 @@ class ListImportResult(BaseModel):
     updated: int
     people_created: int
     open_count: int
+    skipped: int = 0  # ausgelassen: Pflichtwert fehlt
+    invalid: int = 0  # Zellen, die nicht zum Typ passten (leer importiert)
+    options_created: int = 0  # neue Optionen in Auswahl-Spalten
 
 
 class ListImportFormatColumn(BaseModel):
@@ -98,7 +109,7 @@ class ListFromFileColumn(BaseModel):
 
     source: str = Field(min_length=1, max_length=300)
     title: str = Field(min_length=1, max_length=200)
-    value_type: Literal["text", "participant", "participants", "event"] = "text"
+    value_type: Literal["text", "participant", "participants", "event", "number", "date", "choice", "boolean"] = "text"
     include: bool = True
 
 
@@ -130,3 +141,4 @@ class ListFromFileResult(BaseModel):
     created: int
     people_created: int
     open_count: int
+    invalid: int = 0

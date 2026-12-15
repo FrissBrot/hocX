@@ -9,6 +9,21 @@
       "date": "JJ.MM.AAAA",
       "choice": "Option",
       "boolean": "x"
+    },
+    "errors": {
+      "row": "Ligne",
+      "reason": "Motif",
+      "requiredMissing": "Valeur obligatoire manquante ({columns}) – ligne non importée",
+      "notNumber": "{column} : « {value} » n’est pas un nombre",
+      "notDate": "{column} : « {value} » n’est pas une date",
+      "notBoolean": "{column} : « {value} » n’est ni oui ni non",
+      "unknownOption": "{column} : « {value} » n’est pas une option",
+      "optionLimit": "{column} : « {value} » – trop d’options",
+      "tooLong": "{column} : valeur trop longue",
+      "invalid": "{column} : « {value} » ne convient pas",
+      "ambiguous": "{column} : « {value} » est ambigu",
+      "notFound": "{column} : « {value} » introuvable",
+      "notAllowed": "{column} : impossible d’attribuer des personnes"
     }
   },
   "fieldValue": {

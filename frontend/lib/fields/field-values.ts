@@ -228,13 +228,3 @@ export function compareTyped(field: FieldLike, left: FieldValue | null | undefin
 
 /** Typ, für den die Sortierung typisiert läuft (sonst Text). */
 export const hasTypedSort = (type: StructuredListValueType) => type === "number" || type === "date" || type === "choice" || type === "boolean";
-
-/** Sieht eine Textspalte nach Zahlen bzw. Daten aus? Vorbereitung für den Hinweis «umwandeln?»
- * (Entscheid F9; die Umwandlung selbst folgt mit L4). Alle gefüllten Werte müssen passen. */
-export function looksLike(texts: string[]): "number" | "date" | null {
-  const filled = texts.map((text) => text.trim()).filter(Boolean);
-  if (!filled.length) return null;
-  if (filled.every((text) => parseNumberInput(text))) return "number";
-  if (filled.every((text) => /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(text))) return "date";
-  return null;
-}

@@ -32,14 +32,21 @@ Spaltennamen. Das Recht dazu ist dasselbe wie für *Leere Liste*.
      entspricht (gesucht wie beim [Import](#import); nur mit dem Recht, Personen zu sehen). Ist
      auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX *Freier Text* vor.
    - *Ein Termin*, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.
-   - sonst *Freier Text*. Zahlen, Daten und Ja/Nein bleiben hier noch Text, wie sie in der Datei
-     stehen; die Typen [Zahl, Datum, Auswahl und Ja/Nein](#datentypen) erkennt «Aus Datei» noch nicht.
+   - *Datum*, wenn jeder Wert ein Datum ist (TT.MM.JJJJ, T.M.JJ, JJJJ-MM-TT oder ein Excel-Datum).
+   - *Zahl*, wenn jeder Wert eine Zahl ist (`12`, `12.5`, `12,5`, `1’234.50`). Werte mit führender
+     Null (Postleitzahl, Telefon, Mitgliedernummer) und Spalten wie «PLZ», «Telefon» oder «Nr.»
+     bleiben Text.
+   - *Ja/Nein*, wenn jeder Wert Ja oder Nein ist (ja/nein, yes/no, oui/non, sì/no, x).
+   - *Auswahl*, wenn die Spalte nur wenige verschiedene Werte hat (höchstens 12, bei mindestens
+     6 gefüllten Zeilen); die Werte werden die Optionen.
+   - sonst *Freier Text*.
 2. Je Spalte lassen sich **Name** und **Typ** ändern und mit *Übernehmen* Spalten weglassen.
    Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.
 3. **Name der Liste** – vorgeschlagen aus dem Dateinamen.
 4. Die **Vorschau** zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefundene Personen
    und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es *Nicht
-   gefundene Personen anlegen*.
+   gefundene Personen anlegen*. Werte, die nicht zum gewählten Typ passen, bleiben leer und lassen
+   sich als *Fehlerzeilen* herunterladen (siehe [Importieren](#fehlerzeilen)).
 5. *Liste mit … Einträgen anlegen* legt die Liste an und füllt sie in einem Schritt. Scheitert
    dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.
 
@@ -70,10 +77,29 @@ Personen- und Termin-Spalten bleiben mit dem Mitglied bzw. Termin verbunden: ein
 Namensänderung erscheint automatisch. Zeilen, in denen eine Person oder ein Termin noch fehlt,
 zählt der Filter *… unbesetzt*.
 
-Wird der Datentyp einer Spalte nachträglich geändert, leert hocX die bisherigen Werte dieser
-Spalte, weil sie zum neuen Typ nicht mehr passen. Der Dialog weist darauf hin und bietet
-*Rückgängig* an; vor dem Speichern fragt hocX noch einmal nach. Bestehende Text-Spalten bleiben
-Text, auch wenn sie nur Zahlen enthalten.
+### Spalte umwandeln {#umwandeln}
+
+Wechselt eine Spalte von *Freier Text* zu *Zahl*, *Datum*, *Auswahl* oder *Ja/Nein* (oder von
+einem dieser Typen zurück zu Text), wandelt hocX die bisherigen Werte um, statt sie zu leeren:
+
+1. Im Dialog *Bearbeiten* den neuen Datentyp wählen. Unter der Spalte erscheint die Vorschau
+   *Umwandeln in …*: wie viele Werte passen, wie viele nicht passen, wie viele Einträge leer sind,
+   dazu Beispiele «vorher → nachher» und die Werte, die nicht passen. Bei *Auswahl* entstehen die
+   Optionen aus den vorhandenen Werten (höchstens 50 verschiedene).
+2. Beim Speichern fragt hocX nach: *Abbrechen* lässt alles, wie es ist; *Umwandeln und Unpassende
+   leeren* wandelt um und leert nur die Werte, die nicht passen (passen alle: *Umwandeln*).
+
+Zahlen mit führender Null (Postleitzahl, Telefon, Mitgliedernummer) passen nie zu *Zahl*.
+Bestimmt die Spalte Mitglieder eines [Lesekreises](#lesekreise), ist das Umwandeln gesperrt.
+
+Bestehende Text-Spalten bleiben Text, auch wenn sie nur Zahlen oder Daten enthalten. Der Dialog
+zeigt dann nur den Hinweis *Diese Spalte sieht nach Zahlen aus – umwandeln?* bzw. *… nach Daten
+aus …* mit dem Knopf *In Zahl umwandeln* bzw. *In Datum umwandeln*; geändert wird erst beim
+Speichern.
+
+Andere Wechsel (zum Beispiel zu oder von *Ein Teilnehmer* oder *Ein Termin*) leeren die bisherigen
+Werte dieser Spalte, weil sie zum neuen Typ nicht passen. Der Dialog weist darauf hin und bietet
+*Rückgängig* an; vor dem Speichern fragt hocX noch einmal nach.
 
 ### Optionen einer Auswahl {#optionen}
 
@@ -199,6 +225,10 @@ höchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.
      Gibt es mehrere Treffer, steht *Mehrdeutig – bitte wählen*; bei *Nicht gefunden* lässt sich
      eine Person von Hand wählen. Personen ordnet nur zu, wer Personen sehen darf.
    - *Termine* werden über «TT.MM.JJJJ – Titel», nur das Datum oder nur den Titel gesucht.
+   - *Zahl*: `12`, `12.5`, `12,5`, `1’234.50` oder eine Excel-Zahl; *Datum*: TT.MM.JJJJ,
+     JJJJ-MM-TT oder ein Excel-Datum; *Ja/Nein*: ja/nein, yes/no, oui/non, sì/no oder x;
+     *Auswahl*: der Text einer Option. Unbekannte Werte einer Auswahl werden als *Neue Option*
+     angelegt (bis 50 Optionen).
    - Werte ohne Zuordnung bleiben leer; die Zusammenfassung zählt sie.
 4. Optionen:
    - **Bestehende Einträge aktualisieren** mit einer *Schlüsselspalte* (Text, eine Person oder ein
@@ -207,6 +237,17 @@ höchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.
    - **Nicht gefundene Personen anlegen** (nur mit dem Recht, Personen zu verwalten): Namen ohne
      Treffer werden als Person ohne Login angelegt, E-Mail-Adressen nie.
 5. *Zeilen importieren* übernimmt die ganze Datei auf einmal; leere Zeilen werden übersprungen.
+
+### Fehlerzeilen {#fehlerzeilen}
+
+- Eine Zelle, die nicht zum Typ der Spalte passt (zum Beispiel «viel» in einer Zahl-Spalte), bleibt
+  leer; die Vorschau zeigt den Grund (*Keine Zahl – bleibt leer*) und zählt sie.
+- Fehlt einer neuen Zeile ein Wert in einem [Pflichtfeld](#pflicht), wird die Zeile ausgelassen
+  (*Ausgelassen*). Alle anderen Zeilen werden importiert.
+- *Fehlerzeilen: CSV* bzw. *Excel* in der Zusammenfassung lädt diese Zeilen herunter: Zeilennummer,
+  alle Zellen der Datei unverändert und eine Spalte *Grund*. Die Datei lässt sich korrigieren und
+  erneut importieren. Werte, die wie Formeln beginnen (`=`, `+`, `-`, `@`), werden geschützt
+  ausgegeben.
 
 **Export → bearbeiten → Import:** Der CSV- oder Excel-Export der Liste (Exportieren, ohne Passwort)
 hat dasselbe Format und lässt sich nach dem Bearbeiten ohne Umbenennen wieder importieren – mit

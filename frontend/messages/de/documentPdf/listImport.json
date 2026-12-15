@@ -9,6 +9,21 @@
       "date": "TT.MM.JJJJ",
       "choice": "Option",
       "boolean": "x"
+    },
+    "errors": {
+      "row": "Zeile",
+      "reason": "Grund",
+      "requiredMissing": "Pflichtwert fehlt ({columns}) – Zeile nicht importiert",
+      "notNumber": "{column}: «{value}» ist keine Zahl",
+      "notDate": "{column}: «{value}» ist kein Datum",
+      "notBoolean": "{column}: «{value}» ist weder Ja noch Nein",
+      "unknownOption": "{column}: «{value}» ist keine Option",
+      "optionLimit": "{column}: «{value}» – zu viele Optionen",
+      "tooLong": "{column}: Wert zu lang",
+      "invalid": "{column}: «{value}» passt nicht",
+      "ambiguous": "{column}: «{value}» ist mehrdeutig",
+      "notFound": "{column}: «{value}» nicht gefunden",
+      "notAllowed": "{column}: Personen dürfen nicht zugeordnet werden"
     }
   },
   "fieldValue": {

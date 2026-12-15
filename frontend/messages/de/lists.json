@@ -261,7 +261,7 @@
     "roleNoneAvailable": "keine passende Spalte",
     "noLabelColumn": "Keine Text- oder Termin-Spalte vorhanden.",
     "noPersonColumn": "Keine Personen-Spalte vorhanden.",
-    "typeChangeMenuNote": "Ein anderer Typ leert die bisherigen Werte dieser Spalte."
+    "typeChangeMenuNote": "Text ↔ Zahl, Datum, Auswahl oder Ja/Nein wird umgewandelt (mit Vorschau); andere Wechsel leeren die bisherigen Werte."
   },
   "valueTypeHelp": {
     "text": "Beliebiger Text, z. B. Sponsor oder Ort",
@@ -285,11 +285,14 @@
       "create": "{count, plural, one {# neuer Eintrag} other {# neue Einträge}}",
       "update": "{count, plural, one {# Eintrag wird aktualisiert} other {# Einträge werden aktualisiert}}",
       "open": "{count, plural, one {# Wert ohne Zuordnung bleibt leer} other {# Werte ohne Zuordnung bleiben leer}}",
-      "skipped": "{count, plural, one {# leere Zeile übersprungen} other {# leere Zeilen übersprungen}}"
+      "skipped": "{count, plural, one {# leere Zeile übersprungen} other {# leere Zeilen übersprungen}}",
+      "invalid": "{count, plural, one {# Zelle passt nicht und bleibt leer} other {# Zellen passen nicht und bleiben leer}}",
+      "requiredSkipped": "{count, plural, one {# Zeile ohne Pflichtwert wird ausgelassen} other {# Zeilen ohne Pflichtwert werden ausgelassen}}"
     },
     "row": {
       "create": "Neu",
-      "update": "Aktualisiert"
+      "update": "Aktualisiert",
+      "skipped": "Ausgelassen"
     },
     "token": {
       "ambiguous": "Mehrdeutig – bitte wählen",
@@ -299,7 +302,8 @@
       "createOption": "– als Person anlegen –",
       "leaveEmpty": "– leer lassen –",
       "inactiveLabel": "{name} (inaktiv)",
-      "chooseFor": "Zuordnung für «{value}» wählen"
+      "chooseFor": "Zuordnung für «{value}» wählen",
+      "newOption": "Neue Option"
     },
     "options": {
       "update": "Bestehende Einträge aktualisieren",
@@ -314,13 +318,18 @@
       "done": "Import abgeschlossen: {created} neu, {updated} aktualisiert, {people} Personen angelegt",
       "failed": "Import fehlgeschlagen",
       "previewFailed": "Vorschau konnte nicht erstellt werden",
-      "templateFailed": "Beispieldatei konnte nicht erstellt werden"
+      "templateFailed": "Beispieldatei konnte nicht erstellt werden",
+      "issues": "Nicht übernommen: {skipped} Zeilen ohne Pflichtwert, {invalid} unpassende Zellen. Die Fehlerzeilen kannst du in der Vorschau herunterladen."
     },
     "format": {
       "text": "Beliebiger Text",
       "participant": "Eine Person: «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», Anzeigename (Spitzname), Vorname allein oder E-Mail",
       "participants": "Mehrere Personen wie bei einer Person, getrennt mit Komma, Semikolon oder Zeilenumbruch",
-      "event": "Ein Termin: «TT.MM.JJJJ – Titel», nur das Datum oder nur der Titel"
+      "event": "Ein Termin: «TT.MM.JJJJ – Titel», nur das Datum oder nur der Titel",
+      "number": "Zahl, z. B. 12.5, 12,5 oder 1’234.50 (ohne führende Null)",
+      "date": "Datum TT.MM.JJJJ, JJJJ-MM-TT oder Excel-Datum",
+      "choice": "Text einer Option; unbekannte Werte werden neue Optionen",
+      "boolean": "Ja/Nein, yes/no, oui/non, sì/no oder x"
     },
     "errors": {
       "list_import_key_invalid": "Diese Spalte kann nicht als Schlüssel dienen (nur Text, eine Person oder ein Termin).",
@@ -334,6 +343,22 @@
       "list_import_no_columns": "Übernimm mindestens eine Spalte.",
       "list_import_too_many_columns": "Eine Liste hat höchstens {max} Spalten.",
       "list_import_name_missing": "Gib der Liste einen Namen."
+    },
+    "invalid": {
+      "notNumber": "Keine Zahl – bleibt leer",
+      "notDate": "Kein Datum – bleibt leer",
+      "notBoolean": "Weder Ja noch Nein – bleibt leer",
+      "unknownOption": "Keine Option – bleibt leer",
+      "optionLimit": "Zu viele Optionen – bleibt leer",
+      "tooLong": "Zu lang – bleibt leer",
+      "invalid": "Passt nicht – bleibt leer"
+    },
+    "errorFile": {
+      "label": "Fehlerzeilen:",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "failed": "Fehlerzeilen konnten nicht erstellt werden",
+      "name": "fehlerzeilen"
     }
   },
   "typeGroups": {
@@ -365,7 +390,8 @@
     "moveTo": "Auf «{label}» umhängen",
     "restore": "Rückgängig",
     "requiredNeedsTarget": "Pflichtfeld: Die Werte können nur auf eine andere, schon gespeicherte Option umgehängt werden.",
-    "requiredOnlyMove": "Pflichtfeld: Die Werte werden umgehängt, nicht geleert."
+    "requiredOnlyMove": "Pflichtfeld: Die Werte werden umgehängt, nicht geleert.",
+    "optionsFromValues": "Die Optionen entstehen beim Speichern aus den vorhandenen Werten der Spalte."
   },
   "incomplete": "{count} unvollständig",
   "typeFilter": {
@@ -393,6 +419,34 @@
     "list_system_active_required": "Die Funktions-Liste lässt sich nicht deaktivieren.",
     "list_system_column_protected": "Diese Spalte gehört zur Funktions-Liste: nicht löschbar, Typ und Rolle bleiben.",
     "list_system_protected": "Die Funktions-Liste lässt sich nicht löschen. In den Einstellungen › Personen kann eine andere Liste ihre Rolle übernehmen."
+  },
+  "conversion": {
+    "failed": "Vorschau der Umwandlung konnte nicht geladen werden.",
+    "loading": "Werte werden geprüft …",
+    "locked": "Diese Spalte bestimmt Mitglieder eines Lesekreises. Umwandeln ist gesperrt, bis die Bindung in der Kreis-Verwaltung gelöst ist.",
+    "tooManyOptions": "Zu viele verschiedene Werte für eine Auswahl (höchstens 50). Wähle einen anderen Typ.",
+    "title": "Umwandeln in {type}",
+    "fits": "{count, plural, one {# Wert passt} other {# Werte passen}}",
+    "failing": "{count, plural, one {# Wert passt nicht} other {# Werte passen nicht}}",
+    "empty": "{count, plural, one {# Eintrag leer} other {# Einträge leer}}",
+    "examples": "Beispiele",
+    "becomes": "wird zu",
+    "emptyResult": "leer",
+    "failingExamples": "Passt nicht:",
+    "options": "{count, plural, one {# Option aus den Werten} other {# Optionen aus den Werten}}: {options}",
+    "saveClears": "Beim Speichern fragt hocX nach: Abbrechen oder umwandeln und unpassende Werte leeren.",
+    "saveConverts": "Beim Speichern werden alle Werte umgewandelt.",
+    "hint": "Neuer Datentyp: die bisherigen Werte werden beim Speichern umgewandelt.",
+    "confirmTitle": "Spalte umwandeln",
+    "confirmFailing": "«{title}»: {failing} von {filled} Werten passen nicht und werden geleert.",
+    "confirmAll": "«{title}»: alle {filled} Werte werden umgewandelt.",
+    "confirmClearLabel": "Umwandeln und Unpassende leeren",
+    "confirmLabel": "Umwandeln",
+    "looksLike": {
+      "number": "Diese Spalte sieht nach Zahlen aus – umwandeln?",
+      "date": "Diese Spalte sieht nach Daten aus – umwandeln?"
+    },
+    "convertTo": "In {type} umwandeln"
   },
   "profile": {
     "title": "Profil",
