@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount, LedgerLine, TenantFinanceSettings
-from app.services import ledger_service, public_id_service
+from app.services import accounting_math, ledger_service, public_id_service
 from app.services.ledger_service import LedgerError
 from app.services.ledger_templates import (
     ACCOUNT_KINDS,
@@ -34,6 +34,7 @@ from app.services.ledger_templates import (
 # Kontonummer im Kontenrahmen: 1–6 Ziffern, optional Punkt und 1–2 Ziffern (z. B. 331, 1020, 331.1)
 NUMBER_PATTERN = re.compile(r"^[0-9]{1,6}(\.[0-9]{1,2})?$")
 MAX_DEPTH = 2  # Gruppen-Ebenen über einem Konto
+MONEY_NUMBER_LIMIT = 200  # Vorschläge für Geldkonten nur unter den Passiven (111 … 199)
 
 
 def family(kind: str) -> str:
@@ -95,19 +96,15 @@ def money_suggestions(db: Session, tenant_id: int, chart: str | None) -> list[Mo
             )
         )
     )
-    candidate = MONEY_NUMBER_START
-    result: list[MoneySuggestion] = []
-    for account, name in money_accounts(db, tenant_id):
-        if account.number:
-            result.append(MoneySuggestion(account, name, None))
-            continue
-        while str(candidate) in taken or str(candidate) in reserved:
-            candidate += 1
-        suggestion = str(candidate) if candidate < 200 else None
-        if suggestion:
-            taken.add(suggestion)
-        result.append(MoneySuggestion(account, name, suggestion))
-    return result
+    accounts = money_accounts(db, tenant_id)
+    missing = [account for account, _name in accounts if not account.number]
+    proposals = iter(accounting_math.suggest_numbers(
+        len(missing), start=MONEY_NUMBER_START, taken=taken, reserved=reserved, limit=MONEY_NUMBER_LIMIT,
+    ))
+    return [
+        MoneySuggestion(account, name, None if account.number else next(proposals))
+        for account, name in accounts
+    ]
 
 
 def _assign_unparented(db: Session, tenant_id: int) -> int:
@@ -224,10 +221,6 @@ class AccountNode:
     balances: list[AccountBalance] = field(default_factory=list)
 
 
-def _signed(kind: str, debit: int, credit: int) -> int:
-    return debit - credit if kind in ("asset", "expense") else credit - debit
-
-
 def chart(db: Session, tenant_id: int, *, start: date | None, end: date | None, include_archived: bool) -> list[AccountNode]:
     """Alle Konten des Mandanten (alle Arten) mit Gruppe, Anzahl Bewegungen und Saldo im Zeitraum.
 
@@ -256,32 +249,24 @@ def chart(db: Session, tenant_id: int, *, start: date | None, end: date | None, 
             nodes[account.id] = node
         if not row.currency or account.is_group:
             continue
-        debit, credit = row.debit_rappen, row.credit_rappen
-        if account.kind not in ("income", "expense") and row.opening_rappen:
-            # Anfangsbestand (Soll - Haben vor dem Zeitraum) in Soll/Haben aufteilen
-            if row.opening_rappen > 0:
-                debit += row.opening_rappen
-            else:
-                credit += -row.opening_rappen
-        node.balances.append(AccountBalance(row.currency, debit, credit, _signed(account.kind, debit, credit)))
-    # Gruppen-Summen (Unterkonten zuerst: höchstens zwei Ebenen)
-    for _level in range(MAX_DEPTH):
-        sums: dict[int, dict[str, AccountBalance]] = {}
-        for node in nodes.values():
-            parent = node.account.parent_id
-            if parent is None or parent not in nodes:
-                continue
-            target = sums.setdefault(parent, {})
-            for item in node.balances:
-                total = target.setdefault(item.currency, AccountBalance(item.currency))
-                total.debit_rappen += item.debit_rappen
-                total.credit_rappen += item.credit_rappen
-        for group_id, by_currency in sums.items():
-            group = nodes[group_id]
-            group.balances = [
-                AccountBalance(c, b.debit_rappen, b.credit_rappen, _signed(group.account.kind, b.debit_rappen, b.credit_rappen))
-                for c, b in sorted(by_currency.items())
-            ]
+        debit, credit = accounting_math.with_opening(account.kind, row.debit_rappen, row.credit_rappen, row.opening_rappen)
+        node.balances.append(AccountBalance(row.currency, debit, credit, accounting_math.signed_balance(account.kind, debit, credit)))
+    # Gruppen-Summen über alle Ebenen (Rechenkern accounting_math.roll_up)
+    totals = accounting_math.roll_up(
+        {account_id: node.account.parent_id for account_id, node in nodes.items()},
+        {
+            account_id: {item.currency: (item.debit_rappen, item.credit_rappen) for item in node.balances}
+            for account_id, node in nodes.items() if node.balances and not node.account.is_group
+        },
+    )
+    for group_id, by_currency in totals.items():
+        group = nodes.get(group_id)
+        if group is None:
+            continue
+        group.balances = [
+            AccountBalance(currency, debit, credit, accounting_math.signed_balance(group.account.kind, debit, credit))
+            for currency, (debit, credit) in sorted(by_currency.items())
+        ]
     result = [node for node in nodes.values() if include_archived or not node.account.is_archived]
 
     def sort_key(node: AccountNode):

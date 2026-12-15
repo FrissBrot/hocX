@@ -109,3 +109,6 @@ loadtest/fixtures/*.zip
 # Von deploy.sh geschrieben (Update-Info der Wartungsseite, RUNBOOK Abschnitt 20)
 infra/maintenance/update-info.json
 infra/maintenance/.update-info.*
+
+# Hypothesis-Beispieldatenbank (Eigenschaftstests der Finanzen)
+.hypothesis/

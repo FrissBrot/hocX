@@ -10,3 +10,5 @@ pytest-xdist==3.8.0
 # Sicherheitsprüfung der Abhängigkeiten im Test-Container (Nachtlauf, lokal); dieselbe Version
 # installiert die CI (.github/workflows/ci.yml, Job dependency-audit)
 pip-audit==2.10.1
+# Eigenschaftstests der Finanzen (Qualitätsregel Finanzen 1.18: zufällige Buchungsfolgen, Referenz-Nachrechnung)
+hypothesis==6.170.17
