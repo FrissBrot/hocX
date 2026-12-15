@@ -380,5 +380,13 @@
     "collectText": "Jede Person bekommt ein Abgabefeld, z. B. für eine Bestätigung. {open} offen – erledigt sich mit der Datei; {done} schon erledigt – Feld gleich geschlossen.",
     "collectButton": "Abgabe erstellen",
     "fromSubmissionHint": "Sammelpendenz aus einer Abgabe: Aufgabe, Fälligkeit und Personen kommen aus der Abgabe und werden dort geändert. Jede Pendenz erledigt sich mit ihrer Datei."
+  },
+  "doneOn": "Erledigt am {date}",
+  "eventGroup": {
+    "sourceLine": "Termin",
+    "hiddenTitle": "Gemeinsamer Termin",
+    "count": "{count, plural, one {# Pendenz} other {# Pendenzen}}",
+    "show": "Pendenzen zu «{title}» zeigen",
+    "hide": "Pendenzen zu «{title}» ausblenden"
   }
 }

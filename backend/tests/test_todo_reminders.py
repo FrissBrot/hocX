@@ -120,7 +120,7 @@ def test_remind_all_open_skips_done_self_and_recently_reminded(db, org):
     assert (result.reminded, result.too_soon, result.limited) == (1, 1, 0)
     assert {n.recipient_id for n in _manual(db, org)} == {org.people["lea"].id, org.people["nico"].id}
     audit = db.execute(text("SELECT details_json FROM audit_log WHERE action = 'todo.reminded' AND entity_id = :id"), {"id": parent.id}).scalars().all()
-    assert audit == [{"scope": "open", "reminded": 1, "too_soon": 1, "limited": 0}]
+    assert audit == [{"scope": "open", "selected": False, "reminded": 1, "too_soon": 1, "limited": 0}]
 
 
 def test_remind_plain_todo_reminds_its_assignees(db, org):
@@ -206,3 +206,71 @@ def test_mail_has_fixed_text_without_amount_and_follows_preferences(db, org):
     lea.todo_status_id = _status_id(db, "done")
     db.flush()
     assert todo_notifications.items_for(db, [notification], org.people["lea"].id) == {}
+
+
+# ── 1.18: Auswahl im Popover «Erinnerung senden» und Stand im Pendenz-Popup ─────────────────
+
+
+def test_remind_only_selected_people(db, org):
+    from app.schemas.protocol import TodoReminderRequest
+
+    todo = _create(db, org, keys=("lea", "nico", "mia"), mode="shared")
+    payload = TodoReminderRequest(participant_ids=[org.people["nico"].public_id])
+    assert todo_routes.remind_todo(todo.public_id, payload=payload, db=db, user=org.anna).reminded == 1
+    assert {n.recipient_id for n in _manual(db, org)} == {org.people["nico"].id}
+    audit = db.execute(text("SELECT details_json FROM audit_log WHERE action = 'todo.reminded' AND entity_id = :id"), {"id": todo.id}).scalars().all()
+    assert audit[-1]["selected"] is True
+
+
+def test_selection_ignores_foreign_and_non_assigned_people(db, org):
+    from app.schemas.protocol import TodoReminderRequest
+
+    todo = _create(db, org, keys=("lea",), mode="shared")
+    foreign = make_app_user(db, "fremd-erinnern@example.com", first_name="Fremd")
+    # Mia gehört zur Organisation, ist aber nicht verantwortlich; die fremde Person gehört nicht dazu
+    payload = TodoReminderRequest(participant_ids=[org.people["mia"].public_id, foreign.public_id])
+    with pytest.raises(HTTPException) as caught:
+        todo_routes.remind_todo(todo.public_id, payload=payload, db=db, user=org.anna)
+    assert (caught.value.status_code, caught.value.detail["code"]) == (409, "todo_reminder_nobody")
+    assert _manual(db, org) == []
+
+
+def test_reminder_status_lists_people_channels_and_last_reminder(db, org):
+    todo = _create(db, org, keys=("anna", "lea", "nico"), mode="shared")
+    status = todo_routes.todo_reminder_status(todo.public_id, db=db, user=org.anna)
+    by_name = {item.name: item for item in status.recipients}
+    assert set(by_name) == {"Anna Muster", "Lea Muster", "Nico Muster"}
+    # Sich selbst nie; die anderen mit Kanälen nach ihren Einstellungen
+    assert by_name["Anna Muster"].is_self and not by_name["Anna Muster"].available and by_name["Anna Muster"].channels == []
+    assert by_name["Lea Muster"].available and "app" in by_name["Lea Muster"].channels
+    assert status.last_reminded_at is None
+
+    from app.schemas.protocol import TodoReminderRequest
+
+    todo_routes.remind_todo(todo.public_id, payload=TodoReminderRequest(participant_ids=[org.people["lea"].public_id]), db=db, user=org.anna)
+    status = todo_routes.todo_reminder_status(todo.public_id, db=db, user=org.anna)
+    by_name = {item.name: item for item in status.recipients}
+    assert not by_name["Lea Muster"].available and by_name["Lea Muster"].retry_at is not None
+    assert by_name["Nico Muster"].available
+    assert status.last_reminded_by == "Anna Muster" and status.last_reminded_by_self
+    assert status.last_reminded_names == ["Lea Muster"]
+
+
+def test_reminder_status_without_app_and_mail_is_not_available(db, org):
+    from app.models import NotificationPreference
+
+    todo = _create(db, org, keys=("lea",), mode="shared")
+    db.add(NotificationPreference(tenant_id=org.tenant.id, user_id=org.people["lea"].id, category="todo_reminders", enabled=False, app_enabled=False))
+    db.flush()
+    [lea] = todo_routes.todo_reminder_status(todo.public_id, db=db, user=org.anna).recipients
+    assert lea.channels == [] and not lea.available
+
+
+def test_reminder_status_rights_and_foreign_tenant(db, org):
+    todo = _create(db, org, keys=("lea",), mode="shared")
+    with pytest.raises(HTTPException) as caught:
+        todo_routes.todo_reminder_status(todo.public_id, db=db, user=org.lea)
+    assert caught.value.status_code == 403
+    with pytest.raises(HTTPException) as caught:
+        todo_routes.todo_reminder_status(todo.public_id, db=db, user=org.foreign)
+    assert caught.value.status_code == 404

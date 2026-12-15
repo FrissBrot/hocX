@@ -26,7 +26,10 @@ from app.schemas.protocol import (
     TodoDetailsUpdate,
     TodoListItem,
     TodoOwnDueUpdate,
+    TodoReminderRecipient,
+    TodoReminderRequest,
     TodoReminderResult,
+    TodoReminderStatus,
     TodoSubmissionCreate,
     TodoSubmissionCreated,
     TodoSubmissionStatus,
@@ -128,7 +131,7 @@ def create_standalone_todo(
     row = service.repository.get_row(db, todo.id)
     if row is None:
         raise HTTPException(status_code=500, detail="Created todo not found")
-    return service._row_to_list_item(db, row)
+    return service.with_linked_events(db, [row], [service._row_to_list_item(db, row)], event_read_scope(user))[0]
 
 
 _ASSIGNMENT_FIELDS = {"assigned_participant_id", "assigned_user_id", "assigned_participant_ids"}
@@ -254,6 +257,7 @@ def list_all_todos(
     require_permission(user, P.MEETINGS_READ)
     return service.list_todos_for_tenant(
         db, user.current_tenant_id, skip=skip, limit=limit, todo_scope=access_service.todo_read_scope(db, user),
+        event_scope=event_read_scope(user),
     )
 
 
@@ -271,7 +275,7 @@ def list_my_todos(
     require_any_permission(user, P.MEETINGS_READ, P.TODOS_COMPLETE_OWN)
     return service.list_todos_for_user(
         db, user.current_tenant_id, user.user_id, skip=skip, limit=limit,
-        todo_scope=access_service.todo_read_scope(db, user),
+        todo_scope=access_service.todo_read_scope(db, user), event_scope=event_read_scope(user),
     )
 
 
@@ -1243,9 +1247,41 @@ def close_collective(
 # ── Erinnern und eigene Frist je Person (1.16 T1) ─────────────────────────────────────
 
 
+@router.get("/protocol-todos/{todo_id}/reminder", response_model=TodoReminderStatus)
+def todo_reminder_status(
+    todo_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Stand für «Erinnern» im Pendenz-Popup (1.18, Design «Pendenz Erinnern»): die Personen, die
+    sich erinnern liessen, je mit Kanälen nach ihren Benachrichtigungs-Einstellungen, zuletzt
+    erinnert und ab wann wieder möglich, dazu die letzte Erinnerung. Rechte wie «Erinnern»
+    (meetings.edit, Pendenz lesbar). Personen einer Sammelpendenz nur, wenn die Eltern-Pendenz selbst
+    lesbar ist (sie ist die Pendenz dieser Anfrage)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    existing = _todo_or_404(db, user, todo_id)
+    result = todo_reminder_service.status(db, existing, actor_user_id=user.user_id)
+    person_ids = public_id_service.resolve_public_ids(db, Participant, [item.participant_id for item in result.recipients])
+    return TodoReminderStatus(
+        released=result.released,
+        recipients=[
+            TodoReminderRecipient(
+                participant_id=person_ids[item.participant_id], name=item.name, is_self=item.is_self, channels=list(item.channels),
+                last_reminded_at=item.last_reminded_at, available=item.available, retry_at=item.retry_at,
+            )
+            for item in result.recipients if item.participant_id in person_ids
+        ],
+        last_reminded_at=result.last_reminded_at,
+        last_reminded_by=result.last_reminded_by,
+        last_reminded_by_self=result.last_reminded_by_id is not None and result.last_reminded_by_id == user.user_id,
+        last_reminded_names=result.last_reminded_names,
+    )
+
+
 @router.post("/protocol-todos/{todo_id}/remind", response_model=TodoReminderResult)
 def remind_todo(
     todo_id: uuid.UUID,
+    payload: TodoReminderRequest | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -1259,8 +1295,13 @@ def remind_todo(
 
     enforce_rate_limit(f"todo-remind:{user.user_id}", limit=todo_reminder_service.REQUESTS_PER_HOUR, period_seconds=3600)
     existing = _todo_or_404(db, user, todo_id)
+    only: set[int] | None = None
+    if payload is not None and payload.participant_ids is not None:
+        # Auswahl im Popover (1.18): nur Personen des eigenen Mandanten; fremde/unbekannte fallen weg,
+        # und remind() nimmt ohnehin nur Ziele dieser Pendenz
+        only = set(public_id_service.resolve_internal_ids(db, Participant, payload.participant_ids, tenant_id=user.current_tenant_id).values())
     try:
-        result = todo_reminder_service.remind(db, existing, actor_user_id=user.user_id)
+        result = todo_reminder_service.remind(db, existing, actor_user_id=user.user_id, only=only)
         db.commit()
     except todo_reminder_service.ReminderError as exc:
         # Nichts geschrieben: remind wirft nur, wenn keine Erinnerung entstanden ist
@@ -1275,7 +1316,7 @@ def remind_todo(
     scope = "open" if todo_collective_service.is_parent(existing) else "person" if todo_collective_service.is_child(existing) else "todo"
     audit.log(
         db, action="todo.reminded", actor=user, entity_type="protocol_todo", entity_id=existing.id,
-        details={"scope": scope, "reminded": result.reminded, "too_soon": result.too_soon, "limited": result.limited},
+        details={"scope": scope, "selected": only is not None, "reminded": result.reminded, "too_soon": result.too_soon, "limited": result.limited},
     )
     parent_id = existing.id if todo_collective_service.is_parent(existing) else existing.parent_id
     # Personen der Sammelpendenz nur zurück, wenn die Eltern-Pendenz selbst lesbar ist (Security-Review 1.16 T1)

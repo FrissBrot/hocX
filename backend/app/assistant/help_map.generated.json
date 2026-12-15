@@ -342,6 +342,42 @@
    }
   },
   {
+   "id": "todos.remind",
+   "kind": "action",
+   "route": "/todos",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Erinnern",
+    "en": "Remind",
+    "fr": "Rappeler",
+    "it": "Ricorda"
+   },
+   "hint": {
+    "de": "Im Pendenz-Dialog verantwortliche Personen an eine Pendenz erinnern.",
+    "en": "Remind the people responsible for a todo from the todo dialog.",
+    "fr": "Rappeler une tâche aux personnes responsables depuis la fenêtre de la tâche.",
+    "it": "Ricordare un'attività alle persone responsabili dalla finestra dell'attività."
+   },
+   "keywords": {
+    "de": "erinnern erinnerung pendenz verantwortlich mahnen",
+    "en": "remind reminder todo responsible",
+    "fr": "rappel rappeler tâche responsable",
+    "it": "promemoria ricordare attività responsabile"
+   },
+   "docs": {
+    "page": "benutzer/todos/",
+    "anchor": "erinnern-dialog",
+    "title": "Pendenzen"
+   }
+  },
+  {
    "id": "submissions",
    "kind": "page",
    "route": "/submission-assignments",

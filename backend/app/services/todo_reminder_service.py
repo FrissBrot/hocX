@@ -111,12 +111,16 @@ def sent_today(db: Session, tenant_id: int, *, now: datetime | None = None) -> i
     ) or 0)
 
 
-def remind(db: Session, todo: ProtocolTodo, *, actor_user_id: int | None, now: datetime | None = None) -> ReminderResult:
+def remind(
+    db: Session, todo: ProtocolTodo, *, actor_user_id: int | None, now: datetime | None = None, only: set[int] | None = None,
+) -> ReminderResult:
     """Erinnerungen anlegen (ohne Commit). Wirft ``ReminderError``, wenn niemand erinnert wurde:
     ``todo_reminder_nobody`` (niemand offen bzw. nur man selbst), ``todo_reminder_too_soon`` (alle
-    in den letzten 24 h schon erinnert) oder ``todo_reminder_limit`` (Tagesgrenze der Organisation)."""
+    in den letzten 24 h schon erinnert) oder ``todo_reminder_limit`` (Tagesgrenze der Organisation).
+    ``only`` (1.18, Auswahl im Popover): nur diese Personen (interne IDs); wer kein Ziel der Pendenz
+    ist, fällt still weg - eine Auswahl ohne gültiges Ziel ergibt ``todo_reminder_nobody``."""
     now = now or _now()
-    pairs = [(item, pid) for item, pid in targets(db, todo) if pid != actor_user_id]
+    pairs = [(item, pid) for item, pid in targets(db, todo) if pid != actor_user_id and (only is None or pid in only)]
     if not pairs:
         raise ReminderError("todo_reminder_nobody", "Niemand zu erinnern: keine offene Person.")
     # Tagesgrenze: Zählen und Schreiben unter einer Sperre je Mandant (bis Commit/Rollback der Anfrage)
@@ -180,3 +184,95 @@ def last_reminders(db: Session, children: dict[int, int]) -> dict[int, tuple[dat
         for subject_id, (created_at, by) in latest.items():
             result[subject_id] = (created_at, names.get(by) if by is not None else None)
     return result
+
+
+# ── Stand für das Pendenz-Popup (1.18, Design «Pendenz Erinnern») ──────────────────────────
+
+
+@dataclass(frozen=True)
+class RecipientStatus:
+    participant_id: int
+    name: str
+    is_self: bool
+    channels: tuple[str, ...]
+    last_reminded_at: datetime | None
+    available: bool
+    retry_at: datetime | None
+
+
+@dataclass(frozen=True)
+class ReminderStatus:
+    released: bool
+    recipients: list[RecipientStatus]
+    last_reminded_at: datetime | None
+    last_reminded_by_id: int | None
+    last_reminded_by: str | None
+    last_reminded_names: list[str]
+
+
+def channels_for(db: Session, tenant_id: int, participant_id: int) -> tuple[str, ...]:
+    """Über welche Kanäle eine Erinnerung die Person erreichen würde - dieselben Prüfungen wie beim
+    Versand (dispatch: Adresse, Login/«ohne Login benachrichtigen», Mail-Einstellung der Kategorie;
+    inbox: Konto mit Login, App-Einstellung). Leer = sie bekäme nichts."""
+    from app.notifications import inbox
+    from app.notifications.catalog import KINDS
+    from app.notifications.dispatch import preference_enabled, recipient_block_reason
+
+    spec = KINDS[KIND]
+    channels: list[str] = []
+    person = db.get(Participant, participant_id)
+    if spec.mail and recipient_block_reason(person, tenant_id, spec.group) is None and preference_enabled(db, participant_id, spec.category):
+        channels.append("email")
+    if spec.inbox and inbox.eligible(db, KIND, tenant_id, [participant_id]):
+        channels.append("app")
+    return tuple(channels)
+
+
+def status(db: Session, todo: ProtocolTodo, *, actor_user_id: int | None, now: datetime | None = None) -> ReminderStatus:
+    """Wer sich erinnern liesse (je Person Kanäle, zuletzt erinnert, ab wann wieder) und die letzte
+    Erinnerung zur Pendenz (wann, von wem, an wen). Schreibt nichts."""
+    now = now or _now()
+    try:
+        pairs = targets(db, todo)
+        released = True
+    except ReminderError:
+        pairs, released = [], False
+    ids = [item.id for item, _ in pairs] or [todo.id]
+    latest = _latest(db, todo.tenant_id, ids)
+    people = [pid for _, pid in pairs]
+    names = dict(db.execute(
+        select(Participant.id, Participant.display_name).where(Participant.id.in_(people), Participant.tenant_id == todo.tenant_id)
+    ).all()) if people else {}
+    recipients: list[RecipientStatus] = []
+    for item, pid in pairs:
+        last = latest.get((item.id, pid))
+        last_at = last[1] if last is not None else None
+        retry = last_at + INTERVAL if last_at is not None and last_at > now - INTERVAL else None
+        is_self = pid == actor_user_id
+        channels = () if is_self else channels_for(db, todo.tenant_id, pid)
+        recipients.append(RecipientStatus(
+            participant_id=pid, name=names.get(pid) or "", is_self=is_self, channels=channels, last_reminded_at=last_at,
+            available=not is_self and retry is None and bool(channels), retry_at=retry,
+        ))
+    # Letzte Erinnerung: jüngster Zeitpunkt; dieselbe Aktion (gleiche Transaktion) teilt ihn
+    rows = db.execute(
+        select(Notification.created_at, Notification.recipient_id, Notification.payload)
+        .where(Notification.tenant_id == todo.tenant_id, Notification.kind == KIND, Notification.subject_id.in_(ids))
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
+        .limit(200)
+    ).all()
+    last_at = rows[0][0] if rows else None
+    batch = [row for row in rows if row[0] == last_at] if rows else []
+    by = (batch[0][2] or {}).get("by") if batch else None
+    by_id = by if isinstance(by, int) else None
+    extra = {pid for _, pid, _ in batch} | ({by_id} if by_id is not None else set())
+    missing = extra - set(names)
+    if missing:
+        names.update(dict(db.execute(
+            select(Participant.id, Participant.display_name).where(Participant.id.in_(missing), Participant.tenant_id == todo.tenant_id)
+        ).all()))
+    return ReminderStatus(
+        released=released, recipients=recipients, last_reminded_at=last_at, last_reminded_by_id=by_id,
+        last_reminded_by=names.get(by_id) if by_id is not None else None,
+        last_reminded_names=[names[pid] for pid in dict.fromkeys(pid for _, pid, _ in batch) if names.get(pid)],
+    )

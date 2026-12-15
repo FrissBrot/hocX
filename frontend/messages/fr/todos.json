@@ -380,5 +380,13 @@
     "collectText": "Chaque personne reçoit un champ de remise, p. ex. pour une attestation. {open} ouvertes – se terminent avec le fichier ; {done} déjà terminées – champ fermé tout de suite.",
     "collectButton": "Créer la remise",
     "fromSubmissionHint": "Tâche groupée issue d’une remise : tâche, échéance et personnes viennent de la remise et se modifient là-bas. Chaque tâche se termine avec son fichier."
+  },
+  "doneOn": "Terminée le {date}",
+  "eventGroup": {
+    "sourceLine": "Événement",
+    "hiddenTitle": "Événement commun",
+    "count": "{count, plural, one {# tâche} other {# tâches}}",
+    "show": "Afficher les tâches de « {title} »",
+    "hide": "Masquer les tâches de « {title} »"
   }
 }

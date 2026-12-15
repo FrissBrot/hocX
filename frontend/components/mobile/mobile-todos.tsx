@@ -10,6 +10,8 @@ import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession } from "@/components/mobile/mobile-shell";
 import { TodoCreateSheet, TodoDetailSheet, todoDueLabel } from "@/components/mobile/mobile-todo-sheets";
 import { MobileCollectiveMembers, MobileCollectiveToggle } from "@/components/mobile/mobile-todo-collective";
+import { MobileTodoEventHead } from "@/components/mobile/mobile-todo-event";
+import { bundleByEvent, type TodoListEntry } from "@/components/todos/todo-event-group";
 import {
   MobileAvatar,
   MobileCheck,
@@ -152,7 +154,7 @@ export function MobileTodoRow({
   );
 }
 
-type Group = { key: string; label: string; tone: "danger" | "muted" | "success"; items: TodoListItem[] };
+type Group = { key: string; label: string; tone: "danger" | "muted" | "success"; items: TodoListItem[]; entries: TodoListEntry[] };
 
 function sortByDue(list: TodoListItem[]): TodoListItem[] {
   return [...list].sort((a, b) => (a.resolved_due_date ?? "9999").localeCompare(b.resolved_due_date ?? "9999"));
@@ -186,6 +188,15 @@ export function MobileTodos({
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(searchParams.get("todo"));
   const [creating, setCreating] = useState(false);
+  // Zugeklappte Termin-Köpfe (1.18; Standard aufgeklappt)
+  const [collapsedEvents, setCollapsedEvents] = useState<Set<string>>(() => new Set());
+  const toggleEvent = (key: string) =>
+    setCollapsedEvents((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   // Aufgeklappte Sammelpendenzen (Design s7)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const toggleExpanded = (id: string) =>
@@ -228,8 +239,15 @@ export function MobileTodos({
         );
     const dated = [...open, ...digest].filter((todo) => !isSubmissionCollective(todo));
     const result: Group[] = [];
+    // Pendenzen desselben Termins unter einem Kopf (1.18, wie am Desktop); Sammelpendenzen und
+    // einzeln aufgeführte Personen einer Sammelpendenz behalten ihre eigene Darstellung
+    const digestIds = new Set(digest.map((todo) => todo.id));
+    const bundleable = (todo: TodoListItem) => !isCollectiveParent(todo) && !digestIds.has(todo.id);
     const push = (key: string, label: string, tone: Group["tone"], items: TodoListItem[]) => {
-      if (items.length) result.push({ key, label, tone, items: sortByDue(items) });
+      if (items.length) {
+        const sorted = sortByDue(items);
+        result.push({ key, label, tone, items: sorted, entries: bundleByEvent(sorted, today, bundleable) });
+      }
     };
     if (status !== "done") {
       push("overdue", t("todos.groupOverdue"), "danger", dated.filter(isTodoOverdue));
@@ -245,6 +263,38 @@ export function MobileTodos({
 
   const openTodo = todos.find((todo) => todo.id === openId) ?? null;
   const todoById = useMemo(() => new Map(todos.map((todo) => [todo.id, todo])), [todos]);
+
+  /** Eine Zeile (samt aufgeklappter Sammelpendenz); auch unter einem Termin-Kopf (1.18). */
+  function renderRow(todo: TodoListItem) {
+    // Einzeln aufgeführte Person einer Sammelpendenz: führt zur Sammelpendenz
+    const digestParent = todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
+    const digest = !onlyMine && !!digestParent && isSubmissionCollective(digestParent);
+    // Sammelpendenz mit sichtbaren Personen: aufklappbar (Namen nur für wer sie sieht)
+    const members = isCollectiveParent(todo) ? todo.collective_members ?? [] : [];
+    const expandable = members.length > 0;
+    const expanded = expandable && expandedIds.has(todo.id);
+    return (
+      <Fragment key={todo.id}>
+        <MobileTodoRow
+          todo={todo}
+          canEdit={canEdit}
+          tagConfig={tagConfig}
+          fineRunning={runningFines.has(todo.id)}
+          digestOf={digest ? digestParent!.task : null}
+          expanded={expandable ? expanded : null}
+          onToggle={() => (expandable ? toggleExpanded(todo.id) : void toggle(todo))}
+          onOpen={() => setOpenId(digest ? digestParent!.id : todo.id)}
+        />
+        {expanded ? (
+          <MobileCollectiveMembers
+            members={members}
+            runningFines={runningFines}
+            onOpenMember={(id) => (todoById.has(id) ? () => setOpenId(id) : undefined)}
+          />
+        ) : null}
+      </Fragment>
+    );
+  }
 
   return (
     <div className="mobile-page mobile-page-list">
@@ -304,36 +354,14 @@ export function MobileTodos({
             <span className="mobile-muted-sm">{group.items.length}</span>
           </div>
           <div className="mobile-card mobile-list-card">
-            {group.items.map((todo) => {
-              // Einzeln aufgeführte Person einer Sammelpendenz: führt zur Sammelpendenz
-              const digestParent = todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
-              const digest = !onlyMine && !!digestParent && isSubmissionCollective(digestParent);
-              // Sammelpendenz mit sichtbaren Personen: aufklappbar (Namen nur für wer sie sieht)
-              const members = isCollectiveParent(todo) ? todo.collective_members ?? [] : [];
-              const expandable = members.length > 0;
-              const expanded = expandable && expandedIds.has(todo.id);
-              return (
-                <Fragment key={todo.id}>
-                  <MobileTodoRow
-                    todo={todo}
-                    canEdit={canEdit}
-                    tagConfig={tagConfig}
-                    fineRunning={runningFines.has(todo.id)}
-                    digestOf={digest ? digestParent!.task : null}
-                    expanded={expandable ? expanded : null}
-                    onToggle={() => (expandable ? toggleExpanded(todo.id) : void toggle(todo))}
-                    onOpen={() => setOpenId(digest ? digestParent!.id : todo.id)}
-                  />
-                  {expanded ? (
-                    <MobileCollectiveMembers
-                      members={members}
-                      runningFines={runningFines}
-                      onOpenMember={(id) => (todoById.has(id) ? () => setOpenId(id) : undefined)}
-                    />
-                  ) : null}
-                </Fragment>
-              );
-            })}
+            {group.entries.map((entry) => entry.kind === "event" ? (
+              <Fragment key={`bundle:${entry.bundle.key}`}>
+                <MobileTodoEventHead bundle={entry.bundle} expanded={!collapsedEvents.has(entry.bundle.key)} onToggle={() => toggleEvent(entry.bundle.key)} />
+                {!collapsedEvents.has(entry.bundle.key) ? (
+                  <div className="todos-own-event-children">{entry.bundle.todos.map((todo) => renderRow(todo))}</div>
+                ) : null}
+              </Fragment>
+            ) : renderRow(entry.todo))}
           </div>
         </section>
       ))}

@@ -4917,6 +4917,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/protocol-todos/{todo_id}/reminder": {
+      "handler": "todos.todo_reminder_status",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
       "handler": "todos.stop_submission_from_todo",
       "requires": [

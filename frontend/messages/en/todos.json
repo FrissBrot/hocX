@@ -380,5 +380,13 @@
     "collectText": "Each person gets a submission field, e.g. for a confirmation. {open} open – completes with the file; {done} already done – field closed right away.",
     "collectButton": "Create submission",
     "fromSubmissionHint": "Group task from a submission: task, due date and people come from the submission and are changed there. Each task completes with its file."
+  },
+  "doneOn": "Done on {date}",
+  "eventGroup": {
+    "sourceLine": "Event",
+    "hiddenTitle": "Shared event",
+    "count": "{count, plural, one {# todo} other {# todos}}",
+    "show": "Show todos for “{title}”",
+    "hide": "Hide todos for “{title}”"
   }
 }
