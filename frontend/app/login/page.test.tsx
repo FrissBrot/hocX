@@ -85,6 +85,21 @@ it("shows a disabled login in the UI language", async () => {
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Die Anmeldung ist für dieses Konto deaktiviert."));
 });
 
+it("shows a tenant locked for deletion in the UI language instead of the raw backend text", async () => {
+  api.mockImplementation((url: string) => {
+    if (url === "/api/auth/login") {
+      return Promise.reject(new ApiError("ROHER BACKEND-TEXT", "auth", 403, { code: "tenant_locked", message: "ROHER BACKEND-TEXT" }));
+    }
+    return Promise.resolve(null);
+  });
+
+  render(<LoginPage />);
+  submitPassword();
+
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Diese Organisation ist gesperrt. Eine Anmeldung ist nicht möglich."));
+  expect(screen.queryByText("ROHER BACKEND-TEXT")).not.toBeInTheDocument();
+});
+
 it("shows a clear message when sign-in needs an email code but email delivery is down", async () => {
   api.mockImplementation((url: string) => {
     if (url === "/api/auth/login") {
