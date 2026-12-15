@@ -19,7 +19,7 @@ Plan: audit-reports/plans/release-1.18/personen-abschlusscheck-BAU-PRUEFUNG.md (
    keinen GRANT (1520) - die Policy hält die Grenze, falls ein späterer GRANT dazukommt.
 
 Revision ID: 1540_list_classification
-Revises: 1640_package_request
+Revises: 1690_close_check
 Create Date: 2026-12-15
 """
 
@@ -27,7 +27,7 @@ import sqlalchemy as sa  # noqa: F401
 from alembic import op  # noqa: F401
 
 revision = "1540_list_classification"
-down_revision = "1640_package_request"
+down_revision = "1690_close_check"
 branch_labels = None
 depends_on = None
 

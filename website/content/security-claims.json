@@ -2243,6 +2243,40 @@
       ]
     },
     {
+      "id": "MT-D-CLOSE-CHECK",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Prüfung vor dem Abschliessen eines Protokolls läuft vollständig in hocX, ohne KI-Anbieter. Hinweise zeigt sie nur Personen, die das Protokoll bearbeiten dürfen, und nennt nur, was diese ohnehin lesen dürfen. Ignorierte Hinweise sind Daten der Organisation und von der Datenbank je Organisation getrennt; plattformweit gezählt wird nur, wie oft eine Regel angezeigt, übernommen oder ignoriert wird, nie der Inhalt oder die Organisation",
+        "en": "The check before closing minutes runs entirely inside hocX, without an AI provider. It only shows hints to people who may edit the minutes, and only mentions what they may read anyway. Ignored hints belong to the organisation and are separated per organisation by the database itself; across the platform hocX only counts how often a rule was shown, applied or ignored, never the content or the organisation",
+        "fr": "Le contrôle avant la clôture d’un procès-verbal s’exécute entièrement dans hocX, sans prestataire d’IA. Il n’affiche des indications qu’aux personnes autorisées à modifier le procès-verbal et ne mentionne que ce qu’elles peuvent déjà lire. Les indications ignorées appartiennent à l’organisation et sont séparées par organisation par la base de données elle-même ; à l’échelle de la plateforme, hocX compte seulement combien de fois une règle a été affichée, reprise ou ignorée, jamais le contenu ni l’organisation",
+        "it": "Il controllo prima della chiusura di un verbale avviene interamente in hocX, senza fornitori di IA. Mostra indicazioni solo a chi può modificare il verbale e cita solo ciò che queste persone possono già leggere. Le indicazioni ignorate appartengono all’organizzazione e sono separate per organizzazione dal database stesso; a livello di piattaforma hocX conta solo quante volte una regola è stata mostrata, applicata o ignorata, mai il contenuto o l’organizzazione"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/api/routes/protocol_close_check.py",
+          "symbol": "def _open_protocol"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1690_close_check.py",
+          "symbol": "hocx_close_check_count"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_close_check.py",
+          "test": "test_decisions_are_tenant_isolated_under_rls"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_close_check.py",
+          "test": "test_only_editors_of_readable_open_protocols"
+        }
+      ]
+    },
+    {
       "id": "MT-D-ASSISTANT-HISTORY",
       "section": "mandanten",
       "slot": "detail",

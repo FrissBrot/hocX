@@ -159,6 +159,56 @@ def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin:
     return _read(db)
 
 
+class CloseCheckModeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["active", "quiet", "shadow", "off"]
+
+
+def _close_check_rules(db: Session) -> dict:
+    """Abschluss-Check (1.18): Regeln mit Modus und Zählern der letzten 30 Tage (nur Zahlen, kein Inhalt)."""
+    from app.services.close_check import store
+    from app.services.close_check.rules import RULES
+
+    modes = store.modes(db)
+    states = store.states(db)
+    numbers = store.stats(db, since=store.window_start(30))
+    rows = []
+    for code, rule in RULES.items():
+        state = states.get(code)
+        rows.append({
+            "rule": code, "group": rule.group, "level": rule.level, "default_mode": rule.default_mode, "mode": modes[code],
+            "mode_reason": state.mode_reason if state else "default",
+            "changed_at": state.changed_at.isoformat() if state and state.changed_at else None,
+            "review_cases": state.review_cases if state else None, "review_ignored": state.review_ignored if state else None,
+            "last_30_days": {outcome: numbers.get(code, {}).get(outcome, 0) for outcome in ("shown", "accepted", "ignored", "shadow")},
+        })
+    return {"rules": rows}
+
+
+@router.get("/assistant/close-check")
+def get_close_check_rules(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    return _close_check_rules(db)
+
+
+@router.put("/assistant/close-check/{rule}", dependencies=[Depends(require_step_up("platform-settings"))])
+def put_close_check_rule(rule: str, payload: CloseCheckModeUpdate, db: Session = Depends(get_db),
+                         admin: CurrentAdmin = Depends(require_admin_owner)):
+    """Modus einer Regel von Hand setzen (Schattenregel freischalten, leiser, aus). Der Job
+    ``close_check_rule_review`` ändert eine von Hand gesetzte Regel nicht mehr."""
+    from app.services.close_check import store
+    from app.services.close_check.rules import RULES
+
+    if rule not in RULES:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    before = store.modes(db)[rule]
+    store.set_mode(db, rule, payload.mode, reason="console")
+    audit.log(db, action="close_check.rule_mode_changed", actor_email=admin.email, entity_type="close_check_rule",
+              details={"rule": rule, "before": before, "after": payload.mode})
+    db.commit()
+    return _close_check_rules(db)
+
+
 @router.put("/assistant/pilot", dependencies=[Depends(require_step_up("platform-settings"))])
 def put_assistant_pilot(payload: PilotUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
     tenant_id = db.scalar(select(Tenant.id).where(Tenant.public_id == payload.tenant_id))
