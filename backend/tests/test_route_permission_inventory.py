@@ -50,6 +50,8 @@ ALLOWED = {
     "event_attendance.list_my_events": "eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16)",
     "event_attendance.set_my_rsvp": "eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16)",
     "assistant.get_assistant_status": "eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use",
+    "assistant.delete_assistant_conversation": "eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630)",
+    "assistant.delete_assistant_history": "ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630)",
     "dashboard.get_dashboard": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget",
     "dashboard.get_my_dashboard_layout": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)",
     "dashboard.put_my_dashboard_layout": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)",

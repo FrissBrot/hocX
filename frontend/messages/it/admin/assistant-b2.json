@@ -5,7 +5,7 @@
       "packages": "Pacchetti"
     },
     "billing": {
-      "description": "Mese corrente: contingente da abbonamento e pacchetti, acquisto (token misurati × prezzo d'acquisto), ricavo (prezzo pacchetti pro rata) e margine. Solo numeri, mai contenuti.",
+      "description": "Mese corrente: contingente da abbonamento e pacchetti, acquisto (token misurati × prezzo d'acquisto), ricavo (prezzo pacchetti pro rata) e margine. Solo numeri, mai contenuti. Le domande di seguito con cronologia inviano più token; ciò è incluso nell'acquisto misurato e quindi nel margine.",
       "csv": "Scarica CSV",
       "cost": "Acquisto",
       "revenue": "Ricavo",

@@ -97,6 +97,23 @@
     },
     {
       "title": {
+        "de": "KI-Assistent: Verlauf auf Wunsch",
+        "en": "AI assistant: history on request",
+        "fr": "Assistant IA : historique sur demande",
+        "it": "Assistente IA: cronologia su richiesta"
+      },
+      "text": {
+        "de": "Organisationen können einen Verlauf von 7 oder 30 Tagen einschalten (Standard: kein Verlauf). Jede Person sieht nur ihre eigenen Unterhaltungen, kann sie löschen und Folgefragen im Zusammenhang stellen. Beim Öffnen prüft hocX die Quellen erneut und blendet aus, was die Person nicht mehr sehen darf.",
+        "en": "Organisations can switch on a history of 7 or 30 days (default: no history). Each person only sees their own conversations, can delete them and ask follow-up questions in context. When opening, hocX checks the sources again and hides anything the person may no longer see.",
+        "fr": "Les organisations peuvent activer un historique de 7 ou 30 jours (par défaut : aucun historique). Chaque personne ne voit que ses propres conversations, peut les supprimer et poser des questions de suivi dans leur contexte. À l'ouverture, hocX vérifie à nouveau les sources et masque ce que la personne ne peut plus voir.",
+        "it": "Le organizzazioni possono attivare una cronologia di 7 o 30 giorni (predefinito: nessuna cronologia). Ogni persona vede solo le proprie conversazioni, può eliminarle e porre domande successive nel contesto. All'apertura hocX verifica di nuovo le fonti e nasconde ciò che la persona non può più vedere."
+      },
+      "features": [
+        "assistant"
+      ]
+    },
+    {
+      "title": {
         "de": "Claude-Zugang: Suche in Protokollen, Anwesenheit und Statistik",
         "en": "Claude connection: search in minutes, attendance and statistics",
         "fr": "Accès Claude : recherche dans les PV, présences et statistiques",

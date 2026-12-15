@@ -24,9 +24,43 @@ eurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.
 - Die Antwort nennt ihre **Quellen** (Seiten dieser Hilfe). Antworten können Fehler enthalten;
   prüfe im Zweifel die Quelle.
 - Unter jeder Antwort kannst du **Hilfreich** oder **Nicht hilfreich** wählen. Gespeichert wird nur
-  die Bewertung, nie die Frage oder die Antwort.
+  die Bewertung (die Frage und die Antwort nur im [Verlauf](#verlauf), falls eure Organisation ihn
+  gewählt hat).
 
-Die Unterhaltung wird nicht gespeichert und endet beim Neuladen der Seite.
+Ohne Verlauf (Standard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.
+Jede Frage steht dann für sich.
+
+## Verlauf {#verlauf}
+
+Hat eure Organisation unter *Einstellungen › Assistent › Verlauf* **7 Tage** oder **30 Tage** gewählt,
+speichert hocX deine Unterhaltungen mit dem Assistenten. Im Assistenten erscheinen dann oben zwei Knöpfe:
+
+- **Verlauf** zeigt deine gespeicherten Unterhaltungen (Titel = erste Frage, Zeitpunkt, Anzahl Fragen),
+  mit dem Hinweis «Nur für dich sichtbar · wird nach … Tagen gelöscht». Ein Klick öffnet eine
+  Unterhaltung; dort kannst du weiterfragen. Mit dem Papierkorb löschst du eine Unterhaltung, mit
+  **Ganzen Verlauf löschen** alle.
+- **Neue Unterhaltung** beginnt von vorn.
+
+Was du dazu wissen solltest:
+
+- **Nur du** siehst deinen Verlauf. Weder die Administration eurer Organisation noch hocX in der
+  Plattform-Verwaltung können ihn ansehen. Er steht in der [Datenauskunft](mitglieder.md#datenauskunft), die du im
+  Profil selbst herunterlädst – nicht im Export der Organisation und nicht in einer Datenauskunft, die
+  eine andere Person für dich erstellt.
+- **Folgefragen:** In einer gespeicherten Unterhaltung schickt hocX die letzten drei Fragen und Antworten
+  als Zusammenhang mit – ebenfalls mit Platzhaltern statt Namen (siehe [Datenschutz](#datenschutz)).
+  So versteht der Assistent «Und wer leitet es?». Antworten mit **vertraulichen Inhalten** gehen nur
+  mit, wenn du die neue Frage wieder mit **Mit vertraulichen Inhalten fragen** bestätigst; sonst
+  bleiben sie draussen, und unter der Antwort steht, wie viele nicht mitgingen.
+- **Erneute Prüfung:** Öffnest du eine alte Unterhaltung, prüft hocX für jede Antwort erneut, ob du
+  ihre Quellen noch sehen darfst. Wurde ein Inhalt seither höher eingestuft, gelöscht oder hast du ein
+  Recht verloren, steht statt der Antwort «Diese Antwort ist nicht mehr verfügbar». Deine Frage bleibt
+  stehen.
+- **Löschen:** Nach Ablauf der Frist löscht hocX ältere Fragen automatisch (täglich). Stellt eure
+  Organisation die Frist kürzer, schaltet sie den Verlauf oder den Assistenten aus oder wird dein Konto
+  gelöscht, wird sofort gelöscht, was nicht mehr gilt. Sicherungen enthalten den Verlauf bis zum Ablauf
+  ihrer Aufbewahrungsfrist.
+- Die Bewertung (Daumen) ist nur am Tag der Frage möglich, nicht im Verlauf.
 
 ## Hierhin {#hierhin}
 
@@ -103,6 +137,10 @@ Bestätigung je Frage** hat einen eigenen Hinweis und eine eigene Bestätigung.
 Wer Fragen zu Daten stellen darf, regelt das Recht **Assistent: Fragen zu Daten**. Beim Update erhalten
 es alle Rollen mit «Assistent nutzen».
 
+Unter **Verlauf** wählst du **Kein Verlauf** (Standard), **7 Tage** oder **30 Tage** und speicherst. hocX
+kann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder
+ausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe [Verlauf](#verlauf).
+
 ## Kontingent {#kontingent}
 
 Jede Organisation hat je Kalendermonat ein Kontingent an **Fragen**; wie viele, legt das Abo fest.
@@ -166,8 +204,13 @@ Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht be
   Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.
   Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die
   Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.
-- Fragen, Antworten und nachgelesene Inhalte werden in hocX weder gespeichert noch protokolliert. hocX
-  zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),
+- **Ohne Verlauf** werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch
+  protokolliert. **Mit Verlauf** speichert hocX für die gewählte Frist nur für dich: deine Frage, die
+  angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür
+  gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die
+  vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.
+  Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich
+  abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),
   Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche
   Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt
   hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu

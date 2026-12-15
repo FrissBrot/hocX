@@ -209,3 +209,5 @@ Erwähnungen in Protokolltexten enthalten nur den Satz bzw. die Tabellenzelle mi
 anderer Personen (auch Gäste ohne Eintrag in der Personenliste), E-Mail-Adressen und
 Telefonnummern sind darin geschwärzt. Lädt eine Person ihre eigenen Daten herunter, fehlen die
 Titel von Protokollen und Traktanden, die sie noch nicht lesen darf; Nummer und Datum stehen da.
+Den Verlauf des KI-Assistenten enthält nur die Auskunft, die eine Person selbst herunterlädt (siehe
+[Assistent › Verlauf](assistent.md#verlauf)).

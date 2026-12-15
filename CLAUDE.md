@@ -75,7 +75,13 @@ Hauptknopf = Eintrag in der Hilfe-Landkarte `help/map.json` (Aktion mit `data-he
 Frontend, Kurztext in allen Sprachen) und Benutzerdoku, danach `python3 scripts/sync-help-map.py`
 (CI `--check`), (3) Rechte/Features im Eintrag wie in der Navigation, (4) Zahlen rechnet hocX, nie das
 Modell. Im Produkt nur europäische KI-Anbieter (`app/assistant/provider.py`), Fragen/Antworten nie
-speichern oder loggen.
+loggen und nie speichern - einzige, bewusste Ausnahme ist der **Verlauf** (1.17, `app/assistant/history.py`,
+Migration 1630): nur wenn die Organisation 7 oder 30 Tage gewählt hat (Standard aus, Obergrenze der
+Plattform), nur der gezeigte Stand (nie pseudonymisierte Fassungen, rohe Werkzeugergebnisse,
+Suchbegriffe oder Bestätigungs-Token), nur für die Person selbst (jede Abfrage auf Mandant UND Person),
+beim Öffnen Quellen erneut geprüft, Löschlauf im Job `assistant_cleanup`, nur in der Selbstauskunft.
+Kontext für Folgefragen kommt nur serverseitig aus diesem Verlauf, läuft durch ANON, vertrauliche Paare
+nur mit neuer Bestätigung. Neue Speicherorte für Fragen/Antworten gehören in dieses Modul.
 
 ## Produktgrundsätze: Anonymisierung gegenüber externer KI (verbindlich, seit 1.17)
 

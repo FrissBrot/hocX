@@ -116,6 +116,8 @@ export type AssistantStreamRequest = {
   area: string;
   locale: string;
   confidential_token?: string | null;
+  /** Verlauf (1.17): Unterhaltung für Folgefragen (nur mit Verlauf der Organisation wirksam). */
+  conversation_id?: string | null;
 };
 
 /**
@@ -133,7 +135,7 @@ export async function askAssistantStream(
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({ ...request, confidential_token: request.confidential_token ?? null }),
+      body: JSON.stringify({ ...request, confidential_token: request.confidential_token ?? null, conversation_id: request.conversation_id ?? null }),
       signal: options.signal,
     });
   } catch (error) {

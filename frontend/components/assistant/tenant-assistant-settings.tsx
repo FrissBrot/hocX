@@ -5,12 +5,13 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { ASSISTANT_API, ASSISTANT_DATA_AREAS, type AssistantTenantSettings } from "@/lib/assistant/api";
+import { ASSISTANT_API, ASSISTANT_DATA_AREAS, ASSISTANT_HISTORY_DAYS, type AssistantTenantSettings } from "@/lib/assistant/api";
 import { resetAssistantStatusCache } from "@/lib/assistant/status";
 import { formatInteger } from "@/lib/utils/format";
 
@@ -73,6 +74,7 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
         </button>
       </div>
       {settings.data ? <TenantAssistantData settings={settings} onSaved={setSettings} /> : null}
+      {settings.history ? <TenantAssistantHistory settings={settings} onSaved={setSettings} /> : null}
       {settings.enabled || settings.usage.used > 0 ? (
         <p className="muted">
           {/* B2 (1.17): Verbrauch, Pakete und «Paket anfragen» stehen unter Abo & Nutzung › Assistent */}
@@ -208,6 +210,67 @@ function TenantAssistantData({ settings, onSaved }: { settings: AssistantTenantS
           onClick={() => void save()}
           disabled={saving || blocked || !dirty || areasMissing || (needsAck && !acknowledged) || (needsConfidentialAck && !confidentialAcknowledged)}
         >
+          {t("save")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Verlauf (1.17, Entscheid 14.12.): Standard «Kein Verlauf»; die Organisation kann 7 oder 30 Tage
+ * wählen (höchstens die Obergrenze der Plattform). Nur die Person selbst sieht ihren Verlauf. Kürzer
+ * stellen oder ausschalten löscht sofort, was ausserhalb der neuen Frist liegt.
+ */
+function TenantAssistantHistory({ settings, onSaved }: { settings: AssistantTenantSettings; onSaved: (next: AssistantTenantSettings) => void }) {
+  const t = useTranslations("assistant.settings.history");
+  const showToast = useToast();
+  const saved = String(settings.history.days);
+  const [days, setDays] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const shortening = Number(days) < settings.history.days;
+
+  async function save() {
+    setSaving(true);
+    try {
+      const next = await browserApiFetch<AssistantTenantSettings>(ASSISTANT_API.tenantHistory, {
+        method: "PUT",
+        body: JSON.stringify({ days: Number(days) }),
+      });
+      onSaved(next);
+      setDays(String(next.history.days));
+      resetAssistantStatusCache();
+      showToast(t("saved"), "success");
+    } catch (error) {
+      showToast(error instanceof ApiError && error.message ? error.message : t("saveFailed"), "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="card section-stack" aria-labelledby="assistant-history-settings-title">
+      <h2 id="assistant-history-settings-title" className="section-title">{t("title")}</h2>
+      <p className="muted">{t("intro")}</p>
+      <SegmentedControl
+        aria-labelledby="assistant-history-settings-title"
+        options={ASSISTANT_HISTORY_DAYS.map((value) => ({
+          value: String(value),
+          label: value === 0 ? t("off") : t("days", { days: value }),
+          disabled: value > settings.history.max_days || saving,
+        }))}
+        value={days}
+        onChange={setDays}
+      />
+      <ul className="prose">
+        <li>{t("privacy.0")}</li>
+        <li>{t("privacy.1")}</li>
+        <li>{t("privacy.2")}</li>
+      </ul>
+      {settings.history.max_days < 30 ? <p className="muted">{t("platformMax", { days: settings.history.max_days })}</p> : null}
+      {shortening ? <StatusBanner tone="warning" message={t("shortening")} /> : null}
+      <div>
+        <button type="button" className="button-primary" onClick={() => void save()} disabled={saving || days === saved}>
           {t("save")}
         </button>
       </div>

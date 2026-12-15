@@ -5,7 +5,7 @@
       "packages": "Packs"
     },
     "billing": {
-      "description": "Mois en cours : contingent de l'abonnement et des packs, achat (jetons mesurés × prix d'achat), recette (prix des packs au prorata) et marge. Uniquement des chiffres, jamais de contenus.",
+      "description": "Mois en cours : contingent de l'abonnement et des packs, achat (jetons mesurés × prix d'achat), recette (prix des packs au prorata) et marge. Uniquement des chiffres, jamais de contenus. Les questions de suivi avec historique envoient plus de jetons ; c'est compris dans l'achat mesuré et donc dans la marge.",
       "csv": "Télécharger CSV",
       "cost": "Achat",
       "revenue": "Recette",

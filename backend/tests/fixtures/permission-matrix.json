@@ -107,6 +107,26 @@
         "reader"
       ]
     },
+    "GET /api/assistant/history": {
+      "handler": "assistant.get_assistant_history",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/assistant/history/{conversation_id}": {
+      "handler": "assistant.get_assistant_conversation",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/assistant/tenant": {
       "handler": "assistant.get_assistant_tenant",
       "allowed": [
@@ -121,6 +141,12 @@
     },
     "PUT /api/assistant/tenant/data": {
       "handler": "assistant.put_assistant_tenant_data",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/assistant/tenant/history": {
+      "handler": "assistant.put_assistant_tenant_history",
       "allowed": [
         "admin"
       ]

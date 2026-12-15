@@ -5,7 +5,7 @@
       "packages": "Pakete"
     },
     "billing": {
-      "description": "Laufender Monat: Kontingent aus Abo und Paketen, Einkauf (gemessene Tokens × Einkaufspreis), Erlös (anteiliger Paketpreis) und Marge. Nur Zahlen, nie Inhalte.",
+      "description": "Laufender Monat: Kontingent aus Abo und Paketen, Einkauf (gemessene Tokens × Einkaufspreis), Erlös (anteiliger Paketpreis) und Marge. Nur Zahlen, nie Inhalte. Folgefragen mit Verlauf senden mehr Tokens; das steckt im gemessenen Einkauf und damit in der Marge.",
       "csv": "CSV herunterladen",
       "cost": "Einkauf",
       "revenue": "Erlös",

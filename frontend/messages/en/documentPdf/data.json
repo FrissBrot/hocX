@@ -212,7 +212,8 @@
       "external_links": "External sources (MiData, jubla.db, cevi.db)",
       "event_attendance": "Attendance at events",
       "contact": "Contact details",
-      "contact_history": "Contact details – history"
+      "contact_history": "Contact details – history",
+      "assistant_history": "AI assistant – history"
     },
     "col": {
       "first_name": "First name",
@@ -335,7 +336,12 @@
       "field": "Field",
       "old_value": "Old value",
       "new_value": "New value",
-      "actor": "Changed by"
+      "actor": "Changed by",
+      "conversation": "Conversation",
+      "question": "Question",
+      "answer_kind": "Answer type",
+      "answer": "Answer",
+      "confidential": "Confidential"
     },
     "file": {
       "workbook": "Data report",

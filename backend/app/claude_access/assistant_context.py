@@ -92,7 +92,15 @@ class AssistantPrincipal:
     sources: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
     numbers: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
     current_tool: str | None = None
+    # Verlauf (1630): (Bereich, Kennung) jedes Objekts, das tatsächlich an den Anbieter ging
+    # (``policy.emit`` nach Nachprüfung, Stufe und ANON) - für die erneute Prüfung beim Öffnen
+    emitted: list[tuple[str, Any]] = field(default_factory=list, repr=False, compare=False)
     channel: str = field(default="assistant", init=False)
+
+    def record_emitted(self, items) -> None:
+        for area, public_id in items:
+            if (area, public_id) not in self.emitted:
+                self.emitted.append((area, public_id))
 
     @property
     def tenant_id(self) -> int:

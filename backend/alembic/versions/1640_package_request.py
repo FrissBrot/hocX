@@ -18,14 +18,14 @@ Entscheide 14.12.2026 Punkt 8 «Knopf Paket anfragen, auch für Speicher» und P
 Mandantentabellen: tenant_id NOT NULL, FK ON DELETE CASCADE, RLS-Policy (SECURITY-RULES §2.1).
 
 Revision ID: 1640_package_request
-Revises: 1650_remove_word_import
+Revises: 1630_assistant_history
 Create Date: 2026-12-15
 """
 
 from alembic import op
 
 revision = "1640_package_request"
-down_revision = "1650_remove_word_import"
+down_revision = "1630_assistant_history"
 branch_labels = None
 depends_on = None
 

@@ -5,7 +5,7 @@
       "packages": "Packages"
     },
     "billing": {
-      "description": "Current month: quota from plan and packages, purchase cost (measured tokens × purchase price), revenue (pro-rata package price) and margin. Numbers only, never content.",
+      "description": "Current month: quota from plan and packages, purchase cost (measured tokens × purchase price), revenue (pro-rata package price) and margin. Numbers only, never content. Follow-up questions with history send more tokens; this is included in the measured purchase cost and thus in the margin.",
       "csv": "Download CSV",
       "cost": "Purchase",
       "revenue": "Revenue",

@@ -32,7 +32,8 @@
     "placeholderData": "Domanda su hocX o sui vostri dati …",
     "privacyHintData": "Prima dell'invio hocX sostituisce nomi, recapiti e importi con segnaposto.",
     "footerData": "Vede solo ciò che puoi vedere · al massimo contenuti interni · Le risposte possono contenere errori",
-    "footerDataConfidential": "Vede solo ciò che puoi vedere · al massimo contenuti interni, confidenziali solo dopo conferma per domanda · Le risposte possono contenere errori"
+    "footerDataConfidential": "Vede solo ciò che puoi vedere · al massimo contenuti interni, confidenziali solo dopo conferma per domanda · Le risposte possono contenere errori",
+    "withHistory": "Questa conversazione viene conservata {days} giorni nella cronologia – visibile solo a te. Le domande successive si riferiscono alle risposte precedenti."
   },
   "answer": {
     "greeting": "Prego! Chiedimi pure come usare hocX.",
@@ -60,7 +61,9 @@
       "tenant_disabled": "Le domande sui dati non sono attivate per la vostra organizzazione. Trovi i contenuti qui:",
       "permission_missing": "Ti manca il diritto «Assistente: domande sui dati». Trovi i contenuti qui:",
       "area_none": "Per questa domanda non è abilitato alcun ambito. Trovi i contenuti qui:"
-    }
+    },
+    "unavailable": "Questa risposta non è più disponibile: almeno una fonte non ti è più visibile (p. es. classificata più in alto, diritti modificati o eliminata).",
+    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}"
   },
   "access": {
     "title": "Perché non lo vedi",
@@ -98,7 +101,7 @@
     "privacyTitle": "Cosa vede l'assistente",
     "privacy": {
       "0": "La domanda, l'area della pagina e la lingua. Nessun contenuto della vostra organizzazione (né attività, né verbali, né persone, né file).",
-      "1": "Domande e risposte non vengono salvate. hocX conta solo quante domande sono state poste.",
+      "1": "Senza cronologia, domande e risposte non vengono salvate; hocX conta solo quante domande sono state poste. Con cronologia, hocX le conserva 7 o 30 giorni, solo per la persona stessa.",
       "2": "Le risposte provengono da un fornitore di IA europeo{provider, select, none {} other { ({provider})}}, senza addestramento con le vostre domande.",
       "3": "Chi può chiedere è definito dal permesso «Usare l'assistente» nei ruoli (predefinito: tutti i ruoli)."
     },
@@ -150,7 +153,7 @@
         "0": "La domanda ed estratti da attività, verbali, appuntamenti, liste e testi di file fino al livello «interno» – solo ciò che la persona che chiede può vedere.",
         "1": "hocX sostituisce sempre nomi, recapiti, importi e numeri d'identificazione con segnaposto e li reinserisce solo nella risposta.",
         "2": "Risponde il fornitore di IA{provider, select, none {} other { {provider}}}. Secondo l'accordo con il fornitore, i dati non vengono salvati né usati per l'addestramento.",
-        "3": "hocX non salva domande né risposte. Viene contato solo il numero di domande.",
+        "3": "Senza cronologia, hocX non salva domande né risposte; viene contato solo il numero. Con cronologia, hocX le conserva in hocX per il periodo scelto, visibili solo alla persona stessa.",
         "4": "Chi può porre domande sui dati lo stabilisce il diritto «Assistente: domande sui dati» nei ruoli."
       },
       "switchLabel": "Attiva le domande sui vostri dati",
@@ -184,7 +187,23 @@
         "unavailable": "Le domande sui dati al momento non sono disponibili."
       }
     },
-    "usageMoved": "Utilizzo, contingente e pacchetti: Abbonamento e utilizzo › Assistente"
+    "usageMoved": "Utilizzo, contingente e pacchetti: Abbonamento e utilizzo › Assistente",
+    "history": {
+      "title": "Cronologia",
+      "intro": "Se le conversazioni con l'assistente vengono salvate. Con la cronologia, le domande successive possono riferirsi alle risposte precedenti.",
+      "off": "Nessuna cronologia",
+      "days": "{days} giorni",
+      "privacy": {
+        "0": "Nessuna cronologia: ogni conversazione termina alla chiusura – l'opzione più rispettosa della privacy.",
+        "1": "Con la cronologia ogni persona vede solo la propria cronologia e può eliminarla; gli amministratori non la vedono. Fa parte dell'esportazione dei dati personali della persona, non dell'esportazione dell'organizzazione.",
+        "2": "All'apertura hocX verifica di nuovo le fonti di ogni risposta; ciò che la persona non può più vedere viene nascosto."
+      },
+      "platformMax": "hocX consente attualmente al massimo {days, plural, =0 {nessuna cronologia} other {# giorni}}.",
+      "shortening": "Il salvataggio elimina subito tutto ciò che si trova fuori dal nuovo periodo.",
+      "save": "Salva",
+      "saved": "Salvato.",
+      "saveFailed": "Salvataggio non riuscito."
+    }
   },
   "steps": {
     "label": "Avanzamento",
@@ -256,6 +275,25 @@
     "privacy": "Se chiedi con questi, degli estratti vanno anonimizzati al fornitore di IA – solo dopo la tua conferma con questo pulsante. Viene registrato e conta come nuova domanda.",
     "ask": "Chiedi con i contenuti confidenziali",
     "used": "Domanda riproposta.",
-    "withConfidential": "con contenuti confidenziali"
+    "withConfidential": "con contenuti confidenziali",
+    "context": "{count, plural, one {Si aggiungerebbe una risposta precedente con contenuti confidenziali di questa conversazione.} other {Si aggiungerebbero # risposte precedenti con contenuti confidenziali di questa conversazione.}}"
+  },
+  "history": {
+    "open": "Cronologia",
+    "new": "Nuova conversazione",
+    "title": "Cronologia",
+    "privacy": "Visibile solo a te · eliminata dopo {days} giorni",
+    "loading": "Caricamento …",
+    "loadFailed": "Non è stato possibile caricare la cronologia.",
+    "empty": "Ancora nessuna conversazione salvata.",
+    "count": "{count, plural, one {# domanda} other {# domande}}",
+    "delete": "Elimina",
+    "deleteOne": "Elimina la conversazione «{title}»",
+    "deleteTitle": "Eliminare la conversazione?",
+    "deleteMessage": "«{title}» verrà eliminata dalla tua cronologia.",
+    "deleteAll": "Elimina tutta la cronologia",
+    "deleteAllTitle": "Eliminare tutta la cronologia?",
+    "deleteAllMessage": "Tutte le tue conversazioni salvate con l'assistente verranno eliminate.",
+    "back": "Torna alla conversazione"
   }
 }

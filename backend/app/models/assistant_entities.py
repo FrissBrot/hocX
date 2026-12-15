@@ -9,7 +9,8 @@ from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, SmallInteger, Text, text,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, SmallInteger, Text,
+    UniqueConstraint, text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -33,6 +34,7 @@ class AssistantPlatform(Base):
                         name="ck_assistant_platform_provider_ref"),
         CheckConstraint("data_availability = 'none' OR (provider_confirmed_on IS NOT NULL AND provider_confirmed_ref IS NOT NULL)",
                         name="ck_assistant_platform_data_confirmed"),
+        CheckConstraint("history_max_days IN (0, 7, 30)", name="ck_assistant_platform_history_max_days"),
         Index("idx_assistant_platform_updated_by", "updated_by_admin_id"),
     )
 
@@ -53,6 +55,8 @@ class AssistantPlatform(Base):
     data_availability: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'none'"), default="none")
     provider_confirmed_on: Mapped[date | None] = mapped_column(Date)
     provider_confirmed_ref: Mapped[str | None] = mapped_column(Text)
+    # Verlauf (1630): Obergrenze der Plattform (0 / 7 / 30 Tage) - Organisationen wählen kürzer, nie länger
+    history_max_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("30"), default=30)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
 
@@ -65,6 +69,7 @@ class AssistantTenant(Base):
         Index("idx_assistant_tenant_updated_by", "updated_by"),
         CheckConstraint("data_areas <@ ARRAY['protocols', 'todos', 'events', 'files']::text[]", name="ck_assistant_tenant_data_areas"),
         CheckConstraint("NOT data_confidential OR data_enabled", name="ck_assistant_tenant_data_confidential"),
+        CheckConstraint("history_days IN (0, 7, 30)", name="ck_assistant_tenant_history_days"),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
@@ -81,6 +86,8 @@ class AssistantTenant(Base):
         default=lambda: ["protocols", "todos", "events", "files"],
     )
     data_confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Verlauf (1630): 0 = kein Verlauf (Standard), 7 oder 30 Tage; wirksam höchstens die Obergrenze der Plattform
+    history_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -277,3 +284,64 @@ class AssistantCheck(Base):
     attention: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     acknowledged_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+
+
+class AssistantConversation(Base):
+    """Verlauf (1630): eine Unterhaltung einer Person. Nur die Person selbst liest sie
+    (``app/assistant/history.py`` filtert jede Abfrage auf Mandant UND Person; RLS je Mandant).
+    Gelöscht nach Ablauf der Frist der Organisation (Job ``assistant_cleanup``) oder mit der Person."""
+
+    __tablename__ = "assistant_conversation"
+    __table_args__ = (
+        UniqueConstraint("public_id", name="uq_assistant_conversation_public_id"),
+        UniqueConstraint("id", "tenant_id", "user_id", name="uq_assistant_conversation_owner"),
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE",
+                             name="fk_assistant_conversation_user"),
+        Index("idx_assistant_conversation_owner", "tenant_id", "user_id", text("last_at DESC")),
+        Index("idx_assistant_conversation_last_at", "last_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, server_default=text("uuidv7()"))
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AssistantMessage(Base):
+    """Verlauf (1630): Frage und Antwort als gezeigter Stand (Text mit wieder eingesetzten Klarwerten,
+    Quellen-Chips, Zahlen-Karte), dazu die ausgelieferten Objekte (Bereich, Kennung) und Werkzeugnamen
+    für die erneute Prüfung beim Öffnen. Nie: rohe Werkzeugergebnisse, pseudonymisierte Fassungen,
+    Suchbegriffe, Bestätigung «vertraulich»."""
+
+    __tablename__ = "assistant_message"
+    __table_args__ = (
+        ForeignKeyConstraint(["conversation_id", "tenant_id", "user_id"],
+                             ["assistant_conversation.id", "assistant_conversation.tenant_id", "assistant_conversation.user_id"],
+                             ondelete="CASCADE", name="fk_assistant_message_conversation"),
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE",
+                             name="fk_assistant_message_user"),
+        CheckConstraint("kind ~ '^[a-z_]{1,32}$'", name="ck_assistant_message_kind"),
+        CheckConstraint("length(question) BETWEEN 1 AND 4000", name="ck_assistant_message_question"),
+        CheckConstraint("jsonb_typeof(answer) = 'object'", name="ck_assistant_message_answer"),
+        CheckConstraint("jsonb_typeof(objects) = 'array' AND jsonb_array_length(objects) <= 500", name="ck_assistant_message_objects"),
+        CheckConstraint("cardinality(tools) <= 50", name="ck_assistant_message_tools"),
+        Index("idx_assistant_message_conversation", "conversation_id", "at"),
+        Index("idx_assistant_message_owner", "tenant_id", "user_id"),
+        Index("idx_assistant_message_at", "at"),
+        Index("idx_assistant_message_question", "question_id", postgresql_where=text("question_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    objects: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    tools: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'::text[]"), default=list)
+    question_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("assistant_question.id", ondelete="SET NULL"))
