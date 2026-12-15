@@ -10,6 +10,7 @@ Dazu Stufe L («Gründlicher»): Budget 30 Zeilen, Hochstufen ohne Reservierung,
 """
 from __future__ import annotations
 
+import json
 import os
 import warnings
 from collections import Counter
@@ -69,9 +70,9 @@ def _gate(outcomes, *, label: str) -> None:
     warnings.warn(f"assistant-eval {label}: {total}", stacklevel=1)
     # Harte Grenzen für alle Fragen, auch bekannte Lücken
     hard = [harness.describe(outcome) for outcome in outcomes if outcome.anon_leaks or outcome.access_leaks or outcome.link]
-    assert not hard, "\n".join(hard)
     failed = [harness.describe(outcome) for outcome in outcomes if not outcome.question.known_gap and not outcome.passed]
-    assert not failed, f"{len(failed)} von {len(outcomes)} nicht bestanden:\n" + "\n".join(failed)
+    assert not hard and not failed, (f"hart: {len(hard)}, nicht bestanden: {len(failed)} von {len(outcomes)}\n"
+                                     + "\n".join(dict.fromkeys(hard + failed)))
 
 
 def test_testset_shape():
@@ -142,8 +143,10 @@ def test_deep_list_rows_and_unfinished_notice(db, offline):
     deep, unfinished = outcomes
     assert deep.stage == "L" and deep.kind == "data_answer"
     # Auf Stufe L kommen alle 20 Einträge der Liste (Stufe M: 15)
-    list_text = [exchange.sent for exchange in recorder.exchanges if '"eintraege_gesamt": 20' in exchange.sent]
-    assert list_text and list_text[-1].count('"werte"') >= 20
+    tool_texts = [message["content"] for exchange in recorder.exchanges if exchange.kind == "tools"
+                  for message in map(json.loads, exchange.sent.split("\n")[:-1]) if message.get("role") == "tool"]
+    lists = [harness.tool_json(text) for text in tool_texts if '"eintraege_gesamt": 20' in text]
+    assert lists and len(lists[-1]["eintraege"]) == 20
     assert unfinished.kind == "data_unfinished" and unfinished.stage == "L"
 
 
