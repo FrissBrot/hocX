@@ -334,8 +334,18 @@ def escalate_deep(db: Session, account: _Account, models: settings_service.Model
     Reservierung auf deren Tarif aufstocken. False = Kontingent reicht nicht (oder Frage läuft ohne
     Abbuchung): nicht hochstufen, die Antwort trägt ``notice="deep_quota"``. Bei Erfolg gilt der
     Tarif von L für die Abrechnung."""
-    if account.hold is None or account.done:
+    if account.done or account.free:
         return False
+    if account.hold is None:
+        # Ohne Reservierung (Tarif M und Hilfe 0): mit Tarif L 0 ohne Abbuchung weiter, sonst jetzt
+        # für L reservieren (vorher sagte die Antwort fälschlich «Kontingent reicht nicht»)
+        if models.L.tariff > 0:
+            account.hold = credits.reserve(db, account.tenant_id, stage="L", amount=models.L.tariff, quota_value=account.quota)
+            if account.hold is None:
+                return False
+        account.tariff = models.L.tariff
+        account.kind = "deep"
+        return True
     if not credits.upgrade(db, account.tenant_id, account.hold, stage="L", amount=models.L.tariff, quota_value=account.quota):
         return False
     account.tariff = models.L.tariff
@@ -644,7 +654,9 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         account.close(db, usage, kind="data", charge=False)
         outcome = "no_source" if result.kind == "data_no_source" else "data_unfinished"
         question_id = _record(db, user, area=area, path="data", outcome=outcome, usage=usage, started=started, **common)
-        return AskResult(kind=result.kind, question_id=question_id, language=lang, notice=result.notice, suggestions=suggestions,
+        # «Gründlicher beantwortet – zählt wie N Fragen» nur, wenn etwas abgebucht wird
+        notice = None if result.notice == "deep_used" else result.notice
+        return AskResult(kind=result.kind, question_id=question_id, language=lang, notice=notice, suggestions=suggestions,
                          confidential_offer=result.confidential_offer, **trail)
     charged = account.tariff
     account.close(db, usage, kind="data", charge=True)
