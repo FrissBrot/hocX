@@ -148,6 +148,16 @@
       ]
     },
     {
+      "key": "finances.close",
+      "area": "finances",
+      "feature": "accounting",
+      "requires_mfa": true,
+      "requires_passkey": true,
+      "implies": [
+        "finances.read"
+      ]
+    },
+    {
       "key": "fines.manage",
       "area": "finances",
       "feature": "fines",

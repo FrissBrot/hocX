@@ -77,6 +77,7 @@ from app.models import (
     FinanceTransaction,
     FiscalYear,
     LedgerAccount,
+    TenantFinanceSettings,
     GalleryImage,
     VideoAsset,
     GroupEntity,
@@ -147,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 16  # 16: Klassifizierung der Listen (list_definition.classification/classification_min); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 17  # 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -602,15 +603,16 @@ class TenantExportService:
             db.scalars(select(FinanceReceipt).where(FinanceReceipt.tenant_id == tenant_id).order_by(FinanceReceipt.id)).all(),
             "finance_receipt",
         )
-        # Hauptbuch 1.13: Kategorien und Geschäftsjahre. Buchungen/Zeilen des Hauptbuchs entstehen
-        # beim Import per Trigger neu aus den einfachen Buchungen (keine zweite Quelle).
+        # Hauptbuch 1.13: Konten und Geschäftsjahre. Buchungen/Zeilen des Hauptbuchs entstehen beim
+        # Import per Trigger neu aus den einfachen Buchungen (keine zweite Quelle). Seit 1.18 (F1) der
+        # ganze Kontenrahmen: alle Kontoarten, Gruppen mit parent_id, Nummern der Geldkonten, Schalter.
         tables["ledger_account"] = self._rows(
-            db.scalars(
-                select(LedgerAccount)
-                .where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind.in_(("income", "expense", "clearing")))
-                .order_by(LedgerAccount.id)
-            ).all(),
+            db.scalars(select(LedgerAccount).where(LedgerAccount.tenant_id == tenant_id).order_by(LedgerAccount.id)).all(),
             "ledger_account",
+        )
+        tables["tenant_finance_settings"] = self._rows(
+            db.scalars(select(TenantFinanceSettings).where(TenantFinanceSettings.tenant_id == tenant_id)).all(),
+            "tenant_finance_settings",
         )
         tables["fiscal_year"] = self._rows(
             db.scalars(select(FiscalYear).where(FiscalYear.tenant_id == tenant_id).order_by(FiscalYear.start_date)).all(),

@@ -146,6 +146,30 @@
       }
     },
     {
+      "id": "protocols.close_check",
+      "kind": "action",
+      "route": "/protocols",
+      "title_key": "protocols.editor.header.closeCheckItem",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/protokolle/",
+        "anchor": "abschluss-check"
+      },
+      "hint": {
+        "de": "Im Protokoll-Editor über «⋯ › Protokoll prüfen» das offene Protokoll auf Unvollständiges und Termine oder Pendenzen im Text prüfen; die Hinweise erscheinen auch vor dem Abschliessen.",
+        "en": "In the protocol editor use «⋯ › Check protocol» to check the open protocol for incomplete items and for events or todos hidden in the text; the notes also appear before finishing.",
+        "fr": "Dans l'éditeur de procès-verbal, «⋯ › Vérifier le procès-verbal» contrôle le procès-verbal ouvert (éléments incomplets, rendez-vous ou tâches dans le texte); les remarques apparaissent aussi avant la clôture.",
+        "it": "Nell'editor del verbale «⋯ › Controlla il verbale» controlla il verbale aperto (elementi incompleti, appuntamenti o compiti nel testo); gli avvisi compaiono anche prima della chiusura."
+      },
+      "keywords": {
+        "de": "protokoll prüfen abschluss check hinweise unvollständig pendenz ohne frist termin im text abschliessen empfehlung",
+        "en": "check protocol close check notes incomplete todo without due date event in text finish recommendation",
+        "fr": "vérifier procès-verbal clôture remarques incomplet tâche sans échéance rendez-vous dans le texte",
+        "it": "controllare verbale chiusura avvisi incompleto compito senza scadenza appuntamento nel testo"
+      }
+    },
+    {
       "id": "events",
       "kind": "page",
       "route": "/events",

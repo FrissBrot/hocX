@@ -20,6 +20,7 @@ export function ActionMenu({
   icon,
   triggerClassName = "button-ghost button-icon",
   heading,
+  "data-help-id": helpId,
 }: {
   items: ActionMenuItem[];
   ariaLabel?: string;
@@ -29,6 +30,8 @@ export function ActionMenu({
   /** Eigenes Symbol statt «⋮» (z. B. Export im Protokoll-Kopf). */
   icon?: ReactNode;
   triggerClassName?: string;
+  /** Ziel für die Hilfe-Landkarte (data-help-id am Auslöser) */
+  "data-help-id"?: string;
 }) {
   const t = useTranslations("common");
   const resolvedAriaLabel = ariaLabel ?? t("actions");
@@ -41,6 +44,7 @@ export function ActionMenu({
         type="button"
         className={triggerClassName}
         title={resolvedAriaLabel}
+        data-help-id={helpId}
         aria-label={resolvedAriaLabel}
         aria-haspopup="menu"
         aria-expanded={open}

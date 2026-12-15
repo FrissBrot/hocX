@@ -2558,6 +2558,11 @@ class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
         CheckConstraint(
             "kind IN ('asset', 'liability', 'equity', 'income', 'expense', 'clearing')", name="ck_ledger_account_kind"
         ),
+        Index(
+            "uq_ledger_account_number", "tenant_id", "number", unique=True,
+            postgresql_where=text("number IS NOT NULL AND NOT is_archived"),
+        ),
+        Index("idx_ledger_account_parent", "parent_id", postgresql_where=text("parent_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2573,6 +2578,30 @@ class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    # Kontenrahmen (1700): Gruppe (gleicher Mandant, gleiche Kontoart-Familie, höchstens zwei Ebenen,
+    # Trigger trg_ledger_account_guard); Gruppen tragen keine Buchungen (HX005)
+    parent_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
+    is_group: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    description: Mapped[str | None] = mapped_column(Text)
+
+
+class TenantFinanceSettings(Base):
+    """Finanz-Einstellungen einer Organisation (1700, 1:1, RLS): Buchhaltungs-Schalter und Vorlage
+    (core/accounting_switch.py). Spätere Finanzpakete ergänzen ihre Spalten mit eigener Migration."""
+
+    __tablename__ = "tenant_finance_settings"
+    __table_args__ = (
+        CheckConstraint(
+            "accounting_chart IS NULL OR accounting_chart IN ('jugendverein', 'verein')", name="ck_tenant_finance_settings_chart"
+        ),
+    )
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    accounting_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    accounting_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accounting_chart: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class LedgerEntry(Base, TimestampMixin):

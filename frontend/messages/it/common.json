@@ -235,7 +235,8 @@
     "fines": "Multe",
     "todo_fines": "Multe per compiti",
     "claude_access": "Accesso Claude",
-    "assistant": "Assistente IA"
+    "assistant": "Assistente IA",
+    "accounting": "Contabilità"
   },
   "featureDescriptions": {
     "finance": "Cassa e multe",
@@ -249,7 +250,8 @@
     "fines": "Multe per presenze e attività con tariffe, elenco multe e incasso",
     "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe",
     "claude_access": "I membri possono collegare dati selezionati dell'organizzazione, in sola lettura, al proprio Claude",
-    "assistant": "Aiuto all'uso di hocX, fornito da un fornitore di IA europeo. Non vede alcun contenuto dell'organizzazione."
+    "assistant": "Aiuto all'uso di hocX, fornito da un fornitore di IA europeo. Non vede alcun contenuto dell'organizzazione.",
+    "accounting": "Contabilità in partita doppia con piano dei conti, giornale e conto annuale"
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",

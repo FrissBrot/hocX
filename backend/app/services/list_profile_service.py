@@ -636,7 +636,7 @@ def single_system_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         label = row.get("profile_label")
         row["profile_label"] = _clip(label, PROFILE_LABEL_MAX) if isinstance(label, str) else None
         row["show_in_profile"] = row.get("show_in_profile") is True
-        # Klassifizierung (1.18, P5, Format 16): nur «intern»/«vertraulich»; ältere Archive «intern»
+        # Klassifizierung (1.18, P5, Format 17): nur «intern»/«vertraulich»; ältere Archive «intern»
         row["classification"] = 2 if row.get("classification") == 2 else 1
         minimum = row.get("classification_min")
         row["classification_min"] = minimum if isinstance(minimum, int) and not isinstance(minimum, bool) and 0 <= minimum <= 2 else 0
