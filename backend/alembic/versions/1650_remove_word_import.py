@@ -12,7 +12,9 @@ ist entfernt; ein Neubau folgt später. Diese Migration räumt die Daten auf, di
   Lesezugriff ihres Protokolls gebunden waren (Lesekreis, Stufe) bzw. nur Schreibenden in der
   Warteschlange erschienen; als Ablage-Dokument gälte sonst ``files.read`` und die Standardquelle
   des Claude-Connectors/Assistenten. Ab «vertraulich» sehen sie nur Personen mit dieser Clearance
-  (mit MFA-Nachweis); Connector, Assistent, Partner und Links nie. Herabstufen geht über den
+  (mit MFA-Nachweis); Connector, Assistent, Partner und Links nie. Bewusste Restausweitung: Originale
+  von Protokollen mit Lesekreis sehen danach alle mit ``files.read`` und dieser Clearance, nicht nur
+  der Lesekreis (Anzahl als NOTICE im Deploy-Log). Herabstufen geht über den
   bestehenden Weg (Begründung, Step-up, Audit). Dieselbe Stufe erhalten die erzeugten Fassungen
   (PDF-Ansicht, Vorschau) ihres Dokuments.
 - **Gelöscht:** ``word_import_document`` (Warteschlange und Analyse-Zwischenstände),
@@ -185,7 +187,24 @@ _CONNECTION_STATEMENTS = (
 )
 
 
+# Originale von Protokollen mit Lesekreis: bisher nur für den Lesekreis lesbar, jetzt für alle mit
+# files.read und Clearance «vertraulich» (Security-Review 1.17, niedrig). Anzahl im Deploy-Log.
+_READING_CIRCLE_NOTICE = """
+DO $$
+DECLARE n bigint;
+BEGIN
+    SELECT count(DISTINCT w.stored_file_id) INTO n
+      FROM word_import_document w JOIN protocol p ON p.id = w.protocol_id
+     WHERE p.reading_circle_id IS NOT NULL;
+    IF n > 0 THEN
+        RAISE NOTICE '1650_remove_word_import: % Word-Original(e) zu Protokollen mit Lesekreis jetzt vertrauliche Ablage-Dokumente', n;
+    END IF;
+END $$
+"""
+
+
 def upgrade() -> None:
+    op.execute(_READING_CIRCLE_NOTICE)  # sql-ok: feste SQL ohne Werte
     op.execute(_context_sql(with_word_import=False))
     op.execute(_search_refresh_sql(with_word_import=False))
     op.execute(_protocol_trigger_sql(with_word_import=False))
