@@ -31,8 +31,8 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 52 |
-| teilweise | 16 |
+| umgesetzt | 53 |
+| teilweise | 15 |
 | geplant | 8 |
 | akzeptiert | 8 |
 | offen | 18 |
@@ -50,7 +50,7 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-02 | P2 | Kein Start-Check, dass die Laufzeit als `hocx_app` läuft | Q4 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 «Start-Check der Datenbankrolle (A-02)», c7fbf445 |
 | A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | umgesetzt (1.14) | Etappen a/b 1.9.1, Messphase 1.12.1, Etappe c 1.14 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py` (0701, CHANGELOG 1.12.1); Etappe c «kein Kontext = keine Zeilen»: Migration `backend/alembic/versions/0900_rls_fail_closed.py` (Systemzweig nur `hocx_app`/`hocx_connector` per `session_user`, Schalter `rls_enforcement` nur Eigentümer, `admin_cli rls-mode`, Änderungen per Trigger auditiert, Warnung auf /admin/system; Security-Review 1.14: `app.tenant_id` nur für App/Connector/Foto-Worker, Mandantenzeile nur mit Beziehung, `hocx_tenant_card`, `audit_insert` eingeschränkt), Tests `backend/tests/test_rls_fail_closed.py`, `backend/tests/test_migration_0900_rls_fail_closed.py`, CI `backend-rls` unter enforce, RUNBOOK 37, `changelog.d/rls-fail-closed.md` |
 | B-01 | P2 | Admin-API akzeptiert Origin der Hauptdomain | Q5 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (B-01), 4b15ed46 |
-| B-02 | P2 | Ersteinrichtung des Passkeys für Admin-Konten noch nicht vollständig abgesichert | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Ersteinrichtung weiter absichern | Rest: 1.16 (verschoben im Release 1.14; davor Versionsplan 1.9.0, M11); verschoben im Release 1.15; 1.17 (verschoben im Release 1.16) | CHANGELOG 1.6.2 (B-02) und [1.9.1] |
+| B-02 | P2 | Ersteinrichtung des Passkeys für Admin-Konten weiter absichern | Q6, M11 | umgesetzt (1.17); Teile 1.6.2 (Systemcheck) und 1.9.1 (Frist) | – | Systemcheck: CHANGELOG 1.6.2 (B-02); Frist: CHANGELOG [1.9.1]; 1.17: `backend/app/services/admin_auth_service.py` (`complete_login_passkey_setup`), `backend/app/services/mfa_service.py` (`complete_login_passkey_registration`, `complete_login_totp_enrollment`), `backend/tests/test_passkey_first_setup_hardening.py` |
 | C-01 | P2 | Dokument-Worker ohne Netzabschottung | M2 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Netze getrennt» (`parser-egress` intern) und «Landlock für den document-worker» |
 | C-02 | P2 | Kein einheitliches Pixel-Limit (auch Abgabebox) | M3 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Einheitliches Pixel-Limit (80 MP)» (`app/core/image_limits.py`, Abgabebox, Foto-Worker) |
 | D-01 | P2 | Keine Erkennung von Autorisierungs-/Enumerationsmustern nach der Anmeldung | M10 | teilweise (1.9.1) – Rest: weitere Erkennungsregeln | Rest: 1.16 (verschoben im Release 1.14, Umfang); 1.17 (verschoben im Release 1.16) | CHANGELOG [1.9.1] |
@@ -178,10 +178,10 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | K2-R3 | P3 | Offene Anliegen einer Sitzungsvorlage mit Lesekreis waren für zugeordnete Personen ausserhalb des Kreises sichtbar | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_open_agenda_template_allows`), `backend/tests/test_protocol_classification.py` (`test_open_agenda_items_of_circle_template_hidden_outside`) |
 | R-14 | P3 | Freigabe-Links prüften die Stufe ihrer Inhalte nur beim Anlegen | umgesetzt (1.15) | `backend/app/services/share_link_service.py` (`ensure_shareable_files`, `file_ids_for_link`, `link_contains_file`, `resolve_active`: Kanal `share` bis «intern», je Abruf), `backend/tests/test_classification_hard_limits.py`, Inventar `backend/tests/test_public_exit_classification.py`, CHANGELOG [1.15.0] |
 | R-17 | P3 | Vorschauen und Datei-Inhalte bis zu sieben Tage ungeprüft im Browser-Cache | umgesetzt (1.15) | `backend/app/core/http_cache.py` (`private, no-cache` mit ETag, 304 erst nach der Rechteprüfung), `backend/tests/test_public_exit_classification.py` (`test_file_routes_no_longer_cache_previews_for_days`), CHANGELOG [1.15.0] |
-| K3-O1 | P3 | Entzug des Leserechts wirkt bei laufender gemeinsamer Bearbeitung eines Protokolls erst verzögert | geplant (1.17) | – |
-| K3-O2 | P3 | Neutrale Anzeige von Sitzungsterminen ausserhalb der Stufe noch nicht vollständig | geplant (1.17) | – |
+| K3-O1 | P3 | Entzug des Leserechts wirkt bei laufender gemeinsamer Bearbeitung eines Protokolls sofort | umgesetzt (1.17) | `backend/app/core/access_epoch.py`, `backend/app/api/routes/collaboration_ws.py` (`AccessGuard`), `backend/tests/test_collaboration_access_epoch.py` |
+| K3-O2 | P3 | Neutrale Anzeige von Sitzungen ausserhalb von Lesekreis bzw. Stufe vervollständigt | umgesetzt (1.17) | `backend/app/api/routes/event_attendance.py` (`_session_counts_allowed`), `backend/app/services/protocol_service.py` (`_readable_for`), `backend/app/notifications/fines.py` (`on_protocol_closed`), `backend/app/notifications/inbox.py` (`_fine_subject`), `backend/tests/test_session_neutral_outside_level.py` |
 | K4-O1 | P3 | Stufenprüfung für weitere Freigabewege folgt, sobald dort Stufen setzbar sind | umgesetzt (1.16) | Abgabe-Links: `abgabebox-backend/app/repository.py` (`_shareable`) und Datenbank-Policy `backend/alembic/versions/1180_abgabebox_classification.py`; persönliche Abgabe-Links: `backend/app/services/submission_access_service.py` (`assignment_shareable`, `shareable_file_ids`); Partner-Alben: `backend/app/services/photo_album_share_service.py` (`partner_level_ok`), `backend/app/services/file_classification.py` (`file_allows`); Tests `backend/tests/test_file_classification.py`, Inventar `backend/tests/test_public_exit_classification.py` |
-| P4-O1 | P3 | Zusätzliche Bestätigung für weitere Finanzaktionen | geplant (1.17) | – |
+| P4-O1 | P3 | Zusätzliche Bestätigung für weitere Finanzaktionen | umgesetzt (1.17) | `backend/app/services/finance_confirm.py` (`require_confirmation`, `ACTIONS`), Routen `finance.py`, `finance_receipts.py`, `finance_ledger.py`, `fines.py`, `todo_fines.py`; `backend/tests/test_finance_step_up.py` |
 
 ## Review-Funde 1.16
 
@@ -241,6 +241,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | AI-03 | P2 | Werkzeug-Phase des Assistenten (Datenfragen) unter eigener, nur lesender Datenbankrolle statt der Rolle des Claude-Connectors (Offen aus T0): eigene Stufen-Policies, «vertraulich» nur für bestätigte Fragen, `statement_timeout` je Transaktion | umgesetzt (1.17) | `backend/alembic/versions/1620_assistant_a2.py` (`LEVEL_POLICIES`), `backend/app/claude_access/tool_db_role.py` (`tool_session`); Tests `backend/tests/test_assistant_tool_role.py` (`test_app_keeps_confidential_tool_role_only_after_confirmation`, `test_read_grants_match_the_connector`, `test_tool_role_cannot_write_app_tables`) |
 | AI-04 | P2 | Vertrauliche Inhalte an den KI-Anbieter nur mit Opt-in der Organisation und Bestätigung je Frage (signiert, an Person und Frage gebunden, kurzlebig, auditiert); vorher anonymisierte Vorschau der betroffenen Objekte | umgesetzt (1.17) | `backend/app/assistant/data_service.py` (`confirmation_token`, `verify_confirmation`, `can_confirm`), `backend/app/assistant/service.py` (`_data`, Audit `assistant.confidential_confirmed`); Tests `backend/tests/test_assistant_a2.py` (`test_confidential_offer_then_confirmed_question_with_audit`, `test_confirmation_token_is_bound_to_person_and_question`) |
 | AI-05 | P2 | Verlauf des Assistenten (gespeicherte Fragen/Antworten, Ausnahme vom Grundsatz «nie speichern»): nur mit Wahl der Organisation (Standard aus, Obergrenze der Plattform), nur der gezeigte Stand, nur für die Person selbst (Mandant UND Person in jeder Abfrage, Nachricht an Unterhaltung derselben Person gebunden), Quellen beim Öffnen erneut geprüft, Kontext für Folgefragen nur serverseitig und durch ANON, vertrauliche Paare nur mit neuer, an die Unterhaltung gebundener Bestätigung, Löschlauf im Job, nur in der Selbstauskunft | umgesetzt (1.17) | `backend/app/assistant/history.py` (`still_visible`, `context_pairs`, `purge`), `backend/alembic/versions/1630_assistant_history.py`; Tests `backend/tests/test_assistant_history.py` (`test_only_the_person_sees_and_deletes_own_history`, `test_reopened_answer_hidden_when_source_raised_or_deleted`, `test_confidential_pair_only_with_new_confirmation`, `test_retention_shortening_and_job`, `test_personal_export_only_in_self_service`) |
+
+## Nachtlauf- und Review-Funde 1.17
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| NL-2026-12-14-abgabe-verwaist | P3 | Abgabebox: Aufräumen nach gescheitertem Ablegen einer Abgabe | umgesetzt (1.17) | `abgabebox-backend/app/routes/public.py` (`_delete_moved`), `abgabebox-backend/tests/test_move_failure_cleans_moved_files.py` |
 
 ## Frühere Audits
 

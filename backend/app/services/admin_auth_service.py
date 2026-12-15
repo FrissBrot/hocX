@@ -10,7 +10,7 @@ from app.core.admin_security import CurrentAdmin, issue_admin_session_cookie
 from app.core.auth_pseudonym import normalize_email
 from app.core.config import settings
 from app.auth_security import context as request_context
-from app.auth_security import breach, devices, events
+from app.auth_security import admin_action_alert, breach, devices, events
 from app.auth_security.guard import LoginGuard
 from app.core.security import DUMMY_PASSWORD_HASH, verify_password
 from app.models import PlatformAdmin
@@ -172,6 +172,14 @@ class AdminAuthService:
         context = self.mfa_service.complete_login_passkey_setup(db, flow_token=flow_token, label=label, credential=credential)
         _audit.log(db, action="admin.passkey_enrolled", actor_email=context.admin.email, details={"during": "login"})
         events.record(event_type="admin.mfa.enroll", outcome="success", platform_admin_id=context.admin.id, details={"factor": "passkey", "stage": "login"})
+        # B-02 (1.17): Ersteinrichtung meldet sich bei allen anderen Ownern (Mail und ntfy), wie das
+        # Hinzufügen eines Passkeys in der Sitzung
+        admin = context.admin
+        actor = CurrentAdmin(
+            admin_id=admin.id, admin_public_id=admin.public_id, email=admin.email,
+            display_name=admin.display_name, role=admin.role,
+        )
+        admin_action_alert.alert(db, "admin_passkey_added", actor=actor, target_admin=admin.display_name or None)
         return self._finish_login(db, response, context.admin, method="password_passkey_setup", request=request)
 
     def _finish_login(
