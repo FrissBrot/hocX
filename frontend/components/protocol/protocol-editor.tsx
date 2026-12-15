@@ -27,7 +27,6 @@ import { ATTENDANCE_SEARCH_ATTR } from "@/components/protocol/attendance-board";
 import { bumpStatsCharts, startFreshStatsVersion } from "@/components/protocol/chart-block";
 import { CollaborationPresenceBar, initials } from "@/components/protocol/collaboration-presence";
 import { StatusTransitionDialog } from "@/components/protocol/status-transition-dialog";
-import { TemplateChangesReview, type TemplateChanges } from "@/components/protocol/template-changes-review";
 import { ProtocolHeader, type ProtocolSaveState } from "@/components/protocol/protocol-header";
 import { computePopoverPosition, usePopoverDismiss } from "@/components/ui/popover";
 import { useProtocolCollaboration } from "@/lib/hooks/use-protocol-collaboration";
@@ -99,6 +98,8 @@ import type { EditorBlockType } from "@/components/protocol/protocol-block-actio
 import type { BlockLinkRequest, BlockOpsContext } from "@/components/protocol/protocol-block-ops";
 
 type BlockDialogsComponent = typeof import("@/components/protocol/protocol-block-dialogs").ProtocolBlockDialogs;
+// «Protokoll abschliessen» (Design 1.17) lädt erst beim Klick (Budget der Protokollseite)
+type FinishDialogComponent = typeof import("@/components/protocol/finish-protocol-dialog").FinishProtocolDialog;
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -639,15 +640,13 @@ export function ProtocolEditor({
     return textOk && notesOk;
   };
 
-  const performStatusTransition = async () => {
-    const next = workflowMeta[protocolStatus]?.nextStatus;
-    if (!next) return;
-
+  /** Ausstehende Speicherungen abwarten, dann Status setzen. false = unverändert (Meldung gezeigt). */
+  const commitStatusTransition = async (next: string): Promise<boolean> => {
     setTransitioningStatus(true);
     try {
       if (!(await flushPendingSaves())) {
         showToast(t("statusChangeUnsavedChanges"), "error");
-        return;
+        return false;
       }
       await browserApiFetch(`/api/protocols/${protocol.id}`, {
         method: "PATCH",
@@ -666,70 +665,52 @@ export function ProtocolEditor({
           body: JSON.stringify({ element_id: firstElementId }),
         }).catch(() => {});
       }
-      router.refresh();
-      router.push("/protocols");
+      return true;
     } catch (err: unknown) {
       showToast(err instanceof Error && err.message ? err.message : t("statusChangeFailed"), "error");
+      return false;
     } finally {
       setTransitioningStatus(false);
     }
   };
 
-  // Jeder Statuswechsel braucht eine Bestätigung (Folgen + wer gerade mitarbeitet, ein Dialog)
+  const leaveToProtocolList = () => {
+    router.refresh();
+    router.push("/protocols");
+  };
+
+  const performStatusTransition = async () => {
+    const next = workflowMeta[protocolStatus]?.nextStatus;
+    if (!next) return;
+    if (await commitStatusTransition(next)) leaveToProtocolList();
+  };
+
+  // Jeder Statuswechsel braucht eine Bestätigung (Folgen + wer gerade mitarbeitet, ein Dialog).
+  // «Protokoll abschliessen» hat einen eigenen Dialog mit Vorlagen-Änderungen und Fortschritt.
+  const [FinishDialog, setFinishDialog] = useState<FinishDialogComponent | null>(null);
+  const [finishDialogOpen, setFinishDialogOpen] = useState(false);
   const transitionStatus = () => {
     const next = workflowMeta[protocolStatus]?.nextStatus;
     if (!next || transitioningStatus) return;
+    if (next === "abgeschlossen") {
+      void (async () => {
+        try {
+          if (!FinishDialog) {
+            const loaded = await import("@/components/protocol/finish-protocol-dialog");
+            setFinishDialog(() => loaded.FinishProtocolDialog);
+          }
+          setFinishDialogOpen(true);
+        } catch {
+          showToast(t("statusChangeFailed"), "error");
+        }
+      })();
+      return;
+    }
     setTransitionDialogOpen(true);
   };
   const transitionNext = workflowMeta[protocolStatus]?.nextStatus ?? "";
-  // Beim «Protokoll abschliessen»: Traktanden-Änderungen gegenüber der Vorlage zur Übernahme
-  // anbieten (API template-changes). Ohne Änderungen kein Zusatz im Dialog.
-  const [templateChanges, setTemplateChanges] = useState<TemplateChanges | null>(null);
-  const [templateChangeKeys, setTemplateChangeKeys] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    if (!transitionDialogOpen || transitionNext !== "abgeschlossen") return;
-    let cancelled = false;
-    browserApiFetch<TemplateChanges>(`/api/protocols/${protocol.id}/template-changes`)
-      .then((data) => {
-        if (cancelled || !data) return;
-        setTemplateChanges(data);
-        setTemplateChangeKeys(new Set(data.can_apply ? data.changes.map((change) => change.key) : []));
-      })
-      .catch(() => {
-        // Ohne Liste lässt sich trotzdem abschliessen; die Vorlage bleibt dann unverändert
-        if (!cancelled) setTemplateChanges(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [transitionDialogOpen, transitionNext, protocol.id]);
-
-  /** Gewählte Traktanden-Änderungen in die Vorlage übernehmen; false = Dialog offen lassen. */
-  async function applyTemplateChanges(): Promise<boolean> {
-    if (!templateChanges?.can_apply || templateChangeKeys.size === 0) return true;
-    try {
-      await browserApiFetch(`/api/protocols/${protocol.id}/template-changes/apply`, {
-        method: "POST",
-        body: JSON.stringify({ keys: [...templateChangeKeys], expected_template_version: templateChanges.template_version }),
-      });
-      showToast(t("templateChanges.applied", { count: templateChangeKeys.size }), "success");
-      return true;
-    } catch (err: unknown) {
-      const detail = err instanceof ApiError ? (err.detail as { code?: string; changes?: TemplateChanges["changes"] } | undefined) : undefined;
-      if (detail?.code === "changes_outdated" && Array.isArray(detail.changes)) {
-        setTemplateChanges({ ...templateChanges, changes: detail.changes });
-        setTemplateChangeKeys(new Set(detail.changes.map((change) => change.key)));
-        showToast(t("templateChanges.outdated"), "info");
-        return false;
-      }
-      showToast(err instanceof Error ? err.message : t("templateChanges.failed"), "error");
-      return false;
-    }
-  }
   const transitionCopy =
-    transitionNext === "abgeschlossen"
-      ? { title: t("finishProtocolConfirmTitle"), message: t("finishProtocolConfirmMessage") }
-      : transitionNext === "durchgeführt"
+    transitionNext === "durchgeführt"
         ? { title: t("finishSessionConfirmTitle"), message: t("finishSessionConfirmMessage") }
         : { title: t("finishPreparationConfirmTitle"), message: t("finishPreparationConfirmMessage") };
 
@@ -2977,28 +2958,25 @@ export function ProtocolEditor({
         busy={transitioningStatus}
         onCancel={() => setTransitionDialogOpen(false)}
         onConfirm={() => {
-          void (async () => {
-            if (transitionNext === "abgeschlossen" && !(await applyTemplateChanges())) return;
-            setTransitionDialogOpen(false);
-            void performStatusTransition();
-          })();
+          setTransitionDialogOpen(false);
+          void performStatusTransition();
         }}
-      >
-        {transitionNext === "abgeschlossen" && templateChanges && templateChanges.changes.length > 0 ? (
-          <TemplateChangesReview
-            data={templateChanges}
-            selected={templateChangeKeys}
-            onToggle={(key) =>
-              setTemplateChangeKeys((current) => {
-                const next = new Set(current);
-                if (next.has(key)) next.delete(key);
-                else next.add(key);
-                return next;
-              })
-            }
-          />
-        ) : null}
-      </StatusTransitionDialog>
+      />
+      {FinishDialog ? (
+        <FinishDialog
+          open={finishDialogOpen}
+          protocolId={protocol.id}
+          protocolTitle={protocol.title || protocol.protocol_number}
+          otherEditors={collab.otherPresence.map((user) => user.display_name)}
+          todos={Object.values(todosByBlock).flat()}
+          onFinish={() => commitStatusTransition("abgeschlossen")}
+          onCancel={() => setFinishDialogOpen(false)}
+          onDone={() => {
+            setFinishDialogOpen(false);
+            leaveToProtocolList();
+          }}
+        />
+      ) : null}
 
       <div className={`protocol-workspace${outlineOpen ? " protocol-workspace-outline-open" : ""}`}>
         <div className="protocol-outline-pane" id="protocol-outline-pane" ref={outlinePaneRef}>

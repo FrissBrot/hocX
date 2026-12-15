@@ -132,9 +132,6 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
 .protocol-doc-section-hidden > :not(.protocol-doc-section-head) { opacity: 0.55; }
 .image-caption-field input { min-height: var(--control-height-compact); font-size: var(--text-sm); }
 .image-caption { margin: 0; font-size: var(--text-sm); }
-.protocol-template-changes { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.protocol-template-changes-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.protocol-template-change { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); }
 .protocol-transition { display: grid; gap: var(--space-3); }
 .protocol-transition-message { margin: 0; }
 .protocol-transition-others { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--warning-bg); color: var(--warning-fg); font-size: var(--text-sm); }
