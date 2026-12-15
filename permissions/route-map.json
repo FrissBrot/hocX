@@ -1427,6 +1427,13 @@
         "assistant.use"
       ]
     },
+    "POST /api/assistant/ask/stream": {
+      "handler": "assistant.ask_assistant_stream",
+      "requires": [
+        "assistant.use"
+      ],
+      "serves_files": true
+    },
     "POST /api/assistant/feedback": {
       "handler": "assistant.post_assistant_feedback",
       "requires": [
@@ -1448,6 +1455,15 @@
     },
     "PUT /api/assistant/tenant": {
       "handler": "assistant.put_assistant_tenant",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "PUT /api/assistant/tenant/data": {
+      "handler": "assistant.put_assistant_tenant_data",
       "requires": [
         "settings.manage"
       ],

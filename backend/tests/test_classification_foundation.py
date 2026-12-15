@@ -68,8 +68,8 @@ def test_migration_matches_generated_catalog():
     # prüft test_event_attendance_migration_matches_generated_catalog
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}
     for role, keys in migration.SYSTEM_ROLES.items():
-        # assistant.use (1170) und attendance.manage (1200) kamen später dazu, eigene Vergleiche dort
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use"}, role
+        # assistant.use (1170), attendance.manage (1200) und assistant.data (1620) kamen später dazu, eigene Vergleiche dort
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use", "assistant.data"}, role
     assert set(migration.CLASSIFIED_TABLES) == {
         "protocol", "template", "stored_file", "document_export", "event", "photo_album", "submission_assignment",
     }
@@ -440,4 +440,5 @@ def test_event_attendance_migration_matches_generated_catalog():
     spec.loader.exec_module(module)
     assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        # assistant.data kam mit 1620 dazu (Vergleich in test_assistant_a2.py)
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"}, role

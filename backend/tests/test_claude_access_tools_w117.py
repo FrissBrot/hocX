@@ -99,14 +99,18 @@ def test_protocol_search_never_finds_drafts_confidential_or_foreign(db, club):  
     from app.core.tenant_scope import bind_tenant_scope
     from tests.test_claude_access_tool_context import _tool_role
 
+    # IDs vorher lesen: unter der Werkzeug-Rolle ist das vertrauliche Protokoll selbst unsichtbar
+    # (RESTRICTIVE-Policy auf protocol, 1620) - ein Nachladen des ORM-Objekts fände es nicht
+    secret_id, final_id = secret.id, club["final"].id
     bind_tenant_scope(db, club["tenant"].id)
     try:
         with _tool_role(db):
-            seen = db.scalar(text("SELECT count(*) FROM protocol_search_doc WHERE protocol_id = :p"), {"p": secret.id})
-            visible = db.scalar(text("SELECT count(*) FROM protocol_search_doc WHERE protocol_id = :p"), {"p": club["final"].id})
+            seen = db.scalar(text("SELECT count(*) FROM protocol_search_doc WHERE protocol_id = :p"), {"p": secret_id})
+            visible = db.scalar(text("SELECT count(*) FROM protocol_search_doc WHERE protocol_id = :p"), {"p": final_id})
+            hidden = db.scalar(text("SELECT count(*) FROM protocol WHERE id = :p"), {"p": secret_id})
     finally:
         bind_tenant_scope(db, None)
-    assert seen == 0 and visible == 1
+    assert seen == 0 and visible == 1 and hidden == 0
 
 
 def test_protocol_search_respects_template_filter_of_the_connection(db, club):  # noqa: F811

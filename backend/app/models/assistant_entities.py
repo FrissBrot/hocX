@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, SmallInteger, Text, text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +28,11 @@ class AssistantPlatform(Base):
         CheckConstraint("user_per_minute BETWEEN 1 AND 60", name="ck_assistant_platform_user_per_minute"),
         CheckConstraint("max_question_chars BETWEEN 200 AND 4000", name="ck_assistant_platform_max_chars"),
         CheckConstraint("jsonb_typeof(models) = 'object'", name="ck_assistant_platform_models"),
+        CheckConstraint("data_availability IN ('none', 'pilot', 'all')", name="ck_assistant_platform_data_availability"),
+        CheckConstraint("provider_confirmed_ref IS NULL OR length(provider_confirmed_ref) BETWEEN 1 AND 200",
+                        name="ck_assistant_platform_provider_ref"),
+        CheckConstraint("data_availability = 'none' OR (provider_confirmed_on IS NOT NULL AND provider_confirmed_ref IS NOT NULL)",
+                        name="ck_assistant_platform_data_confirmed"),
         Index("idx_assistant_platform_updated_by", "updated_by_admin_id"),
     )
 
@@ -43,6 +48,11 @@ class AssistantPlatform(Base):
     help_per_day: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("20"), default=20)
     paused_reason: Mapped[str | None] = mapped_column(Text)
     paused_month: Mapped[date | None] = mapped_column(Date)
+    # A2 (1620): Datenfragen (zweite Verfügbarkeit, Standard niemand) - nur mit schriftlicher
+    # Bestätigung des Anbieters (Datum, Referenz) von «niemand» wegstellbar (CHECK)
+    data_availability: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'none'"), default="none")
+    provider_confirmed_on: Mapped[date | None] = mapped_column(Date)
+    provider_confirmed_ref: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
 
@@ -51,7 +61,11 @@ class AssistantTenant(Base):
     """Opt-in der Organisation (Standard aus) und Pilot-Kennzeichen (nur Plattform-Administration)."""
 
     __tablename__ = "assistant_tenant"
-    __table_args__ = (Index("idx_assistant_tenant_updated_by", "updated_by"),)
+    __table_args__ = (
+        Index("idx_assistant_tenant_updated_by", "updated_by"),
+        CheckConstraint("data_areas <@ ARRAY['protocols', 'todos', 'events', 'files']::text[]", name="ck_assistant_tenant_data_areas"),
+        CheckConstraint("NOT data_confidential OR data_enabled", name="ck_assistant_tenant_data_confidential"),
+    )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
@@ -60,6 +74,13 @@ class AssistantTenant(Base):
     # override = true -> cost_cap_rp gilt (NULL = kein Deckel), sonst der Standard des Abos
     cost_cap_override: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     cost_cap_rp: Mapped[int | None] = mapped_column(Integer)
+    # A2 (1620): zweites Opt-in «Fragen zu euren Daten», Bereiche, vertraulich mit Bestätigung je Frage
+    data_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    data_areas: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=text("ARRAY['protocols', 'todos', 'events', 'files']::text[]"),
+        default=lambda: ["protocols", "todos", "events", "files"],
+    )
+    data_confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -93,7 +114,8 @@ class AssistantQuestion(Base):
             name="ck_assistant_question_path",
         ),
         CheckConstraint(
-            "outcome IN ('answered', 'no_source', 'refused', 'greeting', 'data_later', 'error')",
+            "outcome IN ('answered', 'no_source', 'refused', 'greeting', 'data_later', 'error', 'data_off', 'data_unfinished', "
+            "'cancelled')",
             name="ck_assistant_question_outcome",
         ),
         CheckConstraint("feedback IS NULL OR feedback IN (-1, 1)", name="ck_assistant_question_feedback"),
@@ -102,6 +124,9 @@ class AssistantQuestion(Base):
         CheckConstraint(
             "tokens_in >= 0 AND tokens_out >= 0 AND credits >= 0 AND duration_ms >= 0", name="ck_assistant_question_counts",
         ),
+        CheckConstraint("stage IS NULL OR stage IN ('S', 'M', 'L')", name="ck_assistant_question_stage"),
+        CheckConstraint("tool_calls BETWEEN 0 AND 100", name="ck_assistant_question_tool_calls"),
+        CheckConstraint("placeholders IS NULL OR jsonb_typeof(placeholders) = 'object'", name="ck_assistant_question_placeholders"),
         Index("idx_assistant_question_tenant_at", "tenant_id", "at"),
         Index("idx_assistant_question_user", "user_id"),
         Index("idx_assistant_question_at", "at"),
@@ -122,6 +147,11 @@ class AssistantQuestion(Base):
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     feedback: Mapped[int | None] = mapped_column(SmallInteger)
     error_code: Mapped[str | None] = mapped_column(Text)
+    # A2 (1620): Stufe, Werkzeugaufrufe, vertraulich bestätigt, gesendete Platzhalter je Typ (nur Zahlen)
+    stage: Mapped[str | None] = mapped_column(Text)
+    tool_calls: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    placeholders: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class AssistantUsageMonth(Base):

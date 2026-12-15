@@ -11,6 +11,7 @@ export const ASSISTANT_API = {
   ask: "/api/assistant/ask",
   feedback: "/api/assistant/feedback",
   tenant: "/api/assistant/tenant",
+  tenantData: "/api/assistant/tenant/data",
   admin: "/api/admin/assistant",
   adminPilot: "/api/admin/assistant/pilot",
   adminCostCap: "/api/admin/assistant/cost-cap",
@@ -39,8 +40,34 @@ export type AssistantAccess = {
   helpers: string[];
 };
 
+/** A2 (1.17): Quelle einer Datenantwort mit Link in die App (`path` relativ, im Frontend geprüft). */
+export type AssistantDataSource = { id: string; title: string; date: string | null; path: string; area: string };
+
+/** A2: Antwortstück; `inserted` = Wert, den hocX nach der Antwort statt eines Platzhalters eingesetzt hat. */
+export type AssistantSegment = { text: string; inserted: boolean };
+
+/** A2: Zahlen rechnet hocX, nie das Modell. */
+export type AssistantNumberCard = {
+  id: string;
+  tool: "todo_stats" | "attendance_stats" | "stats_overview";
+  stand: string | null;
+  values: { key: string; value: number }[];
+  path: string | null;
+};
+
+/** A2: Angebot, dieselbe Frage mit vertraulichen Inhalten zu stellen (Bestätigung je Frage). */
+export type AssistantConfidentialOffer = {
+  token: string;
+  count: number;
+  objects: { area: string; title: string; date: string | null }[];
+};
+
+export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none";
+
 export type AssistantAnswer = {
-  kind: "answer" | "no_source" | "refused" | "greeting" | "data_later" | "data_paused";
+  kind:
+    | "answer" | "no_source" | "refused" | "greeting" | "data_later" | "data_paused"
+    | "data_answer" | "data_off" | "data_no_source" | "data_unfinished";
   question_id: string | null;
   language: string;
   text: string;
@@ -49,7 +76,16 @@ export type AssistantAnswer = {
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
   /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
-  notice?: "deep_quota" | null;
+  notice?: "deep_quota" | "deep_used" | null;
+  segments?: AssistantSegment[];
+  data_sources?: AssistantDataSource[];
+  number_card?: AssistantNumberCard | null;
+  /** Abgebuchte «Fragen» für diese Antwort. */
+  charged?: number;
+  /** Antwort enthält vertrauliche Inhalte (nach Bestätigung je Frage). */
+  confidential?: boolean;
+  confidential_offer?: AssistantConfidentialOffer | null;
+  data_reason?: AssistantDataReason | null;
 };
 
 export type AssistantStage = {
@@ -83,6 +119,10 @@ export type AdminAssistantCostCap = {
 export type AdminAssistantOverview = {
   provider: { name: string | null; host: string | null; key_set: boolean; configured: boolean };
   availability: "none" | "pilot" | "all";
+  /** A2: Freigabe der Datenfragen, nur mit schriftlicher Bestätigung des Anbieters (Datum + Referenz). */
+  data_availability: "none" | "pilot" | "all";
+  provider_confirmed_on: string | null;
+  provider_confirmed_ref: string | null;
   paused: boolean;
   user_per_minute: number;
   max_question_chars: number;
@@ -129,17 +169,31 @@ export type AssistantTenantSettings = {
   usage: AssistantTenantUsage;
   tariffs: { S: number; M: number; L: number };
   help_per_day: number;
+  /** A2: zweites Opt-in «Fragen zu euren Daten». */
+  data: AssistantTenantData;
 };
 
-export function askAssistant(question: string, area: string, locale: string, signal?: AbortSignal): Promise<AssistantAnswer> {
-  return browserApiFetch<AssistantAnswer>(ASSISTANT_API.ask, { method: "POST", body: JSON.stringify({ question, area, locale }), signal });
-}
+export const ASSISTANT_DATA_AREAS = ["protocols", "todos", "events", "files"] as const;
+
+export type AssistantTenantData = {
+  offer_reason: string | null;
+  enabled: boolean;
+  areas: string[];
+  all_areas: string[];
+  confidential: boolean;
+};
 
 export function sendAssistantFeedback(questionId: string, value: 1 | -1): Promise<void> {
   return browserApiFetch<void>(ASSISTANT_API.feedback, { method: "POST", body: JSON.stringify({ question_id: questionId, value }) });
 }
 
 const KNOWN_DOC_PATHS = new Set<string>(Object.values(DOCS_PAGES));
+
+/** A2: Link in die App nur für eigene, relative Pfade («/…», nie «//…» oder Steuerzeichen). */
+export function safeAppPath(path: string | null | undefined): string | null {
+  if (!path || !/^\/(?!\/)/.test(path) || /[\u0000-\u001f\u007f\\]/.test(path)) return null;
+  return path;
+}
 
 /** Adresse einer Doku-Seite aus einer Quelle (nur bekannte Pfade der Benutzerdoku). */
 export function docsUrlForPath(page: string, anchor: string | null, domain: string | null | undefined = getRuntimeConfig().docsDomain): string | null {

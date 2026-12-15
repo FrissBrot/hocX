@@ -119,7 +119,8 @@ def test_question_goes_out_pseudonymized_and_answer_comes_back(db, fake_provider
     result = service.ask(db, _user(db, person), area="todos", locale="de",
                          question="Wie gebe ich Lea Wald (078 765 43 21) vom Geheimverein Nord eine Pendenz über CHF 80?")
     sent = " ".join(f"{request.system} {request.user}" for request in fake_provider.requests)
-    # (Hilfe-Auszüge enthalten erfundene Beispielnamen wie «Lea Huber» - geprüft wird die Frage)
+    # (Hilfe-Auszüge enthalten erfundene Beispielnamen und -nummern wie «Lea Huber» - geprüft wird die Frage,
+    # darum eine Nummer, die in der Hilfe nicht vorkommt)
     for secret in ("Lea Wald", "078 765 43 21", "Geheimverein", "CHF 80"):
         assert secret not in sent, secret
     assert "[Person 1]" in sent and "[Telefon 1]" in sent and "[Organisation 1]" in sent
@@ -163,9 +164,9 @@ def test_data_question_answers_later_with_pages(db, fake_provider):
     tenant, person = _ready(db)
     fake_provider.replies = {"einordnung": [json.dumps({"path": "data", "language": "de", "confidence": "high", "search_de": "Pendenzen offen"})]}
     result = service.ask(db, _user(db, person), question="Welche Pendenzen sind offen?", area="todos", locale="de")
-    # Ohne Kontingent (Abo ohne Gratis-Kontingent) sind Datenfragen pausiert (B1, 1.17); mit
-    # Kontingent «kann ich bald» - siehe test_assistant_credits.py. Passende Seiten kommen in beiden Fällen.
-    assert result.kind == "data_paused" and result.suggestions
+    # A2 (1.17): ohne zweites Opt-in der Organisation fester Hinweis ohne Werkzeuge; passende Seiten kommen mit.
+    # Datenfragen selbst: tests/test_assistant_a2.py
+    assert result.kind == "data_off" and result.data_reason == "platform_off" and result.suggestions
     assert len(fake_provider.requests) == 1
 
 
@@ -293,7 +294,8 @@ def test_seed_roles_match_catalog():
         if role == "admin":
             continue
         # attendance.manage kam später dazu (1200_event_attendance, eigener Vergleich dort)
-        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage"}, role
+        # attendance.manage (1200) und assistant.data (1620) kamen später dazu (eigene Vergleiche dort)
+        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage", "assistant.data"}, role
 
 
 def test_ui_locate_filters_by_permission(db):
