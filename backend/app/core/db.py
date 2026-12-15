@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core import tenant_scope  # registriert den RLS-Hook (after_begin) für alle Sessions
 from app.core import rls_unscoped_monitor
 from app.core import trash_scope  # noqa: F401  blendet Papierkorb-Dateien aus jeder ORM-Abfrage aus
-from app.services import protocol_contact_level  # noqa: F401  Kontaktdaten im Personen-Block stufen das offene Protokoll sofort
 from app.core.config import settings
 
 # application_name: in pg_stat_activity lassen sich Backend, job-worker, document-worker usw.

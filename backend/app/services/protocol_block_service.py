@@ -464,3 +464,7 @@ def linkable_events(
     else:
         statement = statement.where(Event.event_date >= start).order_by(Event.event_date.asc(), Event.start_time.asc().nulls_first(), Event.id.asc())
     return list(db.scalars(statement.limit(limit)))
+
+# Registriert den Session-Hook überall, wo Personen-Blöcke geschrieben werden (nicht in app/core/db.py:
+# der storage-worker bleibt ohne Protokoll-Dienste, tests/test_process_kind_secrets.py)
+from app.services import protocol_contact_level as _protocol_contact_level  # noqa: F401,E402  Session-Hook: Kontaktdaten im Personen-Block stufen das offene Protokoll sofort
