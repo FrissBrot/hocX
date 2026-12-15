@@ -34,23 +34,23 @@ Abgeschlossene Protokolle werden nie umnummeriert.
 
 ## Status und Arbeitsmodi {#status}
 
-Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:
+Ein Protokoll durchläuft vier Status: **In Vorbereitung**, **Sitzung**, **Nachbearbeitung** und **Abgeschlossen** (intern heissen sie geplant, vorbereitet, durchgeführt, abgeschlossen). Der Knopf oben rechts im Editor führt jeweils zum nächsten:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> geplant
-    geplant --> vorbereitet: Vorbereitung abschliessen
-    vorbereitet --> durchgeführt: Sitzung abschliessen
-    durchgeführt --> abgeschlossen: Protokoll abschliessen
-    abgeschlossen --> [*]
+    [*] --> InVorbereitung
+    InVorbereitung --> Sitzung: Vorbereitung abschliessen
+    Sitzung --> Nachbearbeitung: Sitzung abschliessen
+    Nachbearbeitung --> Abgeschlossen: Protokoll abschliessen
+    Abgeschlossen --> [*]
 ```
 
 | Status | Arbeitsmodus | Wofür |
 |---|---|---|
-| **geplant** | Vorbereitungsmodus | Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. |
-| **vorbereitet** | Sitzungsmodus | Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. |
-| **durchgeführt** | Nachbearbeitungsmodus | Nach dem Hock ergänzen und bereinigen. |
-| **abgeschlossen** | – | Eingefroren und schreibgeschützt, signiertes PDF. |
+| **In Vorbereitung** | Vorbereitungsmodus | Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. |
+| **Sitzung** | Sitzungsmodus | Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. |
+| **Nachbearbeitung** | Nachbearbeitungsmodus | Nach dem Hock ergänzen und bereinigen. |
+| **Abgeschlossen** | – | Eingefroren und schreibgeschützt, signiertes PDF. |
 
 **Sitzung abschliessen** fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins
 Protokoll übernommen.
@@ -92,7 +92,7 @@ und eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen
 Steht in einem abgeschlossenen Protokoll etwas Falsches (z. B. ein Name oder eine Angabe, die
 entfernt werden muss), stuft eine Person mit den Rechten «Protokolle freigeben» und
 «Abgeschlossene Daten ändern» (Standard: nur Admin) es in der Protokollliste über das
-Drei-Punkte-Menü (**Zurück auf «Durchgeführt»**) zurück, korrigiert den Text und schliesst es
+Drei-Punkte-Menü (**Zurück auf «Nachbearbeitung»**) zurück, korrigiert den Text und schliesst es
 wieder ab. Beim Zurückstufen fragt hocX nach einer **Begründung**; sie steht mit dem Namen im
 Verlauf der Organisation.
 
@@ -152,7 +152,7 @@ Solange ein Protokoll abgeschlossen ist, lassen sich weder Titel, Datum noch Sit
 
 ## Änderungen nachverfolgen {#nachverfolgen}
 
-Der Schalter **Nachverfolgen** ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status **geplant** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
+Der Schalter **Nachverfolgen** ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status **In Vorbereitung** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
 Einträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot
 markiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text
 mit **Ausblenden** annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,
@@ -480,7 +480,7 @@ Abgeschlossene Protokolle zuerst zurückstufen.
 | Aktion | Benötigtes Recht |
 |---|---|
 | Abgeschlossene Protokolle lesen | Sitzungen ansehen |
-| Entwürfe (geplant bis durchgeführt) sehen | Entwürfe ansehen |
+| Entwürfe (In Vorbereitung bis Nachbearbeitung) sehen | Entwürfe ansehen |
 | Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen | Sitzungen bearbeiten |
 | Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) | Vorlagen gestalten (mit Dokument-Designer im Abo) |
 | Design ändern für eine geteilte oder Standard-Gestaltung | zusätzlich Einstellungen verwalten |

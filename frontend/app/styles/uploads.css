@@ -337,6 +337,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Übername beim Namen (1.17): leiser als der Name, gleiche Zeile */
+.person-hero-nickname {
+  margin-left: var(--space-2);
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .person-hero-meta {
   display: flex;
   flex-wrap: wrap;

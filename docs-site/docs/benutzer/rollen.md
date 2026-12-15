@@ -166,9 +166,10 @@ nichts Veröffentlichtes ausserhalb der App.
 | Vorlagen | Vorlagen gestalten | Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente |
 | | Vorlagen verwalten | Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags |
 | Teilnehmende | Personen ansehen | Mitgliederliste und Personenseiten, ohne Kontaktdaten |
-| | Kontaktdaten sehen | E-Mail-Adressen der Personen |
+| | E-Mail-Adressen ansehen | E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») |
+| | Kontaktdaten ansehen | Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk nur Admin); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen |
 | | Personendaten exportieren | Datenauskunft für andere Personen (nur mit MFA) |
-| | Teilnehmende verwalten | Teilnehmende und Kontaktdaten, Zuordnung zu Vorlagen |
+| | Teilnehmende verwalten | Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» |
 | Finanzen | Kassenbuch ansehen | Konten und Buchungen |
 | | Finanzen verwalten | Buchungen und Konten erfassen und ändern |
 | | Bussen verwalten | Bussen und Bussen-Regeln erfassen und ändern |

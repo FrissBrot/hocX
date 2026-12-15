@@ -1262,7 +1262,7 @@
       "finances_read": "Kassenbuch ansehen",
       "meetings_edit": "Sitzungen bearbeiten",
       "meetings_read_drafts": "Entwürfe ansehen",
-      "participants_contacts": "Kontaktdaten ansehen",
+      "participants_contacts": "E-Mail-Adressen ansehen",
       "participants_manage": "Teilnehmende verwalten",
       "photos_read": "Fotos ansehen",
       "reports_personal": "Personenbezogene Daten aller",
@@ -1313,9 +1313,9 @@
   },
   "protocolStatus": {
     "closed": "Abgeschlossen",
-    "held": "Durchgeführt",
-    "planned": "Geplant",
-    "prepared": "Vorbereitet"
+    "held": "Nachbearbeitung",
+    "planned": "In Vorbereitung",
+    "prepared": "Sitzung"
   },
   "restricted": {
     "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",

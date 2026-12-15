@@ -109,6 +109,13 @@ class ListDefinitionUpdate(BaseModel):
     # Rollen: Spalte, die einen Eintrag benennt / Spalte mit den Verantwortlichen (null = keine)
     label_column_id: str | None = Field(default=None, max_length=64)
     responsible_column_id: str | None = Field(default=None, max_length=64)
+    # Profil aus Listen (1.17, P3): Schalter, Bezeichnung im Profil, zählende Personenspalten und
+    # Rolle «gültig seit» (Spalten-Keys; leere Liste = Verantwortliche, null = keine «seit»-Spalte)
+    show_in_profile: bool | None = None
+    profile_label: str | None = Field(default=None, max_length=60)
+    profile_person_columns: list[Annotated[str, StringConstraints(max_length=64)]] | None = Field(default=None, max_length=20)
+    since_column_id: str | None = Field(default=None, max_length=64)
+    _reject_null_profile = field_validator("show_in_profile")(reject_null)
 
 
 class ListDefinitionRead(PublicIdModel, ListDefinitionBase):
@@ -120,6 +127,14 @@ class ListDefinitionRead(PublicIdModel, ListDefinitionBase):
     columns: list[ListColumnRead] = Field(default_factory=list)
     label_column_id: str | None = None
     responsible_column_id: str | None = None
+    # Profil aus Listen (1.17, P3): system_key 'function' = Funktions-Liste (nicht löschbar,
+    # Kernspalten geschützt, immer im Profil); Spalten als Keys, wirksam aufgelöst
+    show_in_profile: bool = False
+    profile_label: str | None = None
+    profile_person_columns: list[str] = Field(default_factory=list)
+    since_column_id: str | None = None
+    system_key: Literal["function"] | None = None
+    protected_column_ids: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

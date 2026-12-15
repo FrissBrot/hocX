@@ -102,7 +102,7 @@ describe("buildNav", () => {
     expect(settings.map((group) => group.titleKey)).toEqual(["groups.setup", "groups.settingsAreas", "groups.appearance", "groups.organisation"]);
     expect(hrefsOf(settings, "groups.setup")).toEqual(["/tenant-settings/setup"]);
     expect(hrefsOf(settings, "groups.settingsAreas")).toEqual([
-      "/templates", "/tenant-settings/events", "/task-packages", "/fine-settings", "/tenant-settings/finance", "/users", "/tenant-settings/search", "/tenant-settings/external-sources",
+      "/templates", "/tenant-settings/events", "/tenant-settings/people", "/task-packages", "/fine-settings", "/tenant-settings/finance", "/users", "/tenant-settings/search", "/tenant-settings/external-sources",
     ]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([

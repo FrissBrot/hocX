@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -41,7 +41,13 @@ export type PersonPermissions = {
   integrations?: boolean;
   // Vorlagen (Anwesenheitslisten) sehen: meetings.read; ohne Recht Hinweis statt «Noch keine Vorlagen» (A-11)
   templates?: boolean;
+  // Kontaktdaten (1.17): Adresse, Telefon, Geburtsdatum ansehen (participants.contact_details, MFA);
+  // bearbeiten zusätzlich mit participants.manage
+  contactDetails?: boolean;
+  contactEdit?: boolean;
 };
+
+type ContactSectionComponent = typeof import("@/components/participants/person-contact-section").PersonContactSection;
 
 type Props = {
   initialPerson: ParticipantSummary;
@@ -57,6 +63,8 @@ type Props = {
   enabledFeatures: string[];
   ownUserId: string | null;
   tenantRequiresMfa: boolean;
+  /** «Funktionen und Zuweisungen» (1.17, P3): serverseitig gerendert, kein JS im Bundle */
+  assignmentsSection?: ReactNode;
 };
 
 type Draft = {
@@ -116,7 +124,7 @@ const TARIFF_LIST_FROM = 5;
  * entziehen) wirken sofort. */
 export function PersonPage({
   initialPerson, templates, initialTemplateIds, roles: initialRoles, tariffs, initialInvite, initialMfa,
-  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa,
+  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa, assignmentsSection,
 }: Props) {
   const t = useTranslations("participants");
   const tManaged = useTranslations("common.hitobitoManaged");
@@ -125,6 +133,7 @@ export function PersonPage({
   const tUsers = useTranslations("users");
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
+  const tContact = useTranslations("contactDetails");
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
@@ -148,6 +157,20 @@ export function PersonPage({
   // Rollen lokal führen: im Seitenpanel bearbeitete Rollen gelten sofort in Kacheln, Rechten und Vorschau
   const [roles, setRoles] = useState(initialRoles);
   const [panelRole, setPanelRole] = useState<RoleRead | null>(null);
+  // Übername beim Namen (1.17): aus der Person, nach Bearbeiten in der Kontaktkarte nachgeführt
+  const [nickname, setNickname] = useState(initialPerson.nickname ?? null);
+  const updateNickname = useCallback((value: string | null) => setNickname(value), []);
+  // Kontaktkarte erst nach dem Laden der Seite nachladen (Bundle-Budget /participants/[id]); import()
+  // statt next/dynamic (kein Neuaufteilen der Chunks, AUFTRAG 1.17)
+  const [ContactSection, setContactSection] = useState<ContactSectionComponent | null>(null);
+  useEffect(() => {
+    if (!permissions.contactDetails) return;
+    let cancelled = false;
+    void import("@/components/participants/person-contact-section").then((loaded) => {
+      if (!cancelled) setContactSection(() => loaded.PersonContactSection);
+    });
+    return () => { cancelled = true; };
+  }, [permissions.contactDetails]);
   const loginSectionRef = useRef<HTMLElement>(null);
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -465,7 +488,10 @@ export function PersonPage({
         </span>
         <div className="person-hero-text">
           <div className="person-hero-title-row">
-            <h1 className="person-hero-title">{person.display_name}</h1>
+            <h1 className="person-hero-title">
+              {person.display_name}
+              {nickname ? <span className="person-hero-nickname" data-testid="person-nickname">{tContact("nicknameQuoted", { nickname })}</span> : null}
+            </h1>
             <Badge variant={status.variant} dot>{status.label}</Badge>
             {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`, { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) })}</Badge> : null}
           </div>
@@ -660,6 +686,8 @@ export function PersonPage({
         </div>
       </section>
 
+      {assignmentsSection}
+
       {permissions.financeRead ? (
         <section className="card section-card person-card" aria-labelledby="person-tariff">
           <div className="person-card-intro">
@@ -703,6 +731,10 @@ export function PersonPage({
             )}
           </div>
         </section>
+      ) : null}
+
+      {permissions.contactDetails && ContactSection ? (
+        <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
       ) : null}
 
       <PersonAccessSection

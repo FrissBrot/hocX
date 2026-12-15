@@ -155,6 +155,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Kreise aus Listen (1.16, L1): alle Quellen täglich neu rechnen; Abweichungen (Soll: keine -
     # jede Listenänderung gleicht schon beim Speichern ab) werden korrigiert, auditiert und gezählt.
     _loop("circle_source_sync", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Zuweisungs-Journal (1.17, P3): Profil-Listen täglich neu abgleichen, fehlende Funktions-Liste
+    # anlegen; Abweichungen (Soll: keine - jede Listenänderung gleicht beim Speichern ab) zählen
+    _loop("list_assignment_sync", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1): alle Veröffentlichungen täglich prüfen;
     # Inhalt oder Zusammenhang über «öffentlich» -> zurückziehen, Audit, Hinweis (Soll: keine)
     _loop("publication_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),

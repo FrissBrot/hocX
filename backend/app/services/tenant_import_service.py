@@ -157,7 +157,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}  # 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}  # 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -491,6 +491,7 @@ class TenantImportService:
         list_definition_map = self._import_list_definitions(new_tenant.id)
         list_entry_map = self._import_list_entries(list_definition_map, participant_map, event_map)
         self._import_circle_sources(new_tenant.id, list_definition_map, list_entry_map)
+        self._import_list_assignments(new_tenant.id, list_definition_map, list_entry_map)
         finance_account_map = self._import_simple(FinanceAccount, self._t("finance_account"), "finance_account", {"tenant_id": new_tenant.id})
         self._align_finance_currency(new_tenant)
         self._import_fine_tariff(new_tenant.id, finance_account_map)
@@ -745,6 +746,24 @@ class TenantImportService:
         from app.services import circle_freeze
 
         circle_freeze.rehash_tenant(self.db, new_tenant_id)
+        self.db.commit()
+
+    def _import_list_assignments(self, new_tenant_id: int, list_definition_map: dict[int, int], list_entry_map: dict[int, int]) -> None:
+        """Zuweisungs-Journal (1.17, P3, ab Format 15, nur voller Export) und Funktions-Liste: ältere
+        Archive ohne Funktions-Liste bekommen die leere System-Liste. Personen nur, die dieser Import
+        selbst angelegt hat."""
+        from app.services import list_profile_service
+
+        own_ids = set(self._user_id_map.values())
+
+        def person(reference: str | None) -> int | None:
+            user_id = self.user_cache.id_for(reference)
+            return user_id if user_id in own_ids else None
+
+        list_profile_service.restore_rows(
+            self.db, new_tenant_id, self._t("list_assignment"), list_map=list_definition_map, entry_map=list_entry_map, user_id_for=person,
+        )
+        list_profile_service.ensure_function_list(self.db, new_tenant_id)
         self.db.commit()
 
     def _imported_reading_circle(self, new_tenant_id: int, old_id: int | None) -> int | None:
@@ -1504,7 +1523,10 @@ class TenantImportService:
         Konfigurationen, Werte und Snapshots gültig bleiben. Exporte vor Format 10 haben keine
         list_column-Zeilen: die Spalten entstehen über den v1-Adapter aus den alten Feldern
         (mit ``legacy_key``, damit alte Keys in Konfigurationen weiter aufgelöst werden)."""
-        definition_rows = self._t("list_definition")
+        from app.services import list_profile_service
+
+        # Höchstens eine Funktions-Liste, Profil-Felder geprüft (1.17, P3)
+        definition_rows = list_profile_service.single_system_rows(self._t("list_definition"))
         id_map = self._import_simple(
             ListDefinition, definition_rows, "list_definition", {"tenant_id": new_tenant_id, "label_column_id": None, "responsible_column_id": None}
         )

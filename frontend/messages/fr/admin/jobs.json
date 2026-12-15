@@ -419,6 +419,10 @@
       "contact_history_purge": {
         "title": "Nettoyer l’historique des coordonnées",
         "description": "Chaque jour : supprime les anciennes valeurs de l’historique des coordonnées dès que le délai fixé par l’organisation est écoulé. Sans délai (par défaut), l’historique est conservé sans limite."
+      },
+      "list_assignment_sync": {
+        "title": "Synchronisation des attributions issues des listes",
+        "description": "Rapproche chaque jour le journal des attributions de toutes les listes avec «Afficher dans le profil» et crée une liste des fonctions manquante. Chaque modification de liste est déjà synchronisée à l'enregistrement."
       }
     },
     "kpis": {

@@ -54,7 +54,7 @@ from app.schemas.list_import import (
     ListImportResult,
 )
 from app.schemas.circle_source import ListCircleBinding
-from app.services import circle_source_service, field_values, list_from_file_service, public_id_service, tabular_import
+from app.services import circle_source_service, field_values, list_from_file_service, list_profile_service, public_id_service, tabular_import
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -222,6 +222,9 @@ def patch_definition(
     circle_source_service.require_bound_list_proof(db, user, current)
     try:
         updated = service.update_definition(db, current.id, payload)
+    except list_profile_service.ProfileSettingsError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Liste konnte nicht aktualisiert werden") from exc

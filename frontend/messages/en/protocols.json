@@ -250,7 +250,7 @@
     "draftsConflictToast": "{count, plural, one {A local text draft was} other {# local text drafts were}} not applied because someone else has changed this passage in the meantime. The current version is shown.",
     "draftsConflictApply": "Use my draft",
     "workflowHelpTopic": "Status and working mode",
-    "workflowHelp": "Four steps: planned (preparation), prepared (session), held (post-processing), completed. Finishing freezes the minutes, creates the signed PDF and notifies the people responsible for open to-dos.",
+    "workflowHelp": "Four steps: In preparation, Meeting, Follow-up, Completed. Finishing freezes the minutes, creates the signed PDF and notifies the people responsible for open to-dos.",
     "trackChangesHelpTopic": "Track changes",
     "trackChangesHelp": "During preparation, marks in red what has changed compared to the last finished minutes of this template. From the session on no new marks are added; all of them disappear when the minutes are finished.",
     "header": {
@@ -265,7 +265,7 @@
       "moreMenu": "More actions",
       "workflowHelpItem": "Help on the workflow",
       "workflowLabel": "Minutes workflow",
-      "stepPlanned": "Planned · Preparation",
+      "stepPlanned": "In preparation",
       "stepSession": "Meeting",
       "stepPostProcessing": "Follow-up",
       "stepDone": "Completed",
@@ -858,9 +858,9 @@
   "sortLabel": "Sort",
   "status": {
     "abgeschlossen": "Completed",
-    "durchgeführt": "Held",
-    "geplant": "Planned",
-    "vorbereitet": "Prepared"
+    "durchgeführt": "Follow-up",
+    "geplant": "In preparation",
+    "vorbereitet": "Meeting"
   },
   "summary": {
     "bulletCount": "{count, plural, one {# bullet} other {# bullets}}",

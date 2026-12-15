@@ -205,6 +205,9 @@
       },
       "assistant": {
         "description": "Attivare o disattivare l'assistente IA per l'organizzazione."
+      },
+      "peopleSettings": {
+        "description": "Scegliere la lista delle funzioni: le funzioni appaiono nel profilo dei membri."
       }
     }
   },

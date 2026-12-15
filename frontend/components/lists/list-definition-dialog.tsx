@@ -14,13 +14,14 @@ import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { reorderKeyDown } from "@/lib/a11y/reorder";
 import { labelColumnOf, responsibleColumnOf } from "@/lib/lists/list-display";
 import { listFieldErrorMessage } from "@/lib/lists/list-errors";
-import { ColumnFormState, columnForForm, columnSettingsValid, createListDefinition, isPersonType, ListSaveRequest, MAX_COLUMNS, newLocalId, updateListDefinition } from "@/lib/lists/save-list";
+import { ColumnFormState, columnForForm, columnSettingsValid, createListDefinition, isPersonType, ListSaveRequest, MAX_COLUMNS, newLocalId, ProfileFormState, updateListDefinition } from "@/lib/lists/save-list";
 import type { ListCircleBinding, StructuredListDefinition, StructuredListEntry } from "@/types/api";
 
 type ListDefinitionFormState = {
@@ -32,6 +33,8 @@ type ListDefinitionFormState = {
   responsibleColumn: string;
   is_active: boolean;
   is_group_source: boolean;
+  /** Profil aus Listen (1.17, P3), Spalten als localId */
+  profile: ProfileFormState;
 };
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -48,11 +51,20 @@ function initialFormState(t: TFunc): ListDefinitionFormState {
     responsibleColumn: "",
     is_active: true,
     is_group_source: false,
+    profile: { show: false, label: "", personColumns: [], sinceColumn: "" },
   };
 }
 
 function formFromDefinition(definition: StructuredListDefinition): ListDefinitionFormState {
   const columns = [...definition.columns].sort((left, right) => left.sort_index - right.sort_index).map(columnForForm);
+  // Funktions-Liste (1.17, P3): Kernrollen ausdrücklich halten (der Server lehnt «Automatisch» = null ab)
+  if (definition.system_key) {
+    return { ...formFromDefinitionBase(definition, columns), labelColumn: definition.label_column_id ?? "", responsibleColumn: definition.responsible_column_id ?? "" };
+  }
+  return formFromDefinitionBase(definition, columns);
+}
+
+function formFromDefinitionBase(definition: StructuredListDefinition, columns: ColumnFormState[]): ListDefinitionFormState {
   return {
     name: definition.name,
     description: definition.description ?? "",
@@ -63,6 +75,13 @@ function formFromDefinition(definition: StructuredListDefinition): ListDefinitio
     responsibleColumn: definition.responsible_column_id && definition.responsible_column_id !== responsibleColumnOf(definition.columns, null)?.id ? definition.responsible_column_id : "",
     is_active: definition.is_active,
     is_group_source: definition.is_group_source ?? false,
+    // Spalten-Keys bestehender Spalten sind zugleich ihre localId (columnForForm)
+    profile: {
+      show: Boolean(definition.show_in_profile || definition.system_key),
+      label: definition.profile_label ?? "",
+      personColumns: definition.profile_person_columns ?? [],
+      sinceColumn: definition.since_column_id ?? "",
+    },
   };
 }
 
@@ -120,6 +139,7 @@ export function ListDefinitionDialog({
       columns: form.columns,
       labelColumn: form.labelColumn,
       responsibleColumn: form.responsibleColumn,
+      profile: form.profile,
     };
   }
 
@@ -156,6 +176,11 @@ export function ListDefinitionDialog({
       columns: current.columns.filter((column) => column.localId !== localId),
       labelColumn: current.labelColumn === localId ? "" : current.labelColumn,
       responsibleColumn: current.responsibleColumn === localId ? "" : current.responsibleColumn,
+      profile: {
+        ...current.profile,
+        personColumns: current.profile.personColumns.filter((id) => id !== localId),
+        sinceColumn: current.profile.sinceColumn === localId ? "" : current.profile.sinceColumn,
+      },
     }));
   }
 
@@ -189,6 +214,21 @@ export function ListDefinitionDialog({
     label: roleText(form.labelColumn, autoLabel && !isPersonType(autoLabel.value_type) ? autoLabel : null),
     responsible: roleText(form.responsibleColumn, autoResponsible),
   });
+  // Profil aus Listen (1.17, P3): Funktions-Liste immer im Profil, Kernspalten fest
+  const isSystem = Boolean(definition?.system_key);
+  const protectedColumns = new Set(definition?.protected_column_ids ?? []);
+  const personColumns = form.columns.filter((column) => isPersonType(column.value_type));
+  const dateColumns = form.columns.filter((column) => column.value_type === "date");
+  const setProfile = (patch: Partial<ProfileFormState>) => setForm((current) => ({ ...current, profile: { ...current.profile, ...patch } }));
+  const togglePersonColumn = (localId: string, checked: boolean) => setForm((current) => {
+    // Ohne Wahl zählt die Spalte «Verantwortliche»: beim ersten Häkchen diese mitnehmen
+    const base = current.profile.personColumns.length ? current.profile.personColumns : [current.responsibleColumn || autoResponsible?.id || ""].filter(Boolean);
+    const next = checked ? [...new Set([...base, localId])] : base.filter((id) => id !== localId);
+    return { ...current, profile: { ...current.profile, personColumns: next } };
+  });
+  const countsForProfile = (localId: string) => form.profile.personColumns.length
+    ? form.profile.personColumns.includes(localId)
+    : localId === (form.responsibleColumn || autoResponsible?.id);
   const retypedCount = form.columns.filter((column) => column.savedType && column.savedType !== column.value_type).length;
 
   return (
@@ -249,12 +289,19 @@ export function ListDefinitionDialog({
                           })}
                           required
                         />
-                        <ListColumnTypeMenu
-                          value={column.value_type}
-                          label={t("columns.typeLabel", { number: index + 1 })}
-                          saved={Boolean(column.savedType)}
-                          onChange={(type) => updateColumn(column.localId, { value_type: type })}
-                        />
+                        {protectedColumns.has(column.localId) ? (
+                          <span className="list-definition-protected muted" title={t("profile.protectedColumn")}>
+                            <ListValueTypeIcon type={column.value_type} />
+                            <span className="visually-hidden">{t("profile.protectedColumn")}</span>
+                          </span>
+                        ) : (
+                          <ListColumnTypeMenu
+                            value={column.value_type}
+                            label={t("columns.typeLabel", { number: index + 1 })}
+                            saved={Boolean(column.savedType)}
+                            onChange={(type) => updateColumn(column.localId, { value_type: type })}
+                          />
+                        )}
                         <ActionMenu
                           ariaLabel={t("columns.moreActions", { title: column.title || t("columns.untitled") })}
                           icon="⋯"
@@ -262,7 +309,7 @@ export function ListDefinitionDialog({
                           items={[
                             { label: t("columns.moveUpShort"), disabled: index === 0, onClick: () => moveColumnTo(index, index - 1) },
                             { label: t("columns.moveDownShort"), disabled: index === form.columns.length - 1, onClick: () => moveColumnTo(index, index + 1) },
-                            { label: t("columns.removeShort"), danger: true, separatorBefore: true, disabled: form.columns.length <= 1, onClick: () => removeColumn(column.localId) },
+                            { label: t("columns.removeShort"), danger: true, separatorBefore: true, disabled: form.columns.length <= 1 || protectedColumns.has(column.localId), onClick: () => removeColumn(column.localId) },
                           ]}
                         />
                       </div>
@@ -342,9 +389,10 @@ export function ListDefinitionDialog({
               <h3 id="list-definition-settings-title" className="list-definition-side-title">{t("formModal.settings")}</h3>
               <Switch
                 checked={form.is_active}
+                disabled={isSystem}
                 onChange={(checked) => setForm((current) => ({ ...current, is_active: checked }))}
                 label={t("formModal.active")}
-                help={t("formModal.activeHelp")}
+                help={isSystem ? t("profile.systemActiveHelp") : t("formModal.activeHelp")}
               />
               <Switch
                 checked={form.is_group_source}
@@ -352,6 +400,48 @@ export function ListDefinitionDialog({
                 label={t("formModal.groupSource")}
                 help={t("help.groupSource")}
               />
+            </section>
+            <section className="list-definition-side-section" aria-labelledby="list-definition-profile-title" data-testid="list-profile-settings">
+              <h3 id="list-definition-profile-title" className="list-definition-side-title">{t("profile.title")}</h3>
+              <Switch
+                checked={form.profile.show || isSystem}
+                disabled={isSystem}
+                onChange={(checked) => setProfile({ show: checked })}
+                label={t("profile.show")}
+                help={isSystem ? t("profile.systemHelp") : t("profile.showHelp")}
+              />
+              {form.profile.show || isSystem ? (
+                <div className="list-definition-profile">
+                  <label className="field-stack"><span className="field-label">{t("profile.label")} · <span className="muted">{t("formModal.optional")}</span></span>
+                    <input value={form.profile.label} maxLength={60} placeholder={form.name || t("profile.labelPlaceholder")}
+                      onChange={(event) => setProfile({ label: event.target.value })} />
+                  </label>
+                  {personColumns.length > 1 ? (
+                    <fieldset className="list-definition-profile-columns">
+                      <legend className="field-label">{t("profile.personColumns")}</legend>
+                      {personColumns.map((column) => (
+                        <label key={column.localId} className="checkbox-row">
+                          <input type="checkbox" checked={countsForProfile(column.localId)}
+                            disabled={protectedColumns.has(column.localId)}
+                            onChange={(event) => togglePersonColumn(column.localId, event.target.checked)} />
+                          <span>{column.title || t("columns.untitled")}</span>
+                        </label>
+                      ))}
+                      <span className="field-help">{t("profile.personColumnsHelp")}</span>
+                    </fieldset>
+                  ) : null}
+                  <label className="field-stack"><span className="field-label">{t("profile.since")}</span>
+                    <Select value={form.profile.sinceColumn} onChange={(event) => setProfile({ sinceColumn: event.target.value })}>
+                      <option value="">{t("profile.sinceNone")}</option>
+                      {dateColumns.map((column) => <option key={column.localId} value={column.localId}>{column.title || t("columns.untitled")}</option>)}
+                    </Select>
+                    <span className="field-help">{t("profile.sinceHelp")}</span>
+                  </label>
+                  {!personColumns.length || !form.columns.some((column) => column.value_type === "text") ? (
+                    <span className="field-help list-definition-foot-note-warning" role="status">{t("profile.notReady")}</span>
+                  ) : null}
+                </div>
+              ) : null}
             </section>
           </aside>
         </div>

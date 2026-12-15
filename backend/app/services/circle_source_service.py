@@ -713,7 +713,13 @@ def _summary(diffs: list[_Diff], circles: int) -> CircleSourceSyncResult:
 def after_list_change(db: Session, actor: CurrentUser | None, definition: ListDefinition, *, reason: str) -> None:
     """Nach einer gespeicherten Listenänderung alle gebundenen Kreise nachführen und committen.
     Die Wirkung wurde vorher geprüft (guard_list_change); ein unerwarteter Fehler hier landet im
-    Fehlerprotokoll, der Nachtabgleich holt nach."""
+    Fehlerprotokoll, der Nachtabgleich holt nach.
+
+    Im selben Schritt das Zuweisungs-Journal der Profil-Listen (1.17, P3, Entscheid R1; eigener
+    Savepoint, eigener Fehlerweg)."""
+    from app.services import list_profile_service
+
+    list_profile_service.after_list_change(db, definition)
     sources = sources_of_list(db, definition.tenant_id, definition.id)
     if not sources:
         return
