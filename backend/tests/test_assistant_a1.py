@@ -117,10 +117,10 @@ def test_question_goes_out_pseudonymized_and_answer_comes_back(db, fake_provider
     fake_provider.replies = {"einordnung": [ROUTER_NAV],
                              "antwort": [_answer(hits[0].id, "todos.create", text_="Weise [Person 1] die Pendenz zu ([Betrag 1]).")]}
     result = service.ask(db, _user(db, person), area="todos", locale="de",
-                         question="Wie gebe ich Lea Wald (079 123 45 67) vom Geheimverein Nord eine Pendenz über CHF 80?")
+                         question="Wie gebe ich Lea Wald (078 765 43 21) vom Geheimverein Nord eine Pendenz über CHF 80?")
     sent = " ".join(f"{request.system} {request.user}" for request in fake_provider.requests)
     # (Hilfe-Auszüge enthalten erfundene Beispielnamen wie «Lea Huber» - geprüft wird die Frage)
-    for secret in ("Lea Wald", "079 123 45 67", "Geheimverein", "CHF 80"):
+    for secret in ("Lea Wald", "078 765 43 21", "Geheimverein", "CHF 80"):
         assert secret not in sent, secret
     assert "[Person 1]" in sent and "[Telefon 1]" in sent and "[Organisation 1]" in sent
     assert result.kind == "answer" and result.text == "Weise Lea Wald die Pendenz zu (CHF 80)."

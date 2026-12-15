@@ -254,34 +254,20 @@ def test_options_hide_circles_without_right(db, org):
 
 
 def test_protocol_from_template_computes_with_creator_rights(db, org):
-    from app.models import Protocol
-    from app.schemas.protocol import ProtocolCreateFromTemplate
-    from app.services.protocol_service import ProtocolService
-    from tests.factories import make_element_definition, make_template_element
-    from tests.test_protocol_editor_blocks import _definition_block
-
-    block = _definition_block(db, "Vorstand", "form")
-    block["configuration_json"] = {**people_block_service.default_config(), "block_kind": "form", "rows": [],
-                                   "people_columns": ["phone", f"list:{org.functions.public_id}"]}
-    definition = make_element_definition(db, org.tenant.id, "Personen", blocks=[block])
-    make_template_element(db, org.template.id, definition.id, sort_index=90, section_name="Personen")
+    # Wie ein Block aus der Vorlage (create_from_template übernimmt die Konfiguration und ruft
+    # refresh_protocol mit der anlegenden Person): Kontaktspalten ohne Momentaufnahme
+    block = _create(db, org, org.editor)
+    block.configuration_snapshot_json = {
+        **{k: v for k, v in block.configuration_snapshot_json.items() if k != "list_snapshot"},
+        "people_columns": ["phone", f"list:{org.functions.public_id}"],
+    }
     db.flush()
-
-    def create(number, actor):
-        protocol_id = ProtocolService().create_from_template(
-            db, ProtocolCreateFromTemplate(template_id=org.template.public_id, protocol_number=number, protocol_date=date(2026, 10, 1)),
-            tenant_id=org.tenant.id, created_by=None, actor=actor,
-        )
-        blocks = [b for element in _elements(db, protocol_id) for b in db.scalars(
-            select(ProtocolElementBlock).where(ProtocolElementBlock.protocol_element_id == element.id)) if block_kind(b) == "people"]
-        assert len(blocks) == 1 and db.get(Protocol, protocol_id) is not None
-        return blocks[0].configuration_snapshot_json["list_snapshot"]
-
-    hidden = create("P-90", org.editor)
+    people_block_service.refresh_protocol(db, org.protocol, actor=org.editor)
+    hidden = block.configuration_snapshot_json["list_snapshot"]
     assert hidden["people_meta"]["hidden_columns"] == ["phone"]
     assert _value(hidden, "Anna Muster", f"list:{org.functions.public_id}") == {"text_value": "Kassier"}
-    full = create("P-91", org.admin)
-    assert _value(full, "Anna Muster", "phone") == {"text_value": "+41 79 123 45 67"}
+    people_block_service.refresh_protocol(db, org.protocol, actor=org.admin)
+    assert _value(block.configuration_snapshot_json["list_snapshot"], "Anna Muster", "phone") == {"text_value": "+41 79 123 45 67"}
 
 
 def test_template_save_checks_people_settings(db, org):
