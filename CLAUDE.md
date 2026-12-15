@@ -77,6 +77,21 @@ Frontend, Kurztext in allen Sprachen) und Benutzerdoku, danach `python3 scripts/
 Modell. Im Produkt nur europäische KI-Anbieter (`app/assistant/provider.py`), Fragen/Antworten nie
 speichern oder loggen.
 
+## Produktgrundsätze: Anonymisierung gegenüber externer KI (verbindlich, seit 1.17)
+
+An einen externen KI-Anbieter geht nie ein Klartext-Bezug auf Personen oder Organisationen. Alles,
+was hocX an den Anbieter schickt (Frage, Werkzeugergebnisse), läuft durch die zentrale
+Pseudonymisierung **ANON** (`backend/app/claude_access/anon.py`): typisierte Platzhalter
+(`[Person 3]`, `[Übername 3]`, `[Organisation 1]`, `[Partnerorganisation 1]`, `[E-Mail 1]`, `[Telefon 1]`,
+`[Adresse 1]`, `[Ort 1]`, `[Betrag 1]`, `[Konto 1]`, `[Kennnummer 1]`, `[AHV-Nr. 1]`, `[Geburtsdatum 1]`), je
+Frage neu vergeben, nach der Antwort wieder eingesetzt (nur gesendete Platzhalter, kollisionssicher).
+Erkennung lokal, ohne externes Modell: alles, was hocX kennt (`load_known_entities`) plus feste Muster.
+Kalenderdaten, Sitzungs-/Traktandennummern und Zählungen bleiben; Geburtsdaten gehen nie hinaus. Nicht
+abschaltbar. Werkzeuge des Kanals `assistant` geben nur über `policy.emit` aus (dort zentral ANON,
+Inventar-Test `tests/test_claude_access_anon.py`). **Neue Datenart, die zum Assistenten gehen kann**
+(z. B. Kunden, Stammdaten): in `KnownEntities`/`load_known_entities` bzw. als Muster in ANON aufnehmen,
+Testset `tests/anon_testset.py` ergänzen, Sicherheitsseite nachführen.
+
 ## Öffentliche Website (verbindlich)
 
 - Preise, Abos, Pakete, Funktionsvergleich und Kundenliste kommen live aus der DB (`routes/public_catalog.py`); nie Zahlen, Preise oder Paketlisten fest in `website.json` oder Komponenten schreiben. Vereine erscheinen nur mit dem Adminportal-Schalter `show_on_website`, sonst nur in der gerundeten Anzahl.
