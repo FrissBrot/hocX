@@ -23,7 +23,16 @@
     "assistant": "Assistant",
     "conversation": "Conversation",
     "noHistory": "La conversation n'est pas enregistrée et se termine au rechargement de la page.",
-    "privacyHint": "Merci de ne pas saisir de noms ni de contenus de votre organisation."
+    "privacyHint": "Merci de ne pas saisir de noms ni de contenus de votre organisation.",
+    "greetingData": "Je t'aide à utiliser hocX et je réponds aux questions sur les contenus de votre organisation que tu as le droit de voir.",
+    "dataExamples": {
+      "0": "Quelles tâches sont en retard ?",
+      "1": "Qu'a-t-on décidé au sujet du budget ?"
+    },
+    "placeholderData": "Question sur hocX ou sur vos données …",
+    "privacyHintData": "hocX remplace les noms, coordonnées et montants par des espaces réservés avant l'envoi.",
+    "footerData": "Ne voit que ce que tu peux voir · au plus des contenus internes · Les réponses peuvent contenir des erreurs",
+    "footerDataConfidential": "Ne voit que ce que tu peux voir · au plus des contenus internes, confidentiels seulement après confirmation par question · Les réponses peuvent contenir des erreurs"
   },
   "answer": {
     "greeting": "Avec plaisir ! Pose-moi tes questions sur l'utilisation de hocX.",
@@ -38,7 +47,20 @@
     "feedbackDown": "Pas utile",
     "feedbackThanks": "Merci pour le retour.",
     "dataPaused": "Le contingent de votre organisation ne suffit plus ce mois-ci pour des questions sur vos données. Les questions d'aide sur l'utilisation de hocX restent possibles. En attendant, vous trouvez les contenus ici :",
-    "deepQuota": "Le contingent ne suffit pas pour une analyse plus approfondie ; cette réponse provient du niveau standard."
+    "deepQuota": "Le contingent ne suffit pas pour une analyse plus approfondie ; cette réponse provient du niveau standard.",
+    "inserted": "inséré par hocX",
+    "insertedHint": "hocX a inséré les passages surlignés après la réponse (noms, montants, etc.) ; le fournisseur d'IA ne les a pas vus.",
+    "helpSources": "Aide",
+    "deepUsed": "Réponse plus approfondie – compte comme {tariff, plural, one {# question} other {# questions}}.",
+    "dataNoSource": "Je ne trouve rien à ce sujet que tu aies le droit de voir.",
+    "dataUnfinished": "Je n'ai pas pu le déterminer.",
+    "dataOff": {
+      "platform_off": "Les questions sur les données ne sont pas disponibles pour l'instant. Tu trouves les contenus ici :",
+      "not_in_pilot": "Les questions sur les données ne sont pas disponibles pour l'instant. Tu trouves les contenus ici :",
+      "tenant_disabled": "Les questions sur les données ne sont pas activées pour votre organisation. Tu trouves les contenus ici :",
+      "permission_missing": "Il te manque le droit «Assistant : questions sur les données». Tu trouves les contenus ici :",
+      "area_none": "Aucun domaine n'est autorisé pour cette question. Tu trouves les contenus ici :"
+    }
   },
   "access": {
     "title": "Pourquoi tu ne vois pas cela",
@@ -55,7 +77,8 @@
     "provider": "L'assistant ne répond pas pour le moment. Réessaie plus tard.",
     "generic": "Cela n'a pas fonctionné. Réessaie.",
     "quotaExhausted": "Le contingent de votre organisation est épuisé et tu as atteint ta limite quotidienne de questions d'aide. Tu pourras de nouveau poser des questions demain.",
-    "costCap": "L’assistant est suspendu pour votre organisation jusqu’à la fin du mois : la limite mensuelle est atteinte."
+    "costCap": "L’assistant est suspendu pour votre organisation jusqu’à la fin du mois : la limite mensuelle est atteinte.",
+    "confidentialInvalid": "La confirmation a expiré. Merci de reposer la question."
   },
   "spotlight": {
     "done": "Terminé",
@@ -111,6 +134,120 @@
       "questions": "Réponses",
       "privacy": "Le décompte se fait par organisation, pas par personne. Le contingent repart à zéro chaque mois civil.",
       "limitReached": "La limite mensuelle de votre organisation est atteinte. L’assistant est suspendu pour vous jusqu’à la fin du mois ; les autres organisations ne sont pas concernées."
+    },
+    "data": {
+      "title": "Questions sur vos données",
+      "intro": "En plus de l'aide, l'assistant peut répondre à des questions sur les contenus de votre organisation, p. ex. «Quelles tâches sont en retard ?». Par défaut : désactivé.",
+      "privacyTitle": "Ce qui est transmis",
+      "privacy": {
+        "0": "La question et des extraits de tâches, procès-verbaux, rendez-vous, listes et textes de fichiers jusqu'au niveau «interne» – uniquement ce que la personne qui pose la question a le droit de voir.",
+        "1": "hocX remplace toujours les noms, coordonnées, montants et numéros d'identification par des espaces réservés et ne les réinsère que dans la réponse.",
+        "2": "La réponse vient du fournisseur d'IA{provider, select, none {} other { {provider}}}. Selon l'accord avec le fournisseur, les données n'y sont ni stockées ni utilisées pour l'entraînement.",
+        "3": "hocX n'enregistre ni les questions ni les réponses. Seul le nombre de questions est compté.",
+        "4": "Le droit «Assistant : questions sur les données» dans les rôles détermine qui peut poser des questions sur les données."
+      },
+      "switchLabel": "Activer les questions sur vos données",
+      "ack": "J'ai pris connaissance que des extraits de nos contenus sont envoyés anonymisés à un fournisseur d'IA externe.",
+      "areasLabel": "Domaines autorisés",
+      "areas": {
+        "protocols": "Procès-verbaux",
+        "todos": "Tâches",
+        "events": "Rendez-vous",
+        "files": "Fichiers"
+      },
+      "areasHelp": "Les listes et statistiques relèvent des procès-verbaux ou des rendez-vous.",
+      "confidentialLabel": "Contenus confidentiels avec confirmation par question",
+      "confidentialHelp": "Sans ce réglage, les contenus confidentiels restent toujours exclus. Avec lui, l'assistant propose de répéter une question avec les contenus confidentiels – uniquement si la personne le confirme pour cette question ; chaque confirmation est journalisée.",
+      "confidentialNeedsData": "Possible seulement lorsque les questions sur vos données sont activées.",
+      "confidentialAck": "J'ai pris connaissance qu'après confirmation par question, des contenus confidentiels sont aussi envoyés anonymisés au fournisseur d'IA.",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "saveFailed": "L'enregistrement a échoué.",
+      "reasons": {
+        "platform_off": "Les questions sur les données ne sont pas encore disponibles.",
+        "not_in_pilot": "Les questions sur les données ne sont actuellement disponibles que pour certaines organisations.",
+        "assistant_disabled": "Active d'abord l'assistant pour l'organisation.",
+        "not_configured": "L'assistant n'est pas configuré sur cette installation hocX.",
+        "feature_not_booked": "L'assistant n'est pas inclus dans l'abonnement de votre organisation."
+      },
+      "errors": {
+        "ackRequired": "Merci de confirmer la remarque sur les questions sur vos données.",
+        "confidentialAckRequired": "Merci de confirmer la remarque sur les contenus confidentiels.",
+        "areasRequired": "Choisis au moins un domaine.",
+        "unavailable": "Les questions sur les données ne sont pas disponibles pour l'instant."
+      }
     }
+  },
+  "steps": {
+    "label": "Progression",
+    "routing": "Classe la question …",
+    "deep": "Vérifie plus en détail …",
+    "answer": "Rédige la réponse …",
+    "tool": {
+      "todos": "Lit les tâches …",
+      "protocols": "Cherche dans les procès-verbaux …",
+      "events": "Lit les rendez-vous …",
+      "files": "Cherche dans les fichiers …",
+      "lists": "Lit les listes …",
+      "stats": "Compte …",
+      "other": "Cherche dans vos données …"
+    },
+    "toolCount": {
+      "todos": "Lit les tâches ({count, number})",
+      "protocols": "Cherche dans les procès-verbaux ({count, number})",
+      "events": "Lit les rendez-vous ({count, number})",
+      "files": "Cherche dans les fichiers ({count, number})",
+      "lists": "Lit les listes ({count, number})",
+      "stats": "Compte ({count, number})",
+      "other": "Cherche dans vos données ({count, number})"
+    }
+  },
+  "areas": {
+    "protocols": "Procès-verbal",
+    "todos": "Tâche",
+    "events": "Rendez-vous",
+    "files": "Fichier",
+    "lists": "Liste",
+    "stats": "Statistique"
+  },
+  "numbers": {
+    "title": {
+      "todo_stats": "Tâches en chiffres",
+      "attendance_stats": "Présences en chiffres",
+      "stats_overview": "Aperçu en chiffres"
+    },
+    "stand": "État au {date}",
+    "percent": "{value} %",
+    "openList": "Ouvrir la liste filtrée",
+    "gesamt": "Total",
+    "offen": "Ouvertes",
+    "in_arbeit": "En cours",
+    "erledigt": "Terminées",
+    "abgebrochen": "Annulées",
+    "ueberfaellig": "En retard",
+    "ohne_faelligkeit": "Sans échéance",
+    "erledigt_letzte_30_tage": "Terminées ces 30 derniers jours",
+    "faellig_7_tage": "Échéance dans 7 jours",
+    "faellig_30_tage": "Échéance dans 30 jours",
+    "eingeladen": "Invités",
+    "zugesagt": "Inscrits",
+    "abgemeldet": "Désinscrits",
+    "anwesend": "Présents",
+    "verspaetet": "En retard",
+    "entschuldigt": "Excusés",
+    "abwesend": "Absents",
+    "termine": "Rendez-vous",
+    "total": "Total",
+    "protokolle": "Procès-verbaux",
+    "quote_zugesagt_prozent": "Taux d'inscription",
+    "quote_anwesend_prozent": "Taux de présence"
+  },
+  "offer": {
+    "title": "Demander avec les contenus confidentiels ?",
+    "intro": "La réponse a été donnée sans contenus confidentiels. Il y aurait {count, plural, one {# objet confidentiel} other {# objets confidentiels}} à ce sujet.",
+    "privacy": "Si tu demandes avec eux, des extraits sont envoyés anonymisés au fournisseur d'IA – seulement après ta confirmation avec ce bouton. C'est journalisé et compte comme une nouvelle question.",
+    "ask": "Demander avec les contenus confidentiels",
+    "used": "Question reposée.",
+    "withConfidential": "avec contenus confidentiels"
   }
 }

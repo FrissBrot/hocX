@@ -2893,3 +2893,7 @@ class ExtractedDirSource(ImportFileSource):
     @contextlib.contextmanager
     def local_file(self, member: str):
         yield self._path(member)
+
+# Registriert den Session-Hook überall, wo Personen-Blöcke geschrieben werden (nicht in app/core/db.py:
+# der storage-worker bleibt ohne Protokoll-Dienste, tests/test_process_kind_secrets.py)
+from app.services import protocol_contact_level as _protocol_contact_level  # noqa: F401,E402  Session-Hook: Kontaktdaten im Personen-Block stufen das offene Protokoll sofort

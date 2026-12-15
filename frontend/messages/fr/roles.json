@@ -271,6 +271,10 @@
       "use": {
         "label": "Utiliser l'assistant",
         "description": "Peut poser des questions à l'assistant IA (aide à l'utilisation de hocX) si l'organisation l'a activé."
+      },
+      "data": {
+        "label": "Assistant : questions sur les données",
+        "description": "Peut poser à l'assistant IA des questions sur les contenus de l'organisation (uniquement ce que la personne a elle-même le droit de voir, au plus «interne»), si l'organisation a activé les questions sur les données."
       }
     },
     "attendance": {

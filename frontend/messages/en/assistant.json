@@ -23,7 +23,16 @@
     "assistant": "Assistant",
     "conversation": "Conversation",
     "noHistory": "The conversation is not saved and ends when the page is reloaded.",
-    "privacyHint": "Please do not type names or content of your organisation."
+    "privacyHint": "Please do not type names or content of your organisation.",
+    "greetingData": "I help you use hocX and answer questions about your organisation's content that you are allowed to see.",
+    "dataExamples": {
+      "0": "Which todos are overdue?",
+      "1": "What was decided about the budget?"
+    },
+    "placeholderData": "Question about hocX or your data …",
+    "privacyHintData": "hocX replaces names, contact details and amounts with placeholders before sending.",
+    "footerData": "Sees only what you may see · internal content at most · Answers may contain mistakes",
+    "footerDataConfidential": "Sees only what you may see · internal content at most, confidential only after confirmation per question · Answers may contain mistakes"
   },
   "answer": {
     "greeting": "You're welcome! Ask me anything about using hocX.",
@@ -38,7 +47,20 @@
     "feedbackDown": "Not helpful",
     "feedbackThanks": "Thanks for the feedback.",
     "dataPaused": "Your organization's allowance for this month is not enough for questions about your data. Help questions about using hocX still work. Meanwhile, you can find the content here:",
-    "deepQuota": "The allowance is not enough for a more thorough analysis; this answer comes from the standard level."
+    "deepQuota": "The allowance is not enough for a more thorough analysis; this answer comes from the standard level.",
+    "inserted": "inserted by hocX",
+    "insertedHint": "hocX inserted the highlighted parts after the answer (names, amounts etc.); the AI provider did not see them.",
+    "helpSources": "Help",
+    "deepUsed": "Answered more thoroughly – counts as {tariff, plural, one {# question} other {# questions}}.",
+    "dataNoSource": "I can't find anything about this that you are allowed to see.",
+    "dataUnfinished": "I couldn't determine that.",
+    "dataOff": {
+      "platform_off": "Questions about data are currently not available. You can find the content here:",
+      "not_in_pilot": "Questions about data are currently not available. You can find the content here:",
+      "tenant_disabled": "Questions about data are not switched on for your organisation. You can find the content here:",
+      "permission_missing": "You lack the permission “Assistant: questions about data”. You can find the content here:",
+      "area_none": "No area is enabled for this question. You can find the content here:"
+    }
   },
   "access": {
     "title": "Why you can't see this",
@@ -55,7 +77,8 @@
     "provider": "The assistant is not responding right now. Please try again later.",
     "generic": "That didn't work. Please try again.",
     "quotaExhausted": "Your organization's allowance is used up and you have reached today's limit for help questions. You can ask again tomorrow.",
-    "costCap": "The assistant is paused for your organisation until the end of the month: the monthly limit has been reached."
+    "costCap": "The assistant is paused for your organisation until the end of the month: the monthly limit has been reached.",
+    "confidentialInvalid": "The confirmation has expired. Please ask the question again."
   },
   "spotlight": {
     "done": "Done",
@@ -111,6 +134,120 @@
       "questions": "Answers",
       "privacy": "Usage is counted per organization, not per person. The allowance restarts every calendar month.",
       "limitReached": "Your organisation's monthly limit has been reached. The assistant is paused for you until the end of the month; other organisations are not affected."
+    },
+    "data": {
+      "title": "Questions about your data",
+      "intro": "In addition to help, the assistant can answer questions about your organisation's content, e.g. “Which todos are overdue?”. Default: off.",
+      "privacyTitle": "What is sent",
+      "privacy": {
+        "0": "The question and excerpts from todos, protocols, events, lists and file texts up to the level “internal” – only what the person asking may see.",
+        "1": "hocX always replaces names, contact details, amounts and identification numbers with placeholders and only puts them back in the answer.",
+        "2": "Answers come from the AI provider{provider, select, none {} other { {provider}}}. According to the agreement with the provider, the data is not stored there and not used for training.",
+        "3": "hocX does not store questions or answers. Only the number of questions is counted.",
+        "4": "Who may ask questions about data is set by the permission “Assistant: questions about data” in the roles."
+      },
+      "switchLabel": "Switch on questions about your data",
+      "ack": "I acknowledge that excerpts from our content are sent anonymised to an external AI provider.",
+      "areasLabel": "Enabled areas",
+      "areas": {
+        "protocols": "Protocols",
+        "todos": "Todos",
+        "events": "Events",
+        "files": "Files"
+      },
+      "areasHelp": "Lists and statistics belong to protocols and events respectively.",
+      "confidentialLabel": "Confidential content with confirmation per question",
+      "confidentialHelp": "Without this switch, confidential content always stays out. With it, the assistant offers to repeat a question with confidential content – only if the person confirms it for that question; every confirmation is logged.",
+      "confidentialNeedsData": "Only possible once questions about your data are switched on.",
+      "confidentialAck": "I acknowledge that, after confirmation per question, confidential content is also sent anonymised to the AI provider.",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveFailed": "Saving failed.",
+      "reasons": {
+        "platform_off": "Questions about data have not been released yet.",
+        "not_in_pilot": "Questions about data are currently only available to selected organisations.",
+        "assistant_disabled": "First switch on the assistant for the organisation.",
+        "not_configured": "The assistant is not set up on this hocX installation.",
+        "feature_not_booked": "The assistant is not included in your organisation's subscription."
+      },
+      "errors": {
+        "ackRequired": "Please confirm the notice about questions about your data.",
+        "confidentialAckRequired": "Please confirm the notice about confidential content.",
+        "areasRequired": "Select at least one area.",
+        "unavailable": "Questions about data are currently not available."
+      }
     }
+  },
+  "steps": {
+    "label": "Progress",
+    "routing": "Classifying the question …",
+    "deep": "Checking more thoroughly …",
+    "answer": "Putting the answer together …",
+    "tool": {
+      "todos": "Reading todos …",
+      "protocols": "Searching protocols …",
+      "events": "Reading events …",
+      "files": "Searching files …",
+      "lists": "Reading lists …",
+      "stats": "Counting …",
+      "other": "Searching your data …"
+    },
+    "toolCount": {
+      "todos": "Reading todos ({count, number})",
+      "protocols": "Searching protocols ({count, number})",
+      "events": "Reading events ({count, number})",
+      "files": "Searching files ({count, number})",
+      "lists": "Reading lists ({count, number})",
+      "stats": "Counting ({count, number})",
+      "other": "Searching your data ({count, number})"
+    }
+  },
+  "areas": {
+    "protocols": "Protocol",
+    "todos": "Todo",
+    "events": "Event",
+    "files": "File",
+    "lists": "List",
+    "stats": "Statistics"
+  },
+  "numbers": {
+    "title": {
+      "todo_stats": "Todos in numbers",
+      "attendance_stats": "Attendance in numbers",
+      "stats_overview": "Overview in numbers"
+    },
+    "stand": "As of {date}",
+    "percent": "{value} %",
+    "openList": "Open filtered list",
+    "gesamt": "Total",
+    "offen": "Open",
+    "in_arbeit": "In progress",
+    "erledigt": "Done",
+    "abgebrochen": "Cancelled",
+    "ueberfaellig": "Overdue",
+    "ohne_faelligkeit": "No due date",
+    "erledigt_letzte_30_tage": "Done in the last 30 days",
+    "faellig_7_tage": "Due within 7 days",
+    "faellig_30_tage": "Due within 30 days",
+    "eingeladen": "Invited",
+    "zugesagt": "Accepted",
+    "abgemeldet": "Declined",
+    "anwesend": "Present",
+    "verspaetet": "Late",
+    "entschuldigt": "Excused",
+    "abwesend": "Absent",
+    "termine": "Events",
+    "total": "Total",
+    "protokolle": "Protocols",
+    "quote_zugesagt_prozent": "Acceptance rate",
+    "quote_anwesend_prozent": "Attendance rate"
+  },
+  "offer": {
+    "title": "Ask with confidential content?",
+    "intro": "The answer ran without confidential content. There {count, plural, one {is # confidential item} other {are # confidential items}} on this.",
+    "privacy": "If you ask with it, excerpts go to the AI provider anonymised – only after you confirm with this button. This is logged and counts as a new question.",
+    "ask": "Ask with confidential content",
+    "used": "Asked again.",
+    "withConfidential": "with confidential content"
   }
 }

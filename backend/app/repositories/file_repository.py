@@ -44,6 +44,10 @@ from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_le
 # so a single unpaginated scan bounded by this limit is simpler and plenty fast rather than
 # building a set-returning-function/lateral-join query to unnest tags server-side.
 MAX_TAG_SOURCE_ROWS = 20000
+# «Neueste zuerst» (1.17, TTFB): erste Seiten nur über die neuesten Dateien des Mandanten rechnen
+# (StoredFileRepository._newest_cutoff). Mindestens so viele Dateien bilden das Fenster.
+NEWEST_WINDOW_MIN = 500
+NEWEST_WINDOW_FACTOR = 8
 
 
 class StoredFileRepository:
@@ -772,7 +776,32 @@ class StoredFileRepository:
             orderings.append(moment.asc() if sort_dir == "asc" else moment.desc())
         query = query.order_by(*orderings, union_query.c.id.desc()).offset(skip).limit(limit)
 
+        cutoff = None
+        if sort_by == "created_at" and sort_dir == "desc" and tenant_id is not None and album_id is None:
+            cutoff = self._newest_cutoff(db, tenant_id, skip + limit)
+        if cutoff is not None:
+            # Nur eine zusätzliche Einschränkung (created_at >= Schwelle) auf genau dieselbe gefilterte
+            # Abfrage: alle Zeilen im Fenster liegen in der Sortierung vor allen ausserhalb. Liefert das
+            # Fenster die ganze Seite, ist sie identisch mit der Seite ohne Fenster; sonst gilt die
+            # Abfrage ohne Fenster. Sichtbarkeit (Mandant, Klassifizierung, Protokoll-/Auftragsregeln)
+            # bleibt unverändert - die Bedingungen werden nur nicht mehr für alle Dateien ausgewertet.
+            rows = list(db.execute(query.where(union_query.c.created_at >= cutoff)).all())
+            if len(rows) >= limit:
+                return rows
         return list(db.execute(query).all())
+
+    @staticmethod
+    def _newest_cutoff(db: Session, tenant_id: int, needed: int):
+        """Hochladezeit der ``n``-neuesten Datei des Mandanten (``n`` deutlich grösser als die Seite)
+        oder None, wenn der Mandant weniger Dateien hat (dann lohnt kein Fenster)."""
+        window = max(NEWEST_WINDOW_MIN, NEWEST_WINDOW_FACTOR * needed)
+        return db.scalar(
+            select(StoredFile.created_at)
+            .where(StoredFile.tenant_id == tenant_id)
+            .order_by(StoredFile.created_at.desc())
+            .offset(window - 1)
+            .limit(1)
+        )
 
     def tenant_photo_analysis_progress(self, db: Session, tenant_id: int) -> Row:
         """Counts behind the tenant-wide "Foto-Analyse läuft - X von Y Bildern bewertet"

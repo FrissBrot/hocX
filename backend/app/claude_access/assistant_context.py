@@ -18,20 +18,27 @@
   (``anon.load_known_entities``) - ``hocx_connector`` darf Kontaktdaten nicht lesen.
 - **Limits:** eigenes Subjekt je Person (``assistant:<Mandant>:<Person>``), kleineres Budget je
   Werkzeugantwort (Plan A2 2.2: ~6'000 Zeichen, Listen höchstens 15 Zeilen).
-- **Datenbank:** die Werkzeug-Phase läuft in ``tool_db_role.tool_session`` unter der Rolle
-  ``hocx_connector`` (zweite Linie, Migration 1590); ``executor.run_tool`` lehnt Aufrufe des Kanals
+- **Datenbank:** die Werkzeug-Phase läuft in ``tool_db_role.tool_session`` unter der eigenen Rolle
+  ``hocx_assistant`` (zweite Linie, Migration 1620); ``executor.run_tool`` lehnt Aufrufe des Kanals
   ohne diese Bindung ab.
+- **Vertraulich (A2):** nur wenn die Organisation es erlaubt UND die Person die Frage bestätigt hat
+  (``confidential_level=2``) - dann Stufe höchstens «vertraulich», nie über der App-Stufe der Sitzung
+  (MFA-Nachweis), Werkzeug-Session mit ``level=2``. Sonst unverändert «intern».
+- **Quellen und Zahlen (A2):** ``annotate_output`` (aus ``policy.emit``) gibt jeder Quellenangabe
+  eine Kennung je Frage (``q1`` …) und jedem Zahlenblock eine (``z1`` …) und merkt sich Titel, Datum,
+  relativen Pfad bzw. die Zahlen - daraus baut hocX Quellen-Chips und die Zahlen-Karte, das Modell
+  nennt nur Kennungen.
 - **Rückersetzung:** kollisionssicher (interne Tokens mit Zufallskennung, wörtliche «[Person 3]» in
   Daten werden entschärft), nur für tatsächlich gesendete Platzhalter; A2 zeigt die Antwort als Text
   (``unmask(..., escape=…)`` für eine andere Anzeige).
 
-Paket T0 baut nur den Kontext. Wer ihn wann baut (Freigabe-Kette, zweites Opt-in, Recht
-``assistant.data``, Bereichsauswahl der Organisation), kommt mit Paket A2.
+Wer ihn wann baut (Freigabe-Kette, zweites Opt-in, Recht ``assistant.data``, Bereichsauswahl der
+Organisation): ``app/assistant/data_service.py`` (Paket A2).
 """
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -77,6 +84,14 @@ class AssistantPrincipal:
     # Pseudonymisierung dieser Frage (ANON); Pflicht, siehe build_assistant_principal
     # (ohne: kein Werkzeugergebnis geht hinaus, ``policy.outgoing_anonymizer``)
     pseudonymizer: Pseudonymizer | None = field(default=None, repr=False, compare=False)
+    # A2: 2 = vertrauliche Inhalte für diese Frage bestätigt (Opt-in der Organisation + Klick), sonst 1
+    confidential_level: int = 1
+    # A2: eigenes Limit-Subjekt für die stille Nachprüfung «welche vertraulichen Objekte kämen dazu»
+    limit_suffix: str = ""
+    # A2: Quellen (q1 …) und Zahlenblöcke (z1 …) dieser Frage, von annotate_output gefüllt
+    sources: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
+    numbers: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False, compare=False)
+    current_tool: str | None = None
     channel: str = field(default="assistant", init=False)
 
     @property
@@ -85,13 +100,20 @@ class AssistantPrincipal:
 
     @property
     def clearance(self):
-        from app.services.content_access import clearance_for
+        from app.services.content_access import Clearance, clearance_for
 
-        return clearance_for(self.user, "assistant")
+        base = clearance_for(self.user, "assistant")
+        if self.confidential_level < 2:
+            return base
+        # Bestätigte Frage: höchstens «vertraulich» und nie über der App-Stufe der Sitzung (der gekürzte
+        # Benutzer trägt dafür Rollenstufe und MFA-Nachweis der Sitzung, siehe build_assistant_principal)
+        app_level = clearance_for(self.user, "app").max_level
+        return Clearance(tenant_id=base.tenant_id, user_id=base.user_id, channel="assistant",
+                         max_level=min(app_level, CONFIDENTIAL_LEVEL), role_level=base.role_level)
 
     @property
     def limit_key(self) -> str:
-        return f"assistant:{self.tenant_id}:{self.user.user_id}"
+        return f"assistant{self.limit_suffix}:{self.tenant_id}:{self.user.user_id}"
 
     @property
     def budget(self) -> Budget:
@@ -150,19 +172,84 @@ class AssistantPrincipal:
     def self_description(self) -> dict[str, Any]:
         return {}
 
+    def annotate_output(self, data: Any) -> Any:
+        """Kennungen je Frage an Quellen (``quelle`` -> ``kennung: q1``) und Zahlenblöcke (``zahlen`` ->
+        ``kennung: z1``) - vor ANON, damit die gemerkten Titel die internen Tokens tragen (Anzeige über
+        ``unmask``). Gibt eine Kopie zurück."""
+        def walk(value: Any) -> Any:
+            if isinstance(value, list):
+                return [walk(item) for item in value]
+            if not isinstance(value, dict):
+                return value
+            result = {key: walk(item) for key, item in value.items() if key not in ("quelle", "zahlen")}
+            source = value.get("quelle")
+            if isinstance(source, dict) and isinstance(source.get("pfad"), str):
+                key = f"q{len(self.sources) + 1}"
+                self.sources[key] = {"title": source.get("titel"), "date": source.get("datum"), "path": source["pfad"],
+                                     "tool": self.current_tool}
+                result["quelle"] = {**source, "kennung": key}
+            elif "quelle" in value:
+                result["quelle"] = walk(source)
+            numbers = value.get("zahlen")
+            if isinstance(numbers, dict):
+                flat = _flat_numbers(numbers)
+                if flat:
+                    key = f"z{len(self.numbers) + 1}"
+                    self.numbers[key] = {"values": flat, "stand": value.get("stand"), "tool": self.current_tool}
+                    result["zahlen"] = {"kennung": key, **numbers}
+                else:
+                    result["zahlen"] = numbers
+            elif "zahlen" in value:
+                result["zahlen"] = walk(numbers)
+            return result
+
+        return walk(data)
+
     def filter_summary(self, db: Session) -> dict[str, Any]:
         return {"areas": [area for area in ASSISTANT_AREAS if area in self.areas]}
 
 
+CONFIDENTIAL_LEVEL = 2
+
+
+def _flat_numbers(numbers: dict[str, Any], prefix: str = "") -> dict[str, float | int]:
+    """Zahlen eines Blocks als ``{"anwesenheit.anwesend": 3}`` (nur Zahlen, keine Listen)."""
+    flat: dict[str, float | int] = {}
+    for key, value in numbers.items():
+        name = f"{prefix}{key}"
+        if isinstance(value, bool) or value is None:
+            continue
+        if isinstance(value, (int, float)):
+            flat[name] = value
+        elif isinstance(value, dict):
+            flat.update(_flat_numbers(value, f"{name}."))
+    return flat
+
+
 def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], known: KnownEntities,
-                              blocked_reason: str | None = None) -> AssistantPrincipal:
+                              blocked_reason: str | None = None, pseudonymizer: Pseudonymizer | None = None,
+                              confidential: bool = False, limit_suffix: str = "") -> AssistantPrincipal:
     """Kontext aus der Sitzung (``full_user`` frisch aus ``build_current_user``). ``areas``: von der
     Organisation erlaubte Bereiche (Pflicht, kein Standard «alle»); alles ausserhalb von
     ``ASSISTANT_AREAS`` fällt weg. ``known``: ``anon.load_known_entities`` mit der App-Rolle (Pflicht,
     sonst kennte ANON Kontaktdaten und Partner nicht). Werkzeuge laufen nur in ``tool_db_role.tool_session``
     (``executor.run_tool`` lehnt sonst ab)."""
+    if pseudonymizer is None:
+        pseudonymizer = Pseudonymizer(known=known)
+    elif pseudonymizer.known is not known:
+        # Ein mitgegebener Pseudonymisierer (z. B. der der Frage) muss dieselben bekannten Daten tragen
+        raise ValueError("build_assistant_principal: pseudonymizer passt nicht zu known")
     user = cut_user(full_user, allowlist=ASSISTANT_READ_ALLOWLIST, channel="assistant")
+    level = 1
+    if confidential:
+        # Nur nach Bestätigung je Frage: Rollenstufe und MFA-Nachweis der Sitzung bleiben, damit
+        # Leseregeln der App mit dem gekürzten Benutzer «vertraulich» so sehen wie die Person selbst
+        # (nie mehr, nie über «vertraulich»). Ohne Step-up-Merkmale (Sitzung, Anmeldezeit bleiben leer).
+        user = replace(user, max_classification=min(int(full_user.max_classification), CONFIDENTIAL_LEVEL),
+                       mfa_verified=bool(full_user.mfa_verified))
+        level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
     proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS if full_user.can(P(permission)))
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",
-                              blocked_reason=blocked_reason, read_proofs=proofs, pseudonymizer=Pseudonymizer(known=known))
+                              blocked_reason=blocked_reason, read_proofs=proofs, pseudonymizer=pseudonymizer,
+                              confidential_level=level, limit_suffix=limit_suffix)

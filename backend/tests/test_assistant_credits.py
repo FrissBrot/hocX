@@ -232,8 +232,19 @@ def test_route_maps_daily_limit_to_429(db, fake_provider):
     assert caught.value.status_code == 429 and caught.value.detail["code"] == "assistant_quota_exhausted"
 
 
+def _data_on(db, tenant_id: int, person_id: int) -> None:
+    """A2: Datenfragen auf Plattform (mit Bestätigung des Anbieters) und für die Organisation an."""
+    from datetime import date
+
+    _platform(db, data_availability="all", provider_confirmed_on=date(2026, 12, 1), provider_confirmed_ref="Test-Ref")
+    settings_service.set_tenant_data(db, tenant_id, enabled=True, areas=list(settings_service.DATA_AREAS), confidential=False,
+                                     actor_user_id=person_id)
+    db.flush()
+
+
 def test_data_questions_pause_when_quota_empty(db, fake_provider):
     tenant, person = _ready(db, quota=4)
+    _data_on(db, tenant.id, person.id)
     user = _user(db, person)
     fake_provider.replies = {"einordnung": [ROUTER_DATA]}
     # 4 frei, Tarif Daten 5: pausiert, Hilfe-Reservierung verfällt
@@ -241,8 +252,13 @@ def test_data_questions_pause_when_quota_empty(db, fake_provider):
     row = _month(db, tenant.id)
     assert (row.booked, row.reserved) == (0, 0)
     tenant2, person2 = _ready(db, quota=50, name="Reiche Org")
+    _data_on(db, tenant2.id, person2.id)
     fake_provider.replies = {"einordnung": [ROUTER_DATA]}
-    assert service.ask(db, _user(db, person2), question="Welche Pendenzen sind offen?", area="todos", locale="de").kind == "data_later"
+    # Mit Kontingent läuft die Werkzeug-Schleife (Testanbieter: nichts gefunden, keine Abbuchung)
+    result = service.ask(db, _user(db, person2), question="Welche Pendenzen sind offen?", area="todos", locale="de")
+    assert result.kind == "data_no_source"
+    row = _month(db, tenant2.id)
+    assert (row.booked, row.reserved) == (0, 0)
 
 
 # ── Rennen: gleichzeitige Fragen überbuchen nie ──────────────────────────────────────────────

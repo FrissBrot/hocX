@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
@@ -89,6 +89,11 @@ class Platform:
     help_per_day: int = 20
     paused_reason: str | None = None
     models_fallback: bool = False
+    # A2 (1620): Datenfragen - eigene Verfügbarkeit (Standard niemand) und schriftliche Bestätigung des
+    # Anbieters (ohne sie bleibt die Verfügbarkeit bei «niemand», CHECK in der Datenbank)
+    data_availability: str = "none"
+    provider_confirmed_on: date | None = None
+    provider_confirmed_ref: str | None = None
 
 
 def parse_models(raw: object) -> ModelTable:
@@ -110,23 +115,42 @@ def platform(db: Session) -> Platform:
     return Platform(availability=row.availability, paused=row.paused, user_per_minute=row.user_per_minute,
                     max_question_chars=row.max_question_chars, models=models, updated_at=row.updated_at,
                     monthly_budget_chf=row.monthly_budget_chf, help_per_day=row.help_per_day, paused_reason=row.paused_reason,
-                    models_fallback=bool(row.models) and models is DEFAULT_MODELS)
+                    models_fallback=bool(row.models) and models is DEFAULT_MODELS, data_availability=row.data_availability,
+                    provider_confirmed_on=row.provider_confirmed_on, provider_confirmed_ref=row.provider_confirmed_ref)
 
 
 _KEEP = object()
 
 
+class ProviderConfirmationMissing(ValueError):
+    """Datenfragen lassen sich ohne schriftliche Bestätigung des Anbieters nicht von «niemand» wegstellen."""
+
+
 def update_platform(db: Session, *, admin_id: int | None, availability: str, paused: bool, user_per_minute: int,
                     max_question_chars: int, models: ModelTable, monthly_budget_chf: int | None | object = _KEEP,
-                    help_per_day: int | None = None) -> AssistantPlatform:
+                    help_per_day: int | None = None, data_availability: str | None = None,
+                    provider_confirmed_on: date | None | object = _KEEP, provider_confirmed_ref: str | None | object = _KEEP,
+                    ) -> AssistantPlatform:
     """Konsole (Owner). Der Notschalter von Hand gilt als ``manual``; bleibt er gesetzt, bleibt ein
     vom Budget gesetzter Grund stehen (der Monatswechsel hebt nur Budget-Pausen auf)."""
     if availability not in AVAILABILITY:
         raise ValueError("availability")
+    if data_availability is not None and data_availability not in AVAILABILITY:
+        raise ValueError("data_availability")
     row = db.get(AssistantPlatform, True)
     if row is None:
         row = AssistantPlatform(id=True)
         db.add(row)
+    if provider_confirmed_on is not _KEEP:
+        row.provider_confirmed_on = provider_confirmed_on  # type: ignore[assignment]
+    if provider_confirmed_ref is not _KEEP:
+        ref = (provider_confirmed_ref or "").strip() if isinstance(provider_confirmed_ref, str) else None
+        row.provider_confirmed_ref = ref or None
+    if data_availability is not None:
+        if data_availability != "none" and (row.provider_confirmed_on is None or not row.provider_confirmed_ref):
+            # Ohne schriftliche Bestätigung des Anbieters keine Datenfragen (Plan A2 5)
+            raise ProviderConfirmationMissing()
+        row.data_availability = data_availability
     row.availability = availability
     if not paused:
         row.paused_reason = None
@@ -161,6 +185,17 @@ def _upsert_tenant(db: Session, tenant_id: int, values: dict) -> None:
 def set_tenant_enabled(db: Session, tenant_id: int, enabled: bool, *, actor_user_id: int) -> None:
     """Opt-in der Organisation. Ändert nie das Pilot-Kennzeichen."""
     _upsert_tenant(db, tenant_id, {"enabled": enabled, "updated_by": actor_user_id})
+
+
+DATA_AREAS = ("protocols", "todos", "events", "files")
+
+
+def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[str], confidential: bool, actor_user_id: int) -> None:
+    """Zweites Opt-in der Organisation (A2): Datenfragen, Bereiche, vertraulich mit Bestätigung je Frage.
+    Vertraulich nur zusammen mit Datenfragen (sonst aus, auch CHECK in der Datenbank)."""
+    cleaned = [area for area in DATA_AREAS if area in set(areas)]
+    _upsert_tenant(db, tenant_id, {"data_enabled": enabled, "data_areas": cleaned, "data_confidential": bool(confidential and enabled),
+                                   "updated_by": actor_user_id})
 
 
 def set_tenant_pilot(db: Session, tenant_id: int, pilot: bool) -> None:
@@ -212,6 +247,59 @@ def availability_reason(db: Session, user: CurrentUser, settings: Platform | Non
     if not user.can(P.ASSISTANT_USE):
         return "permission_missing"
     return None
+
+
+def data_offer_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+    """Warum die Organisation Datenfragen gerade nicht einschalten/nutzen kann (unabhängig von ihrem
+    zweiten Opt-in). Reihenfolge (Plan A2 5): Anbieter -> Plattform Datenfragen -> Abo -> Pilot ->
+    Hilfe der Organisation eingeschaltet. None = angeboten."""
+    settings = settings or platform(db)
+    if not provider.configured():
+        return "not_configured"
+    if settings.data_availability == "none":
+        return "platform_off"
+    if not user.has_feature(F.ASSISTANT):
+        return "feature_not_booked"
+    row = tenant_row(db, user.current_tenant_id)
+    if settings.data_availability == "pilot" and (row is None or not row.pilot):
+        return "not_in_pilot"
+    if row is None or not row.enabled:
+        return "assistant_disabled"
+    return None
+
+
+@dataclass(frozen=True)
+class DataAccess:
+    """Ergebnis der Vorprüfung einer Datenfrage: ``reason`` None = erlaubt."""
+
+    reason: str | None
+    areas: frozenset[str] = frozenset()
+    confidential: bool = False
+
+
+def data_access(db: Session, user: CurrentUser, settings: Platform | None = None) -> DataAccess:
+    """Kann die Person Datenfragen stellen? Nach ``availability_reason`` (Hilfe) zusätzlich:
+    Plattform Datenfragen, Pilot, Organisation Datenfragen, Recht ``assistant.data``, mindestens ein
+    Bereich mit Leserecht. ``confidential``: die Organisation erlaubt vertrauliche Inhalte mit
+    Bestätigung je Frage (die Stufe der Person entscheidet erst die Werkzeug-Phase)."""
+    settings = settings or platform(db)
+    reason = data_offer_reason(db, user, settings)
+    if reason in ("not_configured", "feature_not_booked", "assistant_disabled"):
+        # In der Frage selbst schon von availability_reason abgefangen; hier als «aus» behandeln
+        reason = "platform_off" if reason == "not_configured" else "tenant_disabled"
+    if reason is not None:
+        return DataAccess(reason=reason)
+    row = tenant_row(db, user.current_tenant_id)
+    if row is None or not row.data_enabled:
+        return DataAccess(reason="tenant_disabled")
+    if not user.can(P.ASSISTANT_DATA):
+        return DataAccess(reason="permission_missing")
+    from app.claude_access.constants import AREA_PERMISSION
+
+    areas = frozenset(area for area in (row.data_areas or []) if area in DATA_AREAS and user.can(AREA_PERMISSION[area]))
+    if not areas:
+        return DataAccess(reason="area_none")
+    return DataAccess(reason=None, areas=areas, confidential=bool(row.data_confidential))
 
 
 def credits(stage: StageModel, tokens_in: int, tokens_out: int) -> int:

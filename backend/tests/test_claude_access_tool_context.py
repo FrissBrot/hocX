@@ -7,7 +7,7 @@ Claude-Connector (``ConnectionPrincipal``) und den KI-Assistenten (``AssistantPr
 - Kanal ``assistant``: eigene Obergrenze «intern», ein Opt-in des Connectors öffnet ihn nie mit.
 - Maskierung: umkehrbar, für den Assistenten immer an, ein Masker je Frage.
 - Parität: jedes Werkzeug des Assistenten läuft mit beiden Principals auf demselben Mandanten
-  (auch unter der Rolle ``hocx_connector``, zweite Linie, Migration 1590).
+  (auch unter der Rolle ``hocx_assistant``, zweite Linie, Migration 1620).
 """
 from __future__ import annotations
 
@@ -222,7 +222,7 @@ def _assistant(db, areas):  # noqa: F811
 
 
 def _run(db, principal, name: str, args: dict, *, tool_role: bool = True):
-    """Assistent wie mit A2: Werkzeug-Phase unter der Rolle hocx_connector (zweite Linie). Die Rolle
+    """Assistent wie mit A2: Werkzeug-Phase unter der Rolle hocx_assistant (zweite Linie). Die Rolle
     gilt nur im Savepoint (SET LOCAL), danach läuft der Test wieder mit seiner eigenen Rolle."""
     bind_tenant_scope(db, principal.tenant_id)
     try:
@@ -246,8 +246,14 @@ def _tool_role(db):
         yield
     finally:
         db.info.pop(TOOL_ROLE_KEY, None)
+        db.info.pop("tool_db_level", None)
         if nested.is_active:
             nested.rollback()
+        # Die Test-Session hat eine äussere Transaktion: ein SET LOCAL aus der Werkzeug-Phase kann darin
+        # über einen freigegebenen Savepoint (Commit im Werkzeug) stehen bleiben - hier ausdrücklich zurück
+        # auf die Test-Rolle (in Produktion endet SET LOCAL mit der Transaktion der eigenen Werkzeug-Session)
+        db.execute(text("RESET ROLE"))
+        db.execute(text("RESET statement_timeout"))
 
 
 PARITY_CASES = [
@@ -296,6 +302,8 @@ def test_parity_todo_stats(db, areas):  # noqa: F811
     token = _connector_token(db, areas)
     connector = _payload(_call(db, token, "todo_stats", {}))["zahlen"]
     assistant = _payload(_run(db, _assistant(db, areas), "todo_stats", {}))["zahlen"]
+    # A2: der Assistent gibt jedem Zahlenblock eine Kennung je Frage (Zahlen-Karte), sonst gleich
+    assert assistant.pop("kennung") == "z1"
     assert connector == assistant and assistant["gesamt"] >= 1
 
 

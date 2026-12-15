@@ -271,6 +271,10 @@
       "use": {
         "label": "Use assistant",
         "description": "May ask the AI assistant (help with using hocX) if the organisation has turned it on."
+      },
+      "data": {
+        "label": "Assistant: questions about data",
+        "description": "May ask the AI assistant questions about the organisation's content (only what the person may see themselves, at most “internal”), if the organisation has switched on questions about data."
       }
     },
     "attendance": {

@@ -78,7 +78,7 @@ export async function addBlock(ctx: BlockOpsContext, elementId: string, type: Ed
     // Text und Pendenzen gleich zum Schreiben öffnen, Bild und Terminliste einstellen; verknüpfte
     // Termine und Listen sind nach der Auswahl schon fertig
     if (type === "text" || type === "todo") ctx.activateBlock(created.id);
-    else if (type === "image" || type === "event_list") await ctx.openBlockSettings(created.id);
+    else if (type === "image" || type === "event_list" || type === "people") await ctx.openBlockSettings(created.id);
     return true;
   } catch (err: unknown) {
     ctx.showToast(message(err, ctx.t("blocks.addFailed")), "error");

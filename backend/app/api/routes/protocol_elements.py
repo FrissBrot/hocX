@@ -52,7 +52,7 @@ from app.services.block_config_shape import BlockConfigShapeError, check_block_c
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
 from app.services import collab_events, linked_todo, protocol_block_event, todo_collective_service, todo_fine_service
-from app.services import circle_source_matrix
+from app.services import circle_source_matrix, people_block_service
 from app.services.audit_service import AuditService
 from app.services.event_service import EventService
 from app.services.submission_service import SubmissionService
@@ -741,12 +741,28 @@ def refresh_block_list_snapshot(
     block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     track_changes_active = protocol.status == "geplant" and protocol.track_changes_enabled
     _note_block_change(db, protocol.id, block, "list_snapshot", user)
-    block = list_snapshot_service.refresh_block_list_snapshot(
-        db, block, protocol.tenant_id, keep_undo=True, protocol=protocol, track_changes_active=track_changes_active
-    )
+    if people_block_service.is_people_block(block.configuration_snapshot_json):
+        # «Personen anzeigen»: nur im offenen Protokoll, mit den Rechten der handelnden Person
+        _ensure_protocol_still_open(db, protocol.id)
+        block = _lock_row(db, block)
+        people_block_service.refresh_block(db, block, protocol, actor=user, keep_undo=True)
+        db.commit()
+        db.refresh(block)
+    else:
+        block = list_snapshot_service.refresh_block_list_snapshot(
+            db, block, protocol.tenant_id, keep_undo=True, protocol=protocol, track_changes_active=track_changes_active
+        )
     read = _block_to_read(db, block)
     _broadcast_block_update(db, protocol.id, read, user)
     return read
+
+
+@router.get("/people-block-options")
+def get_people_block_options(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> dict:
+    """Auswahl im Einstellungsdialog «Personen anzeigen» (1.17, P4): sichtbare Profil-Listen samt
+    Einträgen, Kreise nur mit Kreis-Recht, ob Kontaktspalten wählbar sind. Nur lesend."""
+    require_permission(user, P.MEETINGS_EDIT)
+    return people_block_service.options(db, user)
 
 
 @router.post("/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync", response_model=ProtocolElementBlockRead)
@@ -1064,6 +1080,10 @@ def _block_error(exc: BlockError) -> HTTPException:
     """Erwartete Ablehnungen: Eingabe 422, unbekannter Vorgänger 404 (wie fremde IDs), sonst 409."""
     if exc.code in {"block_type_not_allowed", "title_too_long", "duplicate_ids", "setting_not_allowed", "invalid_setting", "event_required", "list_required"}:
         status_code = 422
+    elif exc.code in {"contact_details_required", "circle_not_allowed"}:
+        status_code = 403
+    elif exc.code in {"list_not_found", "circle_not_found", "entry_not_found"}:
+        status_code = 404
     elif exc.code == "anchor_not_found":
         status_code = 404
     else:
@@ -1142,15 +1162,25 @@ def create_protocol_element_block(
             definition = _linkable_list_or_400(db, user, payload.list_id)
             extra_config.update({"linked_list_id": definition.id, "list_snapshot": _list_snapshot(db, definition)})
             title = definition.name if title is None else title
+        elif payload.element_type == "people":
+            # «Personen anzeigen» (1.17, P4): Vorgabe «alle aktiven Mitglieder», Momentaufnahme gleich danach
+            if payload.event_id is not None or payload.event_fields is not None or payload.list_id is not None or payload.new_event is not None:
+                raise BlockError("setting_not_allowed", "Personen anzeigen hat keine Termin- oder Listenwahl")
+            if payload.people is not None:
+                extra_config.update(_people_settings(db, user, payload.people, people_block_service.default_config()))
         elif (
             payload.event_id is not None or payload.event_fields is not None or payload.list_id is not None
             or payload.new_event is not None
         ):
             raise BlockError("setting_not_allowed", "Termin und Liste gehören zu «Termin verknüpfen» bzw. «Liste anzeigen»")
+        if payload.people is not None and payload.element_type != "people":
+            raise BlockError("setting_not_allowed", "Personen-Einstellungen nur für «Personen anzeigen»")
         block = block_service.create_block(
             db, protocol, element, code=payload.element_type, title=title, after_block_id=after_internal_id,
             extra_config=extra_config, editable=payload.editable,
         )
+        if payload.element_type == "people":
+            people_block_service.refresh_block(db, block, protocol, actor=user, keep_undo=False)
         collab_events.note_change(db, protocol.id, "block_added", actor_user_id=user.user_id, element_id=element.id, block_id=block.id)
         if created_event is not None:
             audit.log(
@@ -1281,6 +1311,14 @@ def _list_display_values(raw: dict) -> dict:
     return values
 
 
+def _people_settings(db: Session, user: CurrentUser, raw: dict, current: dict) -> dict:
+    """«Personen anzeigen»: Einstellungen streng prüfen (people_block_service.clean_settings)."""
+    try:
+        return people_block_service.clean_settings(db, user, raw, current)
+    except people_block_service.PeopleBlockError as exc:
+        raise BlockError(exc.code, exc.message) from exc
+
+
 def _settings_values(
     db: Session, user: CurrentUser, protocol: Protocol, block: ProtocolElementBlock, payload: ProtocolElementBlockSettingsUpdate,
 ) -> dict:
@@ -1316,6 +1354,8 @@ def _settings_values(
         display = _list_display_values(payload.list_display)
         normalized = list_columns.normalize_config_column_keys(db, {"linked_list_id": list_id, **display}, tenant_id=protocol.tenant_id) or {}
         values.update({key: normalized.get(key) for key in display})
+    if payload.people is not None:
+        values.update(_people_settings(db, user, payload.people, dict(block.configuration_snapshot_json or {})))
     if payload.event_filter is not None:
         tags = payload.event_filter.get("tags") or []
         texts = [payload.event_filter.get("title"), payload.event_filter.get("description"), *(tags if isinstance(tags, list) else [])]
@@ -1365,6 +1405,9 @@ def patch_protocol_element_block_settings(
                 },
             )
         changed = block_service.apply_settings(db, block, values)
+        if changed and payload.people is not None:
+            # Neue Auswahl: Momentaufnahme mit den Rechten der handelnden Person neu berechnen
+            people_block_service.refresh_block(db, block, protocol, actor=user, keep_undo=False)
         if changed:
             _note_block_change(db, protocol.id, block, "config", user)
         db.commit()

@@ -214,6 +214,14 @@ def withdraw_for_content(db: Session, protocol: Any, *, actor_user_id: int | Non
     return True
 
 
+def withdraw_for_level(db: Session, protocol: Any, *, level: int) -> None:
+    """Mindeststufe eines veröffentlichten Protokolls steigt ausserhalb eines Statuswechsels (Kontaktdaten
+    im Block «Personen anzeigen», 1.17): zurückziehen mit Audit und Hinweis wie ``withdraw_for_content``."""
+    if protocol.published_at is None or level <= content_access.PUBLIC:
+        return
+    _withdraw_protocol_automatically(db, protocol, level=level, reason="content_min_level", actor_user_id=None)
+
+
 def _withdraw_protocol_automatically(db: Session, protocol: Any, *, level: int, reason: str, actor_user_id: int | None) -> None:
     """Automatisch zurückziehen: Audit ``protocol.unpublished`` (``automatic``) und ein Hinweis an
     die Person, die veröffentlicht hat - einmal je Veröffentlichung (``dedupe``)."""

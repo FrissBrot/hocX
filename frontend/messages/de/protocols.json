@@ -397,7 +397,8 @@
         "event_list": "Terminliste",
         "other": "Block",
         "event_link": "Termin verknüpfen",
-        "list": "Liste anzeigen"
+        "list": "Liste anzeigen",
+        "people": "Personen anzeigen"
       },
       "typeHint": {
         "text": "Absätze, Aufzählungen, Fett, Links",
@@ -405,7 +406,8 @@
         "image": "Foto oder Grafik mit Bildunterschrift",
         "event_list": "Termine nach Zeitraum und Tag",
         "event_link": "Datum, Ort, Verantwortliche eines Termins – direkt bearbeitbar",
-        "list": "Eine Liste aus «Listen», mit Spaltenwahl"
+        "list": "Eine Liste aus «Listen», mit Spaltenwahl",
+        "people": "Mitglieder mit Funktion, Übername oder Kontaktdaten – Stand per Sitzungsdatum"
       },
       "named": "{type} «{title}»",
       "menu": {
@@ -603,6 +605,48 @@
         "undoRefused": "Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.",
         "undoFailed": "Rückgängig hat nicht geklappt",
         "createFailed": "Termin konnte nicht angelegt werden"
+      },
+      "people": {
+        "who": "Wer",
+        "source": "Personen",
+        "sourceMembers": "Alle aktiven Mitglieder",
+        "sourceParticipants": "Teilnehmende dieser Sitzung",
+        "sourceCircle": "Mitglieder eines Kreises",
+        "sourceProfileList": "Zugewiesen in einer Profil-Liste",
+        "circle": "Kreis",
+        "list": "Profil-Liste",
+        "entry": "Eintrag",
+        "allEntries": "Alle Einträge",
+        "choose": "Bitte wählen",
+        "columns": "Spalten",
+        "column": {
+          "name": "Name",
+          "nickname": "Übername",
+          "address": "Adresse",
+          "phone": "Telefon",
+          "birthdate": "Geburtsdatum"
+        },
+        "contactsBefore": "Adresse, Telefon oder Geburtsdatum machen das Protokoll vertraulich.",
+        "contactsConfidential": "Mit «{columns}» wird dieses Protokoll vertraulich. Nur Personen mit Freigabe «Vertraulich» können es lesen.",
+        "contactsFrozen": "Ein abgeschlossenes Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden.",
+        "display": "Darstellung",
+        "displayTable": "Tabelle",
+        "displayGroups": "Gruppen",
+        "displayNames": "Namensliste",
+        "groupBy": "Gruppieren nach",
+        "noGroups": "Nicht gruppieren",
+        "groupHelp": "Eine Person steht in jeder ihrer Gruppen; Personen ohne Zuweisung stehen unter «ohne».",
+        "showVacant": "Unbesetzte zeigen",
+        "sort": "Sortieren",
+        "sortLastName": "Nachname",
+        "sortFirstName": "Vorname",
+        "asOfHelp": "Zuweisungen gelten per Sitzungsdatum. «Daten aktualisieren» im Block holt den aktuellen Stand; beim Abschliessen wird er eingefroren.",
+        "optionsFailed": "Die Auswahl konnte nicht geladen werden.",
+        "empty": "Keine Personen.",
+        "knownFrom": "Zuweisungen sind erst ab {date} bekannt.",
+        "hiddenColumns": "Spalte ausgeblendet: {columns} (nur mit dem Recht «Kontaktdaten ansehen»).",
+        "noGroup": "ohne",
+        "vacant": "unbesetzt"
       }
     },
     "elementVisibilityFailed": "Sichtbarkeit konnte nicht geändert werden",
@@ -1156,8 +1200,11 @@
     "reason": {
       "fines": "Bussen",
       "personnel": "Ein- und Austritte",
-      "images": "vertrauliche Bilder"
+      "images": "vertrauliche Bilder",
+      "person_contacts": "Kontaktdaten"
     },
+    "contactsReason": "enthält Kontaktdaten",
+    "contactsNow": "Enthält Kontaktdaten: das Protokoll ist schon jetzt mindestens «{level}». Ohne Kontaktspalten fällt die Stufe zurück.",
     "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",
     "legacyHint": "Enthält {reasons}. Das Protokoll stammt aus der Zeit vor der Klassifizierung und bleibt «Intern», bis es jemand hochstuft.",

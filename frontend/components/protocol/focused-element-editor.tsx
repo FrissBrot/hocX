@@ -19,6 +19,8 @@ import { TodoAssigneeMenu } from "@/components/todos/todo-assignee-menu";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
 import { StructuredListTable, TrackedEntryInfo } from "@/components/lists/structured-list-table";
+import { PeopleBlockView } from "@/components/protocol/people-block-view";
+import type { PeopleSnapshot } from "@/lib/protocol/people-block";
 import { TODO_DUE_PRESETS, todoDuePresetDate } from "@/lib/utils/todo-due";
 import { DateInput } from "@/components/ui/date-input";
 import { TimeInput } from "@/components/ui/time-input";
@@ -1935,7 +1937,7 @@ function FocusedElementEditorImpl({
             finance_transactions: t("blockTypeFinanceTransactions"), fine_list: t("blockTypeFineList"),
             chart: t("blockTypeChart"), entry_exit: t("blockTypeEntryExit"),
             session_notes: t("blockTypeSessionNotes"),
-            event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"),
+            event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"), people: t("editor.blocks.type.people"),
           };
           const blockConfig = asObject(block.configuration_snapshot_json);
           // Art für den Editor (Teil 2): Formular-Blöcke «Termin verknüpfen» bzw. «Liste anzeigen»
@@ -2605,6 +2607,19 @@ function FocusedElementEditorImpl({
 
               {elementType === "form" && (
                 (() => {
+                  if (blockConfig.people_block === true && !blockConfig.linked_list_id) {
+                    // «Personen anzeigen» (1.17, P4): nur aus der Momentaufnahme
+                    return (
+                      <PeopleBlockView
+                        blockId={block.id}
+                        snapshot={blockConfig.list_snapshot as PeopleSnapshot | undefined}
+                        display={typeof blockConfig.people_display === "string" ? blockConfig.people_display : "table"}
+                        canRefresh={!isReadOnly}
+                        onRefresh={() => void refreshBlockListSnapshot(block.id)}
+                        onUndo={() => void undoBlockListSnapshot(block.id)}
+                      />
+                    );
+                  }
                   const linkedListId = blockConfig.linked_list_id ? String(blockConfig.linked_list_id) : null;
                   const frozenList = blockConfig.list_snapshot as WholeListSnapshot | undefined;
                   // Ohne meetings.edit sind keine Listen geladen: Leser sehen den eingefrorenen Stand

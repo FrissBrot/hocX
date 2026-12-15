@@ -56,6 +56,8 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
       «[E-Mail]», «[Telefon]», «[IBAN]» bzw. «[AHV-Nr.]» (ungewöhnliche Schreibweisen wie
       «anna at beispiel punkt ch» erkennt die Maskierung nicht). Bei Pendenzen und Terminen ist der
       Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.
+      Den Block «Personen anzeigen» sieht Claude nur als Namensliste, ohne Übernamen, Funktionen
+      und Kontaktdaten; ein Protokoll mit Kontaktdaten ist vertraulich und erreicht Claude nie.
     - **Fotos:** Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.
       Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit
       eigenem Schalter (siehe [Originale](#originale)). Fotos aus Cloud-Importen (Google, Microsoft,

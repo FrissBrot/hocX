@@ -93,6 +93,7 @@ import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
 import { ProtocolReadingCircle } from "@/components/protocol/protocol-reading-circle";
 import { ProtocolClassification } from "@/components/classification/protocol-classification";
+import { peopleBlockHasContacts } from "@/lib/protocol/people-block";
 import type { EditorBlockType } from "@/components/protocol/protocol-block-actions";
 import type { BlockLinkRequest, BlockOpsContext } from "@/components/protocol/protocol-block-ops";
 
@@ -2867,6 +2868,11 @@ export function ProtocolEditor({
     )),
     [forceReadOnly, protocol.id, protocol.reading_circle_id, canManageReadingCircles],
   );
+  // Kontaktdaten im Block «Personen anzeigen» (1.17): Stufe sofort «vertraulich», Grund am Chip
+  const hasPeopleContacts = useMemo(
+    () => elements.some((element) => element.blocks.some((block) => peopleBlockHasContacts(block.configuration_snapshot_json))),
+    [elements],
+  );
   // Klassifizierung (1.15, K3): Badge für alle Leser, Auswahl nur für Bearbeitende im offenen Protokoll
   const classificationControl = useMemo(
     () => (
@@ -2874,9 +2880,10 @@ export function ProtocolEditor({
         protocolId={protocol.id}
         initialLevel={Math.max(protocol.classification ?? 1, protocol.classification_min ?? 0)}
         editable={!forceReadOnly}
+        contacts={hasPeopleContacts}
       />
     ),
-    [forceReadOnly, protocol.id, protocol.classification, protocol.classification_min],
+    [forceReadOnly, protocol.id, protocol.classification, protocol.classification_min, hasPeopleContacts],
   );
   const headerHandlers = useStableCallbacks({
     transitionStatus,
