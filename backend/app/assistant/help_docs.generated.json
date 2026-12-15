@@ -880,7 +880,7 @@
    "anchor": "sichtbarkeit",
    "page_title": "Claude-Zugriff",
    "heading": "Sichtbarkeit, Zahlen und Quellen",
-   "text": "Seit 1.16 hat Claude zusätzlich:\n · Werkzeug · Wofür · Was Claude bekommt · \n · hocxwhoami · «Warum sieht Claude das nicht?» · Je Bereich, ob er lesbar ist, und sonst den Grund: nicht in der Verbindung gewählt, von der Organisation nicht erlaubt, Leserecht fehlt deiner Rolle (mit Name des Rechts) oder in der Verbindung nichts ausgewählt. Dazu deine Leserechte über Claude, die Namensmaskierung je Bereich und die Obergrenze «intern». Keine Inhalte und keine Namen. · \n · todostats · Fragen wie «Wie viele Pendenzen sind überfällig?» · Von hocX gerechnete Zahlen: gesamt, offen, in Arbeit, erledigt, abgebrochen, überfällig, ohne Fälligkeit, fällig in 7 und 30 Tagen, erledigt in den letzten 30 Tagen, wahlweise offene je Fälligkeitstag (bis 60 Tage). Gezählt wird genau, was die Pendenzenliste für Claude zeigen würde – mit denselben Filtern der Verbindung, ohne Entwürfe und ohne Vertrauliches. Keine Bussen. · \nDie Terminliste lässt sich zusätzlich nach Kategorie filtern, abgesagte Termine ausblenden und –\nnur ohne Namensmaskierung – nach einem Text im Titel durchsuchen (mit Maskierung wird die Suche wie\nder Tag-Filter ignoriert, damit die Treffer keine Namen verraten).\nPendenzen, Termine un",
+   "text": "Seit 1.16 hat Claude zusätzlich:\n · Werkzeug · Wofür · Was Claude bekommt · \n · hocxwhoami · «Warum sieht Claude das nicht?» · Je Bereich, ob er lesbar ist, und sonst den Grund: nicht in der Verbindung gewählt, von der Organisation nicht erlaubt, Leserecht fehlt deiner Rolle (mit Name des Rechts) oder in der Verbindung nichts ausgewählt. Dazu deine Leserechte über Claude, die Namensmaskierung je Bereich und die Obergrenze «intern». Keine Inhalte und keine Namen. · \n · todostats · Fragen wie «Wie viele Pendenzen sind überfällig?» · Von hocX gerechnete Zahlen: gesamt, offen, in Arbeit, erledigt, abgebrochen, überfällig, ohne Fälligkeit, fällig in 7 und 30 Tagen, erledigt in den letzten 30 Tagen, wahlweise offene je Fälligkeitstag (bis 60 Tage). Gezählt wird genau, was die Pendenzenliste für Claude zeigen würde – mit denselben Filtern der Verbindung, ohne Entwürfe und ohne Vertrauliches. Keine Bussen. · \nSeit 1.17 kommen Suche und Auswertungen dazu:\n · Werkzeug · Wofür · Was Claude bekommt · \n · protocolsearch · «Was wurde zum Budget beschlossen?» · Volltextsuche in den Texten abgeschlossener Protokolle (Texte, Aufzählungen). Je Treffer die Fundstelle – Protokoll, Traktandum, Block – ",
    "part": 0
   },
   {
@@ -889,11 +889,20 @@
    "anchor": "sichtbarkeit",
    "page_title": "Claude-Zugriff",
    "heading": "Sichtbarkeit, Zahlen und Quellen",
-   "text": "d Protokolle tragen eine Quelle (Titel, Datum, Pfad in hocX), damit Claude\nangeben kann, woher eine Aussage stammt. Der Pfad ist relativ, z. B. /protocols/… für ein\nProtokoll, /todos?todo=… öffnet die Pendenz, /events die Terminliste; Titel sind wie die übrigen\nAngaben maskiert.",
+   "text": "und ein kurzer Auszug. Es gilt dieselbe Leseregel wie für die Protokollliste: keine Entwürfe, kein Vertrauliches, Lesekreise und die Filter der Verbindung. Mit Namensmaskierung kann Claude nicht nach einem Namen suchen, nur nach einem Platzhalter wie «Person 3». · \n · filetextsearch · «In welchem Dokument steht etwas zum Lagerplatz?» · Volltextsuche im erkannten Text der Dokumente, die die Verbindung freigibt, mit kurzem Auszug. Stufe je Datei: höchstens «intern». Den ganzen Text liefert weiterhin filegettext. · \n · attendancestats · «Wie viele haben fürs Lager zugesagt?» · Von hocX gerechnete Zahlen je Termin mit Anwesenheitserfassung (eingeladen, zugesagt, abgemeldet, offen, anwesend, verspätet, entschuldigt, abwesend) und die Summe über den Zeitraum. Keine Namen, keine Abmeldegründe. · \n · statsoverview · «Wie war die Anwesenheit dieses Jahr?» · Anzahl abgeschlossener Protokolle und Anwesenheit aus den Anwesenheitsblöcken, gesamt und je Monat. Je Person nur deine eigene Zeile, ausser die Organisation zeigt die Statistik je Person allen. Keine Bussen, keine Finanzen. · \nDie Terminliste lässt sich zusätzlich nach Kategorie filtern, abgesagte Termine ausblenden und –\nnur ohne Namen",
    "part": 1
   },
   {
-   "id": "claude-zugriff#originale#9",
+   "id": "claude-zugriff#sichtbarkeit#9",
+   "page": "benutzer/claude-zugriff/",
+   "anchor": "sichtbarkeit",
+   "page_title": "Claude-Zugriff",
+   "heading": "Sichtbarkeit, Zahlen und Quellen",
+   "text": "smaskierung – nach einem Text im Titel durchsuchen (mit Maskierung wird die Suche wie\nder Tag-Filter ignoriert, damit die Treffer keine Namen verraten).\nPendenzen, Termine und Protokolle tragen eine Quelle (Titel, Datum, Pfad in hocX), damit Claude\nangeben kann, woher eine Aussage stammt. Der Pfad ist relativ, z. B. /protocols/… für ein\nProtokoll, /todos?todo=… öffnet die Pendenz, /events die Terminliste; Titel sind wie die übrigen\nAngaben maskiert.",
+   "part": 2
+  },
+  {
+   "id": "claude-zugriff#originale#10",
    "page": "benutzer/claude-zugriff/",
    "anchor": "originale",
    "page_title": "Claude-Zugriff",
@@ -902,7 +911,7 @@
    "part": 0
   },
   {
-   "id": "claude-zugriff#originale#10",
+   "id": "claude-zugriff#originale#11",
    "page": "benutzer/claude-zugriff/",
    "anchor": "originale",
    "page_title": "Claude-Zugriff",

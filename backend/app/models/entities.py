@@ -2100,6 +2100,30 @@ class ProtocolText(Base, TimestampMixin, UpdatedAtMixin):
     tracked_dirty: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
 
+class ProtocolSearchDoc(Base):
+    """Suchindex der Protokolltexte (1.17, Paket W, Migration 1610): eine Zeile je exportsichtbarem
+    Textbaustein mit Fundstelle. Nur lesen - geschrieben wird ausschliesslich von den Triggern
+    (``hocx_protocol_search_refresh``). Leseregeln (Status, Lesekreis, Stufe) gelten über den Join
+    aufs Protokoll, nicht im Index (``claude_access/sources/protocol_search.py``)."""
+
+    __tablename__ = "protocol_search_doc"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    protocol_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="CASCADE"), nullable=False)
+    protocol_element_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("protocol_element.id", ondelete="CASCADE"), nullable=False)
+    protocol_element_block_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("protocol_element_block.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    element_sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    block_sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    element_title: Mapped[str | None] = mapped_column(Text)
+    block_title: Mapped[str | None] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    haystack: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 class ProtocolDisplaySnapshot(Base, TimestampMixin):
     __tablename__ = "protocol_display_snapshot"
     __table_args__ = (
