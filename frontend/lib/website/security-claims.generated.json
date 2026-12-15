@@ -2183,6 +2183,64 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-ANON",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen, Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
+        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations, contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
+        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations, les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
+        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni, recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "label": "class Pseudonymizer"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/policy.py",
+          "label": "def outgoing_anonymizer"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_emit_pseudonymizes_every_assistant_result"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_only_run_tool_calls_tool_handlers_and_always_through_emit"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_a1.py",
+          "label": "test_question_goes_out_pseudonymized_and_answer_comes_back"
+        }
+      ]
+    },
+    {
+      "id": "MT-LIM-ASSISTANT-ANON",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die Pseudonymisierung erkennt, was hocX kennt, und feste Muster. Nicht erfasste Spitznamen, Namen von Personen ausserhalb Ihrer Organisation und ungewöhnliche Schreibweisen können stehen bleiben; Umstände im Text können eine Person erkennbar machen.",
+        "en": "Pseudonymisation detects what hocX knows plus fixed patterns. Unrecorded nicknames, names of people outside your organisation and unusual spellings may remain; circumstances in the text can make a person identifiable.",
+        "fr": "La pseudonymisation reconnaît ce que hocX connaît ainsi que des motifs fixes. Les surnoms non enregistrés, les noms de personnes extérieures à votre organisation et les graphies inhabituelles peuvent subsister ; le contexte du texte peut rendre une personne identifiable.",
+        "it": "La pseudonimizzazione riconosce ciò che hocX conosce e modelli fissi. Soprannomi non registrati, nomi di persone esterne alla vostra organizzazione e grafie insolite possono rimanere; il contesto del testo può rendere riconoscibile una persona."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_testset_recall_and_false_alarm_rate"
+        }
+      ]
+    },
+    {
       "id": "MT-PLANNED-ASSISTANT",
       "section": "mandanten",
       "slot": "planned",

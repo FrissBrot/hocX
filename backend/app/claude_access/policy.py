@@ -308,6 +308,24 @@ def register_verifier(area: str, verifier: Verifier) -> None:
     VERIFIERS[area] = verifier
 
 
+def outgoing_anonymizer(db: Session, principal: ToolContext):
+    """Pseudonymisierer (ANON) für Ergebnisse an einen externen KI-Anbieter: Kanal ``assistant``
+    immer; fehlt er oder ist es nicht ``anon.Pseudonymizer``, wird nichts ausgegeben (fail closed).
+    Der Connector (Kanal ``connector``) maskiert wie bis 1.16 über seine Verbindung."""
+    if principal.channel != "assistant":
+        return None
+    from app.claude_access.anon import Pseudonymizer
+
+    try:
+        anon = principal.masker(db)
+    except RuntimeError:
+        anon = None
+    if not isinstance(anon, Pseudonymizer):
+        _logger.error("assistant: Werkzeugergebnis ohne Pseudonymisierung verworfen")
+        raise ToolDenied("anon_missing", "Datenfragen sind gerade nicht verfügbar.")
+    return anon
+
+
 def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
     """Prüft jedes Objekt erneut gegen den Filter seines Bereichs, rahmt Inhalte, kürzt auf das
     Grössenlimit und zählt Text/Bilder gegen die Tageslimits. Wirft NotFound, wenn ein Objekt
@@ -331,20 +349,37 @@ def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
             # Harte Grenze K4: eine Quelle hat etwas über «intern» geliefert - lieber nichts
             _logger.error("claude-connector: Stufe über der Obergrenze (Bereich %s)", area)
             raise NotFound()
-    payload = json.dumps(output.data, ensure_ascii=False, default=str)
+    # ANON (1.17): Kanal assistant - jedes Werkzeugergebnis zentral pseudonymisiert, auch was eine
+    # Quelle schon maskiert hat (Tokens bleiben) oder vergessen hätte. Fehlt ANON: nichts senden.
+    anon = outgoing_anonymizer(db, principal)
+    if anon is not None and output.images:
+        # Bilder lassen sich nicht pseudonymisieren - der Kanal assistant gibt keine aus
+        raise ToolDenied("anon_images", "Bilder sind für Datenfragen nicht verfügbar.")
+    data = anon.mask_data(output.data) if anon is not None else output.data
+    content_markdown = output.content_markdown
+    if anon is not None and content_markdown is not None:
+        content_markdown = anon.mask(content_markdown)
+    payload = json.dumps(data, ensure_ascii=False, default=str)
+    if anon is not None:
+        payload = anon.render(payload)
+        content_markdown = anon.render(content_markdown) if content_markdown is not None else None
     parts = [f"[hocX] {DATA_NOTICE}", "Metadaten (JSON):", payload]
     # Zufällige Kennung je Antwort: Text aus den Daten (z. B. Einreichungen Aussenstehender) kann den
     # Ende-Marker nicht vorwegnehmen und danach scheinbare Anweisungen platzieren (Prompt-Injection).
     frame = secrets.token_hex(6)
     end_marker = f"----- ENDE DATEN AUS HOCX [{frame}] -----"
-    if output.content_markdown is not None:
-        parts += [f"----- BEGINN DATEN AUS HOCX [{frame}] -----", output.content_markdown, end_marker]
+    if content_markdown is not None:
+        parts += [f"----- BEGINN DATEN AUS HOCX [{frame}] -----", content_markdown, end_marker]
     text = "\n".join(parts)
     max_chars = principal.budget.response_chars
     if len(text) > max_chars:
         text = text[: max_chars - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n" + end_marker
     # Bilder/Originale zählen die Quellen schon vor dem Laden (sources.photos.reserve_images)
     limits.consume(principal.limit_key, text_chars=len(text))
+    if anon is not None:
+        # Nur was nach dem Kürzen und nach der Limitprüfung wirklich hinausgeht, darf später
+        # zurückersetzt werden
+        anon.deliver(text)
     image_bytes = sum(len(data) for data, _ in output.images)
     return Emitted(text=text, images=output.images, bytes_out=len(text.encode("utf-8")) + image_bytes,
                    object_ids=[public_id for _, public_id in output.items])

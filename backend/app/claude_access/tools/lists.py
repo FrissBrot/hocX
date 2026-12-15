@@ -84,7 +84,12 @@ def _cell(column, value: dict, content: source.ListContent, masker, names: dict[
                 "datum": found[1].isoformat() if found and found[1] else None}
     if kind == "number":
         unit = str((column.config_json or {}).get("unit") or "").strip() or None
-        return {"typ": "zahl", "wert": value.get("number_value"), "einheit": unit, "betrag": bool(unit and _CURRENCY.match(unit))}
+        is_amount = bool(unit and _CURRENCY.match(unit))
+        number = value.get("number_value")
+        if is_amount and hasattr(masker, "amount"):
+            # ANON: Geldbeträge gehen nie an den KI-Anbieter («[Betrag 1]», Rückersetzung in der Antwort)
+            return {"typ": "zahl", "wert": masker.amount(number, unit), "einheit": None, "betrag": True}
+        return {"typ": "zahl", "wert": number, "einheit": unit, "betrag": is_amount}
     if kind == "date":
         return {"typ": "datum", "wert": value.get("date_value")}
     if kind == "choice":
