@@ -744,7 +744,8 @@
     "confirmLinkViewers": "Qui a ouvert le dépôt via un lien ne le voit plus – ni ses propres fichiers.",
     "confirmFilesStay": "Les fichiers déjà déposés restent dans le dépôt.",
     "confirmResponsibleField": "Les personnes du champ «{name}» gardent leurs tâches et y téléversent.",
-    "confirmResponsible": "Les personnes responsables gardent leurs tâches et y téléversent."
+    "confirmResponsible": "Les personnes responsables gardent leurs tâches et y téléversent.",
+    "withLinkBadge": "Avec lien"
   },
   "cards": {
     "copyLink": "Copier le lien",
@@ -755,7 +756,8 @@
     "missing": "{count, plural, one {# manque encore} other {# manquent encore}}",
     "cannotSubmit": "{count, plural, one {# personne ne peut pas déposer (pas de login)} other {# personnes ne peuvent pas déposer (pas de login)}}",
     "cannotSubmitNames": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names}.",
-    "cannotSubmitNamesMore": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names} et {count} autres."
+    "cannotSubmitNamesMore": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names} et {count} autres.",
+    "copyLinkFor": "Copier le lien : {title}"
   },
   "elementState": {
     "upcoming": "Pas encore ouvert",
@@ -781,6 +783,14 @@
       "eventsFromDay": "Chaque fois dès le jour de l'événement, ouvert jusqu'à ce que tu le fermes",
       "openUntilClosed": "Ouvert jusqu'à ce que tu le fermes",
       "until": "Jusqu'au {date}"
+    },
+    "timingLine": {
+      "eventsBoth": "chaque fois de {before, plural, one {# jour} other {# jours}} avant jusqu'à {after, plural, =0 {le jour même} one {# jour après} other {# jours après}}",
+      "eventsAfter": "chaque fois jusqu'à {after, plural, =0 {le jour même} one {# jour après} other {# jours après}}",
+      "eventsBefore": "chaque fois dès {before, plural, one {# jour} other {# jours}} avant, ouvert jusqu'à ce que tu le fermes",
+      "eventsFromDay": "chaque fois dès le jour de l'événement, ouvert jusqu'à ce que tu le fermes",
+      "openUntilClosed": "ouvert jusqu'à ce que tu le fermes",
+      "until": "jusqu'au {date}"
     },
     "doneNoun": "{source, select, events {{count, plural, one {événement avec dépôt} other {événements avec dépôt}}} list {{count, plural, one {entrée avec dépôt} other {entrées avec dépôt}}} other {{count, plural, one {champ avec dépôt} other {champs avec dépôt}}}}",
     "countOf": "<strong>{done}</strong> sur {total}",

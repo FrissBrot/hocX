@@ -73,17 +73,6 @@ export function compareIsoDate(left: string | null | undefined, right: string | 
   return left.localeCompare(right);
 }
 
-// NICHT mehr fuer neuen Code verwenden - siehe attendanceOptions(t) unten. Als Konstante
-// erhalten, weil frontend/components/tools/word-import-wizard.tsx (anderer Zustaendigkeits-
-// bereich dieser i18n-Migration) sie noch modul-weit referenziert, ausserhalb einer Komponente
-// und damit ohne Zugriff auf useTranslations().
-export const ATTENDANCE_OPTIONS = [
-  { value: "present", label: "Anwesend" },
-  { value: "late", label: "Verspätet" },
-  { value: "excused", label: "Entschuldigt" },
-  { value: "absent", label: "Unentschuldigt" },
-] as const;
-
 export function attendanceOptions(t: TFunc) {
   return [
     { value: "present", label: t("attendance.present") },

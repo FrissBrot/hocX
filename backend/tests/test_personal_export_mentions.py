@@ -118,8 +118,9 @@ def test_routes_separate_self_service_and_formal_request_and_audit_without_conte
         "SELECT actor_user_id, details_json FROM audit_log WHERE action = 'personal_data.exported' AND entity_id = :id ORDER BY id"
     ), {"id": anna.id}).all()
     assert [(row.actor_user_id, row.details_json) for row in logged] == [
-        (anna.id, {"self": True, "kind": "self_service", "mentions": 1}),
-        (admin.id, {"self": False, "kind": "formal_request", "mentions": 3}),
+        (anna.id, {"self": True, "kind": "self_service", "mentions": 1, "contact_included": True}),
+        # Formelle Auskunft: Kontaktdaten nur mit participants.contact_details und MFA-Nachweis (1.17, Admin hat beides)
+        (admin.id, {"self": False, "kind": "formal_request", "mentions": 3, "contact_included": True}),
     ]
 
 

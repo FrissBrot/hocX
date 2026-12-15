@@ -140,7 +140,8 @@ describe("Bereich Profil", () => {
     expect(within(dialog).getByRole("button", { name: "Fertig" })).toBeInTheDocument();
     fireEvent.keyDown(deutsch, { key: "ArrowDown" });
     expect(within(dialog).getByRole("radio", { name: /English/ })).toHaveAttribute("aria-checked", "true");
-    expect(api).not.toHaveBeenCalled();
+    // Nur das Laden der eigenen Kontaktdaten (1.17), sonst nichts
+    expect(api.mock.calls.filter(([url]) => url !== "/api/users/me/contact")).toEqual([]);
     fireEvent.click(within(dialog).getByRole("button", { name: "English übernehmen" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/users/me", { method: "PATCH", body: JSON.stringify({ preferred_language: "en" }) }));
     expect(refresh).toHaveBeenCalled();
@@ -169,7 +170,8 @@ describe("Bereich Benachrichtigungen", () => {
     // je Kategorie «In hocX» und «E-Mail»
     expect(screen.getAllByRole("switch")).toHaveLength(6);
     // Vorgeladen: kein zusätzlicher Abruf
-    expect(api).not.toHaveBeenCalled();
+    // Nur das Laden der eigenen Kontaktdaten (1.17), sonst nichts
+    expect(api.mock.calls.filter(([url]) => url !== "/api/users/me/contact")).toEqual([]);
   });
 });
 

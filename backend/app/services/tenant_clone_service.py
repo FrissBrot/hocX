@@ -194,6 +194,7 @@ class TenantCloneService:
         # moment later - just never wired back into anything pointing at it.
         list_definition_map = self._clone_list_definitions(db, source.id, new_tenant.id)
         self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map={})
+        self._clone_list_profile(db, new_tenant.id)
         element_definition_map = self._clone_element_definitions(
             db, source.id, new_tenant.id,
             participant_map={}, event_map={}, list_definition_map=list_definition_map, list_entry_map={},
@@ -262,6 +263,7 @@ class TenantCloneService:
             db, list_definition_map=list_definition_map, participant_map=participant_map, event_map=event_map
         )
         self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map=list_entry_map)
+        self._clone_list_profile(db, new_tenant.id)
         finance_account_map = self._clone_finance_accounts(db, source.id, new_tenant.id)
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
         # Abgabe-Element references ("event-<public_id>"/"entry-<public_id>" in
@@ -632,6 +634,20 @@ class TenantCloneService:
         db.commit()
         return id_map
 
+    def _clone_list_profile(self, db: Session, new_tenant_id: int) -> None:
+        """Profil aus Listen (1.17, P3): Profil-Felder und Funktions-Kennzeichen reisen mit der Liste
+        (Spalten-Keys bleiben gleich). Das Journal wird nicht kopiert - der Klon ist eine neue
+        Organisation: laufende Zuweisungen entstehen neu «seit unbekannt» (bzw. aus «Seit»). Fehlt der
+        Quelle die Funktions-Liste, bekommt der Klon die leere System-Liste."""
+        from app.services import list_profile_service
+
+        for definition in db.scalars(
+            select(ListDefinition).where(ListDefinition.tenant_id == new_tenant_id, ListDefinition.show_in_profile.is_(True))
+        ).all():
+            list_profile_service.sync_definition(db, definition, initial=True)
+        list_profile_service.ensure_function_list(db, new_tenant_id)
+        db.commit()
+
     def _clone_fine_tariff(self, db: Session, source_tenant_id: int, new_tenant_id: int, finance_account_map: dict[int, int]) -> None:
         tariff = db.get(FineTariff, source_tenant_id)
         if tariff is None:
@@ -768,10 +784,10 @@ class TenantCloneService:
         }
         circle_map: dict[int, int] = {}
         # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_clone_circle_sources)
-        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        later = {"source_id": None, "source_entry_id": None, "source_key": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
         self._circle_rows = [
-            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "frozen_from_id": row.frozen_from_id,
-             "frozen_at": row.frozen_at, "member_hash": row.member_hash}
+            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "source_key": row.source_key,
+             "frozen_from_id": row.frozen_from_id, "frozen_at": row.frozen_at, "member_hash": row.member_hash}
             for row in circles
         ]
         self._derived_circle_members: list[tuple[int, int, int]] = []
@@ -835,7 +851,20 @@ class TenantCloneService:
             db.flush()
             id_map[row.id] = new_row.id
         db.commit()
+        self._clone_person_contacts(db, source_tenant_id, new_tenant_id, participant_map=id_map)
         return id_map
+
+    def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:
+        """Kontaktdaten (1.17): nur der aktuelle Stand, nie der Verlauf mit alten Werten (der Klon ist
+        eine neue Organisation, kein Umzug; Übername reist mit app_user)."""
+        from app.models import PersonContact
+
+        for row in db.scalars(select(PersonContact).where(PersonContact.tenant_id == source_tenant_id)).all():
+            new_user_id = participant_map.get(row.user_id)
+            if new_user_id is None:
+                continue
+            db.add(_copy_row(row, {"tenant_id": new_tenant_id, "user_id": new_user_id, "updated_by": None}))
+        db.commit()
 
     def _clone_events(
         self, db: Session, source_tenant_id: int, new_tenant_id: int, *, group_map: dict[int, int], participant_map: dict[int, int]
@@ -861,6 +890,8 @@ class TenantCloneService:
                 # Anwesenheit (1.16): Einladungskreis im neuen Mandanten (ohne Gegenstück: Vorgabe)
                 "invitation_circle_id": getattr(self, "_circle_map", {}).get(row.invitation_circle_id) if row.invitation_circle_id else None,
                 "attendance_closed_by": participant_map.get(row.attendance_closed_by) if row.attendance_closed_by else None,
+                # Herkunft (1.17) zeigte auf ein Protokoll des Quell-Mandanten: im Klon leer
+                "origin_protocol_id": None,
             })
             db.add(new_row)
             db.flush()
@@ -930,8 +961,9 @@ class TenantCloneService:
                 continue
             definition = new_definitions.get(new_definition_id)
             types = {column.key: column.value_type for column in (definition.columns if definition else [])}
+            configs = {column.key: dict(column.config_json or {}) for column in (definition.columns if definition else [])}
             values = {
-                key: remap_list_value(types.get(key), value, participant_map, event_map)
+                key: remap_list_value(types.get(key), value, participant_map, event_map, config=configs.get(key))
                 for key, value in (row.values_json or {}).items() if key in types and isinstance(value, dict)
             }
             new_row = _copy_row(row, {
@@ -1518,3 +1550,7 @@ class TenantCloneService:
                     block.configuration_snapshot_json = new_config
                     db.add(block)
         db.commit()
+
+# Registriert den Session-Hook überall, wo Personen-Blöcke geschrieben werden (nicht in app/core/db.py:
+# der storage-worker bleibt ohne Protokoll-Dienste, tests/test_process_kind_secrets.py)
+from app.services import protocol_contact_level as _protocol_contact_level  # noqa: F401,E402  Session-Hook: Kontaktdaten im Personen-Block stufen das offene Protokoll sofort

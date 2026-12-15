@@ -168,6 +168,10 @@ KINDS: dict[str, Kind] = {
     # läuft in 30 Tagen ab (Bestätigen im Reiter «Nonprofit»)
     "platform.nonprofit_lapsed": Kind("platform.nonprofit_lapsed", "platform_notices", "platform.nonprofit"),
     "platform.nonprofit_expiring": Kind("platform.nonprofit_expiring", "platform_notices", "platform.nonprofit"),
+    # Paket-Anfrage (1.17 B2, services/package_request_service.py): der Plattform-Admin hat die Anfrage
+    # gebucht bzw. abgelehnt - an die Konten mit settings.manage, nur in der App
+    "platform.package_booked": Kind("platform.package_booked", "platform_notices", "platform.package_request", mail=False),
+    "platform.package_rejected": Kind("platform.package_rejected", "platform_notices", "platform.package_request", mail=False),
     # Claude-Zugriff (1.10, notifications/claude.py): an die Person wie Sicherheitsmails (Pflicht) -
     # neue/erweiterte Verbindung, Widerruf durch Admin bzw. wegen Token-Wiederverwendung, Ablauf in 7 Tagen
     "claude.connection_created": Kind("claude.connection_created", "account", "claude.connection"),
@@ -187,8 +191,13 @@ KINDS: dict[str, Kind] = {
     "event.declined": Kind("event.declined", "events", "event.declined", timedelta(minutes=30)),
     # Lesekreis aus einer Liste: Personen hinzugekommen/weggefallen - je Kreis ein Eintrag (gebündelt)
     "circle.members_changed": Kind("circle.members_changed", "circle_changes", "circle.members_changed", mail=False),
+    # Lesekreis aus einer Matrix (1.17, L4): Abgleich beim Abschluss zurückgehalten, wartet auf Übernahme
+    "circle.sync_held": Kind("circle.sync_held", "circle_changes", "circle.sync_held", mail=False),
     # Protokoll nicht mehr veröffentlicht (Inhalt über «öffentlich», services/publication.py)
     "protocol.unpublished": Kind("protocol.unpublished", "publication", "protocol.unpublished", mail=False),
+    # Nächtliche Prüfung (1.17, K9-O1): Dateien/Alben zurückgezogen, deren Zusammenhang nicht mehr
+    # «öffentlich» ist - nur die Zahl, gebündelt je Person
+    "publication.withdrawn": Kind("publication.withdrawn", "publication", "publication.withdrawn", mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

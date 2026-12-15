@@ -39,7 +39,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.claude_access import access_log
+from app.claude_access import access_log, policy
 from app.claude_access.policy import NotFound, Principal, ToolDenied
 from app.claude_access.tokens import hash_token
 from app.core.config import settings
@@ -85,6 +85,9 @@ class IssuedLink:
 
 def issue(db: Session, principal: Principal, stored_file: StoredFile, *, now: datetime | None = None) -> IssuedLink:
     """Neuer Link (in der Transaktion des Werkzeugaufrufs; das Zugriffsprotokoll committet)."""
+    if not isinstance(principal, policy.ConnectionPrincipal):
+        # Download-Links hängen an einer Claude-Verbindung; andere Kanäle haben keine Originale
+        raise ToolDenied("originals_not_allowed")
     now = now or datetime.now(UTC)
     token = LINK_PREFIX + secrets.token_urlsafe(32)
     expires_at = min(now + timedelta(minutes=LINK_MINUTES), principal.connection.expires_at)
@@ -92,6 +95,13 @@ def issue(db: Session, principal: Principal, stored_file: StoredFile, *, now: da
                               token_hash=hash_token(token), expires_at=expires_at))
     db.flush()
     return IssuedLink(url=f"{settings.claude_connector_base_url}{LINK_PATH}{token}", expires_at=expires_at)
+
+
+def expire_due_for(db: Session, principal) -> int:
+    """``expire_due`` für die Verbindung eines Werkzeugaufrufs (nur Kanal connector)."""
+    if not isinstance(principal, policy.ConnectionPrincipal):
+        raise ToolDenied("originals_not_allowed")
+    return expire_due(db, connection_id=principal.connection.id)
 
 
 def expire_due(db: Session, *, connection_id: int | None = None, now: datetime | None = None) -> int:

@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todo-fine.css";
+
 import { FormEvent, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 

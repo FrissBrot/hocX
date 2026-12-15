@@ -1,0 +1,5 @@
+---
+rubrik: Neu
+---
+- **Listen: Spalten umwandeln.** Wechselt eine Spalte von Text zu *Zahl*, *Datum*, *Auswahl* oder *Ja/Nein* (oder zurück zu Text), wandelt hocX die Werte um, statt sie zu leeren. Der Dialog zeigt vorher, wie viele Werte passen und welche nicht (mit Beispielen); beim Speichern heisst es *Abbrechen* oder *Umwandeln und Unpassende leeren*. Bei *Auswahl* entstehen die Optionen aus den vorhandenen Werten. Text-Spalten, die nur Zahlen oder Daten enthalten, bekommen den Hinweis *umwandeln?* – geändert wird nichts automatisch. Postleitzahlen und Nummern mit führender Null bleiben Text.
+- **Listen: Import und «Liste aus Datei» mit Feldtypen.** Der Import liest Zahlen (`12,5`, `1’234.50`), Daten (TT.MM.JJJJ, ISO, Excel), Ja/Nein in vier Sprachen und Auswahl-Werte (unbekannte werden neue Optionen); «Liste aus Datei» schlägt diese Typen vor. Passt eine Zelle nicht, bleibt sie leer und wird gemeldet; fehlt ein Pflichtwert, wird die Zeile ausgelassen und der Rest importiert. Die Fehlerzeilen lassen sich mit Grund als CSV oder Excel herunterladen.

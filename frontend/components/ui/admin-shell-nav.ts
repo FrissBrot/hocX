@@ -15,7 +15,8 @@ export type AdminIconKey =
   | "policy" | "audit" | "account" | "incidents" | "nonprofit";
 
 /** Zähler aus GET /api/admin/nav-counts */
-export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "nonprofit_followup" | "security_alerts" | "operations_problems" | "error_groups_open";
+export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "nonprofit_followup" | "security_alerts" | "operations_problems" | "error_groups_open"
+  | "package_requests_open" | "assistant_checks";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -48,6 +49,8 @@ const NAV: AdminNavGroup[] = [
       { href: "/admin/tenants", labelKey: "nav.tenants", icon: "tenants", badge: "tenants" },
       { href: "/admin/verifications", labelKey: "nav.verifications", icon: "verifications", badge: "verifications_open" },
       { href: "/admin/nonprofit", labelKey: "nav.nonprofit", icon: "nonprofit", badge: "nonprofit_open", keywordsKey: "keywords.nonprofit" },
+      // 1.17 B2: Anfragen nach Assistent- und Speicherpaketen
+      { href: "/admin/package-requests", labelKey: "nav.packageRequests", icon: "pricing", badge: "package_requests_open", keywordsKey: "keywords.packageRequests" },
       { href: "/admin/domains", labelKey: "nav.domains", icon: "domains" },
       { href: "/admin/plans", labelKey: "nav.pricing", icon: "pricing", keywordsKey: "keywords.pricing" },
       { href: "/admin/cashflow", labelKey: "nav.cashflow", icon: "cashflow", keywordsKey: "keywords.cashflow" },
@@ -190,6 +193,9 @@ export function attentionItems(counts: AdminNavCounts | null, role: AdminRole | 
   push("verifications_open", "/admin/verifications");
   push("nonprofit_open", "/admin/nonprofit");
   push("nonprofit_followup", "/admin/nonprofit");
+  push("package_requests_open", "/admin/package-requests");
+  // Abgleich mit dem KI-Anbieter (nur Owner bekommt den Zähler)
+  push("assistant_checks", "/admin/assistant?tab=billing");
   push("security_alerts", role === "owner" ? "/admin/security/incidents?status=new" : "/admin/security");
   push("operations_problems", role === "owner" ? "/admin/system" : "/admin");
   return items;

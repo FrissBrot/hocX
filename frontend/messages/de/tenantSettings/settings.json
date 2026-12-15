@@ -529,5 +529,25 @@
       "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
       "autosaveHint": "Eure Eingaben werden als Entwurf zwischengespeichert."
     }
+  },
+  "peopleSettingsPage": {
+    "description": "Funktions-Liste der Organisation: Ihre Einträge erscheinen im Profil der Mitglieder unter «Funktionen und Zuweisungen»."
+  },
+  "functionList": {
+    "title": "Funktions-Liste",
+    "description": "Ab Werk die Liste «Funktionen». Führt die Organisation schon eine eigene Ämter- oder Funktionsliste, kann diese die Rolle übernehmen.",
+    "label": "Funktions-Liste",
+    "option": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
+    "help": "Wählbar sind aktive Listen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und Verantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+    "confirm": "«{list}» wird zur Funktions-Liste und erscheint immer im Profil der Mitglieder. «{previous}» bleibt als gewöhnliche Liste bestehen. Weiter?",
+    "confirmLabel": "Übernehmen",
+    "saved": "«{list}» ist jetzt die Funktions-Liste.",
+    "saveFailed": "Funktions-Liste konnte nicht gespeichert werden.",
+    "loadFailed": "Funktions-Liste konnte nicht geladen werden.",
+    "openList": "Funktions-Liste öffnen",
+    "errors": {
+      "list_function_unsuitable": "Diese Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte und muss aktiv sein.",
+      "list_not_found": "Liste nicht gefunden."
+    }
   }
 }

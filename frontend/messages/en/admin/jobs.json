@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "File pipeline",
-    "description": "Where files from every upload path (protocol image, gallery, Word import, Abgabebox) currently stand - scan result and origin per file, refreshed every 15 seconds.",
+    "description": "Where files from every upload path (protocol image, gallery, Abgabebox) currently stand - scan result and origin per file, refreshed every 15 seconds.",
     "noUploadsYet": "No uploads yet.",
     "tenantLabel": "Organization",
     "originLabel": "Origin",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Rescan internal uploads",
-        "description": "Rescans protocol images, gallery uploads and Word imports that could not be virus-scanned at upload time."
+        "description": "Rescans protocol images and gallery uploads that could not be virus-scanned at upload time."
       },
       "abgabebox_rescan": {
         "title": "Rescan Abgabebox",
@@ -407,6 +407,30 @@
       "event_attendance_sync": {
         "title": "Update event attendance lists",
         "description": "Every 15 minutes: updates the lists of open events with attendance (circles, roles, joins and leaves, defaults). Read-only views already show new invitees until then."
+      },
+      "publication_consistency": {
+        "title": "Check of publications",
+        "description": "Checks all publications once a day and withdraws whatever may no longer be “public” (e.g. fines added after closing, a file’s context raised to a higher level). Notifies the person who published it."
+      },
+      "assistant_credits": {
+        "title": "Assistant: allowance and budget",
+        "description": "Releases stuck reservations after 15 minutes, deletes closed ones after two days, sets the emergency switch when the monthly budget is reached and releases it in the next month."
+      },
+      "contact_history_purge": {
+        "title": "Clean up contact details history",
+        "description": "Daily: deletes old values in the contact details history once the period set by the organisation has expired. Without a period (default) the history is kept indefinitely."
+      },
+      "list_assignment_sync": {
+        "title": "Sync of assignments from lists",
+        "description": "Daily reconciles the assignment journal of all lists with «Show in profile» and creates a missing function list. Every list change already syncs when it is saved."
+      },
+      "assistant_reconcile": {
+        "title": "Assistant: usage reconciliation",
+        "description": "Compares the own token total with the provider's consumption every day; a deviation above 10 % appears under “Needs attention”. Without credentials “not set up”."
+      },
+      "assistant_models_check": {
+        "title": "Assistant: model list check",
+        "description": "Checks the models of the model table against the provider's list every day (price, beta, removed)."
       }
     },
     "kpis": {

@@ -36,10 +36,10 @@ AREA_PERMISSION: dict[str, P] = {
 PHOTO_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image", "submission_upload")
 DEFAULT_PHOTO_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image")
 # Dateiquellen (Bereich «Dateien», nur Nicht-Bilder). Protokoll-PDF-Exporte (protocol_export) sind nie
-# wählbar: sie enthalten je nach Sicht Bussen und Kontostände (Plan 4.1). Word-Importe (alte Protokolle,
-# können ebenfalls Bussen enthalten) und Abgaben nur ausdrücklich; Abgaben zusätzlich nur aus den im
-# Bereich Abgaben gewählten Aufträgen (sources/submissions.scope_for_sources).
-FILE_SOURCES: tuple[str, ...] = ("gallery_upload", "word_import", "protocol_image", "submission_upload")
+# wählbar: sie enthalten je nach Sicht Bussen und Kontostände (Plan 4.1). Abgaben nur ausdrücklich und
+# nur aus den im Bereich Abgaben gewählten Aufträgen (sources/submissions.scope_for_sources). Die frühere
+# Quelle «word_import» entfiel mit dem Word-Import (1.17, Migration 1650 bereinigt Verbindungen).
+FILE_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image", "submission_upload")
 DEFAULT_FILE_SOURCES: tuple[str, ...] = ("gallery_upload", "protocol_image")
 # Abgaben: höchstens so viele einzeln gewählte Aufträge je Verbindung (Plan 3: Pflicht, keine «alle»)
 MAX_SUBMISSION_ASSIGNMENTS = 50

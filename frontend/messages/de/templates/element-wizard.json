@@ -26,7 +26,7 @@
       },
       "syncNone": "Nicht speichern",
       "syncHelp": {
-        "event": "Der Blockinhalt wird zusätzlich in dieses Feld des Termins geschrieben (immer überschrieben). Beim Word-Import entscheidet bei abweichendem Wert die Prüfung.",
+        "event": "Der Blockinhalt wird zusätzlich in dieses Feld des Termins geschrieben (immer überschrieben).",
         "todo": "Der Blockinhalt wird zusätzlich in dieses Feld der Pendenz geschrieben (immer überschrieben)."
       },
       "whichEvents": "Welche Termine?",
@@ -257,7 +257,7 @@
         "event": "Zeilen mit Bezeichnung und Wert, dazu Felder aus dem Termin.",
         "todo": "Zeilen mit Bezeichnung und Wert, dazu Felder aus der Pendenz."
       },
-      "sourceListHelp": "Zeigt eine Liste aus Datensätze › Listen, z. B. Ämtli oder Materialverantwortliche.",
+      "sourceListHelp": "Zeigt eine Liste aus Datensätze › Listen, z. B. Funktionen oder Materialverantwortliche.",
       "whichList": "Welche Liste?",
       "preset": {
         "event_overview": {

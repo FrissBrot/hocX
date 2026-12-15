@@ -1,0 +1,45 @@
+{
+  "abo": {
+    "tabs": {
+      "assistant": "Assistent"
+    }
+  },
+  "packageRequest": {
+    "loadFailed": "Anfragen konnten nicht geladen werden.",
+    "questionsPerMonth": "{value} Fragen/Monat",
+    "pricePerMonth": "{price}/Monat",
+    "pricePerYear": "{price}/Jahr",
+    "sent": "Anfrage gesendet. Der Betreiber meldet sich mit einer Mitteilung.",
+    "failed": "Die Anfrage konnte nicht gespeichert werden.",
+    "withdrawConfirm": "Offene Anfrage zurückziehen?",
+    "withdraw": "Zurückziehen",
+    "status": {
+      "open": "Angefragt",
+      "booked": "Gebucht",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "pending": "{name} × {count}, angefragt am {date}",
+    "last": "Letzte Anfrage: {name} × {count} ({date})",
+    "request": "Paket anfragen",
+    "noOptions": "Zurzeit sind keine Pakete buchbar.",
+    "title": {
+      "assistant": "Assistent-Paket anfragen",
+      "storage": "Speicherpaket anfragen"
+    },
+    "intro": "Die Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket und stellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung.",
+    "package": "Paket",
+    "quantity": "Menge",
+    "cancel": "Abbrechen",
+    "send": "Anfrage senden"
+  },
+  "aboAssistant": {
+    "loadFailed": "Der Verbrauch des Assistenten konnte nicht geladen werden.",
+    "loading": "Verbrauch wird geladen …",
+    "notBooked": "Der KI-Assistent ist in eurem Abo nicht enthalten.",
+    "disabled": "Der Assistent ist für eure Organisation ausgeschaltet.",
+    "settingsLink": "Einstellungen › Assistent",
+    "packagesTitle": "Pakete",
+    "packagesText": "Reicht das Kontingent nicht, könnt ihr ein Paket mit zusätzlichen Fragen je Monat anfragen. Pakete laufen wie das Abo weiter, ein Rest verfällt am Monatsende."
+  }
+}

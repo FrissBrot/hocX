@@ -15,7 +15,13 @@ Typ-Vorschlag (nur aus Typen, die Listen kennen):
   E-Mail nur mit Kontaktrecht, wie der Import) - sonst nie, auch nicht bei einem einzigen offenen
   Wert. Mehrere Personen in einer Zelle ergeben «Personen».
 - Termin: jeder Wert im Format des Listen-Exports («TT.MM.JJJJ – Titel») und eindeutig.
-- sonst Text (Zahlen, Daten, Ja/Nein und Auswahlwerte bleiben Text, wie in der Datei).
+- Seit 1.17 (L5, Entscheid F8), jeweils nur wenn ALLE gefüllten Werte passen:
+  Datum (TT.MM.JJJJ, T.M.JJ, ISO, Excel-Datumszellen), Zahl (ohne führende Null; nicht unter
+  Spaltenköpfen wie PLZ, Telefon, Nr.), Ja/Nein (Wörter in vier Sprachen, «x»), Auswahl (höchstens
+  12 verschiedene Werte je höchstens 40 Zeichen, mindestens 6 gefüllte Zeilen und höchstens halb so
+  viele verschiedene Werte wie Zeilen).
+- sonst Text.
+Reihenfolge: Termin, Datum, Zahl, Ja/Nein, Person(en), Auswahl, Text.
 """
 from __future__ import annotations
 
@@ -35,7 +41,7 @@ from app.schemas.list_import import (
     ListImportOptions,
     ListImportResult,
 )
-from app.services import import_matching, list_columns
+from app.services import field_values, import_matching, list_columns
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.list_service import ListService
 from app.services.tabular_import import TabularData, TabularImportError
@@ -63,6 +69,45 @@ def _all_ok(values: list[str], match: Callable[[str], import_matching.Match]) ->
     return all(match(value).status == "ok" for value in values)
 
 
+CHOICE_MAX_DISTINCT = 12
+CHOICE_MAX_LABEL = 40
+CHOICE_MIN_ROWS = 6
+
+
+def _fits(values: list[str], parse: Callable[[str], object]) -> bool:
+    for value in values:
+        try:
+            parse(value)
+        except ValueError:
+            return False
+    return True
+
+
+def scalar_type(values: list[str], header: str | None = None) -> str | None:
+    """Typ ohne Verweis, wenn alle gefüllten Werte passen: Datum, Zahl, Ja/Nein; sonst None.
+    Ohne Datenbank (auch für Tests und die Umwandlungs-Hinweise)."""
+    if not values:
+        return None
+    if all(field_values.looks_like_date(value) for value in values) and _fits(values, field_values.parse_date_text):
+        return field_values.DATE
+    comma = field_values.uses_comma_decimal(values)
+    if not field_values.is_identifier_header(header) and _fits(values, lambda value: field_values.parse_number(value, comma_decimal=comma)):
+        return field_values.NUMBER
+    if _fits(values, lambda value: import_matching.parse_bool_value(value, field_values.YES_WORDS)):
+        return field_values.BOOLEAN
+    return None
+
+
+def looks_like_choice(values: list[str]) -> bool:
+    distinct = {value.strip().casefold() for value in values}
+    return (
+        len(values) >= CHOICE_MIN_ROWS
+        and len(distinct) <= CHOICE_MAX_DISTINCT
+        and len(distinct) * 2 <= len(values)
+        and all(len(value.strip()) <= CHOICE_MAX_LABEL for value in values)
+    )
+
+
 class _Suggester:
     """Typ-Vorschlag je Spalte; Personen und Termine des Mandanten werden erst geladen, wenn eine
     Spalte danach aussieht."""
@@ -85,14 +130,18 @@ class _Suggester:
             self._events = import_matching.EventResolver(self._db, self._scope.tenant_id)
         return self._events
 
-    def value_type(self, values: list[str]) -> str:
+    def value_type(self, values: list[str], header: str | None = None) -> str:
         if not values:
             return "text"
         if all(import_matching.is_event_cell(value) for value in values):
             return "event" if _all_ok(values, self.events().match) else "text"
+        scalar = scalar_type(values, header)
+        if scalar is not None:
+            return scalar
+        fallback = field_values.CHOICE if looks_like_choice(values) and not field_values.is_identifier_header(header) else "text"
         # Namen enthalten keine Ziffern: Zahlen, Daten, Beträge nie mit Personen abgleichen
         if not self._scope.people_allowed or any(char.isdigit() for value in values for char in value):
-            return "text"
+            return fallback
         people = self.people()
         if _all_ok(values, people.match):
             return "participant"
@@ -101,9 +150,9 @@ class _Suggester:
             parts = import_matching.split_tokens(value)
             self._tokens += len(parts)
             if self._tokens > import_matching.MAX_TOKENS_PER_FILE:
-                return "text"
+                return fallback
             tokens.extend(parts)
-        return "participants" if _all_ok(tokens, people.match) else "text"
+        return "participants" if _all_ok(tokens, people.match) else fallback
 
 
 def suggest_columns(db: Session, table: TabularData, scope: ImportScope) -> list[ListFromFileColumn]:
@@ -116,7 +165,7 @@ def suggest_columns(db: Session, table: TabularData, scope: ImportScope) -> list
         values = _column_values(table, index)
         include = bool(values) and included < list_columns.MAX_COLUMNS
         included += int(include)
-        value_type = suggester.value_type(values) if include else "text"
+        value_type = suggester.value_type(values, header) if include else "text"
         result.append(ListFromFileColumn(source=header, title=header[:200], value_type=value_type, include=include))
     return result
 
@@ -139,6 +188,25 @@ def _checked_columns(table: TabularData, columns: list[ListFromFileColumn]) -> l
     return result
 
 
+def _transient(table: TabularData, columns: list[ListFromFileColumn], scope: ImportScope) -> tuple[ListDefinition, dict[str, str]]:
+    """Liste nur im Speicher (kommt nie in die Session) mit den gewählten Spalten; Auswahl-Spalten
+    ohne Optionen - die Werte der Datei werden in der Vorschau zu neuen Optionen."""
+    chosen = _checked_columns(table, columns) if any(column.include for column in columns) else []
+    transient = ListDefinition(tenant_id=scope.tenant_id, name="")
+    transient.columns = [
+        ListColumn(key=preview_key(index), title=column.title, value_type=column.value_type, sort_index=(order + 1) * 10, config_json={})
+        for order, (index, column) in enumerate(chosen)
+    ]
+    return transient, {preview_key(index): column.source for index, column in chosen}
+
+
+def error_rows(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: ImportScope, strings: dict[str, str]) -> list[list[str]]:
+    """Fehlerzeilen wie beim Import (Download), für die Spalten und Typen aus ``spec``. Schreibt nichts."""
+    transient, mapping = _transient(table, spec.columns, scope)
+    options = ListImportOptions(choices=spec.choices, create_missing_people=spec.create_missing_people)
+    return _import_service.error_rows(db, transient, table, scope=scope, column_map=mapping, options=options, strings=strings)
+
+
 def preview(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: ImportScope) -> ListFromFilePreview:
     """Vorschau wie beim Import in eine bestehende Liste, mit einer Liste nur im Speicher: schreibt
     nichts (die Liste kommt nie in die Session)."""
@@ -149,13 +217,7 @@ def preview(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: I
         by_source.get(header) or ListFromFileColumn(source=header, title=header[:200], include=False)
         for header in table.headers
     ]
-    chosen = _checked_columns(table, columns) if any(column.include for column in columns) else []
-    transient = ListDefinition(tenant_id=scope.tenant_id, name="")
-    transient.columns = [
-        ListColumn(key=preview_key(index), title=column.title, value_type=column.value_type, sort_index=(order + 1) * 10)
-        for order, (index, column) in enumerate(chosen)
-    ]
-    mapping = {preview_key(index): column.source for index, column in chosen}
+    transient, mapping = _transient(table, columns, scope)
     result = _import_service.preview(db, transient, table, scope=scope, column_map=mapping, options=ListImportOptions())
     return ListFromFilePreview(
         columns=[ListFromFileColumnRead(**column.model_dump(), key=preview_key(index)) for index, column in enumerate(columns)],

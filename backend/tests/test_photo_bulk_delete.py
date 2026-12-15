@@ -1,7 +1,7 @@
 """Tests for the Fotos page's multi-select bulk actions: FileService.delete_gallery_images/
 bulk_update_tags and their routes (POST /files/bulk-delete, /files/bulk-tags,
 PATCH /files/{file_id}/best). delete_gallery_images only ever hard-deletes gallery
-uploads - protocol images, word-import source documents and submission uploads each have
+uploads - protocol images and submission uploads each have
 their own deletion semantics this must not bypass (see the function's docstring)."""
 
 import asyncio

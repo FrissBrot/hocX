@@ -50,11 +50,54 @@
       "admin_level": "O",
       "step_up": "platform-settings"
     },
+    "POST /api/admin/assistant/checks/run": {
+      "handler": "admin_assistant.post_assistant_checks_run",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "POST /api/admin/assistant/checks/{kind}/acknowledge": {
+      "handler": "admin_assistant.post_assistant_check_acknowledge",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant/cost-cap": {
+      "handler": "admin_assistant.put_assistant_cost_cap",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "GET /api/admin/assistant/export.csv": {
+      "handler": "admin_assistant.export_assistant_csv",
+      "platform": true,
+      "admin_level": "O",
+      "serves_files": true
+    },
+    "DELETE /api/admin/assistant/packages/{code}": {
+      "handler": "admin_assistant.delete_assistant_package",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "catalog-change"
+    },
+    "PUT /api/admin/assistant/packages/{code}": {
+      "handler": "admin_assistant.put_assistant_package",
+      "platform": true,
+      "admin_level": "O"
+    },
     "PUT /api/admin/assistant/pilot": {
       "handler": "admin_assistant.put_assistant_pilot",
       "platform": true,
       "admin_level": "O",
       "step_up": "platform-settings"
+    },
+    "GET /api/admin/assistant/tenant-packages": {
+      "handler": "admin_assistant.get_assistant_tenant_packages",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant/tenant-packages": {
+      "handler": "admin_assistant.put_assistant_tenant_package",
+      "platform": true,
+      "admin_level": "O"
     },
     "POST /api/admin/assistant/test": {
       "handler": "admin_assistant.post_assistant_test",
@@ -780,6 +823,21 @@
       "platform": true,
       "admin_level": "O"
     },
+    "GET /api/admin/package-requests": {
+      "handler": "admin_package_requests.list_package_requests",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/package-requests/{request_id}/book": {
+      "handler": "admin_package_requests.book_package_request",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/package-requests/{request_id}/reject": {
+      "handler": "admin_package_requests.reject_package_request",
+      "platform": true,
+      "admin_level": "W"
+    },
     "GET /api/admin/plans": {
       "handler": "admin.list_plans",
       "platform": true,
@@ -1421,8 +1479,35 @@
         "assistant.use"
       ]
     },
+    "POST /api/assistant/ask/stream": {
+      "handler": "assistant.ask_assistant_stream",
+      "requires": [
+        "assistant.use"
+      ],
+      "serves_files": true
+    },
     "POST /api/assistant/feedback": {
       "handler": "assistant.post_assistant_feedback",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "DELETE /api/assistant/history": {
+      "handler": "assistant.delete_assistant_history",
+      "note": "ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630)"
+    },
+    "GET /api/assistant/history": {
+      "handler": "assistant.get_assistant_history",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "DELETE /api/assistant/history/{conversation_id}": {
+      "handler": "assistant.delete_assistant_conversation",
+      "note": "eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630)"
+    },
+    "GET /api/assistant/history/{conversation_id}": {
+      "handler": "assistant.get_assistant_conversation",
       "requires": [
         "assistant.use"
       ]
@@ -1442,6 +1527,24 @@
     },
     "PUT /api/assistant/tenant": {
       "handler": "assistant.put_assistant_tenant",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "PUT /api/assistant/tenant/data": {
+      "handler": "assistant.put_assistant_tenant_data",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "PUT /api/assistant/tenant/history": {
+      "handler": "assistant.put_assistant_tenant_history",
       "requires": [
         "settings.manage"
       ],
@@ -2929,6 +3032,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/events/{event_id}/origin": {
+      "handler": "events.get_event_origin",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "DELETE /api/events/{event_id}/publication": {
       "handler": "events.withdraw_event",
       "requires": [
@@ -4020,6 +4129,17 @@
         "participants.read"
       ]
     },
+    "POST /api/lists/from-file/errors": {
+      "handler": "lists.download_list_from_file_errors",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
     "POST /api/lists/from-file/preview": {
       "handler": "lists.preview_list_from_file",
       "requires": [
@@ -4063,6 +4183,12 @@
     },
     "PATCH /api/lists/{list_definition_id}/columns/{column_id}": {
       "handler": "lists.patch_column",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/lists/{list_definition_id}/columns/{column_id}/convert/preview": {
+      "handler": "lists.preview_column_conversion",
       "requires": [
         "meetings.edit"
       ]
@@ -4117,6 +4243,17 @@
         "meetings.edit"
       ],
       "serves_files": true
+    },
+    "POST /api/lists/{list_definition_id}/import/errors": {
+      "handler": "lists.download_list_import_errors",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
     },
     "POST /api/lists/{list_definition_id}/import/preview": {
       "handler": "lists.preview_list_import",
@@ -4193,6 +4330,27 @@
     },
     "PUT /api/organization-details": {
       "handler": "organization_details.update_organization_details",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/package-requests": {
+      "handler": "package_requests.get_package_requests",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/package-requests": {
+      "handler": "package_requests.post_package_request",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "POST /api/package-requests/{request_id}/withdraw": {
+      "handler": "package_requests.withdraw_package_request",
       "requires": [
         "settings.manage"
       ]
@@ -4305,6 +4463,39 @@
         "access.manage"
       ]
     },
+    "GET /api/participants/{participant_id}/assignments": {
+      "handler": "list_profiles.get_participant_assignments",
+      "requires": [
+        "participants.read"
+      ]
+    },
+    "GET /api/participants/{participant_id}/contact": {
+      "handler": "person_contacts.get_participant_contact",
+      "requires": [
+        "participants.contact_details"
+      ]
+    },
+    "PATCH /api/participants/{participant_id}/contact": {
+      "handler": "person_contacts.patch_participant_contact",
+      "requires": [
+        "participants.contact_details",
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/{participant_id}/contact/erase": {
+      "handler": "person_contacts.erase_participant_contact_field",
+      "requires": [
+        "participants.contact_details",
+        "participants.manage"
+      ]
+    },
+    "GET /api/participants/{participant_id}/contact/history": {
+      "handler": "person_contacts.get_participant_contact_history",
+      "requires": [
+        "participants.contact_details",
+        "participants.manage"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/email-change": {
       "handler": "participants.cancel_participant_email_change",
       "requires": [
@@ -4358,6 +4549,12 @@
       "handler": "participants.replace_participant_templates",
       "requires": [
         "participants.manage"
+      ]
+    },
+    "GET /api/people-block-options": {
+      "handler": "protocol_elements.get_people_block_options",
+      "requires": [
+        "meetings.edit"
       ]
     },
     "POST /api/photo-places/assign": {
@@ -4539,6 +4736,12 @@
     },
     "GET /api/protocol-elements/{protocol_element_id}/linkable-events": {
       "handler": "protocol_elements.list_linkable_events",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/protocol-elements/{protocol_element_id}/new-event-defaults": {
+      "handler": "protocol_elements.get_new_event_defaults",
       "requires": [
         "meetings.edit"
       ]
@@ -4760,6 +4963,12 @@
         "templates.manage"
       ]
     },
+    "GET /api/protocols/create-suggestion": {
+      "handler": "protocols.protocol_create_suggestion",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocols/from-template": {
       "handler": "protocols.create_protocol_from_template",
       "requires": [
@@ -4945,6 +5154,12 @@
       ],
       "branches": [
         "reports.personal"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/matrix-circle-bindings": {
+      "handler": "reading_circles.protocol_matrix_bindings",
+      "requires": [
+        "meetings.edit"
       ]
     },
     "GET /api/protocols/{protocol_id}/pdf-coverage": {
@@ -5189,6 +5404,24 @@
         "reading_circles.manage"
       ]
     },
+    "POST /api/reading-circle-sources/matrix": {
+      "handler": "reading_circles.create_matrix_set",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/reading-circle-sources/matrix-options": {
+      "handler": "reading_circles.list_matrix_options",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circle-sources/matrix-preview": {
+      "handler": "reading_circles.preview_matrix_source",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
     "POST /api/reading-circle-sources/preview": {
       "handler": "reading_circles.preview_circle_source",
       "requires": [
@@ -5197,6 +5430,12 @@
     },
     "DELETE /api/reading-circle-sources/{source_id}": {
       "handler": "reading_circles.delete_circle_source",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circle-sources/{source_id}/apply-pending": {
+      "handler": "reading_circles.apply_pending_matrix_sync",
       "requires": [
         "reading_circles.manage"
       ]
@@ -5264,6 +5503,12 @@
     },
     "GET /api/reading-circles/{circle_id}/history": {
       "handler": "reading_circles.reading_circle_history",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/matrix-source": {
+      "handler": "reading_circles.bind_reading_circle_matrix",
       "requires": [
         "reading_circles.manage"
       ]
@@ -5381,6 +5626,20 @@
     "PUT /api/search-synonyms": {
       "handler": "search_synonyms.put_search_synonyms",
       "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/settings/function-list": {
+      "handler": "list_profiles.get_function_list",
+      "requires": [
+        "meetings.edit",
+        "settings.manage"
+      ]
+    },
+    "PUT /api/settings/function-list": {
+      "handler": "list_profiles.put_function_list",
+      "requires": [
+        "meetings.edit",
         "settings.manage"
       ]
     },
@@ -6239,6 +6498,16 @@
         "fines"
       ]
     },
+    "GET /api/templates/{template_id}/matrix-circle-bindings": {
+      "handler": "reading_circles.template_matrix_bindings",
+      "requires_any": [
+        [
+          "reading_circles.manage",
+          "templates.edit",
+          "templates.manage"
+        ]
+      ]
+    },
     "GET /api/templates/{template_id}/participants": {
       "handler": "participants.list_template_participants",
       "requires": [
@@ -6607,80 +6876,6 @@
         "meetings.read"
       ]
     },
-    "POST /api/tools/word-import/analyze": {
-      "handler": "word_import.analyze_word_import",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "POST /api/tools/word-import/commit": {
-      "handler": "word_import.commit_word_import",
-      "requires": [
-        "meetings.approve",
-        "meetings.edit"
-      ],
-      "requires_if": [
-        "participants.manage"
-      ]
-    },
-    "GET /api/tools/word-import/documents": {
-      "handler": "word_import.list_word_import_documents",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "POST /api/tools/word-import/documents": {
-      "handler": "word_import.ingest_word_import_documents",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "DELETE /api/tools/word-import/documents/{document_id}": {
-      "handler": "word_import.delete_word_import_document",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "GET /api/tools/word-import/documents/{document_id}": {
-      "handler": "word_import.get_word_import_document",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "POST /api/tools/word-import/documents/{document_id}/commit": {
-      "handler": "word_import.commit_word_import_document",
-      "requires": [
-        "meetings.approve",
-        "meetings.edit"
-      ],
-      "requires_if": [
-        "participants.manage"
-      ]
-    },
-    "PUT /api/tools/word-import/documents/{document_id}/draft": {
-      "handler": "word_import.save_word_import_document_draft",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "POST /api/tools/word-import/documents/{document_id}/reanalyze": {
-      "handler": "word_import.reanalyze_word_import_document",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "GET /api/tools/word-import/last-template": {
-      "handler": "word_import.get_last_word_import_template",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
-    "PUT /api/tools/word-import/last-template": {
-      "handler": "word_import.set_last_word_import_template",
-      "requires": [
-        "meetings.edit"
-      ]
-    },
     "GET /api/upload-jobs": {
       "handler": "upload_jobs.list_upload_jobs",
       "requires_any": [
@@ -6779,6 +6974,26 @@
     "PATCH /api/users/me": {
       "handler": "users.patch_me",
       "note": "eigenes Konto"
+    },
+    "GET /api/users/me/assignments": {
+      "handler": "list_profiles.get_my_assignments",
+      "note": "eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto"
+    },
+    "GET /api/users/me/contact": {
+      "handler": "person_contacts.get_my_contact",
+      "note": "eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto"
+    },
+    "PATCH /api/users/me/contact": {
+      "handler": "person_contacts.patch_my_contact",
+      "note": "eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit"
+    },
+    "POST /api/users/me/contact/erase": {
+      "handler": "person_contacts.erase_my_contact_field",
+      "note": "eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto"
+    },
+    "GET /api/users/me/contact/history": {
+      "handler": "person_contacts.get_my_contact_history",
+      "note": "eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto"
     },
     "GET /api/users/me/dashboard": {
       "handler": "dashboard.get_my_dashboard_layout",

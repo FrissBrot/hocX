@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **KI-Assistent: Verlauf auf Wunsch.** Unter Einstellungen › Assistent › Verlauf wählt die Organisation «Kein Verlauf» (Standard), «7 Tage» oder «30 Tage»; hocX kann eine kürzere Obergrenze setzen (Konsole › Assistent, «Verlauf höchstens»). Mit Verlauf speichert hocX Frage und angezeigte Antwort, nur für die Person selbst: Knöpfe «Verlauf» und «Neue Unterhaltung» im Assistenten, Unterhaltungen einzeln oder ganz löschbar. Folgefragen schicken die letzten drei Paare der Unterhaltung als Zusammenhang mit, immer mit Platzhaltern statt Namen; Antworten mit vertraulichen Inhalten nur nach erneuter Bestätigung. Beim Öffnen prüft hocX die Quellen jeder Antwort erneut (Rechte, Stufe, gelöscht) und zeigt sonst «nicht mehr verfügbar». Der Verlauf steht in der eigenen Datenauskunft, nicht im Export der Organisation; der tägliche Aufräumjob löscht nach Ablauf, Verkürzen oder Ausschalten löscht sofort.

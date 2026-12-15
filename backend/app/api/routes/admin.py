@@ -1061,7 +1061,7 @@ def create_plan(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     audit.log(
         db, action="admin.plan_upserted", actor_email=current_admin.email,
-        entity_type="plan", entity_id=None, details={"code": result.code},
+        entity_type="plan", entity_id=None, details={"code": result.code, "assistant_cost_cap_rp": payload.assistant_cost_cap_rp},
     )
     return result
 
@@ -1080,7 +1080,7 @@ def upsert_plan(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     audit.log(
         db, action="admin.plan_upserted", actor_email=current_admin.email,
-        entity_type="plan", entity_id=None, details={"code": code},
+        entity_type="plan", entity_id=None, details={"code": code, "assistant_cost_cap_rp": payload.assistant_cost_cap_rp},
     )
     return result
 

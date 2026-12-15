@@ -117,8 +117,20 @@ meist harmlos, alles andere prüfen.
 | Längste Blockade Protokoll | 652 ms (1018 ms) | > 1000 ms | |
 | Pendenz tippen, p50 (TH-25) | 60 ms (488 ms) | > 150 ms | > 250 ms |
 
+Seit 1.17 steht in den TH-22-Details zusätzlich `/api/dashboard (Server-Timing ms)`: Laufzeit je
+Widget (`w-<id>`) und gesamt (`total`) aus dem Server-Timing-Header, Median aus 3 Abrufen. Die
+Startseite wartet beim Rendern auf diese Anfrage; ist «/» langsam, steht hier das verantwortliche
+Widget (nur Information, keine eigene Grenze; Ziel `total` deutlich unter 300 ms).
+
 Die Referenz lief ohne TLS und Traefik auf anderer Hardware. Vergleiche Grössenordnungen, keine
 Millisekunden. Bleibt ein Wert knapp über der Grenze, einmal wiederholen, bevor du ihn meldest.
+
+**CSS je Seite misst die CI gleich** (seit 1.16.0): `frontend/e2e/css-page-weight.spec.ts` lädt
+dieselben Seiten im Produktions-Build und summiert `decodedBodySize` aller .css-Ressourcen nach 3 s,
+inklusive CSS, das Next.js beim Vorladen der Seitenleiste mitlädt (z. B. `todos.css` aus dem Layout
+von «Meine Aufgaben»). `scripts/check-bundle-budget.py` rechnet das statisch nach. Ein CSS-Fund hier
+bei grüner CI heisst: neuer Vorlade-Pfad oder anderes Protokoll (Bausteine mit eigenem CSS) - im Spec
+nachführen. Nur der Test-Host misst TTFB, Blockaden und Tippen (Traefik, TLS, echte Datenmenge).
 
 **Screenshots ansehen.** Öffne mit dem Read-Tool etwa 15 Bilder aus `shots/`: alle `*-dialog-*`
 der Bereiche Dokumente, Vorlagen, Mandanten-Einstellungen, Admin, dazu Protokollseite und zwei

@@ -245,8 +245,12 @@
       "sub": "The passkeys of a person in your organisation were reset or a reset is planned."
     },
     "circle_members_changed": {
-      "title": "Reading circle «{title}» changed via a list",
+      "title": "Reading circle «{title}» changed via a list or matrix",
       "sub": "Added: {added} · Removed: {removed}"
+    },
+    "circle_sync_held": {
+      "title": "Reading circle «{title}»: matrix sync waiting",
+      "sub": "Added: {added} · Removed: {removed} – apply it in circle management."
     },
     "event_declined": {
       "title": "Declined: {confidential, select, yes {confidential event} other {{title}}}",
@@ -264,6 +268,18 @@
     "confidential": {
       "title": "New notification (confidential)",
       "sub": "Confidential content – open it to see the details."
+    },
+    "publication_withdrawn": {
+      "title": "Publication of files or albums withdrawn",
+      "sub": "A context of files or albums is no longer “public” (e.g. a protocol or assignment was raised to a higher level)."
+    },
+    "platform_package_booked": {
+      "title": "Package booked: {title}",
+      "sub": "Quantity {quantity}. The quota is increased right away."
+    },
+    "platform_package_rejected": {
+      "title": "Package request declined: {title}",
+      "sub": "If you have questions, contact the operator of your hocX instance."
     }
   }
 }

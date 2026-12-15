@@ -1,0 +1,5 @@
+---
+rubrik: Neu
+---
+- **Kontaktdaten auf der Personenseite und in «Mein Profil».** Die Personenseite hat eine Karte «Kontaktdaten» mit Übername, Adresse, Mobile, weiterer Nummer und Geburtsdatum; der Übername steht zusätzlich beim Namen. Sichtbar ist die Karte nur mit dem Recht «Kontaktdaten ansehen» und in einer Sitzung mit zweitem Faktor – sonst erscheint ein Hinweis mit «Mit zweitem Faktor bestätigen». Mit «Teilnehmende verwalten» zusätzlich lassen sich die Angaben bearbeiten, der Verlauf mit alten Werten ansehen und ein Wert samt Verlauf entfernen (für Löschbegehren). Unter «Mein Profil» bearbeitet jede Person ihre eigenen Kontaktdaten selbst und sieht ihren eigenen Verlauf. Unter Einstellungen › Datenschutz › Aufbewahrung lässt sich der Verlauf alter Kontaktwerte auf eine Anzahl Monate begrenzen (ab Werk unbegrenzt). In der Rollenverwaltung heisst das bisherige Recht «E-Mail-Adressen ansehen»; das neue Recht «Kontaktdaten ansehen» ist mit Erklärung und MFA-Abzeichen aufgeführt.
+  Doku: Mitglieder (Kontaktdaten), Konto (Meine Kontaktdaten), Rollen (Berechtigungen), Einstellungen (Aufbewahrung).

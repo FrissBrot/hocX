@@ -10,7 +10,7 @@ from pathlib import Path
 
 FRAGMENT_DIR = "changelog.d"
 # Feste Reihenfolge der Rubriken im veröffentlichten Abschnitt
-RUBRIKEN = ("Wichtig beim Update", "Neu", "Geändert", "Behoben", "Sicherheit")
+RUBRIKEN = ("Wichtig beim Update", "Neu", "Geändert", "Entfernt", "Behoben", "Sicherheit")
 _FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.S)
 _HEADING = re.compile(r"\A#{3}\s+(.+?)\s*\n(.*)\Z", re.S)
 
