@@ -230,7 +230,8 @@
     "memberDueSoon": "Frist {date} · {count, plural, =0 {heute} one {morgen} other {in # Tagen}}",
     "orDragHere": "oder hierher ziehen",
     "dropToUpload": "Loslassen zum Hochladen",
-    "rowUploaded": "{count, plural, one {{name} hochgeladen} other {# Dateien hochgeladen}}"
+    "rowUploaded": "{count, plural, one {{name} hochgeladen} other {# Dateien hochgeladen}}",
+    "viewLoadFailed": "Die Ansicht konnte nicht geladen werden."
   },
   "createEyebrow": "Neue Pendenz",
   "toSubmission": {

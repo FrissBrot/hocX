@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { TodoListItem } from "@/types/api";
-import { bundleByEvent, groupEntries, todoLinkedEvent } from "./todo-event-group";
+import { bundleByEvent, todoLinkedEvent } from "./todo-event-group";
 
-const TODAY = "2026-12-15";
 const camp = { id: "e1", visible: true, title: "Sommerlager", event_date: "2027-07-10", via: "due_event" };
 
 function todo(overrides: Partial<TodoListItem>): TodoListItem {
@@ -26,26 +25,23 @@ describe("todoLinkedEvent («Termin dieser Pendenz»)", () => {
   });
 });
 
-describe("bundleByEvent / groupEntries", () => {
+describe("bundleByEvent", () => {
   const a = todo({ id: "a", task: "Zelte", due_event_id: "e1", linked_event: camp, resolved_due_date: "2027-07-10" });
   const b = todo({ id: "b", task: "Menü", due_event_id: "e1", linked_event: camp, resolved_due_date: "2027-07-10" });
   const c = todo({ id: "c", task: "Allein", resolved_due_date: "2026-12-20" });
+  const ids = (entries: ReturnType<typeof bundleByEvent>) =>
+    entries.map((entry) => (entry.kind === "todo" ? entry.todo.id : entry.bundle.todos.map((item) => item.id).join("+")));
 
-  it("fasst ab zwei Pendenzen desselben Termins zusammen", () => {
-    const entries = bundleByEvent([a, c, b], TODAY);
-    expect(entries.map((entry) => (entry.kind === "todo" ? entry.todo.id : entry.bundle.todos.map((item) => item.id).join("+")))).toEqual(["b+a", "c"]);
+  it("fasst ab zwei Pendenzen desselben Termins an der Stelle der ersten zusammen", () => {
+    expect(ids(bundleByEvent([a, c, b]))).toEqual(["a+b", "c"]);
   });
 
   it("lässt ausgeschlossene Zeilen (z. B. Sammelpendenzen) einzeln", () => {
-    expect(bundleByEvent([a, b], TODAY, (item) => item.id !== "a").every((entry) => entry.kind === "todo")).toBe(true);
+    expect(ids(bundleByEvent([a, b], (item) => item.id !== "a"))).toEqual(["a", "b"]);
   });
 
-  it("ordnet den Kopf nach der frühesten offenen Frist ein und zählt die Pendenzen", () => {
-    const early = { ...b, resolved_due_date: "2026-12-10" };
-    const groups = groupEntries([a, early, c], TODAY);
-    const overdue = groups.find((group) => group.key === "overdue");
-    expect(overdue?.count).toBe(2);
-    expect(overdue?.entries[0].kind).toBe("event");
-    expect(groups.find((group) => group.key === "soon")?.count).toBe(1);
+  it("nimmt die erste offene Pendenz als massgebend", () => {
+    const [entry] = bundleByEvent([{ ...a, todo_status_code: "done" }, b]);
+    expect(entry.kind === "event" && entry.bundle.lead.id).toBe("b");
   });
 });

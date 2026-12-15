@@ -230,7 +230,8 @@
     "memberDueSoon": "Due {date} · {count, plural, =0 {today} one {tomorrow} other {in # days}}",
     "orDragHere": "or drag it here",
     "dropToUpload": "Drop to upload",
-    "rowUploaded": "{count, plural, one {{name} uploaded} other {# files uploaded}}"
+    "rowUploaded": "{count, plural, one {{name} uploaded} other {# files uploaded}}",
+    "viewLoadFailed": "The view could not be loaded."
   },
   "createEyebrow": "New to-do",
   "toSubmission": {

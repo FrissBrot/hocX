@@ -23,7 +23,6 @@ import { can } from "@/lib/permissions";
 import { Badge } from "@/components/ui/badge";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
 import { useTodoFinesEnabled } from "@/lib/fines";
-import { TodoBoard } from "@/components/todos/todo-board";
 import {
   TodoAssigneeStack,
   TodoAvatar,
@@ -43,6 +42,7 @@ import {
   dueInfo,
   dueMainLabel,
   dueSubLabel,
+  groupTodos,
   isSubmissionCollective,
   memberDueLabel,
   reassignedIds,
@@ -53,7 +53,7 @@ import {
   type TodoGroupKey,
 } from "@/components/todos/todo-overview-utils";
 import { formatDate } from "@/lib/utils/format";
-import { entryTodos, groupEntries } from "@/components/todos/todo-event-group";
+import { bundleByEvent, toggledSet } from "@/components/todos/todo-event-group";
 import { TodoEventBundleRow } from "@/components/todos/todo-event-parts";
 import { TodoListSkeleton } from "@/components/todos/todo-list-skeleton";
 import { markTodoDone, TodoDropHint, TodoUploadedNote, TodoUploadMark, TodoUploadSourceLink, useTodoRowUpload } from "@/components/todos/todo-row-upload";
@@ -75,6 +75,8 @@ const TodoCollectiveModal = dynamic(() => import("@/components/todos/todo-collec
 
 // Kalender-Ansicht (1.15): erst bei Wahl laden, schlichtes import() statt next/dynamic
 type CalendarViewComponent = typeof import("@/components/todos/todo-calendar-view").TodoCalendarView;
+// Board (1.18) ebenso erst bei Wahl laden: hält das Bundle von /todos und /my-tasks (ohne Board) klein
+type BoardViewComponent = typeof import("@/components/todos/todo-board").TodoBoard;
 
 const PAGE_SIZE = 100;
 
@@ -105,6 +107,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   const [search, setSearch] = useState("");
   const [view, setView] = useState<ViewMode>("list");
   const [CalendarView, setCalendarView] = useState<CalendarViewComponent | null>(null);
+  const [BoardView, setBoardView] = useState<BoardViewComponent | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   // Pendenzen-Bussen (Zusatzmodul, Bussen-System eingeschaltet): Busse im Todo-Popup und laufende Bussen
   const finesEnabled = useTodoFinesEnabled();
@@ -149,31 +152,27 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   // Board je Person: die Pendenz jeder Person (Kinder) statt der Eltern-Pendenz ohne eigene Person
   const boardTodos = useMemo(() => scopeTodos.filter((todo) => !isCollectiveParent(todo)), [scopeTodos]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  function toggleExpanded(id: string) {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  const toggleExpanded = (id: string) => setExpanded((current) => toggledSet(current, id));
 
   useEffect(() => {
-    if (view !== "calendar" || CalendarView) return;
+    if (view === "list" || (view === "calendar" ? CalendarView : BoardView)) return;
     let cancelled = false;
-    import("@/components/todos/todo-calendar-view")
-      .then((module) => {
+    (view === "calendar"
+      ? import("@/components/todos/todo-calendar-view").then((module) => {
         if (!cancelled) setCalendarView(() => module.TodoCalendarView);
       })
+      : import("@/components/todos/todo-board").then((module) => {
+        if (!cancelled) setBoardView(() => module.TodoBoard);
+      }))
       .catch(() => {
         if (cancelled) return;
-        showToast(t("v2.calendarLoadFailed"), "error");
+        showToast(t(view === "calendar" ? "v2.calendarLoadFailed" : "v2.viewLoadFailed"), "error");
         setView("list");
       });
     return () => {
       cancelled = true;
     };
-  }, [view, CalendarView, showToast, t]);
+  }, [view, CalendarView, BoardView, showToast, t]);
 
   const canToggle = useCallback((todo: TodoListItem) => canToggleTodo(session, todo), [session]);
   // Öffnen: mit «Pendenzen bearbeiten» jede, sonst die eigene (Status und «Meine Notizen»,
@@ -260,22 +259,18 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     [searched, statusFilter, rowUpload.uploaded]
   );
 
-  // Pendenzen desselben Termins unter einem Termin-Kopf (1.18, todo-event-group.ts); Sammelpendenzen
-  // und einzeln aufgeführte Personen einer Sammelpendenz behalten ihre eigene Darstellung
+  // Pendenzen desselben Termins je Fälligkeitsgruppe unter einem Termin-Kopf (1.18, todo-event-group.ts);
+  // Sammelpendenzen und einzeln aufgeführte Personen einer Sammelpendenz bleiben eigene Zeilen
   const groups = useMemo(
-    () => groupEntries([...filtered, ...digestFiltered], today, (todo) => !isCollectiveParent(todo) && !digestIds.has(todo.id)),
+    () => groupTodos([...filtered, ...digestFiltered], today).map((group) => ({
+      ...group,
+      entries: bundleByEvent(group.items, (todo) => !isCollectiveParent(todo) && !digestIds.has(todo.id)),
+    })),
     [filtered, digestFiltered, today, digestIds]
   );
   // Termin-Köpfe sind aufgeklappt; zugeklappte merken (Schlüssel = Termin)
   const [collapsedEvents, setCollapsedEvents] = useState<Set<string>>(new Set());
-  function toggleEventCollapsed(key: string) {
-    setCollapsedEvents((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
+  const toggleEventCollapsed = (key: string) => setCollapsedEvents((current) => toggledSet(current, key));
   const boardFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return boardTodos.filter((t) => {
@@ -680,7 +675,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           hint={can(session, "meetings.read_drafts") ? t("emptyHint") : t("emptyHintAfterClose")}
         />
       ) : view === "board" && !personal ? (
-        <TodoBoard
+        BoardView ? <BoardView
           todos={boardFiltered}
           today={today}
           tagConfig={tagConfig}
@@ -692,7 +687,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           onOpen={(todo) => setEditTodoId(todo.id)}
           canOpen={canOpen}
           onReassign={reassign}
-        />
+        /> : <TodoListSkeleton label={tCommon("loading")} rows={4} />
       ) : view === "calendar" ? (
         CalendarView ? (
           <CalendarView
@@ -720,8 +715,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
             <tr className={`todo-v2-group todo-v2-group-${group.key}`}>
               <td colSpan={personal ? 3 : 4}>
                 <span className="todo-v2-group-label">{groupLabels[group.key]}</span>
-                <span className="todo-v2-group-count">{group.count}</span>
-                {groupHint(group.key, group.entries.flatMap(entryTodos)) ? <span className="todo-v2-group-hint">{groupHint(group.key, group.entries.flatMap(entryTodos))}</span> : null}
+                <span className="todo-v2-group-count">{group.items.length}</span>
+                {groupHint(group.key, group.items) ? <span className="todo-v2-group-hint">{groupHint(group.key, group.items)}</span> : null}
               </td>
             </tr>
             {group.entries.map((entry) => entry.kind === "todo" ? renderTodo(entry.todo) : (
@@ -730,7 +725,6 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                   bundle={entry.bundle}
                   today={today}
                   personal={personal}
-                  nameById={nameById}
                   expanded={!collapsedEvents.has(entry.bundle.key)}
                   onToggle={() => toggleEventCollapsed(entry.bundle.key)}
                 />

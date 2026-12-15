@@ -11,7 +11,7 @@ import { useMobileSession } from "@/components/mobile/mobile-shell";
 import { TodoCreateSheet, TodoDetailSheet, todoDueLabel } from "@/components/mobile/mobile-todo-sheets";
 import { MobileCollectiveMembers, MobileCollectiveToggle } from "@/components/mobile/mobile-todo-collective";
 import { MobileTodoEventHead } from "@/components/mobile/mobile-todo-event";
-import { bundleByEvent, type TodoListEntry } from "@/components/todos/todo-event-group";
+import { bundleByEvent, toggledSet, type TodoListEntry } from "@/components/todos/todo-event-group";
 import {
   MobileAvatar,
   MobileCheck,
@@ -190,22 +190,10 @@ export function MobileTodos({
   const [creating, setCreating] = useState(false);
   // Zugeklappte Termin-Köpfe (1.18; Standard aufgeklappt)
   const [collapsedEvents, setCollapsedEvents] = useState<Set<string>>(() => new Set());
-  const toggleEvent = (key: string) =>
-    setCollapsedEvents((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const toggleEvent = (key: string) => setCollapsedEvents((current) => toggledSet(current, key));
   // Aufgeklappte Sammelpendenzen (Design s7)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
-  const toggleExpanded = (id: string) =>
-    setExpandedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggleExpanded = (id: string) => setExpandedIds((current) => toggledSet(current, id));
 
   // Ohne «Sitzungen ansehen» gibt es keine Gesamtliste (403): die eigenen Pendenzen ohne Protokoll
   // (Nutzerentscheid 1.12.2)
@@ -246,7 +234,7 @@ export function MobileTodos({
     const push = (key: string, label: string, tone: Group["tone"], items: TodoListItem[]) => {
       if (items.length) {
         const sorted = sortByDue(items);
-        result.push({ key, label, tone, items: sorted, entries: bundleByEvent(sorted, today, bundleable) });
+        result.push({ key, label, tone, items: sorted, entries: bundleByEvent(sorted, bundleable) });
       }
     };
     if (status !== "done") {

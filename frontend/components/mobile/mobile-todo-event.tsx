@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { bundleProgress, type TodoEventBundle } from "@/components/todos/todo-event-group";
-import { useEventBundleTitle } from "@/components/todos/todo-event-parts";
+import { eventBundleTitle } from "@/components/todos/todo-event-parts";
 import { formatDate } from "@/lib/utils/format";
 
 /**
@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/utils/format";
  */
 export function MobileTodoEventHead({ bundle, expanded, onToggle }: { bundle: TodoEventBundle; expanded: boolean; onToggle: () => void }) {
   const t = useTranslations("todos");
-  const title = useEventBundleTitle()(bundle);
+  const title = eventBundleTitle(bundle, t);
   const { done, total } = bundleProgress(bundle);
   const label = expanded ? t("eventGroup.hide", { title }) : t("eventGroup.show", { title });
   return (
