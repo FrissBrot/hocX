@@ -463,11 +463,23 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
             raise base._busy() from exc
         if not leased:
             raise base._busy()
+        # Eine Organisation belegt höchstens die Hälfte der gemeinsamen Plätze (Fairness)
+        tenant_scope = f"assistant_data_tenant:{user.current_tenant_id}"
+        try:
+            tenant_leased = acquire_lease(tenant_scope, lease, limit=max(1, settings.assistant_global_data_concurrency // 2),
+                                          ttl_seconds=GLOBAL_LEASE_SECONDS)
+        except LimiterUnavailable as exc:
+            release_lease("assistant_data", lease)
+            raise base._busy() from exc
+        if not tenant_leased:
+            release_lease("assistant_data", lease)
+            raise base._busy()
         try:
             return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                         platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
                         progress=progress, cancel=cancel)
         finally:
+            release_lease(tenant_scope, lease)
             release_lease("assistant_data", lease)
     finally:
         _SLOTS.release()

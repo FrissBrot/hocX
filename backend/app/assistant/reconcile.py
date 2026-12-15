@@ -83,7 +83,7 @@ def run_consumptions(db: Session, now: datetime | None = None) -> dict[str, Any]
         entries = infomaniak.consumptions()
     except infomaniak.NotConfigured:
         status, findings = "not_configured", []
-    except infomaniak.FormatUnknown:
+    except (infomaniak.FormatUnknown, ValueError, OverflowError):
         status, findings = "format_unknown", []
     except infomaniak.InfomaniakError as exc:
         status, findings = "error", []
@@ -141,7 +141,7 @@ def run_models(db: Session, now: datetime | None = None) -> dict[str, Any]:
         listing = infomaniak.models()
     except infomaniak.NotConfigured:
         status = "not_configured"
-    except infomaniak.FormatUnknown:
+    except (infomaniak.FormatUnknown, ValueError, OverflowError):
         status = "format_unknown"
     except infomaniak.InfomaniakError as exc:
         status = "error"

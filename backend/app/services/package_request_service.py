@@ -16,6 +16,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -188,16 +189,14 @@ def book(db: Session, public_id: uuid.UUID, *, admin_id: int | None, actor_email
     else:
         from app.services.admin_tenant_service import AdminTenantService
 
-        current = db.scalar(select(TenantStoragePackage).where(
-            TenantStoragePackage.tenant_id == row.tenant_id, TenantStoragePackage.package_code == row.package_code).with_for_update())
-        if current is None:
-            current = TenantStoragePackage(tenant_id=row.tenant_id, package_code=row.package_code, quantity=row.quantity,
-                                           added_by_admin_id=admin_id)
-            db.add(current)
-        else:
-            current.quantity = min(current.quantity + row.quantity, 1000)
-        db.flush()
-        new_quantity = current.quantity
+        # Upsert statt Lesen-dann-Schreiben: eine gleichzeitige Zuweisung in der Konsole führt nicht zu einem Fehler
+        table = TenantStoragePackage.__table__
+        stmt = pg_insert(TenantStoragePackage).values(tenant_id=row.tenant_id, package_code=row.package_code, quantity=row.quantity,
+                                                      added_by_admin_id=admin_id)
+        new_quantity = int(db.scalar(stmt.on_conflict_do_update(
+            constraint="uq_tenant_storage_package_tenant_code",
+            set_={"quantity": func.least(table.c.quantity + stmt.excluded.quantity, 1000)},
+        ).returning(TenantStoragePackage.quantity)))
         AdminTenantService().apply_effective_storage_quota(db, row.tenant_id)
     row.status = "booked"
     row.decided_at = datetime.now(UTC)

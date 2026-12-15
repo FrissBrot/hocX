@@ -16,6 +16,7 @@ Adressen, kein Redirect), Schlüssel aus der Server-Konfiguration, Produkt-ID au
 from __future__ import annotations
 
 import json
+import math
 import re
 import threading
 from collections.abc import Callable
@@ -69,6 +70,11 @@ def configured() -> bool:
     return _override is not None or (product_id() is not None and bool(settings.assistant_api_key.strip()))
 
 
+def _reject_constant(value: str) -> None:
+    """NaN/Infinity sind kein gültiges JSON für Zahlen des Anbieters."""
+    raise ValueError(value)
+
+
 class HttpFetcher:
     """GET über ``SafeHttpClient`` an ``api.infomaniak.com`` mit dem Schlüssel als Bearer."""
 
@@ -98,7 +104,7 @@ class HttpFetcher:
         if response.status != 200:
             raise InfomaniakError("unavailable")
         try:
-            return json.loads(response.body)
+            return json.loads(response.body, parse_constant=_reject_constant)
         except ValueError as exc:
             raise InfomaniakError("bad_response") from exc
 
@@ -168,13 +174,13 @@ def _number(item: dict, keys: tuple[str, ...]) -> float | None:
         value = item.get(key)
         if isinstance(value, bool):
             continue
-        if isinstance(value, (int, float)):
-            return float(value)
-        if isinstance(value, str):
+        if isinstance(value, (int, float, str)):
             try:
-                return float(value)
-            except ValueError:
+                number = float(value)
+            except (ValueError, OverflowError):
                 continue
+            if math.isfinite(number) and abs(number) < 1e15:
+                return number
     return None
 
 

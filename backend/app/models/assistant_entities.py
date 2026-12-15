@@ -251,7 +251,7 @@ class TenantAssistantCreditPackage(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
-    package_code: Mapped[str] = mapped_column(Text, ForeignKey("assistant_credit_package.code", ondelete="CASCADE"), nullable=False)
+    package_code: Mapped[str] = mapped_column(Text, ForeignKey("assistant_credit_package.code", ondelete="RESTRICT"), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     added_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))

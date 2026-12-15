@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import AssistantCreditPackage, TenantAssistantCreditPackage
@@ -58,8 +59,15 @@ def delete(db: Session, code: str) -> bool:
         return False
     if db.scalar(select(TenantAssistantCreditPackage.id).where(TenantAssistantCreditPackage.package_code == code).limit(1)) is not None:
         raise PackageInUse(code)
-    db.delete(row)
-    db.flush()
+    # Fremdschlüssel RESTRICT: eine gleichzeitig entstandene Zuweisung verhindert das Löschen
+    savepoint = db.begin_nested()
+    try:
+        db.delete(row)
+        db.flush()
+    except IntegrityError as exc:
+        savepoint.rollback()
+        raise PackageInUse(code) from exc
+    savepoint.commit()
     return True
 
 

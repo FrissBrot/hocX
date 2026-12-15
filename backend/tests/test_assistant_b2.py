@@ -331,6 +331,7 @@ def test_reconcile_robust_against_unknown_format_and_errors(db, fake_api, monkey
         ("kein json-objekt", "format_unknown"),
         ({"result": "error", "error": {"code": "x"}}, "error"),
         (infomaniak.InfomaniakError("unauthorized"), "error"),
+        ({"data": [{"day": "2026-12-10", "input_tokens": float("inf")}]}, "format_unknown"),
     ):
         fake_api.responses[path] = response
         assert reconcile.run_consumptions(db, now=_now())["status"] == status
@@ -435,10 +436,45 @@ def test_data_question_busy_when_global_limit_reached(db, monkeypatch):
     from app.assistant import data_service
 
     monkeypatch.setattr(data_service, "acquire_lease", lambda *args, **kwargs: False)
+    user = type("U", (), {"current_tenant_id": 1})()
     with pytest.raises(HTTPException) as exc:
-        data_service.run(db, None, question="", sent_question="", area="other", lang="de", group=None, platform=None, access=None,
+        data_service.run(db, user, question="", sent_question="", area="other", lang="de", group=None, platform=None, access=None,
                          anon=None, usage=None, account=None, confidential=False)
     assert exc.value.status_code == 429
     # Der Platz je Prozess wurde wieder freigegeben
     assert data_service._SLOTS.acquire(blocking=False)
     data_service._SLOTS.release()
+
+
+def test_one_tenant_takes_at_most_half_of_global_data_slots(db, monkeypatch):
+    from app.assistant import data_service
+
+    calls: list[str] = []
+    released: list[str] = []
+
+    def fake_acquire(scope, token, *, limit, ttl_seconds):
+        calls.append(scope)
+        return not scope.startswith("assistant_data_tenant:")
+
+    monkeypatch.setattr(data_service, "acquire_lease", fake_acquire)
+    monkeypatch.setattr(data_service, "release_lease", lambda scope, token: released.append(scope))
+    user = type("U", (), {"current_tenant_id": 7})()
+    with pytest.raises(HTTPException) as exc:
+        data_service.run(db, user, question="", sent_question="", area="other", lang="de", group=None, platform=None, access=None,
+                         anon=None, usage=None, account=None, confidential=False)
+    assert exc.value.status_code == 429
+    assert calls == ["assistant_data", "assistant_data_tenant:7"]
+    # Der gemeinsame Platz wird wieder freigegeben
+    assert released == ["assistant_data"]
+
+
+def test_storage_booking_adds_to_existing_assignment(db):
+    tenant, person = _org(db, quota=None, feature=False)
+    code = _storage_package(db, gb=5)
+    db.add(TenantStoragePackage(tenant_id=tenant.id, package_code=code, quantity=1))
+    db.flush()
+    state = request_routes.post_package_request(request_routes.RequestCreate(kind="storage", package_code=code, quantity=2), db=db,
+                                                user=_user(db, person))
+    admin_request_routes.book_package_request(uuid.UUID(state["items"][0]["id"]), db=db, admin=_admin(db))
+    db.expire_all()
+    assert db.scalar(select(TenantStoragePackage.quantity).where(TenantStoragePackage.tenant_id == tenant.id)) == 3
