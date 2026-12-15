@@ -474,7 +474,9 @@ def generate_thumbnail_bytes(content: bytes, *, strict: bool = False, tenant_id:
     der Job thumbnail_backfill holt die Vorschau nach); ``strict`` wirft dann ParserUnavailable bzw.
     ParserFailed, damit der Backfill unterscheiden kann."""
     try:
-        reply = parser_client.call("thumbnail", content, {"max_dimension": THUMBNAIL_MAX_DIMENSION, "quality": THUMBNAIL_JPEG_QUALITY})
+        reply = parser_client.call(
+            "thumbnail", content, {"max_dimension": THUMBNAIL_MAX_DIMENSION, "quality": THUMBNAIL_JPEG_QUALITY}, optional=True,
+        )
     except parser_client.ParserRejected:
         return None
     except parser_client.ParserError as exc:
