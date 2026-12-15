@@ -30,11 +30,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("preselects the local date in the create form", () => {
+it("preselects the local date in the create form", async () => {
   const template = { id: "t-1", name: "Hock" } as TemplateSummary;
   render(<ProtocolBuilder initialProtocols={[]} templates={[template]} />);
   fireEvent.click(screen.getAllByRole("button", { name: /Neues Protokoll/ })[0]);
-  expect(screen.getByDisplayValue("19.11.2026")).toBeTruthy();
+  expect(await screen.findByDisplayValue("19.11.2026")).toBeTruthy();
   expect(screen.queryByDisplayValue("18.11.2026")).toBeNull();
 });
 

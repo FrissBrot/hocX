@@ -63,6 +63,15 @@ def _validate_reference_link(value: str | None) -> str | None:
     return value
 
 
+class ProtocolCreateSuggestion(BaseModel):
+    """Datumsvorschlag im Dialog «Neues Protokoll» (1.17): die «nächste Sitzung» der Vorlage, solange
+    sie nicht in der Vergangenheit liegt und noch kein Protokoll dieser Vorlage dafür besteht.
+    ``source_protocol_date``: Datum des letzten Protokolls der Vorlage davor (dort eingetragen)."""
+
+    next_session_date: date | None = None
+    source_protocol_date: date | None = None
+
+
 class ProtocolCreateFromTemplate(BaseModel):
     # UUIDs as received from the client - the router resolves these to internal ids
     # (see app.services.public_id_service) before calling into ProtocolService.
