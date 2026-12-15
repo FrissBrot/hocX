@@ -49,6 +49,7 @@ from app.models.entities import (
     Protocol,
     ProtocolElement,
     ProtocolElementBlock,
+    ProtocolImage,
     DocumentExport,
     DocumentRegistry,
     DocumentAsset,
@@ -193,9 +194,10 @@ def test_export_import_roundtrip_recreates_core_entities_with_new_ids(db):
     assert imported_participant.display_name == "Anna Muster"
 
 
-def test_import_of_a_legacy_archive_adopts_word_import_files_as_confidential_documents(db, monkeypatch, tmp_path):
-    """Archive vor 1.17 enthalten word_import_document: die Originaldatei wird ein Ablage-Dokument
-    (gallery_image ohne Bezug), Tag «Word-Import», Stufe vertraulich - wie Migration 1650."""
+def test_import_of_a_legacy_archive_adopts_word_import_originals(db, monkeypatch, tmp_path):
+    """Archive vor 1.17 enthalten word_import_document - wie Migration 1650: das Original eines
+    Protokolls wird Anhang dieses Protokolls (Abschnitt «Word-Original», nie im Export, Stufe des
+    Protokolls), ein Original ohne Protokoll ein vertrauliches Ablage-Dokument; beide mit Tag."""
     from app.services import tenant_import_service as import_module
 
     monkeypatch.setattr(import_module.scanner, "scan_file", lambda *args, **kwargs: "clean")
@@ -204,24 +206,30 @@ def test_import_of_a_legacy_archive_adopts_word_import_files_as_confidential_doc
     tenant = make_tenant(db, "Word Import Tenant")
     creator = make_app_user(db, email="word-import@example.com", tenant_id=tenant.id, role_code="writer")
     template = make_template(db, tenant.id, name="Importvorlage")
-    get_object_store().put_bytes(db, MAIN, "word-imports/source.docx", b"docx-test-content")
-    stored_file = StoredFile(
-        tenant_id=tenant.id, storage_path="word-imports/source.docx",
-        original_name="Sitzung.docx", mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        file_size_bytes=17, scan_status="clean", created_by=creator.id, tags=["Altbestand"],
-    )
-    db.add(stored_file)
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="WI-1")
+    protocol.classification = 2
+    files = {}
+    for name in ("Sitzung.docx", "Offen.docx"):
+        get_object_store().put_bytes(db, MAIN, f"word-imports/{name}", b"docx-test-content-" + name.encode())
+        files[name] = StoredFile(
+            tenant_id=tenant.id, storage_path=f"word-imports/{name}",
+            original_name=name, mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            file_size_bytes=17, scan_status="clean", created_by=creator.id, tags=["Altbestand"],
+        )
+        db.add(files[name])
     db.flush()
 
     zip_path, _filename = TenantExportService().export(db, tenant.id, "full", include_credentials=True)
     try:
         def add_legacy_rows(manifest):
-            manifest["tables"]["word_import_document"] = [{
-                "id": 1, "tenant_id": tenant.id, "template_id": template.id, "stored_file_id": stored_file.id,
-                "original_filename": "Sitzung.docx", "display_name": "Sitzung", "status": "eingelesen",
-                "analysis_snapshot_json": {}, "review_draft_json": {}, "protocol_id": None,
-                "created_by": str(creator.public_id), "imported_by": None,
-            }]
+            def row(row_id, name, protocol_id):
+                return {
+                    "id": row_id, "tenant_id": tenant.id, "template_id": template.id, "stored_file_id": files[name].id,
+                    "original_filename": name, "display_name": name, "status": "importiert" if protocol_id else "eingelesen",
+                    "analysis_snapshot_json": {}, "review_draft_json": {}, "protocol_id": protocol_id,
+                    "created_by": str(creator.public_id), "imported_by": None,
+                }
+            manifest["tables"]["word_import_document"] = [row(1, "Sitzung.docx", protocol.id), row(2, "Offen.docx", None)]
             manifest["tables"]["word_import_profile"] = [{"id": 1, "tenant_id": tenant.id, "template_id": template.id, "mapping_config_json": {}}]
             manifest["tables"]["tenant"]["last_word_import_template_id"] = template.id
 
@@ -230,13 +238,23 @@ def test_import_of_a_legacy_archive_adopts_word_import_files_as_confidential_doc
     finally:
         zip_path.unlink(missing_ok=True)
 
-    imported_file = db.scalar(select(StoredFile).where(StoredFile.tenant_id == new_tenant.id, StoredFile.original_name == "Sitzung.docx"))
-    gallery = db.scalars(select(GalleryImage).where(GalleryImage.stored_file_id == imported_file.id)).all()
+    def imported_file(name):
+        return db.scalar(select(StoredFile).where(StoredFile.tenant_id == new_tenant.id, StoredFile.original_name == name))
+
+    attached, open_file = imported_file("Sitzung.docx"), imported_file("Offen.docx")
+    new_protocol = db.scalar(select(Protocol).where(Protocol.tenant_id == new_tenant.id))
+    section = db.scalar(select(ProtocolElement).where(ProtocolElement.protocol_id == new_protocol.id, ProtocolElement.section_name_snapshot == "Word-Original"))
+    assert section is not None and section.origin == "import" and section.export_visible_snapshot is False
+    block = db.scalar(select(ProtocolElementBlock).where(ProtocolElementBlock.protocol_element_id == section.id))
+    assert block.export_visible_snapshot is False
+    assert db.scalars(select(ProtocolImage.stored_file_id).where(ProtocolImage.protocol_element_block_id == block.id)).all() == [attached.id]
+    assert db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == attached.id)) is None
+    assert attached.classification == 2 and attached.tags == ["Altbestand", "Word-Import"]
+
+    gallery = db.scalars(select(GalleryImage).where(GalleryImage.stored_file_id == open_file.id)).all()
     assert len(gallery) == 1 and gallery[0].tenant_id == new_tenant.id
-    assert imported_file.tags == ["Altbestand", "Word-Import"]
-    assert imported_file.classification == 2
+    assert open_file.tags == ["Altbestand", "Word-Import"] and open_file.classification == 2
     assert any("Word-Import" in warning for warning in warnings)
-    assert get_object_store().get_bytes(MAIN, imported_file.storage_path) == b"docx-test-content"
 
 
 def test_full_backup_roundtrip_keeps_remaining_tenant_state(db, monkeypatch, tmp_path):

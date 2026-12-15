@@ -579,6 +579,11 @@ class StoredFileRepository:
                 union_query.c.source.not_in(("protocol_image", "protocol_export")),
                 union_query.c.ref_id.in_(select(Protocol.id).where(func.greatest(Protocol.classification, Protocol.classification_min) <= max_level)),
             ))
+            # Word-Originale als Protokollanhang (Altbestand des Word-Imports, Migration 1650) gehen nie
+            # an Claude - die frühere Quelle «Word-Importe» war nur ausdrücklich wählbar
+            from app.services.word_import_legacy import attachment_file_ids
+
+            query = query.where(union_query.c.id.not_in(attachment_file_ids()))
             # Von der einreichenden Person zurückgezogene Abgabe-Dateien gehen nie an Claude
             # (wie die Nachprüfung in claude_access/sources/submissions.py)
             query = query.where(~select(SubmissionUploadFile.id).where(

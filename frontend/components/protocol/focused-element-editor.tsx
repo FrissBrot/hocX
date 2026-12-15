@@ -4490,12 +4490,19 @@ function FocusedElementEditorImpl({
                   <div className="image-grid">
                     {(imagesByBlock[block.id] ?? []).map((image) => (
                       <div className="card image-card" key={image.id}>
-                        <LightboxImage
-                          alt={image.title ?? image.original_name}
-                          src={`${browserApiBaseUrl}${image.content_url}`}
-                          // Raster: verkleinerte Vorschau (gleiche Zugriffsprüfung wie das Original), Vollbild: Original
-                          previewSrc={`${browserApiBaseUrl}/api/stored-files/${encodeURIComponent(image.stored_file_id)}/thumbnail`}
-                        />
+                        {image.mime_type?.startsWith("image/") ? (
+                          <LightboxImage
+                            alt={image.title ?? image.original_name}
+                            src={`${browserApiBaseUrl}${image.content_url}`}
+                            // Raster: verkleinerte Vorschau (gleiche Zugriffsprüfung wie das Original), Vollbild: Original
+                            previewSrc={`${browserApiBaseUrl}/api/stored-files/${encodeURIComponent(image.stored_file_id)}/thumbnail`}
+                          />
+                        ) : (
+                          // Dokument als Protokollanhang (z. B. Word-Original aus dem früheren Import): Link statt Bild
+                          <a href={`${browserApiBaseUrl}${image.content_url}`} target="_blank" rel="noreferrer">
+                            {image.title ?? image.original_name}
+                          </a>
+                        )}
                         <p className="muted">{image.original_name}</p>
                         {blockEditable ? (
                           <label className="field-stack image-caption-field">

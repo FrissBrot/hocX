@@ -3,20 +3,23 @@
 Der Word-Import-Assistent für Alt-Protokolle (Warteschlange, Lernprofile, Analyse-Zwischenstände)
 ist entfernt; ein Neubau folgt später. Diese Migration räumt die Daten auf, die nur ihm dienten:
 
-- **Originaldateien bleiben erhalten.** Jede Datei, auf die ``word_import_document`` zeigt, wird ein
-  Dokument der Ablage (eine ``gallery_image``-Zeile ohne Bezug, wie ein Upload auf der Seite
-  «Dateien»), bekommt den Tag «Word-Import» und mindestens die Stufe «vertraulich» (2). Begründung:
-  ohne Verweis wären die Dateien unsichtbar, blieben aber im Speicher und in Backups (der Job
-  ``orphaned_file_cleanup`` sieht sie nicht als verwaist, weil ihr Dokument sie hält). Löschen wäre
-  bei noch nicht importierten Dokumenten Datenverlust. «Vertraulich», weil die Dateien bisher an den
-  Lesezugriff ihres Protokolls gebunden waren (Lesekreis, Stufe) bzw. nur Schreibenden in der
-  Warteschlange erschienen; als Ablage-Dokument gälte sonst ``files.read`` und die Standardquelle
-  des Claude-Connectors/Assistenten. Ab «vertraulich» sehen sie nur Personen mit dieser Clearance
-  (mit MFA-Nachweis); Connector, Assistent, Partner und Links nie. Bewusste Restausweitung: Originale
-  von Protokollen mit Lesekreis sehen danach alle mit ``files.read`` und dieser Clearance, nicht nur
-  der Lesekreis (Anzahl als NOTICE im Deploy-Log). Herabstufen geht über den
-  bestehenden Weg (Begründung, Step-up, Audit). Dieselbe Stufe erhalten die erzeugten Fassungen
-  (PDF-Ansicht, Vorschau) ihres Dokuments.
+- **Originaldateien bleiben erhalten** (Löschen wäre bei noch nicht importierten Dokumenten
+  Datenverlust; ohne Verweis lägen sie unsichtbar im Speicher). Nutzerentscheid 15.12.2026: der Kreis
+  der Berechtigten erweitert sich nie.
+  - **Original eines Protokolls:** wird Anhang dieses Protokolls über den bestehenden Weg der
+    Protokollanhänge (Bild-Baustein mit ``protocol_image``) in einem eigenen Abschnitt «Word-Original»
+    am Ende (Herkunft ``import``, nur in der App, nie im PDF). Lesbar damit genau wie das Protokoll
+    (Stufe, Entwurf, Lesekreis), wie bisher über ``word_import_document``. Die eigene Stufe der Datei
+    wird auf die des Protokolls gehoben (Kanäle ausserhalb der App prüfen sie zusätzlich).
+    Claude-Connector und Assistent bekommen diese Anhänge nie (``file_repository``, wie bisher: die
+    Quelle «Word-Importe» war nur ausdrücklich wählbar). Erzeugte Fassungen (PDF-Ansicht, Vorschau):
+    Protokollanhänge haben keine Dokumentebene - das logische Dokument entfällt, die erzeugten Dateien
+    räumt der bestehende Job ab (``document_service.remove_orphaned_generated_files``).
+  - **Original ohne Protokoll** (Warteschlange, Protokoll gelöscht): Dokument der Ablage
+    (``gallery_image`` ohne Bezug) mit Stufe «vertraulich» (2), ebenso die erzeugten Fassungen seines
+    Dokuments. Bisher sahen sie alle mit ``files.read``; ab «vertraulich» nur noch Personen mit dieser
+    Clearance (mit MFA-Nachweis); Connector, Assistent, Partner und Links nie.
+  - Alle Originale bekommen den Tag «Word-Import». Anzahl je Weg als NOTICE im Deploy-Log.
 - **Gelöscht:** ``word_import_document`` (Warteschlange und Analyse-Zwischenstände),
   ``word_import_profile`` (Lernprofile), ``word_import_suggestion_outcome`` (Lernsignale) und
   ``tenant.last_word_import_template_id``. Bereits importierte Protokolle sind normale Protokolle
@@ -32,7 +35,7 @@ ist entfernt; ein Neubau folgt später. Diese Migration räumt die Daten auf, di
 Upload-Verlauf: der Kanal ``word_import`` bleibt in ``upload_job`` erlaubt (alte Einträge).
 
 Rückbau: stellt Tabellen, Spalte, Policies, Rechte, Trigger und Funktionen wieder her (leer). Die
-Daten der gelöschten Tabellen kommen nicht zurück; die übernommenen Ablage-Dokumente bleiben.
+Daten der gelöschten Tabellen kommen nicht zurück; übernommene Anhänge und Ablage-Dokumente bleiben.
 
 Revision ID: 1650_remove_word_import
 Revises: 1520_list_profile
@@ -121,36 +124,99 @@ _ADOPTED = """
       FROM word_import_document w
       JOIN stored_file s ON s.id = w.stored_file_id AND s.tenant_id = w.tenant_id
 """
+# Davon die Originale eines Protokolls (gleicher Mandant): werden Anhang dieses Protokolls
+_LINKED_ROWS = """
+    SELECT DISTINCT ON (w.stored_file_id) w.stored_file_id, w.protocol_id, w.original_filename, w.id
+      FROM word_import_document w
+      JOIN stored_file s ON s.id = w.stored_file_id AND s.tenant_id = w.tenant_id
+      JOIN protocol p ON p.id = w.protocol_id AND p.tenant_id = w.tenant_id
+     ORDER BY w.stored_file_id, w.id
+"""
+_LINKED = f"SELECT l.stored_file_id FROM ({_LINKED_ROWS}) l"
+# Übrige Originale (Warteschlange, Protokoll gelöscht): werden Ablage-Dokumente
+_UNLINKED = f"SELECT a.stored_file_id FROM ({_ADOPTED}) a WHERE a.stored_file_id NOT IN ({_LINKED})"
+# Eigener Abschnitt am Ende des Protokolls (Herkunft «import»), nur in der App, nie im PDF
+SECTION = "Word-Original"
+_SECTION_OF = f"e.origin = 'import' AND e.template_element_id IS NULL AND e.section_name_snapshot = '{SECTION}'"
+# Logisches Dokument (Upload) eines Originals samt erzeugten Fassungen
+_DOCUMENTS_OF = """
+    SELECT v.document_id
+      FROM document_file f
+      JOIN document_version v ON v.id = f.document_version_id
+      JOIN document d ON d.id = v.document_id AND d.source_kind = 'upload'
+     WHERE f.role = 'original' AND f.stored_file_id IN ({files})
+"""
 
 _ADOPT_STATEMENTS = (
-    # Ablage-Eintrag ohne Bezug (wie POST /files/document-uploads); vorhandene Einträge bleiben
+    # 1. Originale eines Protokolls: Anhang des Protokolls über den bestehenden Weg (Bild-Baustein mit
+    #    protocol_image, wie Protokollanhänge). Lesbar damit genau wie das Protokoll (Stufe, Entwurf,
+    #    Lesekreis); Abschnitt und Baustein nie im Export (export_visible_snapshot = false).
+    f"""
+    INSERT INTO protocol_element (protocol_id, sort_index, section_name_snapshot, element_title_snapshot, origin,
+                                  is_visible_snapshot, export_visible_snapshot)
+    SELECT p.id, COALESCE((SELECT max(e.sort_index) FROM protocol_element e WHERE e.protocol_id = p.id), 0) + 10,
+           '{SECTION}', '{SECTION}', 'import', true, false
+      FROM protocol p
+     WHERE p.id IN (SELECT l.protocol_id FROM ({_LINKED_ROWS}) l)
+    """,
+    f"""
+    INSERT INTO protocol_element_block (protocol_element_id, element_type_id, render_type_id, title_snapshot,
+                                        is_editable_snapshot, allows_multiple_values_snapshot, sort_index, render_order,
+                                        export_visible_snapshot, origin)
+    SELECT e.id, (SELECT t.id FROM element_type t WHERE t.code = 'image'), (SELECT r.id FROM render_type r WHERE r.code = 'image'),
+           '{SECTION}', false, true, 10, 10, false, 'protocol'
+      FROM protocol_element e
+     WHERE {_SECTION_OF}
+       AND NOT EXISTS (SELECT 1 FROM protocol_element_block b WHERE b.protocol_element_id = e.id)
+    """,
+    f"""
+    INSERT INTO protocol_image (protocol_element_block_id, stored_file_id, sort_index, title)
+    SELECT b.id, l.stored_file_id, 10 * row_number() OVER (PARTITION BY b.id ORDER BY l.id), l.original_filename
+      FROM ({_LINKED_ROWS}) l
+      JOIN protocol_element e ON e.protocol_id = l.protocol_id AND {_SECTION_OF}
+      JOIN protocol_element_block b ON b.protocol_element_id = e.id
+    """,
+    # Eigene Stufe = Stufe des Protokolls (nie tiefer als bisher): Kanäle ausserhalb der App prüfen
+    # zusätzlich die eigene Stufe der Datei (stored_file_within)
+    f"""
+    UPDATE stored_file s
+       SET classification = GREATEST(s.classification, p.classification, p.classification_min)
+      FROM ({_LINKED_ROWS}) l
+      JOIN protocol p ON p.id = l.protocol_id
+     WHERE s.id = l.stored_file_id
+    """,
+    # Erzeugte Fassungen (PDF-Ansicht, Vorschau): Protokollanhänge haben keine Dokumentebene. Das
+    # logische Dokument entfällt; seine erzeugten Dateien räumt der bestehende Weg ab
+    # (document_service.remove_orphaned_generated_files im Job document_sync).
+    f"UPDATE document SET current_version_id = NULL WHERE id IN ({_DOCUMENTS_OF.format(files=_LINKED)})",
+    f"DELETE FROM document WHERE id IN ({_DOCUMENTS_OF.format(files=_LINKED)})",
+    # 2. Übrige Originale: Ablage-Eintrag ohne Bezug (wie POST /files/document-uploads)
     f"""
     INSERT INTO gallery_image (tenant_id, stored_file_id, created_by, created_at)
     SELECT DISTINCT ON (w.stored_file_id) w.tenant_id, w.stored_file_id, w.created_by, s.created_at
       FROM word_import_document w
       JOIN stored_file s ON s.id = w.stored_file_id AND s.tenant_id = w.tenant_id
-     WHERE NOT EXISTS (SELECT 1 FROM gallery_image g WHERE g.stored_file_id = w.stored_file_id)
+     WHERE w.stored_file_id IN ({_UNLINKED})
+       AND NOT EXISTS (SELECT 1 FROM gallery_image g WHERE g.stored_file_id = w.stored_file_id)
      ORDER BY w.stored_file_id, w.id
     """,
-    # Tag «Word-Import» (eigene Tags bleiben)
+    # ... mindestens «vertraulich», ebenso die erzeugten Fassungen ihres Dokuments
+    f"""
+    UPDATE stored_file s
+       SET classification = {CONFIDENTIAL}
+     WHERE s.classification < {CONFIDENTIAL}
+       AND (s.id IN ({_UNLINKED})
+            OR s.id IN (SELECT f.stored_file_id
+                          FROM document_file f
+                          JOIN document_version v ON v.id = f.document_version_id
+                         WHERE v.document_id IN ({_DOCUMENTS_OF.format(files=_UNLINKED)})))
+    """,
+    # Tag «Word-Import» an allen Originalen (eigene Tags bleiben)
     f"""
     UPDATE stored_file s
        SET tags = s.tags || '["{TAG}"]'::jsonb
      WHERE s.id IN ({_ADOPTED})
        AND NOT (s.tags ? '{TAG}')
-    """,
-    # Mindestens «vertraulich»: Original und die erzeugten Fassungen seines Dokuments
-    f"""
-    UPDATE stored_file s
-       SET classification = {CONFIDENTIAL}
-     WHERE s.classification < {CONFIDENTIAL}
-       AND (s.id IN ({_ADOPTED})
-            OR s.id IN (SELECT f2.stored_file_id
-                          FROM document_file f1
-                          JOIN document_version v1 ON v1.id = f1.document_version_id
-                          JOIN document_version v2 ON v2.document_id = v1.document_id
-                          JOIN document_file f2 ON f2.document_version_id = v2.id
-                         WHERE f1.role = 'original' AND f1.stored_file_id IN ({_ADOPTED})))
     """,
 )
 
@@ -187,24 +253,20 @@ _CONNECTION_STATEMENTS = (
 )
 
 
-# Originale von Protokollen mit Lesekreis: bisher nur für den Lesekreis lesbar, jetzt für alle mit
-# files.read und Clearance «vertraulich» (Security-Review 1.17, niedrig). Anzahl im Deploy-Log.
-_READING_CIRCLE_NOTICE = """
+# Anzahl je Weg im Deploy-Log
+_NOTICE = f"""
 DO $$
-DECLARE n bigint;
+DECLARE linked bigint; unlinked bigint;
 BEGIN
-    SELECT count(DISTINCT w.stored_file_id) INTO n
-      FROM word_import_document w JOIN protocol p ON p.id = w.protocol_id
-     WHERE p.reading_circle_id IS NOT NULL;
-    IF n > 0 THEN
-        RAISE NOTICE '1650_remove_word_import: % Word-Original(e) zu Protokollen mit Lesekreis jetzt vertrauliche Ablage-Dokumente', n;
-    END IF;
+    SELECT count(*) INTO linked FROM ({_LINKED}) x;
+    SELECT count(*) INTO unlinked FROM ({_UNLINKED}) y;
+    RAISE NOTICE '1650_remove_word_import: % Word-Original(e) als Protokollanhang, % als vertrauliche Ablage-Dokumente', linked, unlinked;
 END $$
 """
 
 
 def upgrade() -> None:
-    op.execute(_READING_CIRCLE_NOTICE)  # sql-ok: feste SQL ohne Werte
+    op.execute(_NOTICE)  # sql-ok: feste SQL ohne Werte
     op.execute(_context_sql(with_word_import=False))
     op.execute(_search_refresh_sql(with_word_import=False))
     op.execute(_protocol_trigger_sql(with_word_import=False))

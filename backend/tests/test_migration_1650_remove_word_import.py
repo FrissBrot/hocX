@@ -40,6 +40,9 @@ def _seed(engine) -> dict:
             "VALUES (:t, :tpl, 1, 'H-1', 'Hock März', DATE '2025-03-01', 'abgeschlossen') RETURNING id",
             t=tenant, tpl=template,
         )
+        # Vertrauliches Protokoll: der Anhang übernimmt dessen Stufe
+        q("UPDATE protocol SET classification = 2 WHERE id = :p RETURNING id", p=protocol)
+        q("INSERT INTO protocol_element (protocol_id, sort_index, section_name_snapshot) VALUES (:p, 10, 'Begrüssung') RETURNING id", p=protocol)
 
         def stored(name: str, *, tags: str = "[]", mime: str = DOCX) -> int:
             return q(
@@ -51,6 +54,7 @@ def _seed(engine) -> dict:
         imported = stored("hock-maerz.docx", tags='["Altbestand"]')
         queued = stored("hock-april.docx")
         pdf_view = stored("hock-maerz.pdf", mime="application/pdf")
+        queued_preview = stored("hock-april.png", mime="image/png")
         for file_id, status, protocol_id in ((imported, "importiert", protocol), (queued, "eingelesen", None)):
             q(
                 "INSERT INTO word_import_document (tenant_id, template_id, stored_file_id, original_filename, display_name, "
@@ -67,13 +71,18 @@ def _seed(engine) -> dict:
             "VALUES (:t, :tpl, 'event', 0.8, true) RETURNING id",
             t=tenant, tpl=template,
         )
-        # Dokument des importierten Originals mit erzeugter PDF-Fassung (bekommt dieselbe Stufe)
-        document = q("INSERT INTO document (tenant_id, source_kind, display_name) VALUES (:t, 'upload', 'hock-maerz.docx') RETURNING id", t=tenant)
-        doc_version = q("INSERT INTO document_version (document_id, version_number) VALUES (:d, 1) RETURNING id", d=document)
-        q("INSERT INTO document_file (document_version_id, stored_file_id, role, is_generated) VALUES (:v, :f, 'original', false) RETURNING id",
-          v=doc_version, f=imported)
-        q("INSERT INTO document_file (document_version_id, stored_file_id, role, is_generated) VALUES (:v, :f, 'pdf', true) RETURNING id",
-          v=doc_version, f=pdf_view)
+        # Dokumente beider Originale mit erzeugter Fassung
+        def document(original: int, generated: int, role: str, name: str) -> int:
+            doc = q("INSERT INTO document (tenant_id, source_kind, display_name) VALUES (:t, 'upload', :n) RETURNING id", t=tenant, n=name)
+            version = q("INSERT INTO document_version (document_id, version_number) VALUES (:d, 1) RETURNING id", d=doc)
+            q("INSERT INTO document_file (document_version_id, stored_file_id, role, is_generated) VALUES (:v, :f, 'original', false) RETURNING id",
+              v=version, f=original)
+            q("INSERT INTO document_file (document_version_id, stored_file_id, role, is_generated) VALUES (:v, :f, :r, true) RETURNING id",
+              v=version, f=generated, r=role)
+            return doc
+
+        imported_document = document(imported, pdf_view, "pdf", "hock-maerz.docx")
+        queued_document = document(queued, queued_preview, "preview", "hock-april.docx")
 
         def connection(name: str, files: dict) -> int:
             config = {"schema_version": 1, "files": files}
@@ -87,7 +96,8 @@ def _seed(engine) -> dict:
         mixed = connection("gemischt", {"all_files": True, "sources": ["gallery_upload", "word_import"]})
         untouched = connection("ohne", {"all_files": True, "sources": ["protocol_image"]})
     return {
-        "tenant": tenant, "user": user, "imported": imported, "queued": queued, "pdf_view": pdf_view,
+        "tenant": tenant, "user": user, "protocol": protocol, "imported": imported, "queued": queued, "pdf_view": pdf_view,
+        "queued_preview": queued_preview, "imported_document": imported_document, "queued_document": queued_document,
         "only_word": only_word, "mixed": mixed, "untouched": untouched,
     }
 
@@ -104,16 +114,32 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert not q("SELECT proname FROM pg_proc WHERE proname = ANY(:names) AND prosrc LIKE '%word_import%'", names=list(functions))
         assert not q("SELECT 1 FROM pg_proc WHERE proname = 'hocx_photo_search_touch_word_import_document'")
 
-        # Originale bleiben als Ablage-Dokumente: genau eine gallery_image-Zeile, Tag, «vertraulich»
-        for key in ("imported", "queued"):
-            rows = q("SELECT tenant_id, created_by FROM gallery_image WHERE stored_file_id = :f", f=ids[key])
-            assert rows == [(ids["tenant"], ids["user"])]
-            tags, level, context = q("SELECT tags, classification, context_type FROM stored_file WHERE id = :f", f=ids[key])[0]
-            assert "Word-Import" in tags and level == 2 and context == "album"
-        assert q("SELECT tags FROM stored_file WHERE id = :f", f=ids["imported"])[0][0] == ["Altbestand", "Word-Import"]
-        # Erzeugte Fassung desselben Dokuments: gleiche Stufe, kein eigener Ablage-Eintrag
-        assert q("SELECT classification FROM stored_file WHERE id = :f", f=ids["pdf_view"])[0][0] == 2
-        assert not q("SELECT 1 FROM gallery_image WHERE stored_file_id = :f", f=ids["pdf_view"])
+        # Original eines Protokolls: Anhang in eigenem Abschnitt «Word-Original» (nie im Export), keine
+        # Ablage-Zeile, Stufe des Protokolls, Kontext «protokoll»; Dokumentebene entfällt
+        sections = q(
+            "SELECT e.id, e.sort_index, e.export_visible_snapshot, e.origin FROM protocol_element e "
+            "WHERE e.protocol_id = :p AND e.section_name_snapshot = 'Word-Original'", p=ids["protocol"],
+        )
+        assert len(sections) == 1 and sections[0][1] == 20 and sections[0][2] is False and sections[0][3] == "import"
+        attached = q(
+            "SELECT i.stored_file_id, i.title, b.export_visible_snapshot, t.code FROM protocol_image i "
+            "JOIN protocol_element_block b ON b.id = i.protocol_element_block_id JOIN element_type t ON t.id = b.element_type_id "
+            "WHERE b.protocol_element_id = :e", e=sections[0][0],
+        )
+        assert attached == [(ids["imported"], "x.docx", False, "image")]
+        assert not q("SELECT 1 FROM gallery_image WHERE stored_file_id = :f", f=ids["imported"])
+        tags, level, context = q("SELECT tags, classification, context_type FROM stored_file WHERE id = :f", f=ids["imported"])[0]
+        assert tags == ["Altbestand", "Word-Import"] and level == 2 and context == "protokoll"
+        assert not q("SELECT 1 FROM document WHERE id = :d", d=ids["imported_document"])
+        assert not q("SELECT 1 FROM document_file WHERE stored_file_id = :f", f=ids["pdf_view"])
+
+        # Original ohne Protokoll: Ablage-Dokument, «vertraulich», ebenso seine erzeugte Fassung
+        assert q("SELECT tenant_id, created_by FROM gallery_image WHERE stored_file_id = :f", f=ids["queued"]) == [(ids["tenant"], ids["user"])]
+        tags, level, context = q("SELECT tags, classification, context_type FROM stored_file WHERE id = :f", f=ids["queued"])[0]
+        assert tags == ["Word-Import"] and level == 2 and context == "album"
+        assert q("SELECT classification FROM stored_file WHERE id = :f", f=ids["queued_preview"])[0][0] == 2
+        assert not q("SELECT 1 FROM gallery_image WHERE stored_file_id = :f", f=ids["queued_preview"])
+        assert q("SELECT 1 FROM document WHERE id = :d", d=ids["queued_document"])
         # Suchtext ohne «Word-Import: …»-Herkunft, aber mit Tag
         haystack = q("SELECT lower(haystack) FROM photo_search_doc WHERE stored_file_id = :f", f=ids["queued"])[0][0]
         assert "word-import:" not in haystack and "word" in haystack

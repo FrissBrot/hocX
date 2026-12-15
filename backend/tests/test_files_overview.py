@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 
 from app.api.routes import files as files_routes
 from app.models.entities import PhotoAlbum, PhotoAlbumItem, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile
@@ -753,3 +754,27 @@ def test_search_does_not_reveal_text_of_a_draft_the_account_cannot_read(db):
     photographer = _photographer(tenant.id)
     assert _list(db, photographer, search="Geheimplan") == []
     assert [item.id for item in _list(db, photographer, search="lager-foto")] == [stored_file.public_id]
+
+
+def test_connector_never_lists_word_originals_attached_to_a_protocol(db):
+    """Word-Originale als Protokollanhang (Migration 1650, Abschnitt «Word-Original») gehen nie an
+    Claude-Connector/Assistent - andere Protokollanhänge desselben Mandanten schon."""
+    from app.repositories.connector_scope import ConnectorPhotoScope
+    from app.services import word_import_legacy
+
+    tenant = make_tenant(db)
+    _, regular = _make_protocol_image(db, tenant.id, mime_type="application/pdf")
+    _, original = _make_protocol_image(db, tenant.id, mime_type="application/pdf")
+    from app.models.entities import ProtocolElement, ProtocolElementBlock, ProtocolImage
+
+    block = db.get(ProtocolElementBlock, db.scalar(select(ProtocolImage.protocol_element_block_id).where(ProtocolImage.stored_file_id == original.id)))
+    element = db.get(ProtocolElement, block.protocol_element_id)
+    element.origin, element.template_element_id, element.section_name_snapshot = "import", None, word_import_legacy.SECTION
+    db.flush()
+
+    scope = ConnectorPhotoScope(sources=("protocol_image",), unrestricted=True)
+    listed = {item.id for item in service.list_tenant_files(db, tenant.id, exclude_images=True, connector_scope=scope)}
+    app_listed = {item.id for item in service.list_tenant_files(db, tenant.id, exclude_images=True)}
+
+    assert regular.public_id in listed and original.public_id not in listed
+    assert {regular.public_id, original.public_id} <= app_listed

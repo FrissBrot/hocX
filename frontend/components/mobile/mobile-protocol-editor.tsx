@@ -936,10 +936,17 @@ function MobileBlock({
       <div className="mobile-block">
         {label}
         <div className="mobile-photo-grid">
-          {images.map((image) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={image.id} className="mobile-photo" src={image.content_url} alt={image.caption || image.title || image.original_name} loading="lazy" />
-          ))}
+          {images.map((image) =>
+            image.mime_type?.startsWith("image/") ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={image.id} className="mobile-photo" src={image.content_url} alt={image.caption || image.title || image.original_name} loading="lazy" />
+            ) : (
+              // Dokument als Protokollanhang (z. B. Word-Original aus dem früheren Import): Link statt Bild
+              <a key={image.id} href={image.content_url} target="_blank" rel="noreferrer">
+                {image.title || image.original_name}
+              </a>
+            ),
+          )}
           {editable ? (
             <button type="button" className="mobile-photo-add" onClick={onAddPhoto}>
               <MobileIcon name="plus" size={24} strokeWidth={2} />
