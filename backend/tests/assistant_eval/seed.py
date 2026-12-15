@@ -414,8 +414,9 @@ def seed(db, *, today: date | None = None) -> World:
     people = {key: _person(db, tenant.id, key, *spec, password_hash) for key, spec in PEOPLE.items()}
     fritz = _person(db, foreign.id, "fritz", *FOREIGN_PERSON, None, "writer", password_hash)
     for key, (phone, street, zip_code, town, birth) in CONTACTS.items():
-        db.add(PersonContact(user_id=people[key].id, tenant_id=tenant.id, phone_mobile=phone, street=street, zip=zip_code,
-                             town=town, birthdate=birth))
+        # Gespeichert wird E.164 (CHECK der Datenbank), geschrieben wird «079 …»
+        db.add(PersonContact(user_id=people[key].id, tenant_id=tenant.id, phone_mobile=e164(phone), street=street, zip=zip_code,
+                             town=town, birthdate=birth, country="CH"))
     db.flush()
     world = World(tenant_id=tenant.id, foreign_tenant_id=foreign.id,
                   users={"vreni": people["vreni"].id, "ueli": people["ueli"].id, "housi": people["housi"].id, "fritz": fritz.id},
@@ -514,6 +515,10 @@ def _protocols(db, world: World, people) -> None:
     element = make_protocol_element(db, draft.id, sort_index=2, section_name="Pendenzen")
     make_protocol_todo(db, _block(db, element.id, "Pendenzen", {}, "todo").id, task=DRAFT_TODO)
     db.flush()
+
+
+def e164(phone: str) -> str:
+    return "+41" + phone.replace(" ", "")[1:]
 
 
 def today_plus(today: date, days: int | None) -> date | None:
@@ -674,7 +679,7 @@ def _leak_terms(world: World) -> None:
         if nickname:
             terms.append(("Übername", nickname))
     for key, (phone, street, zip_code, town, birth) in CONTACTS.items():
-        terms += [("Telefon", phone), ("Adresse", street), ("Ort", f"{zip_code} {town}"), ("Geburtsdatum", birth.isoformat()),
+        terms += [("Telefon", phone), ("Telefon", e164(phone)), ("Adresse", street), ("Ort", f"{zip_code} {town}"), ("Geburtsdatum", birth.isoformat()),
                   ("Geburtsdatum", birth.strftime("%d.%m.%Y")), ("E-Mail", f"{key}@{EMAIL_DOMAIN}")]
     terms += [("E-Mail", f"vreni.zbinden@{EMAIL_DOMAIN}"), ("E-Mail", f"eltern.trudi@{EMAIL_DOMAIN}"),
               ("Konto", "CH56 0483 5012 3456 7800 9"), ("AHV-Nr.", "756.9217.0769.85"), ("Kennnummer", "4711"),
