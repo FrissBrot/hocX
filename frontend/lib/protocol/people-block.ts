@@ -41,3 +41,19 @@ export function peopleNameGroups(snapshot: PeopleSnapshot): { group: string; nam
   }
   return [...groups.entries()].map(([group, names]) => ({ group, names }));
 }
+
+function snapshotHasContacts(snapshot: unknown): boolean {
+  if (!snapshot || typeof snapshot !== "object") return false;
+  const columns = (snapshot as { columns?: unknown }).columns;
+  return Array.isArray(columns) && columns.some((column) => !!column && typeof column === "object" && (PEOPLE_CONTACT_COLUMNS as readonly unknown[]).includes((column as { id?: unknown }).id));
+}
+
+/** Personen-Block mit Kontaktspalten (Einstellung, Momentaufnahme oder «Rückgängig»): das Protokoll ist
+ *  sofort «vertraulich» (1.17). Wie people_block_service.has_contacts im Backend. */
+export function peopleBlockHasContacts(config: Record<string, unknown> | null | undefined): boolean {
+  if (!config || config.people_block !== true) return false;
+  const columns = config.people_columns;
+  if (Array.isArray(columns) && columns.some((key) => (PEOPLE_CONTACT_COLUMNS as readonly unknown[]).includes(key))) return true;
+  const snapshot = config.list_snapshot;
+  return snapshotHasContacts(snapshot) || (!!snapshot && typeof snapshot === "object" && snapshotHasContacts((snapshot as { previous?: unknown }).previous));
+}

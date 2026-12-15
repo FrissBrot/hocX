@@ -2707,16 +2707,26 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Der Protokoll-Block «Personen anzeigen» übernimmt Adresse, Telefon oder Geburtsdatum nur für Personen mit dem Recht für Kontaktdaten und dem zweiten Faktor; ohne dieses Recht führt weder eine Vorlage noch «Daten aktualisieren» zu Kontaktdaten. Ein Protokoll mit solchen Angaben wird beim Abschliessen ohne Ausnahme «vertraulich». Über die Claude-Verbindung und den Assistenten erscheint der Block nur als Namensliste, ohne Übernamen, Funktionen und Kontaktdaten",
-        "en": "The minutes block “Show people” only includes address, phone or date of birth for people with the contact-details permission and the second factor; without it, neither a template nor “Refresh data” leads to contact details. Minutes with such details become “confidential” when closed, without exception. Through the Claude connection and the assistant the block appears only as a list of names, without nicknames, functions or contact details",
-        "fr": "Le bloc de procès-verbal « Afficher des personnes » ne reprend adresse, téléphone ou date de naissance que pour les personnes ayant le droit aux coordonnées et le deuxième facteur ; sans ce droit, ni un modèle ni « Actualiser les données » ne mènent aux coordonnées. Un procès-verbal contenant ces données devient « confidentiel » à la clôture, sans exception. Via la connexion Claude et l’assistant, le bloc n’apparaît que comme liste de noms, sans surnoms, fonctions ni coordonnées",
-        "it": "Il blocco del verbale «Mostra persone» riprende indirizzo, telefono o data di nascita solo per persone con il diritto ai dati di contatto e il secondo fattore; senza questo diritto né un modello né «Aggiorna dati» portano ai dati di contatto. Un verbale con tali dati diventa «confidenziale» alla chiusura, senza eccezioni. Tramite la connessione Claude e l’assistente il blocco appare solo come elenco di nomi, senza soprannomi, funzioni o dati di contatto"
+        "de": "Der Protokoll-Block «Personen anzeigen» übernimmt Adresse, Telefon oder Geburtsdatum nur für Personen mit dem Recht für Kontaktdaten und dem zweiten Faktor; ohne dieses Recht führt weder eine Vorlage noch «Daten aktualisieren» zu Kontaktdaten. Ein Protokoll mit solchen Angaben ist ohne Ausnahme sofort «vertraulich», schon solange es offen ist; erst wenn die Kontaktspalten entfernt sind, fällt die Stufe zurück. Über die Claude-Verbindung und den Assistenten erscheint der Block nur als Namensliste, ohne Übernamen, Funktionen und Kontaktdaten",
+        "en": "The minutes block “Show people” only includes address, phone or date of birth for people with the contact-details permission and the second factor; without it, neither a template nor “Refresh data” leads to contact details. Minutes with such details are “confidential” immediately and without exception, even while still open; the level only drops back once the contact columns are removed. Through the Claude connection and the assistant the block appears only as a list of names, without nicknames, functions or contact details",
+        "fr": "Le bloc de procès-verbal « Afficher des personnes » ne reprend adresse, téléphone ou date de naissance que pour les personnes ayant le droit aux coordonnées et le deuxième facteur ; sans ce droit, ni un modèle ni « Actualiser les données » ne mènent aux coordonnées. Un procès-verbal contenant ces données est « confidentiel » immédiatement et sans exception, même tant qu’il est ouvert ; le niveau ne redescend que lorsque les colonnes de coordonnées sont retirées. Via la connexion Claude et l’assistant, le bloc n’apparaît que comme liste de noms, sans surnoms, fonctions ni coordonnées",
+        "it": "Il blocco del verbale «Mostra persone» riprende indirizzo, telefono o data di nascita solo per persone con il diritto ai dati di contatto e il secondo fattore; senza questo diritto né un modello né «Aggiorna dati» portano ai dati di contatto. Un verbale con tali dati è «confidenziale» subito e senza eccezioni, anche finché è aperto; il livello torna indietro solo quando le colonne dei dati di contatto vengono rimosse. Tramite la connessione Claude e l’assistente il blocco appare solo come elenco di nomi, senza soprannomi, funzioni o dati di contatto"
       },
       "evidence": [
         {
           "type": "code",
           "path": "backend/app/services/protocol_classification.py",
           "label": "def people_contact_level"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_classification.py",
+          "label": "def sync_contact_level"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block_level.py",
+          "label": "test_open_protocol_with_contacts_hidden_from_reader_without_clearance"
         },
         {
           "type": "code",

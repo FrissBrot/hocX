@@ -630,7 +630,8 @@
           "phone": "Telefon",
           "birthdate": "Geburtsdatum"
         },
-        "contactsConfidential": "Mit «{columns}» wird dieses Protokoll beim Abschliessen vertraulich.",
+        "contactsBefore": "Adresse, Telefon oder Geburtsdatum machen das Protokoll vertraulich.",
+        "contactsConfidential": "Mit «{columns}» wird dieses Protokoll vertraulich. Nur Personen mit Freigabe «Vertraulich» können es lesen.",
         "contactsFrozen": "Ein abgeschlossenes Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden.",
         "display": "Darstellung",
         "displayTable": "Tabelle",
@@ -1206,6 +1207,8 @@
       "images": "vertrauliche Bilder",
       "person_contacts": "Kontaktdaten"
     },
+    "contactsReason": "enthält Kontaktdaten",
+    "contactsNow": "Enthält Kontaktdaten: das Protokoll ist schon jetzt mindestens «{level}». Ohne Kontaktspalten fällt die Stufe zurück.",
     "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",
     "legacyHint": "Enthält {reasons}. Das Protokoll stammt aus der Zeit vor der Klassifizierung und bleibt «Intern», bis es jemand hochstuft.",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { blockKind } from "@/lib/protocol/block-kind";
-import { peopleListColumn, peopleNameGroups, type PeopleSnapshot } from "@/lib/protocol/people-block";
+import { peopleBlockHasContacts, peopleListColumn, peopleNameGroups, type PeopleSnapshot } from "@/lib/protocol/people-block";
 
 function snapshot(entries: { name?: string; group?: string }[], group = true): PeopleSnapshot {
   return {
@@ -37,5 +37,16 @@ describe("Block «Personen anzeigen»", () => {
   it("ohne Gruppierung eine Zeile", () => {
     expect(peopleNameGroups(snapshot([{ name: "Anna" }, { name: "Ben" }], false))).toEqual([{ group: "", names: ["Anna", "Ben"] }]);
     expect(peopleListColumn("abc")).toBe("list:abc");
+  });
+});
+
+describe("peopleBlockHasContacts", () => {
+  it("erkennt Kontaktspalten in Einstellung, Momentaufnahme und Rückgängig", () => {
+    expect(peopleBlockHasContacts({ people_block: true, people_columns: ["nickname"] })).toBe(false);
+    expect(peopleBlockHasContacts({ people_block: true, people_columns: ["phone"] })).toBe(true);
+    expect(peopleBlockHasContacts({ people_block: true, people_columns: [], list_snapshot: { columns: [{ id: "address" }] } })).toBe(true);
+    expect(peopleBlockHasContacts({ people_block: true, people_columns: [], list_snapshot: { columns: [], previous: { columns: [{ id: "birthdate" }] } } })).toBe(true);
+    expect(peopleBlockHasContacts({ people_columns: ["phone"] })).toBe(false);
+    expect(peopleBlockHasContacts(null)).toBe(false);
   });
 });
