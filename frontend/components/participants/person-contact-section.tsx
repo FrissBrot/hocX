@@ -7,7 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useContactDialogs } from "@/components/contacts/contact-dialogs";
 import { useContact } from "@/components/contacts/use-contact";
 import { LoadState } from "@/components/ui/load-state";
-import { PersonCard, PersonIcon, type PersonIconName } from "@/components/participants/person-card";
+import { PersonCard } from "@/components/participants/person-card";
+import { ExtraIcon, type ExtraIconName } from "@/components/participants/person-icons-extra";
 import { requestStepUp } from "@/lib/api/client";
 import { addressLines, formatPhone, hasContactDetails, type PersonContact } from "@/lib/contacts/contact-format";
 import { formatDate } from "@/lib/utils/format";
@@ -67,7 +68,7 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
   const empty = t("emptyValue");
   const address = contact ? addressLines(contact, locale) : [];
   const age = contact?.birthdate ? ageInYears(contact.birthdate) : null;
-  const rows: { key: string; icon: PersonIconName; label: string; value: ReactNode }[] = contact ? [
+  const rows: { key: string; icon: ExtraIconName; label: string; value: ReactNode }[] = contact ? [
     { key: "address", icon: "home", label: t("labels.address"), value: address.length ? address.map((line) => <span key={line}>{line}</span>) : empty },
     {
       key: "phone_mobile", icon: "phone", label: t("fields.phone_mobile"),
@@ -86,19 +87,19 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
   const actions = contact && canEdit ? (
     <>
       <button type="button" className="button-ghost" onClick={() => void dialogs.show("history")}>
-        <PersonIcon name="history" size={14} /> {t("actions.history")}
+        <ExtraIcon name="history" size={14} /> {t("actions.history")}
       </button>
       <button type="button" className="button-secondary button-ghost" onClick={() => void dialogs.show("edit")}>{t("actions.edit")}</button>
     </>
   ) : null;
 
   return (
-    <PersonCard id="person-contact" icon="phone" title={t("title")} actions={actions} testId="person-contact-section">
+    <PersonCard id="person-contact" icon={<ExtraIcon name="phone" />} title={t("title")} actions={actions} testId="person-contact-section">
       {load.state === "loading" || load.state === "failed" ? (
         <LoadState failed={load.state === "failed"} onRetry={() => void reload()} />
       ) : load.state === "mfa" ? (
         <div className="pp-lock" data-testid="person-contact-mfa">
-          <span className="pp-lock-icon"><PersonIcon name="lock" size={18} /></span>
+          <span className="pp-lock-icon"><ExtraIcon name="lock" size={18} /></span>
           <div>
             <strong>{t("mfa.title")}</strong>
             <p role="status">{stepUpFailed ? t("mfa.stillMissing") : t("mfa.message")}</p>
@@ -112,7 +113,7 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
             <ul className="pp-contact-list">
               {rows.map((row) => (
                 <li key={row.key} data-testid={`contact-fact-${row.key}`}>
-                  <span className="pp-contact-icon"><PersonIcon name={row.icon} size={14} /></span>
+                  <span className="pp-contact-icon"><ExtraIcon name={row.icon} size={14} /></span>
                   <span className="pp-contact-key">{row.label}</span>
                   <span className="pp-contact-value">{row.value}</span>
                 </li>
@@ -122,7 +123,7 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
             <p className="muted">{t("person.empty")}</p>
           )}
           <p className="pp-foot">
-            <PersonIcon name="info" size={13} />
+            <ExtraIcon name="info" size={13} />
             <span>{canEdit ? t("person.note") : t("person.readOnly")}</span>
             {contact.updated_at ? <span>{t("updatedAt", { date: formatDate(contact.updated_at) })}</span> : null}
           </p>

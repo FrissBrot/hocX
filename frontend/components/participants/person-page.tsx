@@ -627,7 +627,7 @@ export function PersonPage({
         <div className="pp-hero-actions">
           {permissions.access && previewAllowed && loginStatus !== "none" ? (
             <button type="button" className="button-secondary" onClick={() => setPreviewOpen(true)}>
-              <PersonIcon name="eye" size={15} /> {t("person.previewAction")}
+              {t("person.previewAction")}
             </button>
           ) : null}
           {menuItems.length ? <ActionMenu items={menuItems} ariaLabel={t("person.moreActions")} /> : null}
@@ -644,7 +644,7 @@ export function PersonPage({
 
       <div className="pp-grid">
         <div className="pp-col">
-          <PersonCard id="person-master" icon="person" title={t("person.sections.master")} editing={editing.person} actions={cardActions("person", true)}>
+          <PersonCard id="person-master" icon={<PersonIcon name="person" />} title={t("person.sections.master")} editing={editing.person} actions={cardActions("person", true)}>
             {managed ? (
               <HitobitoManagedNotice
                 person={person}
@@ -754,7 +754,7 @@ export function PersonPage({
         </div>
 
         <div className="pp-col">
-          <PersonCard id="person-membership" icon="calendar" title={t("person.sections.membership")} editing={editing.membership} actions={cardActions("membership", true)}>
+          <PersonCard id="person-membership" icon={<PersonIcon name="calendar" />} title={t("person.sections.membership")} editing={editing.membership} actions={cardActions("membership", true)}>
             {editing.membership ? (
               <form ref={(node) => { formRefs.current.membership = node; }} className="pp-form" onSubmit={(event) => { event.preventDefault(); void save("membership"); }}>
                 <label className="profile-toggle">
@@ -843,7 +843,7 @@ export function PersonPage({
 
           <PersonCard
             id="person-login-summary"
-            icon="key"
+            icon={<PersonIcon name="key" />}
             title={t("person.sections.login")}
             actions={permissions.access ? (
               <button type="button" className="button-secondary button-ghost" aria-expanded={accessOpen} aria-controls="person-login" onClick={() => (accessOpen ? setAccessOpen(false) : openAccess())}>
@@ -876,7 +876,7 @@ export function PersonPage({
           </PersonCard>
 
           {permissions.financeRead ? (
-            <PersonCard id="person-tariff" icon="fines" title={t("person.sections.tariff")} editing={editing.tariff}
+            <PersonCard id="person-tariff" icon={<PersonIcon name="fines" />} title={t("person.sections.tariff")} editing={editing.tariff}
               actions={cardActions("tariff", permissions.financeManage && tariffs.length > 1)}>
               {editing.tariff ? (
                 <form ref={(node) => { formRefs.current.tariff = node; }} className="pp-form" onSubmit={(event) => { event.preventDefault(); void save("tariff"); }}>
