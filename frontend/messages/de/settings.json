@@ -205,6 +205,9 @@
       },
       "assistant": {
         "description": "Den KI-Assistenten für die Organisation ein- oder ausschalten."
+      },
+      "peopleSettings": {
+        "description": "Funktions-Liste wählen: Funktionen erscheinen im Profil der Mitglieder."
       }
     }
   },

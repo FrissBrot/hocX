@@ -1035,7 +1035,12 @@ class ListDefinition(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "list_definition"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_list_definition_tenant_name"),
+        UniqueConstraint("tenant_id", "id", name="uq_list_definition_tenant_id"),
         Index("idx_list_definition_tenant_active", "tenant_id", "is_active"),
+        Index("uq_list_definition_system_key", "tenant_id", "system_key", unique=True, postgresql_where=text("system_key IS NOT NULL")),
+        CheckConstraint("profile_label IS NULL OR char_length(profile_label) BETWEEN 1 AND 60", name="ck_list_definition_profile_label"),
+        CheckConstraint("system_key IS NULL OR system_key IN ('function')", name="ck_list_definition_system_key"),
+        CheckConstraint("system_key IS NULL OR (show_in_profile AND is_active)", name="ck_list_definition_system_profile"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1062,6 +1067,14 @@ class ListDefinition(Base, TimestampMixin, UpdatedAtMixin):
     # Typ, Reihenfolge, löschen) - lets protocol blocks that snapshot this list's data cheaply
     # detect "has anything relevant changed".
     content_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # Profil aus Listen (1.17, P3, Migration 1520): Liste erscheint im Profil der zugewiesenen Personen
+    # (ab Werk aus), Bezeichnung dort, zählende Personenspalten und Rolle «gültig seit» als Spalten-Keys
+    # ({"person_columns": [...], "since_column": "..."}; nur über services/list_profile_service.py lesen).
+    # system_key 'function' = Funktions-Liste (eindeutig je Mandant, immer im Profil und aktiv).
+    show_in_profile: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    profile_label: Mapped[str | None] = mapped_column(Text)
+    profile_config: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    system_key: Mapped[str | None] = mapped_column(Text)
 
     columns: Mapped[list["ListColumn"]] = relationship(
         "ListColumn",
@@ -1129,6 +1142,40 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
     values_json: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
     )
+
+
+class ListAssignment(Base):
+    """Zuweisungs-Journal (1.17, P3, Migration 1520): wer von wann bis wann einem Eintrag einer
+    Profil-Liste zugewiesen war. Abgeleitet aus den Listeneinträgen (services/list_profile_service.py),
+    nie von Hand bearbeitet. ``valid_from`` leer = «seit unbekannt», ``valid_to`` leer = läuft.
+    ``label_text``/``column_title``: Bezeichnung des Eintrags und Spaltentitel beim letzten Abgleich,
+    damit gelöschte Einträge lesbar bleiben (``list_entry_id`` dann NULL)."""
+
+    __tablename__ = "list_assignment"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"],
+                             ondelete="CASCADE", name="fk_list_assignment_list"),
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_list_assignment_user"),
+        CheckConstraint("valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from", name="ck_list_assignment_period"),
+        Index("idx_list_assignment_user", "tenant_id", "user_id"),
+        Index("idx_list_assignment_list", "tenant_id", "list_definition_id"),
+        Index("idx_list_assignment_running", "list_definition_id", postgresql_where=text("valid_to IS NULL")),
+        Index("uq_list_assignment_running", "list_entry_id", "column_key", "user_id", unique=True,
+              postgresql_where=text("valid_to IS NULL AND list_entry_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    list_definition_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    list_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_entry.id", ondelete="SET NULL"))
+    column_key: Mapped[str] = mapped_column(Text, nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    label_text: Mapped[str | None] = mapped_column(Text)
+    column_title: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class DocumentAsset(Base, TimestampMixin):

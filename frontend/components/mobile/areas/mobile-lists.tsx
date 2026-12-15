@@ -216,7 +216,7 @@ export function MobileLists({
             onClose={() => setListActions(false)}
             actions={[
               { label: t("edit"), onClick: () => setListForm(openList) },
-              { label: t("deleteList"), onClick: () => void deleteList(openList), danger: true },
+              ...(openList.system_key ? [] : [{ label: t("deleteList"), onClick: () => void deleteList(openList), danger: true }]),
             ]}
           />
         ) : null}

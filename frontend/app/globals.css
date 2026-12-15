@@ -11992,3 +11992,161 @@ p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0
 .assignment-visibility-note b { font-weight: 600; color: var(--text); }
 .assignment-visibility-note > span { flex: 1; }
 .assignment-later-mark { display: inline-flex; color: var(--muted); }
+
+/* Funktionen und Zuweisungen aus Profil-Listen (1.17, P3) */
+.person-assignment-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.person-assignment-link {
+  font-size: var(--text-sm);
+}
+
+.person-assignment-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person-assignment-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.person-assignment-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.person-assignment-label,
+.person-assignment-period {
+  font-size: var(--text-sm);
+}
+
+.person-assignment-history > summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.person-assignment-history > summary:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.person-assignment-history[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .person-assignment-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .person-assignment-label {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Kontaktdaten (1.17, components/contacts): Anzeige auf Personenseite und «Mein Profil», Dialoge
+   «Bearbeiten» und «Verlauf». Beide Routen brauchen dieselben Klassen, darum hier. */
+.contact-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.contact-fact {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.contact-fact dd {
+  display: grid;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contact-edit-form {
+  gap: var(--space-4);
+}
+
+.contact-edit-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.contact-edit-legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.contact-edit-zip-town {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(0, 3fr);
+  gap: var(--space-3);
+}
+
+.contact-history-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.contact-history-old {
+  color: var(--muted);
+}
+
+.contact-erase {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.contact-erase-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.contact-erase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.contact-erase-select {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.contact-profile-body,
+.contact-profile-mobile {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .contact-edit-zip-town {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

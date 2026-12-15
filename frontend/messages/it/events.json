@@ -82,9 +82,9 @@
       "idle": "Le modifiche vengono salvate automaticamente.",
       "saving": "Salvataggio…",
       "saved": "Tutte le modifiche salvate",
-      "error": "Non salvato – riprova, per favore."
+      "error": "Non salvato"
     },
-    "fieldSettingsHint": "I campi «Speciale» si possono rinominare o nascondere.",
+    "fieldSettingsHint": "I nomi di questi campi si definiscono nelle impostazioni. I campi nascosti non compaiono qui.",
     "fieldSettingsLink": "Alle impostazioni",
     "startTimeLabel": "Inizio",
     "endTimeLabel": "Fine",
@@ -96,7 +96,8 @@
     "specialFieldTitle": "Campo speciale: nome e visibilità si possono modificare nelle impostazioni.",
     "specialCount1Label": "Numero speciale 1",
     "specialCount2Label": "Numero speciale 2",
-    "specialCount3Label": "Numero speciale 3"
+    "specialCount3Label": "Numero speciale 3",
+    "peopleTab": "Persone"
   },
   "detailModal": {
     "fallbackTitle": "Evento"
@@ -219,7 +220,7 @@
     "untitledEvent": "Evento senza titolo"
   },
   "pageDescriptionEmpty": "Tutti gli eventi e le occasioni di questa organizzazione.",
-  "pageSummary": "{total, plural, one {# evento} other {# eventi}} di questo mandante · {upcoming} in arrivo",
+  "pageSummary": "Eventi di questa organizzazione · {upcoming} in arrivo",
   "pageTitle": "Eventi",
   "pickerModal": {
     "fallbackTitle": "Scegli partecipanti",
@@ -295,17 +296,17 @@
     "endTimeBeforeStart": "Riga {row}: la fine è prima dell'inizio"
   },
   "dialog": {
-    "moreActions": "Altro: elimina, segna come annullato",
+    "moreActions": "Altro: segna come annullato, cambia livello, elimina",
     "createHint": "Inserisci titolo e data, poi crea",
     "from": "Dal",
     "until": "Al",
     "sameDay": "stesso giorno",
-    "periodHint": "Imposta una data di fine solo per gli appuntamenti di più giorni. Gli orari sono facoltativi.",
-    "exactlyOneTag": "Esattamente un tag",
+    "periodHint": "Data di fine solo per eventi di più giorni.",
+    "exactlyOneTag": "Esattamente un tag – i blocchi del verbale e le consegne filtrano in base a esso.",
     "participantCountHint": "Per statistiche e verbale",
     "decrease": "Meno",
     "increase": "Più",
-    "addPeople": "+ Aggiungi",
+    "addPeople": "Aggiungi",
     "editPeople": "Modifica",
     "chooseRole": "Scegli: {role}",
     "searchPlaceholder": "Cerca…",
@@ -320,7 +321,23 @@
     "settlement": "Rendiconto",
     "originPrefix": "Creato nel verbale",
     "originHidden": "Creato in un verbale",
-    "originTitleDate": "{title} del {date}"
+    "originTitleDate": "{title} del {date}",
+    "deleteEvent": "Elimina evento",
+    "factsLabel": "Dati principali",
+    "changeLevelOf": "Cambia livello (ora: {level})",
+    "viewOnly": "Sola lettura",
+    "retry": "Riprova",
+    "cancel": "Annulla",
+    "countFromAttendance": "Dalle presenze: {count} presenti. Modificabile a mano.",
+    "useAttendanceCount": "Usa {count}",
+    "peopleTitle": "Chi partecipa",
+    "peopleIntro": "Ruoli dell’evento.",
+    "peopleIntroSettings": "I campi speciali si denominano in <link>Impostazioni › Eventi</link>.",
+    "removePerson": "Rimuovi {name}",
+    "morePeople": "+{count}",
+    "extraTimes": "Orari",
+    "extraCounts": "Numeri",
+    "extraTexts": "Testi"
   },
   "holidays": {
     "label": "Festività e vacanze",
@@ -457,7 +474,8 @@
         "holiday": "Vacanze",
         "health": "Malattia/infortunio",
         "other": "Altro"
-      }
+      },
+      "visibilityFor": "Il motivo lo vedono solo la persona e chi registra le presenze – mai nel verbale, nel PDF o nelle statistiche."
     },
     "my": {
       "title": "I miei appuntamenti",
@@ -482,7 +500,52 @@
     },
     "saveAsTagDefault": "Salva come predefinito per il tag «{tag}»",
     "tagDefaultSaved": "Predefinito per «{tag}» salvato",
-    "tagDefaultFailed": "Impossibile salvare il predefinito (serve il diritto «Gestire i modelli»)."
+    "tagDefaultFailed": "Impossibile salvare il predefinito (serve il diritto «Gestire i modelli»).",
+    "tabOff": "off",
+    "defaultTemplateShort": "Modello di seduta «{name}»",
+    "defaultTagShort": "Tag «{name}»",
+    "defaultNoneShort": "Nessuna",
+    "summaryDefault": "Predefinito",
+    "summaryCircle": "Cerchia «{name}» · {count, plural, one {# persona} other {# persone}}",
+    "summaryPeople": "{count, plural, one {# persona} other {# persone}}",
+    "summaryDeadline": "{deadline} · {at}",
+    "settingsButton": "Impostazioni",
+    "settingsDone": "Fatto",
+    "onlyThisEvent": "Vale solo per questo evento.",
+    "tagDefaultQuestion": "Tutti gli eventi con il tag «{tag}» vanno registrati così?",
+    "steps": {
+      "inviteTitle": "Invitare",
+      "inviteText": "Una cerchia stabilisce chi è invitato.",
+      "respondTitle": "Risposte",
+      "respondText": "Gli invitati accettano o si disdicono – con una scadenza.",
+      "recordTitle": "Registrare",
+      "recordText": "Dall’inizio: presente, in ritardo, giustificato. Poi chiudere."
+    },
+    "bigAccepted": "di {invited} hanno accettato",
+    "bigRecorded": "di {invited} registrati",
+    "bigPresent": "di {invited} presenti",
+    "recordHint": "Chi si è disdetto non è giustificato automaticamente – decidi tu per ogni persona.",
+    "filterLabel": "Filtra elenco",
+    "filterAll": "Tutti",
+    "filterUnrecorded": "Ancora aperti",
+    "filterRecorded": "Registrati",
+    "searchPlaceholder": "Cerca persona",
+    "colPerson": "Persona",
+    "colRsvp": "Risposta",
+    "noResults": "Nessuna persona per questa selezione.",
+    "showAll": "Mostra tutti i {count}",
+    "startAt": "{date} {time}",
+    "startHint": "Dall’inizio ({at}) registri qui chi era presente.",
+    "inProtocolTitle": "Le presenze vengono registrate nel verbale",
+    "inProtocolText": "Qui vedi le risposte. Chi era presente lo registri nel verbale.",
+    "closedText": "L’elenco non cambia più e conta nelle statistiche.",
+    "memberQuestion": "Vieni a «{title}»?",
+    "statusShort": {
+      "present": "P",
+      "late": "R",
+      "excused": "G",
+      "absent": "N"
+    }
   },
   "classification": {
     "change": "Cambia livello",

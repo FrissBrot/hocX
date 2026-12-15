@@ -25,13 +25,26 @@ passende Termine vorgeschlagen werden.
 1. Klicke unter **Termine** auf **Neuer Termin** oder im Kalender auf einen freien Tag.
 2. Pflicht sind **Startdatum** und **Titel**. Ein **Enddatum** setzt du nur bei mehrtägigen
    Terminen (z. B. Lager); es darf nicht vor dem Startdatum liegen.
-3. Optional: genau ein [Tag](#tags), Beschreibung, Standort, Teilnehmerzahl, Personen in den
-   [Rollen](#rollen-und-zusatzfelder) und die [Zyklus-Zuordnung](#zyklen).
+3. Optional: genau ein [Tag](#tags), Beschreibung, Programm, Standort und die
+   [Zyklus-Zuordnung](#zyklen). **Termin erstellen** (unten rechts) legt den Termin an; erst danach
+   lassen sich die Reiter **Personen**, **Anwesenheit** und **Weitere Felder** öffnen – der Dialog
+   bleibt dafür offen.
+
+Der Termin-Dialog zeigt oben Datum, Titel, Zeit und Standort sowie Chips für Tag, Stufe und
+«Abgesagt». Der Reiter **Übersicht** hat links **Beschreibung** und **Programm**, rechts die
+Eckdaten (Zeitraum, Standort, Tag, Zyklus, **Teilnehmeranzahl**, Herkunft); auf dem Handy stehen
+die Eckdaten oben. Die Reiter zeigen eine Zahl: Personen der Rolle Teilnehmer, Zusagen bzw.
+Anwesende von Eingeladenen (oder «aus»), ausgefüllte weitere Felder.
+
+Ist die [Anwesenheit](#anwesenheit) abgeschlossen, schlägt die Teilnehmeranzahl die Zahl der
+Anwesenden vor («Aus der Anwesenheit: … anwesend. Von Hand überschreibbar.»); **… übernehmen**
+setzt sie, sonst bleibt deine Zahl.
 
 Ein bestehender Termin öffnet sich per Klick. Änderungen speichert hocX **automatisch**:
 Text- und Zahlenfelder kurz nach der letzten Eingabe bzw. sobald du das Feld verlässt,
 Auswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular steht, ob
-gerade gespeichert wird («Speichert…») oder alles gespeichert ist. Schliesst du den Dialog
+gerade gespeichert wird («Speichert…») oder alles gespeichert ist; bei «Nicht gespeichert»
+sendet **Nochmals** die Änderung erneut. Schliesst du den Dialog
 oder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.
 
 Termine lassen sich auch direkt im Protokoll anlegen («Termin verknüpfen» › **Neuen Termin
@@ -49,7 +62,8 @@ seine Buchungen erhalten, nur ohne Termin.
 
 ## Absagen und Löschen {#absagen-und-loeschen}
 
-- **Absagen** (Häkchen «Termin abgesagt» oder Menü der Terminzeile): Der Termin bleibt mit
+- **Absagen** (Menü **⋯** im Termin-Dialog › **Als abgesagt markieren** oder Menü der
+  Terminzeile): Der Termin bleibt mit
   allem, was daran hängt, erhalten und wird durchgestrichen angezeigt. Das ist der richtige
   Weg, wenn ein Anlass einfach nicht stattfindet.
 - **Löschen** entfernt den Termin endgültig und aus allen Protokollen. Ein Termin, zu dem ein
@@ -141,7 +155,7 @@ Vorlage als **Excel** oder **CSV** (ohne Personennamen).
   E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder
   mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen
   ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem
-  Recht «Kontaktdaten ansehen».
+  Recht «E-Mail-Adressen ansehen».
 - Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig
   sind.
 - Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst
@@ -168,9 +182,12 @@ Vorlage als **Excel** oder **CSV** (ohne Personennamen).
 
 ## Rollen und Zusatzfelder {#rollen-und-zusatzfelder}
 
-Im Reiter **Teilnehmer & Status** ordnest du Personen den Rollen Organisatoren, Leitungsteam
-und Teilnehmer zu, dazu drei frei verwendbare Personenfelder («Spezial 1–3»). Im Reiter
-**Weitere Felder** gibt es den Standort und drei freie Textfelder («Spezial Text 1–3»).
+Im Reiter **Personen** («Wer ist dabei») steht je Rolle eine Zeile: Organisatoren, Leitungsteam
+und Teilnehmer, dazu drei frei verwendbare Personenfelder («Spezial 1–3»). **Bearbeiten** bzw.
+**Hinzufügen** klappt die Auswahl in der Zeile auf, **Fertig** schliesst sie. Im Reiter
+**Weitere Felder** stehen die freien Zeiten, Zahlen und Texte («Spezial Zeit 1–2», «Spezial
+Zahl 1–3», «Spezial Text 1–3»), gruppiert nach Zeiten, Zahlen und Texte; ausgeblendete Felder
+erscheinen nicht.
 Wofür die Spezialfelder stehen, legt ihr selbst fest: Unter **Einstellungen › Termine**
 ([Einstellungen](einstellungen.md#termine)) lassen sie sich umbenennen (z. B. «Küche», «Material»)
 oder ausblenden.
@@ -183,7 +200,11 @@ ihrer **Rückmeldung** (offen · zugesagt · abgemeldet) und der festgestellten 
 bearbeitet dieselben Zeilen; so funktioniert die Anwesenheit auch bei Trainings, Lagern und
 Anlässen ohne Protokoll.
 
-Im Termin öffnet der Reiter **Anwesenheit**:
+Im Termin öffnet der Reiter **Anwesenheit**. Ist sie aus, zeigt er den Schalter **Anwesenheit
+erfassen** und die drei Schritte Einladen, Rückmeldungen und Erfassen. Ist sie an, steht oben eine
+Zeile mit **Eingeladen**, **Abmelden bis** und **Vorgabe**; **Einstellungen** klappt sie auf
+(«Einstellungen der Anwesenheit», «Gilt nur für diesen Termin.»). Darunter folgen die Zahlen mit
+Balken, deine eigene Rückmeldung und die Liste mit Filter und **Person suchen**.
 
 - **Anwesenheit erfassen** schaltet die Liste für diesen Termin ein. Die Vorgabe kommt bei
   Sitzungen aus der Sitzungsvorlage (siehe [Vorlagen](vorlagen.md#anwesenheit)), sonst aus dem
@@ -201,17 +222,23 @@ Im Termin öffnet der Reiter **Anwesenheit**:
   eigene Rückmeldung.
 - Im Menü einer Zeile lässt sich **stellvertretend zusagen** oder **abmelden** (Vermerk
   «erfasst von der Leitung»); **Gast hinzufügen** nimmt eine weitere Person auf.
-- **Ohne Protokoll** setzt du die Anwesenheit direkt in der Liste, **Übrige auf anwesend** setzt
+- **Ohne Protokoll** setzt du die Anwesenheit ab Beginn des Termins direkt in der Liste: je Person
+  vier Knöpfe Anwesend, Verspätet, Entschuldigt, Unentschuldigt (auf dem Handy als Kürzel). Mit der
+  Tastatur ist jede Zeile ein Halt; die Pfeiltasten wandern zwischen den Knöpfen, Leertaste oder
+  Enter setzt den Status, ein erneuter Druck auf den gewählten Knopf setzt ihn wieder auf offen.
+  Abgemeldete sind nicht automatisch entschuldigt. **Übrige auf anwesend** setzt
   alle noch offenen Personen. **Anwesenheit abschliessen** sperrt die Liste; erst dann zählt
-  der Termin in der [Statistik](statistik.md#herkunft). **Wieder öffnen** hebt das auf.
-- **Mit Protokoll** wird die Anwesenheit im Anwesenheitsblock erfasst; der Abschluss des
+  der Termin in der [Statistik](statistik.md#herkunft) («Die Liste ändert sich nicht mehr und zählt
+  in der Statistik.»). **Wieder öffnen** hebt das auf.
+- **Mit Protokoll** wird die Anwesenheit im Anwesenheitsblock erfasst («Die Anwesenheit wird im
+  Protokoll erfasst», mit Link); der Reiter zeigt dann nur die Rückmeldungen. Der Abschluss des
   Protokolls schliesst auch die Anwesenheit des Termins ab.
 
 ### Abmelden und Gründe {#abmelden}
 
 Unter **Meine Termine** (Seitenleiste) stehen alle Termine, zu denen du eingeladen bist, mit
 **Ich komme** und **Ich komme nicht**; dieselben Knöpfe zeigt die Übersicht bei der nächsten
-Sitzung. Beim Abmelden wählst du einen **Grund** (Ohne Angabe, Beruf/Schule, Ferien,
+Sitzung. Beim Abmelden wählst du per Knopf einen **Grund** (Ohne Angabe, Beruf/Schule, Ferien,
 Krankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Details zur Gesundheit.
 
 - **In der Frist abgemeldet:** die Anwesenheit ist als «entschuldigt» vorbelegt. Die

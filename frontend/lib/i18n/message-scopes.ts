@@ -87,7 +87,7 @@ export const AREA_NAMESPACES = {
   agenda: ["agenda", "protocols"],
   // Mein Profil › Verbindungen (app/profile/connections, früher /connections) und die öffentliche
   // Seite /connections/apple-profile: Kalender-Abos, Apple Erinnerungen, Claude
-  connections: ["claudeAccess", "connections"],
+  connections: ["claudeAccess", "connections", "contactDetails"],
   // Zustimmungsseite «Claude verbinden» (app/claude-connect)
   claudeConsent: ["claudeAccess"],
   // Startseite (app/page.tsx): Dashboard-Kacheln und Mobile-Dashboard.
@@ -107,7 +107,8 @@ export const AREA_NAMESPACES = {
   finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
   lists: ["documentStudio", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
-  participants: ["files", "participants", "roles", "sharedLinks", "users"],
+  // contactDetails: Karte «Kontaktdaten» der Personenseite (1.17)
+  participants: ["contactDetails", "files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
   people: ["classification", "cycles", "readingCircles", "roles", "sharedLinks", "users"],
   photos: ["files", "photos", "protocols", "sharedLinks", "uploads"],
@@ -124,7 +125,10 @@ export const AREA_NAMESPACES = {
     "todos",
   ],
   // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
-  profileSetup: ["setup", "setupOverview"],
+  profileSetup: ["contactDetails", "setup", "setupOverview"],
+  // Mein Profil (app/profile): Kontaktdaten unter «Angaben» (1.17); Unterbereiche mit eigenem Provider
+  // (Verbindungen, Einrichtung) führen den Namespace ebenfalls, weil ihr Provider diesen ersetzt
+  profile: ["contactDetails"],
   // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine (documentStudio: Erscheinungsbild 1.13)
   setup: ["cycles", "documentStudio", "events", "importFormat", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
   share: ["share"],

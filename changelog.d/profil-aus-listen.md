@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Funktionen und Zuweisungen im Profil.** Neue System-Liste «Funktionen» (Spalten Funktion, Personen, Gremium, Seit) in jeder Organisation, beim Update automatisch angelegt; sie erscheint immer im Profil und lässt sich nicht löschen. Unter Einstellungen › Personen kann stattdessen eine bestehende Ämter- oder Funktionsliste die Rolle übernehmen – Einträge, Lesekreise, Abgaben und Verantwortliche bleiben. Weitere Listen kommen mit dem neuen Schalter «Im Profil zeigen» ins Profil (bestehende Listen bleiben aus). Auf der Personenseite und unter «Mein Profil» zeigt der Abschnitt «Funktionen und Zuweisungen» je Eintrag nur seine Bezeichnung, mit Zeitraum und aufklappbarem Verlauf. hocX führt den Verlauf selbst bei jeder Listenänderung; eine Datumsspalte «Gültig seit» erlaubt Rückdatieren. Der Verlauf steht in der Datenauskunft und reist beim Export und Import einer Organisation mit.
