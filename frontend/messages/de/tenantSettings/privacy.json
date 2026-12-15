@@ -218,6 +218,10 @@
       "unlinked_gallery_years": {
         "label": "Alte Galeriebilder ohne Album und Termin vorschlagen",
         "hint": "Nur Vorschlag – wird nie automatisch gelöscht."
+      },
+      "contact_history_months": {
+        "label": "Verlauf alter Kontaktwerte begrenzen",
+        "hint": "Aus: alte Adressen, Telefonnummern und Geburtsdaten bleiben unbegrenzt im Verlauf (Standard). Ein: hocX löscht ältere Verlaufseinträge täglich; der aktuelle Stand bleibt."
       }
     },
     "unit": {
@@ -240,7 +244,8 @@
     "autoApplySubmissions": "Vorschläge für Einreichungen automatisch umsetzen",
     "suffix": {
       "submissions_months": "nach Abgabeschluss",
-      "unlinked_gallery_years": "nach Aufnahme"
+      "unlinked_gallery_years": "nach Aufnahme",
+      "contact_history_months": "nach der Änderung"
     },
     "formerTitle": "Ausgetretene Mitglieder",
     "formerText": "Sind ab dem Tag nach dem Austritt automatisch gesperrt. Ihre Daten bleiben erhalten – dafür braucht es keine Frist.",

@@ -181,6 +181,22 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # KI-Assistent (1.16, Migration 1170, app/assistant/cleanup.py): Fragen ohne Inhalt nach 90 Tagen
     # löschen. 202601170 nach der Migrationsnummer.
     "assistant_cleanup": 202601170,
+    # KI-Assistent B1 (1.17, Migration 1600, app/assistant/credits.py): hängende Reservierungen
+    # freigeben, Monatsbudget/Notschalter, Monatswechsel. 202601600 nach der Migrationsnummer.
+    "assistant_credits": 202601600,
+    # KI-Assistent B2 (1.17, Migration 1640, app/assistant/reconcile.py): täglicher Abgleich der
+    # Token-Summe mit /consumptions und der Modelltabelle mit /models. 202601640/202601641 nach der Migrationsnummer.
+    "assistant_reconcile": 202601640,
+    "assistant_models_check": 202601641,
+    # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
+    # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
+    "publication_consistency": 202601430,
+    # Verlauf der Kontaktdaten (1.17, P1, Migration 1500, services/person_contact_service.py): alte
+    # Verlaufszeilen nach der Frist der Organisation löschen (nur mit gesetzter Frist). 202601500 nach der Migrationsnummer.
+    "contact_history_purge": 202601500,
+    # Zuweisungs-Journal (1.17, P3, Migration 1520, services/list_profile_service.py): nächtlicher
+    # Abgleich der Profil-Listen und Funktions-Liste je Mandant. 202601520 nach der Migrationsnummer.
+    "list_assignment_sync": 202601520,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

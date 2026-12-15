@@ -34,7 +34,7 @@ from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
 from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
-from app.services import content_access, fine_tariff_service, public_id_service, role_service
+from app.services import circle_source_matrix, content_access, fine_tariff_service, public_id_service, role_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
 from app.services.access_service import AccessService
@@ -344,6 +344,8 @@ def delete_template(
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     existing = _get_template_or_404(db, template_id, user)
+    # Lesekreise aus Matrizen (1.17, L4): gebundene Vorlage erst nach dem Lösen der Bindung
+    circle_source_matrix.ensure_template_unbound(db, user.current_tenant_id, existing.id)
     try:
         deleted = service.delete_template(db, existing.id)
     except SQLAlchemyError as exc:
@@ -509,6 +511,7 @@ def delete_template_element(
 ):
     require_permission(user, P.TEMPLATES_EDIT)
     internal_id = _ensure_template_element_in_tenant(db, user, template_element_id)
+    circle_source_matrix.ensure_template_element_unbound(db, user.current_tenant_id, internal_id)
     deleted = template_element_service.delete_template_element(db, internal_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Template element not found")
@@ -551,6 +554,17 @@ def _fine_list_forbidden(exc: FineListPermissionError) -> HTTPException:
     )
 
 
+def _check_people_blocks(db: Session, user: CurrentUser, blocks, stored=None) -> None:
+    """Block «Personen anzeigen» (1.17, P4): nur Einstellungen, die die Person selbst wählen dürfte
+    (Kontaktspalten nur mit Kontaktdaten-Recht, Kreise nur mit Kreis-Recht, sichtbare Profil-Listen)."""
+    from app.services import people_block_service
+
+    try:
+        people_block_service.check_template_blocks(db, user, blocks, stored)
+    except people_block_service.PeopleBlockError as exc:
+        raise HTTPException(status_code=exc.status if exc.status == 403 else 422, detail={"code": exc.code, "message": exc.message}) from exc
+
+
 @router.post("/element-definitions", response_model=ElementDefinitionRead, status_code=status.HTTP_201_CREATED)
 def create_element_definition(
     payload: ElementDefinitionCreate,
@@ -558,6 +572,7 @@ def create_element_definition(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.TEMPLATES_EDIT)
+    _check_people_blocks(db, user, payload.blocks)
     try:
         return element_definition_service.create_element_definition(
             db, payload, tenant_id=user.current_tenant_id, can_configure_fines=_can_configure_fines(user)
@@ -582,6 +597,8 @@ def patch_element_definition(
 ):
     require_permission(user, P.TEMPLATES_EDIT)
     current = _get_element_definition_or_404(db, element_definition_id, user)
+    if payload.blocks is not None:
+        _check_people_blocks(db, user, payload.blocks, (current.configuration_json or {}).get("blocks"))
     changed_protocol_blocks: list = []
     try:
         element_definition = element_definition_service.update_element_definition(

@@ -121,7 +121,7 @@ describe("1.11: Standard «nichts»", () => {
       schema_version: 1 as const,
       protocols: { ...defaultProtocolFilter(), date_from: "2026-01-01" },
       photos: { ...defaultPhotoFilter(), sources: ["gallery_upload"], tags_any: ["Lager"] },
-      files: { ...defaultFileFilter(), sources: ["word_import"] },
+      files: { ...defaultFileFilter(), sources: ["submission_upload"] },
       events: { ...defaultEventFilter(), date_from: "2026-01-01", date_to: "2026-12-31" },
       todos: { ...defaultTodoFilter(), only_open: true },
     };

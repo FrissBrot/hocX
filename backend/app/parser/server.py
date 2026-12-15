@@ -300,7 +300,7 @@ class Pool:
         ProbeInvalid (Kind wird ersetzt, nie weiterverwendet). TimeoutError/ChildDied/OSError/
         ProtocolError gehen an den Aufrufer (wie beim Auftrag selbst)."""
         size = len(data)
-        if op in memory.HEADER_ONLY_OPS or op == "word_import":
+        if op in memory.HEADER_ONLY_OPS:
             return memory.estimate(op, params, None, size)
         head = protocol.encode_head({"version": protocol.PROTOCOL_VERSION, "op": "probe", "params": {}}, [size])
         header, blobs = child.exchange([head, data], protocol.OP_TIMEOUTS["probe"])

@@ -8,10 +8,10 @@ from datetime import date
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.claude_access import original_links
-from app.claude_access.policy import Output, Principal, ToolDenied
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output, ToolDenied
 from app.claude_access.sources import photo_events
 from app.claude_access.sources import photos as source
-from app.claude_access.sources import protocols as protocol_source
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, masked, next_cursor, offset_of
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -41,11 +41,11 @@ def _event_value(event, masker) -> dict | None:
             "bis": event.event_end_date.isoformat() if event.event_end_date else None}
 
 
-def _with_event(db, principal: Principal, photo_id, data: dict) -> dict:
+def _with_event(db, principal: ToolContext, photo_id, data: dict) -> dict:
     """Ergänzt ``termin`` für ein einzelnes Foto (nur wenn die Person Termine lesen darf)."""
     events = photo_events.events_for(db, principal, [photo_id])
     if photo_events.events_readable(principal):
-        masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("photos") else None
+        masker = principal.masker(db) if principal.mask_names_for("photos") else None
         data["termin"] = _event_value(events.get(photo_id), masker)
     return data
 
@@ -62,7 +62,7 @@ def _photo_item(item, album_ids: set | None = None) -> dict:
 
 
 @tool(
-    name="photos_search", title="hocX: Fotos suchen", area="photos", permission=P.PHOTOS_READ, input_model=PhotosSearchInput,
+    name="photos_search", group="photos", title="hocX: Fotos suchen", area="photos", permission=P.PHOTOS_READ, input_model=PhotosSearchInput,
     description=(
         "Sucht Fotos, die diese Verbindung freigibt (neueste zuerst): ID, Dateiname, Datum, Quelle, Tags, Alben und - falls "
         "verknüpft - der Termin (ID, Titel, Datum). Filter: query (Text in Dateiname, Bezug, Tags und Termin-Titel), album_id, "
@@ -71,7 +71,7 @@ def _photo_item(item, album_ids: set | None = None) -> dict:
         "Ohne Ort und Kameradaten. Das Bild selbst liefert photo_get_image."
     ),
 )
-def photos_search(db, principal: Principal, args: PhotosSearchInput) -> Output:
+def photos_search(db, principal: ToolContext, args: PhotosSearchInput) -> Output:
     offset = offset_of(args.cursor)
     items = photo_events.search(
         db, principal, source.SearchArgs(query=args.query, album_id=args.album_id, tags=tuple(args.tags), date_from=args.date_from,
@@ -80,12 +80,12 @@ def photos_search(db, principal: Principal, args: PhotosSearchInput) -> Output:
         offset=offset, limit=args.limit,
     )
     source.attach_albums(db, principal, items)
-    photos = principal.config.photos
+    photos = principal.filters("photos")
     album_ids = set(photos.album_ids) if photos is not None and photos.album_ids else None
     fotos = [_photo_item(item, album_ids) for item in items]
     if photo_events.events_readable(principal) and items:
         events = photo_events.events_for(db, principal, [item.id for item in items])
-        masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("photos") else None
+        masker = principal.masker(db) if principal.mask_names_for("photos") else None
         for item, entry in zip(items, fotos):
             entry["termin"] = _event_value(events.get(item.id), masker)
     return Output(
@@ -99,10 +99,10 @@ class PhotosAlbumsInput(BaseModel):
 
 
 @tool(
-    name="photos_list_albums", title="hocX: Fotoalben", area="photos", permission=P.PHOTOS_READ, input_model=PhotosAlbumsInput,
+    name="photos_list_albums", group="photos", title="hocX: Fotoalben", area="photos", permission=P.PHOTOS_READ, input_model=PhotosAlbumsInput,
     description="Listet die Fotoalben des Vereins, die diese Verbindung freigibt, mit der Zahl der abrufbaren Fotos.",
 )
-def photos_list_albums(db, principal: Principal, args: PhotosAlbumsInput) -> Output:
+def photos_list_albums(db, principal: ToolContext, args: PhotosAlbumsInput) -> Output:
     albums = source.albums(db, principal)
     return Output(data={"alben": [{"id": str(album.id), "name": album.name, "fotos": count} for album, count in albums]}, area="photos")
 
@@ -114,13 +114,13 @@ class PhotoGetInput(BaseModel):
 
 
 @tool(
-    name="photo_get_image", title="hocX: Foto ansehen", area="photos", permission=P.PHOTOS_READ, input_model=PhotoGetInput,
+    name="photo_get_image", group="photos", title="hocX: Foto ansehen", area="photos", permission=P.PHOTOS_READ, input_model=PhotoGetInput,
     description=(
         "Liefert ein Foto als JPEG, längste Kante höchstens 1024 px, ohne Metadaten (kein Ort, keine Kamera), mit Termin, falls verknüpft. "
         "Für Bildbeschreibung und Auswahl. Volle Qualität nur über photo_get_original, falls freigegeben."
     ),
 )
-def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
+def photo_get_image(db, principal: ToolContext, args: PhotoGetInput) -> Output:
     stored_file = source.get_photo(db, principal, args.photo_id)
     # Termin vor dem Laden: load_image gibt die DB-Verbindung per Commit zurück in den Pool (1.10.2)
     data = _with_event(db, principal, args.photo_id, {"id": str(args.photo_id), "dateiname": stored_file.original_name,
@@ -131,7 +131,7 @@ def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
 
 
 @tool(
-    name="photo_get_original", title="hocX: Foto in voller Qualität", area="photos", permission=P.PHOTOS_READ, input_model=PhotoGetInput,
+    name="photo_get_original", group="photos", title="hocX: Foto in voller Qualität", area="photos", permission=P.PHOTOS_READ, input_model=PhotoGetInput,
     description=(
         "Liefert ein Foto zum Ansehen in möglichst hoher Qualität, ohne Standort, Seriennummer, Kamera und Besitzer - nur wenn die "
         "Verbindung Originale erlaubt. Höchstens ca. 5 MB und 8000 px (grössere Bilder werden verkleinert bzw. als JPEG neu kodiert, "
@@ -140,7 +140,7 @@ def photo_get_image(db, principal: Principal, args: PhotoGetInput) -> Output:
         "abrufen, nicht parallel - sonst meldet hocX «ausgelastet»."
     ),
 )
-def photo_get_original(db, principal: Principal, args: PhotoGetInput) -> Output:
+def photo_get_original(db, principal: ToolContext, args: PhotoGetInput) -> Output:
     if not principal.originals_allowed:
         raise ToolDenied("originals_not_allowed", "Originale sind für diese Verbindung nicht freigegeben. Bitte photo_get_image verwenden.")
     stored_file = source.get_photo(db, principal, args.photo_id)
@@ -152,7 +152,7 @@ def photo_get_original(db, principal: Principal, args: PhotoGetInput) -> Output:
 
 
 @tool(
-    name="photo_get_original_file", title="hocX: Originaldatei herunterladen", area="photos", permission=P.PHOTOS_READ,
+    name="photo_get_original_file", group="photos", title="hocX: Originaldatei herunterladen", area="photos", permission=P.PHOTOS_READ,
     input_model=PhotoGetInput,
     description=(
         "Für Layout und Druck: liefert keinen Bildinhalt, sondern einen Download-Link zur Originaldatei - unverändert, in voller "
@@ -162,13 +162,13 @@ def photo_get_original(db, principal: Principal, args: PhotoGetInput) -> Output:
         "(ein ungenutzt abgelaufener Link wird zurückgebucht). Zum Ansehen photo_get_original oder photo_get_image verwenden."
     ),
 )
-def photo_get_original_file(db, principal: Principal, args: PhotoGetInput) -> Output:
+def photo_get_original_file(db, principal: ToolContext, args: PhotoGetInput) -> Output:
     if not principal.originals_allowed:
         raise ToolDenied("originals_not_allowed", "Originale sind für diese Verbindung nicht freigegeben. Bitte photo_get_image verwenden.")
     stored_file = source.get_photo(db, principal, args.photo_id)
     original_links.check_file(stored_file)
     # Verfallene Links dieser Verbindung zuerst zurückbuchen, dann das neue Original zählen
-    original_links.expire_due(db, connection_id=principal.connection.id)
+    original_links.expire_due_for(db, principal)
     pending = len(principal.reservations)
     source.reserve_images(principal, original=True)
     link = original_links.issue(db, principal, stored_file)

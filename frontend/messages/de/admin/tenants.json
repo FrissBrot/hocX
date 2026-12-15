@@ -245,7 +245,7 @@
       "categories": {
         "protocols": {
           "title": "Protokolle",
-          "description": "Alle Protokolle – manuell erstellte und importierte – inklusive der Word-Import-Warteschlange."
+          "description": "Alle Protokolle – manuell erstellte und importierte."
         },
         "list_entries": {
           "title": "Daten aus Listen",
@@ -269,7 +269,7 @@
         },
         "documents": {
           "title": "Hochgeladene Dokumente",
-          "description": "Word-/PDF-Importe und Abgabebox-Uploads, inklusive dadurch verwaister Dateien."
+          "description": "Hochgeladene Dokumente und Abgabebox-Uploads, inklusive dadurch verwaister Dateien."
         }
       }
     },

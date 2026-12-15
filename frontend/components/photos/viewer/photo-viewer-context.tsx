@@ -178,7 +178,7 @@ function CaptureDateRow({ item, metadata: loaded, onChanged }: { item: FileOverv
   );
 }
 
-/** Termin bzw. Bezug (Protokoll, Abgabe, Word-Import): Titel, Datum(sbereich), «Öffnen». */
+/** Termin bzw. Bezug (Protokoll, Abgabe): Titel, Datum(sbereich), «Öffnen». */
 function EventRow({ item }: { item: FileOverviewItem }) {
   const t = useTranslations("photos.viewer");
   const gallery = item.source === "gallery_upload";

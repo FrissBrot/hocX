@@ -220,7 +220,6 @@
     "viewLabel": "Ansicht",
     "calendarLoadFailed": "Der Kalender konnte nicht geladen werden.",
     "statusSaveFailed": "Status nicht gespeichert – «{task}» ist wieder {done, select, true {erledigt} other {offen}}. {reason}",
-    "colActions": "Aktion",
     "digestMark": "Person einer Sammelpendenz – erledigt sich mit der Datei",
     "closesWithFile": "erledigt sich mit der Datei",
     "collectiveDeviation": "{name} bis {date}{more, plural, =0 {} other { (+# weitere)}}",
@@ -228,7 +227,10 @@
     "uploadFileFor": "Datei hochladen: {task}",
     "memberDoneOn": "erledigt {date}",
     "memberSubmittedOn": "eingereicht {date}",
-    "memberDueSoon": "Frist {date} · {count, plural, =0 {heute} one {morgen} other {in # Tagen}}"
+    "memberDueSoon": "Frist {date} · {count, plural, =0 {heute} one {morgen} other {in # Tagen}}",
+    "orDragHere": "oder hierher ziehen",
+    "dropToUpload": "Loslassen zum Hochladen",
+    "rowUploaded": "{count, plural, one {{name} hochgeladen} other {# Dateien hochgeladen}}"
   },
   "createEyebrow": "Neue Pendenz",
   "toSubmission": {

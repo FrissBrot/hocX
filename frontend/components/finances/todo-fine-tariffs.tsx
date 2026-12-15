@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todo-fine.css";
+
 import type { Route } from "next";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";

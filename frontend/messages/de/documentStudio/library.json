@@ -367,7 +367,10 @@
     "cycles": "Jahreszyklen",
     "exclude_ids": "Abgewählte Termine",
     "query": "Suche",
-    "year": "Jahr"
+    "year": "Jahr",
+    "filter_option_id": "Filter: Option",
+    "filter_bool": "Filter: Ja/Nein",
+    "show_totals": "Summe anzeigen"
   },
   "catalog": {
     "open": "Katalog durchsuchen",

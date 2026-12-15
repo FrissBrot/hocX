@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { AgendaScheduleField } from "@/components/agenda/agenda-schedule-field";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { LazyRichTextEditor as RichTextEditor } from "@/components/ui/rich-text-editor-lazy";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -46,6 +47,7 @@ export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit,
     item?.schedule_kind === "month" ? { kind: "month", month: item.scheduled_month ?? null } : { kind: "next_meeting" }
   );
   const [saving, setSaving] = useState(false);
+  const formId = useId();
 
   const editable = canEdit && (item?.can_edit ?? true);
   // Gebundene Anliegen stehen schon in einem Protokoll: dort nur Titel/Text, sonst vertagen.
@@ -112,12 +114,31 @@ export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit,
   return (
     <Modal
       open
-      size="wide"
+      size="m"
+      icon={isCreate ? "add" : "edit"}
       title={isCreate ? t("createTitle") : t("editTitle")}
       description={isCreate ? t("createDescription") : undefined}
       onClose={onClose}
+      footerStart={editable && onPostpone && item?.is_bound ? (
+        <button type="button" className="button-ghost" onClick={onPostpone}>
+          <ActionIcon name="postpone" /> {t("actionPostpone")}
+        </button>
+      ) : undefined}
+      footer={editable ? (
+        <div className="modal-footer-actions">
+          <button type="button" className="button-secondary" onClick={onClose}>
+            {t("cancel")}
+          </button>
+          <button data-modal-save type="submit" form={formId} className="button-primary" disabled={saving || !title.trim() || !templateId}>
+            {saving
+              ? isCreate ? t("creatingEllipsis") : t("savingEllipsis")
+              : isCreate ? t("createButton") : t("saveButton")}
+          </button>
+        </div>
+      ) : undefined}
     >
       <ModalSaveForm
+        id={formId}
         className="grid agenda-item-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -131,11 +152,6 @@ export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit,
               tone="info"
               message={item.protocol ? t("boundHint", { number: item.protocol.protocol_number }) : t("boundHintNoProtocol")}
             />
-            {editable && onPostpone ? (
-              <button type="button" className="button-secondary" onClick={onPostpone}>
-                {t("actionPostpone")}
-              </button>
-            ) : null}
           </div>
         )}
         <label className="field-stack">
@@ -196,18 +212,6 @@ export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit,
               : t("createdAt", { date: formatDate(item.created_at) })}
           </p>
         )}
-        {editable && (
-          <div className="modal-actions">
-            <button type="button" className="button-ghost" onClick={onClose}>
-              {t("cancel")}
-            </button>
-            <button data-modal-save type="submit" className="button-primary" disabled={saving || !title.trim() || !templateId}>
-              {saving
-                ? isCreate ? t("creatingEllipsis") : t("savingEllipsis")
-                : isCreate ? t("createButton") : t("saveButton")}
-            </button>
-          </div>
-        )}
       </ModalSaveForm>
     </Modal>
   );
@@ -245,7 +249,7 @@ export function AgendaPostponeModal({
   }
 
   return (
-    <Modal open title={t("postponeTitle")} description={t("postponeDescription", { title: item.title })} onClose={onClose}>
+    <Modal open size="s" icon="postpone" title={t("postponeTitle")} description={t("postponeDescription", { title: item.title })} onClose={onClose}>
       <ModalSaveForm
         className="grid agenda-item-form"
         onSubmit={(event) => {
@@ -255,7 +259,7 @@ export function AgendaPostponeModal({
       >
         <AgendaScheduleField value={schedule} onChange={setSchedule} />
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose}>
+          <button type="button" className="button-secondary" onClick={onClose}>
             {t("cancel")}
           </button>
           <button data-modal-save type="submit" className="button-primary" disabled={saving}>

@@ -25,11 +25,13 @@ describe("assignmentAudience / assignmentTiming", () => {
     expect(assignmentTiming(assignment({ offset_days_before: 3, offset_days_after: 2 }), t)).toBe("display.timing.eventsBoth(before=3,after=2)");
     expect(assignmentTiming(assignment({ offset_days_before: 3 }), t)).toBe("display.timing.eventsBefore(before=3)");
     expect(assignmentTiming(assignment({}), t)).toBe("display.timing.openUntilClosed");
+    // Zeile unter dem Titel der Karte: kurze Form («jeweils bis 14 Tage danach», 1.17)
+    expect(assignmentLine(a, t)).toBe("display.audience.eventsTagged(tag=Teamanlass) · display.timingLine.eventsAfter(after=14)");
   });
 
   it("nimmt bei Listen den Namen und die Frist, bei Einzelabgaben den spätesten Stichtag", () => {
     const list = assignment({ source_type: "list", list_name: "Sponsoring", deadline: "2027-07-04" });
-    expect(assignmentLine(list, t)).toBe("display.audience.listNamed(name=Sponsoring) · display.timing.until(date=04.07.2027)");
+    expect(assignmentLine(list, t)).toBe("display.audience.listNamed(name=Sponsoring) · display.timingLine.until(date=04.07.2027)");
     expect(assignmentAudience(list, t, { listName: "Sponsoren" })).toBe("display.audience.listNamed(name=Sponsoren)");
     const manual = assignment({
       source_type: "manual",
@@ -38,7 +40,7 @@ describe("assignmentAudience / assignmentTiming", () => {
         { id: "2", element_ref: "manual-2", name: "B", window_start: null, window_end: "2027-01-15", is_default: false, responsible_participant_ids: [] },
       ],
     });
-    expect(assignmentLine(manual, t)).toBe("display.audience.manual(count=2) · display.timing.until(date=01.02.2027)");
+    expect(assignmentLine(manual, t)).toBe("display.audience.manual(count=2) · display.timingLine.until(date=01.02.2027)");
     // Ein Element ohne Stichtag: offen, bis man sie schliesst
     const open = assignment({ source_type: "manual", manual_elements: [{ ...manual.manual_elements![0], window_end: null }, manual.manual_elements![1]] });
     expect(assignmentTiming(open, t)).toBe("display.timing.openUntilClosed");

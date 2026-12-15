@@ -19,10 +19,10 @@ export function SettingsIcon(props: Omit<SVGProps<SVGSVGElement>, "viewBox" | "f
   );
 }
 
-// Editoren (eine Vorlage, ein Import, das Erscheinungsbild mit Live-Vorschau in drei Spalten)
+// Editoren (eine Vorlage, das Erscheinungsbild mit Live-Vorschau in drei Spalten)
 // brauchen die ganze Breite: dort bleibt nur die Kopfzeile
 // «Einstellungen / <Seite>», die Unternavigation entfällt.
-const FRAMELESS = [/^\/documents\/brand/, /^\/templates\/[^/]+/, /^\/documents\/templates\//, /^\/tools\/import\/[^/]+/, /^\/tools\/word-import/];
+const FRAMELESS = [/^\/documents\/brand/, /^\/templates\/[^/]+/, /^\/documents\/templates\//];
 
 export function usesSettingsFrame(pathname: string): boolean {
   return !FRAMELESS.some((pattern) => pattern.test(pathname));

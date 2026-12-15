@@ -36,7 +36,6 @@ from app.models.entities import (
     PhotoSimilarityResult,
     SubmissionAssignment,
     SubmissionUploadFile,
-    WordImportDocument,
 )
 from app.repositories.file_repository import ProtocolImageRepository, StoredFileRepository
 from app.schemas.files import (
@@ -91,7 +90,7 @@ from app.services.photo_similarity import (
     sort_best_first,
     verified_duplicate_groups,
 )
-from app.services.upload_lock import BACKGROUND_TIMEOUT_SECONDS, UPLOAD_LOCK_NAMESPACE, UploadLockBusy, acquire_upload_lock, acquire_upload_lock_sync
+from app.services.upload_lock import BACKGROUND_TIMEOUT_SECONDS, UPLOAD_LOCK_NAMESPACE, UploadLockBusy, acquire_upload_lock
 from app.services.upload_pipeline import (
     ALLOWED_IMAGE_MIME_TYPES,
     GALLERY_DIRECT_IMAGE_MAX_BYTES,
@@ -99,18 +98,13 @@ from app.services.upload_pipeline import (
     GalleryZipVideo,
     GalleryZipRejection,
     MAX_UPLOAD_BYTES,
-    MAX_ZIP_TOTAL_BYTES,
     PDF_MIME_TYPE,
-    WORD_IMPORT_ALLOWED_MIME_TYPES,
-    WORD_IMPORT_MIME_TYPE,
     _closest_perceptual_match,
     _compute_perceptual_hash,
     _content_matches_mime,
     _sniff_document_mime,
     _sniff_image_mime,
     _sniff_live_clip_mime,
-    _sniff_word_import_mime,
-    extract_word_import_files_from_zip,
     upload_failure,
     generate_thumbnail_bytes,
     ingest_file,
@@ -898,7 +892,7 @@ class FileService:
             tags_url = self.build_tags_url(row.public_id)
             metadata_url = self.build_metadata_url(row.public_id)
             ref_href = f"/protocols/{row.ref_public_id}" if row.ref_public_id is not None else None
-        else:  # word_import / gallery_upload - no dedicated per-document frontend route to link to
+        else:  # gallery_upload - no dedicated per-document frontend route to link to
             content_url = self.build_content_url(row.public_id)
             thumbnail_url = self.build_thumbnail_url(row.public_id) if has_still else None
             tags_url = self.build_tags_url(row.public_id)
@@ -1754,7 +1748,7 @@ class FileService:
         # Mandanten (CONC-008), danach unter Lock erneut prüfen und speichern.
         reject_duplicates()
 
-        # Unlike word-import documents and abgabebox uploads, protocol images were never
+        # Unlike abgabebox uploads, protocol images were never
         # scanned at all (audit finding, 2026-08-25) - scan_status defaulted to "clean" in
         # the DB, so the image was treated as already-verified even though it never was.
         # scan_many() (not scan_bytes()) even for this single file: this method runs on the
@@ -2629,7 +2623,7 @@ class FileService:
                 db.commit()
                 continue
             except UploadLockBusy:
-                # Upload-Lock des Mandanten länger belegt (z. B. Word-Import) - Job bleibt in der
+                # Upload-Lock des Mandanten länger belegt (z. B. ein grosser Dokument-Upload) - Job bleibt in der
                 # Warteschlange und wird beim nächsten Tick fortgesetzt (processed_files bleibt).
                 db.rollback()
                 db.refresh(job)
@@ -3024,61 +3018,6 @@ class FileService:
             viewer=_gallery_job_viewer(db, job),
         )
 
-    def save_word_import_document(
-        self,
-        db: Session,
-        *,
-        tenant_id: int,
-        filename: str,
-        content: bytes,
-        created_by: int | None = None,
-        viewer=None,
-    ) -> StoredFile:
-        """Stays a plain synchronous method (unlike save_protocol_image/save_gallery_uploads):
-        its caller, WordImportQueueService.ingest(), itself runs inside run_in_threadpool()
-        (see routes/word_import.py) because analyze() is a long, synchronous parse - there is
-        no event loop to block here in the first place, so the plain blocking scanner.scan_bytes()
-        is the right tool, not scan_many()."""
-        acquire_upload_lock_sync(db, tenant_id)
-        # viewer: 409 nur für Dateien, die die Person sieht; sonst eigene Kopie (kein Orakel)
-        _, duplicates = self._filter_exact_duplicates(db, tenant_id, [(filename, content)], viewer=viewer)
-        if duplicates:
-            raise HTTPException(status_code=409, detail=duplicates[0])
-        self.ensure_storage()
-
-        # SECURITY: scan before anything ever touches disk - an uploaded .docx/.pdf is
-        # opened later by every writer/admin of the tenant via "Original-Dokument öffnen"
-        # (GET /stored-files/{id}/content), so this is the point where malware smuggled
-        # in a structurally-valid document must be caught. 'infected' is rejected outright
-        # (nothing is written, no StoredFile row created). 'pending' (ClamAV unreachable)
-        # still gets stored - fail-open, same convention as the abgabebox scanner - but is
-        # blocked from download until the periodic rescan sweep resolves it, see
-        # get_stored_file_content() in routes/files.py and rescan_pending_internal_files()
-        # below.
-        scan_status = scanner.scan_bytes(content, host=settings.clamav_host, port=settings.clamav_port)
-
-        result = ingest_file(
-            db,
-            tenant_id=tenant_id,
-            content=content,
-            original_filename=filename,
-            scan_status=scan_status,
-            sniff=_sniff_word_import_mime,
-            max_bytes=MAX_UPLOAD_BYTES,
-            storage_subdir_parts=("word-imports", f"tenant-{tenant_id}"),
-            enable_perceptual_dedupe=False,
-            enable_thumbnail=False,
-            created_by=created_by,
-            too_large_message=f"Datei zu gross. Maximum {MAX_UPLOAD_BYTES // 1024 // 1024} MB",
-            unsupported_format_message="Datei ist keine gültige .docx- oder .pdf-Datei",
-            infected_message=f"Datei '{filename}' wurde von der Virenprüfung als infiziert erkannt und wurde nicht gespeichert",
-            stored_file_repository=self.stored_file_repository,
-        )
-        # Allgemeine Dokumentebene (PDF-Ansicht, Textextraktion) - unabhängig vom
-        # protokollspezifischen Import, der die Datei weiter selbst liest.
-        document_service.register_upload(db, result.stored_file)
-        return result.stored_file
-
     def rescan_pending_internal_files(self, db: Session) -> dict:
         """Periodic sweep (see main.py's upload_pipeline_rescan_loop) for the three internal
         upload paths' StoredFile rows still marked 'pending' because ClamAV was unreachable at
@@ -3130,8 +3069,8 @@ class FileService:
         self, db: Session, tenant_id: int, file_ids: list[uuid.UUID], *, eraser=None
     ) -> tuple[list[uuid.UUID], list[str]]:
         """Bulk hard-delete for the Fotos page's multi-select "Löschen" action and the
-        "Ähnliche" tab's "Nur beste behalten" - gallery uploads only. Protocol images,
-        word-import source documents and submission uploads each have their own deletion
+        "Ähnliche" tab's "Nur beste behalten" - gallery uploads only. Protocol images and
+        submission uploads each have their own deletion
         semantics this must not bypass (a dedicated permission-checked route, or a soft-
         delete owned by the abgabebox sync), so any id resolving to one of those sources is
         reported back as an error instead of deleted - same partial-success shape as

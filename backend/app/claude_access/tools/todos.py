@@ -7,8 +7,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.swiss_date import swiss_today
-from app.claude_access.policy import Output, Principal
-from app.claude_access.sources import protocols as protocol_source
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output
 from app.claude_access.sources import todos as source
 from app.claude_access.tools.common import Cursor, Limit, TagText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
@@ -64,7 +64,7 @@ def _item(row, masker) -> dict:
 
 
 @tool(
-    name="todos_list", title="hocX: Pendenzen auflisten", area="todos", permission=P.MEETINGS_READ, input_model=TodosListInput,
+    name="todos_list", group="todos", channels=("connector", "assistant"), title="hocX: Pendenzen auflisten", area="todos", permission=P.MEETINGS_READ, input_model=TodosListInput,
     description=(
         "Listet Pendenzen (Aufgaben) des Vereins, die diese Verbindung freigibt: Aufgabe, Status, Fälligkeit, Tags, "
         "Protokoll (Nummer/Datum) und Zuständige (je nach Verbindung maskiert, «Person 1»). Bussen sind nie enthalten; "
@@ -73,7 +73,7 @@ def _item(row, masker) -> dict:
         "Mit cursor aus next_cursor weiterblättern."
     ),
 )
-def todos_list(db, principal: Principal, args: TodosListInput) -> Output:
+def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     offset = offset_of(args.cursor)
     masked = principal.mask_names_for("todos")
     # Mit Namensmaskierung kein frei gewählter Tag-Filter: Tags können Namen enthalten, die Treffer
@@ -84,7 +84,7 @@ def todos_list(db, principal: Principal, args: TodosListInput) -> Output:
         db, principal, source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag),
         offset=offset, limit=args.limit,
     )
-    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
+    masker = principal.masker(db) if masked else None
     items = [_item(row, masker) for row in rows]
     data = {"pendenzen": items, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(items))}
     if masked and args.tag:
@@ -104,7 +104,7 @@ class TodoStatsInput(BaseModel):
 
 
 @tool(
-    name="todo_stats", title="hocX: Pendenzen zählen", area="todos", permission=P.MEETINGS_READ, input_model=TodoStatsInput,
+    name="todo_stats", group="todos", channels=("connector", "assistant"), title="hocX: Pendenzen zählen", area="todos", permission=P.MEETINGS_READ, input_model=TodoStatsInput,
     description=(
         "Zählt die Pendenzen, die todos_list liefern würde (von hocX gerechnet): gesamt, offen, in Arbeit, erledigt, "
         "abgebrochen, überfällig, ohne Fälligkeit, fällig in 7 und 30 Tagen, erledigt in den letzten 30 Tagen. "
@@ -112,14 +112,14 @@ class TodoStatsInput(BaseModel):
         "Nur Zahlen, keine Namen; Bussen nie."
     ),
 )
-def todo_stats(db, principal: Principal, args: TodoStatsInput) -> Output:
+def todo_stats(db, principal: ToolContext, args: TodoStatsInput) -> Output:
     masked = principal.mask_names_for("todos")
     # Wie todos_list: mit Namensmaskierung kein frei gewählter Tag (die Zahl verriete sonst, welche
     # Pendenzen einen bestimmten Namen als Tag tragen)
     tag = None if masked else args.tag
     today = swiss_today()
     numbers = source.stats(db, principal, source.ListArgs(only_mine=args.only_mine, tag=tag), today=today, per_day_days=args.per_day_days)
-    data = {"stand": today.isoformat(), "zahlen": numbers, "nur_offene_freigegeben": bool(principal.config.todos and principal.config.todos.only_open)}
+    data = {"stand": today.isoformat(), "zahlen": numbers, "nur_offene_freigegeben": bool(principal.filters("todos") and principal.filters("todos").only_open)}
     if masked and args.tag:
         data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; gezählt wurden alle passenden Pendenzen."
     # Keine Objekte in der Ausgabe: nichts nachzuprüfen; die Zählung nutzt dieselbe Abfrage wie todos_list

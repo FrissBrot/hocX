@@ -166,12 +166,14 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
     if (saved.access_mode !== "internal") setCreatedAssignment(saved);
   }
 
-  async function copyAssignmentLink(url: string) {
+  async function copyAssignmentLink(url: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(url);
       showToast(t("cards.linkCopied"), "success");
+      return true;
     } catch {
       showToast(t("cards.copyFailed"), "error");
+      return false;
     }
   }
 
@@ -261,16 +263,19 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
     if (!hint) return null;
     const target = boxHintTarget(hint);
     const actionLabel = boxHintTexts.actionLabel(hint);
+    // Eine Zeile mit Punkt, Text und Textlink statt Badge + Text + Knopf (Design «Abgaben Karten», 1.17)
     return (
-      <div className="subm-card-box-hint" data-testid="submission-box-hint" data-kind={hint.kind}>
-        <Badge variant={boxHintVariant(hint)} dot>{boxHintTexts.badge(hint)}</Badge>
-        <span className={hint.kind === "personalOnly" ? "subm-card-box-hint-text muted" : "subm-card-box-hint-text"}>
+      <div className={`subm-card-hint subm-card-hint-${boxHintVariant(hint)}`} data-testid="submission-box-hint" data-kind={hint.kind}>
+        <span className="subm-card-hint-dot" aria-hidden="true" />
+        <span className="subm-card-hint-text">
+          <strong>{boxHintTexts.badge(hint)}</strong>
+          {" · "}
           {boxHintTexts.text(hint, assignment)}
         </span>
         {canManage && target && actionLabel ? (
           <button
             type="button"
-            className="button-secondary subm-card-box-hint-action"
+            className="subm-card-hint-link"
             onClick={() => {
               if (target.kind === "links") setLinksModalOpen(true);
               else openEdit(assignment, target.section);
@@ -294,7 +299,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         publicUrl={assignment.access_mode === "internal" ? null : assignmentPublicUrl(assignment, links)}
         boxHint={renderBoxHint(assignment)}
         onOpen={() => openDetail(assignment.id)}
-        onCopyLink={(url) => void copyAssignmentLink(url)}
+        onCopyLink={copyAssignmentLink}
         onEdit={() => openEdit(assignment)}
         onDelete={() => void deleteAssignment(assignment.id)}
       />

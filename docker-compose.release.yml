@@ -694,18 +694,6 @@ services:
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-tenant-import.middlewares=maintenance-errors-api@file,${ROUTER_PREFIX:-hocx}-tenant-import-body-limit,admin-gate@file"
       - "traefik.http.services.${ROUTER_PREFIX:-hocx}-tenant-import.loadbalancer.server.port=8000"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-tenant-import-body-limit.buffering.maxRequestBodyBytes=2149580800"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-word-import.rule=Host(`${TRAEFIK_DOMAIN}`) && PathPrefix(`/api/tools/word-import`) && Method(`POST`)"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-word-import.entrypoints=websecure"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-word-import.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-word-import.priority=200"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-word-import.service=${ROUTER_PREFIX:-hocx}-word-import"
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-word-import.middlewares=maintenance-errors-api@file,${ROUTER_PREFIX:-hocx}-word-import-ratelimit,${ROUTER_PREFIX:-hocx}-word-import-body-limit"
-      - "traefik.http.services.${ROUTER_PREFIX:-hocx}-word-import.loadbalancer.server.port=8000"
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-word-import-ratelimit.ratelimit.average=20"
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-word-import-ratelimit.ratelimit.burst=10"
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-word-import-ratelimit.ratelimit.period=1m"
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-word-import-ratelimit.ratelimit.sourcecriterion.ipstrategy.ipv6subnet=64"
-      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-word-import-body-limit.buffering.maxRequestBodyBytes=157286400"
 
       # Galerie streamt direkt zum Backend (10 GiB + 1 MiB, dort begrenzt).
       # Kein Traefik-Buffer: sonst läge jedes ZIP doppelt auf Platte.

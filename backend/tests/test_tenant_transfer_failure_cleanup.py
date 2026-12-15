@@ -65,7 +65,8 @@ def test_failed_import_after_files_leaves_no_tenant_and_no_files(db, storage, mo
     assert db.scalar(select(Tenant.id).where(Tenant.name == "Import")) is None
     # Aufgeräumt wird per Tombstone; physisch entfernt erst der Purge-Job (S3-008).
     get_object_store().purge_deleted(db)
-    assert _physical_keys("tenant_imports/") == before
+    # Nichts Neues übrig; purge_deleted darf Grabsteine früherer Tests derselben Datenbank mitnehmen
+    assert _physical_keys("tenant_imports/") - before == set()
 
 
 def test_failed_clone_after_files_leaves_no_tenant_and_no_files(db, storage, monkeypatch):
@@ -78,7 +79,7 @@ def test_failed_clone_after_files_leaves_no_tenant_and_no_files(db, storage, mon
 
     assert db.scalar(select(Tenant.id).where(Tenant.name == "Kopie")) is None
     get_object_store().purge_deleted(db)
-    assert _physical_keys("tenant_clones/") == before
+    assert _physical_keys("tenant_clones/") - before == set()
 
 
 def test_cleanup_failure_does_not_mask_original_error(db, storage, monkeypatch):

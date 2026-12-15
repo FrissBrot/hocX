@@ -27,8 +27,9 @@ def _role_keys(db, tenant_id: int, system_key: str) -> set[str]:
 def test_new_tenant_reader_has_exactly_the_narrow_default(db):
     tenant = make_tenant(db, "Neuer Verein", legacy_reader=False)
 
-    # assistant.use: seit 1170_assistant_a1 für alle Rollen (Hilfe ohne Organisationsdaten)
-    assert _role_keys(db, tenant.id, "reader") == {"meetings.read", "todos.complete_own", "assistant.use"}
+    # assistant.use: seit 1170_assistant_a1 für alle Rollen (Hilfe ohne Organisationsdaten);
+    # assistant.data: seit 1620_assistant_a2 für alle Rollen mit assistant.use
+    assert _role_keys(db, tenant.id, "reader") == {"meetings.read", "todos.complete_own", "assistant.use", "assistant.data"}
     assert NO_LONGER_FOR_READERS <= _role_keys(db, tenant.id, "kassier")
     assert NO_LONGER_FOR_READERS <= _role_keys(db, tenant.id, "writer")
 

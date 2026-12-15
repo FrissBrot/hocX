@@ -82,7 +82,7 @@ services:
     group_add:
       - "5001"
     # The official image declares `/tmp` as a VOLUME (see traefik/traefik's Dockerfile) - the
-    # buffering middleware (maxRequestBodyBytes, used for tenant-import/word-import/abgabebox-
+    # buffering middleware (maxRequestBodyBytes, used for tenant-import/abgabebox-
     # upload elsewhere in this repo) spools any request body over 1 MiB to a temp file there
     # by default, and those routes allow bodies up to ~2 GiB. A tmpfs (RAM-backed) mount here
     # would count against mem_limit above and get OOM-killed on a large legitimate upload, so

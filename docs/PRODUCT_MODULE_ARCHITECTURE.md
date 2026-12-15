@@ -62,7 +62,7 @@ Jede Zeile ist im Feature-Katalog (`docs/COMPLETE_FEATURE_CATALOG.md`) einem Fea
 | Anwesenheit, Abmelden aus dem Dashboard | vollständig | `routes/protocols.py` (`/excuse`), Dashboard |
 | Strukturierte Listen und Jahresstände (Tabellen-Snapshots je Zyklus) | vollständig | `routes/lists.py`, `routes/table_snapshots.py`, Job `cycle_snapshot` |
 | Aufgabenpakete (wiederkehrende Aufgaben je Zyklus) | vollständig (nur Desktop) | `routes/task_packages.py`, Job `task_package_rollover` |
-| Word-/PDF-Import (Analyse, Warteschlange, Assistent, Lernmodell) | vollständig; zwei parallele Oberflächen | `routes/word_import.py`, `/tools/import`, `/tools/word-import` |
+| Word-/PDF-Import (Analyse, Warteschlange, Assistent, Lernmodell) | entfernt in 1.17, Neubau geplant; früher zwei parallele Oberflächen | `routes/word_import.py`, `/tools/import`, `/tools/word-import` |
 | Dashboard und Statistik | vollständig | `/`, `/statistics`, `routes/statistics.py` |
 | Kalender-Abos (ICS für Termine und Pendenzen) | vollständig | `routes/calendar_feeds.py`, `/profile/connections` |
 | Einladung und Traktandenliste als PDF | vollständig (Versand fehlt) | Dokumenttypen `invitation`, `agenda` |

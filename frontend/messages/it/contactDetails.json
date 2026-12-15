@@ -1,0 +1,126 @@
+{
+  "title": "Dati di contatto",
+  "emptyValue": "–",
+  "updatedAt": "Ultima modifica il {date}",
+  "nicknameQuoted": "«{nickname}»",
+  "fields": {
+    "nickname": "Soprannome",
+    "birthdate": "Data di nascita",
+    "phone_mobile": "Cellulare",
+    "phone_other": "Altro numero",
+    "address_extra": "Complemento d’indirizzo",
+    "street": "Via e n.",
+    "zip": "NPA",
+    "town": "Località",
+    "country": "Paese"
+  },
+  "labels": {
+    "address": "Indirizzo",
+    "phone": "Telefono"
+  },
+  "person": {
+    "description": "Soprannome, indirizzo, telefono e data di nascita. Visibili solo con il diritto «Vedere i dati di contatto» e in una sessione confermata con il secondo fattore.",
+    "empty": "Nessun dato di contatto registrato.",
+    "readOnly": "Possono modificarli le persone che hanno anche «Gestire i partecipanti».",
+    "note": "Visibile solo con «Vedere i dati di contatto» e un secondo fattore"
+  },
+  "profile": {
+    "description": "Il tuo indirizzo, i numeri di telefono, la data di nascita e il soprannome. Puoi modificarli tu stesso; il soprannome è visibile a tutti i membri, il resto solo alle persone con il diritto «Vedere i dati di contatto»."
+  },
+  "mfa": {
+    "message": "I dati di contatto sono visibili solo in una sessione confermata con il secondo fattore. Conferma con il tuo codice o la tua passkey.",
+    "stillMissing": "La sessione non è ancora confermata con il secondo fattore. Configura un codice o una passkey in «Il mio profilo › Sicurezza» e conferma.",
+    "confirm": "Conferma con il secondo fattore",
+    "setup": "Configura il secondo fattore",
+    "stepUpDescription": "Indirizzo, telefono e data di nascita sono particolarmente protetti. Conferma con il tuo codice o la tua passkey.",
+    "title": "Protetto dal secondo fattore"
+  },
+  "actions": {
+    "edit": "Modifica",
+    "history": "Cronologia",
+    "historyOwn": "La mia cronologia"
+  },
+  "edit": {
+    "titleFor": "Dati di contatto di {name}",
+    "titleOwn": "I miei dati di contatto",
+    "descriptionOther": "Un campo vuoto rimuove il valore. Il valore precedente resta nella cronologia.",
+    "descriptionOwn": "Le modifiche valgono subito. Un campo vuoto rimuove il valore; quello precedente resta nella tua cronologia.",
+    "nameGroup": "Persona",
+    "nicknameHelp": "Visibile a tutti i membri, accanto al nome.",
+    "addressExtraHelp": "p. es. c/o, casella postale o appartamento",
+    "countryNone": "Nessun paese",
+    "countryPlaceholder": "{country} (predefinito)",
+    "countrySearch": "Cerca paese",
+    "countryEmpty": "Nessun paese trovato.",
+    "countryHelp": "Senza indicazione vale {country}.",
+    "phoneHelp": "In qualsiasi formato, p. es. 079 123 45 67 o +49 30 1234567. Senza prefisso internazionale vale la Svizzera.",
+    "historyNote": "Ogni modifica resta nella cronologia con il valore precedente.",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "savedToast": "Dati di contatto salvati.",
+    "failed": "Impossibile salvare i dati di contatto."
+  },
+  "history": {
+    "titleFor": "Cronologia dei dati di contatto di {name}",
+    "titleOwn": "Cronologia dei miei dati di contatto",
+    "descriptionOther": "Valori precedenti con data, autore e modalità della modifica.",
+    "descriptionOwn": "I tuoi valori precedenti con data, autore e modalità della modifica.",
+    "columns": {
+      "when": "Modificato il",
+      "field": "Campo",
+      "old": "Prima",
+      "new": "Dopo",
+      "by": "Da"
+    },
+    "empty": "Ancora nessuna modifica.",
+    "emptyValue": "(vuoto)",
+    "byActor": "{name} ({source})",
+    "source": {
+      "self": "personalmente",
+      "manual": "amministrazione",
+      "import": "importazione",
+      "hitobito": "banca dati dei membri",
+      "retention": "conservazione"
+    },
+    "retentionNote": "Per quanto tempo restano i valori precedenti lo stabilisce l’organizzazione in Impostazioni › Protezione dei dati › Conservazione."
+  },
+  "erase": {
+    "title": "Rimuovi valore e cronologia",
+    "help": "Per una richiesta di cancellazione: svuota il campo ed elimina tutti i suoi valori precedenti. Non si può annullare.",
+    "choose": "Scegli campo",
+    "search": "Cerca campo",
+    "none": "Niente da rimuovere.",
+    "action": "Rimuovi valore e cronologia",
+    "confirmTitle": "Rimuovere «{field}» e la sua cronologia?",
+    "confirmMessage": "{count, plural, =0 {«{field}» verrà svuotato. Nella cronologia non c’è nulla al riguardo.} one {«{field}» verrà svuotato e # voce precedente della cronologia eliminata. Non si può annullare.} other {«{field}» verrà svuotato e # voci precedenti della cronologia eliminate. Non si può annullare.}}",
+    "confirmLabel": "Rimuovi definitivamente",
+    "doneToast": "{count, plural, =0 {«{field}» rimosso.} one {«{field}» e # voce di cronologia rimossi.} other {«{field}» e # voci di cronologia rimossi.}}",
+    "failed": "Rimozione non riuscita."
+  },
+  "errors": {
+    "contact_details_mfa_required": "I dati di contatto sono visibili solo in una sessione confermata con il secondo fattore.",
+    "contact_phone_invalid": "{field}: questo numero di telefono non è valido.",
+    "contact_country_invalid": "Paese sconosciuto.",
+    "contact_birthdate_invalid": "La data di nascita deve essere tra il 1900 e oggi.",
+    "contact_invalid_characters": "{field}: contiene caratteri non ammessi.",
+    "contact_too_long": "{field}: troppo lungo.",
+    "contact_unknown_field": "Campo sconosciuto.",
+    "contact_zip_invalid": "In Svizzera e nel Liechtenstein il NPA ha quattro cifre.",
+    "contact_invalid": "Un valore non è valido. Controlla i dati inseriti."
+  },
+  "assignments": {
+    "title": "Funzioni e assegnazioni",
+    "description": "Origine: liste con «Mostra nel profilo». Solo la denominazione di ogni voce; si modifica nella lista.",
+    "descriptionOwn": "Le tue funzioni e assegnazioni dalle liste dell'organizzazione. Le può modificare chi modifica la lista.",
+    "empty": "Nessuna funzione o assegnazione in corso.",
+    "since": "dal {date}",
+    "period": "{from} – {to}",
+    "until": "fino al {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Senza denominazione",
+    "listLink": "Lista ›",
+    "openList": "Apri la lista «{list}»",
+    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}"
+  },
+  "age": "{years, plural, one {# anno} other {# anni}}"
+}

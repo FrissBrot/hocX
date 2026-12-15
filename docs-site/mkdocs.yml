@@ -109,7 +109,7 @@ nav:
       - Externe Quellen & Aktivitäten: benutzer/externe-quellen.md
       - Feiertage & Schulferien: benutzer/feiertage.md
       - Dateien importieren: benutzer/datei-import.md
-      - Word-Import: benutzer/word-import.md
+      - Word-Import (entfernt): benutzer/word-import.md
       - Dokumente & Document Studio: benutzer/dokumente.md
       - Echtheit prüfen: benutzer/echtheit.md
       - Einstellungen & Domains: benutzer/einstellungen.md
@@ -127,7 +127,6 @@ nav:
       - Live-Zusammenarbeit im Protokoll: technik/zusammenarbeit.md
       - Dokument-Engine: technik/dokument-engine.md
       - Document Studio: technik/document-studio.md
-      - Import-Testbook: technik/import-testbook.md
       - Abgabe-Links-Testbook: technik/abgabe-links-testbook.md
       - Upload-Testbook: technik/upload-testbook.md
       - Backup-Testbook: technik/backup-testbook.md

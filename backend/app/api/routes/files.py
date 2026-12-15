@@ -146,8 +146,7 @@ access_service = AccessService()
 submission_service = SubmissionService()
 
 # Ganzer Batch (Summe aller gestagten Dateien eines Upload-Requests): grösszügiger als eine
-# einzelne Datei, aber trotzdem endlich - selbes Limit-Muster wie beim Word-Import-Batch-
-# Upload. Bewusst gleich gross wie GALLERY_ZIP_MAX_BYTES (eine einzelne ZIP-Datei ist der
+# einzelne Datei, aber trotzdem endlich. Bewusst gleich gross wie GALLERY_ZIP_MAX_BYTES (eine einzelne ZIP-Datei ist der
 # haeufigste Fall) statt eines eigenen, kleineren Werts.
 MAX_GALLERY_UPLOAD_BATCH_FILES = 50
 MAX_GALLERY_UPLOAD_BATCH_BYTES = GALLERY_ZIP_MAX_BYTES
@@ -198,7 +197,7 @@ def list_files(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Alle vom Mandanten hochgeladenen Dateien (Protokoll-Bilder, Word-Import-Quelldokumente,
+    """Alle vom Mandanten hochgeladenen Dateien (Protokoll-Bilder, Ablage-Dokumente,
     Abgabebox-Uploads) fuer die "Dateien"- und "Fotos"-Uebersichtsseiten (only_images/
     exclude_images trennen die beiden). Nur mit files.manage: dies
     ist eine mandantenweite Aggregatsicht ueber alle Protokolle hinweg, nicht scopebar auf
@@ -677,7 +676,7 @@ async def upload_gallery_images(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Direkter Bild-Upload fuer die "Fotos"-Galerie (nicht an ein Protokoll/Word-Import/
+    """Direkter Bild-Upload fuer die "Fotos"-Galerie (nicht an ein Protokoll/
     Abgabe gebunden) - unterstuetzt einzelne Bilddateien und .zip-Archive, aus denen nur
     Bilddateien uebernommen werden (siehe iter_gallery_zip_entries). This request only
     streams the raw upload(s) to disk and queues a gallery_upload_job - Magic-Byte-Pruefung,
@@ -717,7 +716,7 @@ async def _upload_gallery_images_impl(  # loop-ok: nur über run_coroutine_in_th
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Direkter Bild-Upload fuer die "Fotos"-Galerie (nicht an ein Protokoll/Word-Import/
+    """Direkter Bild-Upload fuer die "Fotos"-Galerie (nicht an ein Protokoll/
     Abgabe gebunden) - unterstuetzt einzelne Bilddateien und .zip-Archive, aus denen nur
     Bilddateien uebernommen werden (siehe iter_gallery_zip_entries). This request only
     streams the raw upload(s) to disk and queues a gallery_upload_job - Magic-Byte-Pruefung,

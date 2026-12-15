@@ -21,7 +21,7 @@ from app.schemas.table_snapshot import (
     TableSnapshotRowsRead,
     TableSnapshotTableSummary,
 )
-from app.services import list_legacy_adapter, public_id_service
+from app.services import list_columns, list_legacy_adapter, public_id_service
 from app.services.audit_service import AuditService
 from app.services.event_service import swiss_today
 from app.services.snapshot_list_references import snapshot_list_rows
@@ -194,7 +194,10 @@ def _rows_for_read(db: Session, tenant_id: int, cycle_config_id: int, cycle_year
         result.append({
             **row,
             "columns": [
-                {"id": str(column["key"]), "title": column.get("title") or "", "value_type": column.get("value_type") or "text", "sort_index": column.get("sort_index") or 0}
+                {
+                    "id": str(column["key"]), "title": column.get("title") or "", "value_type": column.get("value_type") or "text",
+                    "sort_index": column.get("sort_index") or 0, **list_columns.snapshot_settings(column),
+                }
                 for column in columns
             ],
             "label_column_id": role(row.get("label_column_id")) or next((str(c["key"]) for c in columns if c.get("value_type") in ("text", "event")), None),
@@ -343,12 +346,16 @@ def update_snapshot_row(
             column_rows=_sibling_rows(db, user.current_tenant_id, cfg.id, cycle_year, "list_column"),
         )
         upgraded = list_legacy_adapter.upgrade_table_snapshot_rows("list_entry", [row], columns_by_definition=columns_by_definition)[0]
-        allowed = {str(column["key"]) for column in columns_by_definition.get(row.get("list_definition_id"), [])}
+        allowed = {str(column["key"]): column for column in columns_by_definition.get(row.get("list_definition_id"), [])}
         new_values = payload.values.get("values_json") if isinstance(payload.values.get("values_json"), dict) else upgraded.get("values_json", {})
         updated_row = {
             **{k: v for k, v in upgraded.items() if k != "values_json"},
             "sort_index": payload.values.get("sort_index", upgraded.get("sort_index", 0)),
-            "values_json": {key: value for key, value in new_values.items() if key in allowed and isinstance(value, dict)},
+            # Nur Keys der Spalten dieser Liste, Werte geprüft für den Typ der Spalte (1.17)
+            "values_json": {
+                key: stored for key, value in new_values.items()
+                if key in allowed and (stored := list_columns.sanitize_backup_value(allowed[key], value))
+            },
             "id": row["id"], "public_id": row["public_id"],
         }
         updated_row = snapshot_list_rows(db, [updated_row], user.current_tenant_id)[0]

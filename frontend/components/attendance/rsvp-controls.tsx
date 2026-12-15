@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
 import { REASON_CATEGORIES, type ReasonCategory, type Rsvp, type RsvpPayload } from "@/lib/attendance/api";
 import { formatDateTime } from "@/lib/utils/format";
 
@@ -27,8 +26,6 @@ export function RsvpControls({ rsvp, rsvpLate = false, canRespond, deadlineAt = 
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
-  const [category, setCategory] = useState<ReasonCategory>("none");
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(payload: RsvpPayload) {
@@ -37,8 +34,6 @@ export function RsvpControls({ rsvp, rsvpLate = false, canRespond, deadlineAt = 
       await onSubmit(payload);
       setEditing(false);
       setDeclineOpen(false);
-      setNote("");
-      setCategory("none");
     } catch {
       // Toast zeigt der Aufrufer
     } finally {
@@ -80,35 +75,76 @@ export function RsvpControls({ rsvp, rsvpLate = false, canRespond, deadlineAt = 
       {canRespond && deadlineAt && !answered ? (
         <span className="field-help">{t("deadline", { at: formatDateTime(deadlineAt, locale) })}</span>
       ) : null}
-      <Modal open={declineOpen} onClose={() => setDeclineOpen(false)} title={onBehalfOf ? t("declineTitleFor", { name: onBehalfOf }) : t("declineTitle")}>
-        <div className="grid">
-          <label className="field-stack">
-            <span className="field-label">{t("reasonLabel")}</span>
-            <Select value={category} onChange={(event) => setCategory(event.target.value as ReasonCategory)}>
-              {REASON_CATEGORIES.map((value) => (
-                <option key={value} value={value}>{t(`reasons.${value}`)}</option>
-              ))}
-            </Select>
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("noteLabel")}</span>
-            <textarea value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
-            <span className="field-help">{t("noteHelp")}</span>
-          </label>
-          <p className="field-help">{t("visibility")}</p>
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={() => setDeclineOpen(false)}>{t("cancel")}</button>
-          <button
-            type="button"
-            className="button-primary"
-            disabled={busy}
-            onClick={() => void submit({ rsvp: "declined", reason_category: category, reason_note: note.trim() || null })}
-          >
-            {t("confirmDecline")}
-          </button>
-        </div>
-      </Modal>
+      <DeclineDialog
+        open={declineOpen}
+        onClose={() => setDeclineOpen(false)}
+        title={onBehalfOf ? t("declineTitleFor", { name: onBehalfOf }) : t("declineTitle")}
+        busy={busy}
+        forOther={!!onBehalfOf}
+        onConfirm={(category, note) => submit({ rsvp: "declined", reason_category: category, reason_note: note })}
+      />
     </div>
+  );
+}
+
+/** Abmelden mit Grund (Konzept 6.5, Design «Termin-Dialog»): Grund als Knöpfe, freiwillige Notiz ohne
+ * Gesundheitsdetails, Hinweis zur Sichtbarkeit. Für die eigene Rückmeldung und stellvertretend. */
+export function DeclineDialog({ open, onClose, title, description, busy = false, forOther = false, onConfirm }: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  /** z. B. «Gesamtprobe · So 20.12. 19:00» */
+  description?: string;
+  busy?: boolean;
+  /** Stellvertretend: Sichtbarkeitshinweis spricht von «der Person» statt «du» */
+  forOther?: boolean;
+  onConfirm: (category: ReasonCategory, note: string | null) => void | Promise<void>;
+}) {
+  const t = useTranslations("events.attendance.rsvp");
+  const [category, setCategory] = useState<ReasonCategory>("none");
+  const [note, setNote] = useState("");
+  const reasonLabelId = useId();
+  // Bei jedem Öffnen frisch
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setCategory("none");
+      setNote("");
+    }
+  }
+  return (
+    <Modal open={open} onClose={onClose} title={title} description={description}>
+      <div className="grid">
+        <div className="field-stack">
+          <span className="field-label" id={reasonLabelId}>{t("reasonLabel")}</span>
+          <div className="attendance-reason-buttons" role="group" aria-labelledby={reasonLabelId}>
+            {REASON_CATEGORIES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`button-pill${category === value ? " button-pill-active" : ""}`}
+                aria-pressed={category === value}
+                onClick={() => setCategory(value)}
+              >
+                {t(`reasons.${value}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="field-stack">
+          <span className="field-label">{t("noteLabel")}</span>
+          <textarea value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
+          <span className="field-help">{t("noteHelp")}</span>
+        </label>
+        <p className="field-help">{forOther ? t("visibilityFor") : t("visibility")}</p>
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="button-ghost" onClick={onClose}>{t("cancel")}</button>
+        <button type="button" className="button-primary" disabled={busy} onClick={() => void onConfirm(category, note.trim() || null)}>
+          {t("confirmDecline")}
+        </button>
+      </div>
+    </Modal>
   );
 }
