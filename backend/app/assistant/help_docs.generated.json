@@ -340,7 +340,7 @@
    "anchor": "erfassen",
    "page_title": "Anliegen",
    "heading": "Erfassen",
-   "text": "Anliegen erfassen öffnet das Popup:\n1. Titel und Text (gleicher Editor wie im Protokoll).\n2. Protokollvorlage: Das Popup wählt die zuletzt verwendete Vorlage vor (gespeichert je Person).\n3. Traktandum: ein Punkt der Vorlage, oder Ohne Traktandum (Vorgabe, solange keiner\n gewählt ist). Dann steht das Anliegen im Protokoll unter «Weitere Anliegen».\n4. Termin (siehe unten):\n - Nächste Sitzung: im nächsten Protokoll dieser Vorlage, das noch geplant oder\n vorbereitet ist und ab heute datiert.\n - Monat: erst im nächsten solchen Protokoll ab dem Ersten des gewählten Monats.\nDie Liste zeigt, wer das Anliegen erfasst hat (nicht änderbar) und in welchem Protokoll es steht.\nSteht noch kein passendes Protokoll an, zeigt sie «Noch kein Protokoll». Das Anliegen erscheint\ndann, sobald ein solches Protokoll erstellt wird.",
+   "text": "Anliegen erfassen öffnet das Popup:\n1. Titel und Text (gleicher Editor wie im Protokoll).\n2. Protokollvorlage: Das Popup wählt die zuletzt verwendete Vorlage vor (gespeichert je Person).\n3. Traktandum: ein Punkt der Vorlage, oder Ohne Traktandum (Vorgabe, solange keiner\n gewählt ist). Dann steht das Anliegen im Protokoll unter «Weitere Anliegen».\n4. Termin (siehe unten):\n - Nächste Sitzung: im nächsten Protokoll dieser Vorlage, das noch In Vorbereitung\n oder in der Sitzung ist und ab heute datiert.\n - Monat: erst im nächsten solchen Protokoll ab dem Ersten des gewählten Monats.\nDie Liste zeigt, wer das Anliegen erfasst hat (nicht änderbar) und in welchem Protokoll es steht.\nSteht noch kein passendes Protokoll an, zeigt sie «Noch kein Protokoll». Das Anliegen erscheint\ndann, sobald ein solches Protokoll erstellt wird.",
    "part": 0
   },
   {
@@ -349,7 +349,7 @@
    "anchor": "termin",
    "page_title": "Anliegen",
    "heading": "Termin",
-   "text": "- Nächste Sitzung: das Anliegen erscheint im frühesten Protokoll derselben Vorlage, das noch\n geplant oder vorbereitet ist und ab heute datiert. «Heute» richtet sich nach Schweizer Zeit.\n- Monat: das Anliegen wartet bis zum Ersten des gewählten Monats und erscheint dann im nächsten\n solchen Protokoll. Ein Monat in der Vergangenheit gilt als «ab heute».",
+   "text": "- Nächste Sitzung: das Anliegen erscheint im frühesten Protokoll derselben Vorlage, das noch\n In Vorbereitung oder in der Sitzung ist und ab heute datiert. «Heute» richtet sich nach Schweizer Zeit.\n- Monat: das Anliegen wartet bis zum Ersten des gewählten Monats und erscheint dann im nächsten\n solchen Protokoll. Ein Monat in der Vergangenheit gilt als «ab heute».",
    "part": 0
   },
   {
@@ -367,7 +367,7 @@
    "anchor": "im-protokoll",
    "page_title": "Anliegen",
    "heading": "Im Protokoll",
-   "text": "- Anliegen stehen unter ihrem Traktandum. Titel und Text lassen sich dort direkt ändern; die\n Änderung gilt für das Anliegen selbst. Wer es erfasst hat, zeigt der Editor nicht.\n- Über das Aktionsmenü lässt sich ein Anliegen vertagen (neuer Termin: nächste Sitzung oder\n Monat) oder löschen. Ein vertagtes Anliegen verschwindet aus dem Protokoll und erscheint\n in einem späteren. Der Hinweis «n × vertagt» zählt mit.\n- Im Mini-Menü des Editors (während der Sitzung, Status vorbereitet) erfasst Anliegen\n erfassen ein Anliegen direkt im aktuellen Protokoll. Es steht standardmässig unter dem gerade\n gewählten Traktandum.\n- Sobald das Protokoll auf durchgeführt wechselt, gehören die angezeigten Anliegen fest zu\n diesem Protokoll und gelten in der Liste als behandelt. Nach dem Abschluss sind sie\n schreibgeschützt.\n- Im PDF des Protokolls stehen die Anliegen unter ihrem Traktandum (Titel fett, darunter der Text).\n- Wird ein Protokoll gelöscht, verschwinden die im Editor erfassten Anliegen mit ihm. Vorab\n eingereichte Anliegen warten wieder auf die nächste passende Sitzung; vertagte Anliegen gelten\n dabei als eingereicht. Der Löschdialog weist darauf hin.\nÄndern können Anliegen Schreibende und ",
+   "text": "- Anliegen stehen unter ihrem Traktandum. Titel und Text lassen sich dort direkt ändern; die\n Änderung gilt für das Anliegen selbst. Wer es erfasst hat, zeigt der Editor nicht.\n- Über das Aktionsmenü lässt sich ein Anliegen vertagen (neuer Termin: nächste Sitzung oder\n Monat) oder löschen. Ein vertagtes Anliegen verschwindet aus dem Protokoll und erscheint\n in einem späteren. Der Hinweis «n × vertagt» zählt mit.\n- Im Mini-Menü des Editors (während der Sitzung, Status Sitzung) erfasst Anliegen\n erfassen ein Anliegen direkt im aktuellen Protokoll. Es steht standardmässig unter dem gerade\n gewählten Traktandum.\n- Sobald das Protokoll in die Nachbearbeitung wechselt, gehören die angezeigten Anliegen fest zu\n diesem Protokoll und gelten in der Liste als behandelt. Nach dem Abschluss sind sie\n schreibgeschützt.\n- Im PDF des Protokolls stehen die Anliegen unter ihrem Traktandum (Titel fett, darunter der Text).\n- Wird ein Protokoll gelöscht, verschwinden die im Editor erfassten Anliegen mit ihm. Vorab\n eingereichte Anliegen warten wieder auf die nächste passende Sitzung; vertagte Anliegen gelten\n dabei als eingereicht. Der Löschdialog weist darauf hin.\nÄndern können Anliegen Schreibende un",
    "part": 0
   },
   {
@@ -376,7 +376,7 @@
    "anchor": "im-protokoll",
    "page_title": "Anliegen",
    "heading": "Im Protokoll",
-   "text": "Admins. Wer Protokoll-Entwürfe sehen darf («Entwürfe\nansehen»), sieht alle Anliegen. Wer nur «Sitzungen ansehen» hat, sieht – wie bei den Protokollen –\nnur Anliegen abgeschlossener Sitzungen; der Reiter Offen fällt dann weg. Personen, die als\nTeilnehmende einer Vorlage zugeordnet sind, sehen weiterhin die Anliegen dieser Vorlage.",
+   "text": "d Admins. Wer Protokoll-Entwürfe sehen darf («Entwürfe\nansehen»), sieht alle Anliegen. Wer nur «Sitzungen ansehen» hat, sieht – wie bei den Protokollen –\nnur Anliegen abgeschlossener Sitzungen; der Reiter Offen fällt dann weg. Personen, die als\nTeilnehmende einer Vorlage zugeordnet sind, sehen weiterhin die Anliegen dieser Vorlage.",
    "part": 1
   },
   {
@@ -1483,7 +1483,7 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": "Unter Dokumente → Corporate Design legen Admins fest, wie die Dokumente der Organisation aussehen.\nEs kann mehrere Profile geben (z. B. «Standard» und «Jubiläum»), eines ist der Standard.\nPro Profil: Farben (Haupt-, Zweit- und Akzentfarbe, Text, Überschriften, Linien, Tabellen,\nStatusfarben und eigene Farben), Schriften (mitgelieferte oder hochgeladene Schriftdateien, Grössen,\nZeilenabstand), Bilder (Hintergrund, Wasserzeichen, Fussbild, eigene Bilder), Seitenaufbau\n(Standardformat, Ränder, Abstände, Stil von Überschriften und Tabellen), Standards für neue\nDokumente, Kopf- und Fusszeile, Angaben zur Organisation (Name, Kontakt, Ort) und welche Angaben\nder Prüfvermerk zeigt. Dazu vier Abschnitte, die es gleich auch in der Einrichtung gibt:\n- Logos: Hauptlogo (helle Flächen), Logo für dunkle Flächen (hell/weiss) und ein quadratisches\n Signet. Die Vorlagen wählen selbst: auf farbigen Titelbändern das Logo für dunkle Flächen, in\n kleinen Kopfzeilen das Signet. Ohne eigenes Bild folgen Hauptlogo und Signet dem Logo der\n Organisation (Hinweis «Folgt dem Logo der Organisation.» mit Link Logo ändern); ein eigenes\n Bild setzt Wie Organisation wieder zurück. Fehlt eine Variante, erscheint da",
+   "text": "Unter Dokumente → Corporate Design legen Admins fest, wie die Dokumente der Organisation aussehen.\nEs kann mehrere Profile geben (z. B. «Standard» und «Jubiläum»), eines ist der Standard.\nPro Profil: Farben (Haupt-, Zweit- und Akzentfarbe, Text, Überschriften, Linien, Tabellen,\nStatusfarben und eigene Farben), Schriften (mitgelieferte oder hochgeladene Schriftdateien, Grössen,\nZeilenabstand), Bilder (Hintergrund, Wasserzeichen, Fussbild, eigene Bilder), Seitenaufbau\n(Standardformat, Ränder, Abstände, Stil von Überschriften und Tabellen), Standards für neue\nDokumente, Kopf- und Fusszeile, Angaben zur Organisation (Name, Kontakt, Ort) und welche Angaben\nder Prüfvermerk zeigt. Dazu vier Abschnitte, die es gleich auch in der Einrichtung gibt:\n- Farben (Schriftfarbe, Textfarbe ändern): Unter Farben stehen Hauptfarbe und\n Zweitfarbe. Solange Übrige Farben automatisch ableiten an ist, leitet hocX daraus alle\n anderen Farben ab, auch die Schriftfarbe: Text ist ein sehr dunkler Ton der Hauptfarbe und\n Text gedämpft ein helleres Grau für Nebentext (Untertitel, Hinweise, Datumszeilen).\n Deshalb wirkt der Text im PDF-Export eines Protokolls oft grau statt schwarz. Zum Ändern\n öffnest du Dokume",
    "part": 0
   },
   {
@@ -1492,7 +1492,7 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": "s Hauptlogo.\n Das Logo der Organisation liegt auch unter Bilder und Schriften (Kategorie Logos, Markierung\n «Logo der Organisation») und folgt dort jeder Änderung im Profil.\n- Schriften: Titel- und Textschrift aus 14 mitgelieferten Schriften (u. a. Inter, Source Sans 3,\n Source Serif 4, Lato, Merriweather, Montserrat, Open Sans, IBM Plex, Roboto Slab, Work Sans,\n Liberation, Noto Sans; alle bei hocX gespeichert, nichts wird aus dem Internet geladen, eine\n Schriftprobe zeigt die Wahl)\n oder eine eigene Schriftdatei (WOFF2, WOFF, TTF, OTF bis 8 MB). Beim Hochladen bestätigt ihr,\n dass eure Organisation die Schrift verwenden darf. Fehlende Zeichen ergänzt Noto Sans.\n- Fusszeile A4: Adresse, Telefon, E-Mail, Website, Bank / IBAN, UID / Handelsregister und\n ein freier Text. Die Werte kommen aus den Kontakt- und Rechnungsangaben\n der Organisation (Link Organisationsangaben bearbeiten). Je Angabe gibt es den Schalter\n Anzeigen und Übersteuern: Eine übersteuerte Angabe gilt nur für dieses Erscheinungsbild\n (die Adresse dann in Teilen), Wie Organisation stellt sie wieder auf die Organisationswerte\n zurück. Die Adresse steht wahlweise Einzeilig («Strasse Nr., PLZ Ort», Standard) oder\n Mehrze",
+   "text": "nte → Corporate Design (Admins), dann Erweiterte Optionen → Alle Farben\n und stellst Text (Fliesstext), bei Bedarf auch Text gedämpft und Überschriften, auf\n Schwarz (z. B. #000000), per Farbwähler oder Hex-Wert. Wer dort eine abgeleitete Farbe ändert,\n schaltet die automatische Ableitung aus. Die Farbe gilt für alle Dokumente und Protokolle mit\n diesem Erscheinungsbild; neue PDFs verwenden sie, bestehende bleiben unverändert. Der Dialog\n Design ändern im Protokoll und die Kontextleiste im Designer ändern nur die Hauptfarbe\n bzw. die Farbe von Titel und Untertitel, nicht die Textfarbe.\n- Logos: Hauptlogo (helle Flächen), Logo für dunkle Flächen (hell/weiss) und ein quadratisches\n Signet. Die Vorlagen wählen selbst: auf farbigen Titelbändern das Logo für dunkle Flächen, in\n kleinen Kopfzeilen das Signet. Ohne eigenes Bild folgen Hauptlogo und Signet dem Logo der\n Organisation (Hinweis «Folgt dem Logo der Organisation.» mit Link Logo ändern); ein eigenes\n Bild setzt Wie Organisation wieder zurück. Fehlt eine Variante, erscheint das Hauptlogo.\n Das Logo der Organisation liegt auch unter Bilder und Schriften (Kategorie Logos, Markierung\n «Logo der Organisation») und folgt dort jeder Än",
    "part": 1
   },
   {
@@ -1501,7 +1501,7 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": "ilig. Der Schalter «A4-Fusszeile mit den Angaben der Organisation» blendet die\n Fusszeile in allen Vorlagen mit Fusszeile ein.\n- Briefpapier: euer Briefpapier als PDF oder Bild für Seite 1 und für die Folgeseiten (ein\n zweiseitiges PDF liefert beide). Es liegt ganzseitig unter dem Inhalt; der Satzspiegel (Ränder,\n zusätzlicher Abstand oben auf Seite 1) und das Ausblenden der Kopf-/Fusszeile der Vorlage sind\n einstellbar. Ein PDF wird beim Hochladen in ein Bild umgewandelt.\nDas Design (Alpin, Kreide, Signal, Fokus, Siegel, Atlas oder Klassisch) gibt allen Elementen\neine Darstellung vor: Überschriften, Tabellen, Abschnittsnummern, Pendenzen, Anwesenheit,\nMatrix, Kennzahlen, Texte, Aufzählungen, Bilder, Diagramme und mehr. Unter Erweiterte\nOptionen lässt sich jede Elementart abweichend darstellen. Profile mit einem früheren\nGrundstil (Abgerundet, Kräftig, Schlicht) behalten ihn, bis ein Design gewählt wird.\nRechts zeigt eine Vorschau sofort, wie eine Vorlage mit den ungespeicherten Werten aussieht.\nSpeichern erzeugt eine neue Version des Profils. Frühere Versionen lassen sich unter\nVersionen wiederherstellen. Neue Profile starten von einem Ausgangspunkt (Klassisch Blau,\nGraphit, Wald,",
+   "text": "derung im Profil.\n- Schriften: Titel- und Textschrift aus 14 mitgelieferten Schriften (u. a. Inter, Source Sans 3,\n Source Serif 4, Lato, Merriweather, Montserrat, Open Sans, IBM Plex, Roboto Slab, Work Sans,\n Liberation, Noto Sans; alle bei hocX gespeichert, nichts wird aus dem Internet geladen, eine\n Schriftprobe zeigt die Wahl)\n oder eine eigene Schriftdatei (WOFF2, WOFF, TTF, OTF bis 8 MB). Beim Hochladen bestätigt ihr,\n dass eure Organisation die Schrift verwenden darf. Fehlende Zeichen ergänzt Noto Sans.\n- Fusszeile A4: Adresse, Telefon, E-Mail, Website, Bank / IBAN, UID / Handelsregister und\n ein freier Text. Die Werte kommen aus den Kontakt- und Rechnungsangaben\n der Organisation (Link Organisationsangaben bearbeiten). Je Angabe gibt es den Schalter\n Anzeigen und Übersteuern: Eine übersteuerte Angabe gilt nur für dieses Erscheinungsbild\n (die Adresse dann in Teilen), Wie Organisation stellt sie wieder auf die Organisationswerte\n zurück. Die Adresse steht wahlweise Einzeilig («Strasse Nr., PLZ Ort», Standard) oder\n Mehrzeilig. Der Schalter «A4-Fusszeile mit den Angaben der Organisation» blendet die\n Fusszeile in allen Vorlagen mit Fusszeile ein.\n- Briefpapier: euer Briefpapi",
    "part": 2
   },
   {
@@ -1510,11 +1510,20 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": " Bordeaux, Kompakt).\nDie Sprache der Dokumente ist die Sprache der Organisation (Einstellungen › Organisation ›\nProfil, siehe Einstellungen). Beim Export gilt: deine Wahl im Export-Dialog, sonst\ndie feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer\nals TT.MM.JJJJ, Beträge mit ' als Tausendertrennzeichen.",
+   "text": "er als PDF oder Bild für Seite 1 und für die Folgeseiten (ein\n zweiseitiges PDF liefert beide). Es liegt ganzseitig unter dem Inhalt; der Satzspiegel (Ränder,\n zusätzlicher Abstand oben auf Seite 1) und das Ausblenden der Kopf-/Fusszeile der Vorlage sind\n einstellbar. Ein PDF wird beim Hochladen in ein Bild umgewandelt.\nDas Design (Alpin, Kreide, Signal, Fokus, Siegel, Atlas oder Klassisch) gibt allen Elementen\neine Darstellung vor: Überschriften, Tabellen, Abschnittsnummern, Pendenzen, Anwesenheit,\nMatrix, Kennzahlen, Texte, Aufzählungen, Bilder, Diagramme und mehr. Unter Erweiterte\nOptionen lässt sich jede Elementart abweichend darstellen. Profile mit einem früheren\nGrundstil (Abgerundet, Kräftig, Schlicht) behalten ihn, bis ein Design gewählt wird.\nRechts zeigt eine Vorschau sofort, wie eine Vorlage mit den ungespeicherten Werten aussieht.\nSpeichern erzeugt eine neue Version des Profils. Frühere Versionen lassen sich unter\nVersionen wiederherstellen. Neue Profile starten von einem Ausgangspunkt (Klassisch Blau,\nGraphit, Wald, Bordeaux, Kompakt).\nDie Sprache der Dokumente ist die Sprache der Organisation (Einstellungen › Organisation ›\nProfil, siehe Einstellungen). Beim Export gi",
    "part": 3
   },
   {
-   "id": "dokumente#bilder-schriften-und-komponenten#30",
+   "id": "dokumente#corporate-design#30",
+   "page": "benutzer/dokumente/",
+   "anchor": "corporate-design",
+   "page_title": "Dokumente & Document Studio",
+   "heading": "Corporate Design (Brand Studio)",
+   "text": "lt: deine Wahl im Export-Dialog, sonst\ndie feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer\nals TT.MM.JJJJ, Beträge mit ' als Tausendertrennzeichen.",
+   "part": 4
+  },
+  {
+   "id": "dokumente#bilder-schriften-und-komponenten#31",
    "page": "benutzer/dokumente/",
    "anchor": "bilder-schriften-und-komponenten",
    "page_title": "Dokumente & Document Studio",
@@ -1523,7 +1532,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#versionen-und-echtheit#31",
+   "id": "dokumente#versionen-und-echtheit#32",
    "page": "benutzer/dokumente/",
    "anchor": "versionen-und-echtheit",
    "page_title": "Dokumente & Document Studio",
@@ -1532,7 +1541,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#pruefvermerk#32",
+   "id": "dokumente#pruefvermerk#33",
    "page": "benutzer/dokumente/",
    "anchor": "pruefvermerk",
    "page_title": "Dokumente & Document Studio",
@@ -1541,7 +1550,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#faq#33",
+   "id": "dokumente#faq#34",
    "page": "benutzer/dokumente/",
    "anchor": "faq",
    "page_title": "Dokumente & Document Studio",
@@ -2068,7 +2077,7 @@
    "anchor": "typischer-ablauf",
    "page_title": "Erste Schritte",
    "heading": "Typischer Ablauf",
-   "text": "1. Vorlage prüfen/anlegen – unter Vorlagen wird der Aufbau einer wiederkehrenden\n Sitzungsart (z. B. \"Vorstandssitzung\") definiert: Elemente (Traktanden) und darin\n verschachtelte Blöcke (Text, Tabelle, Matrix, Terminliste, Bilder, Todos …).\n2. Jahreszyklus festlegen – der Jahreszyklus teilt die Zeit in Jahre (z. B. Scharjahr, Stichtag 31. Juli) und liefert u. a.\n Platzhalter wie das Startjahr für Titel/Elemente.\n3. Protokoll erstellen – aus einer Vorlage plus Zyklus entsteht ein neues, zunächst\n im Status geplant befindliches Protokoll.\n4. Protokoll füllen – im Status geplant werden Struktur-/Auswahldaten über kleine\n Icons und Popups gepflegt (Termine zuordnen, Listenzeilen wählen, Teilnehmer\n auswählen). Nach der Sitzung wechselt das Protokoll auf durchgeführt, danach ist\n Inline-Nachbearbeitung möglich.\n5. Abschliessen – ein abgeschlossenes Protokoll ist unveränderlich (Snapshot) und\n kann als PDF exportiert werden.",
+   "text": "1. Vorlage prüfen/anlegen – unter Vorlagen wird der Aufbau einer wiederkehrenden\n Sitzungsart (z. B. \"Vorstandssitzung\") definiert: Elemente (Traktanden) und darin\n verschachtelte Blöcke (Text, Tabelle, Matrix, Terminliste, Bilder, Todos …).\n2. Jahreszyklus festlegen – der Jahreszyklus teilt die Zeit in Jahre (z. B. Scharjahr, Stichtag 31. Juli) und liefert u. a.\n Platzhalter wie das Startjahr für Titel/Elemente.\n3. Protokoll erstellen – aus einer Vorlage plus Zyklus entsteht ein neues, zunächst\n im Status In Vorbereitung befindliches Protokoll.\n4. Protokoll füllen – in der Vorbereitung werden Struktur-/Auswahldaten über kleine\n Icons und Popups gepflegt (Termine zuordnen, Listenzeilen wählen, Teilnehmer\n auswählen). Mit Vorbereitung abschliessen beginnt die Sitzung (mitschreiben:\n Anwesenheit, Notizen, Todos, Anliegen). Mit Sitzung abschliessen folgt die\n Nachbearbeitung: Nach dem Hock Texte ergänzen und bereinigen. Die vier Status\n (In Vorbereitung, Sitzung, Nachbearbeitung, Abgeschlossen) erklärt Protokolle.\n5. Protokoll abschliessen – ein abgeschlossenes Protokoll ist unveränderlich (Snapshot) und\n kann als PDF exportiert werden.",
    "part": 0
   },
   {
@@ -2194,7 +2203,7 @@
    "anchor": "hitobito",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
    "heading": "Mitglieder aus MiData, jubla.db oder cevi.db",
-   "text": "Pflegt euer Verband die Mitglieder in einer Mitgliederdatenbank (Pfadi: MiData, Jubla: jubla.db, Cevi: cevi.db),\nübernimmt hocX Namen, E-Mail sowie Ein- und Austritt automatisch. hocX liest nur und schreibt nie\nzurück. Einrichten können Personen mit den Rechten «Externe Quellen verwalten» und «Personen\nverwalten».\n1. Einstellungen › Externe Quellen › Quelle hinzufügen › hitobito (MiData, jubla.db, cevi.db).\n2. Zugang: Datenbank wählen und einen API-Schlüssel einfügen.\n3. Gruppen und Rollen: Voreingestellt ist das Leitungsteam. Kinder schaltest du per Häkchen dazu.\n Austritte, Ehemalige und Versandadressen zählen nie.\n4. Vorschau: hocX zeigt, wen es sicher zuordnet, was ein Vorschlag ist und wer neu angelegt wird.\n Du entscheidest je Person: verknüpfen, neu anlegen, später entscheiden oder ignorieren.\n5. Abgleich: alle 6, 12 oder 24 Stunden, dazu jederzeit «Jetzt abgleichen».",
+   "text": "Pflegt euer Verband die Mitglieder in einer Mitgliederdatenbank (Pfadi: MiData, db.scout.ch; Jubla: JublaDB, db.jubla.ch; Cevi: CeviDB, db.cevi.ch),\nübernimmt hocX Namen, E-Mail sowie Ein- und Austritt automatisch. hocX liest nur und schreibt nie\nzurück. Wer hocX «mit der JublaDB verbinden» will (oder mit MiData bzw. der CeviDB), richtet dafür die\nQuelle hitobito (MiData, jubla.db, cevi.db) ein; alle drei Datenbanken laufen auf derselben\nSoftware. Einrichten können Personen mit den Rechten «Externe Quellen verwalten» und «Personen\nverwalten».\n1. Einstellungen › Externe Quellen › Quelle hinzufügen › hitobito (MiData, jubla.db, cevi.db).\n2. Zugang: Datenbank wählen und einen API-Schlüssel einfügen.\n3. Gruppen und Rollen: Voreingestellt ist das Leitungsteam. Kinder schaltest du per Häkchen dazu.\n Austritte, Ehemalige und Versandadressen zählen nie.\n4. Vorschau: hocX zeigt, wen es sicher zuordnet, was ein Vorschlag ist und wer neu angelegt wird.\n Du entscheidest je Person: verknüpfen, neu anlegen, später entscheiden oder ignorieren.\n5. Abgleich: alle 6, 12 oder 24 Stunden, dazu jederzeit «Jetzt abgleichen».",
    "part": 0
   },
   {
@@ -3310,7 +3319,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "Ein Protokoll durchläuft vier Status: In Vorbereitung, Sitzung, Nachbearbeitung und Abgeschlossen (intern heissen sie geplant, vorbereitet, durchgeführt, abgeschlossen). Der Knopf oben rechts im Editor führt jeweils zum nächsten:\n · Status · Arbeitsmodus · Wofür · \n · In Vorbereitung · Vorbereitungsmodus · Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. · \n · Sitzung · Sitzungsmodus · Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. · \n · Nachbearbeitung · Nachbearbeitungsmodus · Nach dem Hock ergänzen und bereinigen. · \n · Abgeschlossen · – · Eingefroren und schreibgeschützt, signiertes PDF. · \nSitzung abschliessen fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins\nProtokoll übernommen.\nProtokoll abschliessen fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:\n- Wird eingefroren – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.\n «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig\n festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben\n bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.\n- ",
+   "text": "Ein Protokoll durchläuft vier Status: In Vorbereitung, Sitzung, Nachbearbeitung und Abgeschlossen. Der Knopf oben rechts im Editor führt jeweils zum nächsten:\n · Status · Arbeitsmodus · Wofür · \n · In Vorbereitung · Vorbereitungsmodus · Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. · \n · Sitzung · Sitzungsmodus · Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. · \n · Nachbearbeitung · Nachbearbeitungsmodus · Nach dem Hock ergänzen und bereinigen. · \n · Abgeschlossen · – · Eingefroren und schreibgeschützt, signiertes PDF. · \nSitzung abschliessen fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins\nProtokoll übernommen.\nProtokoll abschliessen fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:\n- Wird eingefroren – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.\n «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig\n festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben\n bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.\n- Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim ",
    "part": 0
   },
   {
@@ -3319,7 +3328,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren",
+   "text": "Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren,\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öf",
    "part": 1
   },
   {
@@ -3328,7 +3337,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": ",\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
+   "text": "fnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
    "part": 2
   },
   {
@@ -4021,7 +4030,7 @@
    "anchor": "statistiken",
    "page_title": "Statistik",
    "heading": "Statistiken",
-   "text": "Statistiken (neben dem Dashboard) zeigt:\n · Bereich · Inhalt · \n · Kennzahlen · durchgeführte oder abgeschlossene Protokolle, aktive Mitglieder, Todos (davon offen), Anzahl und Summe der Bussen je Währung · \n · Gruppen · Termine je Gruppe und durchschnittliche Teilnehmerzahl, siehe unten · \n · Zeitverlauf · Anwesenheit je Monat oder je Person, Einnahmen und Ausgaben je Monat und Konto · \n · Übersicht · Todos erledigt/offen, Bussen nach Art, Bussen je Person (Top 10) · \nDie Zeitreihen lassen sich auf die letzten 3, 6 oder 12 Monate einschränken. Beträge erscheinen\nin der Währung der Organisation (Einstellungen).",
+   "text": "Statistiken (neben dem Dashboard) zeigt:\n · Bereich · Inhalt · \n · Kennzahlen · Protokolle ab der Nachbearbeitung (Nachbearbeitung oder Abgeschlossen), aktive Mitglieder, Todos (davon offen), Anzahl und Summe der Bussen je Währung · \n · Gruppen · Termine je Gruppe und durchschnittliche Teilnehmerzahl, siehe unten · \n · Zeitverlauf · Anwesenheit je Monat oder je Person, Einnahmen und Ausgaben je Monat und Konto · \n · Übersicht · Todos erledigt/offen, Bussen nach Art, Bussen je Person (Top 10) · \nDie Zeitreihen lassen sich auf die letzten 3, 6 oder 12 Monate einschränken. Beträge erscheinen\nin der Währung der Organisation (Einstellungen).",
    "part": 0
   },
   {
@@ -4030,11 +4039,20 @@
    "anchor": "herkunft",
    "page_title": "Statistik",
    "heading": "Woher die Zahlen kommen",
-   "text": "- Anwesenheit stammt aus den Anwesenheitsblöcken der Protokolle, die durchgeführt oder\n abgeschlossen sind. Vorbereitete Protokolle zählen noch nicht, weil sich die Anwesenheit bis\n zur Sitzung ändern kann. Wer im Anwesenheitsblock steht, aber keinen Status hat, zählt als\n abwesend – in der Statistik, in den Kennzahlen und in der Anwesenheitsmatrix im Document Studio.\n Seit 1.16 zählen zusätzlich Termine ohne Protokoll, deren Anwesenheit abgeschlossen ist\n (Anwesenheit am Termin); Gäste zählen dort nur, wenn sie einen Status\n haben. Abmeldegründe erscheinen in keiner Auswertung.\n- Protokolle zählt ebenfalls nur durchgeführte und abgeschlossene Protokolle.\n- Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,\n Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten\n Sitzungen zugeordnet sind, nur diese. Bussen-Summen bleiben anonym.\n- Todos umfasst Todos aus Protokollen, freie Todos und Todos aus Abgaben.\n- Bussen sind die Anwesenheitsbussen aus den Protokollen; begründet gelöschte Bussen zählen\n nicht.\n- Finanzen sind die Buchungen der Konten. Sie erscheinen nur mit dem Recht, Finanzen zu sehen.",
+   "text": "- Anwesenheit stammt aus den Anwesenheitsblöcken der Protokolle, die in der Nachbearbeitung oder\n Abgeschlossen sind. Protokolle in Vorbereitung oder Sitzung zählen noch nicht, weil sich die Anwesenheit bis\n zur Sitzung ändern kann. Wer im Anwesenheitsblock steht, aber keinen Status hat, zählt als\n abwesend – in der Statistik, in den Kennzahlen und in der Anwesenheitsmatrix im Document Studio.\n Seit 1.16 zählen zusätzlich Termine ohne Protokoll, deren Anwesenheit abgeschlossen ist\n (Anwesenheit am Termin); Gäste zählen dort nur, wenn sie einen Status\n haben. Abmeldegründe erscheinen in keiner Auswertung.\n- Protokolle zählt ebenfalls nur Protokolle in der Nachbearbeitung und abgeschlossene Protokolle.\n- Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,\n Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten\n Sitzungen zugeordnet sind, nur diese. Bussen-Summen bleiben anonym.\n- Todos umfasst Todos aus Protokollen, freie Todos und Todos aus Abgaben.\n- Bussen sind die Anwesenheitsbussen aus den Protokollen; begründet gelöschte Bussen zählen\n nicht.\n- Finanzen sind die Buchungen der Konten. Sie erscheinen nu",
    "part": 0
   },
   {
-   "id": "statistik#gruppen#4",
+   "id": "statistik#herkunft#4",
+   "page": "benutzer/statistik/",
+   "anchor": "herkunft",
+   "page_title": "Statistik",
+   "heading": "Woher die Zahlen kommen",
+   "text": "r mit dem Recht, Finanzen zu sehen.",
+   "part": 1
+  },
+  {
+   "id": "statistik#gruppen#5",
    "page": "benutzer/statistik/",
    "anchor": "gruppen",
    "page_title": "Statistik",
@@ -4043,7 +4061,7 @@
    "part": 0
   },
   {
-   "id": "statistik#sichtbarkeit#5",
+   "id": "statistik#sichtbarkeit#6",
    "page": "benutzer/statistik/",
    "anchor": "sichtbarkeit",
    "page_title": "Statistik",
@@ -4057,7 +4075,7 @@
    "anchor": null,
    "page_title": "Termine",
    "heading": "Termine",
-   "text": "Termine sind die Anlässe deiner Organisation: Sitzungen, Trainings, Lager, Elternabende. Sie\nerscheinen an mehreren Stellen:\n- Eigenständige Terminverwaltung unter Termine, für den Gesamtüberblick.\n- In Protokollen, z. B. als Terminliste-Block oder für Elemente/Blöcke, die sich\n \"pro Termin\" wiederholen (etwa ein Traktandum, das bei jedem Trainingstermin erneut\n auftaucht).\n- In der Abgabebox, wenn eine Abgabe pro Termin gesammelt wird (siehe\n Abgabebox), sowie in Fotoalben und Statistiken.\nIm Protokoll-Vorbereitungsmodus (Status geplant) werden Termine über ein\nTerminübersicht-Popup zugeordnet: bestehende Termine im Zyklus suchen und übernehmen,\noder direkt einen neuen Termin anlegen. Ein Filter-Tag am Block sorgt dafür, dass nur\npassende Termine vorgeschlagen werden.\n Termine ansehen dürfen Konten mit «Sitzungen ansehen» (Standardrollen: alle). Ohne\n «Sitzungen bearbeiten» zeigt hocX die Termine nur zum Lesen an: ohne Anlegen, Löschen,\n CSV-Import und mit gesperrten Feldern. Siehe Rollen & Berechtigungen.",
+   "text": "Termine sind die Anlässe deiner Organisation: Sitzungen, Trainings, Lager, Elternabende. Sie\nerscheinen an mehreren Stellen:\n- Eigenständige Terminverwaltung unter Termine, für den Gesamtüberblick.\n- In Protokollen, z. B. als Terminliste-Block oder für Elemente/Blöcke, die sich\n \"pro Termin\" wiederholen (etwa ein Traktandum, das bei jedem Trainingstermin erneut\n auftaucht).\n- In der Abgabebox, wenn eine Abgabe pro Termin gesammelt wird (siehe\n Abgabebox), sowie in Fotoalben und Statistiken.\nIm Protokoll-Vorbereitungsmodus (Status In Vorbereitung) werden Termine über ein\nTerminübersicht-Popup zugeordnet: bestehende Termine im Zyklus suchen und übernehmen,\noder direkt einen neuen Termin anlegen. Ein Filter-Tag am Block sorgt dafür, dass nur\npassende Termine vorgeschlagen werden.\n Termine ansehen dürfen Konten mit «Sitzungen ansehen» (Standardrollen: alle). Ohne\n «Sitzungen bearbeiten» zeigt hocX die Termine nur zum Lesen an: ohne Anlegen, Löschen,\n CSV-Import und mit gesperrten Feldern. Siehe Rollen & Berechtigungen.",
    "part": 0
   },
   {
@@ -4453,7 +4471,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "Welche Widgets erscheinen, hängt nur von deinen Rechten und vom Abo deiner Organisation ab – nicht\nvom Namen deiner Rolle. Ein Widget, das du nicht nutzen darfst, siehst du nicht, auch nicht beim\nAnpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der Knopf.\n · Widget · Was es zeigt · Direkt im Widget · \n · Nächste Sitzung · Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung · Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) · \n · Meine Pendenzen · deine offenen Pendenzen, überfällige markiert · abhaken · \n · Termine & Fristen · Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen · – · \n · Protokolle in Arbeit / Zur Freigabe · «In Arbeit»: vorbereitete und durchgeführte Protokolle; «Zur Freigabe»: durchgeführte Protokolle, die noch freigegeben werden müssen · Neues Protokoll · \n · Kasse · Kontostände · Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) · \n · Offene Bussen · offene Bussen aller Personen · einkassieren · \n · Meine Bussen · deine eigenen offenen Bussen (sobald Finanzen g",
+   "text": "Welche Widgets erscheinen, hängt nur von deinen Rechten und vom Abo deiner Organisation ab – nicht\nvom Namen deiner Rolle. Ein Widget, das du nicht nutzen darfst, siehst du nicht, auch nicht beim\nAnpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der Knopf.\n · Widget · Was es zeigt · Direkt im Widget · \n · Nächste Sitzung · Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung · Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) · \n · Meine Pendenzen · deine offenen Pendenzen, überfällige markiert · abhaken · \n · Termine & Fristen · Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen · – · \n · Protokolle in Arbeit / Zur Freigabe · «In Arbeit»: Protokolle in Vorbereitung, Sitzung oder Nachbearbeitung; «Zur Freigabe»: Protokolle in der Nachbearbeitung, die noch freigegeben werden müssen · Neues Protokoll · \n · Kasse · Kontostände · Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) · \n · Offene Bussen · offene Bussen aller Personen · einkassieren · \n · Meine Bussen · deine eigenen offenen B",
    "part": 0
   },
   {
@@ -4462,7 +4480,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "ebucht sind) · – · \n · Letzte Buchungen, Einnahmen und Ausgaben · neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle · – · \n · Abgaben / Abgaben prüfen · offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten · Abgabe anfordern · \n · Dateien, Aufgabenpakete, Anwesenheit · zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr · Hochladen · \n · Organisation · offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags · Einrichtung fortsetzen · \n · Mitglieder & Zugriff, Sicherheit · Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage · Einladen · \nFreigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe\nfolgt dem Vier-Augen-Prinzip und gehört zum Protokoll.\nSteht das Widget Organisation auf deiner Übersicht, zeigt es den Stand der Einrichtung; die\nKarte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder\nsiehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.\nHast du nur Leserechte für die",
+   "text": "ussen (sobald Finanzen gebucht sind) · – · \n · Letzte Buchungen, Einnahmen und Ausgaben · neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle · – · \n · Abgaben / Abgaben prüfen · offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten · Abgabe anfordern · \n · Dateien, Aufgabenpakete, Anwesenheit · zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr · Hochladen · \n · Organisation · offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags · Einrichtung fortsetzen · \n · Mitglieder & Zugriff, Sicherheit · Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage · Einladen · \nFreigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe\nfolgt dem Vier-Augen-Prinzip und gehört zum Protokoll.\nSteht das Widget Organisation auf deiner Übersicht, zeigt es den Stand der Einrichtung; die\nKarte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder\nsiehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.\nHast d",
    "part": 1
   },
   {
@@ -4471,7 +4489,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": " Finanzen, stehen Kasse, Letzte Buchungen und Einnahmen\nund Ausgaben im Schwerpunkt Mitglied hinten, nach den Widgets für deine eigene Arbeit.\nDie Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,\nwenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur\ndieses Widget einen Hinweis mit Erneut laden; die übrigen bleiben nutzbar.\n Eine Benachrichtigung meldet ein Ereignis (neu, fällig), ein Widget\n zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder\n eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.",
+   "text": "u nur Leserechte für die Finanzen, stehen Kasse, Letzte Buchungen und Einnahmen\nund Ausgaben im Schwerpunkt Mitglied hinten, nach den Widgets für deine eigene Arbeit.\nDie Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,\nwenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur\ndieses Widget einen Hinweis mit Erneut laden; die übrigen bleiben nutzbar.\n Eine Benachrichtigung meldet ein Ereignis (neu, fällig), ein Widget\n zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder\n eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.",
    "part": 2
   },
   {

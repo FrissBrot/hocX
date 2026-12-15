@@ -5,7 +5,7 @@ hocX begleitet eine Organisation durch den kompletten Zyklus einer Sitzung und e
 ```mermaid
 flowchart LR
     A[Vorlage erstellen] --> B[Protokoll aus Vorlage]
-    B --> C[Protokoll ausfüllen<br/>geplant / durchgeführt]
+    B --> C[Protokoll ausfüllen<br/>In Vorbereitung / Sitzung / Nachbearbeitung]
     C --> D[Abschliessen]
     D --> E[PDF-Export]
 ```

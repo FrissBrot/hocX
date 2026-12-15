@@ -10,7 +10,7 @@ erscheinen an mehreren Stellen:
 - **In der Abgabebox**, wenn eine Abgabe pro Termin gesammelt wird (siehe
   [Abgabebox](abgabebox.md)), sowie in Fotoalben und Statistiken.
 
-Im Protokoll-Vorbereitungsmodus (Status *geplant*) werden Termine über ein
+Im Protokoll-Vorbereitungsmodus (Status **In Vorbereitung**) werden Termine über ein
 Terminübersicht-Popup zugeordnet: bestehende Termine im Zyklus suchen und übernehmen,
 oder direkt einen neuen Termin anlegen. Ein Filter-Tag am Block sorgt dafür, dass nur
 passende Termine vorgeschlagen werden.

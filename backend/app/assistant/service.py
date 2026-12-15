@@ -105,6 +105,11 @@ ROUTER_SYSTEM = (
     "eigenen Organisation (z. B. welche Pendenzen offen sind, was im Protokoll steht, wer Mitglied ist); "
     "greeting = Gruss oder Dank; off_topic = alles ohne Bezug zu hocX (allgemeines Wissen, Texte schreiben, Code, "
     "Rechts- oder Steuerberatung); unclear = unklar.\n"
+    "Zu hocX gehören auch: Export und PDF von Protokollen, Farben, Schriften und Erscheinungsbild (Corporate Design, "
+    "Brand Studio), Status von Protokollen, Rollen, Abo und Anbindungen an andere Systeme. Die Mitgliederdatenbanken "
+    "der Verbände sind hitobito-Instanzen und mit hocX verbindbar (Externe Quellen): JublaDB (db.jubla.ch), "
+    "MiData (Pfadi, db.scout.ch), CeviDB (db.cevi.ch). Fragen dazu, wie man hocX damit verbindet, sind help, "
+    "nie off_topic. Im Zweifel help oder unclear, nicht off_topic.\n"
     "language: Sprache der Frage. search_de: 3 bis 8 deutsche Suchbegriffe für die hocX-Benutzerdoku "
     "(Fachwörter wie Pendenz, Protokoll, Termin, Abgabe, Rolle, Recht, Vorlage).\n"
     "group (nur für path=data wichtig): todos = Pendenzen; protocols = Protokolle, Beschlüsse, was besprochen wurde; "
@@ -515,11 +520,16 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
             account.close(db, usage, kind="help", charge=False)
             question_id = _record(db, user, area=area, path=path, outcome="greeting", usage=usage, started=started)
             return AskResult(kind="greeting", question_id=question_id, language=lang)
+        located = knowledge.ui_locate(user, f"{question} {search_de}", lang)
+        if path == "off_topic" and knowledge.is_domain_question(f"{question} {search_de}"):
+            path = "help"  # nennt etwas aus hocX (z. B. JublaDB/MiData): nie als fachfremd ablehnen
         if path == "off_topic" and data.get("confidence") == "high":
             account.close(db, usage, kind="help", charge=False)
             question_id = _record(db, user, area=area, path=path, outcome="refused", usage=usage, started=started)
-            return AskResult(kind="refused", question_id=question_id, language=lang)
-        located = knowledge.ui_locate(user, f"{question} {search_de}", lang)
+            # Nur bei Rechts-/Steuerfragen nennt die Absage die Beratung; sonst neutral mit passenden Seiten
+            advice = knowledge.is_advice_question(question)
+            return AskResult(kind="refused", question_id=question_id, language=lang, notice="advice" if advice else None,
+                             suggestions=[] if advice else [knowledge.target(entry, lang) for entry in located.allowed[:3]])
         if path == "data":
             group = data.get("group") if data.get("group") in data_service.GROUPS else None
             return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,

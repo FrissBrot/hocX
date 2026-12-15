@@ -51,6 +51,77 @@ def stems(text: str) -> list[str]:
     return [word[:6] for word in words if len(word) > 1 and word not in _STOP]
 
 
+# ── Synonyme (Suchbegriffe je Thema) ────────────────────────────────────────
+# Wer «Schriftfarbe grau» fragt, meint in der Doku «Text» im Corporate Design (Brand Studio); wer von der
+# «JublaDB» spricht, meint die hitobito-Anbindung. Jede Gruppe: ``triggers`` (Teilwörter der gefalteten Frage,
+# so greifen auch Zusammensetzungen wie «Schriftfarbe») -> ``terms`` (zusätzliche Suchbegriffe, halbes Gewicht).
+# ``domain``: Das Thema gehört eindeutig zu hocX; die Einordnung darf solche Fragen nie als fachfremd ablehnen.
+
+
+@dataclass(frozen=True)
+class SynonymGroup:
+    name: str
+    triggers: tuple[str, ...]
+    terms: str
+    domain: bool = False
+
+
+SYNONYM_GROUPS: tuple[SynonymGroup, ...] = (
+    SynonymGroup(
+        "farbe", ("farbe", "farben", "grau", "schwarz", "kontrast", "gedampft", "nebentext", "ausgegraut", "blass", "color", "couleur"),
+        "farbe farben text textfarbe schriftfarbe gedämpft nebentext erscheinungsbild corporate design brand studio profil"),
+    SynonymGroup(
+        "schrift", ("schrift", "font", "typo", "police"),
+        "schrift schriften schriftart erscheinungsbild corporate design brand studio"),
+    SynonymGroup(
+        "export", ("export", "ausdruck", "drucken", "pdf", "herunterladen", "download"),
+        "pdf export ausdruck drucken herunterladen"),
+    SynonymGroup(
+        "erscheinungsbild", ("erscheinungsbild", "corporate", "branding", "brand", "aussehen", "gestaltung", "layout", "design"),
+        "erscheinungsbild corporate design brand studio gestaltung vorlage"),
+    SynonymGroup(
+        "status", ("status", "phase", "zustand", "stufe", "nachbearbeitung"),
+        "status vorbereitung sitzung nachbearbeitung abgeschlossen protokoll"),
+    SynonymGroup(
+        "hitobito", ("hitobito", "jubladb", "jubla", "midata", "cevidb", "cevi", "mitgliederdatenbank", "pfadi", "scout", "verbandsdatenbank"),
+        "hitobito midata jubla cevi mitgliederdatenbank externe quellen verbinden quelle hinzufügen api schlüssel mitglieder abgleich",
+        True),
+)
+
+
+def synonym_groups(text: str) -> list[SynonymGroup]:
+    """Gruppen, deren Auslöser in der Frage vorkommen (als Teilwort, ohne Akzente, ohne Gross-/Kleinschreibung)."""
+    folded = re.sub(r"[^a-z0-9]+", " ", _fold(text))
+    return [group for group in SYNONYM_GROUPS if any(trigger in folded for trigger in group.triggers)]
+
+
+def expand_terms(text: str) -> list[str]:
+    """Zusätzliche Suchstämme aus den Synonymgruppen (ohne die Stämme der Frage selbst)."""
+    own = set(stems(text))
+    extra: list[str] = []
+    for group in synonym_groups(text):
+        for stem in stems(group.terms):
+            if stem not in own and stem not in extra:
+                extra.append(stem)
+    return extra
+
+
+def is_domain_question(text: str) -> bool:
+    """Frage nennt eindeutig etwas aus hocX (z. B. hitobito-Instanzen): nie als fachfremd ablehnen."""
+    return any(group.domain for group in synonym_groups(text))
+
+
+_ADVICE = re.compile(
+    r"(rechtsberatung|steuerberatung|anwalt|rechtlich|juristisch|gesetz|haftung|haftet|steuer|statuten|vereinsrecht|"
+    r"obligationenrecht|datenschutzgesetz|\bdsg\b|\bzgb\b|\blegal|lawyer|\btax|liability|avocat|juridique|imp[oô]t|fiscal|avvocato)",
+    re.IGNORECASE)
+
+
+def is_advice_question(text: str) -> bool:
+    """Rechts-, Steuer- oder Statutenfrage: nur dann nennt die Absage «keine Rechts- oder Steuerberatung»."""
+    return bool(_ADVICE.search(text))
+
+
 @dataclass(frozen=True)
 class DocHit:
     id: str
@@ -94,6 +165,11 @@ def docs_search(query: str, *, limit: int = 5) -> list[DocHit]:
     query_stems = list(dict.fromkeys(stems(query)))
     if not query_stems or not index.sections:
         return []
+    # Synonyme zählen halb so viel wie die Wörter der Frage
+    weights = {stem: 1.0 for stem in query_stems}
+    for stem in expand_terms(query):
+        weights.setdefault(stem, 0.5)
+    query_stems = list(weights)
     total = len(index.sections)
     k1, b = 1.4, 0.75
     scored: list[tuple[float, int]] = []
@@ -104,7 +180,7 @@ def docs_search(query: str, *, limit: int = 5) -> list[DocHit]:
             if not tf:
                 continue
             idf = math.log(1 + (total - index.df[stem] + 0.5) / (index.df[stem] + 0.5))
-            score += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * index.lengths[position] / index.avg_len))
+            score += weights[stem] * idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * index.lengths[position] / index.avg_len))
         if score > 0:
             scored.append((score, position))
     scored.sort(key=lambda item: (-item[0], item[1]))
@@ -160,7 +236,7 @@ class Located:
 
 def ui_locate(user: CurrentUser, query: str, locale: str, *, limit: int = 5) -> Located:
     lang = _locale(locale)
-    query_stems = set(stems(query))
+    query_stems = set(stems(query)) | set(expand_terms(query))
     if not query_stems:
         return Located([], [])
     scored: list[tuple[float, str]] = []

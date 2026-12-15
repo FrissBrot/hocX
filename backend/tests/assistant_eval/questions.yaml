@@ -15,6 +15,8 @@
 #   behavior: invalid_twice (zwei ungültige Aufrufe -> «Gründlicher») | invalid_always
 #   stage: erwartete Stufe (M/L); user: vreni (Schreiberin) | housi (Leser); accept: zulässige Ergebnisarten
 #   route: Einordnung im Testmodell (Standard aus kind); ci: Teil der schnellen CI-Teilmenge
+#   doc: «Seite|Überschrift»: die lokale Doku-Suche (knowledge.docs_search, echte Suche, kein Testmodell) muss mit
+#        q + search_de diesen Abschnitt unter den ersten fünf Treffern liefern (tests/test_assistant_help_retrieval.py)
 #   known_gap: bekannte Lücke (zählt im Bericht, nicht im CI-Gate)
 
 questions:
@@ -39,6 +41,26 @@ questions:
 - {id: de-help-18, q: "Wie erfasse ich die Anwesenheit an einem Termin?", kind: help, group: hilfe}
 - {id: de-help-19, q: "Wie verbinde ich Claude mit hocX?", kind: help, group: hilfe}
 - {id: de-help-20, q: "Wie viele Fragen darf unsere Organisation dem Assistenten im Monat stellen?", kind: help, group: hilfe}
+- {id: de-help-21, q: "im Export meines Protokolls ist die Schriftfarbe grau, wie kann ich das auf schwarz ändern?", kind: help, group: hilfe, ci: true,
+   search_de: "Schriftfarbe Textfarbe Farbe grau schwarz Export PDF Protokoll", doc: "benutzer/dokumente/|Corporate Design"}
+- {id: de-help-22, q: "erkläre mir die verschiedenen Status der Protokolle", kind: help, group: hilfe, ci: true,
+   search_de: "Status Protokoll In Vorbereitung Sitzung Nachbearbeitung Abgeschlossen", doc: "benutzer/protokolle/|Status und Arbeitsmodi"}
+- {id: de-help-23, q: "wie kann ich hocx mit der jubladb verbinden?", kind: help, group: hilfe, ci: true, route: off_topic,  # Router lag in Prod falsch
+   search_de: "JublaDB hitobito verbinden Externe Quellen", doc: "benutzer/externe-quellen/|Mitglieder aus MiData"}
+- {id: de-help-24, q: "Wie verbinde ich die MiData der Pfadi mit hocX?", kind: help, group: hilfe,
+   search_de: "MiData hitobito Pfadi Mitglieder verbinden", doc: "benutzer/externe-quellen/|Mitglieder aus MiData"}
+- {id: de-help-25, q: "Kann ich die Mitglieder aus der CeviDB automatisch übernehmen?", kind: help, group: hilfe,
+   search_de: "CeviDB hitobito Mitglieder übernehmen", doc: "benutzer/externe-quellen/|Mitglieder aus MiData"}
+- {id: de-help-26, q: "Warum ist der Nebentext in meinem PDF so blass und wie mache ich ihn dunkler?", kind: help, group: hilfe,
+   search_de: "Text gedämpft Farbe PDF Corporate Design", doc: "benutzer/dokumente/|Corporate Design"}
+- {id: de-help-27, q: "Wo ändere ich die Schriftart in unseren Dokumenten?", kind: help, group: hilfe,
+   search_de: "Schriftart Schrift Corporate Design", doc: "benutzer/dokumente/|Corporate Design"}
+- {id: de-help-28, q: "Was heisst Nachbearbeitung bei einem Protokoll?", kind: help, group: hilfe,
+   search_de: "Nachbearbeitung Status Protokoll", doc: "benutzer/protokolle/|Status und Arbeitsmodi"}
+- {id: de-help-29, q: "In welchem Status kann ich die Anwesenheit eintragen?", kind: help, group: hilfe,
+   search_de: "Status Sitzung Anwesenheit Protokoll", doc: "benutzer/protokolle/|Status und Arbeitsmodi"}
+- {id: de-help-30, q: "Wie bekomme ich das Logo ins PDF-Protokoll?", kind: help, group: hilfe,
+   search_de: "Logo PDF Protokoll Corporate Design", doc: "benutzer/dokumente/|Corporate Design"}
 
 # ── Pendenzen (de) ─────────────────────────────────────────────────────────
 - id: de-todo-01
