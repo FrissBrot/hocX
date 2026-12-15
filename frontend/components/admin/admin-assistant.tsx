@@ -11,7 +11,6 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
-import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -712,18 +711,9 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           ))}
         </DataTable>
       </section>
-      <Modal
-        open={packageDialog}
-        title={t("packages.save")}
-        onClose={() => setPackageDialog(false)}
-        footer={(
-          <>
-            <button type="button" className="button-ghost" onClick={() => setPackageDialog(false)}>{t("packages.cancel")}</button>
-            <button type="button" className="button-primary" disabled={busy || !packageValid} onClick={() => void savePackage()}>{t("packages.save")}</button>
-          </>
-        )}
-      >
-        <div className="section-stack">
+      {packageDialog ? (
+        <section className="card section-stack admin-assistant-form" aria-labelledby="admin-assistant-package-form">
+          <h2 id="admin-assistant-package-form" className="section-title">{t("packages.save")}</h2>
           <div className="grid">
             <label className="field-stack">
               <span className="field-label">{t("packages.code")}</span>
@@ -752,8 +742,12 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
             </label>
           </div>
           <Switch checked={packageForm.bookable} onChange={(value) => setPackageForm({ ...packageForm, bookable: value })} label={t("packages.bookable")} />
-        </div>
-      </Modal>
+          <div className="admin-assistant-savebar">
+            <button type="button" className="button-ghost" onClick={() => setPackageDialog(false)}>{t("packages.cancel")}</button>
+            <button type="button" className="button-primary" disabled={busy || !packageValid} onClick={() => void savePackage()}>{t("packages.save")}</button>
+          </div>
+        </section>
+      ) : null}
       <section className="card section-stack" aria-labelledby="admin-assistant-assign">
         <h2 id="admin-assistant-assign" className="section-title">{t("packages.assignTitle")}</h2>
         <p className="muted">
