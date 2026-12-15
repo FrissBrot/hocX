@@ -83,6 +83,15 @@ SYNONYM_GROUPS: tuple[SynonymGroup, ...] = (
         "status", ("status", "phase", "zustand", "stufe", "nachbearbeitung"),
         "status vorbereitung sitzung nachbearbeitung abgeschlossen protokoll"),
     SynonymGroup(
+        "upload", ("hochlad", "hochgelad", "upload", "ablegen", "einspielen"),
+        "datei dateien dokument hochladen upload virenprüfung warteschlange tags"),
+    SynonymGroup(
+        "pendenz", ("pendenz", "todo", "aufgabe", "pendenzen"),
+        "pendenz pendenzen todo aufgabe neue pendenz erstellen anlegen"),
+    SynonymGroup(
+        "termin", ("verschieb", "terminverschiebung", "umplan", ),
+        "termin termine startdatum enddatum bearbeiten ändern automatisch gespeichert anlegen"),
+    SynonymGroup(
         "hitobito", ("hitobito", "jubladb", "jubla", "midata", "cevidb", "cevi", "mitgliederdatenbank", "pfadi", "scout", "verbandsdatenbank"),
         "hitobito midata jubla cevi mitgliederdatenbank externe quellen verbinden quelle hinzufügen api schlüssel mitglieder abgleich",
         True),

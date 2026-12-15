@@ -64,7 +64,7 @@ _GEMMA = "google/gemma-4-31B-it"
 _MINISTRAL = "mistralai/Ministral-3-14B-Instruct-2512"
 _MISTRAL_SMALL = "mistralai/Mistral-Small-4-119B-2603"
 DEFAULT_MODELS = ModelTable(
-    R=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=200, weight_in=0.16, weight_out=0.32, tariff=0, price_in=0.20,
+    R=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=400, weight_in=0.16, weight_out=0.32, tariff=0, price_in=0.20,
                  price_out=0.40),
     S=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=700, weight_in=0.16, weight_out=0.32, tariff=1, price_in=0.20,
                  price_out=0.40),

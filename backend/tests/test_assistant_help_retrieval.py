@@ -34,7 +34,7 @@ def test_doc_questions_cover_the_three_prod_misses():
 def test_synonyms_expand_compounds_and_names():
     assert {"textfa", "gedamp"} <= set(knowledge.expand_terms("Die Schriftfarbe ist grau"))
     assert "hitobi" in knowledge.expand_terms("JublaDB verbinden")
-    assert knowledge.expand_terms("Wie lege ich eine Pendenz an?") == []
+    assert knowledge.expand_terms("Wo sehe ich meine Rechnungen?") == []
 
 
 @pytest.mark.parametrize("text", [
@@ -75,3 +75,51 @@ def test_refusal_texts_are_neutral_unless_advice():
         answer = json.loads((root / lang / "assistant.json").read_text(encoding="utf-8"))["answer"]
         assert not re.search(r"Rechts|Steuer|legal|tax|juridique|fiscal|legale|fiscale", answer["refused"]), lang
         assert re.search(r"Rechts|legal|juridique|legale", answer["refusedAdvice"]), lang
+
+
+# ── Robuste Modellantworten (echter Lauf: bad_response bei gültigem JSON mit Zeilenumbrüchen) ──
+
+
+@pytest.mark.parametrize("text", [
+    '{"path": "help", "search_de": "Zeile 1\nZeile 2"}',            # roher Zeilenumbruch in der Zeichenkette
+    '```json\n{"path": "help", "search_de": "x"}\n```',              # Codezaun
+    'Hier die Einordnung:\n{"path": "help", "search_de": "x"}\n',   # Text drumherum
+    '\n\n  {\n"path":\n"help",\n"search_de": "x"\n}  \n',            # unübliche Umbrüche
+])
+def test_parse_json_object_is_tolerant(text):
+    from app.assistant.provider import parse_json_object
+
+    assert parse_json_object(text)["path"] == "help"
+
+
+@pytest.mark.parametrize("text", ["", "nichts", '{"path": "help", "search_de": "abgeschn', "[1, 2]", None])
+def test_parse_json_object_rejects_unusable(text):
+    from app.assistant.provider import parse_json_object
+
+    assert parse_json_object(text) is None
+
+
+def test_call_retries_once_with_fallback_on_unusable_reply(monkeypatch):
+    from app.assistant import provider, service, settings_service
+    from app.assistant.provider import ChatRequest, ChatResult
+
+    seen: list[str] = []
+
+    class Flaky:
+        def complete(self, request):
+            seen.append(request.model)
+            text = "kein json" if request.model == "primary" else '{"ok": true}'
+            return ChatResult(text=text, tokens_in=1, tokens_out=1, model=request.model)
+
+    monkeypatch.setattr(provider, "get_provider", lambda: Flaky())
+    monkeypatch.setattr(service, "within_limit", lambda *args, **kwargs: True)
+    stage = settings_service.StageModel(model="primary", fallback="backup", max_tokens=300, weight_in=1, weight_out=1, tariff=1, price_in=0, price_out=0)
+    request = ChatRequest(model="primary", system="s", user="u", max_tokens=300, schema={"type": "object"}, schema_name="x")
+    result = service._call(stage, request)
+    assert seen == ["primary", "backup"] and service._json(result) == {"ok": True}
+    # ohne Rückfallmodell bleibt es beim Fehler, ohne dritten Versuch
+    seen.clear()
+    solo = settings_service.StageModel(model="primary", fallback=None, max_tokens=300, weight_in=1, weight_out=1, tariff=1, price_in=0, price_out=0)
+    with pytest.raises(provider.ProviderError):
+        service._call(solo, request)
+    assert seen == ["primary"]

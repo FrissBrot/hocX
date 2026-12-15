@@ -262,32 +262,38 @@ def _busy() -> HTTPException:
                          headers={"Retry-After": "20"})
 
 
+def _complete_checked(chat, request: ChatRequest) -> ChatResult:
+    """Ein Aufruf; bei verlangtem Schema zählt auch eine unbrauchbare Antwort (kein JSON-Objekt, abgeschnitten)
+    als ``bad_response``, damit der Rückfall greift."""
+    result = chat.complete(request)
+    if request.schema is not None and provider.parse_json_object(result.text) is None:
+        raise ProviderError("bad_response")
+    return result
+
+
 def _call(stage: settings_service.StageModel, request: ChatRequest) -> ChatResult:
-    """Ein Aufruf mit globaler Obergrenze; bei Ausfall/unbekanntem Modell einmal das Rückfallmodell
-    desselben Anbieters (nie ein anderer Anbieter)."""
+    """Ein Aufruf mit globaler Obergrenze; bei Ausfall/unbekanntem Modell/unbrauchbarer Antwort einmal das
+    Rückfallmodell desselben Anbieters (nie ein anderer Anbieter), ohne zusätzliche Abbuchung."""
     if not within_limit("assistant_global:all", limit=settings.assistant_global_requests_per_minute, period_seconds=60):
         raise _busy()
     chat = provider.get_provider()
     try:
-        return chat.complete(request)
+        return _complete_checked(chat, request)
     except ProviderError as exc:
         if exc.code == "throttled":
             raise _busy() from exc
         if exc.code not in ("unavailable", "model_unknown", "bad_response") or not stage.fallback:
             raise
-        _logger.warning("assistant: Rückfallmodell nach %s", exc.code)
+        _logger.warning("assistant: Rückfallmodell nach %s", exc.code)  # nur die Fehlerart, nie Inhalte
     if not within_limit("assistant_global:all", limit=settings.assistant_global_requests_per_minute, period_seconds=60):
         raise _busy()
-    return chat.complete(ChatRequest(model=stage.fallback, system=request.system, user=request.user,
-                                     max_tokens=request.max_tokens, schema=request.schema, schema_name=request.schema_name))
+    return _complete_checked(chat, ChatRequest(model=stage.fallback, system=request.system, user=request.user,
+                                               max_tokens=request.max_tokens, schema=request.schema, schema_name=request.schema_name))
 
 
 def _json(result: ChatResult) -> dict:
-    try:
-        data = json.loads(result.text)
-    except ValueError as exc:
-        raise ProviderError("bad_response") from exc
-    if not isinstance(data, dict):
+    data = provider.parse_json_object(result.text)
+    if data is None:
         raise ProviderError("bad_response")
     return data
 

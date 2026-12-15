@@ -1163,7 +1163,16 @@
    "part": 0
   },
   {
-   "id": "dateien#ein-eintrag-pro-dokument#1",
+   "id": "dateien#hochladen#1",
+   "page": "benutzer/dateien/",
+   "anchor": "hochladen",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Dokument hochladen",
+   "text": "Im Bereich Dateien öffnest du den Dialog Dateien hochladen: Dateien auf die Fläche ziehen («Dateien hierher ziehen») oder Dateien auswählen. In der Warteschlange siehst du die gewählten Dateien («Bereit zum Hochladen»), darunter lassen sich Tags für alle Dateien hinzufügen. Hochladen überträgt sie; jede Datei wird dabei auf Viren geprüft. Bilder lädst du stattdessen über die Fotos-Seite hoch.",
+   "part": 0
+  },
+  {
+   "id": "dateien#ein-eintrag-pro-dokument#2",
    "page": "benutzer/dateien/",
    "anchor": "ein-eintrag-pro-dokument",
    "page_title": "Dateien und Dokumente",
@@ -1172,7 +1181,7 @@
    "part": 0
   },
   {
-   "id": "dateien#dokumentdetails#2",
+   "id": "dateien#dokumentdetails#3",
    "page": "benutzer/dateien/",
    "anchor": "dokumentdetails",
    "page_title": "Dateien und Dokumente",
@@ -1181,7 +1190,7 @@
    "part": 0
   },
   {
-   "id": "dateien#suche#3",
+   "id": "dateien#suche#4",
    "page": "benutzer/dateien/",
    "anchor": "suche",
    "page_title": "Dateien und Dokumente",
@@ -1190,7 +1199,7 @@
    "part": 0
   },
   {
-   "id": "dateien#protokollexporte-und-versionen#4",
+   "id": "dateien#protokollexporte-und-versionen#5",
    "page": "benutzer/dateien/",
    "anchor": "protokollexporte-und-versionen",
    "page_title": "Dateien und Dokumente",
@@ -1199,7 +1208,7 @@
    "part": 0
   },
   {
-   "id": "dateien#upload-verlauf#5",
+   "id": "dateien#upload-verlauf#6",
    "page": "benutzer/dateien/",
    "anchor": "upload-verlauf",
    "page_title": "Dateien und Dokumente",
@@ -1208,7 +1217,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#6",
+   "id": "dateien#papierkorb#7",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1217,7 +1226,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#7",
+   "id": "dateien#papierkorb#8",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1226,7 +1235,7 @@
    "part": 1
   },
   {
-   "id": "dateien#stufe#8",
+   "id": "dateien#stufe#9",
    "page": "benutzer/dateien/",
    "anchor": "stufe",
    "page_title": "Dateien und Dokumente",
@@ -1235,7 +1244,7 @@
    "part": 0
   },
   {
-   "id": "dateien#gut-zu-wissen#9",
+   "id": "dateien#gut-zu-wissen#10",
    "page": "benutzer/dateien/",
    "anchor": "gut-zu-wissen",
    "page_title": "Dateien und Dokumente",
@@ -4084,7 +4093,7 @@
    "anchor": "anlegen",
    "page_title": "Termine",
    "heading": "Termin anlegen und bearbeiten",
-   "text": "1. Klicke unter Termine auf Neuer Termin oder im Kalender auf einen freien Tag.\n2. Pflicht sind Startdatum und Titel. Ein Enddatum setzt du nur bei mehrtägigen\n Terminen (z. B. Lager); es darf nicht vor dem Startdatum liegen.\n3. Optional: genau ein Tag, Beschreibung, Programm, Standort und die\n Zyklus-Zuordnung. Termin erstellen (unten rechts) legt den Termin an; erst danach\n lassen sich die Reiter Personen, Anwesenheit und Weitere Felder öffnen – der Dialog\n bleibt dafür offen.\nDer Termin-Dialog zeigt oben Datum, Titel, Zeit und Standort sowie Chips für Tag, Stufe und\n«Abgesagt». Der Reiter Übersicht hat links Beschreibung und Programm, rechts die\nEckdaten (Zeitraum, Standort, Tag, Zyklus, Teilnehmeranzahl, Herkunft); auf dem Handy stehen\ndie Eckdaten oben. Die Reiter zeigen eine Zahl: Personen der Rolle Teilnehmer, Zusagen bzw.\nAnwesende von Eingeladenen (oder «aus»), ausgefüllte weitere Felder.\nIst die Anwesenheit abgeschlossen, schlägt die Teilnehmeranzahl die Zahl der\nAnwesenden vor («Aus der Anwesenheit: … anwesend. Von Hand überschreibbar.»); … übernehmen\nsetzt sie, sonst bleibt deine Zahl.\nEin bestehender Termin öffnet sich per Klick. Änderungen speichert hocX automatisch:\n",
+   "text": "1. Klicke unter Termine auf Neuer Termin oder im Kalender auf einen freien Tag.\n2. Pflicht sind Startdatum und Titel. Ein Enddatum setzt du nur bei mehrtägigen\n Terminen (z. B. Lager); es darf nicht vor dem Startdatum liegen.\n3. Optional: genau ein Tag, Beschreibung, Programm, Standort und die\n Zyklus-Zuordnung. Termin erstellen (unten rechts) legt den Termin an; erst danach\n lassen sich die Reiter Personen, Anwesenheit und Weitere Felder öffnen – der Dialog\n bleibt dafür offen.\nTermin verschieben: Öffne den Termin (Klick im Kalender oder in der Liste) und ändere Startdatum\n(bei mehrtägigen Terminen auch Enddatum) sowie die Zeit; Änderungen an einem bestehenden Termin\nwerden automatisch gespeichert («Alle Änderungen gespeichert»). Das Enddatum darf nicht vor dem\nStartdatum liegen. Dafür brauchst du das Recht «Sitzungen bearbeiten».\nDer Termin-Dialog zeigt oben Datum, Titel, Zeit und Standort sowie Chips für Tag, Stufe und\n«Abgesagt». Der Reiter Übersicht hat links Beschreibung und Programm, rechts die\nEckdaten (Zeitraum, Standort, Tag, Zyklus, Teilnehmeranzahl, Herkunft); auf dem Handy stehen\ndie Eckdaten oben. Die Reiter zeigen eine Zahl: Personen der Rolle Teilnehmer, Zusagen bzw",
    "part": 0
   },
   {
@@ -4093,7 +4102,7 @@
    "anchor": "anlegen",
    "page_title": "Termine",
    "heading": "Termin anlegen und bearbeiten",
-   "text": "Text- und Zahlenfelder kurz nach der letzten Eingabe bzw. sobald du das Feld verlässt,\nAuswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular steht, ob\ngerade gespeichert wird («Speichert…») oder alles gespeichert ist; bei «Nicht gespeichert»\nsendet Nochmals die Änderung erneut. Schliesst du den Dialog\noder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.\nTermine lassen sich auch direkt im Protokoll anlegen («Termin verknüpfen» › Neuen Termin\nerstellen, siehe Protokolle). Solche Termine zeigen im Dialog\n«Angelegt in Protokoll …» mit Link zum Protokoll – den Titel und Link sieht nur, wer das Protokoll\nlesen darf; alle anderen sehen «Angelegt in einem Protokoll». Wird das Protokoll gelöscht, bleibt\nder Termin bestehen.",
+   "text": ".\nAnwesende von Eingeladenen (oder «aus»), ausgefüllte weitere Felder.\nIst die Anwesenheit abgeschlossen, schlägt die Teilnehmeranzahl die Zahl der\nAnwesenden vor («Aus der Anwesenheit: … anwesend. Von Hand überschreibbar.»); … übernehmen\nsetzt sie, sonst bleibt deine Zahl.\nEin bestehender Termin öffnet sich per Klick. Änderungen speichert hocX automatisch:\nText- und Zahlenfelder kurz nach der letzten Eingabe bzw. sobald du das Feld verlässt,\nAuswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular steht, ob\ngerade gespeichert wird («Speichert…») oder alles gespeichert ist; bei «Nicht gespeichert»\nsendet Nochmals die Änderung erneut. Schliesst du den Dialog\noder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.\nTermine lassen sich auch direkt im Protokoll anlegen («Termin verknüpfen» › Neuen Termin\nerstellen, siehe Protokolle). Solche Termine zeigen im Dialog\n«Angelegt in Protokoll …» mit Link zum Protokoll – den Titel und Link sieht nur, wer das Protokoll\nlesen darf; alle anderen sehen «Angelegt in einem Protokoll». Wird das Protokoll gelöscht, bleibt\nder Termin bestehen.",
    "part": 1
   },
   {

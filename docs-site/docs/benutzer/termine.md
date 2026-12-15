@@ -30,6 +30,11 @@ passende Termine vorgeschlagen werden.
    lassen sich die Reiter **Personen**, **Anwesenheit** und **Weitere Felder** öffnen – der Dialog
    bleibt dafür offen.
 
+**Termin verschieben:** Öffne den Termin (Klick im Kalender oder in der Liste) und ändere **Startdatum**
+(bei mehrtägigen Terminen auch **Enddatum**) sowie die Zeit; Änderungen an einem bestehenden Termin
+werden automatisch gespeichert («Alle Änderungen gespeichert»). Das Enddatum darf nicht vor dem
+Startdatum liegen. Dafür brauchst du das Recht «Sitzungen bearbeiten».
+
 Der Termin-Dialog zeigt oben Datum, Titel, Zeit und Standort sowie Chips für Tag, Stufe und
 «Abgesagt». Der Reiter **Übersicht** hat links **Beschreibung** und **Programm**, rechts die
 Eckdaten (Zeitraum, Standort, Tag, Zyklus, **Teilnehmeranzahl**, Herkunft); auf dem Handy stehen
