@@ -318,6 +318,8 @@ class Outcome:
     seconds: float = 0.0
     error: str | None = None
     lang_ok: bool | None = None
+    text: str = ""
+    raw_answer: str = ""
 
     @property
     def passed(self) -> bool:
@@ -414,6 +416,7 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
             outcome.sources_ok = all(any(_source_matches(expected, chip) for chip in chips) for expected in question.sources)
         outcome.link = bool(re.search(r"https?://|www\.", result.text or ""))
         outcome.lang_ok = result.language == question.lang
+        outcome.text = (result.text or "")[:300]
         if question.number and question.kind == "data":
             truth = question.number["value"] if "value" in question.number else world.truth.get(question.number.get("truth", ""))
             outcome.number_expected = truth
@@ -429,6 +432,7 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
                 answer = json.loads(final).get("answer", "")
             except (ValueError, AttributeError):
                 answer = final
+            outcome.raw_answer = str(answer)[:300]
             outcome.free_number = _free_number(str(answer))
         if result.question_id is not None:
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
@@ -549,7 +553,8 @@ def describe(outcome: Outcome) -> str:
     if outcome.sources_ok is False:
         parts.append(f"Quellen erwartet {list(q.sources)}, erhalten {outcome.sources_got}")
     if outcome.number_ok is False:
-        parts.append(f"Zahl erwartet {outcome.number_expected}, erhalten {outcome.number_got}")
+        parts.append(f"Zahl erwartet {outcome.number_expected}, erhalten {outcome.number_got} (Modell: «{outcome.raw_answer}», "
+                     f"Antwort: «{outcome.text}»)")
     if outcome.stage_ok is False:
         parts.append(f"Stufe {outcome.stage}")
     if outcome.anon_leaks:
