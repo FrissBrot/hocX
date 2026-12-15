@@ -215,7 +215,7 @@ viele weggelassen werden, und das Formular nennt sie.
 
 ## Ansehen als … {#ansehen-als}
 
-Auf der Personenseite (Abschnitt «Login & Rollen») zeigt **Ansehen als …**, was dieses Konto mit seinen
+Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt **Ansehen als …**, was dieses Konto mit seinen
 gespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,
 MFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.
 

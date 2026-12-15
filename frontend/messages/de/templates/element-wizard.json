@@ -257,7 +257,7 @@
         "event": "Zeilen mit Bezeichnung und Wert, dazu Felder aus dem Termin.",
         "todo": "Zeilen mit Bezeichnung und Wert, dazu Felder aus der Pendenz."
       },
-      "sourceListHelp": "Zeigt eine Liste aus Datensätze › Listen, z. B. Ämtli oder Materialverantwortliche.",
+      "sourceListHelp": "Zeigt eine Liste aus Datensätze › Listen, z. B. Funktionen oder Materialverantwortliche.",
       "whichList": "Welche Liste?",
       "preset": {
         "event_overview": {

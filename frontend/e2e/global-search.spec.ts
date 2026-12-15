@@ -45,10 +45,9 @@ test("Ctrl+K findet Einstellungen und Personen und öffnet sie", async ({ page, 
     await expect(option).toBeVisible();
     await option.click();
     // Personen-Konzept: der Treffer öffnet die Personenseite (Stammdaten), keinen Dialog mehr
+    // Personenseite (1.17): Stammdaten werden als Text gezeigt, Felder erst nach «Bearbeiten»
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(() => page.locator("main input").evaluateAll((inputs, wanted) => inputs.some((input) => (input as HTMLInputElement).value === wanted), name))
-      .toBe(true);
+    await expect(page).toHaveURL(/\/participants\/[^/?#]+/);
   } finally {
     await request.delete(`/api/participants/${participant.id}`);
   }

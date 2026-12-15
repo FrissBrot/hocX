@@ -21,7 +21,8 @@
   "person": {
     "description": "Nickname, address, phone and date of birth. Visible only with the permission “View contact details” and in a session confirmed with the second factor.",
     "empty": "No contact details recorded yet.",
-    "readOnly": "People who also have “Manage participants” can change them."
+    "readOnly": "People who also have “Manage participants” can change them.",
+    "note": "Only visible with “View contact details” and a second factor"
   },
   "profile": {
     "description": "Your address, phone numbers, date of birth and nickname. You can change them yourself; your nickname is visible to all members, the rest only to people with the permission “View contact details”."
@@ -31,7 +32,8 @@
     "stillMissing": "This session is not yet confirmed with the second factor. Set up a code or passkey under “My profile › Security” and confirm with it.",
     "confirm": "Confirm with second factor",
     "setup": "Set up second factor",
-    "stepUpDescription": "Address, phone and date of birth are specially protected. Confirm with your code or passkey."
+    "stepUpDescription": "Address, phone and date of birth are specially protected. Confirm with your code or passkey.",
+    "title": "Protected with second factor"
   },
   "actions": {
     "edit": "Edit",
@@ -119,5 +121,6 @@
     "listLink": "List ›",
     "openList": "Open list «{list}»",
     "history": "{count, plural, one {Earlier (# entry)} other {Earlier (# entries)}}"
-  }
+  },
+  "age": "{years, plural, one {# year} other {# years}}"
 }

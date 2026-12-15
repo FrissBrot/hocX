@@ -224,6 +224,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     const writerContext = await tenant.newContext(browser, "writer", { viewport: { width: 1440, height: 1000 } });
     const writerPage = await writerContext.newPage();
     await writerPage.goto(`/participants/${accounts.kassier.id}`);
+    await writerPage.locator("#person-master").getByRole("button", { name: "Bearbeiten", exact: true }).click();
     // 1.13.1: gesperrt als statischer Wert (kein Eingabefeld, nicht fokussierbar), Hinweis als Beschreibung
     const email = writerPage.getByTestId("person-email-locked");
     await expect(email).toContainText(accounts.kassier.email);
@@ -235,6 +236,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     await expect(email).not.toContainText("neu@example.invalid");
     await shots(writerPage, "writer-login-adresse", async () => {
       await writerPage.goto(`/participants/${accounts.kassier.id}`);
+      await writerPage.locator("#person-master").getByRole("button", { name: "Bearbeiten", exact: true }).click();
       await expect(writerPage.getByTestId("person-email-no-permission")).toBeVisible();
     });
 
