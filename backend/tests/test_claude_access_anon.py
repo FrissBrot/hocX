@@ -58,14 +58,14 @@ def measure() -> dict:
                 false_alarms += 1
                 alarms.append(f"{keep!r} in {sent!r}")
     limits_kept = sum(1 for text, rest in KNOWN_LIMITS if rest in _fresh().outgoing(text))
-    return {"recall": hits / total, "false_alarm": false_alarms / keeps, "secrets": total, "keeps": keeps,
+    return {"recall": hits / total, "false_alarm": false_alarms / keeps, "cases": total, "keeps": keeps,
             "misses": misses, "alarms": alarms, "known_limits_unchanged": limits_kept}
 
 
 def test_testset_recall_and_false_alarm_rate(capsys):
     result = measure()
     with capsys.disabled():
-        print(f"\nANON-Testset: Trefferquote {result['recall']:.1%} ({result['secrets']} Angaben), "
+        print(f"\nANON-Testset: Trefferquote {result['recall']:.1%} ({result['cases']} Angaben), "
               f"Fehlalarmquote {result['false_alarm']:.1%} ({result['keeps']} Stellen), "
               f"bekannte Grenzen {result['known_limits_unchanged']}/{len(KNOWN_LIMITS)}")
     assert result["recall"] >= MIN_RECALL, result["misses"]
