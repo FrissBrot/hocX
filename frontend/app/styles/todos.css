@@ -113,6 +113,9 @@
 
 .todo-v2-table th:nth-child(1), .todo-v2-table td.todo-v2-check-cell { width: 52px; padding-right: 0; }
 
+/* Abhak-Feld, Upload-Knopf und Aufklapp-Pfeil vertikal mittig (nicht auf der Grundlinie, 1.17) */
+.todo-v2-table td.todo-v2-check-cell > * { vertical-align: middle; }
+
 .todo-v2-table th:nth-child(3) { width: clamp(160px, 22%, 240px); }
 
 .todo-v2-table th:nth-child(4) { width: 200px; }
@@ -404,11 +407,23 @@ span.todo-board-card-title { cursor: inherit; }
 /* Aufgeklappte Personen: Status als Badge, laufende Busse daneben */
 .todo-collective-member-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 
-/* «Meine Aufgaben»: ohne Spalte «Verantwortlich», dafür «Datei hochladen» in der Zeile */
+/* «Meine Aufgaben»: ohne Spalte «Verantwortlich»; Titel und Quellzeile bekommen den Platz */
 .todo-v2-table-personal th:nth-child(3) { width: 200px; }
-.todo-v2-table-personal th:nth-child(4) { width: 190px; }
-.todo-v2-action-cell { text-align: right; }
-.todo-v2-upload { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); white-space: nowrap; }
+
+/* «Datei hochladen» in der Zeile (Design «Meine Aufgaben Upload», 1.17): runder Knopf statt
+   Abhak-Feld, Link in der Quellzeile, Datei auf die Zeile ziehen */
+.button-icon-soft.todo-v2-upload-mark { position: relative; display: inline-flex; border-radius: var(--radius-pill); }
+.todo-v2-upload-mark .todo-v2-icon { width: 15px; height: 15px; }
+.todo-v2-upload-source { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+button.table-row-link.todo-v2-upload-link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--accent-strong); font-weight: 600; }
+.todo-v2-upload-link .todo-v2-icon { width: 13px; height: 13px; }
+.todo-v2-upload-or { color: var(--muted); }
+.todo-v2-uploaded { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--success-fg); font-weight: 600; }
+.todo-v2-uploaded .todo-v2-icon { width: 13px; height: 13px; }
+.data-table tbody tr.todo-v2-row-drop td { background: var(--accent-soft); }
+.todo-v2-row-drop { outline: 2px dashed var(--accent); outline-offset: -4px; }
+.todo-v2-drop { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--panel-solid); color: var(--accent-strong); font-size: var(--text-sm); }
+.todo-v2-drop strong { color: var(--text); font-weight: 600; }
 
 /* Zustand «Lädt»: Platzhalter-Zeilen (loading.tsx und Kalender beim ersten Laden) */
 .todo-skeleton { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
@@ -441,6 +456,8 @@ span.todo-board-card-title { cursor: inherit; }
   .todo-skeleton-row { grid-template-columns: 32px minmax(0, 1fr) 80px; padding: var(--space-3); }
   .todo-skeleton-row > :nth-child(3) { display: none; }
   .todo-v2-table-personal th:nth-child(3) { width: 120px; }
-  .todo-v2-table-personal th:nth-child(4) { width: 64px; }
-  .todo-v2-upload { padding-inline: var(--space-2); }
+  /* Mobil kein Ziehen: Knopf und Link bleiben, fingerhoch */
+  .todo-v2-upload-or { display: none; }
+  .todo-v2-upload-mark::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--touch-target); height: var(--touch-target); transform: translate(-50%, -50%); }
+  button.table-row-link.todo-v2-upload-link { min-height: var(--touch-target); }
 }

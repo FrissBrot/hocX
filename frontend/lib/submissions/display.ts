@@ -36,25 +36,28 @@ function manualDeadline(assignment: SubmissionAssignment): string | null {
   return (ends as string[]).sort()[ends.length - 1];
 }
 
-/** Wann: «Jeweils bis 14 Tage nach dem Anlass», «Bis 04.07.2027», «Offen, bis du sie schliesst». */
-export function assignmentTiming(assignment: SubmissionAssignment, t: TFunc): string {
+/** Wann: «Jeweils bis 14 Tage nach dem Anlass», «Bis 04.07.2027», «Offen, bis du sie schliesst».
+ * ``line``: kurze Form für die Zeile unter dem Titel («jeweils bis 14 Tage danach», Design
+ * «Abgaben Karten», 1.17). */
+export function assignmentTiming(assignment: SubmissionAssignment, t: TFunc, form: "full" | "line" = "full"): string {
+  const key = form === "line" ? "display.timingLine" : "display.timing";
   if (assignment.source_type === "events") {
     // «ab dem Anlasstag» (0 Tage vorher) ist der Normalfall und wird nicht genannt
     const before = assignment.offset_days_before && assignment.offset_days_before > 0 ? assignment.offset_days_before : null;
     const after = assignment.offset_days_after;
-    if (before !== null && after !== null) return t("display.timing.eventsBoth", { before, after });
-    if (after !== null) return t("display.timing.eventsAfter", { after });
-    if (before !== null) return t("display.timing.eventsBefore", { before });
-    if (assignment.offset_days_before === 0) return t("display.timing.eventsFromDay");
-    return t("display.timing.openUntilClosed");
+    if (before !== null && after !== null) return t(`${key}.eventsBoth`, { before, after });
+    if (after !== null) return t(`${key}.eventsAfter`, { after });
+    if (before !== null) return t(`${key}.eventsBefore`, { before });
+    if (assignment.offset_days_before === 0) return t(`${key}.eventsFromDay`);
+    return t(`${key}.openUntilClosed`);
   }
   const deadline = assignment.source_type === "list" ? assignment.deadline : manualDeadline(assignment);
-  return deadline ? t("display.timing.until", { date: formatDate(deadline.slice(0, 10)) }) : t("display.timing.openUntilClosed");
+  return deadline ? t(`${key}.until`, { date: formatDate(deadline.slice(0, 10)) }) : t(`${key}.openUntilClosed`);
 }
 
-/** Die Zeile unter dem Titel: «Für wen · Wann». */
+/** Die Zeile unter dem Titel: «Für wen · wann» (kurze Form). */
 export function assignmentLine(assignment: SubmissionAssignment, t: TFunc, context: DisplayContext = {}): string {
-  return `${assignmentAudience(assignment, t, context)} · ${assignmentTiming(assignment, t)}`;
+  return `${assignmentAudience(assignment, t, context)} · ${assignmentTiming(assignment, t, "line")}`;
 }
 
 /** Erledigt für die grosse Zahl: geprüft, im Scan oder von Hand geschlossen (infizierte zählen nicht). */

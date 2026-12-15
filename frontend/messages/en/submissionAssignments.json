@@ -744,7 +744,8 @@
     "confirmLinkViewers": "Anyone who opened the submission via a link no longer sees it there – including their own files.",
     "confirmFilesStay": "Files already submitted stay with the submission.",
     "confirmResponsibleField": "The people in the field «{name}» keep their to-dos and upload there.",
-    "confirmResponsible": "The responsible people keep their to-dos and upload there."
+    "confirmResponsible": "The responsible people keep their to-dos and upload there.",
+    "withLinkBadge": "With link"
   },
   "cards": {
     "copyLink": "Copy link",
@@ -755,7 +756,8 @@
     "missing": "{count, plural, one {# still missing} other {# still missing}}",
     "cannotSubmit": "{count, plural, one {# person cannot submit (no login)} other {# people cannot submit (no login)}}",
     "cannotSubmitNames": "These people cannot submit because they have no login: {names}.",
-    "cannotSubmitNamesMore": "These people cannot submit because they have no login: {names} and {count} more."
+    "cannotSubmitNamesMore": "These people cannot submit because they have no login: {names} and {count} more.",
+    "copyLinkFor": "Copy link: {title}"
   },
   "elementState": {
     "upcoming": "Not open yet",
@@ -781,6 +783,14 @@
       "eventsFromDay": "Each from the event day, open until you close it",
       "openUntilClosed": "Open until you close it",
       "until": "Until {date}"
+    },
+    "timingLine": {
+      "eventsBoth": "each from {before, plural, one {# day} other {# days}} before until {after, plural, =0 {the event day} one {# day after} other {# days after}}",
+      "eventsAfter": "each until {after, plural, =0 {the event day} one {# day after} other {# days after}}",
+      "eventsBefore": "each from {before, plural, one {# day} other {# days}} before, open until you close it",
+      "eventsFromDay": "each from the event day, open until you close it",
+      "openUntilClosed": "open until you close it",
+      "until": "until {date}"
     },
     "doneNoun": "{source, select, events {{count, plural, one {event with a submission} other {events with a submission}}} list {{count, plural, one {entry with a submission} other {entries with a submission}}} other {{count, plural, one {field with a submission} other {fields with a submission}}}}",
     "countOf": "<strong>{done}</strong> of {total}",
