@@ -75,27 +75,27 @@
       "title": "How the request works",
       "items": {
         "start": {
-          "title": "Open your organisation",
-          "text": "Start with hocX as usual. Your current plan stays until we switch it together after approval."
+          "title": "Send your request",
+          "text": "Your statutes or a few sentences on your purpose, a contact person from the board or management and, if available, a link to your website. If you run J+S camps, naming your J+S organisation is enough."
         },
         "apply": {
-          "title": "Apply in the settings",
-          "text": "Under Subscription & usage › Nonprofit: purpose, contribution to society and a contact person from the board or management. If you run J+S camps, your J+S organisation is enough as evidence."
+          "title": "Personal review",
+          "text": "We review every request ourselves. If we decline, we explain why and you can send supporting documents."
         },
         "review": {
-          "title": "Personal review",
-          "text": "We review every request ourselves. If approved, your organisation is verified at the same time and we get in touch to switch you to the right Nonprofit plan. If rejected, we explain why and you can add details."
+          "title": "Nonprofit plan",
+          "text": "You start with Nonprofit or Nonprofit Plus. After two years you briefly confirm that nothing has changed."
         }
       }
     },
     "plans": {
       "eyebrow": "Nonprofit plans",
-      "title": "Plans without profit margin.",
+      "title": "Two plans, without profit margin.",
       "note": "In CHF, excl. VAT. Prices and scope come from our price catalogue, as for all plans.",
       "empty": "The Nonprofit plans are not available right now. Write to us and we will get back to you personally.",
       "orMonthly": "or {price} monthly",
       "cta": "Apply for nonprofit status",
-      "foot": "Nonprofit plans are available after the review, not right at the start. hocX makes the switch after approval; the same link takes you to your nonprofit status.",
+      "foot": "Nonprofit plans are available after the review, not right at the start.",
       "compareLink": "All features compared on the home page →"
     },
     "uses": {

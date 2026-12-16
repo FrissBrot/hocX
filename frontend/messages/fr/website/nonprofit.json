@@ -75,27 +75,27 @@
       "title": "Comment se déroule la demande",
       "items": {
         "start": {
-          "title": "Ouvrir l’organisation",
-          "text": "Commencez normalement avec hocX. Votre abonnement reste le même jusqu’à ce que nous le changions ensemble après l’admission."
+          "title": "Envoyer la demande",
+          "text": "Les statuts ou quelques phrases sur le but, une personne de contact du comité ou de la direction et, si disponible, un lien vers votre site web. Avec des camps J+S, l’indication de votre organisation J+S suffit."
         },
         "apply": {
-          "title": "Demande dans les paramètres",
-          "text": "Sous Abonnement et utilisation › Nonprofit : but, contribution à la collectivité et une personne de contact du comité ou de la direction. Avec des camps J+S, l’indication de votre organisation J+S suffit comme justificatif."
+          "title": "Examen personnel",
+          "text": "Nous examinons chaque demande nous-mêmes. En cas de refus, nous en expliquons la raison et vous pouvez fournir des documents."
         },
         "review": {
-          "title": "Examen personnel",
-          "text": "Nous examinons chaque demande nous-mêmes. En cas d’admission, votre organisation est vérifiée en même temps et nous vous contactons pour passer au tarif Nonprofit adapté. En cas de refus, nous en expliquons la raison et vous pouvez compléter les indications."
+          "title": "Abonnement Nonprofit",
+          "text": "Vous démarrez avec Nonprofit ou Nonprofit Plus. Après deux ans, vous confirmez brièvement que rien n’a changé."
         }
       }
     },
     "plans": {
       "eyebrow": "Abonnements Nonprofit",
-      "title": "Des abonnements sans marge.",
+      "title": "Deux abonnements, sans marge.",
       "note": "En CHF, hors TVA. Les prix et le contenu proviennent de notre catalogue de prix, comme pour tous les abonnements.",
       "empty": "Les abonnements Nonprofit ne sont pas disponibles pour le moment. Écrivez-nous, nous vous répondrons personnellement.",
       "orMonthly": "ou {price} par mois",
       "cta": "Demander le statut Nonprofit",
-      "foot": "Les abonnements Nonprofit sont disponibles après l’examen, pas dès le début. hocX effectue le changement après l’admission ; le même lien vous mène à votre statut Nonprofit.",
+      "foot": "Les abonnements Nonprofit sont disponibles après l’examen, pas dès le début.",
       "compareLink": "Toutes les fonctions comparées sur la page d’accueil →"
     },
     "uses": {
