@@ -79,6 +79,8 @@ class TenantDataUpdate(BaseModel):
     enabled: bool
     areas: list[Literal["protocols", "todos", "events", "files"]]
     confidential: bool = False
+    # Finanzzahlen (1.18): Teil von Schritt 3 «vertraulich», nur zusammen mit ``confidential`` wirksam
+    finance: bool = False
     acknowledged: bool = False
     confidential_acknowledged: bool = False
 
@@ -272,6 +274,8 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
             "areas": list(row.data_areas) if row is not None else list(settings_service.DATA_AREAS),
             "all_areas": list(settings_service.DATA_AREAS),
             "confidential": bool(row and row.data_confidential),
+            # Finanzzahlen (1.18): Org-Schalter, nur zusammen mit «vertraulich» wirksam
+            "finance": bool(row and row.data_finance),
         },
         # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
         "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
@@ -316,14 +320,17 @@ def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(g
     row = settings_service.tenant_row(db, user.current_tenant_id)
     was_enabled = bool(row and row.data_enabled)
     was_confidential = bool(row and row.data_confidential)
+    was_finance = bool(row and row.data_finance)
     enabling = payload.enabled and not was_enabled
     confidential_on = payload.enabled and payload.confidential and not was_confidential
+    # Finanzzahlen einschalten (nur zusammen mit «vertraulich»): weitet aus, darum wie beim Opt-in
+    finance_on = payload.enabled and payload.confidential and payload.finance and not was_finance
     # Mehr Bereiche = mehr Inhalte an den Anbieter: ebenfalls frische Anmeldung
     widening = payload.enabled and was_enabled and bool(set(payload.areas) - set(row.data_areas if row is not None else []))
     if payload.enabled and not payload.areas:
         raise HTTPException(status_code=422, detail={"code": "assistant_data_areas_required", "message": "Mindestens einen Bereich wählen.",
                                                      "params": {}})
-    if enabling or confidential_on or widening:
+    if enabling or confidential_on or finance_on or widening:
         require_feature(user, F.ASSISTANT)
         reason = settings_service.data_offer_reason(db, user)
         if reason is not None:
@@ -336,10 +343,11 @@ def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(g
         # Inhalte der Organisation an einen externen Anbieter: frische Anmeldung wie beim ersten Opt-in
         require_recent_auth(user, kind=ADMIN, action="assistant.tenant_data_enable")
     settings_service.set_tenant_data(db, user.current_tenant_id, enabled=payload.enabled, areas=list(payload.areas),
-                                     confidential=payload.confidential, actor_user_id=user.user_id)
+                                     confidential=payload.confidential, finance=payload.finance, actor_user_id=user.user_id)
+    confidential_saved = bool(payload.confidential and payload.enabled)
     audit.log(db, action="assistant.tenant_data_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",
               details={"enabled": payload.enabled, "areas": sorted(set(payload.areas)),
-                       "confidential": bool(payload.confidential and payload.enabled)})
+                       "confidential": confidential_saved, "finance": bool(payload.finance and confidential_saved)})
     db.commit()
     return _tenant(db, user)
 
