@@ -26,7 +26,7 @@ Altformate, die upgrade_block_config auflöst:
 from __future__ import annotations
 
 from datetime import time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -510,9 +510,28 @@ class FormConfig(BlockConfigBase):
     # Sichtbare Spalten des Listen-Blocks in dieser Reihenfolge; None = alle Spalten der Liste
     linked_list_visible_columns: list[str] | None = Field(default=None, max_length=20)
     linked_list_filter_text: str | None = None
+    # Filter auf Auswahl-Spalte (ID der Option) bzw. Ja/Nein-Spalte (1.17, L3); Text-Filter bleibt für
+    # Text, Zahl, Datum, Personen und Termin («Text enthält» auf dem angezeigten Wert)
+    linked_list_filter_option_id: str | None = Field(default=None, max_length=32)
+    linked_list_filter_bool: bool | None = None
+    # Summenzeile je Zahlspalte im Protokoll und PDF (Entscheid F4: per Schalter am Block)
+    linked_list_show_totals: bool = False
     event_fields: list[EventFieldConfig] | None = None
     # «Pro Pendenz»: Felder der Pendenz, für die der Block entsteht (gleiches Format wie event_fields)
     todo_fields: list[EventFieldConfig] | None = None
+    # «Personen anzeigen» (1.17, P4, services/people_block_service.py): Formular-Block ohne Zeilen, der
+    # Personen als Momentaufnahme zeigt. Verweise sind öffentliche IDs; geprüft wird beim Einstellen
+    # und bei jeder Berechnung (Kontaktspalten nur mit Kontaktdaten-Recht der handelnden Person).
+    people_block: bool = False
+    people_source: Literal["members", "participants", "circle", "profile_list"] | None = None
+    people_circle_id: str | None = Field(default=None, max_length=64)
+    people_list_id: str | None = Field(default=None, max_length=64)
+    people_entry_id: str | None = Field(default=None, max_length=64)
+    people_columns: list[Annotated[str, Field(max_length=64)]] | None = Field(default=None, max_length=12)
+    people_display: Literal["table", "groups", "names"] | None = None
+    people_group_list_id: str | None = Field(default=None, max_length=64)
+    people_show_vacant: bool = False
+    people_sort: str | None = Field(default=None, max_length=64)
 
 
 class EventDisplayMixin(_Strict):

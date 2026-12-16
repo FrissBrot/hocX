@@ -16,7 +16,8 @@ import {
 import { HelpPopover } from "@/components/ui/help-popover";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { CycleConfigSummary } from "@/types/api";
-import { formatCycleName } from "@/lib/utils/cycle";
+import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
+import { swissTodayIso } from "@/lib/submissions/outstanding";
 
 type CycleConfigForm = {
   name: string;
@@ -43,13 +44,13 @@ function apiErrorCode(err: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
-function currentCycleYear(resetMonth: number): number {
-  const today = new Date();
-  return today.getMonth() + 1 > resetMonth ? today.getFullYear() : today.getFullYear() - 1;
+/** Startjahr des heutigen Zyklus (Schweizer Datum), mit Stichtag-Tag wie `get_cycle_year` im Backend. */
+function currentCycleYear(resetMonth: number, resetDay: number): number {
+  return getCycleYear(swissTodayIso(), resetMonth, resetDay);
 }
 
 function cyclePreview(form: CycleConfigForm): string {
-  const year = currentCycleYear(Number(form.reset_month));
+  const year = currentCycleYear(Number(form.reset_month), Number(form.reset_day));
   return form.name_pattern ? formatCycleName(form.name_pattern, year) : `${year}/${year + 1}`;
 }
 
@@ -477,7 +478,7 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
                               year for the whole second half of the year under the default
                               reset (31 July). Mirrors cyclePreview's reset_month-aware
                               computation instead. */}
-                          {formatCycleName(cfg.name_pattern, currentCycleYear(Number(cfg.reset_month)))}
+                          {formatCycleName(cfg.name_pattern, currentCycleYear(Number(cfg.reset_month), Number(cfg.reset_day)))}
                         </strong>
                       </span>
                       {cfg.name_pattern && (

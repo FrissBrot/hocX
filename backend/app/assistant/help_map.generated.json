@@ -136,6 +136,78 @@
    }
   },
   {
+   "id": "protocols.block.new_event",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Neuen Termin erstellen",
+    "en": "Create new event",
+    "fr": "Créer un nouvel événement",
+    "it": "Crea nuovo evento"
+   },
+   "hint": {
+    "de": "Im Protokoll-Editor über «Termin verknüpfen» einen neuen Termin anlegen und gleich verknüpfen.",
+    "en": "Create a new event from the protocol editor via «Link event» and link it right away.",
+    "fr": "Créer un nouvel événement dans l'éditeur de procès-verbal via «Lier un rendez-vous» et le lier aussitôt.",
+    "it": "Creare un nuovo evento nell'editor del verbale tramite «Collega appuntamento» e collegarlo subito."
+   },
+   "keywords": {
+    "de": "termin im protokoll anlegen neuer termin verknüpfen block",
+    "en": "create event in protocol new event link block",
+    "fr": "créer événement procès-verbal nouvel événement lier bloc",
+    "it": "creare evento verbale nuovo evento collegare blocco"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": "bloecke",
+    "title": "Protokolle"
+   }
+  },
+  {
+   "id": "protocols.block.people",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Personen anzeigen",
+    "en": "Show people",
+    "fr": "Afficher des personnes",
+    "it": "Mostra persone"
+   },
+   "hint": {
+    "de": "Im Protokoll-Editor über «Block hinzufügen» › «Personen anzeigen» Mitglieder mit Funktion, Übername oder Kontaktdaten per Sitzungsdatum zeigen.",
+    "en": "In the protocol editor, use «Add block» › «Show people» to show members with function, nickname or contact details as of the meeting date.",
+    "fr": "Dans l'éditeur de procès-verbal, «Ajouter un bloc» › «Afficher des personnes» montre les membres avec fonction, surnom ou coordonnées à la date de la séance.",
+    "it": "Nell'editor del verbale, «Aggiungi blocco» › «Mostra persone» mostra i membri con funzione, soprannome o dati di contatto alla data della seduta."
+   },
+   "keywords": {
+    "de": "personen anzeigen block funktionen vorstand mitgliederliste kontaktdaten adressliste protokoll",
+    "en": "show people block functions board member list contact details address list protocol",
+    "fr": "afficher personnes bloc fonctions comité liste des membres coordonnées procès-verbal",
+    "it": "mostra persone blocco funzioni comitato elenco membri dati di contatto verbale"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": "bloecke",
+    "title": "Protokolle"
+   }
+  },
+  {
    "id": "events",
    "kind": "page",
    "route": "/events",
@@ -438,10 +510,10 @@
     "it": "Membri e contatti dell'organizzazione."
    },
    "keywords": {
-    "de": "mitglied person kontakt adresse",
-    "en": "member person contact",
-    "fr": "membre personne contact",
-    "it": "membro persona contatto"
+    "de": "mitglied person kontakt adresse telefon geburtsdatum übername",
+    "en": "member person contact address phone birthday nickname",
+    "fr": "membre personne contact adresse téléphone date de naissance surnom",
+    "it": "membro persona contatto indirizzo telefono data di nascita soprannome"
    },
    "docs": {
     "page": "benutzer/mitglieder/",
@@ -590,6 +662,42 @@
    "docs": {
     "page": "benutzer/listen/",
     "anchor": "aus-datei",
+    "title": "Listen"
+   }
+  },
+  {
+   "id": "lists.columns",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Bearbeiten",
+    "en": "Edit",
+    "fr": "Modifier",
+    "it": "Modifica"
+   },
+   "hint": {
+    "de": "Spalten einer Liste bearbeiten: Datentyp (Text, Zahl, Datum, Auswahl, Ja/Nein, Person, Termin), Pflichtfeld, Optionen.",
+    "en": "Edit the columns of a list: data type (text, number, date, choice, yes/no, person, event), required field, options.",
+    "fr": "Modifier les colonnes d'une liste : type de données (texte, nombre, date, choix, oui/non, personne, événement), champ obligatoire, options.",
+    "it": "Modificare le colonne di una lista: tipo di dati (testo, numero, data, scelta, sì/no, persona, evento), campo obbligatorio, opzioni."
+   },
+   "keywords": {
+    "de": "spalte datentyp zahl datum auswahl ja nein pflichtfeld option summe",
+    "en": "column data type number date choice yes no required option total",
+    "fr": "colonne type nombre date choix oui non obligatoire option total",
+    "it": "colonna tipo numero data scelta sì no obbligatorio opzione totale"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "datentypen",
     "title": "Listen"
    }
   },
@@ -846,6 +954,78 @@
    }
   },
   {
+   "id": "reading_circles.from_matrix",
+   "kind": "action",
+   "route": "/users/reading-circles",
+   "permission": "reading_circles.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Lesekreise verwalten",
+    "en": "Manage reading circles",
+    "fr": "Gérer les cercles de lecture",
+    "it": "Gestire le cerchie di lettura"
+   },
+   "title": {
+    "de": "Kreise aus Matrix",
+    "en": "Circles from matrix",
+    "fr": "Cercles depuis une matrice",
+    "it": "Cerchie da matrice"
+   },
+   "hint": {
+    "de": "Je Spalte einer Matrix einen Lesekreis anlegen; Personen aus einer Zeile, Stand des jüngsten abgeschlossenen Protokolls.",
+    "en": "Create one reading circle per matrix column; people from one row, as of the latest closed minutes.",
+    "fr": "Créer un cercle de lecture par colonne de matrice ; personnes d'une ligne, état du dernier procès-verbal clôturé.",
+    "it": "Creare una cerchia di lettura per colonna della matrice; persone da una riga, stato dell'ultimo verbale chiuso."
+   },
+   "keywords": {
+    "de": "lesekreise aus matrix einteilung spalten gruppen protokoll abschluss",
+    "en": "reading circles from matrix assignment columns groups minutes",
+    "fr": "cercles depuis matrice répartition colonnes groupes",
+    "it": "cerchie da matrice suddivisione colonne gruppi"
+   },
+   "docs": {
+    "page": "benutzer/rollen/",
+    "anchor": "lesekreise-aus-matrizen",
+    "title": "Rollen & Berechtigungen"
+   }
+  },
+  {
+   "id": "people_settings",
+   "kind": "setting",
+   "route": "/tenant-settings/people",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Personen",
+    "en": "People",
+    "fr": "Personnes",
+    "it": "Persone"
+   },
+   "hint": {
+    "de": "Funktions-Liste wählen: welche Liste die Funktionen der Mitglieder führt (Profil «Funktionen und Zuweisungen»).",
+    "en": "Choose the function list: which list holds the members' functions (profile «Functions and assignments»).",
+    "fr": "Choisir la liste des fonctions : quelle liste contient les fonctions des membres (profil «Fonctions et attributions»).",
+    "it": "Scegliere la lista delle funzioni: quale lista contiene le funzioni dei membri (profilo «Funzioni e assegnazioni»)."
+   },
+   "keywords": {
+    "de": "funktion funktionen ämter vorstand profil liste",
+    "en": "function functions roles board profile list",
+    "fr": "fonction fonctions comité profil liste",
+    "it": "funzione funzioni comitato profilo lista"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": "funktionen",
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
    "id": "tenant_profile",
    "kind": "setting",
    "route": "/tenant-settings",
@@ -918,6 +1098,78 @@
    }
   },
   {
+   "id": "subscription_assistant",
+   "kind": "setting",
+   "route": "/tenant-settings/abo?tab=assistant",
+   "permission": "settings.manage",
+   "feature": "assistant",
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Assistent",
+    "en": "Assistant",
+    "fr": "Assistant",
+    "it": "Assistente"
+   },
+   "hint": {
+    "de": "Kontingent des Assistenten: Verbrauch, Zusammensetzung, Verlauf und Pakete.",
+    "en": "Assistant quota: usage, composition, history and packages.",
+    "fr": "Contingent de l'assistant : utilisation, composition, historique et packs.",
+    "it": "Contingente dell'assistente: utilizzo, composizione, storico e pacchetti."
+   },
+   "keywords": {
+    "de": "assistent kontingent fragen verbrauch paket",
+    "en": "assistant quota questions usage package",
+    "fr": "assistant contingent questions utilisation pack",
+    "it": "assistente contingente domande utilizzo pacchetto"
+   },
+   "docs": {
+    "page": "benutzer/assistent/",
+    "anchor": "kontingent",
+    "title": "KI-Assistent"
+   }
+  },
+  {
+   "id": "package_request",
+   "kind": "action",
+   "route": "/tenant-settings/abo?tab=assistant",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Paket anfragen",
+    "en": "Request package",
+    "fr": "Demander un pack",
+    "it": "Richiedi pacchetto"
+   },
+   "hint": {
+    "de": "Zusätzliches Assistent- oder Speicherpaket beim Betreiber anfragen.",
+    "en": "Request an additional assistant or storage package from the operator.",
+    "fr": "Demander à l'exploitant un pack assistant ou de stockage supplémentaire.",
+    "it": "Richiedere al gestore un pacchetto aggiuntivo di assistente o di spazio."
+   },
+   "keywords": {
+    "de": "paket anfragen mehr speicher mehr fragen kontingent erhöhen",
+    "en": "request package more storage more questions increase quota",
+    "fr": "demander pack plus de stockage plus de questions",
+    "it": "richiedere pacchetto più spazio più domande"
+   },
+   "docs": {
+    "page": "benutzer/einstellungen/",
+    "anchor": "paket-anfragen",
+    "title": "Einstellungen und Domains"
+   }
+  },
+  {
    "id": "privacy",
    "kind": "setting",
    "route": "/tenant-settings/privacy",
@@ -942,10 +1194,10 @@
     "it": "Protezione dei dati, conservazione e trattamento."
    },
    "keywords": {
-    "de": "datenschutz aufbewahrung avv",
-    "en": "privacy retention dpa",
-    "fr": "protection des données conservation",
-    "it": "protezione dati conservazione"
+    "de": "datenschutz aufbewahrung avv verlauf kontaktdaten",
+    "en": "privacy retention dpa contact history",
+    "fr": "protection des données conservation historique coordonnées",
+    "it": "protezione dati conservazione cronologia contatti"
    },
    "docs": {
     "page": "benutzer/einstellungen/",
@@ -1053,6 +1305,37 @@
    "docs": {
     "page": "benutzer/konto/",
     "anchor": null,
+    "title": "Konto & Anmeldung"
+   }
+  },
+  {
+   "id": "profile.contact",
+   "kind": "action",
+   "route": "/profile",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Meine Kontaktdaten",
+    "en": "My contact details",
+    "fr": "Mes coordonnées",
+    "it": "I miei dati di contatto"
+   },
+   "hint": {
+    "de": "Eigene Adresse, Telefonnummern, Geburtsdatum und Übername selbst ändern; Verlauf ansehen.",
+    "en": "Change your own address, phone numbers, date of birth and nickname; view the history.",
+    "fr": "Modifier soi-même son adresse, ses numéros, sa date de naissance et son surnom ; voir l’historique.",
+    "it": "Modificare da sé indirizzo, numeri di telefono, data di nascita e soprannome; vedere la cronologia."
+   },
+   "keywords": {
+    "de": "kontaktdaten adresse telefon geburtsdatum übername ändern profil",
+    "en": "contact details address phone birthday nickname change profile",
+    "fr": "coordonnées adresse téléphone date de naissance surnom modifier profil",
+    "it": "dati di contatto indirizzo telefono data di nascita soprannome modificare profilo"
+   },
+   "docs": {
+    "page": "benutzer/konto/",
+    "anchor": "kontaktdaten",
     "title": "Konto & Anmeldung"
    }
   }

@@ -11,7 +11,6 @@ from app.models import (
     StoredFile,
     SubmissionUploadFile,
     Tenant,
-    WordImportDocument,
 )
 from app.models.document_entities import DocumentFile
 from app.services.media_kind import photo_sql, video_companion_ids_sql, video_sql
@@ -38,7 +37,7 @@ class StorageService:
     only_images vs. exclude_images, i.e. `mime_type LIKE 'image/%'`):
 
     - photos:    uploaded images (protocol images, gallery uploads, image submissions)
-    - files:     every other upload (word-import sources, abgabebox documents, ...) and the
+    - files:     every other upload (documents of the Dateien page, abgabebox documents, ...) and the
                  PDF views generated from them (document_file.is_generated)
     - protocols: generated PDF exports (document_export). The "Dateien"
                  overview deliberately excludes these (a generated PDF isn't something a
@@ -62,7 +61,6 @@ class StorageService:
         is_upload = or_(
             StoredFile.id.in_(select(ProtocolImage.stored_file_id)),
             StoredFile.id.in_(select(GalleryImage.stored_file_id)),
-            StoredFile.id.in_(select(WordImportDocument.stored_file_id)),
             StoredFile.id.in_(select(SubmissionUploadFile.stored_file_id)),
         )
         # Von der Dokumentverarbeitung erzeugte PDF-Ansichten und Vorschaubilder gehören zu den

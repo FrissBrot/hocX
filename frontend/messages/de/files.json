@@ -40,7 +40,6 @@
   },
   "source": {
     "protocol": "Protokoll",
-    "wordImport": "Word-Import",
     "submission": "Abgabe",
     "upload": "Upload",
     "protocolExport": "Protokollexport"
@@ -126,7 +125,7 @@
   "view": {
     "title": "Dateien",
     "descriptionEmpty": "Alle Dokumente dieses Mandanten.",
-    "description": "Alle hochgeladenen Nicht-Bild-Dateien dieses Mandanten - aus Protokollen, Word-Importen, Abgaben und direkten Uploads. Fotos siehe die separate \"Fotos\"-Seite.",
+    "description": "Alle hochgeladenen Nicht-Bild-Dateien dieses Mandanten - aus Protokollen, Abgaben und direkten Uploads. Fotos siehe die separate \"Fotos\"-Seite.",
     "uploadButton": "+ Dateien hochladen",
     "emptyTitle": "Noch keine Dateien vorhanden",
     "emptyDescription": "Dokumente aus Protokollen und Abgaben sammeln sich hier – oder lade sie direkt hoch.",
@@ -140,7 +139,7 @@
     "dropOverlayHint": "Danach stellst du den Upload ein.",
     "loadError": "Dateien konnten nicht geladen werden.",
     "uploadedToast": "{count, plural, one {# Datei hochgeladen.} other {# Dateien hochgeladen.}}",
-    "descriptionLinked": "Alle Nicht-Bild-Dateien – aus Protokollen, Word-Importen, Abgaben und direkten Uploads. Bilder liegen unter <photos>Fotos</photos>.",
+    "descriptionLinked": "Alle Nicht-Bild-Dateien – aus Protokollen, Abgaben und direkten Uploads. Bilder liegen unter <photos>Fotos</photos>.",
     "viewToggle": "Ansicht",
     "viewList": "Liste",
     "viewGrid": "Kacheln mit Vorschau",
@@ -151,7 +150,6 @@
   "sourceOptions": {
     "all": "Alle Quellen",
     "protocols": "Protokolle",
-    "wordImport": "Word-Import",
     "submissions": "Abgaben",
     "uploads": "Uploads",
     "protocolExports": "Protokollexporte"

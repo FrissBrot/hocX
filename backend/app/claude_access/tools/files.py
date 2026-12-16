@@ -1,4 +1,5 @@
-"""Werkzeuge «Dateien»: Suche und extrahierter Text (nie die Originaldatei)."""
+"""Werkzeuge «Dateien»: Suche, Volltext in Dateitexten (1.17, Paket W) und extrahierter Text (nie die
+Originaldatei). Stufe je Datei, höchstens die des Kanals («intern»)."""
 from __future__ import annotations
 
 import uuid
@@ -8,10 +9,16 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.claude_access.constants import FILE_TEXT_CHUNK
-from app.claude_access.policy import Output, Principal
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output
+from app.claude_access.search_text import excerpt, resolve_query, terms
 from app.claude_access.sources import files as source
-from app.claude_access.sources import protocols as protocol_source
-from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of
+from app.claude_access.tools.common import (
+    SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref,
+)
+
+# Dateiseite der App (ohne Kennung: die Seite kennt keinen Direktlink auf eine Datei)
+FILES_PATH = "/files"
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -21,7 +28,7 @@ class FilesSearchInput(BaseModel):
 
     query: SearchText | None = None
     tags: list[TagText] = Field(default_factory=list, max_length=10)
-    source: Literal["gallery_upload", "word_import", "protocol_image", "submission_upload"] | None = None
+    source: Literal["gallery_upload", "protocol_image", "submission_upload"] | None = None
     date_from: date | None = None
     date_to: date | None = None
     cursor: Cursor | None = None
@@ -29,14 +36,14 @@ class FilesSearchInput(BaseModel):
 
 
 @tool(
-    name="files_search", title="hocX: Dateien suchen", area="files", permission=P.FILES_READ, input_model=FilesSearchInput,
+    name="files_search", group="files", channels=("connector", "assistant"), title="hocX: Dateien suchen", area="files", permission=P.FILES_READ, input_model=FilesSearchInput,
     description=(
         "Sucht Dokumente (keine Fotos) des Vereins, die diese Verbindung freigibt (neueste zuerst): ID, Name, Typ, Datum, "
         "Quelle, Tags. Filter: query (Dateiname; bei Namensmaskierung nicht verfügbar), tags (alle müssen passen), source, "
         "date_from/date_to. Den Text liefert file_get_text."
     ),
 )
-def files_search(db, principal: Principal, args: FilesSearchInput) -> Output:
+def files_search(db, principal: ToolContext, args: FilesSearchInput) -> Output:
     offset = offset_of(args.cursor)
     masked = principal.mask_names_for("files")
     # Mit Namensmaskierung keine Suche im (unmaskierten) Dateinamen: die Treffer verrieten sonst,
@@ -50,7 +57,7 @@ def files_search(db, principal: Principal, args: FilesSearchInput) -> Output:
                                          date_to=args.date_to),
         offset=offset, limit=args.limit,
     )
-    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
+    masker = principal.masker(db) if masked else None
     result = [
         {"id": str(item.id), "name": masker.mask(item.original_name) if masker else item.original_name, "typ": item.mime_type,
          "datum": item.created_at.date().isoformat() if item.created_at else None, "quelle": item.source,
@@ -71,30 +78,72 @@ class FileTextInput(BaseModel):
 
 
 @tool(
-    name="file_get_text", title="hocX: Text einer Datei", area="files", permission=P.FILES_READ, input_model=FileTextInput,
+    name="file_get_text", group="files", channels=("connector", "assistant"), title="hocX: Text einer Datei", area="files", permission=P.FILES_READ, input_model=FileTextInput,
     description=(
         "Liefert den extrahierten Text eines Dokuments (PDF, Word, Excel …), höchstens 50 000 Zeichen je Aufruf; mit offset "
         "weiterlesen (next_offset). Namen je nach Verbindung maskiert. Ohne Text (z. B. gescanntes PDF ohne Texterkennung) "
         "kommt nur der Status. Die Originaldatei selbst ist nie abrufbar."
     ),
 )
-def file_get_text(db, principal: Principal, args: FileTextInput) -> Output:
+def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
     stored_file = source.get_file(db, principal, args.file_id)
     source.ensure_text_allowed(stored_file)
     extracted = source.text_of(db, principal, stored_file)
-    masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("files") else None
+    masker = principal.masker(db) if principal.mask_names_for("files") else None
     name = masker.mask(stored_file.original_name) if masker else stored_file.original_name
     data = {"id": str(args.file_id), "name": name, "status": extracted.status, "zeichen_gesamt": extracted.total_chars,
-            "namen_maskiert": masker is not None}
+            "namen_maskiert": masker is not None,
+            "quelle": source_ref(name, stored_file.created_at.date() if getattr(stored_file, "created_at", None) else None, FILES_PATH)}
     content = None
     if extracted.text is not None:
         # Erst maskieren, dann schneiden: sonst setzte ein frei gewählter offset einen Namen aus zwei
         # unmaskierten Teilstücken zusammen (Security-Review 1.10, M1). Offsets gelten im maskierten Text.
         full = masker.mask(extracted.text) if masker else extracted.text
-        content = full[args.offset: args.offset + FILE_TEXT_CHUNK]
+        # Je Kanal: der Assistent bekommt Stücke, die in sein Antwortbudget passen (Paket W), der Connector 50 000
+        chunk = min(FILE_TEXT_CHUNK, max(1_000, principal.budget.response_chars - 1_500))
+        content = full[args.offset: args.offset + chunk]
         following = args.offset + len(content)
         data["zeichen_gesamt"] = len(full)
         data["offset"] = args.offset
         data["next_offset"] = following if following < len(full) else None
         data["texterkennung"] = extracted.ocr_applied
     return Output(data=data, area="files", items=[("files", args.file_id)], content_markdown=content)
+
+
+class FileTextSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: SearchText
+    cursor: Cursor | None = None
+    limit: Annotated[int, Field(ge=1, le=SEARCH_LIMIT_MAX)] = SEARCH_LIMIT_DEFAULT
+
+
+@tool(
+    name="file_text_search", group="files", channels=("connector", "assistant"), title="hocX: In Dateitexten suchen",
+    area="files", permission=P.FILES_READ, input_model=FileTextSearchInput,
+    description=(
+        "Volltextsuche im extrahierten Text der Dokumente (PDF, Word, Excel …), die diese Verbindung freigibt, neueste zuerst. "
+        "Alle Wörter von query müssen vorkommen. Jeder Treffer: Datei (ID, Name, Datum) und ein kurzer Auszug. Bei "
+        "Namensmaskierung Personen nur als Platzhalter («Person 3») suchen. Weiterlesen mit file_get_text."
+    ),
+)
+def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> Output:
+    offset = offset_of(args.cursor)
+    resolved = resolve_query(db, principal, "files", args.query)
+    words = terms(resolved)
+    hits = source.text_search(db, principal, words, offset=offset, limit=args.limit)
+    masker = principal.masker(db) if principal.mask_names_for("files") else None
+    locate = terms(args.query) + words
+    items = [
+        {"datei": {"id": str(hit.file_id), "name": masker.mask(hit.name) if masker else hit.name,
+                   "datum": hit.created_at.date().isoformat() if hit.created_at else None},
+         "auszug": excerpt(hit.text, locate, masker=masker),
+         # Quelle (W9; Quellen-Chip des Assistenten): Dateiname, Datum, Dateiseite der App
+         "quelle": source_ref(masker.mask(hit.name) if masker else hit.name, hit.created_at.date() if hit.created_at else None,
+                              FILES_PATH)}
+        for hit in hits
+    ]
+    return Output(
+        data={"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))},
+        area="files", items=[("files", hit.file_id) for hit in hits],
+    )

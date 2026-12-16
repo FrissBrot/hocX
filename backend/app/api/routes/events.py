@@ -15,7 +15,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
-from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
+from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventOriginRead, EventRead, EventUpdate
 from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
@@ -104,10 +104,14 @@ def create_event(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     try:
-        created = service.create_event(db, payload, tenant_id=user.current_tenant_id)
+        created = service.create_event(db, payload, tenant_id=user.current_tenant_id, commit=False)
+        # 1.17: Anlegen im Audit (vorher nur Löschen/Stufe); Protokoll-Blöcke mit source protocol_block
+        audit.log(db, action="event.created", actor=user, entity_type="event", entity_id=created.id, details={"source": "calendar"}, commit=False)
+        db.commit()
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Event could not be created") from exc
+    db.refresh(created)
     submission_service.sync_todos_for_event(db, created)
     photo_event_link_service.sync_photos_for_event(db, created)
     sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=created.tag)
@@ -371,6 +375,29 @@ def patch_event(
 class EventDeleteImpact(BaseModel):
     submission_count: int
     file_count: int
+
+
+@router.get("/events/{event_id}/origin", response_model=EventOriginRead)
+def get_event_origin(event_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Herkunft eines Termins (1.17): «Angelegt in Protokoll …». Termin wie überall nur, wenn die
+    Person ihn sieht (K6, sonst 404); Titel und Link des Protokolls nur, wenn sie das Protokoll lesen
+    darf - sonst nur «in einem Protokoll» (kein Titel eines vertraulichen Protokolls)."""
+    require_permission(user, P.MEETINGS_READ)
+    current = _readable_event_or_404(db, user, event_id)
+    if current.origin_protocol_id is None:
+        return EventOriginRead(from_protocol=False)
+    from app.models import Protocol
+    from app.services.access_service import AccessService
+
+    if not AccessService().can_read_protocol(db, user, current.origin_protocol_id):
+        return EventOriginRead(from_protocol=True)
+    protocol = db.scalar(select(Protocol).where(Protocol.id == current.origin_protocol_id, Protocol.tenant_id == user.current_tenant_id))
+    if protocol is None:
+        return EventOriginRead(from_protocol=True)
+    return EventOriginRead(
+        from_protocol=True, protocol_id=protocol.public_id, title=protocol.title or protocol.protocol_number,
+        protocol_date=protocol.protocol_date,
+    )
 
 
 @router.get("/events/{event_id}/delete-impact", response_model=EventDeleteImpact)

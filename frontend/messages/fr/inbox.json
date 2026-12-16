@@ -245,8 +245,12 @@
       "sub": "Les clés d'accès d'une personne de ton organisation ont été réinitialisées ou une réinitialisation est prévue."
     },
     "circle_members_changed": {
-      "title": "Cercle de lecture «{title}» modifié via une liste",
+      "title": "Cercle de lecture «{title}» modifié via une liste ou une matrice",
       "sub": "Ajoutées : {added} · Retirées : {removed}"
+    },
+    "circle_sync_held": {
+      "title": "Cercle de lecture «{title}» : synchronisation depuis la matrice en attente",
+      "sub": "Ajoutées : {added} · Retirées : {removed} – à reprendre dans la gestion des cercles."
     },
     "event_declined": {
       "title": "Excuse : {confidential, select, yes {événement confidentiel} other {{title}}}",
@@ -264,6 +268,18 @@
     "confidential": {
       "title": "Nouvelle notification (confidentiel)",
       "sub": "Contenu confidentiel – ouvre-le pour voir les détails."
+    },
+    "publication_withdrawn": {
+      "title": "Publication de fichiers ou d’albums retirée",
+      "sub": "Pour des fichiers ou albums, un contexte n’est plus « public » (p. ex. un procès-verbal ou une demande a été classé plus haut)."
+    },
+    "platform_package_booked": {
+      "title": "Pack réservé : {title}",
+      "sub": "Quantité {quantity}. Le contingent est augmenté immédiatement."
+    },
+    "platform_package_rejected": {
+      "title": "Demande de pack refusée : {title}",
+      "sub": "Pour toute question, contactez l'exploitant de votre instance hocX."
     }
   }
 }

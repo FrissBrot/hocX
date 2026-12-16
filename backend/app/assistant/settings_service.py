@@ -6,9 +6,10 @@ Plan. Anbieter, Endpunkt und Schlüssel stehen nie hier (nur Server-Konfiguratio
 """
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
@@ -22,9 +23,12 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import AssistantPlatform, AssistantTenant
 
+_logger = logging.getLogger("hocx.assistant")
+
 AVAILABILITY = ("none", "pilot", "all")
-# Stufen in A1: R = Einordnung, S = einfache Hilfe. M/L (Werkzeuge, gründlich) folgen mit A2.
-STAGES = ("R", "S")
+# Stufen: R = Einordnung, S = einfache Hilfe, M = Daten (Werkzeuge, A2), L = gründlich (A2). M/L sind
+# seit B1 (1.17) Pflicht in der Tabelle, damit Tarif und Preise feststehen, bevor A2 sie nutzt.
+STAGES = ("R", "S", "M", "L")
 ModelName = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,119}$")]
 
 
@@ -37,6 +41,11 @@ class StageModel(BaseModel):
     # Credits je 1000 Tokens (Plan 6), intern; angezeigt werden «Fragen»
     weight_in: float = Field(ge=0, le=100)
     weight_out: float = Field(ge=0, le=100)
+    # B1: Tarif = abgebuchte «Fragen» je Frage dieser Stufe (fest, vorhersehbar; R wird nie abgebucht)
+    tariff: int = Field(ge=0, le=1000)
+    # B1: Einkaufspreis in CHF je 1 Mio. Tokens (Monatsbudget, Einkauf/Marge nur für die Plattform)
+    price_in: float = Field(ge=0, le=1000)
+    price_out: float = Field(ge=0, le=1000)
 
 
 class ModelTable(BaseModel):
@@ -44,13 +53,25 @@ class ModelTable(BaseModel):
 
     R: StageModel
     S: StageModel
+    M: StageModel
+    L: StageModel
 
 
+# Tarif-Stufe je Art der Frage (Anzeige «Fragen»): Hilfe = S, Daten = M, Gründlich = L
+TARIFF_STAGES = ("S", "M", "L")
+
+_GEMMA = "google/gemma-4-31B-it"
+_MINISTRAL = "mistralai/Ministral-3-14B-Instruct-2512"
+_MISTRAL_SMALL = "mistralai/Mistral-Small-4-119B-2603"
 DEFAULT_MODELS = ModelTable(
-    R=StageModel(model="google/gemma-4-31B-it", fallback="mistralai/Ministral-3-14B-Instruct-2512", max_tokens=200,
-                 weight_in=0.16, weight_out=0.32),
-    S=StageModel(model="google/gemma-4-31B-it", fallback="mistralai/Ministral-3-14B-Instruct-2512", max_tokens=700,
-                 weight_in=0.16, weight_out=0.32),
+    R=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=400, weight_in=0.16, weight_out=0.32, tariff=0, price_in=0.20,
+                 price_out=0.40),
+    S=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=700, weight_in=0.16, weight_out=0.32, tariff=1, price_in=0.20,
+                 price_out=0.40),
+    M=StageModel(model=_MISTRAL_SMALL, fallback=_GEMMA, max_tokens=900, weight_in=0.16, weight_out=0.60, tariff=5, price_in=0.20,
+                 price_out=0.75),
+    L=StageModel(model=_MISTRAL_SMALL, fallback=None, max_tokens=2500, weight_in=0.16, weight_out=0.60, tariff=25, price_in=0.20,
+                 price_out=0.75),
 )
 
 
@@ -62,13 +83,29 @@ class Platform:
     max_question_chars: int = 2000
     models: ModelTable = field(default_factory=lambda: DEFAULT_MODELS)
     updated_at: datetime | None = None
+    # B1: Monatsbudget (CHF Einkauf, None = keines), Tageslimit Hilfe bei leerem Kontingent, Grund
+    # des Notschalters (manual/budget)
+    monthly_budget_chf: int | None = None
+    help_per_day: int = 20
+    paused_reason: str | None = None
+    models_fallback: bool = False
+    # A2 (1620): Datenfragen - eigene Verfügbarkeit (Standard niemand) und schriftliche Bestätigung des
+    # Anbieters (ohne sie bleibt die Verfügbarkeit bei «niemand», CHECK in der Datenbank)
+    data_availability: str = "none"
+    provider_confirmed_on: date | None = None
+    provider_confirmed_ref: str | None = None
+    # Verlauf (1630): Obergrenze der Plattform in Tagen (0 / 7 / 30)
+    history_max_days: int = 30
 
 
 def parse_models(raw: object) -> ModelTable:
-    """Gespeicherte Tabelle; ungültig/leer = Standard (nie eine halbe Tabelle verwenden)."""
+    """Gespeicherte Tabelle; ungültig/leer = Standard (nie eine halbe Tabelle verwenden). Der Rückfall
+    wird gemeldet (Log, Konsole) - Migration 1600 ergänzt gespeicherte Tabellen um M/L, Tarif und Preise."""
     try:
         return ModelTable.model_validate(raw)
     except ValueError:
+        if raw:
+            _logger.warning("assistant: gespeicherte Modelltabelle ungültig, Standardtabelle aktiv")
         return DEFAULT_MODELS
 
 
@@ -76,20 +113,68 @@ def platform(db: Session) -> Platform:
     row = db.get(AssistantPlatform, True)
     if row is None:
         return Platform()
+    models = parse_models(row.models)
     return Platform(availability=row.availability, paused=row.paused, user_per_minute=row.user_per_minute,
-                    max_question_chars=row.max_question_chars, models=parse_models(row.models), updated_at=row.updated_at)
+                    max_question_chars=row.max_question_chars, models=models, updated_at=row.updated_at,
+                    monthly_budget_chf=row.monthly_budget_chf, help_per_day=row.help_per_day, paused_reason=row.paused_reason,
+                    models_fallback=bool(row.models) and models is DEFAULT_MODELS, data_availability=row.data_availability,
+                    provider_confirmed_on=row.provider_confirmed_on, provider_confirmed_ref=row.provider_confirmed_ref,
+                    history_max_days=row.history_max_days)
+
+
+_KEEP = object()
+
+
+class ProviderConfirmationMissing(ValueError):
+    """Datenfragen lassen sich ohne schriftliche Bestätigung des Anbieters nicht von «niemand» wegstellen."""
 
 
 def update_platform(db: Session, *, admin_id: int | None, availability: str, paused: bool, user_per_minute: int,
-                    max_question_chars: int, models: ModelTable) -> AssistantPlatform:
+                    max_question_chars: int, models: ModelTable, monthly_budget_chf: int | None | object = _KEEP,
+                    help_per_day: int | None = None, data_availability: str | None = None,
+                    provider_confirmed_on: date | None | object = _KEEP, provider_confirmed_ref: str | None | object = _KEEP,
+                    history_max_days: int | None = None) -> AssistantPlatform:
+    """Konsole (Owner). Der Notschalter von Hand gilt als ``manual``; bleibt er gesetzt, bleibt ein
+    vom Budget gesetzter Grund stehen (der Monatswechsel hebt nur Budget-Pausen auf)."""
     if availability not in AVAILABILITY:
         raise ValueError("availability")
+    if data_availability is not None and data_availability not in AVAILABILITY:
+        raise ValueError("data_availability")
     row = db.get(AssistantPlatform, True)
     if row is None:
         row = AssistantPlatform(id=True)
         db.add(row)
+    if provider_confirmed_on is not _KEEP:
+        row.provider_confirmed_on = provider_confirmed_on  # type: ignore[assignment]
+    if provider_confirmed_ref is not _KEEP:
+        ref = (provider_confirmed_ref or "").strip() if isinstance(provider_confirmed_ref, str) else None
+        row.provider_confirmed_ref = ref or None
+    if data_availability is not None:
+        if data_availability != "none" and (row.provider_confirmed_on is None or not row.provider_confirmed_ref):
+            # Ohne schriftliche Bestätigung des Anbieters keine Datenfragen (Plan A2 5)
+            raise ProviderConfirmationMissing()
+        row.data_availability = data_availability
     row.availability = availability
+    if not paused:
+        row.paused_reason = None
+        row.paused_month = None
+    elif not row.paused:
+        row.paused_reason = "manual"
     row.paused = paused
+    if monthly_budget_chf is not _KEEP:
+        row.monthly_budget_chf = monthly_budget_chf  # type: ignore[assignment]
+    if help_per_day is not None:
+        row.help_per_day = help_per_day
+    if history_max_days is not None:
+        if history_max_days not in HISTORY_DAYS:
+            raise ValueError("history_max_days")
+        lowered = history_max_days < int(row.history_max_days if row.history_max_days is not None else 30)
+        row.history_max_days = history_max_days
+        if lowered:
+            db.flush()
+            from app.assistant import history
+
+            history.purge_all(db, history_max_days)
     row.user_per_minute = user_per_minute
     row.max_question_chars = max_question_chars
     row.models = models.model_dump()
@@ -113,11 +198,48 @@ def _upsert_tenant(db: Session, tenant_id: int, values: dict) -> None:
 def set_tenant_enabled(db: Session, tenant_id: int, enabled: bool, *, actor_user_id: int) -> None:
     """Opt-in der Organisation. Ändert nie das Pilot-Kennzeichen."""
     _upsert_tenant(db, tenant_id, {"enabled": enabled, "updated_by": actor_user_id})
+    if not enabled:
+        # Assistent aus: kein Verlauf mehr (Verlauf 1630, sofort gelöscht)
+        from app.assistant import history
+
+        history.purge_tenant(db, tenant_id, 0)
+
+
+DATA_AREAS = ("protocols", "todos", "events", "files")
+
+
+def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[str], confidential: bool, actor_user_id: int) -> None:
+    """Zweites Opt-in der Organisation (A2): Datenfragen, Bereiche, vertraulich mit Bestätigung je Frage.
+    Vertraulich nur zusammen mit Datenfragen (sonst aus, auch CHECK in der Datenbank)."""
+    cleaned = [area for area in DATA_AREAS if area in set(areas)]
+    _upsert_tenant(db, tenant_id, {"data_enabled": enabled, "data_areas": cleaned, "data_confidential": bool(confidential and enabled),
+                                   "updated_by": actor_user_id})
+
+
+HISTORY_DAYS = (0, 7, 30)
+
+
+def set_tenant_history(db: Session, tenant_id: int, days: int, *, actor_user_id: int) -> None:
+    """Verlauf der Organisation (1630): 0 = kein Verlauf (Standard), 7 oder 30 Tage. Verkürzen oder
+    Ausschalten löscht sofort, was ausserhalb der neuen Frist liegt (kein Knopf zum Aufräumen)."""
+    if days not in HISTORY_DAYS:
+        raise ValueError("history_days")
+    _upsert_tenant(db, tenant_id, {"history_days": days, "updated_by": actor_user_id})
+    from app.assistant import history
+
+    history.purge_tenant(db, tenant_id, history.retention_days(db, tenant_id))
 
 
 def set_tenant_pilot(db: Session, tenant_id: int, pilot: bool) -> None:
     """Nur Plattform-Administration (Systemkontext)."""
     _upsert_tenant(db, tenant_id, {"pilot": pilot})
+
+
+def set_tenant_cost_cap(db: Session, tenant_id: int, *, override: bool, cost_cap_rp: int | None) -> None:
+    """Kostendeckel der Organisation (1605). Nur Plattform-Administration (Systemkontext; mit
+    gebundenem Mandanten hält der Wächter-Trigger die Spalten fest). ``override`` = False: Standard
+    des Abos gilt wieder (der gespeicherte Wert wird geleert)."""
+    _upsert_tenant(db, tenant_id, {"cost_cap_override": override, "cost_cap_rp": cost_cap_rp if override else None})
 
 
 def offer_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
@@ -149,9 +271,67 @@ def availability_reason(db: Session, user: CurrentUser, settings: Platform | Non
         return "tenant_disabled"
     if settings.paused:
         return "paused"
+    # Plattform-Monatsbudget erreicht: sofort wie Notschalter (der Job setzt ihn innert Minuten)
+    from app.assistant import credits
+
+    if credits.budget_reached(db, settings.monthly_budget_chf):
+        return "paused"
     if not user.can(P.ASSISTANT_USE):
         return "permission_missing"
     return None
+
+
+def data_offer_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+    """Warum die Organisation Datenfragen gerade nicht einschalten/nutzen kann (unabhängig von ihrem
+    zweiten Opt-in). Reihenfolge (Plan A2 5): Anbieter -> Plattform Datenfragen -> Abo -> Pilot ->
+    Hilfe der Organisation eingeschaltet. None = angeboten."""
+    settings = settings or platform(db)
+    if not provider.configured():
+        return "not_configured"
+    if settings.data_availability == "none":
+        return "platform_off"
+    if not user.has_feature(F.ASSISTANT):
+        return "feature_not_booked"
+    row = tenant_row(db, user.current_tenant_id)
+    if settings.data_availability == "pilot" and (row is None or not row.pilot):
+        return "not_in_pilot"
+    if row is None or not row.enabled:
+        return "assistant_disabled"
+    return None
+
+
+@dataclass(frozen=True)
+class DataAccess:
+    """Ergebnis der Vorprüfung einer Datenfrage: ``reason`` None = erlaubt."""
+
+    reason: str | None
+    areas: frozenset[str] = frozenset()
+    confidential: bool = False
+
+
+def data_access(db: Session, user: CurrentUser, settings: Platform | None = None) -> DataAccess:
+    """Kann die Person Datenfragen stellen? Nach ``availability_reason`` (Hilfe) zusätzlich:
+    Plattform Datenfragen, Pilot, Organisation Datenfragen, Recht ``assistant.data``, mindestens ein
+    Bereich mit Leserecht. ``confidential``: die Organisation erlaubt vertrauliche Inhalte mit
+    Bestätigung je Frage (die Stufe der Person entscheidet erst die Werkzeug-Phase)."""
+    settings = settings or platform(db)
+    reason = data_offer_reason(db, user, settings)
+    if reason in ("not_configured", "feature_not_booked", "assistant_disabled"):
+        # In der Frage selbst schon von availability_reason abgefangen; hier als «aus» behandeln
+        reason = "platform_off" if reason == "not_configured" else "tenant_disabled"
+    if reason is not None:
+        return DataAccess(reason=reason)
+    row = tenant_row(db, user.current_tenant_id)
+    if row is None or not row.data_enabled:
+        return DataAccess(reason="tenant_disabled")
+    if not user.can(P.ASSISTANT_DATA):
+        return DataAccess(reason="permission_missing")
+    from app.claude_access.constants import AREA_PERMISSION
+
+    areas = frozenset(area for area in (row.data_areas or []) if area in DATA_AREAS and user.can(AREA_PERMISSION[area]))
+    if not areas:
+        return DataAccess(reason="area_none")
+    return DataAccess(reason=None, areas=areas, confidential=bool(row.data_confidential))
 
 
 def credits(stage: StageModel, tokens_in: int, tokens_out: int) -> int:

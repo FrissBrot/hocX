@@ -18,7 +18,7 @@ from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.claude_access.tools.registry import load_all
+from app.claude_access.tools.registry import tools_for
 from app.core.config import settings
 
 _logger = logging.getLogger("hocx.claude_access")
@@ -34,7 +34,7 @@ INSTRUCTIONS = (
 
 def tool_definitions() -> list[types.Tool]:
     tools = []
-    for spec in load_all().values():
+    for spec in tools_for("connector").values():
         schema = spec.input_model.model_json_schema()
         schema.setdefault("type", "object")
         tools.append(types.Tool(

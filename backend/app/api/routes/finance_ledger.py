@@ -19,6 +19,7 @@ from app.core.db import get_db
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
+from app.services import finance_confirm
 from app.models.entities import FiscalYear, Tenant
 from app.schemas.finance import (
     FiscalYearRangeUpdate,
@@ -258,6 +259,7 @@ def reopen_fiscal_year(
     plus finances.manage, Pflicht-Begründung, Audit."""
     require_permission(user, P.FINANCES_MANAGE)
     require_permission(user, P.HISTORY_EDIT)
+    finance_confirm.require_confirmation(user, "finance.fiscal_year_reopen")
     year = _year_or_404(db, user, fiscal_year_id)
     try:
         reopened = fiscal_year_service.reopen_year(

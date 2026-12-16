@@ -1,0 +1,45 @@
+{
+  "abo": {
+    "tabs": {
+      "assistant": "Assistant"
+    }
+  },
+  "packageRequest": {
+    "loadFailed": "Requests could not be loaded.",
+    "questionsPerMonth": "{value} questions/month",
+    "pricePerMonth": "{price}/month",
+    "pricePerYear": "{price}/year",
+    "sent": "Request sent. The operator will reply with a notification.",
+    "failed": "The request could not be saved.",
+    "withdrawConfirm": "Withdraw the open request?",
+    "withdraw": "Withdraw",
+    "status": {
+      "open": "Requested",
+      "booked": "Booked",
+      "rejected": "Declined",
+      "withdrawn": "Withdrawn"
+    },
+    "pending": "{name} × {count}, requested on {date}",
+    "last": "Last request: {name} × {count} ({date})",
+    "request": "Request package",
+    "noOptions": "No packages can be booked at the moment.",
+    "title": {
+      "assistant": "Request assistant package",
+      "storage": "Request storage package"
+    },
+    "intro": "The request does not book anything yet. The operator of your hocX instance books the package and invoices it like the plan; you will receive a notification.",
+    "package": "Package",
+    "quantity": "Quantity",
+    "cancel": "Cancel",
+    "send": "Send request"
+  },
+  "aboAssistant": {
+    "loadFailed": "Assistant usage could not be loaded.",
+    "loading": "Loading usage …",
+    "notBooked": "The AI assistant is not included in your plan.",
+    "disabled": "The assistant is turned off for your organisation.",
+    "settingsLink": "Settings › Assistant",
+    "packagesTitle": "Packages",
+    "packagesText": "If the quota is not enough, you can request a package with additional questions per month. Packages renew like the plan; unused questions expire at the end of the month."
+  }
+}

@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1059 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 665
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
+- Routen gesamt: 1095 (Plattform-Admin: 262)
+- Mandanten-Routen mit Rechteprüfung: 683
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
-- Routen, die Dateiinhalt ausliefern: 42
+- Routen, die Dateiinhalt ausliefern: 44
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -39,11 +39,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 | Route | Handler | Prüfung |
 |---|---|---|
+| `GET /api/admin/assistant/export.csv` | admin_assistant.export_assistant_csv | Plattform-Admin (O) |
 | `POST /api/admin/auth-security/export` | admin_auth_security.export_security_data | Plattform-Admin (W), Step-up security-export |
 | `GET /api/admin/cashflow/export` | admin_cashflow.cashflow_export | Plattform-Admin (O) |
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
 | `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
+| `POST /api/assistant/ask/stream` | assistant.ask_assistant_stream | assistant.use |
 | `ANY /api/caldav` | caldav.caldav_root | meetings.read |
 | `ANY /api/caldav/{path:path}` | caldav.caldav_endpoint | meetings.read |
 | `GET /api/document-assets/{asset_id}/content` | document_studio.get_document_asset_content | meetings.read |
@@ -94,6 +96,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/admin/auth/mfa/passkey/start` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
+| `DELETE /api/assistant/history` | ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630) |
+| `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -193,6 +197,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/assignments` | eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto |
+| `GET /api/users/me/contact` | eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto |
+| `PATCH /api/users/me/contact` | eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit |
+| `POST /api/users/me/contact/erase` | eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto |
+| `GET /api/users/me/contact/history` | eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto |
 | `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
 | `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
@@ -243,10 +252,17 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/agenda-items/{item_id}` | meetings.edit |
 | `POST /api/agenda-items/{item_id}/postpone` | meetings.edit |
 | `POST /api/assistant/ask` | assistant.use |
+| `POST /api/assistant/ask/stream` | assistant.use |
 | `POST /api/assistant/feedback` | assistant.use |
+| `DELETE /api/assistant/history` | ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630) |
+| `GET /api/assistant/history` | assistant.use |
+| `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
+| `GET /api/assistant/history/{conversation_id}` | assistant.use |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
+| `PUT /api/assistant/tenant/data` | settings.manage · Feature assistant |
+| `PUT /api/assistant/tenant/history` | settings.manage · Feature assistant |
 | `GET /api/attendance/circles` | attendance.manage oder templates.edit oder templates.manage |
 | `GET /api/attendance/people` | attendance.manage oder meetings.read |
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |
@@ -468,6 +484,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `GET /api/events/{event_id}/origin` | meetings.read |
 | `DELETE /api/events/{event_id}/publication` | meetings.edit |
 | `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
@@ -612,6 +629,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists` | meetings.edit |
 | `POST /api/lists` | meetings.edit |
 | `POST /api/lists/from-file` | meetings.edit · je nach Fall: participants.manage |
+| `POST /api/lists/from-file/errors` | meetings.edit |
 | `POST /api/lists/from-file/preview` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}` | meetings.edit |
@@ -619,12 +637,14 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/lists/{list_definition_id}/columns/order` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/columns/{column_id}/convert/preview` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage, reading_circles.manage |
 | `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/import/errors` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
@@ -638,6 +658,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/nonprofit/draft` | settings.manage |
 | `GET /api/organization-details` | settings.manage |
 | `PUT /api/organization-details` | settings.manage |
+| `GET /api/package-requests` | settings.manage |
+| `POST /api/package-requests` | settings.manage · Feature assistant |
+| `POST /api/package-requests/{request_id}/withdraw` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |
@@ -651,6 +674,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
+| `GET /api/participants/{participant_id}/assignments` | participants.read |
+| `GET /api/participants/{participant_id}/contact` | participants.contact_details |
+| `PATCH /api/participants/{participant_id}/contact` | participants.contact_details, participants.manage |
+| `POST /api/participants/{participant_id}/contact/erase` | participants.contact_details, participants.manage |
+| `GET /api/participants/{participant_id}/contact/history` | participants.contact_details, participants.manage |
 | `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/hitobito-email/accept` | access.manage, participants.contacts, participants.manage |
 | `POST /api/participants/{participant_id}/hitobito-email/ignore` | access.manage, participants.contacts, participants.manage |
@@ -659,6 +687,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/participants/{participant_id}/personal-data` | participants.export |
 | `GET /api/participants/{participant_id}/templates` | meetings.read |
 | `PUT /api/participants/{participant_id}/templates` | participants.manage |
+| `GET /api/people-block-options` | meetings.edit |
 | `POST /api/photo-places/assign` | photos.manage |
 | `GET /api/place-changes` | photos.manage |
 | `POST /api/place-changes/{batch_id}/undo` | photos.manage |
@@ -688,6 +717,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-elements/{protocol_element_id}/blocks` | meetings.edit |
 | `POST /api/protocol-elements/{protocol_element_id}/blocks/from-event` | meetings.edit |
 | `GET /api/protocol-elements/{protocol_element_id}/linkable-events` | meetings.edit |
+| `GET /api/protocol-elements/{protocol_element_id}/new-event-defaults` | meetings.edit |
 | `DELETE /api/protocol-images/{image_id}` | meetings.edit |
 | `PATCH /api/protocol-images/{image_id}` | meetings.edit |
 | `DELETE /api/protocol-todos/{todo_id}` | meetings.edit |
@@ -709,6 +739,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocol-todos/{todo_id}/submission` | submissions.read oder todos.complete_own · je nach Fall: meetings.read, submissions.read · Feature abgabebox (lesen) |
 | `POST /api/protocol-todos/{todo_id}/submission-upload` | je nach Fall: submissions.manage, todos.complete_own · Feature abgabebox |
 | `GET /api/protocols` | meetings.read |
+| `GET /api/protocols/create-suggestion` | meetings.edit |
 | `POST /api/protocols/from-template` | meetings.edit |
 | `GET /api/protocols/next-session` | meetings.read |
 | `GET /api/protocols/preview` | meetings.edit |
@@ -735,6 +766,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocols/{protocol_id}/elements` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/finance-view` | meetings.read · Feature finance (lesen) |
 | `GET /api/protocols/{protocol_id}/fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
+| `GET /api/protocols/{protocol_id}/matrix-circle-bindings` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/pdf-coverage` | meetings.read |
 | `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
@@ -776,8 +808,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/reading-circle-sources` | reading_circles.manage |
 | `POST /api/reading-circle-sources` | reading_circles.manage |
+| `POST /api/reading-circle-sources/matrix` | reading_circles.manage |
+| `GET /api/reading-circle-sources/matrix-options` | reading_circles.manage |
+| `POST /api/reading-circle-sources/matrix-preview` | reading_circles.manage |
 | `POST /api/reading-circle-sources/preview` | reading_circles.manage |
 | `DELETE /api/reading-circle-sources/{source_id}` | reading_circles.manage |
+| `POST /api/reading-circle-sources/{source_id}/apply-pending` | reading_circles.manage |
 | `POST /api/reading-circle-sources/{source_id}/sync` | reading_circles.manage |
 | `GET /api/reading-circles` | meetings.edit oder reading_circles.manage oder templates.manage |
 | `POST /api/reading-circles` | reading_circles.manage |
@@ -788,6 +824,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/reading-circles/{circle_id}/frozen-members/{person_id}` | reading_circles.manage |
 | `GET /api/reading-circles/{circle_id}/frozen-states` | reading_circles.manage |
 | `GET /api/reading-circles/{circle_id}/history` | reading_circles.manage |
+| `PUT /api/reading-circles/{circle_id}/matrix-source` | reading_circles.manage |
 | `PUT /api/reading-circles/{circle_id}/members` | reading_circles.manage |
 | `DELETE /api/reading-circles/{circle_id}/source` | reading_circles.manage |
 | `PUT /api/reading-circles/{circle_id}/source` | reading_circles.manage |
@@ -804,6 +841,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/search` | files.read oder meetings.edit oder participants.read oder photos.read oder templates.edit |
 | `GET /api/search-synonyms` | settings.manage |
 | `PUT /api/search-synonyms` | settings.manage |
+| `GET /api/settings/function-list` | meetings.edit, settings.manage |
+| `PUT /api/settings/function-list` | meetings.edit, settings.manage |
 | `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
 | `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
 | `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |
@@ -918,6 +957,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/templates/{template_id}/elements` | templates.edit |
 | `GET /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines (lesen) |
 | `PUT /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines |
+| `GET /api/templates/{template_id}/matrix-circle-bindings` | reading_circles.manage oder templates.edit oder templates.manage |
 | `GET /api/templates/{template_id}/participants` | participants.manage |
 | `PUT /api/templates/{template_id}/participants` | participants.manage |
 | `PUT /api/templates/{template_id}/reading-circle` | templates.manage |
@@ -970,17 +1010,6 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/todos/blocks` | meetings.read |
 | `GET /api/todos/my` | meetings.read oder todos.complete_own |
 | `GET /api/todos/tags` | meetings.read |
-| `POST /api/tools/word-import/analyze` | meetings.edit |
-| `POST /api/tools/word-import/commit` | meetings.approve, meetings.edit · je nach Fall: participants.manage |
-| `GET /api/tools/word-import/documents` | meetings.edit |
-| `POST /api/tools/word-import/documents` | meetings.edit |
-| `DELETE /api/tools/word-import/documents/{document_id}` | meetings.edit |
-| `GET /api/tools/word-import/documents/{document_id}` | meetings.edit |
-| `POST /api/tools/word-import/documents/{document_id}/commit` | meetings.approve, meetings.edit · je nach Fall: participants.manage |
-| `PUT /api/tools/word-import/documents/{document_id}/draft` | meetings.edit |
-| `POST /api/tools/word-import/documents/{document_id}/reanalyze` | meetings.edit |
-| `GET /api/tools/word-import/last-template` | meetings.edit |
-| `PUT /api/tools/word-import/last-template` | meetings.edit |
 | `GET /api/upload-jobs` | files.import oder files.manage oder meetings.read oder photos.manage oder settings.manage oder submissions.read |
 | `POST /api/upload-jobs` | files.manage oder photos.manage · je nach Fall: files.manage, photos.manage |
 | `GET /api/upload-jobs/{job_id}` | files.import oder files.manage oder meetings.read oder photos.manage oder settings.manage oder submissions.read |
@@ -992,6 +1021,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/assignments` | eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto |
+| `GET /api/users/me/contact` | eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto |
+| `PATCH /api/users/me/contact` | eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit |
+| `POST /api/users/me/contact/erase` | eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto |
+| `GET /api/users/me/contact/history` | eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto |
 | `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
 | `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |

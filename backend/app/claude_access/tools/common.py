@@ -13,6 +13,9 @@ Limit = Annotated[int, Field(ge=1, le=MAX_LIST_LIMIT)]
 SearchText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 TagText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 MAX_OFFSET = 5000
+# Volltext-Treffer je Seite (Auszug ~240 Zeichen): klein halten, rund 1'500 Tokens je Antwort (Paket W)
+SEARCH_LIMIT_DEFAULT = 8
+SEARCH_LIMIT_MAX = 15
 
 
 def offset_of(cursor: str | None) -> int:

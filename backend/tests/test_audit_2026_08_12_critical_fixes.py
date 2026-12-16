@@ -21,25 +21,20 @@ from app.schemas.protocol import (
     ProtocolUpdate,
 )
 from app.schemas.template import TemplateUpdate
-from app.schemas.word_import import WordImportCommit, WordImportTextCommit
 from app.services.statistics_common import aggregate_todo_counts, fetch_todo_rows
 from app.services.event_service import EventService
 from app.services.participant_service import ParticipantService
 from app.services.protocol_service import ProtocolService
 from app.services.template_service import TemplateService
-from app.services.word_import_service import WordImportService
 
 from tests.factories import (
-    element_type_id,
     make_current_user,
-    make_element_definition,
     make_event,
     make_protocol,
     make_protocol_element,
     make_protocol_element_block,
     make_protocol_todo,
     make_template,
-    make_template_element,
     make_tenant,
 )
 from app.services.todo_visibility import TodoReadScope
@@ -99,20 +94,6 @@ def test_k1_create_block_from_event_blocked_when_frozen(db):
 
 
 # --- K2: Cross-Tenant-Datenleck über Event-Verknüpfung in Protokollen -----------------------
-
-
-def test_k2_add_event_block_to_element_rejects_foreign_tenant_event(db):
-    tenant_a = make_tenant(db, "Tenant A")
-    tenant_b = make_tenant(db, "Tenant B")
-    template = make_template(db, tenant_a.id)
-    protocol = make_protocol(db, tenant_a.id, template.id)
-    element = make_protocol_element(db, protocol.id)
-    foreign_event = make_event(db, tenant_b.id, title="Fremdes Event")
-
-    with pytest.raises(ValueError, match="Event not found"):
-        ProtocolService().add_event_block_to_element(
-            db, protocol_element_id=element.id, event_id=foreign_event.id, tenant_id=tenant_a.id,
-        )
 
 
 def test_k2_create_protocol_element_block_from_event_route_rejects_foreign_tenant_event(db):
@@ -218,101 +199,7 @@ def test_k4_delete_protocol_writes_audit_log(db):
     assert any(row.entity_id == protocol_id for row in rows)
 
 
-# --- K5: Cross-Tenant Read/Write auf fremde Termine über den Import-Rückschreibpfad ---------
-
-
-def _build_event_repeat_template(db, tenant_id: int, *, sync_target_field: str = "description"):
-    template = make_template(db, tenant_id, name="Hock-Protokoll")
-    template.protocol_number_pattern = "P-{n}"
-    db.flush()
-    text_type = element_type_id(db, "text")
-    definition = make_element_definition(
-        db, tenant_id, "Rückblick",
-        blocks=[{
-            "id": 1, "title": "Rückblick", "description": None, "block_title": None,
-            "default_content": "", "copy_from_last_protocol": False,
-            "element_type_id": text_type, "render_type_id": RENDER_TYPE_PARAGRAPH,
-            "is_editable": True, "allows_multiple_values": False, "export_visible": True, "is_visible": True,
-            "sort_index": 10, "render_order": 10,
-            "configuration_json": {"repeat_source": "event", "sync_target_field": sync_target_field},
-        }],
-    )
-    template_element = make_template_element(db, template.id, definition.id, sort_index=10, section_name="Rückblick")
-    return template, template_element
-
-
-def test_k5_word_import_commit_rejects_foreign_tenant_linked_event(db, monkeypatch):
-    """K2's fix to add_event_block_to_element already blocks a foreign-tenant
-    linked_event_id from resolving to a NEW block in this exact commit() flow (a fresh
-    protocol is always created within commit(), so any event-repeat block either comes
-    from create_from_template's own tenant-scoped generation or from the now-tenant-
-    checked add_event_block_to_element). K5 is the independent, deeper guard right
-    before the Event field is read/written (block_field_sync.apply_text_sync) - this
-    test simulates a K2 regression (monkeypatching the tenant check back out of
-    add_event_block_to_element, exactly as it shipped before that fix) to prove K5
-    still blocks the cross-tenant read/write on its own, defense-in-depth."""
-    tenant_a = make_tenant(db, "Tenant A")
-    tenant_b = make_tenant(db, "Tenant B")
-    template, template_element = _build_event_repeat_template(db, tenant_a.id)
-    # An own-tenant event in the same repeat window is needed too: create_from_template's
-    # own (tenant-scoped) event-repeat generation auto-creates the block for THIS event,
-    # which is what populates protocol_element_id_by_template_element_id in commit() -
-    # without it, _get_or_create_event_repeat_block short-circuits to None before ever
-    # reaching add_event_block_to_element, for an unrelated reason that isn't K5.
-    make_event(db, tenant_a.id, title="Herbsthock", event_date=date(2026, 10, 18))
-    foreign_event = make_event(db, tenant_b.id, title="Fremdes Event", event_date=date(2026, 10, 19))
-    foreign_event.description = "Sollte weder gelesen noch überschrieben werden"
-    db.flush()
-
-    original_add_event_block = ProtocolService.add_event_block_to_element
-
-    def _pre_k2_add_event_block_to_element(self, db, *, protocol_element_id, event_id, tenant_id, block_sort_index=None):
-        # Reproduces the pre-fix behavior: no effective cross-tenant rejection at this
-        # layer at all - not just the original event.tenant_id check, but also the
-        # protocol-ownership check added to this same function later (audit finding,
-        # 2026-08-25), which a bare tenant_id substitution alone would now also trip
-        # (comparing the real protocol's tenant against the substituted one) before ever
-        # reaching the event check this test means to bypass. Temporarily masking the
-        # Event's own tenant_id for the duration of the call sails past both, then
-        # restores the true (foreign) tenant_id immediately after - K5's independent
-        # guard below does its own fresh db.get(Event, ...) and must see the real value.
-        event = db.get(Event, event_id)
-        original_tenant_id = event.tenant_id
-        event.tenant_id = tenant_id
-        try:
-            return original_add_event_block(
-                self, db, protocol_element_id=protocol_element_id, event_id=event_id,
-                tenant_id=tenant_id, block_sort_index=block_sort_index,
-            )
-        finally:
-            event.tenant_id = original_tenant_id
-
-    monkeypatch.setattr(ProtocolService, "add_event_block_to_element", _pre_k2_add_event_block_to_element)
-
-    with pytest.raises(ValueError, match="Verknüpfter Termin gehört nicht zu diesem Mandanten"):
-        WordImportService().commit(
-            db, tenant_id=tenant_a.id, user_id=None,
-            payload=WordImportCommit(
-                template_id=template.id,
-                protocol_date=date(2026, 10, 10),
-                texts=[
-                    WordImportTextCommit(
-                        extracted_heading="Rückblick Herbsthock",
-                        content="Text aus einem fremden Mandanten eingeschleust.",
-                        template_element_id=template_element.id,
-                        block_sort_index=10,
-                        is_event_repeat=True,
-                        linked_event_id=foreign_event.id,
-                        sync_field_source=None,
-                    )
-                ],
-            ),
-        )
-    # No post-raise DB-state assertion here: commit()'s own pre-existing cleanup path
-    # (_populate's except-block, since create_from_template commits internally) rolls
-    # back and deletes the half-built protocol on any failure - by design, not something
-    # to re-verify in this test. The ValueError above, raised before apply_text_sync ever
-    # runs, is what proves the foreign Event's field was never touched.
+# --- K5 (Word-Import-Rückschreibpfad) entfiel mit dem Word-Import (1.17) ---------------------
 
 
 # --- K6: Todo-Statistik/PDF-Chart zählen eigenständige/Abgabebox-Todos gar nicht -----------

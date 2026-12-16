@@ -85,7 +85,7 @@ test("Termine, Listen, Pendenzen und Kopf im neuen Design", async ({ request, pa
 
   // Kopf: Workflow-Leiste mit aktuellem Schritt, Schalter und Hauptknopf
   const steps = page.getByRole("list", { name: "Ablauf des Protokolls" });
-  await expect(steps.locator("[aria-current='step']")).toContainText("Geplant · Vorbereitung");
+  await expect(steps.locator("[aria-current='step']")).toContainText("In Vorbereitung");
   await expect(page.getByRole("switch", { name: "Nachverfolgen" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Vorbereitung abschliessen/ })).toBeVisible();
   await expect(page.locator(".protocol-header-number")).toHaveText(/^E2E-\d+$/);

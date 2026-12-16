@@ -23,7 +23,6 @@ from app.services.block_config_shape import BlockConfigShapeError, check_block_c
 from app.services.data_export import personal
 from app.services.list_service import _uuid_or_error
 from app.services.protocol_todo_service import ProtocolTodoService
-from app.services.word_import_service import _extract_date
 from tests.factories import (
     make_app_user,
     make_current_user,
@@ -70,19 +69,6 @@ def test_filename_transliterates_umlauts_and_accents_and_stays_ascii():
     assert document_service._filename("Präsenzliste Grössen", "v1.0") == "Praesenzliste Groessen-v1.0.pdf"
     assert document_service._filename("Clôture été", None) == "Cloture ete.pdf"
     assert document_service._filename("日本", None) == "dokument.pdf"
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Sitzung vom 3.12.2026", date(2026, 12, 3)),
-        ("Sitzung vom 3. 12. 26", date(2026, 12, 3)),
-        ("Version 1.2.202", None),          # dreistelliges «Jahr» ist kein Datum
-        ("Ziffer 11.12.2024.3", None),      # Teil einer längeren Nummer
-    ],
-)
-def test_word_import_date_pattern_needs_whole_numbers(text, expected):
-    assert _extract_date(text) == expected
 
 
 # ── F-386: Markdown-Export ────────────────────────────────────────────────────────────────────

@@ -21,12 +21,14 @@ du unter **Mitglieder**, siehe [Mitglieder & Logins](mitglieder.md).
 2. **Jahreszyklus festlegen** – der [Jahreszyklus](zyklen.md) teilt die Zeit in Jahre (z. B. Scharjahr, Stichtag 31. Juli) und liefert u. a.
    Platzhalter wie das Startjahr für Titel/Elemente.
 3. **Protokoll erstellen** – aus einer Vorlage plus Zyklus entsteht ein neues, zunächst
-   im Status *geplant* befindliches Protokoll.
-4. **Protokoll füllen** – im Status *geplant* werden Struktur-/Auswahldaten über kleine
+   im Status **In Vorbereitung** befindliches Protokoll.
+4. **Protokoll füllen** – in der **Vorbereitung** werden Struktur-/Auswahldaten über kleine
    Icons und Popups gepflegt (Termine zuordnen, Listenzeilen wählen, Teilnehmer
-   auswählen). Nach der Sitzung wechselt das Protokoll auf *durchgeführt*, danach ist
-   Inline-Nachbearbeitung möglich.
-5. **Abschliessen** – ein abgeschlossenes Protokoll ist unveränderlich (Snapshot) und
+   auswählen). Mit **Vorbereitung abschliessen** beginnt die **Sitzung** (mitschreiben:
+   Anwesenheit, Notizen, Todos, Anliegen). Mit **Sitzung abschliessen** folgt die
+   **Nachbearbeitung**: Nach dem Hock Texte ergänzen und bereinigen. Die vier Status
+   (In Vorbereitung, Sitzung, Nachbearbeitung, Abgeschlossen) erklärt [Protokolle](protokolle.md#status).
+5. **Protokoll abschliessen** – ein abgeschlossenes Protokoll ist unveränderlich (Snapshot) und
    kann als PDF exportiert werden.
 
 ## Navigation einklappen {#navigation}

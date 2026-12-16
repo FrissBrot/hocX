@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from app.schemas.photo_places import PhotoPlaceRead
 
-FileOverviewSource = Literal["protocol_image", "word_import", "submission_upload", "gallery_upload", "protocol_export"]
+FileOverviewSource = Literal["protocol_image", "submission_upload", "gallery_upload", "protocol_export"]
 
 PhotoAlbumKind = Literal["manual", "cycle", "submission", "submission_element"]
 
@@ -73,7 +73,7 @@ class FileOverviewItem(BaseModel):
     # User-assigned tags (editable, see PATCH .../tags) - does not include origin_tag below.
     tags: list[str]
     # Auto-derived, non-editable "where did this come from" tag (e.g. "Protokoll 5/2026 –
-    # Bilder", "Abgabe: Sommerlager Fotos", "Word-Import: ..."), see StoredFileRepository.
+    # Bilder", "Abgabe: Sommerlager Fotos"), see StoredFileRepository.
     # Filterable together with `tags` via the /files?tags= query param.
     origin_tag: str
     # Photo-culling Phase 1 (see photo_quality.py) - None for non-images and for images
@@ -109,7 +109,7 @@ class FileOverviewItem(BaseModel):
     group_date: date | None = None
     # Woher group_date stammt: "corrected" (vom Benutzer korrigiert), "exif" (echtes
     # Aufnahmedatum), "estimated" (geschaetzt),
-    # "upload" (Fallback Uploaddatum) oder "context" (Protokoll-/Word-Import-Datum). Steuert
+    # "upload" (Fallback Uploaddatum) oder "context" (Protokolldatum). Steuert
     # die dezente Kennzeichnung in der Galerie.
     date_source: DateSource = "upload"
     exif_taken_at: datetime | None = None

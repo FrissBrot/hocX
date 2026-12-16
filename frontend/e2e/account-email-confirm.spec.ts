@@ -87,16 +87,18 @@ test("Personenseite: neue Login-Adresse wartet auf Bestätigung und lässt sich 
 
     await page.goto(`/participants/${person.id}`);
     await expect(page.getByRole("heading", { name: `Bestätigung ${suffix}`, exact: true })).toBeVisible({ timeout: 30_000 });
-    const field = page.getByLabel("E-Mail", { exact: true });
+    // Personenseite 1.17: erst lesen, «Bearbeiten» öffnet die Karte «Stammdaten»
+    const master = page.locator("#person-master");
+    await master.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+    const field = master.getByLabel("E-Mail", { exact: true });
     await field.focus();
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type(newEmail);
     await expect(page.getByText(/gilt erst, wenn die Person den Link/)).toBeVisible();
-    const bar = page.getByRole("region", { name: "Ungespeicherte Änderungen" });
-    await bar.getByRole("button", { name: "Speichern", exact: true }).click();
+    await master.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByText(new RegExp(`Ausstehend: ${newEmail.replace(/[.]/g, "\\.")}`))).toBeVisible();
-    // Bisherige Adresse bleibt im Feld (gilt bis zur Bestätigung)
-    await expect(field).toHaveValue(email);
+    // Bisherige Adresse bleibt stehen (gilt bis zur Bestätigung); die Karte ist wieder im Lesemodus
+    await expect(master.getByRole("definition").filter({ hasText: email }).first()).toBeVisible();
 
     const discard = page.getByRole("button", { name: "Änderung verwerfen", exact: true });
     await discard.focus();

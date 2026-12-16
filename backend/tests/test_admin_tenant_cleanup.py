@@ -1,7 +1,7 @@
 """Tests for TenantCleanupService and the admin 'Mandant aufräumen' routes.
 
 Covers: each checkbox category deletes only what it claims to (protocols cascade their
-block-attached todos and clear the word-import queue but leave standalone todos and other
+block-attached todos but leave standalone todos and other
 tenants alone; list_entries clears rows but keeps the list_definition; lists_full clears
 both and also detaches a submission_assignment RESTRICT-linked to the list, which would
 otherwise block the delete; documents sweeps stored_file rows only once nothing references
@@ -31,7 +31,6 @@ from app.models.entities import (
     SubmissionUpload,
     SubmissionUploadFile,
     TodoStatus,
-    WordImportDocument,
 )
 from app.api.routes import admin as admin_routes
 from app.core.admin_security import CurrentAdmin
@@ -67,16 +66,6 @@ def make_stored_file(db, tenant_id: int, name: str = "file.pdf") -> StoredFile:
 
 def make_protocol_image(db, protocol_element_block_id: int, stored_file_id: int) -> ProtocolImage:
     row = ProtocolImage(protocol_element_block_id=protocol_element_block_id, stored_file_id=stored_file_id)
-    db.add(row)
-    db.flush()
-    return row
-
-
-def make_word_import_document(db, tenant_id: int, template_id: int, stored_file_id: int, status: str = "eingelesen") -> WordImportDocument:
-    row = WordImportDocument(
-        tenant_id=tenant_id, template_id=template_id, stored_file_id=stored_file_id,
-        original_filename="import.docx", display_name="Import", status=status,
-    )
     db.add(row)
     db.flush()
     return row
@@ -142,20 +131,6 @@ def test_protocols_cascades_block_todo_but_spares_standalone_todo(db, service):
     assert counts.protocols == 1
     assert db.scalar(select(func.count(Protocol.id)).where(Protocol.tenant_id == tenant.id)) == 0
     assert db.scalar(select(func.count(ProtocolTodo.id)).where(ProtocolTodo.id == standalone.id)) == 1
-
-
-def test_protocols_clears_word_import_queue(db, service):
-    tenant = make_tenant(db, "Cleanup Tenant")
-    template = make_template(db, tenant.id)
-    protocol = make_protocol(db, tenant.id, template.id)
-    stored_file = make_stored_file(db, tenant.id)
-    make_word_import_document(db, tenant.id, template.id, stored_file.id, status="importiert")
-    protocol_id = protocol.id
-
-    service.cleanup(db, tenant.id, ["protocols"])
-
-    assert db.scalar(select(func.count(WordImportDocument.id)).where(WordImportDocument.tenant_id == tenant.id)) == 0
-    assert not exists(db, Protocol, protocol_id)
 
 
 def test_list_entries_keeps_definition(db, service):

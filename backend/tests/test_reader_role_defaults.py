@@ -15,7 +15,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/repo/permissions/catalog.json"))
 NO_LONGER_FOR_READERS = {"finances.read", "submissions.read"}
 # Später allen Standardrollen gegeben (1170_assistant_a1, Entscheid 10.12.: «Assistent nutzen» für alle)
-LATER_FOR_ALL = {"assistant.use"}
+LATER_FOR_ALL = {"assistant.use", "assistant.data"}  # assistant.data: 1620_assistant_a2
 
 
 def _migration():

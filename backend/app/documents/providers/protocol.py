@@ -259,7 +259,57 @@ def _todo_field_rows(ctx: BuildContext, config: dict) -> list[FormRow]:
     return rows
 
 
+def _people_block(ctx: BuildContext, config: dict, fields: dict):
+    """«Personen anzeigen» (1.17, P4) aus der Momentaufnahme: Tabelle (Baustein ``list_table``), Gruppen
+    (eine Zeile je Gruppe) oder Namensliste als Fliesstext. Für Connector und Assistent
+    (``people_names_only``) nur die Namen, ohne Übernamen, Profil-Listen, Gruppen und Kontaktdaten."""
+    from app.services import people_block_service as people
+
+    snapshot = config.get("list_snapshot") if isinstance(config.get("list_snapshot"), dict) else None
+    empty = ListTableBlock(**fields, table=TableData(columns=[TableColumn(key="value")]))
+    if snapshot is None or not isinstance(snapshot.get("entries"), list):
+        return empty
+    meta = snapshot.get("people_meta") if isinstance(snapshot.get("people_meta"), dict) else {}
+    columns = [column for column in snapshot.get("columns") or [] if isinstance(column, dict)]
+    entries = [entry for entry in snapshot["entries"] if isinstance(entry, dict) and isinstance(entry.get("values"), dict)]
+
+    def text_of(entry: dict, key: str) -> str:
+        value = entry["values"].get(key)
+        return str(value.get("text_value") or "").strip() if isinstance(value, dict) else ""
+
+    if ctx.people_names_only:
+        seen: dict[str, dict] = {}
+        for entry in entries:
+            name = text_of(entry, people.NAME_KEY)
+            if name and name not in seen:
+                seen[name] = {"id": len(seen) + 1, "sort_index": len(seen) + 1, "values": {people.NAME_KEY: {"text_value": name}}}
+        reduced = {**snapshot, "columns": [column for column in columns if column.get("id") == people.NAME_KEY],
+                   "entries": list(seen.values()), "label_column_id": people.NAME_KEY}
+        return ListTableBlock(**fields, table=list_provider.list_table(ctx, None, {"list_snapshot": reduced}) or empty.table)
+    display = config.get("people_display") if config.get("people_display") in people.DISPLAYS else "table"
+    group_key = meta.get("group_column") if meta.get("group_column") in {column.get("id") for column in columns} else None
+    if display == "names":
+        lines: list[str] = []
+        if group_key:
+            groups: dict[str, list[str]] = {}
+            for entry in entries:
+                groups.setdefault(text_of(entry, group_key), []).append(text_of(entry, people.NAME_KEY))
+            for label, names in groups.items():
+                names = [name for name in names if name]
+                heading = label or pdf_text(ctx.language, "group.unassigned")
+                lines.append(f"{heading}: {', '.join(names) if names else pdf_text(ctx.language, 'listAssignment.open')}")
+        else:
+            names = [text_of(entry, people.NAME_KEY) for entry in entries]
+            lines.append(", ".join(name for name in names if name))
+        content = [Paragraph(c=[TextSpan(v=line)]) for line in lines if line.strip()]
+        return RichTextBlock(**fields, content=content)
+    table_config = {"list_snapshot": snapshot, "linked_list_group_by": group_key if display == "groups" else None}
+    return ListTableBlock(**fields, table=list_provider.list_table(ctx, None, table_config) or empty.table)
+
+
 def _form_block(ctx: BuildContext, config: dict, fields: dict):
+    if config.get("people_block") is True:
+        return _people_block(ctx, config, fields)
     linked_list_id = ctx.ref_to_internal_id(ListDefinition, config.get("linked_list_id"))
     if linked_list_id:
         table = list_provider.list_table(ctx, linked_list_id, config)

@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { doneNoun, doneTotal } from "@/lib/submissions/display";
@@ -77,18 +78,21 @@ type Props = {
   canManage: boolean;
   /** Öffentliche Adresse, null = nur intern oder kein Link */
   publicUrl: string | null;
-  /** Hinweise der Abgabebox (Zeitfenster abgelaufen, kein Link …) mit Knopf */
+  /** Hinweise der Abgabebox (Zeitfenster abgelaufen, kein Link …) mit Textlink */
   boxHint?: ReactNode;
   onOpen: () => void;
-  onCopyLink: (url: string) => void;
+  /** Link kopieren; ``true`` = kopiert (Symbol wird kurz zum Häkchen) */
+  onCopyLink: (url: string) => Promise<boolean> | boolean | void;
   onEdit: () => void;
   onDelete: () => void;
 };
 
 /**
- * Karte einer Abgabe in der Übersicht (Design «hocX Abgaben neu», 1.15): Titel mit verständlicher
- * Zeile, grosse Zahl «1 von 9 · Anlässe mit Einreichung», Status-Hinweise und «Link kopieren» /
- * «Öffnen»; Bearbeiten und Löschen im Aktionsmenü.
+ * Karte einer Abgabe in der Übersicht (Design «hocX Abgaben neu», 1.15; «Abgaben Karten», 1.17):
+ * Titel mit verständlicher Zeile, grosse Zahl «1 von 9 · Anlässe mit Einreichung», Status als
+ * Etikett, Hinweis mit Textlink. «Link kopieren» als Symbol neben dem Aktionsmenü (Bearbeiten,
+ * Löschen); die ganze Karte öffnet die Abgabe, der Titel bleibt der Knopf für Tastatur und
+ * Screenreader. Alle Karten gleich hoch, der Fuss sitzt unten.
  */
 export function SubmissionAssignmentCard({ assignment, summary, line, canManage, publicUrl, boxHint, onOpen, onCopyLink, onEdit, onDelete }: Props) {
   const t = useTranslations("submissionAssignments");
@@ -100,54 +104,104 @@ export function SubmissionAssignmentCard({ assignment, summary, line, canManage,
   // Verantwortliche ohne Login nur für die Verwaltung (1.14)
   const cannot = canManage && isInternal ? summary?.cannot_submit ?? 0 : 0;
   const counts = doneTotal(summary);
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current); }, []);
+  async function copyLink(url: string) {
+    const ok = await onCopyLink(url);
+    if (ok === false) return;
+    setCopied(true);
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(false), 2000);
+  }
   const menuItems: ActionMenuItem[] = [
     { label: t("editAction"), onClick: onEdit },
     { label: t("delete"), onClick: onDelete, danger: true, separatorBefore: true },
   ];
 
   return (
-    <article className="subm-card" aria-labelledby={`subm-card-${assignment.id}`}>
+    <article
+      className="subm-card"
+      aria-labelledby={`subm-card-${assignment.id}`}
+      onClick={onOpen} // a11y-ok: Maus-Abkürzung für die ganze Karte, Tastatur über den Titel-Knopf
+    >
       <div className="subm-card-head">
         <AssignmentKindIcon assignment={assignment} />
         <div className="subm-card-heading">
           <h3 className="subm-card-title" id={`subm-card-${assignment.id}`}>
-            <button type="button" className="subm-card-title-button" onClick={onOpen}>
+            <button
+              type="button"
+              className="subm-card-title-button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpen();
+              }}
+            >
               {assignment.title}
             </button>
           </h3>
           <p className="subm-card-line">{line}</p>
         </div>
-        {canManage ? <ActionMenu items={menuItems} ariaLabel={t("detail.moreActionsFor", { title: assignment.title })} /> : null}
+        {canManage ? (
+          <div className="subm-card-actions">
+            {publicUrl ? (
+              <button
+                type="button"
+                className={`button-ghost button-icon subm-card-copy${copied ? " subm-card-copy-done" : ""}`}
+                title={copied ? t("cards.linkCopied") : t("cards.copyLink")}
+                aria-label={copied ? t("cards.linkCopied") : t("cards.copyLinkFor", { title: assignment.title })}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void copyLink(publicUrl);
+                }}
+              >
+                <ActionIcon name={copied ? "check" : "link"} />
+              </button>
+            ) : null}
+            <ActionMenu items={menuItems} ariaLabel={t("detail.moreActionsFor", { title: assignment.title })} />
+          </div>
+        ) : null}
       </div>
 
       <SubmissionProgress summary={summary} />
 
       <div className="subm-card-meta" data-testid="submission-card-status">
         <span className="muted">{doneNoun(assignment, counts?.total ?? 0, t)}</span>
-        {closesIn !== null ? (
-          <span className="subm-card-soon">
-            {closesIn === 0 ? t("cards.closesToday", { source: assignment.source_type }) : t("cards.closesIn", { source: assignment.source_type, count: closesIn })}
+        {closesIn !== null || missing !== null || (summary && (summary.quarantine > 0 || summary.infected > 0)) ? (
+          <span className="subm-card-tags">
+            {closesIn !== null ? (
+              <Badge variant="warning">
+                {closesIn === 0 ? t("cards.closesToday", { source: assignment.source_type }) : t("cards.closesIn", { source: assignment.source_type, count: closesIn })}
+              </Badge>
+            ) : null}
+            {missing !== null ? <Badge variant="warning">{t("cards.missing", { count: missing })}</Badge> : null}
+            {summary && summary.quarantine > 0 ? <Badge variant="warning">{t("quarantineCount", { count: summary.quarantine })}</Badge> : null}
+            {summary && summary.infected > 0 ? <Badge variant="danger">{t("infectedCount", { count: summary.infected })}</Badge> : null}
           </span>
         ) : null}
-        {missing !== null ? <span className="subm-card-soon">{t("cards.missing", { count: missing })}</span> : null}
-        {summary && summary.quarantine > 0 ? <span className="subm-card-soon">{t("quarantineCount", { count: summary.quarantine })}</span> : null}
-        {summary && summary.infected > 0 ? <span className="subm-card-alert">{t("infectedCount", { count: summary.infected })}</span> : null}
       </div>
 
       {cannot > 0 ? <CannotSubmitBadge count={cannot} names={summary?.cannot_submit_names ?? []} /> : null}
-      {boxHint}
+      {boxHint ? (
+        // Knöpfe im Hinweis öffnen Formular bzw. Links, nicht die Abgabe
+        <div className="subm-card-hint-wrap" onClick={(event) => event.stopPropagation()}>{boxHint}</div> // a11y-ok: stoppt nur die Karten-Abkürzung, bedient wird der Knopf darin
+      ) : null}
 
       <div className="subm-card-foot">
-        {isInternal ? <Badge variant="neutral">{t("accessMode.internalBadge")}</Badge> : null}
+        <Badge variant="neutral">{isInternal ? t("accessMode.internalBadge") : t("accessMode.withLinkBadge")}</Badge>
         {completed ? <Badge variant="success">{t("completedBadge")}</Badge> : null}
         <span className="subm-card-spacer" />
-        {canManage && publicUrl ? (
-          <button type="button" className="button-secondary" onClick={() => onCopyLink(publicUrl)}>
-            {t("cards.copyLink")}
-          </button>
-        ) : null}
-        <button type="button" className="button-ghost" onClick={onOpen} aria-label={t("detail.openFor", { title: assignment.title })}>
+        <button
+          type="button"
+          className="button-ghost subm-card-open"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
+          aria-label={t("detail.openFor", { title: assignment.title })}
+        >
           {t("detail.open")}
+          <ActionIcon name="chevronRight" />
         </button>
       </div>
     </article>

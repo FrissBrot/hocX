@@ -38,7 +38,6 @@ from app.models.entities import (
     TodoStatus,
     UserMfaFactor,
     UserRole,
-    WordImportProfile,
 )
 
 
@@ -492,13 +491,6 @@ def make_template_element(
     db.add(entity)
     db.flush()
     return entity
-
-
-def make_word_import_profile(db, tenant_id: int, template_id: int, mapping_config_json: dict | None = None) -> WordImportProfile:
-    profile = WordImportProfile(tenant_id=tenant_id, template_id=template_id, mapping_config_json=mapping_config_json or {})
-    db.add(profile)
-    db.flush()
-    return profile
 
 
 def make_tenant_domain(

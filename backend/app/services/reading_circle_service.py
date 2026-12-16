@@ -229,7 +229,7 @@ def update_circle(db: Session, actor: CurrentUser, circle: Circle, *, fields: se
                   archived: bool | None) -> Circle:
     changes: dict[str, object] = {}
     if "name" in fields and name is not None and name != circle.name:
-        if circle.source_entry_id is not None:
+        if circle.source_entry_id is not None or circle.source_key is not None:
             # Kreis einer Gruppenliste: der Name kommt aus dem Eintrag (der Abgleich setzte ihn zurück)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,

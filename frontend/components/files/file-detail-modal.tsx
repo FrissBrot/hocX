@@ -42,7 +42,6 @@ import { FileOverviewItem, FileOverviewSource, FileTrashActionResult, StoredFile
 // fertiger Text, siehe Aufrufstellen (t("source." + SOURCE_KEY[item.source])).
 const SOURCE_KEY: Record<FileOverviewSource, string> = {
   protocol_image: "protocol",
-  word_import: "wordImport",
   submission_upload: "submission",
   gallery_upload: "upload",
   protocol_export: "protocolExport",
@@ -50,7 +49,6 @@ const SOURCE_KEY: Record<FileOverviewSource, string> = {
 
 const SOURCE_BADGE_VARIANT: Record<FileOverviewSource, BadgeVariant> = {
   protocol_image: "info",
-  word_import: "neutral",
   submission_upload: "success",
   gallery_upload: "warning",
   protocol_export: "info",

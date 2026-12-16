@@ -529,5 +529,25 @@
       "saveFailed": "Le brouillon n’a pas pu être enregistré.",
       "autosaveHint": "Vos saisies sont enregistrées automatiquement comme brouillon."
     }
+  },
+  "peopleSettingsPage": {
+    "description": "Liste des fonctions de l'organisation : ses entrées apparaissent dans le profil des membres sous «Fonctions et attributions»."
+  },
+  "functionList": {
+    "title": "Liste des fonctions",
+    "description": "Par défaut la liste «Fonctions». Si l'organisation tient déjà sa propre liste de charges ou de fonctions, celle-ci peut reprendre le rôle.",
+    "label": "Liste des fonctions",
+    "option": "{name} ({count, plural, one {# entrée} other {# entrées}})",
+    "help": "Peuvent être choisies les listes actives avec une colonne de texte (intitulé) et une colonne de personnes. Entrées, cercles de lecture, dépôts et responsables de la liste choisie restent ; l'ancienne liste des fonctions devient une liste ordinaire.",
+    "confirm": "«{list}» devient la liste des fonctions et apparaît toujours dans le profil des membres. «{previous}» reste une liste ordinaire. Continuer ?",
+    "confirmLabel": "Reprendre",
+    "saved": "«{list}» est maintenant la liste des fonctions.",
+    "saveFailed": "La liste des fonctions n'a pas pu être enregistrée.",
+    "loadFailed": "La liste des fonctions n'a pas pu être chargée.",
+    "openList": "Ouvrir la liste des fonctions",
+    "errors": {
+      "list_function_unsuitable": "Cette liste doit être active et avoir une colonne de texte comme intitulé et une colonne de personnes.",
+      "list_not_found": "Liste introuvable."
+    }
   }
 }

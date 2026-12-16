@@ -371,6 +371,18 @@ Zeilenabstand), Bilder (Hintergrund, Wasserzeichen, Fussbild, eigene Bilder), Se
 Dokumente, Kopf- und Fusszeile, Angaben zur Organisation (Name, Kontakt, Ort) und welche Angaben
 der Prüfvermerk zeigt. Dazu vier Abschnitte, die es gleich auch in der Einrichtung gibt:
 
+- **Farben (Schriftfarbe, Textfarbe ändern):** Unter **Farben** stehen **Hauptfarbe** und
+  **Zweitfarbe**. Solange **Übrige Farben automatisch ableiten** an ist, leitet hocX daraus alle
+  anderen Farben ab, auch die Schriftfarbe: **Text** ist ein sehr dunkler Ton der Hauptfarbe und
+  **Text gedämpft** ein helleres Grau für Nebentext (Untertitel, Hinweise, Datumszeilen).
+  Deshalb wirkt der Text im PDF-Export eines Protokolls oft grau statt schwarz. Zum Ändern
+  öffnest du **Dokumente → Corporate Design** (Admins), dann **Erweiterte Optionen → Alle Farben**
+  und stellst **Text** (Fliesstext), bei Bedarf auch **Text gedämpft** und **Überschriften**, auf
+  Schwarz (z. B. #000000), per Farbwähler oder Hex-Wert. Wer dort eine abgeleitete Farbe ändert,
+  schaltet die automatische Ableitung aus. Die Farbe gilt für alle Dokumente und Protokolle mit
+  diesem Erscheinungsbild; neue PDFs verwenden sie, bestehende bleiben unverändert. Der Dialog
+  **Design ändern** im Protokoll und die Kontextleiste im Designer ändern nur die Hauptfarbe
+  bzw. die Farbe von Titel und Untertitel, nicht die Textfarbe.
 - **Logos:** Hauptlogo (helle Flächen), Logo für dunkle Flächen (hell/weiss) und ein quadratisches
   Signet. Die Vorlagen wählen selbst: auf farbigen Titelbändern das Logo für dunkle Flächen, in
   kleinen Kopfzeilen das Signet. Ohne eigenes Bild folgen Hauptlogo und Signet dem Logo der

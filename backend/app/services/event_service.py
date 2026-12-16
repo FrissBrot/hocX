@@ -193,7 +193,13 @@ class EventService:
             merged[field] = current
         return merged
 
-    def create_event(self, db: Session, payload: EventCreate, *, tenant_id: int) -> Event:
+    def create_event(
+        self, db: Session, payload: EventCreate, *, tenant_id: int, commit: bool = True,
+        classification: int | None = None, origin_protocol_id: int | None = None,
+    ) -> Event:
+        """Termin anlegen. ``commit=False`` (Termin im Protokoll-Block, 1.17): nur flushen - der
+        Aufrufer legt im selben Schritt den Block an und committet beides zusammen (bei einem Fehler
+        bleibt kein Termin zurück). ``classification``/``origin_protocol_id`` prüft der Aufrufer."""
         category_id = self.repository.category_id_by_code(db, "other")
         if category_id is None:
             raise ValueError("Default event category missing")
@@ -231,6 +237,10 @@ class EventService:
             spezial_count3=payload.spezial_count3,
             program=payload.program,
         )
+        if classification is not None:
+            event.classification = classification
+        if origin_protocol_id is not None:
+            event.origin_protocol_id = origin_protocol_id
         try:
             lock_cycle_assignments(db, tenant_id, exclusive=False)
             # Anwesenheit pro Termin (1.16): Vorgabe «Anwesenheit erfassen» des Tags
@@ -248,6 +258,9 @@ class EventService:
             # permanently in the DB despite the client seeing an error response.
             db.rollback()
             raise
+        if not commit:
+            db.flush()
+            return created
         db.commit()
         db.refresh(created)
         return created

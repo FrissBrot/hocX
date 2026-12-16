@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError, browserApiBaseUrl, browserApiFetch, type BrowserApiFetchInit } from "@/lib/api/client";
+import { ApiError, browserApiBaseUrl, browserApiFetch, detailCode, setAdminStepUpHandler, type BrowserApiFetchInit } from "@/lib/api/client";
 import { getPasskeyAssertion } from "@/lib/webauthn";
 import type { PasskeyAssertionStart } from "@/types/api";
 
@@ -53,6 +53,33 @@ export async function stepUpHeaders(purpose: StepUpPurpose, method: string, path
   });
   const credential = await getPasskeyAssertion(start.public_key);
   return { [STEP_UP_HEADER]: base64url(JSON.stringify({ flow_token: start.flow_token, credential })) };
+}
+
+/** Zweck aus 403 admin_step_up_required (detail.purpose), sonst null. */
+export function adminStepUpPurpose(text: string): string | null {
+  const purpose = detailCode(text) === "admin_step_up_required" ? JSON.parse(text).detail.purpose : null;
+  return typeof purpose === "string" ? purpose : null;
+}
+
+/** Handler für browserApiFetch (client.ts, setAdminStepUpHandler): bei 403 admin_step_up_required mit
+ * Zweck den Passkey abfragen und die Header für den zweiten Versuch liefern. Nicht zuständig (null):
+ * Pfad ausserhalb /api/admin/, Body nicht bindbar (FormData/Blob), Anfrage trug schon eine
+ * Bestätigung (stepUpFetch - nicht erneut fragen). Abbruch der Passkey-Abfrage wirft wie stepUpFetch. */
+export async function adminStepUpRetryHeaders(path: string, init: RequestInit, responseBody: string): Promise<Record<string, string> | null> {
+  const purpose = adminStepUpPurpose(responseBody);
+  if (!purpose || !path.startsWith("/api/admin/") || new Headers(init.headers).has(STEP_UP_HEADER)) return null;
+  if (init.body != null && typeof init.body !== "string") return null;
+  const confirm = await stepUpHeaders(purpose as StepUpPurpose, init.method ?? "GET", path.split(/[?#]/)[0], init.body ?? "");
+  // Schlüssel der Aufrufer-Header unverändert lassen (browserApiFetch ergänzt «Content-Type» selbst)
+  const own = init.headers instanceof Headers || Array.isArray(init.headers) ? Object.fromEntries(new Headers(init.headers)) : init.headers;
+  return { ...own, ...confirm };
+}
+
+/** Zentrale Passkey-Abfrage für browserApiFetch registrieren (AdminShell): jede Admin-Anfrage, die
+ * das Backend mit 403 admin_step_up_required beantwortet, wird nach der Bestätigung wiederholt.
+ * Rückgabe: Abmelden beim Unmount. */
+export function registerAdminStepUp(): () => void {
+  return setAdminStepUpHandler(adminStepUpRetryHeaders);
 }
 
 /** browserApiFetch mit vorheriger Passkey-Bestätigung (Body als String, wie er gesendet wird). */

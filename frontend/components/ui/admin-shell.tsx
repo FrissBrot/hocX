@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { browserApiFetch } from "@/lib/api/client";
+import { registerAdminStepUp } from "@/lib/admin-step-up";
 import { ToastProvider } from "@/contexts/toast-context";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 import type { AdminSessionInfo } from "@/types/api";
@@ -83,6 +84,9 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   useShortcut("global.help", () => setShortcutHelpOpen(true));
   useFocusRescue();
+  // Passkey-Bestätigung zentral: verlangt das Backend sie (403 admin_step_up_required), fragt der
+  // API-Client den Passkey ab und wiederholt die Aktion - für jeden Knopf der Konsole.
+  useEffect(() => registerAdminStepUp(), []);
 
   // Suche (Ctrl+K): Zeichen, die vor dem Montieren des Fensters getippt werden, puffern (wie app-shell.tsx)
   const [searchOpen, setSearchOpen] = useState(false);

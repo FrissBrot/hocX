@@ -14,7 +14,8 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.claude_access.policy import Principal, register_verifier
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import register_verifier
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import Event, EventCategory
 
@@ -31,8 +32,8 @@ class ListArgs:
     exclude_cancelled: bool = False
 
 
-def _query(principal: Principal, args: ListArgs | None = None):
-    filters = principal.config.events
+def _query(principal: ToolContext, args: ListArgs | None = None):
+    filters = principal.filters("events")
     # 1.11: ohne Freigabe (Tags oder «alle») zeigt der Bereich nichts
     if filters is None or not filters.has_release() or principal.area_denial("events") is not None:
         return None
@@ -61,7 +62,7 @@ def _query(principal: Principal, args: ListArgs | None = None):
     return statement
 
 
-def list_events(db: Session, principal: Principal, args: ListArgs, *, offset: int, limit: int) -> list[Event]:
+def list_events(db: Session, principal: ToolContext, args: ListArgs, *, offset: int, limit: int) -> list[Event]:
     statement = _query(principal, args)
     if statement is None:
         return []
@@ -69,14 +70,14 @@ def list_events(db: Session, principal: Principal, args: ListArgs, *, offset: in
                            .offset(offset).limit(limit)))
 
 
-def count(db: Session, principal: Principal) -> int:
+def count(db: Session, principal: ToolContext) -> int:
     statement = _query(principal)
     if statement is None:
         return 0
     return int(db.scalar(select(func.count()).select_from(statement.with_only_columns(Event.id).subquery())) or 0)
 
 
-def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
     statement = _query(principal)
     if statement is None or not ids:
         return set()

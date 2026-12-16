@@ -1,0 +1,36 @@
+{
+  "packageRequests": {
+    "title": "Paket-Anfragen",
+    "intro": "Anfragen der Organisationen nach Assistent- und Speicherpaketen. «Buchen» weist das Paket mit der angefragten Menge zu, die Organisation bekommt eine Mitteilung.",
+    "filterLabel": "Anfragen filtern",
+    "filterOpen": "Offen",
+    "filterAll": "Alle",
+    "tenant": "Organisation",
+    "kind": "Art",
+    "package": "Paket",
+    "quantity": "Menge",
+    "current": "Bereits gebucht",
+    "requestedAt": "Angefragt",
+    "status": "Status",
+    "kinds": {
+      "assistant": "Assistent",
+      "storage": "Speicher"
+    },
+    "statuses": {
+      "open": "Offen",
+      "booked": "Gebucht",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "book": "Buchen",
+    "reject": "Ablehnen",
+    "bookConfirm": "«{name}» × {count} für {tenant} buchen? Das Kontingent steigt sofort; die Rechnung stellst du wie gewohnt.",
+    "rejectConfirm": "Anfrage von {tenant} für «{name}» ablehnen?",
+    "booked": "Paket gebucht.",
+    "rejected": "Anfrage abgelehnt.",
+    "failed": "Aktion fehlgeschlagen.",
+    "empty": "Noch keine Anfragen.",
+    "emptyOpen": "Keine offenen Anfragen.",
+    "billingHint": "Die Rechnung für gebuchte Pakete stellst du wie beim Abo unter Cashflow › Forderungen."
+  }
+}
