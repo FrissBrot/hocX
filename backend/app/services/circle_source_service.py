@@ -80,6 +80,13 @@ MATRIX_KINDS = (KIND_MATRIX_ROW, KIND_MATRIX_COLUMNS)
 SINGLE_KINDS = (KIND_COLUMN, KIND_MATRIX_ROW)
 # Mehr neue Mitgliedschaften aus einer einzigen Listenänderung verlangen das Kreis-Recht
 MASS_LIMIT = 10
+# Absolute Plausibilitätsgrenze (L1-O1, 1.17): kein einzelner Abgleich über die Listen-/Matrixbindung
+# darf einem Kreis mehr als so viele neue Mitglieder auf einmal geben - unabhängig vom Akteur und auch
+# für automatische Wege ohne handelnde Person (Import, Nachtabgleich, Word-Import). Ein Lesekreis steuert,
+# wer vertrauliche Protokolle liest; eine korrupte, zu grosse oder böswillig gefüllte Liste soll ihn
+# nicht in einem Schritt weit aufreissen. MASS_LIMIT (Recht) bleibt die feinere Grenze für Personen ohne
+# Kreis-Recht; diese Decke greift zusätzlich darüber. Grosszügig gewählt: echte Lesekreise sind klein.
+MAX_ADDED_PER_SYNC = 200
 # Personen je Audit-Eintrag (public_ids); darüber nur die Zahl
 AUDIT_PEOPLE_LIMIT = 200
 NOTIFY_KIND = "circle.members_changed"
@@ -410,6 +417,24 @@ def diffs_for_plans(
 # ── Schutzregeln ──────────────────────────────────────────────────────────────────────────────
 
 
+def _enforce_sync_add_limit(diffs: list[_Diff]) -> None:
+    """L1-O1 (1.17): absolute Decke je Abgleich. Fügte ein Abgleich einem einzigen Kreis mehr als
+    ``MAX_ADDED_PER_SYNC`` neue Mitglieder auf einmal hinzu, wird der ganze Abgleich abgelehnt - egal
+    wer ihn auslöst und auch ohne handelnde Person (Import, Nachtabgleich). So kann eine korrupte oder
+    böswillig befüllte Liste einen Lesekreis nicht in einem Schritt weit über das übliche Mass öffnen;
+    Kreis-Verwaltende binden bzw. teilen die Quelle dann bewusst. Keine Schwächung der
+    Mandantentrennung: nur eine zusätzliche Obergrenze innerhalb desselben Mandanten."""
+    for diff in diffs:
+        if len(diff.added) > MAX_ADDED_PER_SYNC:
+            raise _error(
+                status.HTTP_409_CONFLICT, "circle_sync_limit",
+                "Diese Änderung gäbe einem Lesekreis auf einen Schlag sehr vielen Personen Zugang. "
+                "Das lässt hocX zum Schutz vertraulicher Inhalte nicht in einem Schritt zu - bitte die "
+                "Liste prüfen oder die Bindung in der Kreis-Verwaltung bewusst in Schritten vornehmen.",
+                limit=MAX_ADDED_PER_SYNC,
+            )
+
+
 def _check_actor(diffs: list[_Diff], actor: CurrentUser | None) -> None:
     """Kein Selbsteintrag und keine Massenänderung ohne Kreis-Recht (Entscheid 3)."""
     if actor is None or actor.can(P.READING_CIRCLES_MANAGE):
@@ -692,6 +717,7 @@ def write_diffs(
 ) -> list[_Diff]:
     """Geänderte Kreise schreiben, auditieren und melden (ohne Commit)."""
     changed = [diff for diff in diffs if diff.changed]
+    _enforce_sync_add_limit(changed)
     for diff in changed:
         _write(db, source, diff, actor)
         if audit_changes:

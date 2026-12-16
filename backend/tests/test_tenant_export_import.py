@@ -719,7 +719,7 @@ def test_export_import_roundtrip_remaps_matrix_auto_source_list_link(db):
 
     from app.models.entities import ElementDefinition, ListDefinition
 
-    imported_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id))
+    imported_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id, ListDefinition.system_key.is_(None)))
     imported_definition = db.scalar(select(ElementDefinition).where(ElementDefinition.tenant_id == new_tenant.id))
     assert imported_definition.id != definition.id
     imported_list_id = imported_definition.configuration_json["blocks"][0]["configuration_json"]["auto_source"]["list_id"]
@@ -754,7 +754,7 @@ def test_export_import_roundtrip_remaps_matrix_row_list_entry_link(db):
 
     from app.models.entities import ElementDefinition, ListDefinition, ListEntry
 
-    imported_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id))
+    imported_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id, ListDefinition.system_key.is_(None)))
     imported_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == imported_list.id))
     imported_definition = db.scalar(select(ElementDefinition).where(ElementDefinition.tenant_id == new_tenant.id))
     row_config = imported_definition.configuration_json["blocks"][0]["configuration_json"]["rows"][0]["row_config"]
@@ -795,7 +795,7 @@ def test_export_import_roundtrip_remaps_protocol_block_row_list_entry_link(db):
 
     from app.models.entities import ListDefinition, ListEntry, ProtocolElement, ProtocolElementBlock
 
-    imported_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id))
+    imported_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id, ListDefinition.system_key.is_(None)))
     imported_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == imported_list.id))
     imported_protocol_id = db.scalar(select(Protocol.id).where(Protocol.tenant_id == new_tenant.id))
     imported_protocol_element_id = db.scalar(
@@ -1125,7 +1125,7 @@ def test_export_import_roundtrip_remaps_responsible_assignments_snapshot(db):
     new_tenant, _ = _export_import(db, tenant.id, before_import=drop_second_participant)
 
     new_participant = db.scalar(select(Participant).where(Participant.tenant_id == new_tenant.id))
-    new_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id))
+    new_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id, ListDefinition.system_key.is_(None)))
     new_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == new_definition.id))
     new_element = db.scalar(
         select(ProtocolElement).join(Protocol).where(Protocol.tenant_id == new_tenant.id)
@@ -1301,7 +1301,7 @@ def test_export_import_roundtrip_restores_table_snapshots(db):
 
     new_tenant, warnings = _export_import(db, tenant.id)
 
-    new_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id))
+    new_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == new_tenant.id, ListDefinition.system_key.is_(None)))
     new_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == new_definition.id))
     new_participant = db.scalar(select(Participant).where(Participant.tenant_id == new_tenant.id))
     snapshots = {s.table_name: s for s in db.scalars(select(TableSnapshot).where(TableSnapshot.tenant_id == new_tenant.id))}

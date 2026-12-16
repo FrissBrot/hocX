@@ -77,13 +77,20 @@ def _without_path():
     return dataclasses.replace(request_context.current(), endpoint=None)
 
 
-def note_denied(actor: Actor, status_code: int) -> int | None:
+def note_denied(actor: Actor, status_code: int, endpoint: str | None = None) -> int | None:
     """Zählt eine Ablehnung (synchron, im Threadpool aufrufen). Liefert den Zählerstand oder None
-    (Redis weg). Beim Erreichen der Schwelle: ein Ereignis ``access.denied_burst``."""
+    (Redis weg). Beim Erreichen der Schwelle: ein Ereignis ``access.denied_burst``.
+
+    Mit ``endpoint`` zusätzlich die Enumerations-Erkennung (D-01, 1.17): wie viele *verschiedene*
+    Objekte ein Konto erfolglos anfragt (403/404). Viele Ablehnungen auf dieselbe Stelle sind kein
+    Durchprobieren; viele *verschiedene* Ziele schon. Gezählt wird über HyperLogLog je Konto und
+    Fenster; der Pfad dient nur als Element der Schätzung (HLL speichert ihn nicht lesbar) und steht
+    nie im Ereignis - dort nur die Zahl. Beim Erreichen von ``auth_alert_enum_distinct`` genau ein
+    Ereignis ``access.enumeration`` je Fenster."""
     from app.auth_security import events
     from app.core.auth_pseudonym import subject_hash
     from app.core.config import settings
-    from app.core.rate_limit import _FIXED_LUA, LimiterUnavailable, _run, redis_key
+    from app.core.rate_limit import _FIXED_LUA, LimiterUnavailable, _run, hll_observe, redis_key
 
     threshold = max(1, int(settings.auth_alert_authz_denials))
     try:
@@ -96,6 +103,23 @@ def note_denied(actor: Actor, status_code: int) -> int | None:
             event_type="access.denied_burst", outcome="failure", user_id=actor.user_id, tenant_id=actor.tenant_id,
             subject_hash=subject_hash(actor.email), details={"count": total, "minutes": DENIED_WINDOW_SECONDS // 60},
         )
+    if endpoint:
+        enum_threshold = max(1, int(settings.auth_alert_enum_distinct))
+        try:
+            distinct = hll_observe("authz-enum", str(actor.user_id), endpoint, window_seconds=DENIED_WINDOW_SECONDS)
+            if distinct >= enum_threshold:
+                # Genau ein Ereignis je Fenster: der Zähler wird erst ab der Schwelle hochgezählt und
+                # nur beim ersten Erreichen (== 1) gemeldet - auch wenn danach dieselbe Stelle wiederkehrt
+                # (HLL bleibt dann gleich, meldete sonst erneut).
+                fired = int(_run("fixed", _FIXED_LUA, [redis_key("authz-enum-fired", str(actor.user_id))], [DENIED_WINDOW_SECONDS])[0])
+                if fired == 1:
+                    events.record(
+                        ctx=_without_path(),
+                        event_type="access.enumeration", outcome="failure", user_id=actor.user_id, tenant_id=actor.tenant_id,
+                        subject_hash=subject_hash(actor.email), details={"distinct": distinct, "minutes": DENIED_WINDOW_SECONDS // 60},
+                    )
+        except LimiterUnavailable:
+            return total
     return total
 
 

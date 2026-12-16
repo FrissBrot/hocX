@@ -341,6 +341,7 @@
       "unknown": "Autre règle",
       "stepup_failures": "Confirmations échouées répétées (step-up)",
       "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
+      "enumeration": "Compte qui teste des identifiants en série",
       "rls_violation": "La base de données refuse l’accès (RLS/droits)",
       "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil",
       "session_location": "Session soudain utilisée depuis un autre pays ou réseau",
@@ -430,6 +431,7 @@
       "limiter": "pannes",
       "stepup_failures": "échecs",
       "authz_probe": "pics",
+      "enumeration": "cibles",
       "rls_violation": "erreurs",
       "privileged_new_country": "connexions",
       "session_location": "Changements"
@@ -447,6 +449,7 @@
       "limiter": "Au moins {threshold} panne du limiteur de débit en {minutes} minutes. Les appareils inconnus sont alors refusés.",
       "stepup_failures": "Au moins {threshold} confirmations échouées pour des actions critiques sur un compte en {minutes} minutes – session peut-être compromise.",
       "authz_probe": "Un compte connecté reçoit de nombreux refus (403/404), p. ex. en essayant des ID étrangers. Au moins {threshold} pic en {minutes} minutes.",
+      "enumeration": "Un compte connecté demande sans succès de nombreux objets différents (403/404) – test systématique d'identifiants. Au moins {threshold} cibles distinctes en {minutes} minutes.",
       "rls_violation": "Au moins {threshold} erreur de base de données 42501 (row-level security ou droits manquants) en {minutes} minutes. Toujours critique.",
       "privileged_new_country": "Un compte avec des droits d’administration se connecte depuis un appareil inconnu dans un pays absent depuis 90 jours ({minutes} minutes).",
       "session_location": "Une session existante est utilisée depuis un autre pays ou réseau (ASN) qu’à la connexion ou à la dernière confirmation – peut-être un cookie de session volé. hocX demande une nouvelle confirmation. Au moins {threshold} changement(s) en {minutes} minutes."

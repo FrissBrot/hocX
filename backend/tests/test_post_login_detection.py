@@ -107,6 +107,37 @@ def test_normal_use_with_few_404_raises_nothing(db, monkeypatch):
     assert "authz_probe" not in _rules(db)
 
 
+def test_enumeration_of_distinct_ids_writes_one_event_and_warns(db, monkeypatch):
+    """D-01 (1.17): viele *verschiedene* erfolglos angefragte Ziele eines Kontos ergeben genau ein
+    Ereignis access.enumeration und die Regel enumeration - der Pfad landet nie im Ereignis."""
+    monkeypatch.setattr(settings, "auth_alert_authz_denials", 1000)  # denied_burst isolieren
+    monkeypatch.setattr(settings, "auth_alert_enum_distinct", 4)
+    actor = access_watch.Actor(user_id=1122334, tenant_id=1, email="enum@example.com")
+    for i in range(9):
+        access_watch.note_denied(actor, 404, endpoint=f"/api/participants/{uuid.uuid4()}-{i}")
+    rows = _events(db, "access.enumeration")
+    assert len(rows) == 1
+    event = rows[0]
+    assert event.subject_hash == subject_hash("enum@example.com")
+    assert event.details == {"distinct": 4, "minutes": 10}
+    assert event.endpoint is None
+    found = _rules(db).get("enumeration", [])
+    assert [threat.subject for threat in found] == [event.subject_hash[:12]]
+    assert "enum@example.com" not in found[0].message
+    assert incidents.group_key_for("enumeration", found[0].subject, found[0].key) == f"account:{found[0].subject}"
+
+
+def test_repeated_denials_on_the_same_target_are_not_enumeration(db, monkeypatch):
+    """Viele Ablehnungen auf dieselbe Stelle sind kein Durchprobieren - kein enumeration-Ereignis."""
+    monkeypatch.setattr(settings, "auth_alert_authz_denials", 1000)
+    monkeypatch.setattr(settings, "auth_alert_enum_distinct", 4)
+    actor = access_watch.Actor(user_id=1122335, tenant_id=1, email="treu@example.com")
+    for _ in range(12):
+        access_watch.note_denied(actor, 403, endpoint="/api/participants/fixed")
+    assert _events(db, "access.enumeration") == []
+    assert "enumeration" not in _rules(db)
+
+
 def test_step_up_prompt_does_not_count_as_denial():
     assert access_watch.counts_as_denied(403, {"code": "permission_required"})
     assert access_watch.counts_as_denied(404, "Not found")
@@ -205,7 +236,7 @@ def test_privileged_login_from_new_country_and_device_warns(db):
 
 def test_new_rules_have_measurements_and_settings(db):
     measured = threats.measurements(db)
-    for rule in ("stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"):
+    for rule in ("stepup_failures", "authz_probe", "enumeration", "rls_violation", "privileged_new_country"):
         assert rule in measured and rule in threats.RULE_SETTINGS
 
 
