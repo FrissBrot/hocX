@@ -79,7 +79,11 @@ class ListService:
             participant_ids = value.get("participant_ids")
             if not isinstance(participant_ids, list):
                 return {}
-            public_ids = [_uuid_or_error(pid, "Participant not found") for pid in participant_ids if str(pid or "").strip()]
+            # Jede Person nur einmal (Reihenfolge bleibt): sonst speicherte eine Zelle bis zum Body-Limit
+            # beliebig viele Wiederholungen, und dieselbe Person erschiene mehrfach als Verantwortliche.
+            public_ids = list(dict.fromkeys(
+                _uuid_or_error(pid, "Participant not found") for pid in participant_ids if str(pid or "").strip()
+            ))
             id_map = public_id_service.resolve_internal_ids(db, Participant, public_ids, tenant_id=tenant_id)
             if len(id_map) != len(set(public_ids)):
                 raise ValueError("Participant not found")
