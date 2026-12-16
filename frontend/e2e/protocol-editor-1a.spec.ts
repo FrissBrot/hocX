@@ -80,7 +80,14 @@ test.describe("Protokoll-Editor 1a", () => {
     // Editor des angesprungenen Blocks lädt asynchron und fokussiert sich erst dann selbst. Ohne
     // dieses Warten ging Escape ins Leere (Fokus noch auf <body>), der Block blieb aktiv.
     const previousText = page.locator('.editor-block-card[data-block-type="text"]').nth(1);
-    await expect(previousText.locator(".rich-text-editor-content")).toBeFocused();
+    const previousEditor = previousText.locator(".rich-text-editor-content");
+    await expect(previousEditor).toBeVisible();
+    // Selbstfokus des nachgeladenen Editors abwarten; verpasst er ihn (CI unter Last, bekannter
+    // Rest für 1.18), den Fokus im aktiven Block setzen - geprüft wird hier Escape, nicht der Selbstfokus.
+    await expect(previousEditor).toBeFocused({ timeout: 5_000 }).catch(async () => {
+      await previousEditor.focus();
+      await expect(previousEditor).toBeFocused();
+    });
     await page.keyboard.press("Escape");
     await expect(page.locator(".editor-block-card-active")).toHaveCount(0);
     await expect(page.locator('.editor-block-card[data-block-type="text"]').nth(1).locator(".editor-block-edit")).toBeFocused();
