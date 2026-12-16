@@ -136,6 +136,32 @@ def test_entry_number_serialized_by_tenant_advisory_lock(db):
     assert held >= 1, "hocx_ledger_entry_number nimmt den Mandanten-Lock nicht – Nummernvergabe nicht serialisiert"
 
 
+def test_integrity_check_detects_injected_inconsistency(db):
+    """Der Integritätscheck (ledger_service.verify) meldet eine künstlich erzeugte Abweichung, statt
+    sie stillschweigend zu übersehen (Qualitätsregel Finanzen Punkt 8). Hier: eine zusätzliche,
+    falsche einfache Buchung an einer Journalbuchung lässt Kassenbuch- und Hauptbuch-Saldo auseinander."""
+    tenant, cash, _bank, admin = _setup(db, "Journal Integrität", with_bank=False)
+    entry = routes.create_journal(
+        JournalCreate(entry_date=TODAY, description="Beitrag bar", lines=[
+            _line(_money_pid(db, cash.id), debit=10_000),
+            _line(_pid(db, tenant.id, "member_fees"), credit=10_000),
+        ]),
+        db=db, user=admin,
+    )
+    assert ledger_service.verify(db, tenant.id).ok
+    # Korruption: eine weitere Geld-Buchung an derselben Journalbuchung (ohne passende Hauptbuchzeile)
+    db.execute(
+        text(
+            "INSERT INTO finance_transaction (account_id, amount, description, transaction_date, journal_entry_id) "
+            "VALUES (:a, 5, 'korrupt', :d, (SELECT id FROM ledger_entry WHERE public_id = :e))"
+        ),
+        {"a": cash.id, "d": TODAY, "e": str(entry.id)},
+    )
+    db.flush()
+    result = ledger_service.verify(db, tenant.id)
+    assert not result.ok and (result.journal_money_mismatches >= 1 or result.mismatched_accounts >= 1)
+
+
 def test_unbalanced_rejected(db):
     tenant, cash, _bank, admin = _setup(db, "Journal unausgeglichen", with_bank=False)
     with pytest.raises(HTTPException) as exc:

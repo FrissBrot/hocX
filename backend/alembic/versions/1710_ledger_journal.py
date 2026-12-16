@@ -63,7 +63,11 @@ BEGIN
         RETURN NEW;
     END IF;
     -- Je Mandant nacheinander: zwei gleichzeitige Buchungen desselben Jahres bekommen keine gleiche
-    -- oder lückige Nummer. Transaktions-Lock, am Ende der Buchung freigegeben.
+    -- oder lückige Nummer. Transaktions-Lock, am Ende der Buchung freigegeben. Der folgende max()+1
+    -- ist nur unter READ COMMITTED lückenlos (frischer Snapshot nach dem Lock, sieht die eben
+    -- freigegebene Buchung) - die App läuft bewusst auf READ COMMITTED (core/db.py, keine Übersteuerung).
+    -- Würde die Isolationsstufe je auf REPEATABLE READ/SERIALIZABLE gehoben, müsste hier ein
+    -- eindeutiger Index je (Mandant, Bündel) als Rückfall dazukommen.
     PERFORM pg_advisory_xact_lock(909101710, NEW.tenant_id::integer);
     SELECT fy.start_date, fy.end_date INTO v_lo, v_hi
       FROM fiscal_year fy
