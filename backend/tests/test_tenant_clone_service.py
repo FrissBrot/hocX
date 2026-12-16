@@ -151,7 +151,7 @@ def test_clone_full_remaps_matrix_block_list_links(db):
 
     cloned = TenantCloneService().clone_full(db, source.id, "Quelle (Kopie)")
 
-    cloned_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == cloned.id))
+    cloned_list = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == cloned.id, ListDefinition.system_key.is_(None)))
     cloned_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == cloned_list.id))
     cloned_definition = db.scalar(select(ElementDefinition).where(ElementDefinition.tenant_id == cloned.id))
     block_config = cloned_definition.configuration_json["blocks"][0]["configuration_json"]
@@ -189,7 +189,7 @@ def test_clone_full_remaps_responsible_assignments_and_block_repeat_sources(db):
 
     cloned_element = db.scalar(select(ProtocolElement).join(Protocol).where(Protocol.tenant_id == cloned.id))
     cloned_participant = db.scalar(select(Participant).where(Participant.tenant_id == cloned.id))
-    cloned_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == cloned.id))
+    cloned_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == cloned.id, ListDefinition.system_key.is_(None)))
     cloned_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == cloned_definition.id))
     cloned_event = db.scalar(select(Event).where(Event.tenant_id == cloned.id))
     cloned_todo = db.scalar(select(ProtocolTodo).where(ProtocolTodo.tenant_id == cloned.id))

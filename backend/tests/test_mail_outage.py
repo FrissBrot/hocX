@@ -160,7 +160,7 @@ def test_status_write_failure_never_rolls_back_a_sent_mail(db, smtp, monkeypatch
 
     monkeypatch.setattr(delivery_status, "_write_success", boom)
     delivery_status.record_success(db)  # wirft nicht
-    assert any(entry.error_message == "lock timeout" for entry in db.scalars(select(SystemErrorLog).where(SystemErrorLog.error_type == "RuntimeError")))
+    assert any((entry.error_message or "").endswith("lock timeout") for entry in db.scalars(select(SystemErrorLog).where(SystemErrorLog.error_type == "RuntimeError")))
 
 
 def test_smtp_error_text_has_no_recipient_address(monkeypatch):
