@@ -135,3 +135,12 @@ def install() -> bool:
     if result != 0:
         raise OSError(ctypes.get_errno(), "seccomp(SECCOMP_SET_MODE_FILTER, TSYNC)")
     return True
+
+
+def program_text(machine: str | None = None) -> str:
+    """Das BPF-Programm als kompakter Text (eine Anweisung je `;`, Felder je `,`). Für Kindprozesse,
+    die dieses Modul nicht importieren können, weil sie unter Landlock ohne Lesezugriff auf ``/app``
+    laufen (XLSX-Import, ``services/tabular_import_entry.py``). Der Elternprozess baut den Text,
+    der Kindprozess wendet genau diese Anweisungen an - die Denylist (``DENIED_*``) bleibt damit
+    allein hier gepflegt, nicht in einer zweiten Kopie."""
+    return ";".join(",".join(str(field) for field in row) for row in build_program(machine))
