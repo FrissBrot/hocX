@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -33,6 +33,8 @@ class ProtocolsListInput(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     query: SearchText | None = None
+    # Sortierrichtung nach Sitzungsdatum (1.18): neueste oder älteste zuerst
+    order: Literal["newest", "oldest"] = "newest"
     cursor: Cursor | None = None
     limit: Limit = 20
 
@@ -41,20 +43,23 @@ class ProtocolsListInput(BaseModel):
     name="protocols_list", group="protocols", channels=("connector", "assistant"), title="hocX: Protokolle auflisten", area="protocols", permission=P.MEETINGS_READ,
     input_model=ProtocolsListInput,
     description=(
-        "Listet abgeschlossene Sitzungsprotokolle des Vereins, die diese Verbindung freigibt (neueste zuerst): "
+        "Listet abgeschlossene Sitzungsprotokolle des Vereins, die diese Verbindung freigibt (Standard: neueste zuerst): "
         "ID, Nummer, Titel, Datum, Vorlage. Filter: template_id, date_from/date_to (JJJJ-MM-TT), query (Nummer/Titel, bei Namensmaskierung nur Nummer). "
+        "order: \"newest\" (neueste zuerst, Standard) oder \"oldest\" (älteste zuerst). "
         "Mit cursor aus next_cursor weiterblättern. Den Inhalt liefert protocol_get."
     ),
     assistant_description=(
-        "Abgeschlossene Protokolle (Nummer, Titel, Datum), neueste zuerst; Filter date_from/date_to (JJJJ-MM-TT). Für "
-        "«letztes Protokoll» oder ein Protokoll eines bestimmten Datums/Monats; danach protocol_get. Für Beschlüsse "
-        "und Inhalte zu einem Thema protocol_search, für Anzahlen stats_overview."
+        "Abgeschlossene Protokolle (Nummer, Titel, Datum); Filter date_from/date_to (JJJJ-MM-TT). order=\"newest\" "
+        "(Standard, neueste zuerst) für «letztes/neuestes Protokoll», order=\"oldest\" (älteste zuerst) für «ältestes/"
+        "erstes Protokoll» - das erste Ergebnis ist dann das gesuchte. Auch für ein Protokoll eines bestimmten Datums/"
+        "Monats; danach protocol_get. Für Beschlüsse und Inhalte zu einem Thema protocol_search, für Anzahlen stats_overview."
     ),
 )
 def protocols_list(db, principal: ToolContext, args: ProtocolsListInput) -> Output:
     offset = offset_of(args.cursor)
     rows = source.list_protocols(
-        db, principal, source.ListArgs(template_id=args.template_id, date_from=args.date_from, date_to=args.date_to, query=args.query),
+        db, principal, source.ListArgs(template_id=args.template_id, date_from=args.date_from, date_to=args.date_to,
+                                       query=args.query, order=args.order),
         offset=offset, limit=args.limit,
     )
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None

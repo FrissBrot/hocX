@@ -28,6 +28,8 @@ class ListArgs:
     date_from: date | None = None
     date_to: date | None = None
     query: str | None = None
+    # Sortierrichtung nach Sitzungsdatum: "newest" (neueste zuerst, Standard) oder "oldest" (älteste zuerst)
+    order: str = "newest"
 
 
 def _base(db: Session, principal: ToolContext):
@@ -74,7 +76,11 @@ def list_protocols(db: Session, principal: ToolContext, args: ListArgs, *, offse
             statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE))
         else:
             statement = statement.where(Protocol.protocol_number.ilike(pattern, escape=LIKE_ESCAPE) | Protocol.title.ilike(pattern, escape=LIKE_ESCAPE))
-    rows = list(db.scalars(statement.order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).offset(offset).limit(limit)))
+    if args.order == "oldest":
+        order = (Protocol.protocol_date.asc(), Protocol.id.asc())
+    else:
+        order = (Protocol.protocol_date.desc(), Protocol.id.desc())
+    rows = list(db.scalars(statement.order_by(*order).offset(offset).limit(limit)))
     names = _template_names(db, principal.tenant_id, {row.template_id for row in rows})
     return [(row, names.get(row.template_id, "")) for row in rows]
 

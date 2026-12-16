@@ -9,8 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.swiss_date import swiss_today
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
+from app.claude_access.search_text import resolve_query
 from app.claude_access.sources import todos as source
-from app.claude_access.tools.common import Cursor, Limit, TagText, next_cursor, offset_of, source_ref
+from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -30,6 +31,7 @@ class TodosListInput(BaseModel):
     due_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
     completed_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
     tag: TagText | None = None
+    query: SearchText | None = None
     cursor: Cursor | None = None
     limit: Limit = 30
 
@@ -75,15 +77,17 @@ def _item(row, masker) -> dict:
         "Listet Pendenzen (Aufgaben) des Vereins, die diese Verbindung freigibt: Aufgabe, Status, Fälligkeit, Tags, "
         "Protokoll (Nummer/Datum) und Zuständige (je nach Verbindung maskiert, «Person 1»). Bussen sind nie enthalten; "
         "Pendenzen aus Protokoll-Entwürfen ebenfalls nicht. Filter: status (open/done), only_mine, due_before (JJJJ-MM-TT), "
-        "tag (bei Namensmaskierung nicht verfügbar), overdue (offen und überfällig, älteste zuerst), due_within_days "
-        "(offen und fällig in den nächsten n Tagen ab heute), completed_within_days (erledigt in den letzten n Tagen) - "
-        "hocX rechnet diese Zeiträume ab heute. Mit cursor aus next_cursor weiterblättern."
+        "tag und query (Suche im Aufgabentext; beide bei Namensmaskierung nicht verfügbar), overdue (offen und überfällig, "
+        "älteste zuerst), due_within_days (offen und fällig in den nächsten n Tagen ab heute), completed_within_days "
+        "(erledigt in den letzten n Tagen) - hocX rechnet diese Zeiträume ab heute. Mit cursor aus next_cursor weiterblättern."
     ),
     assistant_description=(
         "Pendenzen (Aufgaben) als Liste mit Aufgabe, Status, Fälligkeit, Zuständigen und Protokoll. Für «welche/wer/bis "
-        "wann»-Fragen zu Pendenzen. Zeiträume rechnet hocX, nie selbst ein Datum ausrechnen: «überfällig» -> overdue=true "
-        "(älteste zuerst); «in den nächsten 30 Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> "
-        "completed_within_days=14; «meine» -> only_mine=true; erledigte -> status=done. Für Anzahlen todo_stats nehmen."
+        "wann»-Fragen zu Pendenzen. query: 1 bis 3 Stichwörter zum Thema, um eine bestimmte Pendenz zu finden (z. B. «Wurde "
+        "die Hütte reserviert?» -> query=«Hütte», dann status prüfen); bei Namensmaskierung nicht verfügbar. Zeiträume "
+        "rechnet hocX, nie selbst ein Datum ausrechnen: «überfällig» -> overdue=true (älteste zuerst); «in den nächsten 30 "
+        "Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> completed_within_days=14; «meine» -> "
+        "only_mine=true; erledigte -> status=done. Für Anzahlen todo_stats nehmen."
     ),
 )
 def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
@@ -93,9 +97,13 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     # verrieten sonst, welche Pendenzen einen bestimmten Namen als Tag tragen (wie files_search, N1).
     # Die Tags der Verbindung gelten weiter.
     tag = None if masked else args.tag
+    # Titel-/Volltextsuche im Aufgabentext wie protocol_search (1.18): bei Namensmaskierung werden
+    # Platzhalter («Person 3») zum Namen aufgelöst, ein geratener Klar- oder Namensteil aber abgewiesen
+    # (resolve_query: kein Orakel über die Treffer, N2). Themenwörter («Hütte») bleiben erlaubt.
+    query = resolve_query(db, principal, "todos", args.query) if args.query else None
     rows = source.list_todos(
         db, principal, source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag,
-                                       overdue=args.overdue, due_within_days=args.due_within_days,
+                                       query=query, overdue=args.overdue, due_within_days=args.due_within_days,
                                        completed_within_days=args.completed_within_days, today=swiss_today()),
         offset=offset, limit=args.limit,
     )
