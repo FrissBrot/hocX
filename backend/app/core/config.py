@@ -370,6 +370,9 @@ class Settings(BaseSettings):
     # Erkennung nach der Anmeldung (1.9.1, Audit D-01/D-05): abgelehnte Zugriffe (403/404) eines
     # angemeldeten Kontos in 10 min bzw. fehlgeschlagene Step-up-Bestätigungen eines Kontos in 15 min
     auth_alert_authz_denials: int = 30
+    # D-01 (1.17): verschiedene erfolglos angefragte Objekte (403/404) eines angemeldeten Kontos in
+    # 10 min - systematisches Durchprobieren von IDs (Enumeration), unabhängig von der reinen Anzahl
+    auth_alert_enum_distinct: int = 20
     auth_alert_stepup_failures: int = 5
     # Plattform-Admin ohne Passkey (1.9.1, Audit B-02): so lange nach Anlage bzw. Freigabe darf das
     # Konto den ersten Passkey im Login selbst einrichten; danach nur nach neuer Freigabe (admin_cli)

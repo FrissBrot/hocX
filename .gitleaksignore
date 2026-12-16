@@ -20,3 +20,6 @@ a44424b77659cbad9b0b54ee98410a51fb8dba0f:security-audit/ATTACK_SURFACE.md:generi
 1bdaaa81ce8ce863d32b95d4a743aa01caa59dcc:frontend/components/participants/person-access-section.tsx:generic-api-key:22
 # Fehlalarm: Ratelimit-Schlüssel je Bridge-Link im ersten Commit von fix/1.15-p1-konto (kein Secret, im Folgecommit umformuliert)
 314657433f705f105cb37c5d8e2b652f05110ad2:backend/app/api/routes/auth.py:generic-api-key:321
+# Fehlalarm (1.18 P5, Test): «secret» ist der Name einer Test-Liste, «k1» ein Spaltenschlüssel; der Scan der
+# Release-PRs liest alle Zweige (fetch-depth: 0) und sieht darum auch Commits aus release/1.18-int
+9b95051dc83a06d9663574afac03cc63c5c96fcb:backend/tests/test_list_classification.py:generic-api-key:407
