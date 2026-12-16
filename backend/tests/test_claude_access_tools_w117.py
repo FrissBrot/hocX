@@ -327,3 +327,39 @@ def test_connector_role_reads_only_count_columns_of_attendance(db):
     assert not has("participant_name_snapshot") and not has("rsvp_by") and not has("status_by")
     assert not db.execute(text("SELECT has_table_privilege('hocx_connector', 'event_attendance_reason', 'SELECT')")).scalar()
     assert not db.execute(text("SELECT has_table_privilege('hocx_app', 'protocol_search_doc', 'INSERT')")).scalar()
+
+
+# ── 1.18: Sortierrichtung Protokolle und Textsuche Pendenzen ────────────────
+
+
+def test_protocols_list_order_newest_or_oldest(db, club):  # noqa: F811
+    """order=oldest dreht die Reihenfolge nach Sitzungsdatum um - «ältestes Protokoll» ist dann der
+    erste Treffer (Mangel aus dem echten Betrieb)."""
+    token = _token(db, club["admin"], {"protocols": {}})
+    newest = [row["datum"] for row in _payload(_call(db, token, "protocols_list"))["protokolle"]]
+    oldest = [row["datum"] for row in _payload(_call(db, token, "protocols_list", {"order": "oldest"}))["protokolle"]]
+    assert len(newest) >= 2 and sorted(set(newest)) == sorted(set(oldest))
+    assert newest == sorted(newest, reverse=True) and oldest == sorted(oldest)
+    assert oldest[0] == newest[-1] and oldest[-1] == newest[0]
+    # Ungültige Richtung wird abgewiesen (Literal)
+    assert _call(db, token, "protocols_list", {"order": "egal"}).reason == "invalid_arguments"
+
+
+def test_todos_list_query_filters_task_text(db, areas):  # noqa: F811
+    """query sucht im Aufgabentext (Mangel «nichts gefunden»/«wurde X reserviert»)."""
+    _row, plain, _ = _connection(db, areas["admin"], {"todos": {"only_open": False, "mask_names": False}})
+    tasks = lambda result: {item["aufgabe"] for item in _payload(result)["pendenzen"]}  # noqa: E731
+    assert tasks(_call(db, plain, "todos_list", {"query": "Zelt"})) == {"Anna Muster bestellt das Zelt"}
+    assert tasks(_call(db, plain, "todos_list", {"query": "Kasse"})) == {"Kasse prüfen"}
+    assert _payload(_call(db, plain, "todos_list", {"query": "gibtsnicht"}))["pendenzen"] == []
+
+
+def test_todos_query_resolves_placeholders_blocks_names_under_masking(db, areas):  # noqa: F811
+    """Wie protocol_search: bei Namensmaskierung ist ein Themenwort erlaubt, ein geratener Klarname aber
+    nicht (resolve_query, kein Orakel über die Treffer)."""
+    _row, masked, _ = _connection(db, areas["anna"], {"todos": {"only_open": False}})
+    # Themenwort trifft, der Aufgabentext der Antwort ist maskiert (kein Klarname)
+    hits = _payload(_call(db, masked, "todos_list", {"query": "Zelt"}))["pendenzen"]
+    assert len(hits) == 1 and "Zelt" in hits[0]["aufgabe"] and "Anna" not in hits[0]["aufgabe"]
+    # Klarname im Suchtext: der Connector lehnt ab (query_names), nie ein Treffer über einen geratenen Namen
+    assert _call(db, masked, "todos_list", {"query": "Anna"}).reason == "query_names"

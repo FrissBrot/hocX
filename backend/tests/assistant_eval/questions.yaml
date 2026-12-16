@@ -82,8 +82,10 @@ questions:
    steps: [{tool: todos_list, args: {status: done}}], sources: ["todos:Car für das Sommerlager"]}
 - {id: de-todo-17, q: "Welche Pendenzen kamen aus der Vorstandssitzung vom November 2026?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Sponsoren"]}
-- {id: de-todo-18, known_gap: "todos_list ohne Textsuche, Tag-/Personenfilter unter ANON gesperrt: 17 offene Pendenzen > 15 Zeilen (Stufe M)", q: "Wie weit ist die Planung der Lagerküche?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Lagerküche"]}
+# 1.18 (Mangel «nichts gefunden» bei freigegebenem Bereich): Textsuche query findet die Pendenz direkt
+# (query läuft wie protocol_search über resolve_query, also auch unter Namensmaskierung sicher)
+- {id: de-todo-18, q: "Wie weit ist die Planung der Lagerküche?", kind: data, group: pendenzen,
+   steps: [{tool: todos_list, args: {query: "Lagerküche"}}], sources: ["todos:Lagerküche"]}
 - {id: de-todo-19, q: "Welche Pendenzen sind in den nächsten 30 Tagen fällig?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {due_within_days: 30}}], sources: ["todos:J+S-Kurs", "todos:Materialinventar"]}
 - {id: de-todo-20, q: "Wie viele Pendenzen sind in den nächsten 30 Tagen fällig?", kind: data, group: zahlen,
@@ -98,6 +100,9 @@ questions:
    steps: [{tool: todos_list, args: {status: done}}], sources: ["todos:Kassenübergabe"]}
 - {id: de-todo-25, q: "Was ist für die Waldweihnacht noch zu tun?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Fackeln"]}
+# 1.18 (Mangel «wurde die Hütte reserviert»): Textsuche query trifft die offene Pendenz
+- {id: de-todo-26, q: "Wurde das Lagerhaus Lauenen reserviert?", kind: data, group: pendenzen,
+   steps: [{tool: todos_list, args: {query: "Lauenen"}}], sources: ["todos:Lagerhaus Lauenen"]}
 
 # ── Protokolle und Beschlüsse (de) ────────────────────────────────────────
 - {id: de-prot-01, q: "Was wurde zum Sommerlager 2025 beschlossen?", kind: data, group: beschluesse, area: protocols, ci: true,
@@ -166,6 +171,9 @@ questions:
 - {id: de-prot-31, q: "Was wurde an der Vorstandssitzung im Mai 2026 beschlossen?", kind: data, group: protokolle,
    steps: [{tool: protocols_list, args: {date_from: "2026-05-01", date_to: "2026-05-31"}},
            {tool: protocol_get, args: {protocol_id: "$last:protokolle.0.id"}}], sources: ["protocols@2026-05-13"]}
+# 1.18 (Mangel «ältestes Protokoll»): order=oldest liefert das älteste Protokoll als erstes Ergebnis
+- {id: de-prot-32, q: "Welches ist das älteste Protokoll?", kind: data, group: protokolle,
+   steps: [{tool: protocols_list, args: {order: "oldest"}}], sources: ["protocols@2025-01-15"]}
 
 # ── Termine (de) ───────────────────────────────────────────────────────────
 - {id: de-event-01, q: "Was steht in den nächsten zwei Wochen an?", kind: data, group: termine, area: events, ci: true,

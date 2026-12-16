@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import NotFound, register_verifier
+from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.core.swiss_date import swiss_today
 from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
@@ -45,6 +46,8 @@ class ListArgs:
     only_mine: bool = False
     due_before: date | None = None
     tag: str | None = None
+    # Titel-/Volltextsuche im Aufgabentext (1.18, nur ohne Namensmaskierung - siehe tools/todos.py)
+    query: str | None = None
     # Relative Zeiträume (1.18): hocX rechnet ab ``today`` (Schweizer Datum), nie das Modell
     overdue: bool = False
     due_within_days: int | None = None
@@ -108,6 +111,10 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
         query = query.where(or_(*[_tag_clause(tag) for tag in filters.tags_any]))
     if args.tag:
         query = query.where(_tag_clause(args.tag))
+    if args.query:
+        # Alle Wörter des (bei Maskierung schon aufgelösten) Suchtexts müssen im Aufgabentext vorkommen
+        for word in args.query.split()[:6]:
+            query = query.where(ProtocolTodo.task.ilike(contains_pattern(word), escape=LIKE_ESCAPE))
     if args.due_before is not None:
         query = query.where(ProtocolTodo.due_date <= args.due_before)
     if args.overdue or args.due_within_days is not None or args.completed_within_days is not None:
