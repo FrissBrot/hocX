@@ -859,6 +859,8 @@
     "removeTagLabel": "Tag «{tag}» vom Termin entfernen",
     "removeAction": "Entfernen"
   },
+  "attendanceSyncFailed": "Anwesenheit/Busse eventuell nicht synchron: {message}",
+  "attendanceSyncFailedGeneric": "Anwesenheit/Busse eventuell nicht synchron. Bitte prüfen.",
   "attendanceBoard": {
     "summary": "{total, plural, one {# Teilnehmende Person} other {# Teilnehmende}} · {deviations, plural, one {# Abweichung} other {# Abweichungen}}",
     "openCount": "{count} offen",
