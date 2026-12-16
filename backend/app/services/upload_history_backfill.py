@@ -9,7 +9,7 @@ ob die Quelle eindeutig (``exact``) oder geschätzt (``heuristic``) ist.
 1. Exakt:
    - Abgabebox-Einreichungen (submission_upload, dauerhaft) - je Einreichung ein Vorgang.
    - Datei-Importe (import_job/import_item) - je Import ein Vorgang mit Verweis auf den Bericht.
-   - Word-Import-Dokumente - je Dokument ein Vorgang.
+   - (Word-Import-Dokumente gibt es seit 1.17 nicht mehr; ihre Dateien sind Ablage-Dokumente, siehe 2.)
    - Galerie-Ingest-Aufträge der letzten 30 Tage (gallery_upload_job) - Pakete derselben Person mit
      weniger als 2 Minuten Abstand ergeben einen Vorgang (ein Dialog sendet mehrere Pakete).
 2. Heuristisch: übrige Galerie-/Ablage-Dateien (gallery_image) gruppiert nach Mandant, Person, Bezug
@@ -37,7 +37,6 @@ from app.models.entities import (
     SubmissionAssignment,
     SubmissionUpload,
     SubmissionUploadFile,
-    WordImportDocument,
 )
 from app.models.import_entities import ImportItem, ImportJob
 from app.models.upload_history_entities import UploadJob
@@ -140,14 +139,6 @@ def _imports(db: Session, tenant_id: int, report: BackfillReport) -> None:
         )
 
 
-def _word_imports(db: Session, tenant_id: int, report: BackfillReport) -> None:
-    for document in db.scalars(select(WordImportDocument).where(WordImportDocument.tenant_id == tenant_id)):
-        _create(
-            db, tenant_id=tenant_id, channel="word_import", kind="exact", created_by=document.created_by,
-            files=_files(db, tenant_id, [document.stored_file_id]), report=report,
-        )
-
-
 def _gallery_jobs(db: Session, tenant_id: int, report: BackfillReport) -> None:
     packets = list(
         db.scalars(
@@ -228,7 +219,7 @@ def _heuristic(db: Session, tenant_id: int, report: BackfillReport) -> None:
 
 def backfill_tenant(db: Session, tenant_id: int) -> BackfillReport:
     report = BackfillReport()
-    for step in (_abgabebox, _imports, _word_imports, _gallery_jobs, _heuristic):
+    for step in (_abgabebox, _imports, _gallery_jobs, _heuristic):
         step(db, tenant_id, report)
         db.commit()
     return report

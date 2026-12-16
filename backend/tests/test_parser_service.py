@@ -70,24 +70,6 @@ def test_pixel_limit_is_enforced_in_service(parser_socket):
     assert excinfo.value.code == "too_large"
 
 
-def test_word_import_returns_raw_structure(parser_socket):
-    from docx import Document
-
-    document = Document()
-    document.add_heading("Traktanden", level=1)
-    document.add_paragraph("Begrüssung")
-    table = document.add_table(rows=2, cols=2)
-    table.cell(0, 0).text = "Name"
-    table.cell(1, 0).text = "Anna"
-    buffer = io.BytesIO()
-    document.save(buffer)
-    reply = protocol.call_socket("word_import", buffer.getvalue(), path=parser_socket)
-    assert reply.result["kind"] == "docx"
-    kinds = [item["t"] for item in reply.result["items"]]
-    assert kinds == ["p", "p", "table"]
-    assert reply.result["items"][0]["style"].lower().startswith("heading")
-
-
 def test_unknown_operation_and_oversized_header_are_refused(parser_socket):
     with pytest.raises(ValueError):
         protocol.call_socket("open_path", b"x", path=parser_socket)

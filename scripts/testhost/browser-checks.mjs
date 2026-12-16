@@ -441,6 +441,22 @@ async function loadMetrics(browser, cookies, target) {
   return Object.fromEntries(Object.keys(runs[0]).map((key) => [key, median(runs.map((item) => item[key]))]));
 }
 
+// Server-Timing-Header einer API-Anfrage (name;dur=ms, ...): Median je Eintrag aus 3 Abrufen
+async function serverTiming(api, path) {
+  const runs = [];
+  for (let run = 0; run < 3; run++) {
+    const response = await api.get(path);
+    const header = response.ok() ? response.headers()["server-timing"] : null;
+    if (!header) return null;
+    runs.push(Object.fromEntries(header.split(",").map((part) => {
+      const [name, ...params] = part.trim().split(";");
+      const dur = params.map((item) => item.trim()).find((item) => item.startsWith("dur="));
+      return [name, dur ? Number(dur.slice(4)) : 0];
+    })));
+  }
+  return Object.fromEntries(Object.keys(runs[0]).map((key) => [key, Math.round(median(runs.map((item) => item[key] ?? 0)))]));
+}
+
 // Grösstes der letzten Protokolle mit Pendenzenblock, oder TH_PROTOCOL_ID, wenn gesetzt.
 async function pickProtocol(api) {
   if (env.TH_PROTOCOL_ID) return env.TH_PROTOCOL_ID;
@@ -541,6 +557,10 @@ if (!main) {
       if (value.maxTask > (isProtocol ? 1000 : 500)) warnings.push(`${target}: längste Blockade ${value.maxTask} ms`);
     }
     if (!protocolId) warnings.push("kein Protokoll vorhanden, Protokollseite nicht gemessen");
+    // Server-Timing von /api/dashboard (1.17): die Startseite wartet beim Rendern auf diese Anfrage.
+    // Median aus 3 Abrufen je Widget und gesamt - zeigt, welches Widget die TTFB von «/» bestimmt.
+    const dashboardTiming = await serverTiming(api, "/api/dashboard");
+    if (dashboardTiming) metrics["/api/dashboard (Server-Timing ms)"] = dashboardTiming;
     report("TH-22", problems.length ? "FAIL" : warnings.length ? "WARN" : "PASS", `${targets.length} Seiten gemessen, ${problems.length} über der Grenze, ${warnings.length} Warnungen`, { metrics, problems, warnings });
   }
 

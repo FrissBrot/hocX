@@ -184,8 +184,7 @@
     "includeGps": "Include the image’s GPS data"
   },
   "protocols": {
-    "fab": "Protocol",
-    "wordImportHint": "Word documents are imported on a computer."
+    "fab": "Protocol"
   },
   "finances": {
     "thisYear": "This year",

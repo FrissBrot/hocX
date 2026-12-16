@@ -15,7 +15,7 @@ steht unter [Übersicht (Startseite)](uebersicht.md).
 
 | Bereich | Inhalt |
 |---|---|
-| **Kennzahlen** | durchgeführte oder abgeschlossene Protokolle, aktive Mitglieder, Todos (davon offen), Anzahl und Summe der Bussen je Währung |
+| **Kennzahlen** | Protokolle ab der Nachbearbeitung (Nachbearbeitung oder Abgeschlossen), aktive Mitglieder, Todos (davon offen), Anzahl und Summe der Bussen je Währung |
 | **Gruppen** | Termine je Gruppe und durchschnittliche Teilnehmerzahl, siehe [unten](#gruppen) |
 | **Zeitverlauf** | Anwesenheit je Monat oder je Person, Einnahmen und Ausgaben je Monat und Konto |
 | **Übersicht** | Todos erledigt/offen, Bussen nach Art, Bussen je Person (Top 10) |
@@ -25,14 +25,14 @@ in der Währung der Organisation ([Einstellungen](einstellungen.md#finanzen)).
 
 ### Woher die Zahlen kommen {#herkunft}
 
-- **Anwesenheit** stammt aus den Anwesenheitsblöcken der Protokolle, die *durchgeführt* oder
-  *abgeschlossen* sind. Vorbereitete Protokolle zählen noch nicht, weil sich die Anwesenheit bis
+- **Anwesenheit** stammt aus den Anwesenheitsblöcken der Protokolle, die in der **Nachbearbeitung** oder
+  **Abgeschlossen** sind. Protokolle in Vorbereitung oder Sitzung zählen noch nicht, weil sich die Anwesenheit bis
   zur Sitzung ändern kann. Wer im Anwesenheitsblock steht, aber keinen Status hat, zählt als
   abwesend – in der Statistik, in den Kennzahlen und in der Anwesenheitsmatrix im Document Studio.
   Seit 1.16 zählen zusätzlich **Termine ohne Protokoll**, deren Anwesenheit abgeschlossen ist
   ([Anwesenheit am Termin](termine.md#anwesenheit)); Gäste zählen dort nur, wenn sie einen Status
   haben. Abmeldegründe erscheinen in keiner Auswertung.
-- **Protokolle** zählt ebenfalls nur durchgeführte und abgeschlossene Protokolle.
+- **Protokolle** zählt ebenfalls nur Protokolle in der Nachbearbeitung und abgeschlossene Protokolle.
 - Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,
   Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten
   Sitzungen zugeordnet sind, nur diese. Bussen-Summen bleiben anonym.

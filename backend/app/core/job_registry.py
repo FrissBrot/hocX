@@ -155,6 +155,12 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Kreise aus Listen (1.16, L1): alle Quellen täglich neu rechnen; Abweichungen (Soll: keine -
     # jede Listenänderung gleicht schon beim Speichern ab) werden korrigiert, auditiert und gezählt.
     _loop("circle_source_sync", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Zuweisungs-Journal (1.17, P3): Profil-Listen täglich neu abgleichen, fehlende Funktions-Liste
+    # anlegen; Abweichungen (Soll: keine - jede Listenänderung gleicht beim Speichern ab) zählen
+    _loop("list_assignment_sync", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1): alle Veröffentlichungen täglich prüfen;
+    # Inhalt oder Zusammenhang über «öffentlich» -> zurückziehen, Audit, Hinweis (Soll: keine)
+    _loop("publication_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),
@@ -170,6 +176,16 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
     # KI-Assistent (1.16): Zählzeilen ohne Inhalt nach 90 Tagen löschen (app/assistant/cleanup.py)
     _loop("assistant_cleanup", "cleanup", 24 * 60),
+    # KI-Assistent B1 (1.17): hängende Reservierungen freigeben, Notschalter bei erreichtem
+    # Monatsbudget, Budget-Pause im neuen Monat lösen (app/assistant/credits.py)
+    _loop("assistant_credits", "maintenance", 5),
+    # KI-Assistent B2 (1.17): Abgleich mit dem Anbieter - Token-Summe gegen /consumptions,
+    # Modelltabelle gegen /models (app/assistant/reconcile.py); ohne Zugangsdaten «nicht eingerichtet»
+    _loop("assistant_reconcile", "maintenance", 24 * 60),
+    _loop("assistant_models_check", "maintenance", 24 * 60),
+    # Verlauf der Kontaktdaten (1.17): Zeilen älter als die Frist der Organisation löschen; ohne Frist
+    # (ab Werk unbegrenzt) nichts (services/person_contact_service.py)
+    _loop("contact_history_purge", "cleanup", 24 * 60),
     # Ansichtsstufe der Galerie (1.12): Obergrenze und Einträge gelöschter Dateien. Im Backend, weil
     # dort das Cache-Volume liegt; nur Cache-Dateien, darum auch von Hand auslösbar.
     _loop("photo_display_cache_cleanup", "cleanup", 30, manual=True),

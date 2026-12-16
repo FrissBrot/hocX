@@ -184,8 +184,7 @@
     "includeGps": "GPS-Daten des Bildes mitsenden"
   },
   "protocols": {
-    "fab": "Protokoll",
-    "wordImportHint": "Word-Dokumente importierst du am Computer."
+    "fab": "Protokoll"
   },
   "finances": {
     "thisYear": "Dieses Jahr",

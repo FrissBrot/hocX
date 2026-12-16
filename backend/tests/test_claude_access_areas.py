@@ -595,7 +595,7 @@ EMPTY_EXPLICIT = {
     "photos": {"all_photos": False, "sources": ["gallery_upload", "protocol_image"]},
     "todos": {"all_todos": False, "only_open": False},
     "events": {"all_events": False, "date_from": "2020-01-01"},
-    "files": {"all_files": False, "sources": ["gallery_upload", "word_import", "protocol_image"]},
+    "files": {"all_files": False, "sources": ["gallery_upload", "protocol_image"]},
 }
 
 

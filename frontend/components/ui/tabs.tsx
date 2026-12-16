@@ -9,11 +9,13 @@ export type TabItem = {
   label: string;
   /** Kleiner Zusatz hinter dem Titel, z. B. «gemeinsame Gestaltung» */
   note?: string | null;
-  /** Anzahl als kleines Zählerabzeichen hinter dem Titel (0/leer = ohne) */
-  count?: number | null;
+  /** Anzahl als kleines Zählerabzeichen hinter dem Titel (0/leer = ohne); Text z. B. «10/18» oder «aus» */
+  count?: number | string | null;
   /** «danger»: Zähler rot, z. B. wenn darunter etwas Überfälliges liegt */
   countTone?: "danger";
   content: ReactNode;
+  /** Sichtbar, aber nicht wählbar (z. B. beim Anlegen, solange es das Objekt noch nicht gibt) */
+  disabled?: boolean;
 };
 
 export function Tabs({ tabs, activeId, onChange }: { tabs: TabItem[]; activeId?: string; onChange?: (id: string) => void }) {
@@ -49,6 +51,7 @@ export function Tabs({ tabs, activeId, onChange }: { tabs: TabItem[]; activeId?:
             aria-selected={tab.id === active?.id}
             aria-controls={tab.id === active?.id ? panelId : undefined}
             tabIndex={tab.id === active?.id ? 0 : -1}
+            disabled={tab.disabled || undefined}
             className={tab.id === currentId ? "tabs-trigger tabs-trigger-active" : "tabs-trigger"}
             onClick={() => select(tab.id)}
           >

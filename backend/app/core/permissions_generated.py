@@ -19,6 +19,7 @@ class P(StrEnum):
     PARTICIPANTS_READ = "participants.read"
     PARTICIPANTS_CONTACTS = "participants.contacts"
     PARTICIPANTS_MANAGE = "participants.manage"
+    PARTICIPANTS_CONTACT_DETAILS = "participants.contact_details"
     PARTICIPANTS_EXPORT = "participants.export"
     FINANCES_READ = "finances.read"
     FINANCES_MANAGE = "finances.manage"
@@ -43,6 +44,7 @@ class P(StrEnum):
     DATA_EXPORT = "data.export"
     HISTORY_EDIT = "history.edit"
     ASSISTANT_USE = "assistant.use"
+    ASSISTANT_DATA = "assistant.data"
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.PARTICIPANTS_READ: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=()),
     P.PARTICIPANTS_CONTACTS: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_READ,)),
     P.PARTICIPANTS_MANAGE: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_CONTACTS,)),
+    P.PARTICIPANTS_CONTACT_DETAILS: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.FINANCES_READ: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=()),
     P.FINANCES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),
@@ -96,6 +99,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
     P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
     P.ASSISTANT_USE: PermissionDef(area="administration", feature="assistant", requires_mfa=False, implies=()),
+    P.ASSISTANT_DATA: PermissionDef(area="administration", feature="assistant", requires_mfa=False, implies=()),
 }
 
 # Rechte mit Reichweite (alle | zugewiesene), siehe docs/permissions-plan.md, Phase 4.
@@ -106,10 +110,10 @@ SCOPED_PERMISSIONS: frozenset[P] = frozenset(key for key, definition in CATALOG.
 SYSTEM_ROLE_KEYS: tuple[str, ...] = ('admin', 'president', 'writer', 'kassier', 'reader')
 SYSTEM_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
     "admin": frozenset(P),
-    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ATTENDANCE_MANAGE}),
-    "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE, P.ASSISTANT_USE, P.ATTENDANCE_MANAGE}),
-    "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ, P.ASSISTANT_USE}),
-    "reader": frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN, P.ASSISTANT_USE}),
+    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE}),
+    "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE}),
+    "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA}),
+    "reader": frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN, P.ASSISTANT_USE, P.ASSISTANT_DATA}),
 }
 
 # Klassifizierung (1.15, K1; Wirkung in app/services/content_access.py): Stufen als Zahl
@@ -125,6 +129,7 @@ CLASSIFICATION_CHANNEL_CAPS: dict[str, int | None] = {
     "app": None,
     "public": 0,
     "connector": 1,
+    "assistant": 1,
     "mail": 1,
     "feed": 1,
     "share": 1,

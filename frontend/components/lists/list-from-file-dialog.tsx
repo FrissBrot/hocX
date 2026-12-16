@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { TABULAR_IMPORT_ACCEPT } from "@/components/import/column-mapping-modal";
 import { ListColumnTypeMenu } from "@/components/lists/list-column-type-menu";
-import { useListImportCells, useListImportError } from "@/components/lists/list-import-cells";
+import { ImportErrorsDownload, useListImportCells, useListImportError } from "@/components/lists/list-import-cells";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
@@ -18,7 +18,7 @@ import type { EventSummary, ListColumn, ParticipantSummary, StructuredListValueT
 
 /**
  * «Neue Liste aus Datei» (1.16): Datei wählen → Spalten aus der Kopfzeile mit Typ-Vorschlag
- * (Text, Person, Personen, Termin) → Name, Typ und «übernehmen» je Spalte ändern, Listenname →
+ * (Text, Zahl, Datum, Auswahl, Ja/Nein seit 1.17, Person, Personen, Termin) → Name, Typ und «übernehmen» je Spalte ändern, Listenname →
  * Vorschau wie beim Import (gemeinsame Zellen aus list-import-cells) → Liste anlegen und füllen in
  * einer Transaktion. Erst beim Öffnen per import() aus list-manager.tsx geladen.
  *
@@ -64,7 +64,7 @@ export function ListFromFileDialog({
     () => included.map((column, index) => ({ id: column.key, title: column.title, value_type: column.value_type, sort_index: (index + 1) * 10 })),
     [included]
   );
-  const { renderCell, remainingOpen } = useListImportCells({
+  const { renderCell, remainingOpen, invalidCount } = useListImportCells({
     columns: listColumns, choices, setChoices, createPeople, availableParticipants, availableEvents,
   });
 
@@ -137,6 +137,7 @@ export function ListFromFileDialog({
         timeoutMs: LONG_RUNNING_TIMEOUT_MS,
       });
       showToast(t("toasts.done", { name: name.trim(), created: created.created, people: created.people_created }), "success");
+      if (created.invalid) showToast(tImport("import.toasts.issues", { skipped: 0, invalid: created.invalid }), "info");
       onCreated(created);
     } catch (caught) {
       showToast(importError(caught, t("toasts.failed")), "error");
@@ -252,7 +253,19 @@ export function ListFromFileDialog({
                 <div className="status-row" aria-live="polite">
                   <Badge variant="success">{tImport("import.summary.create", { count: preview.create_count })}</Badge>
                   {remainingOpen(preview) > 0 ? <Badge variant="warning">{tImport("import.summary.open", { count: remainingOpen(preview) })}</Badge> : null}
+                  {invalidCount(preview) > 0 ? <Badge variant="warning">{tImport("import.summary.invalid", { count: invalidCount(preview) })}</Badge> : null}
                   {preview.skipped_empty > 0 ? <span className="pill">{tImport("import.summary.skipped", { count: preview.skipped_empty })}</span> : null}
+                  {file && remainingOpen(preview) + invalidCount(preview) > 0 ? (
+                    <ImportErrorsDownload
+                      path="/api/lists/from-file/errors"
+                      fileName={tImport("import.errorFile.name")}
+                      form={(format) => {
+                        const data = body(file, spec(columns, { name: name.trim(), choices, create_missing_people: createPeople }));
+                        data.append("format", format);
+                        return data;
+                      }}
+                    />
+                  ) : null}
                   {loading ? <span className="muted">{tTabular("updatingPreview")}</span> : null}
                 </div>
                 <DataTable columns={[tImport("import.columns.row"), ...listColumns.map((column) => column.title)]} emptyMessage={tTabular("noRows")}>

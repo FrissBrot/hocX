@@ -344,7 +344,7 @@ def extract_image_metadata(content: bytes) -> ImageMetadata:
     from app.parser import client as parser_client
 
     try:
-        reply = parser_client.call("metadata", content)
+        reply = parser_client.call("metadata", content, optional=True)
     except parser_client.ParserRejected:
         return ImageMetadata(status="unreadable")
     except parser_client.ParserUnavailable as exc:

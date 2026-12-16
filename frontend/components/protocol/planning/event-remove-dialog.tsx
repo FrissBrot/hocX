@@ -47,7 +47,7 @@ export function EventRemoveDialog({ open, title, tags, busy, onClose, onConfirm 
   }
 
   return (
-    <Modal open={open} title={t("eventSeries.removeTitle")} onClose={onClose}>
+    <Modal open={open} title={t("eventSeries.removeTitle")} onClose={onClose} size="s" icon="delete" tone="danger">
       <div className="grid">
         <p>{t("eventSeries.removeDescription", { title })}</p>
         {tags.length ? (
@@ -63,7 +63,7 @@ export function EventRemoveDialog({ open, title, tags, busy, onClose, onConfirm 
         ) : null}
       </div>
       <div className="modal-actions">
-        <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>
+        <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>
           {tc("cancel")}
         </button>
         <button type="button" className="button-danger" onClick={() => onConfirm(selected)} disabled={busy}>

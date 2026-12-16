@@ -42,9 +42,15 @@ def _currency(db: Session, tenant_id: int) -> str:
 # ── Busse erhalten ───────────────────────────────────────────────────
 
 
-def on_protocol_closed(db: Session, protocol: Protocol) -> int:
+def on_protocol_closed(db: Session, protocol: Protocol, *, readable_for=None) -> int:
     """Offene Anwesenheitsbussen des Protokolls an die gebüssten Personen (ohne Commit).
-    Bussen aus (Abo oder Organisationsschalter, core/fines_switch.py): keine Meldung."""
+    Bussen aus (Abo oder Organisationsschalter, core/fines_switch.py): keine Meldung.
+
+    ``readable_for(user_id) -> bool`` (K3-O2, 1.17): darf die gebüsste Person das Protokoll lesen
+    (Lesekreis, Stufe)? Sonst nennen Mail und Postfach die Sitzung nicht (``neutral`` im Payload).
+    Der Aufrufer (protocol_service) prüft das - hier kein Import von access_service, der sonst
+    secret_crypto in den Import-Graphen des storage-workers zöge (test_process_kind_secrets).
+    Ohne Angabe: neutral (fail-closed)."""
     if not fines_switch.fines_enabled(db, protocol.tenant_id):
         return 0
     created = 0
@@ -53,9 +59,12 @@ def on_protocol_closed(db: Session, protocol: Protocol) -> int:
             AttendanceFine.protocol_id == protocol.id, AttendanceFine.status == "pending", AttendanceFine.participant_id.is_not(None),
         )
     ):
+        payload = {"type": "attendance"}
+        if readable_for is None or not readable_for(participant_id):
+            payload["neutral"] = True
         created += publish(
             db, kind="fine.issued", tenant_id=protocol.tenant_id, recipient_ids=[participant_id], subject_id=fine_id,
-            payload={"type": "attendance"}, dedupe=f"attendance:{fine_id}",
+            payload=payload, dedupe=f"attendance:{fine_id}",
         )
     return created
 
@@ -160,7 +169,10 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
                 continue
             items[notification.id] = {
                 "ref": str(fine.public_id), "type": "attendance", "fine_type": fine.fine_type, "amount": Decimal(str(fine.amount)), "currency": currency,
-                "protocol_title": row.title or "", "protocol_date": row.protocol_date, "protocol_number": row.protocol_number or "",
+                # K3-O2: Sitzung, die die gebüsste Person nicht lesen darf, nur mit Datum
+                **({"protocol_title": "", "protocol_number": ""} if (notification.payload or {}).get("neutral")
+                   else {"protocol_title": row.title or "", "protocol_number": row.protocol_number or ""}),
+                "protocol_date": row.protocol_date,
                 "issued_on": _local_date(notification.created_at),
             }
         elif kind == "todo":

@@ -59,7 +59,21 @@ test.describe("Übersicht · Leitung", () => {
     // «Meine Pendenzen» per Enter nach vorne, «Termine & Fristen» per Leertaste ausblenden
     const steps = (await titles(page).allInnerTexts()).indexOf(w("todos"));
     expect(steps).toBeGreaterThan(0);
-    await page.getByRole("button", { name: fill(common.keyboard.moveUp, { name: w("todos") }) }).focus();
+    const moveUp = page.getByRole("button", { name: fill(common.keyboard.moveUp, { name: w("todos") }) });
+    // Auf Zustand warten statt 180 s auf den Knopf: fiel der Anpassen-Modus zwischenzeitlich weg
+    // (Neuaufbau der Übersicht, Entwurf verloren), wieder per Tastatur öffnen
+    await expect(async () => {
+      if (!(await moveUp.isVisible())) {
+        const customize = page.getByRole("button", { name: d.customize.button, exact: true });
+        if (await customize.isVisible()) {
+          test.info().annotations.push({ type: "anpassen-modus-verloren", description: "Anpassen-Modus erneut geöffnet" });
+          await customize.focus();
+          await page.keyboard.press("Enter");
+        }
+      }
+      await expect(moveUp).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
+    await moveUp.focus();
     for (let step = 0; step < steps; step += 1) {
       await page.keyboard.press("Enter");
       // Der Fokus bleibt auf dem Knopf der verschobenen Zeile (ReorderButtons)

@@ -17,7 +17,7 @@ Namen, keine Inhalte.
 | Person/Konto (`app_user`) | Finanzbuchungen und -konten, Anliegen |
 | Protokoll (`protocol`), Termin (`event`) | Fotoalben, Document-Studio-Dokumente, Protokollblöcke |
 | Abgabe und Einreichung (`submission_assignment`, `submission_upload`) | widerrufene Freigabe-, Abgabe- und Kalenderlinks, entfernte MFA-Faktoren |
-| einzelne Datei (`stored_file`) samt Einreichungs-, Word-Import-, Pendenz- und Export-Verweis | Papierkorb-Zustand, deaktivierte Konten, Passwortwechsel, Berichtigungen |
+| einzelne Datei (`stored_file`) samt Einreichungs-, Pendenz- und Export-Verweis | Papierkorb-Zustand, deaktivierte Konten, Passwortwechsel, Berichtigungen |
 
 Die rechte Spalte ist nach einer Wiederherstellung von Hand nachzuarbeiten; im Zweifel alle
 öffentlichen Links des betroffenen Zeitraums neu ausstellen.

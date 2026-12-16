@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { TrashModal } from "@/components/files/trash-modal";
 import { MediaSettingsSection } from "@/components/settings/media-settings";
+import { LazyPackageRequestPanel } from "@/components/settings/package-request-lazy";
 import { CATEGORY_COLORS, categoryHints, categoryLabels } from "@/components/storage/storage-usage-view";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -21,6 +22,8 @@ type Props = {
   storageUsage: StorageUsageRead | null;
   canManageMedia: boolean;
   canOpenTrash: boolean;
+  /** settings.manage: «Paket anfragen» (1.17 B2) */
+  canRequestPackages?: boolean;
 };
 
 /** Anteil am Kontingent (0–1+), oder null ohne Kontingent. */
@@ -33,7 +36,7 @@ export function storageShare(usedBytes: number, quotaBytes: number | null): numb
  * Kategorie), woraus sich das Kontingent zusammensetzt, Verlauf 12 Monate mit Prognose aus der
  * täglichen Messung, Video-Einstellung «Abspielkopien» und der Weg zu mehr Platz.
  */
-export function TenantStorageTab({ subscription, storageUsage, canManageMedia, canOpenTrash }: Props) {
+export function TenantStorageTab({ subscription, storageUsage, canManageMedia, canOpenTrash, canRequestPackages = false }: Props) {
   const [history, setHistory] = useState<StorageHistoryRead | null>(null);
   const [historyFailed, setHistoryFailed] = useState(false);
 
@@ -58,7 +61,7 @@ export function TenantStorageTab({ subscription, storageUsage, canManageMedia, c
       <StorageTrendCard history={history} failed={historyFailed} usedBytes={usedBytes} quotaBytes={quotaBytes} />
       <div className="tenant-abo-columns">
         <MediaCard canManageMedia={canManageMedia} />
-        <MoreStorageCard nearlyFull={nearlyFull} canOpenTrash={canOpenTrash} />
+        <MoreStorageCard nearlyFull={nearlyFull} canOpenTrash={canOpenTrash} canRequestPackages={canRequestPackages} />
       </div>
     </div>
   );
@@ -379,13 +382,14 @@ function MediaCard({ canManageMedia }: { canManageMedia: boolean }) {
   );
 }
 
-function MoreStorageCard({ nearlyFull, canOpenTrash }: { nearlyFull: boolean; canOpenTrash: boolean }) {
+function MoreStorageCard({ nearlyFull, canOpenTrash, canRequestPackages }: { nearlyFull: boolean; canOpenTrash: boolean; canRequestPackages: boolean }) {
   const t = useTranslations("tenantSettings.storageTab");
   const [trashOpen, setTrashOpen] = useState(false);
   return (
     <section className={nearlyFull ? "card tenant-storage-side-card tenant-storage-more-warn" : "card tenant-storage-side-card"}>
       <div className="eyebrow">{t("moreTitle")}</div>
       <p className="muted">{t("moreText")}</p>
+      {canRequestPackages ? <LazyPackageRequestPanel kind="storage" /> : null}
       {canOpenTrash ? (
         <div>
           <button type="button" className="button-secondary" onClick={() => setTrashOpen(true)}>

@@ -16,7 +16,7 @@ rubrik: Neu
 Statt Frontmatter genügt als erste Zeile eine Überschrift `### Neu`.
 
 Erlaubte Rubriken, in dieser Reihenfolge im veröffentlichten Abschnitt:
-`Wichtig beim Update`, `Neu`, `Geändert`, `Behoben`, `Sicherheit`.
+`Wichtig beim Update`, `Neu`, `Geändert`, `Entfernt`, `Behoben`, `Sicherheit`.
 Der Rest der Datei ist der Eintrag und darf nicht leer sein. Pro Änderung eine Datei; mehrere
 Einträge derselben Rubrik gehören als Aufzählung in dieselbe Datei.
 

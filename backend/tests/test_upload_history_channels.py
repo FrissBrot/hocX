@@ -1,6 +1,6 @@
 """Upload-Verlauf, weitere Kanäle (Plan Phase 4): Protokollbilder (ein Vorgang je Protokoll und
 Tag), persönlicher Abgabe-Link, Abgabebox-Trigger (ohne zusätzliche Rechte der Abgabebox),
-Word-Import, Datei-Import, Bulk «Termin zuordnen»."""
+Datei-Import, Bulk «Termin zuordnen»."""
 
 import asyncio
 import io
@@ -188,24 +188,6 @@ def test_cloud_import_is_one_job_with_items_and_report_link(db, monkeypatch, tmp
     assert history.import_job_id == job.id and history.status == "done"
     assert (history.uploaded, history.duplicates) == (2, 1)
     assert len(list(db.scalars(select(StoredFile).where(StoredFile.upload_job_id == history.id)))) == 2
-
-
-def test_word_import_request_is_one_job(db, monkeypatch):
-    from app.api.routes import word_import as word_routes
-    from tests.word_import_fixtures import default_spec, render_docx
-
-    tenant = make_tenant(db)
-    user = _writer(db, tenant)
-    template = make_template(db, tenant.id)
-    files = [
-        UploadFile(file=io.BytesIO(b"hallo"), filename="notiz.txt", headers=Headers({"content-type": "text/plain"})),
-        UploadFile(file=io.BytesIO(render_docx(default_spec())), filename="protokoll.docx", headers=Headers({"content-type": "application/octet-stream"})),
-    ]
-    asyncio.run(word_routes.ingest_word_import_documents(template_id=template.public_id, files=files, db=db, user=user))
-    [job] = _jobs(db, tenant.id, "word_import")
-    names = {item.original_name: item.status for item in db.scalars(select(UploadJobItem).where(UploadJobItem.upload_job_id == job.id))}
-    assert names["notiz.txt"] == "rejected" and "protokoll.docx" in names
-    assert job.status in ("done", "partial", "failed") and job.total == 2
 
 
 def test_abgabebox_trigger_ignores_an_older_file_linked_later(db, box):

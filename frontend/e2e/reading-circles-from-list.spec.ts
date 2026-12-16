@@ -32,7 +32,7 @@ test("Lesekreis aus Liste: binden, Verlauf und Kennzeichen an der Liste", async 
     const dialog = page.getByRole("dialog", { name: "Lesekreis bearbeiten" });
     await expect(dialog).toBeVisible();
     // Tastatur: Schalter mit Leertaste
-    await dialog.getByRole("switch", { name: "Personen aus einer Liste übernehmen" }).focus();
+    await dialog.getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" }).focus();
     await page.keyboard.press("Space");
     await dialog.getByRole("button", { name: /^Liste/ }).click();
     await page.getByRole("option", { name: listName }).click();

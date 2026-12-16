@@ -22,6 +22,8 @@ export function useEventAutosave(eventId: string, onUpdate: EventUpdateHandler) 
   const [draft, setDraft] = useState<Partial<EventSummary>>({});
   const [saveState, setSaveState] = useState<EventSaveState>("idle");
   const pendingRef = useRef<Partial<EventSummary>>({});
+  // Zuletzt nicht gespeicherte Änderungen für «Nochmals» (retry)
+  const failedRef = useRef<EventPatch>({});
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chainRef = useRef<Promise<void>>(Promise.resolve());
   const inFlightRef = useRef(0);
@@ -57,8 +59,14 @@ export function useEventAutosave(eventId: string, onUpdate: EventUpdateHandler) 
         return changed ? next : current;
       });
       const idle = inFlightRef.current === 0 && Object.keys(pendingRef.current).length === 0;
-      if (!ok) setSaveState("error");
-      else if (idle) setSaveState((current) => (current === "error" ? current : "saved"));
+      if (!ok) {
+        failedRef.current = { ...failedRef.current, ...patch };
+        setSaveState("error");
+      } else {
+        for (const key of Object.keys(patch) as (keyof EventPatch)[]) delete failedRef.current[key];
+      }
+      if (!ok) return;
+      if (idle) setSaveState((current) => (current === "error" && Object.keys(failedRef.current).length > 0 ? current : "saved"));
     });
   }, []);
 
@@ -122,5 +130,14 @@ export function useEventAutosave(eventId: string, onUpdate: EventUpdateHandler) 
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [flush]);
 
-  return { draft, saveState, queue, commit, flush };
+  /** «Nochmals»: die zuletzt gescheiterten Änderungen erneut senden. */
+  const retry = useCallback(() => {
+    const patch = failedRef.current;
+    if (Object.keys(patch).length === 0) return;
+    failedRef.current = {};
+    setDraft((current) => ({ ...current, ...(patch as Partial<EventSummary>) }));
+    send(patch);
+  }, [send]);
+
+  return { draft, saveState, queue, commit, flush, retry };
 }

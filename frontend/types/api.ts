@@ -126,9 +126,9 @@ export type CircleRead = {
 };
 
 /** Kreise aus Listen (1.16, L1, backend schemas/circle_source.py). Spalten über ihren Key. */
-export type CircleSourceKind = "list_column" | "list_entries";
+export type CircleSourceKind = "list_column" | "list_entries" | "matrix_row" | "matrix_columns";
 
-export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null };
+export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null; column_id?: string | null };
 
 export type CircleSourceRead = {
   id: string;
@@ -140,9 +140,67 @@ export type CircleSourceRead = {
   label_column: string | null;
   filter_column: string | null;
   filter_value: string | null;
+  /** Filter auf Auswahl-Spalte (ID der Option) bzw. Ja/Nein-Spalte (1.17, L3) */
+  filter_option_id?: string | null;
+  filter_bool?: boolean | null;
   missing: boolean;
+  /** Gefilterte Option gibt es nicht mehr: kein Abgleich, letzte Mitglieder bleiben («Quelle fehlt») */
+  filter_missing?: boolean;
   last_synced_at: string | null;
   circles: CircleSourceCircleRef[];
+  /** Matrix-Quelle (1.17, L4): Vorlage, Traktandum, Block, Zeile (+ Spalte), geltender und wartender Stand */
+  template_id?: string | null;
+  template_name?: string | null;
+  template_element_id?: string | null;
+  matrix_block_key?: string | null;
+  matrix_block_title?: string | null;
+  matrix_row_id?: string | null;
+  matrix_row_label?: string | null;
+  matrix_column_id?: string | null;
+  matrix_column_title?: string | null;
+  source_protocol_id?: string | null;
+  source_protocol_number?: string | null;
+  source_protocol_date?: string | null;
+  pending_protocol_id?: string | null;
+  pending_protocol_number?: string | null;
+  missing_in_protocol?: boolean;
+};
+
+export type MatrixOptions = {
+  template_id: string;
+  template_name: string;
+  blocks: {
+    template_element_id: string;
+    section: string;
+    block_key: string;
+    block_title: string;
+    rows: { id: string; label: string }[];
+    columns: { id: string; title: string }[];
+    auto_columns: string | null;
+  }[];
+};
+
+export type MatrixPreview = {
+  circles: { name: string; column_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  people_count: number;
+  lacks_read_count: number;
+  lacks_login_count: number;
+  list_editor_count: number;
+  protocol_id: string | null;
+  protocol_number: string | null;
+  protocol_date: string | null;
+  missing: boolean;
+};
+
+export type MatrixCircleBinding = {
+  block_id: string | null;
+  template_element_id: string | null;
+  block_key: string | null;
+  row_id: string;
+  column_id: string | null;
+  per_column: boolean;
+  circles: string[];
+  requires_mfa: boolean;
 };
 
 export type CircleSourcePerson = { id: string; display_name: string; lacks_read: boolean; lacks_login: boolean };
@@ -607,7 +665,7 @@ export type SubmissionFile = {
   scan_status: string;
 };
 
-export type FileOverviewSource = "protocol_image" | "word_import" | "submission_upload" | "gallery_upload" | "protocol_export";
+export type FileOverviewSource = "protocol_image" | "submission_upload" | "gallery_upload" | "protocol_export";
 
 // Logische Dokumente (backend/app/schemas/documents.py): ein Eintrag im Dateien-Tab, dahinter
 // Originaldatei, PDF-Darstellung, extrahierter Inhalt und ggf. mehrere Versionen.
@@ -759,14 +817,14 @@ export type FileOverviewItem = {
   // real capture date, estimated date, upload date - see backend capture_date.py).
   group_date: string | null;
   // Where group_date comes from: real EXIF date, user estimate, upload-date fallback or the
-  // protocol/word-import date. Drives the subtle date markers in the gallery.
+  // protocol date. Drives the subtle date markers in the gallery.
   date_source?: PhotoDateSource;
   exif_taken_at?: string | null;
   // Calendar date only ("YYYY-MM-DD") - never carries a time or time zone.
   estimated_taken_on?: string | null;
   // Vom Benutzer korrigiertes Aufnahmedatum (Vorrang vor EXIF), floating wie exif_taken_at.
   capture_corrected_at?: string | null;
-  // Short context label for that date group's header (protocol/word-import/submission/
+  // Short context label for that date group's header (protocol/submission/
   // event) - null when there's nothing more specific than the plain date.
   context_label: string | null;
   // Live Photo: content URL of the short MP4 played on hover (null for ordinary photos).
@@ -1496,6 +1554,10 @@ export type AdminPlan = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
+  /** KI-Assistent (1605): Kostendeckel je Monat in Rappen Einkauf (null = keiner). */
+  assistant_cost_cap_rp: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -1516,6 +1578,10 @@ export type AdminPlanWrite = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
+  /** KI-Assistent (1605): Kostendeckel je Monat in Rappen Einkauf (null = keiner). */
+  assistant_cost_cap_rp: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -2149,6 +2215,8 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  /** Übername (1.17), für alle mit participants.read sichtbar */
+  nickname?: string | null;
   // Letzte erfolgreiche Anmeldung; nur mit access.manage
   last_login_at?: string | null;
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */
@@ -2228,8 +2296,17 @@ export type EventSummary = {
   // Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
   classification?: number;
   classification_min?: number;
+  // Herkunft (1.17): im Protokoll-Editor angelegt; Details über GET /events/{id}/origin
+  has_origin_protocol?: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type EventOrigin = {
+  from_protocol: boolean;
+  protocol_id: string | null;
+  title: string | null;
+  protocol_date: string | null;
 };
 
 export type EventIntegrationSource = {
@@ -2314,7 +2391,13 @@ export type ParticipantImportPreview = {
   skipped_count: number;
 };
 
-export type StructuredListValueType = "text" | "participant" | "participants" | "event";
+export type StructuredListValueType = "text" | "participant" | "participants" | "event" | "number" | "date" | "choice" | "boolean";
+
+/** Option einer Auswahl-Spalte; `id` vergibt der Server (nie der Text). */
+export type ListChoiceOption = { id: string; label: string };
+
+/** Einstellungen einer Spalte (1.17): Zahl `decimals`/`unit`, Auswahl `options`. */
+export type ListColumnConfig = { decimals?: number | null; unit?: string; options?: ListChoiceOption[] };
 
 export type StructuredListDefinition = {
   id: string;
@@ -2330,10 +2413,41 @@ export type StructuredListDefinition = {
   is_active: boolean;
   /** Einträge zählen in der Statistik als Gruppen (Termin-Tags), Migration 0176. */
   is_group_source?: boolean;
+  /** Profil aus Listen (1.17, P3): Liste erscheint im Profil der zugewiesenen Personen. */
+  show_in_profile?: boolean;
+  /** Bezeichnung im Profil (z. B. «Kommission»), sonst der Listenname. */
+  profile_label?: string | null;
+  /** Personenspalten (Keys), die fürs Profil zählen; leer = Spalte «Verantwortliche». */
+  profile_person_columns?: string[];
+  /** Datumsspalte (Key) mit der Rolle «gültig seit». */
+  since_column_id?: string | null;
+  /** "function" = Funktions-Liste (nicht löschbar, immer im Profil). */
+  system_key?: "function" | null;
+  /** Kernspalten der Funktions-Liste (Keys): nicht löschbar, Typ fest. */
+  protected_column_ids?: string[];
   content_version: number;
   created_at: string;
   updated_at: string;
 };
+
+/** Zeile «Funktionen und Zuweisungen» (1.17, P3): nur Bezeichnung des Eintrags und Zeitraum;
+ * `list_id` nur für Personen, die Listen bearbeiten dürfen. */
+export type ProfileAssignment = {
+  list_id: string | null;
+  list_name: string;
+  label: string;
+  is_function: boolean;
+  value: string;
+  column_title: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+};
+
+export type FunctionListOption = { id: string; name: string; entries: number };
+
+/** Einstellungen › Personen: welche Liste die Funktions-Liste ist (settings.manage). */
+export type FunctionListSettings = { current: FunctionListOption | null; candidates: FunctionListOption[] };
 
 /** Spalte einer Liste. `id` ist ein undurchsichtiger Spalten-Key - nie auf einen Wert prüfen. */
 export type ListColumn = {
@@ -2341,9 +2455,18 @@ export type ListColumn = {
   title: string;
   value_type: StructuredListValueType;
   sort_index: number;
+  /** Einstellungen des Typs (1.17); fehlt in älteren Snapshots */
+  config?: ListColumnConfig;
+  /** Pflichtfeld (1.17) */
+  is_required?: boolean;
+  /** Pflichtspalte: Anzahl Einträge ohne Wert (Bestand) */
+  missing_count?: number;
+  /** Zahlspalte: exakte Summe aller Einträge als Dezimaltext */
+  total?: string | null;
 };
 
-/** Werte eines Eintrags je Spalten-Key ({text_value} | {participant_id} | {participant_ids} | {event_id}). */
+/** Werte eines Eintrags je Spalten-Key ({text_value} | {participant_id} | {participant_ids} | {event_id}
+ * | {number_value} | {date_value} | {option_id} | {bool_value}; lib/fields/field-values.ts). */
 export type ListValues = Record<string, Record<string, unknown>>;
 
 /** Eingefrorene Liste in einem Protokoll-Block (Format v2; ältere stuft das Backend hoch). */
@@ -2382,6 +2505,8 @@ export type StructuredListEntry = {
   list_definition_id: string;
   sort_index: number;
   values: ListValues;
+  /** Keys der Pflichtspalten ohne Wert (Bestand, 1.17) */
+  missing_required?: string[];
   created_at: string;
   updated_at: string;
 };
@@ -2439,8 +2564,6 @@ export type ProtocolSummary = {
   created_at?: string;
   updated_at?: string;
   latest_pdf_url?: string | null;
-  import_source_filename?: string | null;
-  import_source_url?: string | null;
   cycle?: ProtocolListCycle | null;
   /** Revision des Inhalts (nur GET /api/protocols/{id}, Collaboration 1.7) */
   revision?: number | null;
@@ -2810,7 +2933,7 @@ export type ProtocolElement = {
   export_visible_snapshot: boolean;
   show_when_empty: boolean;
   blocks: ProtocolElementBlock[];
-  /** Herkunft: aus der Vorlage, im Protokoll hinzugefügt, «Sitzungsnotizen» oder Word-Import */
+  /** Herkunft: aus der Vorlage, im Protokoll hinzugefügt, «Sitzungsnotizen» oder importiert (Altbestand des früheren Word-Imports) */
   origin?: "template" | "protocol" | "session" | "import";
   /** Titel laut Vorlage, wenn im Protokoll umbenannt (sonst null) */
   template_title?: string | null;
@@ -4451,7 +4574,7 @@ export type ProtocolClassification = {
   classification: number;
   classification_min: number;
   level: number;
-  reasons: ("fines" | "personnel")[];
+  reasons: ("fines" | "personnel" | "images" | "person_contacts")[];
   projected_minimum: number | null;
   exception_active: boolean;
   final: boolean;

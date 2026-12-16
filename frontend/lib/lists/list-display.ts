@@ -39,3 +39,25 @@ export function labelColumnOf<T extends ColumnLike>(columns: T[], roleId: string
   if (role) return role;
   return candidates.find((column) => isLabelValueType(column.value_type)) ?? candidates[0] ?? null;
 }
+
+/** Filter eines Listen-Blocks (Vorlage/Protokoll): Text enthält (Text, Zahl, Datum, Personen,
+ * Termin - auf dem angezeigten Wert), Auswahl über die ID der Option, Ja/Nein über den Wert
+ * (1.17, L3; gleiche Regel wie documents/providers/lists.py::list_table). */
+export type ListRowFilter = { column: string; text?: string; optionId?: string; bool?: boolean };
+
+export function listRowFilter(config: Record<string, unknown>): ListRowFilter | null {
+  const column = config.linked_list_filter_column;
+  if (typeof column !== "string" || !column) return null;
+  const optionId = typeof config.linked_list_filter_option_id === "string" && config.linked_list_filter_option_id ? config.linked_list_filter_option_id : undefined;
+  const bool = typeof config.linked_list_filter_bool === "boolean" ? config.linked_list_filter_bool : undefined;
+  const text = typeof config.linked_list_filter_text === "string" && config.linked_list_filter_text.trim() ? config.linked_list_filter_text : undefined;
+  return optionId || bool !== undefined || text ? { column, text, optionId, bool } : null;
+}
+
+/** Passt ein Wert zum Filter? `type` ist der Typ der Filterspalte, `text` der angezeigte Wert. */
+export function matchesRowFilter(filter: ListRowFilter, type: StructuredListValueType, value: Record<string, unknown> | undefined, text: () => string): boolean {
+  if (type === "choice" && filter.optionId) return value?.option_id === filter.optionId;
+  if (type === "boolean" && filter.bool !== undefined) return (value?.bool_value === true) === filter.bool;
+  const needle = filter.text?.trim().toLowerCase();
+  return !needle || text().toLowerCase().includes(needle);
+}

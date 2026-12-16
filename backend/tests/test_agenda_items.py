@@ -40,6 +40,15 @@ from app.services.todo_fine_service import today as _service_today  # noqa: E402
 TODAY = _service_today()
 
 
+@pytest.fixture(autouse=True)
+def _fixed_today(monkeypatch):
+    """Der Dienst rechnet mit demselben Tag wie TODAY (beim Import bestimmt): sonst schlug ein Lauf
+    über Mitternacht (Schweizer Zeit) fehl, weil der Dienst schon den neuen Tag nahm."""
+    from app.services import agenda_item_service
+
+    monkeypatch.setattr(agenda_item_service, "today_local", lambda: TODAY)
+
+
 def _setup(db, name="Anliegen"):
     tenant = make_tenant(db, f"Tenant {name}")
     template = make_template(db, tenant.id, f"Vorstand {name}")

@@ -248,6 +248,9 @@ class BuildContext:
     # Platzhalter statt als Abbruch behandeln. Leer = Verhalten wie bisher (PDF, Vorschau).
     skip_block_codes: frozenset[str] = frozenset()
     unavailable_block_text: str | None = None
+    # Claude-Zugriff: Block «Personen anzeigen» (1.17, P4) nur als Namensliste - ohne Übernamen,
+    # Profil-Listen, Gruppen und Kontaktdaten (Namen danach durch Maskierung bzw. ANON)
+    people_names_only: bool = False
     # Abgeschlossenes Protokoll (Nutzerentscheid 1.12.2): wer es lesen darf, sieht die Bussen- und
     # Finanzblöcke DIESES Protokolls vollständig. Nur dafür - alles Mandantenweite (Statistik, andere
     # Protokolle, Listen, Bilder, Mitglieder) prüft weiter die Rechte der Person (Security-Review).

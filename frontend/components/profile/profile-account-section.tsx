@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileCallout, ProfileCard } from "@/components/profile/profile-blocks";
+import { ProfileContactSection } from "@/components/profile/profile-contact-section";
 import { ProfileEmailChange } from "@/components/profile/profile-email-change";
 import { ProfileLanguageModal, languageDisplayName } from "@/components/profile/profile-language-modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -64,6 +65,8 @@ export function ProfileAccountSection({ me, session, tenantName, roles, onSaved,
       <ProfileCallout width="narrow" title={t("whyTitle")}>
         {t("whyText")}
       </ProfileCallout>
+
+      <ProfileContactSection onSaved={onSaved} />
 
       {me ? <ProfileEmailChange me={me} mailOff={mailOff} /> : null}
 

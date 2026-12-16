@@ -150,6 +150,8 @@ APP_ROLE_SETTINGS = {
     # Claude-Connector (Migration 0371): öffentlicher, nur lesender Dienst
     "hocx_connector": {"statement_timeout": "30s", "idle_in_transaction_session_timeout": "15min"},
 }
+# Werkzeug-Rolle des KI-Assistenten (Migration 1620, NOLOGIN, kein Passwort)
+ASSISTANT_TOOL_ROLE = "hocx_assistant"
 # Verbindungsgrenzen wie in der anlegenden Migration
 APP_ROLE_CONNECTION_LIMIT = {"hocx_geo": 4, "hocx_connector": 8}
 
@@ -169,6 +171,14 @@ def ensure_app_roles(pg: PgTools, *, statement_timeout: str = "30s") -> dict[str
             escaped = password.replace("'", "''")
             pg.psql(f"ALTER ROLE {role} PASSWORD '{escaped}';", database="postgres")
         result[role] = ("angelegt" if not exists else "vorhanden") + (", Passwort gesetzt" if password else ", Passwort unverändert")
+    # Werkzeug-Rolle des KI-Assistenten (Migration 1620): ohne Anmeldung, nur per SET ROLE aus hocx_app
+    # erreichbar (INHERIT FALSE). Ohne sie scheitern GRANTs/Policies im Dump.
+    exists = pg.psql(f"SELECT 1 FROM pg_roles WHERE rolname = '{ASSISTANT_TOOL_ROLE}';", database="postgres") == "1"
+    if not exists:
+        pg.psql(f"CREATE ROLE {ASSISTANT_TOOL_ROLE} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;",
+                database="postgres")
+    pg.psql(f"GRANT {ASSISTANT_TOOL_ROLE} TO hocx_app WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;", database="postgres")
+    result[ASSISTANT_TOOL_ROLE] = "angelegt" if not exists else "vorhanden"
     pg.psql(f"ALTER ROLE hocx_app SET statement_timeout = '{statement_timeout}';", database="postgres")
     for role, settings in APP_ROLE_SETTINGS.items():
         for name, value in settings.items():

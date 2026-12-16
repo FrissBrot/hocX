@@ -44,9 +44,15 @@ APP_PACKAGE_DIR = Path(__file__).resolve().parents[1]
 MAX_JOBS_PER_CHILD = int(os.environ.get("PARSER_MAX_JOBS_PER_CHILD", "50"))
 # Gewünschte Gleichzeitigkeit; serve() senkt sie, wenn das Container-Limit zu klein ist (memory.plan).
 CONCURRENCY = max(1, int(os.environ.get("PARSER_CONCURRENCY", "2")))
-# Höchstens so viele Verbindungen gleichzeitig (wartend + aktiv); der Rest bekommt sofort «busy»
-# (der Aufrufer versucht es später erneut).
-MAX_CONNECTIONS = max(CONCURRENCY, int(os.environ.get("PARSER_MAX_CONNECTIONS", "8")))
+# Höchstens so viele Verbindungen gleichzeitig in Bearbeitung (wartend + aktiv). 1.17: vorher 8 und
+# sofort «busy» - bei sechs Aufrufer-Prozessen (Backend x2, job-worker, Connector, Abgabebox,
+# Foto-Worker) mit je mehreren Threads lehnte der Dienst unter Last ganze Galerien ab («zu viele
+# Verbindungen»). Seit 1.17 begrenzen die Aufrufer selbst (protocol.CLIENT_CONCURRENCY je Prozess),
+# und eine Verbindung über dem Limit wartet bis CONNECTION_WAIT_SECONDS auf einen Platz, statt sofort
+# abgelehnt zu werden. Wie viele so warten dürfen, begrenzt MAX_WAITING (Threads des Dienstes).
+MAX_CONNECTIONS = max(CONCURRENCY, int(os.environ.get("PARSER_MAX_CONNECTIONS", "16")))
+MAX_WAITING = max(0, int(os.environ.get("PARSER_MAX_WAITING", "32")))
+CONNECTION_WAIT_SECONDS = float(os.environ.get("PARSER_CONNECTION_WAIT_SECONDS", "20"))
 # Budget der Eingabe-Bytes, die der Dienst gerade liest oder hält (Speicher des Dienstes selbst); eine
 # einzelne Datei darüber läuft allein. Den Dekodier-Speicher der Kinder begrenzt seit 1.15 das Budget
 # nach geschätztem Bedarf (memory.py), nicht diese Zahl: ein kleines PNG kann dekodiert 600 MB belegen.
@@ -300,7 +306,7 @@ class Pool:
         ProbeInvalid (Kind wird ersetzt, nie weiterverwendet). TimeoutError/ChildDied/OSError/
         ProtocolError gehen an den Aufrufer (wie beim Auftrag selbst)."""
         size = len(data)
-        if op in memory.HEADER_ONLY_OPS or op == "word_import":
+        if op in memory.HEADER_ONLY_OPS:
             return memory.estimate(op, params, None, size)
         head = protocol.encode_head({"version": protocol.PROTOCOL_VERSION, "op": "probe", "params": {}}, [size])
         header, blobs = child.exchange([head, data], protocol.OP_TIMEOUTS["probe"])
@@ -413,7 +419,7 @@ class _Handler(socketserver.BaseRequestHandler):
 
     def handle(self) -> None:
         connection: socket.socket = self.request
-        if not self.server.connections.acquire(blocking=False):
+        if not self.server.acquire_connection():
             self._send(connection, protocol.encode_frame({"ok": False, "error": "busy", "message": "zu viele Verbindungen"}))
             return
         try:
@@ -468,10 +474,14 @@ class _Handler(socketserver.BaseRequestHandler):
 class ParserServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
     allow_reuse_address = False
+    # listen()-Rückstau: Standard 5 - bei vielen gleichzeitigen Aufrufern scheiterte schon connect()
+    request_queue_size = 64
 
     def __init__(self, path: str, pool: Pool) -> None:
         self.pool = pool
         self.connections = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        self._waiting = 0
+        self._waiting_lock = threading.Lock()
         self._inflight = 0
         self._inflight_lock = threading.Condition()
         target = Path(path)
@@ -481,6 +491,21 @@ class ParserServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         super().__init__(path, _Handler)
         os.chmod(path, 0o660)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- Socket: Clients der Container-Gruppe brauchen Schreibrecht zum Verbinden, Andere nichts
 
+
+    def acquire_connection(self) -> bool:
+        """Platz für eine Verbindung: sofort, sonst bis CONNECTION_WAIT_SECONDS warten (Warteschlange).
+        Warten höchstens MAX_WAITING Verbindungen, bekommen die übrigen sofort «busy»."""
+        if self.connections.acquire(blocking=False):
+            return True
+        with self._waiting_lock:
+            if self._waiting >= MAX_WAITING:
+                return False
+            self._waiting += 1
+        try:
+            return self.connections.acquire(timeout=CONNECTION_WAIT_SECONDS)
+        finally:
+            with self._waiting_lock:
+                self._waiting -= 1
 
     def reserve(self, size: int) -> bool:
         """Wartet höchstens QUEUE_WAIT_SECONDS auf Platz im Speicherbudget."""

@@ -737,7 +737,10 @@ class SourceOption(BaseModel):
     detail: str | None = None
 
 
-SOURCES = {"participants", "protocols", "protocol_elements", "protocol_blocks", "images", "cycles", "templates", "lists", "list_columns", "events", "finance_accounts"}
+SOURCES = {
+    "participants", "protocols", "protocol_elements", "protocol_blocks", "images", "cycles", "templates", "lists", "list_columns",
+    "list_choice_options", "events", "finance_accounts",
+}
 
 
 @router.get("/documents/sources/{source}", response_model=list[SourceOption])
@@ -843,6 +846,20 @@ def list_source_options(
         from app.services import list_columns
 
         return [SourceOption(id=column.key, label=column.title) for column in list_columns.columns_of(definition)]
+    if source == "list_choice_options":
+        # Optionen der Auswahl-Spalten der gewählten Liste (Filter «Option», 1.17 L3): ID der Option,
+        # Text, Spaltentitel als Zusatz
+        require_permission(user, P.MEETINGS_EDIT)
+        definition = public_id_service.get_by_public_id(db, ListDefinition, list_id, tenant_id=tenant_id) if list_id else None
+        if definition is None:
+            return []
+        from app.services import field_values, list_columns
+
+        return [
+            SourceOption(id=option["id"], label=option["label"], detail=column.title)
+            for column in list_columns.columns_of(definition) if column.value_type == field_values.CHOICE
+            for option in field_values.options_of(column.config_json)
+        ]
     if source == "events":
         # K6: Dokumente enthalten nur Termine bis «intern» (providers/events.tenant_events)
         rows = db.scalars(select(Event).where(

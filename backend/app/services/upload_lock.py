@@ -5,7 +5,7 @@ quota lock.
 
 Gewartet wird blockierend, aber begrenzt (Concurrency-Audit CONC-008): vorher pollten die
 async-Aufrufer alle 50 ms ohne Obergrenze im Event-Loop. Alle Aufrufer laufen heute in einem
-Worker-Thread (core/offload.py, Galerie-Ingest, Word-Import). Interaktive Uploads warten höchstens
+Worker-Thread (core/offload.py, Galerie-Ingest). Interaktive Uploads warten höchstens
 INTERACTIVE_TIMEOUT_SECONDS und bekommen danach 503 mit Retry-After (main.py,
 upload_lock_busy_handler); Hintergrundjobs warten länger.
 """

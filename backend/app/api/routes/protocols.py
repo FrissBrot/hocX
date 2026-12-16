@@ -17,7 +17,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.base import MAX_QUERY_OFFSET
-from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolRevertRequest, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
+from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCreateSuggestion, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolRevertRequest, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
 from app.services import deletion_service, document_render_jobs, protocol_period_service, public_id_service, todo_fine_service
 from app.services.access_service import AccessService
@@ -29,7 +29,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_agenda_service import ChangesOutdated, ProtocolAgendaService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.models.collaboration_entities import ProtocolRevision
-from app.models.entities import AttendanceFine, CycleConfig, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference, WordImportDocument
+from app.models.entities import AttendanceFine, CycleConfig, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference
 
 router = APIRouter()
 service = ProtocolService()
@@ -184,8 +184,8 @@ def _reading_circle_infos(db: Session, protocols: list, user: CurrentUser | None
 
 
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:
-    """Converts raw Protocol ORM rows to ProtocolRead, bulk-attaching the latest PDF url
-    and Word-Import source link. Side-loaded data is looked up by the ORM rows' *internal*
+    """Converts raw Protocol ORM rows to ProtocolRead, bulk-attaching the latest PDF url.
+    Side-loaded data is looked up by the ORM rows' *internal*
     ids (still available here, before conversion to ProtocolRead's public id) - keep this
     combined instead of splitting into separate pre/post-conversion passes, since anything
     keying off ProtocolRead.id after conversion would only have the public UUID, not the
@@ -209,17 +209,6 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
         if row.protocol_id not in pdf_by_protocol:
             pdf_by_protocol[row.protocol_id] = row.file_public_id
 
-    import_rows = db.execute(
-        select(
-            WordImportDocument.protocol_id,
-            WordImportDocument.original_filename,
-            StoredFile.public_id.label("stored_file_public_id"),
-        )
-        .join(StoredFile, StoredFile.id == WordImportDocument.stored_file_id)
-        .where(WordImportDocument.protocol_id.in_(internal_ids))
-    ).all()
-    import_by_protocol = {row.protocol_id: (row.original_filename, row.stored_file_public_id) for row in import_rows}
-
     cycle_by_template, template_versions = _template_infos(db, {p.template_id for p in protocols})
     circle_infos = _reading_circle_infos(db, protocols, user)
     ProtocolRead.prime_public_ids(db, protocols)
@@ -235,10 +224,6 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
             r.reading_circle_name, r.reading_circle_frozen_at = circle_infos[p.reading_circle_id]
         if p.id in pdf_by_protocol:
             r.latest_pdf_url = f"/api/stored-files/{pdf_by_protocol[p.id]}/content"
-        if p.id in import_by_protocol:
-            filename, stored_file_public_id = import_by_protocol[p.id]
-            r.import_source_filename = filename
-            r.import_source_url = f"/api/stored-files/{stored_file_public_id}/content"
         result.append(r)
     return result
 
@@ -319,7 +304,38 @@ def preview_protocol(template_id: uuid.UUID, protocol_date: date,
     template = public_id_service.get_by_public_id(db, Template, template_id, tenant_id=user.current_tenant_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
-    return service.preview_names(db, tenant_id=user.current_tenant_id, template=template, protocol_date=protocol_date)
+    names = service.preview_names(db, tenant_id=user.current_tenant_id, template=template, protocol_date=protocol_date)
+    # Doppel-Hinweis im Dialog «Neues Protokoll» (1.17): ein lesbares Protokoll dieser Vorlage am
+    # selben Datum (dieselbe Leseregel wie die Liste, sonst kein Hinweis auf fremde Entwürfe).
+    read_scope = access_service.protocol_read_scope(db, user)
+    existing = db.scalar(
+        select(Protocol.public_id)
+        .where(
+            Protocol.tenant_id == user.current_tenant_id,
+            Protocol.template_id == template.id,
+            Protocol.protocol_date == protocol_date,
+            *([] if read_scope is None else [read_scope.condition(Protocol)]),
+        )
+        .order_by(Protocol.id)
+        .limit(1)
+    )
+    return {**names, "existing_protocol_id": str(existing) if existing is not None else None}
+
+
+@router.get("/protocols/create-suggestion", response_model=ProtocolCreateSuggestion)
+def protocol_create_suggestion(template_id: uuid.UUID, db: Session = Depends(get_db),
+                               user: CurrentUser = Depends(get_current_user)):
+    """Datumsvorschlag «Nächste Sitzung» für den Dialog «Neues Protokoll» (1.17), nur lesend."""
+    require_permission(user, P.MEETINGS_EDIT)
+    template = public_id_service.get_by_public_id(db, Template, template_id, tenant_id=user.current_tenant_id)
+    if template is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    read_scope = access_service.protocol_read_scope(db, user)
+    return service.create_suggestion(
+        db, tenant_id=user.current_tenant_id, template=template, today=todo_fine_service.today(),
+        can_read_event=event_read_scope(user).can_read,
+        visible=None if read_scope is None else read_scope.condition(Protocol),
+    )
 
 
 @router.post("/protocols/from-template", response_model=dict[str, uuid.UUID], status_code=status.HTTP_201_CREATED)

@@ -26,7 +26,7 @@
       },
       "syncNone": "Non salvare",
       "syncHelp": {
-        "event": "Il contenuto viene scritto anche in questo campo dell’evento (sempre sovrascritto). Nell’import Word un valore diverso si decide in revisione.",
+        "event": "Il contenuto viene scritto anche in questo campo dell’evento (sempre sovrascritto).",
         "todo": "Il contenuto viene scritto anche in questo campo dell’attività (sempre sovrascritto)."
       },
       "whichEvents": "Quali eventi?",

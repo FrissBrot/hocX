@@ -198,7 +198,7 @@ def duplicate_signature(path: "Path | bytes") -> tuple[float, np.ndarray] | None
         except OSError:
             return None  # fehlendes Original ist kein Beleg für ein Duplikat
     try:
-        reply = parser_client.call("duplicate_signature", data)
+        reply = parser_client.call("duplicate_signature", data, optional=True)
     except parser_client.ParserRejected:
         return None
     except parser_client.ParserUnavailable:
