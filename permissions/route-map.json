@@ -3637,6 +3637,87 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/journal": {
+      "handler": "finance_journal.list_journal",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/journal": {
+      "handler": "finance_journal.create_journal",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/journal-templates": {
+      "handler": "finance_journal.list_templates",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/journal-templates": {
+      "handler": "finance_journal.create_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.delete_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PATCH /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.update_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.list_entry_receipts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.upload_entry_receipts",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/reverse": {
+      "handler": "finance_journal.reverse_journal",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "GET /api/finance/ledger-accounts": {
       "handler": "finance_accounting.list_accounts",
       "requires": [

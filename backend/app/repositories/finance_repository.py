@@ -15,6 +15,7 @@ from app.models.entities import (
     FinanceTransaction,
     FiscalYear,
     LedgerAccount,
+    LedgerEntry,
     Protocol,
     Tenant,
     TodoFine,
@@ -57,6 +58,9 @@ LOCK_PROTOCOL = "protocol_finalized"
 LOCK_FISCAL_YEAR = "fiscal_year_closed"
 LOCK_REVERSED = "reversed"
 LOCK_REVERSAL = "reversal"
+# F2 (1710): einfache Buchung einer Journalbuchung (Geldkonto-Zeile). Im Kassenbuch nur lesbar
+# («Journalbuchung Nr. n», Nummer in locked_detail); geändert/storniert wird sie nur über das Journal.
+LOCK_JOURNAL = "journal_entry"
 
 
 def to_rappen(amount: Decimal | float | int | None) -> int:
@@ -445,6 +449,17 @@ class FinanceRepository:
                 locks.setdefault(tx.id, (LOCK_REVERSAL, None))
         for reversed_id in db.scalars(select(FinanceTransaction.reversal_of_id).where(FinanceTransaction.reversal_of_id.in_(ids))):
             locks.setdefault(reversed_id, (LOCK_REVERSED, None))
+        # F2: zu einer Journalbuchung gehörende einfache Buchung (Nummer als Hinweis); nur über das Journal änderbar
+        journal_ids = {tx.id: tx.journal_entry_id for tx in transactions if tx.journal_entry_id is not None}
+        if journal_ids:
+            numbers = dict(
+                db.execute(
+                    select(LedgerEntry.id, LedgerEntry.entry_number).where(LedgerEntry.id.in_(set(journal_ids.values())))
+                ).all()
+            )
+            for tx_id, entry_id in journal_ids.items():
+                number = numbers.get(entry_id)
+                locks.setdefault(tx_id, (LOCK_JOURNAL, str(number) if number is not None else None))
         return locks
 
     def _links(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, dict[str, uuid.UUID | None]]:
@@ -586,6 +601,11 @@ class FinanceRepository:
             return None
         if tx.reversal_of_id is not None:
             raise FinanceConflictError("Ein Storno lässt sich nicht stornieren.", code="reversal_not_reversible")
+        if tx.journal_entry_id is not None:
+            # F2: eine Journalbuchung storniert man im Journal (dort entsteht die Gegenbuchung mit Zeilen).
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einer Journalbuchung und wird im Journal storniert.", code=LOCK_JOURNAL
+            )
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
         # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
@@ -670,6 +690,8 @@ class FinanceRepository:
             message = "Diese Buchung ist storniert und kann nicht mehr geändert werden."
         elif reason == LOCK_REVERSAL:
             message = "Ein Storno kann nicht geändert werden (löschen macht es rückgängig)."
+        elif reason == LOCK_JOURNAL:
+            message = "Diese Buchung gehört zu einer Journalbuchung und wird nur über das Journal geändert (per Storno)."
         elif reason == LOCK_PROTOCOL:
             message = "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden."
         elif reason == LOCK_TODO_FINE:

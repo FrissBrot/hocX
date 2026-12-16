@@ -452,10 +452,14 @@ class VerifyResult:
     missing_entries: int
     unbalanced_entries: int
     mismatched_accounts: int
+    # Journal F2: Geldkonto-Zeilen einer Journalbuchung ≠ Summe der von ihr erzeugten einfachen Buchungen
+    journal_money_mismatches: int = 0
 
     @property
     def ok(self) -> bool:
-        return not (self.missing_entries or self.unbalanced_entries or self.mismatched_accounts)
+        return not (
+            self.missing_entries or self.unbalanced_entries or self.mismatched_accounts or self.journal_money_mismatches
+        )
 
 
 def verify(db: Session, tenant_id: int) -> VerifyResult:
@@ -468,7 +472,12 @@ def verify(db: Session, tenant_id: int) -> VerifyResult:
     entries = db.scalar(select(func.count()).select_from(LedgerEntry).where(LedgerEntry.tenant_id == tenant_id)) or 0
     missing = db.scalar(
         select(func.count()).select_from(
-            tx_ids.where(~select(LedgerEntry.id).where(LedgerEntry.finance_transaction_id == FinanceTransaction.id).exists()).subquery()
+            tx_ids.where(
+                # Journal-Geldbuchungen (F2) haben bewusst keinen eigenen Hauptbuch-Eintrag: ihre Zeilen
+                # stehen in der Journalbuchung (journal_entry_id), der Spiegel-Trigger überspringt sie.
+                FinanceTransaction.journal_entry_id.is_(None),
+                ~select(LedgerEntry.id).where(LedgerEntry.finance_transaction_id == FinanceTransaction.id).exists(),
+            ).subquery()
         )
     ) or 0
     unbalanced = db.scalar(
@@ -496,7 +505,10 @@ def verify(db: Session, tenant_id: int) -> VerifyResult:
             ) or 0
         if int(expected) != int(actual):
             mismatched += 1
-    return VerifyResult(int(transactions), int(entries), int(missing), int(unbalanced), mismatched)
+    from app.services import journal_service
+
+    journal_mismatches = len(journal_service.money_consistency(db, tenant_id))
+    return VerifyResult(int(transactions), int(entries), int(missing), int(unbalanced), mismatched, journal_mismatches)
 
 
 def backfill(db: Session, tenant_id: int) -> int:

@@ -457,7 +457,8 @@
     "not_collected": "Only collected fines can be refunded.",
     "no_transaction": "This fine no longer has a booking.",
     "foreign_currency_account": "Fines can only use accounts in the organisation currency. Choose another account.",
-    "transaction_frozen": "The transaction is closed or reversed: receipts can only be added, not deleted."
+    "transaction_frozen": "The transaction is closed or reversed: receipts can only be added, not deleted.",
+    "journal_entry": "This entry belongs to a journal entry and is only changed in the journal (by reversal)."
   },
   "locked": {
     "label": "Locked entry",
@@ -466,6 +467,8 @@
     "protocol": "Belongs to a finalized protocol. Correct it with a counter-entry only.",
     "protocolNumber": "Belongs to finalized protocol {number}. Correct it with a counter-entry only.",
     "fiscalYear": "The financial year {year} is closed. Corrections only by reversal.",
+    "journal": "Belongs to a journal entry. Change or reverse it only in the journal.",
+    "journalNumber": "Belongs to journal entry no. {number}. Change or reverse it only in the journal.",
     "reversed": "This entry has been reversed.",
     "reversal": "Reversal entry: cannot be changed. Deleting it undoes the reversal."
   },

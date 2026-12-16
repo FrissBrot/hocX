@@ -2517,6 +2517,10 @@ class FinanceTransaction(Base, TimestampMixin):
     # Storno statt Löschen nach dem Abschluss: Gegenbuchung mit Verweis auf die Original-Buchung
     reversal_of_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id"))
     reversal_reason: Mapped[str | None] = mapped_column(Text)
+    # Journal F2 (1710): eine Journalbuchung mit Geldkonto schreibt je Geldkonto-Zeile eine einfache
+    # Buchung für den Kassenbuch-Saldo. Der Spiegel-Trigger überspringt sie (Zeilen stehen im Journal),
+    # der Schutz lässt sie im Kassenbuch nicht direkt ändern (nur das Journal, per Storno, HX007).
+    journal_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="CASCADE"))
     # Versionsprüfung beim gleichzeitigen Bearbeiten (Entscheid E12, Migration 1050)
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
@@ -2540,7 +2544,10 @@ class FinanceReceipt(Base, TimestampMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
-    transaction_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="CASCADE"), nullable=False)
+    # Belege hängen an einer Buchung ODER (Journal, 1710) an einer Journalbuchung; genau eines von
+    # beidem (CHECK ck_finance_receipt_target). Vor 1710 war transaction_id Pflicht.
+    transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="CASCADE"))
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="CASCADE"))
     stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), nullable=False)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
@@ -2622,6 +2629,13 @@ class LedgerEntry(Base, TimestampMixin):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'simple'"))
     finance_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="CASCADE"))
+    # Journal F2 (1710): laufende Buchungsnummer je Geschäftsjahr (Trigger trg_ledger_entry_number),
+    # Storno im Journal (Verweis + Pflichtgrund), wer gebucht hat, Versionsstempel.
+    entry_number: Mapped[int | None] = mapped_column(Integer)
+    reversal_of_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id"))
+    reversal_reason: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
 
 class LedgerLine(Base):
@@ -2643,6 +2657,9 @@ class LedgerLine(Base):
     credit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
     # Währung des Geldkontos der Buchung (0880); Soll = Haben gilt je Währung
     currency: Mapped[str] = mapped_column(Text, nullable=False)
+    # Journal F2 (1710): Termin als Kostenstelle und freier Zeilentext
+    event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+    text: Mapped[str | None] = mapped_column(Text)
 
 
 class FiscalYear(Base):
@@ -2677,6 +2694,30 @@ class FiscalYear(Base):
     account_snapshot: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     assumed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class LedgerEntryTemplate(Base, TimestampMixin):
+    """Buchungsvorlage fürs Journal (F2, 1710): wiederkehrende Buchung als Muster (z. B. «Umbuchung
+    Bank → Kasse», «Rückstellung bilden»). ``lines`` ist eine JSON-Liste von Zeilen mit Konto
+    (``public_id``), Seite (``debit``/``credit``), festem Betrag in Rappen (oder frei) und Zeilentext;
+    geprüft wird sie im Dienst (journal_service)."""
+
+    __tablename__ = "ledger_entry_template"
+    __table_args__ = (
+        Index("idx_ledger_entry_template_tenant", "tenant_id", "sort_index", "id"),
+        Index("idx_ledger_entry_template_created_by", "created_by", postgresql_where=text("created_by IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    lines: Mapped[list] = mapped_column(JSONB(none_as_null=True), nullable=False, server_default=text("'[]'::jsonb"))
+    sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class UserProtocolTemplatePreference(Base):

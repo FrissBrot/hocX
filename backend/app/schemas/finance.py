@@ -197,9 +197,12 @@ class EventSettlementTotal(BaseModel):
 
 
 class FinanceReceiptRead(BaseModel):
-    """Beleg einer Buchung (1.16). Inhalt nur über /finance/receipts/{id}/content|thumbnail."""
+    """Beleg einer Buchung (1.16) oder einer Journalbuchung (F2). Inhalt nur über
+    /finance/receipts/{id}/content|thumbnail. Genau eines von ``transaction_id`` / ``entry_id``."""
     id: uuid.UUID
-    transaction_id: uuid.UUID
+    transaction_id: uuid.UUID | None = None
+    # Journalbuchung (F2): Beleg hängt an einer ledger_entry statt an einer einfachen Buchung
+    entry_id: uuid.UUID | None = None
     file_name: str
     mime_type: str | None
     size_bytes: int | None

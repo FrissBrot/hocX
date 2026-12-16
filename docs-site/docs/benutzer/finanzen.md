@@ -279,6 +279,12 @@ Siehe [Warum eine Buchung gesperrt ist](#buchungen-korrigieren): Sie gehört zu 
 abgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per
 [Storno](#storno).
 
+**Was bedeutet «Journalbuchung Nr. n» im Kassenbuch?**
+Mit eingeschalteter Buchhaltung kannst du im Journal freie Buchungen mit mehreren Soll- und
+Haben-Zeilen erfassen. Betrifft eine Zeile die Kasse oder die Bank, erscheint sie zusätzlich im
+Kassenbuch – dort nur zum Lesen, mit der Nummer der Journalbuchung. Geändert oder storniert wird eine
+solche Buchung nur im Journal. (Die Journal-Seite kommt mit der Buchhaltungs-Oberfläche.)
+
 **Warum wird mein Betrag abgelehnt?**
 Erlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.
 
