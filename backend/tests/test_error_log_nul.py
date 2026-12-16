@@ -18,13 +18,14 @@ def _request(path: str) -> Request:
 def test_nul_in_path_and_message_is_still_recorded(db):
     tenant = make_tenant(db, "Fehlerprotokoll NUL")
 
-    record_system_error(
+    reference = record_system_error(
         db, exc=ValueError("kaputt\x00drin"), request=_request("/api/lists/a\x00b"), tenant_id=tenant.id, status_code=500
     )
 
     entry = db.scalars(select(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant.id)).one()
     assert entry.request_path == "/api/lists/a\\x00b"
-    assert entry.error_message == "kaputt\\x00drin"
+    # Fehler-ID (X-02) als Präfix, danach der bereinigte Text ohne NUL
+    assert entry.error_message == f"[{reference}] kaputt\\x00drin"
     assert "\x00" not in (entry.traceback or "")
 
 
