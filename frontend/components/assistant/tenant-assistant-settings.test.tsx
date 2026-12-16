@@ -20,7 +20,7 @@ function settings(enabled: boolean): AssistantTenantSettings {
     usage: { month: "2026-12-01", quota: 0, used: 0, reserved: 0, remaining: 0, questions: { help: 0, data: 0, deep: 0, free: 0 }, history: [], limit_reached: false, composition: { plan: 0, packages: [] } },
     tariffs: { S: 1, M: 5, L: 25 },
     help_per_day: 5,
-    data: { enabled: false, offer_reason: null, areas: [], all_areas: ["protocols", "todos", "events", "files"], confidential: false },
+    data: { enabled: false, offer_reason: null, areas: [], all_areas: ["protocols", "todos", "events", "files"], confidential: false, finance: false },
     history: { days: 0, max_days: 30 },
   } as unknown as AssistantTenantSettings;
 }
@@ -40,12 +40,20 @@ describe("TenantAssistantSettings (Schritte)", () => {
     expect((screen.getAllByRole("button", { name: "Speichern" })[0] as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("zeigt bei eingeschaltetem Assistenten Schritt 2 mit den Bereichen", () => {
+  it("zeigt bei eingeschaltetem Assistenten Schritt 2 mit den Bereichen und Schritt 3 mit Finanzzahlen", () => {
     render(<TenantAssistantSettings initialSettings={settings(true)} />);
     expect(screen.queryByText("Braucht Schritt 1.")).toBeNull();
-    // Fragen zu Daten sind optional: erst «Einrichten» zeigt die Bereiche
-    expect(screen.queryByText("Freigegebene Bereiche")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Einrichten" }));
+    // Neues Design: die Bereiche stehen direkt, ohne «Einrichten»-Zwischenschritt
     expect(screen.getByText("Freigegebene Bereiche")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Einrichten" })).toBeNull();
+    // Schritt 3: vertraulich + neuer Schalter «Fragen zu Finanzzahlen» + Verlauf
+    expect(screen.getByRole("switch", { name: /Fragen zu Finanzzahlen/ })).toBeTruthy();
+    expect(screen.getByText("Verlauf")).toBeTruthy();
+  });
+
+  it("sperrt «Fragen zu Finanzzahlen», solange vertrauliche Inhalte aus sind", () => {
+    render(<TenantAssistantSettings initialSettings={settings(true)} />);
+    const finance = screen.getByRole("switch", { name: /Fragen zu Finanzzahlen/ }) as HTMLButtonElement;
+    expect(finance.disabled).toBe(true);
   });
 });
