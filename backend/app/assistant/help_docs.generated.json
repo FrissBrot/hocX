@@ -1420,11 +1420,20 @@
    "anchor": "modus-erweitert",
    "page_title": "Dokumente & Document Studio",
    "heading": "Modus «Erweitert» und «Experte»",
-   "text": " bzw. am Ende des\ngewählten Bereichs eingefügt. Die Bereichsknöpfe links neben der Seite (Kopfzeile, Inhalt,\nFusszeile) wählen, wohin neue Elemente kommen.\nDatenfelder: Im Tab Daten stehen alle Felder, die hocX füllen kann (Organisation,\nDokument, Protokoll, Pendenzen, Termine, Mitglieder, Finanzen, Statistik). Ein Feld einfügen\nergibt einen Text mit Platzhalter, eine Liste (z. B. «Aktive Mitglieder») eine Tabelle mit einer\nZeile pro Eintrag. In Texten lassen sich Datenfelder mit festem Text mischen, mit Format (z. B.\nDatum lang oder kurz) und einem Ersatztext, falls das Feld leer ist.\nFachkomponenten wie Anwesenheit, Pendenzen, Kontostände, Diagramme oder\nUnterschriftsfelder haben eigene Einstellungen (Zeitraum, Spalten, Filter, Gruppierung) im\nEigenschaftenbereich.",
+   "text": " bzw. am Ende des\ngewählten Bereichs eingefügt. Die Bereichsknöpfe links neben der Seite (Kopfzeile, Inhalt,\nFusszeile) wählen, wohin neue Elemente kommen.\nDatenfelder: Im Tab Daten stehen alle Felder, die hocX füllen kann (Organisation,\nDokument, Protokoll, Pendenzen, Termine, Mitglieder, Finanzen, Statistik). Ein Feld einfügen\nergibt einen Text mit Platzhalter, eine Liste (z. B. «Aktive Mitglieder») eine Tabelle mit einer\nZeile pro Eintrag. In Texten lassen sich Datenfelder mit festem Text mischen, mit Format (z. B.\nDatum lang oder kurz) und einem Ersatztext, falls das Feld leer ist.\nFachkomponenten wie Anwesenheit, Pendenzen, Kontostände, Diagramme oder\nUnterschriftsfelder haben eigene Einstellungen (Zeitraum, Spalten, Filter, Gruppierung) im\nEigenschaftenbereich.\nKontaktdaten der Mitglieder: Die Mitgliederliste und das Feld «Aktive Mitglieder» kennen\nneben Name, E-Mail und Rollen auch den Übername, die Mobilnummer, das Geburtsdatum und einen\nmehrzeiligen Adressblock in Schweizer Form (Name, Strasse, PLZ und Ort, Land nur ausserhalb\nder Schweiz) – gut für Serienbriefe und Rechnungen. Adresse, Telefon und Geburtsdatum erscheinen\nnur, wenn du das Recht Kontaktdaten ansehen und ein",
    "part": 1
   },
   {
-   "id": "dokumente#modi#18",
+   "id": "dokumente#modus-erweitert#18",
+   "page": "benutzer/dokumente/",
+   "anchor": "modus-erweitert",
+   "page_title": "Dokumente & Document Studio",
+   "heading": "Modus «Erweitert» und «Experte»",
+   "text": "en zweiten Faktor hast; sonst bleibt die\nSpalte mit einem Hinweis leer. Ein Dokument mit diesen Angaben ist vertraulich und verlässt\nhocX nur verschlüsselt. Der Übername ist für alle sichtbar, die Mitglieder sehen.\nDas Verzeichnis Funktionen gruppiert die Mitglieder nach ihrer Funktion (aus der\nFunktions-Liste der Organisation, Stand wählbar). Eine als vertraulich eingestufte Liste bleibt\nauch hier für Unberechtigte unsichtbar. Die Beispielvorlagen Adressliste und Funktionen\nsind damit bereits vorbereitet.",
+   "part": 2
+  },
+  {
+   "id": "dokumente#modi#19",
    "page": "benutzer/dokumente/",
    "anchor": "modi",
    "page_title": "Dokumente & Document Studio",
@@ -1433,7 +1442,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#darstellung-der-elemente-und-bausteine#19",
+   "id": "dokumente#darstellung-der-elemente-und-bausteine#20",
    "page": "benutzer/dokumente/",
    "anchor": "darstellung-der-elemente-und-bausteine",
    "page_title": "Dokumente & Document Studio",
@@ -1442,7 +1451,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#bedingungen-und-wiederholen#20",
+   "id": "dokumente#bedingungen-und-wiederholen#21",
    "page": "benutzer/dokumente/",
    "anchor": "bedingungen-und-wiederholen",
    "page_title": "Dokumente & Document Studio",
@@ -1451,7 +1460,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#seiten#21",
+   "id": "dokumente#seiten#22",
    "page": "benutzer/dokumente/",
    "anchor": "seiten",
    "page_title": "Dokumente & Document Studio",
@@ -1460,7 +1469,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#arbeitsflaeche#22",
+   "id": "dokumente#arbeitsflaeche#23",
    "page": "benutzer/dokumente/",
    "anchor": "arbeitsflaeche",
    "page_title": "Dokumente & Document Studio",
@@ -1469,7 +1478,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#arbeitsflaeche#23",
+   "id": "dokumente#arbeitsflaeche#24",
    "page": "benutzer/dokumente/",
    "anchor": "arbeitsflaeche",
    "page_title": "Dokumente & Document Studio",
@@ -1478,7 +1487,7 @@
    "part": 1
   },
   {
-   "id": "dokumente#arbeitsflaeche#24",
+   "id": "dokumente#arbeitsflaeche#25",
    "page": "benutzer/dokumente/",
    "anchor": "arbeitsflaeche",
    "page_title": "Dokumente & Document Studio",
@@ -1487,7 +1496,7 @@
    "part": 2
   },
   {
-   "id": "dokumente#speichern-und-tastatur#25",
+   "id": "dokumente#speichern-und-tastatur#26",
    "page": "benutzer/dokumente/",
    "anchor": "speichern-und-tastatur",
    "page_title": "Dokumente & Document Studio",
@@ -1496,7 +1505,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#corporate-design#26",
+   "id": "dokumente#corporate-design#27",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1505,7 +1514,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#corporate-design#27",
+   "id": "dokumente#corporate-design#28",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1514,7 +1523,7 @@
    "part": 1
   },
   {
-   "id": "dokumente#corporate-design#28",
+   "id": "dokumente#corporate-design#29",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1523,7 +1532,7 @@
    "part": 2
   },
   {
-   "id": "dokumente#corporate-design#29",
+   "id": "dokumente#corporate-design#30",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1532,7 +1541,7 @@
    "part": 3
   },
   {
-   "id": "dokumente#bilder-schriften-und-komponenten#30",
+   "id": "dokumente#bilder-schriften-und-komponenten#31",
    "page": "benutzer/dokumente/",
    "anchor": "bilder-schriften-und-komponenten",
    "page_title": "Dokumente & Document Studio",
@@ -1541,7 +1550,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#versionen-und-echtheit#31",
+   "id": "dokumente#versionen-und-echtheit#32",
    "page": "benutzer/dokumente/",
    "anchor": "versionen-und-echtheit",
    "page_title": "Dokumente & Document Studio",
@@ -1550,7 +1559,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#pruefvermerk#32",
+   "id": "dokumente#pruefvermerk#33",
    "page": "benutzer/dokumente/",
    "anchor": "pruefvermerk",
    "page_title": "Dokumente & Document Studio",
@@ -1559,7 +1568,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#faq#33",
+   "id": "dokumente#faq#34",
    "page": "benutzer/dokumente/",
    "anchor": "faq",
    "page_title": "Dokumente & Document Studio",

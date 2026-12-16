@@ -361,6 +361,14 @@
     "transactions_list": {
       "description": "Buchungen mit Zwischensummen.",
       "name": "Buchungsliste"
+    },
+    "members_addresses": {
+      "description": "Mitglieder mit mehrzeiligem Adressblock.",
+      "name": "Adressliste"
+    },
+    "members_functions": {
+      "description": "Mitglieder nach Funktion gruppiert.",
+      "name": "Funktionen"
     }
   },
   "toolbar": {

@@ -406,6 +406,16 @@ def _members_standard() -> dict[str, Any]:
     return content([*doc_heading(), data("members", "member_list", params={"columns": ["email", "role", "joined_at"]})])
 
 
+def _members_addresses() -> dict[str, Any]:
+    # Adressliste (1.18, P9): Name und mehrzeiliger Adressblock; nur mit participants.contact_details
+    return content([*doc_heading(), data("members", "member_list", params={"columns": ["address_block", "phone_mobile"]})])
+
+
+def _members_functions() -> dict[str, Any]:
+    # Funktionen (1.18, P9): Verzeichnis nach Funktion (Funktions-Liste der Organisation, Stand heute)
+    return content([*doc_heading(), data("members", "member_directory", params={"columns": ["email"]})])
+
+
 def _todos_standard() -> dict[str, Any]:
     return content([*doc_heading(), data("todos", "todo_table", params={"status": "open", "columns": ["status", "assignee", "due", "protocol"]})])
 
@@ -540,6 +550,8 @@ SYSTEM_TEMPLATES: tuple[SystemTemplate, ...] = (
     SystemTemplate("attendance_sheet_standard", "attendance_sheet", "standard", _attendance_sheet_standard, platform_default=True, sort_index=1),
     SystemTemplate("signature_sheet", "attendance_sheet", "signature", _signature_sheet, sort_index=2),
     SystemTemplate("members_standard", "members", "standard", _members_standard, platform_default=True),
+    SystemTemplate("members_addresses", "members", "addresses", _members_addresses, sort_index=2),
+    SystemTemplate("members_functions", "members", "functions", _members_functions, sort_index=3),
     SystemTemplate("todos_standard", "todos", "standard", _todos_standard, platform_default=True, sort_index=1),
     SystemTemplate("todos_by_person", "todos", "by_person", _todos_by_person, sort_index=2),
     SystemTemplate("events_agenda", "events", "agenda", _events_agenda, platform_default=True, sort_index=1),

@@ -23,7 +23,8 @@
     "session_notes": "Sitzungsnotizen",
     "signature_fields": "Unterschriftsfelder",
     "stat_table": "Statistiktabelle",
-    "todo_table": "Pendenzen"
+    "todo_table": "Pendenzen",
+    "member_directory": "Verzeichnis nach Funktion"
   },
   "componentHelp": {
     "attendance": "Anwesende, Entschuldigte und Abwesende der Sitzung.",
@@ -49,7 +50,8 @@
     "session_notes": "Notizen der Sitzung.",
     "signature_fields": "Linien für Unterschriften mit Ort und Datum.",
     "stat_table": "Statistik als Tabelle.",
-    "todo_table": "Pendenzen mit Zuständigen und Fälligkeit."
+    "todo_table": "Pendenzen mit Zuständigen und Fälligkeit.",
+    "member_directory": "Mitglieder nach Funktion gruppiert (Funktions-Liste, Stand wählbar)."
   },
   "components": {
     "actions": "Aktionen",
@@ -149,7 +151,8 @@
       "upcoming_events_table": "Kommende Termine (Tabelle)",
       "verify_note": "Prüfvermerk",
       "version": "Version",
-      "watermark": "Wasserzeichen"
+      "watermark": "Wasserzeichen",
+      "member_directory": "Verzeichnis nach Funktion"
     },
     "help": {
       "absolute_layer": "Elemente frei positionieren, z. B. für ein Deckblatt.",
@@ -211,7 +214,8 @@
       "upcoming_events_table": "Tabelle aus den nächsten Terminen.",
       "verify_note": "Hinweis zur Echtheitsprüfung des PDFs.",
       "version": "Version des Protokolls.",
-      "watermark": "Schräger Text oder Bild hinter dem Inhalt."
+      "watermark": "Schräger Text oder Bild hinter dem Inhalt.",
+      "member_directory": "Mitglieder nach Funktion gruppiert."
     },
     "loadFailed": "Die Vorlagen konnten nicht geladen werden.",
     "name": "Name",
@@ -370,7 +374,8 @@
     "year": "Jahr",
     "filter_option_id": "Filter: Option",
     "filter_bool": "Filter: Ja/Nein",
-    "show_totals": "Summe anzeigen"
+    "show_totals": "Summe anzeigen",
+    "at": "Stichtag"
   },
   "catalog": {
     "open": "Katalog durchsuchen",

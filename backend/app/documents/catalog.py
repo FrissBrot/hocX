@@ -147,13 +147,30 @@ class AttendanceMatrixParams(PeriodParams):
     show_rates: bool = True
 
 
-MemberColumn = Literal["email", "role", "joined_at", "left_at", "status"]
+# Übername (nickname) ist für alle sichtbar; phone_mobile/address_block/street/zip/town/birthdate
+# tragen die Marke «contact_details» (nur mit participants.contact_details + MFA, 1.18 P9).
+MemberColumn = Literal[
+    "nickname", "email", "role", "joined_at", "left_at", "status",
+    "phone_mobile", "address_block", "street", "zip", "town", "birthdate",
+]
 
 
 class MemberListParams(_Params):
     active_only: bool = True
     columns: list[MemberColumn] = Field(default_factory=lambda: ["email", "joined_at"])
     template_id: uuid.UUID | None = Field(None, json_schema_extra=_source("templates"))
+
+
+class MemberDirectoryParams(_Params):
+    """Verzeichnis nach Funktion (1.18, P9): je Eintrag einer Profil-Liste (Standard: Funktions-Liste)
+    die am Stichtag zugewiesenen Mitglieder. Nur sichtbare Listen (P5); eine vertrauliche Liste macht
+    den Export «vertraulich»."""
+
+    # Profil-Liste; leer = Funktions-Liste der Organisation
+    list_id: uuid.UUID | None = Field(None, json_schema_extra=_source("lists"))
+    at: date | None = None
+    active_only: bool = True
+    columns: list[MemberColumn] = Field(default_factory=list)
 
 
 class SignatureFieldParam(_Params):
@@ -396,6 +413,7 @@ CATALOG: dict[str, CatalogEntry] = {
         CatalogEntry("attendance", "people", ProtocolRefParams),
         CatalogEntry("attendance_matrix", "people", AttendanceMatrixParams),
         CatalogEntry("member_list", "people", MemberListParams, access="writer"),
+        CatalogEntry("member_directory", "people", MemberDirectoryParams, access="writer"),
         CatalogEntry("signature_fields", "forms", SignatureFieldsParams),
         CatalogEntry("attendance_sheet", "people", AttendanceSheetParams, access="writer"),
         CatalogEntry("todo_table", "tasks", TodoTableParams),
@@ -428,7 +446,7 @@ def validate_spec(spec: BlockSpec) -> _Params:
 
 # Elementarten (brand.APPEARANCE_VARIANTS), deren Darstellung ein Block dieser Komponente im
 # Designer übersteuern kann. Traktanden enthalten alle Blockarten eines Protokolls.
-_TABLE_COMPONENTS = ("matrix", "attendance_matrix", "member_list", "attendance_sheet", "todo_table", "event_table", "list_table", "finance_transactions", "fines", "stat_table")
+_TABLE_COMPONENTS = ("matrix", "attendance_matrix", "member_list", "member_directory", "attendance_sheet", "todo_table", "event_table", "list_table", "finance_transactions", "fines", "stat_table")
 APPEARANCE_KINDS: dict[str, tuple[str, ...]] = {
     **{name: ("table",) for name in _TABLE_COMPONENTS},
     "matrix": ("matrix", "table"),

@@ -361,6 +361,14 @@
     "transactions_list": {
       "description": "Écritures avec sous-totaux.",
       "name": "Liste des écritures"
+    },
+    "members_addresses": {
+      "description": "Membres avec bloc d’adresse sur plusieurs lignes.",
+      "name": "Liste d’adresses"
+    },
+    "members_functions": {
+      "description": "Membres regroupés par fonction.",
+      "name": "Fonctions"
     }
   },
   "toolbar": {

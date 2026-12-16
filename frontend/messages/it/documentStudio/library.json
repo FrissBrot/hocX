@@ -23,7 +23,8 @@
     "session_notes": "Note della seduta",
     "signature_fields": "Campi firma",
     "stat_table": "Tabella statistica",
-    "todo_table": "Attività"
+    "todo_table": "Attività",
+    "member_directory": "Elenco per funzione"
   },
   "componentHelp": {
     "attendance": "Presenti, giustificati e assenti della seduta.",
@@ -49,7 +50,8 @@
     "session_notes": "Note della seduta.",
     "signature_fields": "Linee per firme con luogo e data.",
     "stat_table": "Statistiche come tabella.",
-    "todo_table": "Attività con responsabili e scadenze."
+    "todo_table": "Attività con responsabili e scadenze.",
+    "member_directory": "Membri raggruppati per funzione (elenco delle funzioni, data selezionabile)."
   },
   "components": {
     "actions": "Azioni",
@@ -149,7 +151,8 @@
       "upcoming_events_table": "Appuntamenti futuri (tabella)",
       "verify_note": "Nota di verifica",
       "version": "Versione",
-      "watermark": "Filigrana"
+      "watermark": "Filigrana",
+      "member_directory": "Elenco per funzione"
     },
     "help": {
       "absolute_layer": "Posiziona liberamente, es. per una copertina.",
@@ -211,7 +214,8 @@
       "upcoming_events_table": "Tabella dei prossimi appuntamenti.",
       "verify_note": "Nota sulla verifica del PDF.",
       "version": "Versione del verbale.",
-      "watermark": "Testo obliquo o immagine dietro il contenuto."
+      "watermark": "Testo obliquo o immagine dietro il contenuto.",
+      "member_directory": "Membri raggruppati per funzione."
     },
     "loadFailed": "Impossibile caricare i modelli.",
     "name": "Nome",
@@ -370,7 +374,8 @@
     "year": "Anno",
     "filter_option_id": "Filtro: opzione",
     "filter_bool": "Filtro: sì/no",
-    "show_totals": "Mostra totale"
+    "show_totals": "Mostra totale",
+    "at": "Data di riferimento"
   },
   "catalog": {
     "open": "Sfoglia il catalogo",

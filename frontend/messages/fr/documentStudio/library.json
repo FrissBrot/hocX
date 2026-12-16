@@ -23,7 +23,8 @@
     "session_notes": "Notes de séance",
     "signature_fields": "Champs de signature",
     "stat_table": "Tableau statistique",
-    "todo_table": "Tâches"
+    "todo_table": "Tâches",
+    "member_directory": "Répertoire par fonction"
   },
   "componentHelp": {
     "attendance": "Présents, excusés et absents de la séance.",
@@ -49,7 +50,8 @@
     "session_notes": "Notes de la séance.",
     "signature_fields": "Lignes de signature avec lieu et date.",
     "stat_table": "Statistiques en tableau.",
-    "todo_table": "Tâches avec responsables et échéances."
+    "todo_table": "Tâches avec responsables et échéances.",
+    "member_directory": "Membres regroupés par fonction (liste des fonctions, date au choix)."
   },
   "components": {
     "actions": "Actions",
@@ -149,7 +151,8 @@
       "upcoming_events_table": "Événements à venir (tableau)",
       "verify_note": "Mention de vérification",
       "version": "Version",
-      "watermark": "Filigrane"
+      "watermark": "Filigrane",
+      "member_directory": "Répertoire par fonction"
     },
     "help": {
       "absolute_layer": "Positionner librement, p. ex. pour une couverture.",
@@ -211,7 +214,8 @@
       "upcoming_events_table": "Tableau des prochains événements.",
       "verify_note": "Mention de vérification du PDF.",
       "version": "Version du procès-verbal.",
-      "watermark": "Texte oblique ou image derrière le contenu."
+      "watermark": "Texte oblique ou image derrière le contenu.",
+      "member_directory": "Membres regroupés par fonction."
     },
     "loadFailed": "Les modèles n’ont pas pu être chargés.",
     "name": "Nom",
@@ -370,7 +374,8 @@
     "year": "Année",
     "filter_option_id": "Filtre : option",
     "filter_bool": "Filtre : oui/non",
-    "show_totals": "Afficher le total"
+    "show_totals": "Afficher le total",
+    "at": "Date de référence"
   },
   "catalog": {
     "open": "Parcourir le catalogue",

@@ -124,7 +124,8 @@
     "chart": "Graphique",
     "stat_table": "Tableau statistique",
     "qr_link": "Code QR",
-    "generic_table": "Tableau"
+    "generic_table": "Tableau",
+    "member_directory": "Répertoire par fonction"
   },
   "empty": {
     "heading": "Aucun titre.",
@@ -160,7 +161,8 @@
     "chart": "Aucune donnée pour ce graphique.",
     "stat_table": "Aucune donnée.",
     "qr_link": "Aucun lien.",
-    "generic_table": "Aucune entrée."
+    "generic_table": "Aucune entrée.",
+    "member_directory": "Aucune fonction enregistrée."
   },
   "due": {
     "nextSession": "prochaine séance",
@@ -334,7 +336,8 @@
     "statisticsScope": "Incomplet : les chiffres ne couvrent que les modèles auxquels tu as accès (autorisation manquante).",
     "statisticsFinal": "Incomplet : les chiffres ne couvrent que les procès-verbaux clôturés (autorisation manquante pour les brouillons).",
     "contactsHidden": "Non inclus : adresses e-mail des membres (autorisation manquante).",
-    "rolesHidden": "Non inclus : rôles des membres (autorisation manquante)."
+    "rolesHidden": "Non inclus : rôles des membres (autorisation manquante).",
+    "contactDetailsHidden": "Non inclus : coordonnées des membres – adresse, téléphone, date de naissance (autorisation manquante)."
   },
   "missingAccess": {
     "messagePdfOne": "Il te manque ce droit pour ce PDF : {items}. Demande à une personne qui a ce droit de créer le PDF.",
@@ -356,7 +359,8 @@
       "meetings_read_drafts": "Voir les brouillons",
       "todos_read_all": "Voir toutes les tâches",
       "files_read": "Voir les fichiers",
-      "photos_read": "Voir les photos"
+      "photos_read": "Voir les photos",
+      "participants_contact_details": "Voir les coordonnées"
     },
     "classification": "Habilitation pour les contenus confidentiels (niveau maximal de ton rôle)",
     "classificationMfa": "Connexion avec un deuxième facteur",

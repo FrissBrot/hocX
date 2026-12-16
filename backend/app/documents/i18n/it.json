@@ -94,6 +94,7 @@
     "kpi_tiles": "Indicatori",
     "list_table": "Elenco",
     "matrix": "Matrice",
+    "member_directory": "Elenco per funzione",
     "member_list": "Elenco dei membri",
     "page_break": "Interruzione di pagina",
     "protocol_element": "Elemento del verbale",
@@ -142,10 +143,12 @@
   },
   "col": {
     "account": "Conto",
+    "address": "Indirizzo",
     "amount": "Importo",
     "assignee": "Responsabile",
     "avgParticipants": "Media partecipanti",
     "balance": "Saldo",
+    "birthdate": "Data di nascita",
     "cancelled": "Annullato",
     "count": "Numero",
     "date": "Data",
@@ -161,6 +164,7 @@
     "location": "Luogo",
     "month": "Mese",
     "name": "Nome",
+    "nickname": "Soprannome",
     "organizers": "Organizzazione",
     "participants": "Partecipanti",
     "person": "Persona",
@@ -176,11 +180,14 @@
     "spezialCount2": "Numero speciale 2",
     "spezialCount3": "Numero speciale 3",
     "status": "Stato",
+    "street": "Via",
     "tags": "Tag",
     "task": "Compito",
     "title": "Titolo",
     "total": "Totale",
-    "value": "Valore"
+    "town": "Località",
+    "value": "Valore",
+    "zip": "NAP"
   },
   "dataExport": {
     "col": {
@@ -1059,6 +1066,7 @@
     "kpi_tiles": "Nessun indicatore.",
     "list_table": "Nessuna voce.",
     "matrix": "Nessuna voce.",
+    "member_directory": "Nessuna funzione registrata.",
     "member_list": "Nessun membro.",
     "page_break": "–",
     "protocol_element": "Nessun contenuto.",
@@ -1283,6 +1291,7 @@
       "finances_read": "Vedere il libro cassa",
       "meetings_edit": "Modificare le sedute",
       "meetings_read_drafts": "Vedere le bozze",
+      "participants_contact_details": "Vedere i recapiti",
       "participants_contacts": "Vedere gli indirizzi e-mail",
       "participants_manage": "Gestire i partecipanti",
       "photos_read": "Vedere le foto",
@@ -1339,6 +1348,7 @@
     "prepared": "Seduta"
   },
   "restricted": {
+    "contactDetailsHidden": "Non inclusi: recapiti dei membri – indirizzo, telefono, data di nascita (autorizzazione mancante).",
     "contactsHidden": "Non inclusi: indirizzi e-mail dei membri (autorizzazione mancante).",
     "financeHidden": "Non inclusi: saldo e movimenti del conto (autorizzazione mancante).",
     "finesHidden": "Non incluse: multe di altre persone ({count}) (autorizzazione mancante).",

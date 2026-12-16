@@ -94,6 +94,7 @@
     "kpi_tiles": "Key figures",
     "list_table": "List",
     "matrix": "Matrix",
+    "member_directory": "Directory by function",
     "member_list": "Member list",
     "page_break": "Page break",
     "protocol_element": "Protocol section",
@@ -142,10 +143,12 @@
   },
   "col": {
     "account": "Account",
+    "address": "Address",
     "amount": "Amount",
     "assignee": "Assignee",
     "avgParticipants": "Avg. participants",
     "balance": "Balance",
+    "birthdate": "Date of birth",
     "cancelled": "Cancelled",
     "count": "Count",
     "date": "Date",
@@ -161,6 +164,7 @@
     "location": "Location",
     "month": "Month",
     "name": "Name",
+    "nickname": "Nickname",
     "organizers": "Organizers",
     "participants": "Participants",
     "person": "Person",
@@ -176,11 +180,14 @@
     "spezialCount2": "Special number 2",
     "spezialCount3": "Special number 3",
     "status": "Status",
+    "street": "Street",
     "tags": "Tags",
     "task": "Task",
     "title": "Title",
     "total": "Total",
-    "value": "Value"
+    "town": "Town",
+    "value": "Value",
+    "zip": "Postcode"
   },
   "dataExport": {
     "col": {
@@ -1059,6 +1066,7 @@
     "kpi_tiles": "No key figures.",
     "list_table": "No entries.",
     "matrix": "No entries.",
+    "member_directory": "No functions recorded.",
     "member_list": "No members.",
     "page_break": "–",
     "protocol_element": "No content.",
@@ -1283,6 +1291,7 @@
       "finances_read": "View cash book",
       "meetings_edit": "Edit meetings",
       "meetings_read_drafts": "View drafts",
+      "participants_contact_details": "View contact details",
       "participants_contacts": "View email addresses",
       "participants_manage": "Manage participants",
       "photos_read": "View photos",
@@ -1339,6 +1348,7 @@
     "prepared": "Meeting"
   },
   "restricted": {
+    "contactDetailsHidden": "Not included: members’ contact details – address, phone, date of birth (missing permission).",
     "contactsHidden": "Not included: members’ email addresses (missing permission).",
     "financeHidden": "Not included: account balance and transactions (missing permission).",
     "finesHidden": "Not included: fines of other people ({count}) (missing permission).",

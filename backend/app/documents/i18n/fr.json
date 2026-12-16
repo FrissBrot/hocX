@@ -94,6 +94,7 @@
     "kpi_tiles": "Indicateurs",
     "list_table": "Liste",
     "matrix": "Matrice",
+    "member_directory": "Répertoire par fonction",
     "member_list": "Liste des membres",
     "page_break": "Saut de page",
     "protocol_element": "Élément du procès-verbal",
@@ -142,10 +143,12 @@
   },
   "col": {
     "account": "Compte",
+    "address": "Adresse",
     "amount": "Montant",
     "assignee": "Responsable",
     "avgParticipants": "Moy. participants",
     "balance": "Solde",
+    "birthdate": "Date de naissance",
     "cancelled": "Annulé",
     "count": "Nombre",
     "date": "Date",
@@ -161,6 +164,7 @@
     "location": "Lieu",
     "month": "Mois",
     "name": "Nom",
+    "nickname": "Surnom",
     "organizers": "Organisation",
     "participants": "Participants",
     "person": "Personne",
@@ -176,11 +180,14 @@
     "spezialCount2": "Nombre spécial 2",
     "spezialCount3": "Nombre spécial 3",
     "status": "Statut",
+    "street": "Rue",
     "tags": "Tags",
     "task": "Tâche",
     "title": "Titre",
     "total": "Total",
-    "value": "Valeur"
+    "town": "Localité",
+    "value": "Valeur",
+    "zip": "NPA"
   },
   "dataExport": {
     "col": {
@@ -1059,6 +1066,7 @@
     "kpi_tiles": "Aucun indicateur.",
     "list_table": "Aucune entrée.",
     "matrix": "Aucune entrée.",
+    "member_directory": "Aucune fonction enregistrée.",
     "member_list": "Aucun membre.",
     "page_break": "–",
     "protocol_element": "Aucun contenu.",
@@ -1283,6 +1291,7 @@
       "finances_read": "Voir le livre de caisse",
       "meetings_edit": "Modifier les séances",
       "meetings_read_drafts": "Voir les brouillons",
+      "participants_contact_details": "Voir les coordonnées",
       "participants_contacts": "Voir les adresses e-mail",
       "participants_manage": "Gérer les participants",
       "photos_read": "Voir les photos",
@@ -1339,6 +1348,7 @@
     "prepared": "Séance"
   },
   "restricted": {
+    "contactDetailsHidden": "Non inclus : coordonnées des membres – adresse, téléphone, date de naissance (autorisation manquante).",
     "contactsHidden": "Non inclus : adresses e-mail des membres (autorisation manquante).",
     "financeHidden": "Non inclus : solde et écritures du compte (autorisation manquante).",
     "finesHidden": "Non inclus : amendes d’autres personnes ({count}) (autorisation manquante).",

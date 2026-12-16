@@ -23,7 +23,8 @@
     "session_notes": "Meeting notes",
     "signature_fields": "Signature fields",
     "stat_table": "Statistics table",
-    "todo_table": "Tasks"
+    "todo_table": "Tasks",
+    "member_directory": "Directory by function"
   },
   "componentHelp": {
     "attendance": "Present, excused and absent people of the meeting.",
@@ -49,7 +50,8 @@
     "session_notes": "Notes of the meeting.",
     "signature_fields": "Lines for signatures with place and date.",
     "stat_table": "Statistics as a table.",
-    "todo_table": "Tasks with assignees and due dates."
+    "todo_table": "Tasks with assignees and due dates.",
+    "member_directory": "Members grouped by function (function list, date selectable)."
   },
   "components": {
     "actions": "Actions",
@@ -149,7 +151,8 @@
       "upcoming_events_table": "Upcoming events (table)",
       "verify_note": "Verification note",
       "version": "Version",
-      "watermark": "Watermark"
+      "watermark": "Watermark",
+      "member_directory": "Directory by function"
     },
     "help": {
       "absolute_layer": "Position elements freely, e.g. for a cover.",
@@ -211,7 +214,8 @@
       "upcoming_events_table": "Table of the next events.",
       "verify_note": "Note on verifying the PDF.",
       "version": "Version of the minutes.",
-      "watermark": "Diagonal text or image behind the content."
+      "watermark": "Diagonal text or image behind the content.",
+      "member_directory": "Members grouped by function."
     },
     "loadFailed": "The templates could not be loaded.",
     "name": "Name",
@@ -370,7 +374,8 @@
     "year": "Year",
     "filter_option_id": "Filter: option",
     "filter_bool": "Filter: yes/no",
-    "show_totals": "Show total"
+    "show_totals": "Show total",
+    "at": "As of date"
   },
   "catalog": {
     "open": "Browse catalogue",
