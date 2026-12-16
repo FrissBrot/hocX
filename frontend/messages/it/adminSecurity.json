@@ -341,6 +341,7 @@
       "unknown": "Altra regola",
       "stepup_failures": "Conferme fallite ripetute (step-up)",
       "authz_probe": "Account che sonda dati o funzioni altrui",
+      "enumeration": "Account che prova sistematicamente degli ID",
       "rls_violation": "Il database nega l’accesso (RLS/permessi)",
       "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo",
       "session_location": "Sessione usata all’improvviso da un altro paese o rete",
@@ -430,6 +431,7 @@
       "limiter": "guasti",
       "stepup_failures": "errori",
       "authz_probe": "picchi",
+      "enumeration": "obiettivi",
       "rls_violation": "errori",
       "privileged_new_country": "accessi",
       "session_location": "Cambi"
@@ -447,6 +449,7 @@
       "limiter": "Almeno {threshold} guasto del limitatore in {minutes} minuti. I dispositivi sconosciuti vengono allora respinti.",
       "stepup_failures": "Almeno {threshold} conferme fallite per azioni critiche su un account in {minutes} minuti – forse una sessione compromessa.",
       "authz_probe": "Un account connesso riceve molti rifiuti (403/404), p. es. provando ID altrui. Almeno {threshold} picco in {minutes} minuti.",
+      "enumeration": "Un account connesso richiede senza successo molti oggetti diversi (403/404) – prova sistematica di ID. Almeno {threshold} obiettivi distinti in {minutes} minuti.",
       "rls_violation": "Almeno {threshold} errore del database 42501 (row-level security o permessi mancanti) in {minutes} minuti. Sempre critico.",
       "privileged_new_country": "Un account con diritti amministrativi accede da un dispositivo sconosciuto in un paese non visto da 90 giorni ({minutes} minuti).",
       "session_location": "Una sessione esistente viene usata da un paese o una rete (ASN) diversi da quelli dell’accesso o dell’ultima conferma – forse un cookie di sessione rubato. hocX chiede una nuova conferma. Almeno {threshold} cambio/i in {minutes} minuti."

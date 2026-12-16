@@ -341,6 +341,7 @@
       "unknown": "Andere Regel",
       "stepup_failures": "Wiederholt falsche Bestätigung (Step-up)",
       "authz_probe": "Konto probiert fremde Daten oder Funktionen",
+      "enumeration": "Konto probiert systematisch IDs durch",
       "rls_violation": "Datenbank verweigert Zugriff (RLS/Rechte)",
       "privileged_new_country": "Verwaltungskonto aus neuem Land auf neuem Gerät",
       "session_location": "Sitzung plötzlich aus anderem Land oder Netz",
@@ -430,6 +431,7 @@
       "limiter": "Ausfälle",
       "stepup_failures": "Fehlversuche",
       "authz_probe": "Häufungen",
+      "enumeration": "Ziele",
       "rls_violation": "Fehler",
       "privileged_new_country": "Anmeldungen",
       "session_location": "Wechsel"
@@ -447,6 +449,7 @@
       "limiter": "Mindestens {threshold} Ausfall des Rate-Limiters in {minutes} Minuten. Unbekannte Geräte werden dann abgewiesen.",
       "stepup_failures": "Mindestens {threshold} fehlgeschlagene Bestätigungen für kritische Aktionen auf ein Konto in {minutes} Minuten – möglicherweise eine übernommene Sitzung.",
       "authz_probe": "Ein angemeldetes Konto erhält gehäuft Ablehnungen (403/404), z. B. beim Durchprobieren fremder IDs. Mindestens {threshold} Häufung in {minutes} Minuten.",
+      "enumeration": "Ein angemeldetes Konto fragt viele verschiedene Objekte erfolglos an (403/404) – systematisches Durchprobieren von IDs. Mindestens {threshold} verschiedene Ziele in {minutes} Minuten.",
       "rls_violation": "Mindestens {threshold} Datenbankfehler 42501 (Row-Level-Security bzw. fehlende Rechte) in {minutes} Minuten. Immer kritisch.",
       "privileged_new_country": "Ein Konto mit Verwaltungsrechten meldet sich von einem unbekannten Gerät aus einem Land an, das in 90 Tagen nie vorkam ({minutes} Minuten).",
       "session_location": "Eine bestehende Sitzung wird aus einem anderen Land bzw. Netz (ASN) genutzt als bei der Anmeldung oder der letzten Bestätigung – möglicherweise ein gestohlenes Sitzungs-Cookie. hocX verlangt eine erneute Bestätigung. Mindestens {threshold} Wechsel in {minutes} Minuten."

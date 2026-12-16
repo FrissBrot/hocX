@@ -310,3 +310,41 @@ def test_connector_role_never_reads_a_confidential_file(db):
         finally:
             bind_tenant_scope(db, None)
     assert seen == {internal.id}
+
+
+def test_connector_role_never_reads_the_text_of_a_confidential_file(db):
+    """RLS-Härtung K8-O1 (Migration 1660): der extrahierte Text (document_extraction) folgt der Stufe
+    der Originaldatei - auch ohne App-Filter liest hocx_connector keinen Text einer Datei über «intern»."""
+    from app.core.tenant_scope import bind_tenant_scope
+    from app.models.document_entities import Document, DocumentExtraction, DocumentFile, DocumentVersion
+    from app.models.entities import StoredFile
+    from tests.factories import make_tenant
+
+    tenant = make_tenant(db, "Connector K8-O1")
+    extractions = {}
+    for key, level in (("internal", 1), ("secret", 2)):
+        stored = StoredFile(tenant_id=tenant.id, original_name=f"{key}.pdf", storage_path=f"k8o1/{key}.pdf", classification=level)
+        db.add(stored)
+        db.flush()
+        document = Document(tenant_id=tenant.id, source_kind="upload", display_name=f"{key}.pdf")
+        db.add(document)
+        db.flush()
+        version = DocumentVersion(document_id=document.id, version_number=1)
+        db.add(version)
+        db.flush()
+        db.add(DocumentFile(document_version_id=version.id, stored_file_id=stored.id, role="original"))
+        extraction = DocumentExtraction(document_version_id=version.id, status="ready", plain_text=f"Inhalt {key}")
+        db.add(extraction)
+        db.flush()
+        extractions[key] = extraction.id
+
+    with as_connector(db):
+        bind_tenant_scope(db, tenant.id)
+        try:
+            seen = set(db.execute(
+                text("SELECT id FROM document_extraction WHERE id IN (:a, :b)"),
+                {"a": extractions["internal"], "b": extractions["secret"]},
+            ).scalars())
+        finally:
+            bind_tenant_scope(db, None)
+    assert seen == {extractions["internal"]}

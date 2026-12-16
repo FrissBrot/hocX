@@ -5,9 +5,9 @@
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
-    "umgesetzt": 54,
-    "teilweise": 14,
-    "geplant": 8,
+    "umgesetzt": 56,
+    "teilweise": 13,
+    "geplant": 7,
     "akzeptiert": 8,
     "offen": 18,
     "total": 102
@@ -2873,6 +2873,11 @@
         },
         {
           "type": "test",
+          "path": "backend/tests/test_circle_source_sync_limit.py",
+          "label": "test_sync_add_limit_blocks_an_automated_ballooning_through_write_diffs"
+        },
+        {
+          "type": "test",
           "path": "backend/tests/test_circle_sources.py",
           "label": "test_bound_list_needs_mfa_proof_unbound_does_not"
         },
@@ -3027,6 +3032,11 @@
           "type": "test",
           "path": "backend/tests/test_connector_db_role.py",
           "label": "test_connector_role_never_reads_a_confidential_file"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_connector_db_role.py",
+          "label": "test_connector_role_never_reads_the_text_of_a_confidential_file"
         }
       ]
     },

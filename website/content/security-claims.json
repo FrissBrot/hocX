@@ -2854,6 +2854,11 @@
         },
         {
           "type": "test",
+          "path": "backend/tests/test_circle_source_sync_limit.py",
+          "test": "test_sync_add_limit_blocks_an_automated_ballooning_through_write_diffs"
+        },
+        {
+          "type": "test",
           "path": "backend/tests/test_circle_sources.py",
           "test": "test_bound_list_needs_mfa_proof_unbound_does_not"
         },
@@ -3008,6 +3013,11 @@
           "type": "test",
           "path": "backend/tests/test_connector_db_role.py",
           "test": "test_connector_role_never_reads_a_confidential_file"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_connector_db_role.py",
+          "test": "test_connector_role_never_reads_the_text_of_a_confidential_file"
         }
       ]
     },
