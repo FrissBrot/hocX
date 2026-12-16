@@ -332,6 +332,24 @@
       "3": "Evento responsabili",
       "5": "Vacanze"
     },
-    "deadlineElementTitle": "Consegna: {title} · {element}"
+    "deadlineElementTitle": "Consegna: {title} · {element}",
+    "registration": {
+      "group": "Iscrizione",
+      "registerBy": "Iscriversi entro il {date}",
+      "closed": "Iscrizione chiusa",
+      "closedContact": "Iscrizione chiusa · Domande a {name}",
+      "reasonPlaceholder": "Motivo (facoltativo), ad es. campo sci",
+      "acceptedUndo": "Iscritto: {title}, {date}",
+      "declinedUndo": "Disdetto: {title}",
+      "declinedUndoReason": "Disdetto: {title} ({reason})",
+      "undo": "Annulla",
+      "undoAria": "Annulla l'iscrizione per «{title}»",
+      "status": {
+        "open": "Risposta in sospeso",
+        "accepted": "iscritto",
+        "declined": "disdetto",
+        "closed": "chiusa"
+      }
+    }
   }
 }

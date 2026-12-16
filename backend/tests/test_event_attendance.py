@@ -299,6 +299,31 @@ def test_my_events_lists_only_own_invitations(db):
     assert isinstance(items[0].deadline_at, datetime | type(None))
 
 
+def test_my_upcoming_include_closed_and_contact(db):
+    """Design 1.18: geschlossene Anmeldungen bleiben über ``include_closed`` sichtbar und tragen die
+    Ansprechperson (Leitung); solange offen, keine Ansprechperson."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    svc.sync_rows(db, event)
+    event.leadership_ids = [beat.id]
+    db.flush()
+    assert svc.leader_names(db, event) == "Beat Keller"
+
+    user = _user(anna, "reader")
+    # Offen: Aufgabe erscheint, ohne Ansprechperson
+    open_items = routes.list_my_events(db=db, user=user)
+    assert [item.event_id for item in open_items] == [event.public_id]
+    assert open_items[0].can_respond is True and open_items[0].contact is None
+
+    # Abgeschlossen: ohne include_closed verschwindet der Termin, mit include_closed bleibt er
+    svc.close(db, event, actor_id=beat.id)
+    db.flush()
+    assert routes.list_my_events(db=db, user=user) == []
+    pairs = svc.my_upcoming(db, user, today=date.today(), include_closed=True)
+    assert [event.public_id] == [ev.public_id for ev, _row in pairs]
+    item = routes._my_item(db, event, pairs[0][1])
+    assert item.can_respond is False and item.contact == "Beat Keller"
+
+
 def test_reason_never_leaves_attendance_views(db):
     """Grund nur in der eigenen Tabelle: nicht im Block-Schnappschuss, nicht in der Statistik, nicht
     in Mitteilungen; kein Leserecht für den Claude-Connector; die eigene Auskunft enthält ihn."""

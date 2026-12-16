@@ -132,6 +132,9 @@ class MyEventItem(BaseModel):
     reason: AttendanceReason | None = None
     deadline_at: datetime | None = None
     can_respond: bool = True
+    # Ansprechperson(en) des Termins (Leitung) - nur gefüllt, wenn nicht mehr geantwortet werden kann
+    # («Anmeldung geschlossen · Fragen an …», Design 1.18)
+    contact: str | None = None
 
 
 class TemplateAttendanceDefaults(BaseModel):

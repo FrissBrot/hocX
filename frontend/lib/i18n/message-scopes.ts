@@ -141,8 +141,6 @@ export const AREA_NAMESPACES = {
   todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
-  // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage (Texte unter events.attendance)
-  myEvents: ["events"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,
   // app/website/terms, app/website/subprocessors)

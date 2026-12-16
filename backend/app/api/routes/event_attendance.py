@@ -372,11 +372,14 @@ def _refresh_protocols(db: Session, event) -> None:
 def _my_item(db: Session, event: Event, row) -> MyEventItem:
     deadline = svc.deadline_at(event, svc.effective_deadline_hours(db, event))
     reason = db.get(EventAttendanceReason, row.id) if row.rsvp == "declined" and row.id is not None else None
+    can_respond = event.attendance_closed_at is None and svc._now() < svc.starts_at(event)
     return MyEventItem(
         event_id=event.public_id, title=event.title, event_date=event.event_date, event_end_date=event.event_end_date,
         start_time=event.start_time, end_time=event.end_time, location=event.location, rsvp=row.rsvp, rsvp_late=row.rsvp_late,
         status=row.status, reason=AttendanceReason(category=reason.category, note=reason.note) if reason is not None else None,
-        deadline_at=deadline, can_respond=event.attendance_closed_at is None and svc._now() < svc.starts_at(event),
+        deadline_at=deadline, can_respond=can_respond,
+        # Ansprechperson nur zeigen, wenn nicht mehr geantwortet werden kann (Design 1.18)
+        contact=None if can_respond else svc.leader_names(db, event),
     )
 
 

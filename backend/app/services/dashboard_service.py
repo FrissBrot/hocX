@@ -311,12 +311,31 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
     overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
+    # Offene Anmeldungen als eigene Gruppe zuoberst in «Meine Pendenzen» (Design 1.18): Termine mit
+    # «Anmeldung erforderlich», zu denen die Person eingeladen ist und noch nicht geantwortet hat
+    # (kein eigenes Recht - nur Eingeladene). Beantwortete verschwinden; geschlossene bleiben bis
+    # zum Terminende mit Ansprechperson. Die Antwort setzt die bestehende Route /api/my/events/{id}/rsvp.
+    attendance = _attendance_tasks(db, user)
     return {
-        "items": open_items[:TODOS_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items,
+        "items": open_items[:TODOS_LIMIT], "attendance": attendance,
+        "open": len(open_items) + len(attendance), "overdue": overdue,
+        "empty": not open_items and not attendance,
         # Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
         "drafts_hidden": not user.can(P.MEETINGS_READ_DRAFTS),
         "restricted": not user.can(P.MEETINGS_READ),
     }
+
+
+def _attendance_tasks(db: Session, user: CurrentUser) -> list[dict[str, Any]]:
+    """Offene Anmelde-Aufgaben der Person (noch nicht beantwortet), inkl. gerade geschlossener.
+    Reicht die bestehende Serialisierung von /api/my/events weiter (schema MyEventItem)."""
+    from app.api.routes.event_attendance import _my_item
+    from app.schemas.event_attendance import MyEventItem
+    from app.services import event_attendance_service as attendance_svc
+
+    pairs = attendance_svc.my_upcoming(db, user, today=swiss_today(), include_closed=True)
+    items = [_my_item(db, event, row) for event, row in pairs if row.rsvp is None]
+    return _dump(list[MyEventItem], items)
 
 
 def _not_bare_session_marker():
@@ -336,8 +355,8 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
     today = swiss_today()
     until = today + timedelta(days=AGENDA_DAYS)
     rows = db.execute(
-        select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag,
-               Event.event_category_id)
+        select(Event.id, Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location,
+               Event.tag, Event.event_category_id, Event.attendance_enabled, Event.attendance_closed_at)
         .where(
             event_read_scope(user).clause(), Event.is_cancelled.is_(False),  # K6: Mandant + Stufe
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
@@ -347,13 +366,17 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
         .order_by(Event.event_date, Event.start_time.nulls_last())
         .limit(AGENDA_LIMIT)
     ).all()
+    # Antwortstatus je Termin für die eigene Anmeldung (Design 1.18): «Antwort offen» / «angemeldet» /
+    # «abgemeldet» / «geschlossen». Nur für Eingeladene (eigene Zeile vorhanden), wie attendance-summary.
+    attendance_status = _agenda_attendance_status(db, user, rows)
     # Ferien & Feiertage erscheinen seit 1.13 als ruhige Info-Zeile (Design 6accd39c2348), zählen
     # aber weiter nicht als Termin mit Protokoll/Anwesenheit (services/event_categories.py)
     items = [
         {"kind": "event", "id": str(row.public_id), "title": row.title, "date": row.event_date.isoformat(),
          "end_date": row.event_end_date.isoformat() if row.event_end_date else None,
          "time": row.start_time.strftime("%H:%M") if row.start_time else None, "sub": row.location or row.tag or "",
-         "category_id": row.event_category_id, "quiet": row.event_category_id == HOLIDAY_CATEGORY_ID}
+         "category_id": row.event_category_id, "quiet": row.event_category_id == HOLIDAY_CATEGORY_ID,
+         "attendance": attendance_status.get(row.id)}
         for row in rows
     ]
     # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments;
@@ -373,6 +396,35 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
         items.extend(_element_deadlines(db, user, open_assignments, today, until))
     items.sort(key=lambda item: (max(item["date"], today.isoformat()), item["time"] or ""))
     return {"items": items[:AGENDA_LIMIT], "days": AGENDA_DAYS, "empty": not items}
+
+
+def _agenda_attendance_status(db: Session, user: CurrentUser, rows: list[Any]) -> dict[int, str]:
+    """Eigener Antwortstatus je Termin mit «Anmeldung erforderlich», nur für Eingeladene (materialisierte
+    Zeile, wie attendance-summary). Werte: open / accepted / declined / closed."""
+    from app.services import event_attendance_service as attendance_svc
+
+    event_ids = [row.id for row in rows if row.attendance_enabled]
+    if not event_ids:
+        return {}
+    mine = attendance_svc.my_rows(db, user.current_tenant_id, user.user_id, event_ids)
+    by_id = {row.id: row for row in rows}
+    now = attendance_svc._now()
+    result: dict[int, str] = {}
+    for event_id, attendance_row in mine.items():
+        if attendance_row.no_longer_invited:
+            continue
+        row = by_id.get(event_id)
+        if row is None:
+            continue
+        if attendance_row.rsvp == "accepted":
+            result[event_id] = "accepted"
+        elif attendance_row.rsvp == "declined":
+            result[event_id] = "declined"
+        else:
+            # starts_at liest nur event_date/start_time - die Select-Zeile trägt beide
+            started = attendance_svc.starts_at(row) <= now
+            result[event_id] = "closed" if (row.attendance_closed_at is not None or started) else "open"
+    return result
 
 
 # Abgaben, deren Elemente eigene Fristen haben (Einzelabgaben mit Elementen, Termin-Abgaben); bei
