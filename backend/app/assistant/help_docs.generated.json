@@ -2554,7 +2554,7 @@
    "anchor": "faq",
    "page_title": "Finanzen & Bussen",
    "heading": "Häufige Fragen",
-   "text": "Warum ist eine Buchung gesperrt?\nSiehe Warum eine Buchung gesperrt ist: Sie gehört zu einer Busse, einem\nabgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per\nStorno.\nWarum wird mein Betrag abgelehnt?\nErlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.\nWarum wähle ich ein Konto für eine Busse nicht?\nBussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.",
+   "text": "Warum ist eine Buchung gesperrt?\nSiehe Warum eine Buchung gesperrt ist: Sie gehört zu einer Busse, einem\nabgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per\nStorno.\nWas bedeutet «Journalbuchung Nr. n» im Kassenbuch?\nMit eingeschalteter Buchhaltung kannst du im Journal freie Buchungen mit mehreren Soll- und\nHaben-Zeilen erfassen. Betrifft eine Zeile die Kasse oder die Bank, erscheint sie zusätzlich im\nKassenbuch – dort nur zum Lesen, mit der Nummer der Journalbuchung. Geändert oder storniert wird eine\nsolche Buchung nur im Journal. (Die Journal-Seite kommt mit der Buchhaltungs-Oberfläche.)\nWarum wird mein Betrag abgelehnt?\nErlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.\nWarum wähle ich ein Konto für eine Busse nicht?\nBussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.",
    "part": 0
   },
   {
