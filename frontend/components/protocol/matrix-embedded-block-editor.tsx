@@ -266,7 +266,7 @@ export function MatrixEmbeddedBlockEditor({
     if (!editable) {
       return (
         <div className={embeddedBlockClassName}>
-          <div className="matrix-static-value">{String(embeddedBlock.text_content ?? "").trim() || "Kein Inhalt"}</div>
+          <div className="matrix-static-value">{String(embeddedBlock.text_content ?? "").trim() || tRoot("noContent")}</div>
         </div>
       );
     }
@@ -1201,7 +1201,7 @@ export function MatrixEmbeddedBlockEditor({
       return (
         <div className={embeddedBlockClassName}>
           <div className="matrix-static-value">
-            {String(embeddedConfig.session_label ?? "").trim() || "Nächste Sitzung"}
+            {String(embeddedConfig.session_label ?? "").trim() || tRoot("nextSession")}
             {String(embeddedConfig.selected_date ?? "").trim() ? `: ${formatShortDate(String(embeddedConfig.selected_date))}` : ""}
             {String(embeddedConfig.selected_date ?? "").trim() && String(embeddedConfig.selected_time ?? "").trim() ? `, ${String(embeddedConfig.selected_time)}` : ""}
           </div>

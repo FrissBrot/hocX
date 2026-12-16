@@ -3987,8 +3987,8 @@ function FocusedElementEditorImpl({
                     }
                     showToast(
                       error instanceof Error
-                        ? `Anwesenheit/Busse eventuell nicht synchron: ${error.message}`
-                        : "Anwesenheit/Busse eventuell nicht synchron. Bitte prüfen.",
+                        ? t("attendanceSyncFailed", { message: error.message })
+                        : t("attendanceSyncFailedGeneric"),
                       "error"
                     );
                   } finally {

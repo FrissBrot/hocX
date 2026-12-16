@@ -1030,6 +1030,8 @@
     "removeTagLabel": "Retirer le tag « {tag} » de l'événement",
     "removeAction": "Retirer"
   },
+  "attendanceSyncFailed": "Présences/amendes peut-être désynchronisées : {message}",
+  "attendanceSyncFailedGeneric": "Présences/amendes peut-être désynchronisées. Veuillez vérifier.",
   "attendanceBoard": {
     "summary": "{total, plural, one {# participant} other {# participants}} · {deviations, plural, one {# écart} other {# écarts}}",
     "openCount": "{count} en attente",
