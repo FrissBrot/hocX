@@ -341,6 +341,7 @@
       "unknown": "Other rule",
       "stepup_failures": "Repeated failed confirmation (step-up)",
       "authz_probe": "Account probing foreign data or functions",
+      "enumeration": "Account systematically probes IDs",
       "rls_violation": "Database denies access (RLS/privileges)",
       "privileged_new_country": "Admin account from new country on new device",
       "session_location": "Session suddenly used from another country or network",
@@ -430,6 +431,7 @@
       "limiter": "outages",
       "stepup_failures": "failures",
       "authz_probe": "bursts",
+      "enumeration": "targets",
       "rls_violation": "errors",
       "privileged_new_country": "sign-ins",
       "session_location": "Changes"
@@ -447,6 +449,7 @@
       "limiter": "At least {threshold} rate limiter outage in {minutes} minutes. Unknown devices are then rejected.",
       "stepup_failures": "At least {threshold} failed confirmations for critical actions on one account in {minutes} minutes – possibly a hijacked session.",
       "authz_probe": "A signed-in account receives many denials (403/404), e.g. while trying foreign IDs. At least {threshold} burst in {minutes} minutes.",
+      "enumeration": "A signed-in account unsuccessfully requests many different objects (403/404) – systematic probing of IDs. At least {threshold} distinct targets in {minutes} minutes.",
       "rls_violation": "At least {threshold} database error 42501 (row-level security or missing privileges) in {minutes} minutes. Always critical.",
       "privileged_new_country": "An account with admin rights signs in from an unknown device in a country not seen in 90 days ({minutes} minutes).",
       "session_location": "An existing session is used from a different country or network (ASN) than at sign-in or the last confirmation – possibly a stolen session cookie. hocX asks for a new confirmation. At least {threshold} change(s) in {minutes} minutes."
