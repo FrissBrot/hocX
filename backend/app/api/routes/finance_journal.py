@@ -91,11 +91,10 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
         lines_by_entry.setdefault(line.entry_id, []).append((line, account))
         if line.event_id is not None:
             event_ids.add(line.event_id)
-    # Termin-Titel nur für Termine, die die Person sieht (sonst nur die ID, «Termin nicht sichtbar»)
-    event_titles: dict[int, str] = {}
-    if event_ids:
-        for event in db.scalars(select(Event).where(Event.id.in_(event_ids), finance_event_service.visible_events(user))):
-            event_titles[event.id] = finance_event_service._label(event).title
+    # Termin-Titel nur für sichtbare Termine (Sichtregel in finance_event_service, EventReadScope);
+    # unsichtbare behalten nur die ID («Termin nicht sichtbar»).
+    event_labels = finance_event_service.event_labels(db, user, event_ids) if event_ids else {}
+    event_titles = {eid: label.title for eid, label in event_labels.items()}
     event_public = public_id_service.resolve_public_ids(db, Event, list(event_ids)) if event_ids else {}
     # Storno-Verweise
     original_ids = {e.reversal_of_entry_id for e in entries if e.reversal_of_entry_id is not None}

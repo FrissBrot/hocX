@@ -328,6 +328,10 @@ def money_consistency(db: Session, tenant_id: int) -> list[JournalMoneyMismatch]
     einfachen Buchungen, die sie erzeugt hat. Je (Eintrag, Geldkonto) getrennt, damit sich ein
     Vorzeichenfehler bei einer Umbuchung zwischen zwei Geldkonten nicht innerhalb des Eintrags
     aufhebt. Eine Abweichung darf nie vorkommen (täglicher Integritätsjob, Tests)."""
+    # Nur Journalbuchungen mit Geldkonto (eine einfache Buchung mit journal_entry_id erzeugt): die
+    # Geldzeilen einfacher Kassenbuch-Buchungen sind über ihre eigene finance_transaction gespiegelt
+    # (finance_transaction_id) und gehören nicht hierher.
+    journal_entries = select(FinanceTransaction.journal_entry_id).where(FinanceTransaction.journal_entry_id.is_not(None))
     ledger_sums = {
         (row.entry_id, row.finance_account_id): int(row.saldo)
         for row in db.execute(
@@ -337,7 +341,11 @@ def money_consistency(db: Session, tenant_id: int) -> list[JournalMoneyMismatch]
                 func.coalesce(func.sum(LedgerLine.debit_rappen - LedgerLine.credit_rappen), 0).label("saldo"),
             )
             .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
-            .where(LedgerLine.tenant_id == tenant_id, LedgerAccount.finance_account_id.is_not(None))
+            .where(
+                LedgerLine.tenant_id == tenant_id,
+                LedgerAccount.finance_account_id.is_not(None),
+                LedgerLine.entry_id.in_(journal_entries),
+            )
             .group_by(LedgerLine.entry_id, LedgerAccount.finance_account_id)
         )
     }
