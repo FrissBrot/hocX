@@ -347,7 +347,8 @@ def test_protocols_list_order_newest_or_oldest(db, club):  # noqa: F811
 
 def test_todos_list_query_filters_task_text(db, areas):  # noqa: F811
     """query sucht im Aufgabentext (Mangel «nichts gefunden»/«wurde X reserviert»)."""
-    _row, plain, _ = _connection(db, areas["admin"], {"todos": {"only_open": False, "mask_names": False}})
+    # Anna sieht ihre Protokoll- und freien Pendenzen; ohne Maskierung steht der Klartext im Aufgabentext
+    _row, plain, _ = _connection(db, areas["anna"], {"todos": {"only_open": False, "mask_names": False}})
     tasks = lambda result: {item["aufgabe"] for item in _payload(result)["pendenzen"]}  # noqa: E731
     assert tasks(_call(db, plain, "todos_list", {"query": "Zelt"})) == {"Anna Muster bestellt das Zelt"}
     assert tasks(_call(db, plain, "todos_list", {"query": "Kasse"})) == {"Kasse prüfen"}
