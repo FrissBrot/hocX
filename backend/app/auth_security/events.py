@@ -64,6 +64,7 @@ EVENT_TYPES = frozenset({
     # Nach der Anmeldung (1.9.1, Audit D-01): Häufung abgelehnter Zugriffe eines Kontos (je Fenster
     # höchstens ein Ereignis) und Datenbankfehler 42501 (RLS-/Rechteverletzung)
     "access.denied_burst",
+    "access.enumeration",
     "access.rls_violation",
     # Login-Adresse bestätigen (1.10, notifications/account.py): Änderung beantragt, Link bestätigt,
     # Adresse beim Einlösen schon vergeben (nur Plattform-Admin, nie in der Vereins-Ansicht)
