@@ -260,7 +260,12 @@ def _note_member_marks(ctx: BuildContext, columns: list[str], members: list[Part
         ctx.used_access.add("contact_details")
 
 
-def _member_cell(ctx: BuildContext, key: str, member: Participant, contact: PersonContact | None, roles: dict[int, str]) -> Cell:
+def _member_active(member: Participant, as_of: date) -> bool:
+    # Aktiv = nicht deaktiviert und am Stichtag nicht ausgetreten (Austritt vor dem Stichtag)
+    return bool(member.is_active) and not (member.left_at is not None and member.left_at < as_of)
+
+
+def _member_cell(ctx: BuildContext, key: str, member: Participant, contact: PersonContact | None, roles: dict[int, str], as_of: date) -> Cell:
     if key == "nickname":
         return text_cell(getattr(member, "nickname", None) or "")
     if key == "email":
@@ -272,8 +277,7 @@ def _member_cell(ctx: BuildContext, key: str, member: Participant, contact: Pers
     if key == "left_at":
         return text_cell(format_date(member.left_at))
     if key == "status":
-        active = bool(member.is_active) and not (member.left_at is not None and member.left_at < ctx.today)
-        return Cell(k="text", v="", note_key="memberStatus.active" if active else "memberStatus.inactive")
+        return Cell(k="text", v="", note_key="memberStatus.active" if _member_active(member, as_of) else "memberStatus.inactive")
     if key == "phone_mobile":
         return text_cell((contact.phone_mobile if contact else None) or "")
     if key == "address_block":
@@ -285,11 +289,11 @@ def _member_cell(ctx: BuildContext, key: str, member: Participant, contact: Pers
     return text_cell("")
 
 
-def _member_row(ctx: BuildContext, member: Participant, columns: list[str], contacts: dict[int, PersonContact], roles: dict[int, str]) -> TableRow:
-    active = bool(member.is_active) and not (member.left_at is not None and member.left_at < ctx.today)
+def _member_row(ctx: BuildContext, member: Participant, columns: list[str], contacts: dict[int, PersonContact], roles: dict[int, str], *, as_of: date | None = None) -> TableRow:
+    at = as_of or ctx.today
     cells = [text_cell(member.display_name)]
-    cells += [_member_cell(ctx, key, member, contacts.get(member.id), roles) for key in columns]
-    return TableRow(cells=cells, muted=not active)
+    cells += [_member_cell(ctx, key, member, contacts.get(member.id), roles, at) for key in columns]
+    return TableRow(cells=cells, muted=not _member_active(member, at))
 
 
 def _member_columns(columns: list[str]) -> list:
@@ -351,7 +355,7 @@ def provide_member_directory(ctx: BuildContext, spec: BlockSpec, params: MemberD
     buckets: dict[str, list[tuple[str, TableRow]]] = {}
     for assignment, member in pairs:
         label = (assignment.label_text or "").strip() or "–"
-        buckets.setdefault(label, []).append((member.display_name, _member_row(ctx, member, columns, contacts, roles)))
+        buckets.setdefault(label, []).append((member.display_name, _member_row(ctx, member, columns, contacts, roles, as_of=at)))
     groups = [
         TableGroup(label=label, rows=[row for _, row in sorted(rows, key=lambda item: sort_key(item[0]))])
         for label, rows in sorted(buckets.items(), key=lambda item: sort_key(item[0]))
