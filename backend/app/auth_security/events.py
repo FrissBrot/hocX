@@ -86,6 +86,8 @@ OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 
 _ALLOWED_DETAIL_KEYS = frozenset({
     "reason", "factor", "layer", "count", "limit", "minutes", "by_admin", "method", "purpose", "action",
+    # D-01 (1.17) Enumeration: Anzahl verschiedener erfolglos angefragter Ziele (nur Zahl)
+    "distinct",
     "error", "stage", "scope", "revoked", "known_device", "new_device", "new_network", "mode", "kind",
     # 1.6 Sperren: gekürztes Subjekt der Sperre, setzender Admin, Vorfall (ab 1.6), Wiederholung
     "subject", "admin_id", "incident_id", "repeat",
