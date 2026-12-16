@@ -43,6 +43,10 @@ TODO_REMINDER_LOCK_NAMESPACE = 909100075  # Tagesgrenze manueller Erinnerungen j
 # Kontenplan je Mandant (1.18 F1): der Trigger hocx_ledger_account_guard (Migration 1700) nimmt sie bei
 # Gruppen-Änderungen, damit Zyklen/Tiefe auch unter Gleichzeitigkeit halten; der Wert steht dort als Literal.
 LEDGER_CHART_LOCK_NAMESPACE = 909101700
+# Buchungsnummer je Geschäftsjahr (1.18 F2): der Trigger hocx_ledger_entry_number (Migration 1710)
+# nimmt sie je Mandant, damit zwei gleichzeitige Buchungen keine Lücke/Doppelung erzeugen; der Wert
+# steht dort als Literal.
+LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE = 909101710
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -61,6 +65,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "fiscal_year": FISCAL_YEAR_LOCK_NAMESPACE,
     "todo_reminder": TODO_REMINDER_LOCK_NAMESPACE,
     "ledger_chart": LEDGER_CHART_LOCK_NAMESPACE,
+    "ledger_entry_number": LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---

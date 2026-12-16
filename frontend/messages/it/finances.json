@@ -457,7 +457,8 @@
     "not_collected": "Solo le multe incassate possono essere rimborsate.",
     "no_transaction": "Questa multa non ha più una registrazione.",
     "foreign_currency_account": "Le multe usano solo conti nella valuta dell’organizzazione. Scegli un altro conto.",
-    "transaction_frozen": "La registrazione è chiusa o stornata: i giustificativi si possono solo aggiungere, non eliminare."
+    "transaction_frozen": "La registrazione è chiusa o stornata: i giustificativi si possono solo aggiungere, non eliminare.",
+    "journal_entry": "Questa registrazione appartiene a una registrazione del giornale e si modifica solo nel giornale (tramite storno)."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -466,6 +467,8 @@
     "protocol": "Appartiene a un verbale concluso. Correzione solo con una contropartita.",
     "protocolNumber": "Appartiene al verbale concluso {number}. Correzione solo con una contropartita.",
     "fiscalYear": "L'esercizio {year} è chiuso. Correzione solo tramite storno.",
+    "journal": "Appartiene a una registrazione del giornale. Modifica o storno solo nel giornale.",
+    "journalNumber": "Appartiene alla registrazione di giornale n. {number}. Modifica o storno solo nel giornale.",
     "reversed": "Questa registrazione è stata stornata.",
     "reversal": "Registrazione di storno: non può essere modificata. Eliminarla annulla lo storno."
   },

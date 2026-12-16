@@ -2018,6 +2018,75 @@
         "admin"
       ]
     },
+    "GET /api/finance/journal": {
+      "handler": "finance_journal.list_journal",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal": {
+      "handler": "finance_journal.create_journal",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/journal-templates": {
+      "handler": "finance_journal.list_templates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal-templates": {
+      "handler": "finance_journal.create_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.delete_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.update_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.list_entry_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.upload_entry_receipts",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/reverse": {
+      "handler": "finance_journal.reverse_journal",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/ledger-accounts": {
       "handler": "finance_accounting.list_accounts",
       "allowed": [

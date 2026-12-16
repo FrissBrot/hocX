@@ -457,7 +457,8 @@
     "not_collected": "Seules les amendes encaissées peuvent être remboursées.",
     "no_transaction": "Cette amende n’a plus d’écriture.",
     "foreign_currency_account": "Les amendes n’utilisent que des comptes dans la devise de l’organisation. Choisis un autre compte.",
-    "transaction_frozen": "L’écriture est clôturée ou extournée : les justificatifs peuvent seulement être ajoutés, pas supprimés."
+    "transaction_frozen": "L’écriture est clôturée ou extournée : les justificatifs peuvent seulement être ajoutés, pas supprimés.",
+    "journal_entry": "Cette écriture appartient à une écriture du journal et se modifie uniquement dans le journal (par extourne)."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -466,6 +467,8 @@
     "protocol": "Appartient à un procès-verbal clôturé. Correction uniquement par contre-écriture.",
     "protocolNumber": "Appartient au procès-verbal clôturé {number}. Correction uniquement par contre-écriture.",
     "fiscalYear": "L'exercice {year} est clôturé. Correction uniquement par extourne.",
+    "journal": "Appartient à une écriture du journal. Modifier ou extourner uniquement dans le journal.",
+    "journalNumber": "Appartient à l’écriture de journal n° {number}. Modifier ou extourner uniquement dans le journal.",
     "reversed": "Cette écriture a été extournée.",
     "reversal": "Écriture d'extourne : ne peut pas être modifiée. La supprimer annule l'extourne."
   },

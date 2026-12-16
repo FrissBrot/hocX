@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1111 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 696
+- Routen gesamt: 1120 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 705
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 44
@@ -562,6 +562,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | je nach Fall: finances.close, finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
+| `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/journal` | finances.manage · Feature accounting |
+| `GET /api/finance/journal-templates` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/journal-templates` | finances.manage · Feature accounting |
+| `DELETE /api/finance/journal-templates/{template_id}` | finances.manage · Feature accounting |
+| `PATCH /api/finance/journal-templates/{template_id}` | finances.manage · Feature accounting |
+| `GET /api/finance/journal/{entry_id}/receipts` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/journal/{entry_id}/receipts` | finances.manage · Feature accounting |
+| `POST /api/finance/journal/{entry_id}/reverse` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger-accounts` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/ledger-accounts` | finances.manage · Feature accounting |
 | `POST /api/finance/ledger-accounts/apply-template` | finances.manage · Feature accounting |
