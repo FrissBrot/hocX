@@ -2693,6 +2693,7 @@ class FiscalYear(Base):
     # hocx_fiscal_year_snapshot) und «angenommen» = rückwirkend mit heutigem Stichtag angelegt
     account_snapshot: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     assumed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class LedgerEntryTemplate(Base, TimestampMixin):
@@ -2717,7 +2718,6 @@ class LedgerEntryTemplate(Base, TimestampMixin):
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class UserProtocolTemplatePreference(Base):

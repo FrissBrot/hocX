@@ -104,13 +104,13 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
         for row in db.execute(select(LedgerEntry.id, LedgerEntry.public_id, LedgerEntry.entry_number).where(LedgerEntry.id.in_(original_ids)))
     } if original_ids else {}
     reversed_by = dict(
-        db.execute(select(LedgerEntry.reversal_of_entry_id, LedgerEntry.public_id).where(LedgerEntry.reversal_of_entry_id.in_(entry_ids)))
+        db.execute(select(LedgerEntry.reversal_of_entry_id, LedgerEntry.public_id).where(LedgerEntry.reversal_of_entry_id.in_(entry_ids))).all()
     )
     cashbook = set(
         db.scalars(select(FinanceTransaction.journal_entry_id).where(FinanceTransaction.journal_entry_id.in_(entry_ids)))
     )
     creator_ids = {e.created_by for e in entries if e.created_by}
-    creators = dict(db.execute(select(AppUser.id, AppUser.display_name).where(AppUser.id.in_(creator_ids)))) if creator_ids else {}
+    creators = dict(db.execute(select(AppUser.id, AppUser.display_name).where(AppUser.id.in_(creator_ids))).all()) if creator_ids else {}
     counts = finance_receipt_service.counts_for_entries(db, user, entry_ids)
     until = fiscal_year_service.closed_until(db, tenant_id)
     result: list[JournalEntryRead] = []
@@ -178,10 +178,16 @@ def list_journal(
         if year is None:
             raise HTTPException(status_code=404, detail="Fiscal year not found")
         year_range = (year.start_date, year.end_date)
+    account_internal = public_id_service.resolve_internal_id(db, LedgerAccount, account_id, tenant_id=tenant_id) if account_id else None
+    event_internal = public_id_service.resolve_internal_id(db, Event, event_id, tenant_id=tenant_id) if event_id else None
+    # Ein angefragter, aber fremder/unbekannter Filter darf nicht still wegfallen (sonst käme ALLES
+    # statt nichts): leere Liste statt gedropptem Prädikat.
+    if (account_id is not None and account_internal is None) or (event_id is not None and event_internal is None):
+        return JournalListRead(items=[], has_more=False)
     flt = journal_service.JournalFilter(
         fiscal_year_range=year_range,
-        account_id=public_id_service.resolve_internal_id(db, LedgerAccount, account_id, tenant_id=tenant_id) if account_id else None,
-        event_id=public_id_service.resolve_internal_id(db, Event, event_id, tenant_id=tenant_id) if event_id else None,
+        account_id=account_internal,
+        event_id=event_internal,
         source=source if source in ("journal", "opening", "reversal", "simple", "invoice", "payment", "bank") else None,
         text=text,
     )

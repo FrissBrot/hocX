@@ -111,6 +111,30 @@ def test_simple_journal_entry_balances_and_numbers(db):
     assert int(cash_balance) == 15_000
 
 
+def test_entry_number_serialized_by_tenant_advisory_lock(db):
+    """Keine Lücke/Doppelung bei gleichzeitigen Buchungen: der Trigger vergibt die Nummer unter einem
+    Transaktions-Advisory-Lock je Mandant (909101710). Geprüft wird (1) die lückenlose Vergabe und
+    (2), dass der Lock während der Buchung tatsächlich gehalten wird - der einzige Schutz gegen das
+    Rennen. Fehlt der Lock, liefen zwei parallele INSERTs beide auf dieselbe max()+1."""
+    tenant, cash, _bank, admin = _setup(db, "Journal Nummernvergabe", with_bank=False)
+    for expected in (1, 2, 3):
+        entry = routes.create_journal(
+            JournalCreate(entry_date=TODAY, description=f"Nr {expected}", lines=[
+                _line(_money_pid(db, cash.id), debit=1_000),
+                _line(_pid(db, tenant.id, "member_fees"), credit=1_000),
+            ]),
+            db=db, user=admin,
+        )
+        assert entry.entry_number == expected  # lückenlos je Geschäftsjahr
+    # Der 2er-Schlüssel-Lock pg_advisory_xact_lock(909101710, tenant) wird bis Transaktionsende
+    # gehalten (die Testtransaktion ist noch offen): classid = Namensraum, objid = Mandant.
+    held = db.execute(
+        text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = 909101710 AND objid = :t"),
+        {"t": tenant.id},
+    ).scalar()
+    assert held >= 1, "hocx_ledger_entry_number nimmt den Mandanten-Lock nicht – Nummernvergabe nicht serialisiert"
+
+
 def test_unbalanced_rejected(db):
     tenant, cash, _bank, admin = _setup(db, "Journal unausgeglichen", with_bank=False)
     with pytest.raises(HTTPException) as exc:

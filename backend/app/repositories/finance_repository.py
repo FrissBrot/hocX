@@ -455,7 +455,7 @@ class FinanceRepository:
             numbers = dict(
                 db.execute(
                     select(LedgerEntry.id, LedgerEntry.entry_number).where(LedgerEntry.id.in_(set(journal_ids.values())))
-                )
+                ).all()
             )
             for tx_id, entry_id in journal_ids.items():
                 number = numbers.get(entry_id)

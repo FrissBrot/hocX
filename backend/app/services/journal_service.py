@@ -24,8 +24,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import (
-    AppUser,
     Event,
+    FinanceAccount,
     FinanceTransaction,
     LedgerAccount,
     LedgerEntry,
@@ -91,8 +91,6 @@ def _prepare_lines(db: Session, tenant_id: int, lines: list) -> tuple[list[_Reso
         account = _resolve_account(db, tenant_id, line.account_id)
         currency = tenant_currency
         if account.finance_account_id is not None:
-            from app.models.entities import FinanceAccount
-
             account_currency = db.scalar(select(FinanceAccount.currency_label).where(FinanceAccount.id == account.finance_account_id))
             currency = account_currency or tenant_currency
             money_currencies.add(currency)
@@ -320,35 +318,46 @@ def delete_template(db: Session, template: LedgerEntryTemplate) -> None:
 @dataclass
 class JournalMoneyMismatch:
     entry_id: int
+    finance_account_id: int
     ledger_rappen: int
     transaction_rappen: int
 
 
 def money_consistency(db: Session, tenant_id: int) -> list[JournalMoneyMismatch]:
-    """Je Journalbuchung: Summe der Geldkonto-Zeilen (Soll - Haben) = Summe der einfachen Buchungen,
-    die sie erzeugt hat. Eine Abweichung darf nie vorkommen (täglicher Integritätsjob, Tests)."""
-    ledger_sums = dict(
-        db.execute(
-            select(LedgerLine.entry_id, func.coalesce(func.sum(LedgerLine.debit_rappen - LedgerLine.credit_rappen), 0))
+    """Je Journalbuchung **und Geldkonto**: Summe der Geldkonto-Zeilen (Soll - Haben) = Summe der
+    einfachen Buchungen, die sie erzeugt hat. Je (Eintrag, Geldkonto) getrennt, damit sich ein
+    Vorzeichenfehler bei einer Umbuchung zwischen zwei Geldkonten nicht innerhalb des Eintrags
+    aufhebt. Eine Abweichung darf nie vorkommen (täglicher Integritätsjob, Tests)."""
+    ledger_sums = {
+        (row.entry_id, row.finance_account_id): int(row.saldo)
+        for row in db.execute(
+            select(
+                LedgerLine.entry_id,
+                LedgerAccount.finance_account_id.label("finance_account_id"),
+                func.coalesce(func.sum(LedgerLine.debit_rappen - LedgerLine.credit_rappen), 0).label("saldo"),
+            )
             .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
             .where(LedgerLine.tenant_id == tenant_id, LedgerAccount.finance_account_id.is_not(None))
-            .group_by(LedgerLine.entry_id)
-        ).all()
-    )
-    tx_sums = dict(
-        db.execute(
+            .group_by(LedgerLine.entry_id, LedgerAccount.finance_account_id)
+        )
+    }
+    tx_sums = {
+        (row.journal_entry_id, row.account_id): int(row.saldo)
+        for row in db.execute(
             select(
                 FinanceTransaction.journal_entry_id,
-                func.coalesce(func.sum(func.round(FinanceTransaction.amount * 100)), 0),
+                FinanceTransaction.account_id,
+                func.coalesce(func.sum(func.round(FinanceTransaction.amount * 100)), 0).label("saldo"),
             )
-            .where(FinanceTransaction.journal_entry_id.is_not(None))
-            .group_by(FinanceTransaction.journal_entry_id)
-        ).all()
-    )
+            .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
+            .where(FinanceTransaction.journal_entry_id.is_not(None), FinanceAccount.tenant_id == tenant_id)
+            .group_by(FinanceTransaction.journal_entry_id, FinanceTransaction.account_id)
+        )
+    }
     mismatches: list[JournalMoneyMismatch] = []
-    for entry_id in set(ledger_sums) | set(tx_sums):
-        ledger = int(ledger_sums.get(entry_id, 0))
-        tx = int(tx_sums.get(entry_id, 0))
+    for key in set(ledger_sums) | set(tx_sums):
+        ledger = ledger_sums.get(key, 0)
+        tx = tx_sums.get(key, 0)
         if ledger != tx:
-            mismatches.append(JournalMoneyMismatch(entry_id, ledger, tx))
+            mismatches.append(JournalMoneyMismatch(key[0], key[1], ledger, tx))
     return mismatches
