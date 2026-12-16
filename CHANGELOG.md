@@ -16,7 +16,7 @@ Installationen aktualisieren können.
 
 - **KI-Assistent: eigene Datenbankrolle für Datenfragen.** Die Migration `1620_assistant_a2` legt die nur lesende Rolle `hocx_assistant` an (ohne Anmeldung, kein neues Secret) und gibt allen Rollen mit «Assistent nutzen» das neue Recht «Assistent: Fragen zu Daten». Datenfragen bleiben auf der Plattform bei «niemand», bis in der Konsole Datum und Referenz der schriftlichen Bestätigung des Anbieters eingetragen sind.
 
-- **Migrationen 1400–1650 in einem Durchgang.** Das Update fährt alle Migrationen von 1.17 in einer Transaktion. Daten ändern ausser 1620 (Rolle, Recht) und 1650 (Word-Import, je eigener Punkt) nur diese: `1520_list_profile` legt je Organisation die System-Liste «Funktionen» an (bestehende Listen bleiben unverändert und erscheinen nicht im Profil), `1510_contact_details_permission` führt das Recht «Kontaktdaten ansehen» ein (ab Werk nur Administration; eine Rolle, die es bekommt, wird MFA-pflichtig).
+- **Migrationen 1400–1660 in einem Durchgang.** Das Update fährt alle Migrationen von 1.17 in einer Transaktion. Daten ändern ausser 1620 (Rolle, Recht) und 1650 (Word-Import, je eigener Punkt) nur diese: `1520_list_profile` legt je Organisation die System-Liste «Funktionen» an (bestehende Listen bleiben unverändert und erscheinen nicht im Profil), `1510_contact_details_permission` führt das Recht «Kontaktdaten ansehen» ein (ab Werk nur Administration; eine Rolle, die es bekommt, wird MFA-pflichtig).
 - **Neue Hintergrundjobs (laufen automatisch im job-worker, nichts einzurichten):** `list_assignment_sync` (täglich, Profil-Listen abgleichen), `publication_consistency` (täglich; der erste Lauf prüft alle bestehenden Veröffentlichungen und zieht zurück, was nicht mehr zum Zusammenhang passt – mit Audit-Eintrag und Hinweis an die Person, die veröffentlicht hat), `assistant_credits` (alle 5 Minuten), `assistant_reconcile` und `assistant_models_check` (täglich; ohne Zugangsdaten des Anbieters «nicht eingerichtet»), `contact_history_purge` (täglich; ohne gewählte Frist löscht er nichts).
 - **Neue, optionale Einstellung `ASSISTANT_GLOBAL_DATA_CONCURRENCY`** (Standard 6): gleichzeitige Datenfragen des KI-Assistenten über alle Backend-Prozesse; eine Organisation belegt höchstens die Hälfte. Jede Datenfrage hält bis zu drei Datenbankverbindungen, darum nur zusammen mit dem Verbindungs-Pool erhöhen (RUNBOOK Abschnitt 17).
 - **Datenbank ohne JIT:** die App setzt `jit=off` je Verbindung selbst; an der PostgreSQL-Konfiguration ist nichts zu ändern.
@@ -150,6 +150,12 @@ Installationen aktualisieren können.
 
 - **Jahreszyklen: «Aktuell» berücksichtigt den Stichtag-Tag.** Die Zyklus-Karte und die Vorschau im Formular rechneten das aktuelle Zyklusjahr nur nach dem Monat des Stichtags; bei einem Stichtag mitten im Monat (z. B. 15.7.) stand zwischen Stichtag und Monatsende das vorherige Jahr. Jetzt gilt dieselbe Regel wie im Backend.
 
+- **Listen: Person nur einmal je Zelle.** Eine Personen-Zelle speichert dieselbe Person nicht mehr mehrfach, wenn die Anfrage sie wiederholt.
+
+- **Weitere feste deutsche Texte im Protokolleditor übersetzt.** «Kein Inhalt» und «Nächste Sitzung» in schreibgeschützten eingebetteten Blöcken sowie die Warnung «Anwesenheit/Busse eventuell nicht synchron» erschienen in jeder Sprache auf Deutsch.
+
+- **Teilnehmer-Auswahlfelder im Protokolleditor übersetzt.** «Teilnehmer wählen», «Auswählen…» und «N ausgewählt» (Formular-, Matrix- und Listenblöcke, Terminfelder) erschienen in jeder Sprache auf Deutsch.
+
 ### Sicherheit
 
 - **Abgabebox: keine verwaisten Dateien.** Scheitert das Speichern einer Abgabe nach der Virenprüfung, entfernt hocX auch die Dateien wieder, die bis dahin schon abgelegt waren.
@@ -166,6 +172,13 @@ Installationen aktualisieren können.
 
 - **Veröffentlichung folgt dem Zusammenhang.** Steigt die Stufe eines Bildes, einer Datei, eines Albums, eines Abgabe-Auftrags, eines Exports oder eines Protokolls, zieht hocX abhängige Veröffentlichungen sofort in der Datenbank zurück und hält es im Audit fest: ein abgeschlossenes Protokoll mit einem nicht mehr öffentlichen Bild ebenso wie Dateien, deren Zusammenhang nicht mehr öffentlich ist. Ein späteres Senken veröffentlicht nichts still wieder. Eine nächtliche Prüfung (Job «Prüfung der Veröffentlichungen») zieht zusätzlich zurück, was keinen Stufenwechsel auslöst – etwa Bussen, die nach dem Abschluss an einem veröffentlichten Protokoll entstehen – und meldet es der Person, die veröffentlicht hat.
 - **Protokolle mit Bildern veröffentlichen.** Beim Veröffentlichen eines Protokolls werden seine Bilder im selben Schritt mitveröffentlicht (sofern höchstens «intern»; ein vertrauliches Bild verhindert es weiter). Abgeschlossene Protokolle mit Bildern liessen sich bisher kaum veröffentlichen.
+
+- **Tabellen-Import stärker abgeschottet.** Hochgeladene Excel-Dateien liest hocX jetzt in einem Prozess, der weder ins Netz darf noch Programme starten kann – dieselbe Abschottung wie bei der Bildverarbeitung. Damit laufen alle Schritte, die nicht vertrauenswürdige Dateien öffnen, in abgeschotteten Diensten.
+
+- **Neutrale Fehlermeldungen mit Fehler-ID.** Unerwartete Fehler nennen dem Client nur noch eine neutrale Meldung und eine kurze Fehler-ID; die internen Einzelheiten (Stacktrace, SQL, Pfade) stehen vollständig nur im Fehlerprotokoll, über die Fehler-ID auffindbar (Register X-02).
+- **Erkennung von Enumeration nach der Anmeldung.** Zusätzlich zur Häufung abgelehnter Zugriffe erkennt hocX jetzt, wenn ein angemeldetes Konto in kurzer Zeit viele *verschiedene* Objekte erfolglos anfragt (systematisches Durchprobieren von IDs), und löst ein Sicherheitsereignis aus (Register D-01).
+- **Zusätzliche Datenbank-Grenze für die Claude-Verbindung.** Auch der aus Dateien erkannte Text folgt in der Datenbank der Stufe der Datei: die nur lesende Rolle der Claude-Verbindung (und die Werkzeug-Phase des Assistenten) liest keinen Text aus Dateien über «intern» (Register K8-O1).
+- **Zusätzliche Grenze für Lesekreise aus Listen.** Ein einzelner Abgleich aus einer Liste oder Matrix kann einem Lesekreis nicht mehr auf einen Schlag sehr viele Personen geben – auch nicht über einen automatischen Weg ohne handelnde Person (Register L1-O1).
 
 ## [1.16.0] - 2026-12-14
 
