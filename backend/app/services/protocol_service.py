@@ -294,6 +294,18 @@ class ProtocolService:
         self.repository = repository or ProtocolRepository()
         self.access_service = AccessService()
 
+    def _readable_for(self, db: Session, protocol_id: int):
+        """Darf ein Konto dieses Protokoll lesen (Mitteilungen zu Bussen, K3-O2)? Kanal Mail: ohne
+        MFA-Nachweis der Sitzung, also höchstens bis zur Stufe ohne Sitzungsbezug."""
+        from app.core.security import build_current_user
+        from app.models import AppUser
+
+        def readable(user_id: int) -> bool:
+            account = db.get(AppUser, user_id)
+            return account is not None and self.access_service.can_read_protocol(db, build_current_user(db, account), protocol_id)
+
+        return readable
+
     def list_protocols(
         self,
         db: Session,
@@ -3176,7 +3188,7 @@ class ProtocolService:
                         # Anwesenheitsbussen sind erst mit dem Abschluss verbindlich (Mail «Busse erhalten»)
                         from app.notifications import fines as fine_notifications
 
-                        fine_notifications.on_protocol_closed(db, updated)
+                        fine_notifications.on_protocol_closed(db, updated, readable_for=self._readable_for(db, updated.id))
         elif new_idx < prev_idx and previous_status == "abgeschlossen":
             # Zurücksetzen verwirft die Momentaufnahme (das Frontend warnt davor): das
             # Protokoll zeigt wieder die Live-Todos, inkl. aller Änderungen seit Abschluss.

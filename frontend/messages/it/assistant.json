@@ -37,7 +37,8 @@
   },
   "answer": {
     "greeting": "Prego! Chiedimi pure come usare hocX.",
-    "refused": "Non posso aiutarti con questo. Rispondo solo a domande sull'uso di hocX e sul lavoro dell'organizzazione con hocX, senza consulenza legale o fiscale.",
+    "refused": "Su questo non trovo nulla in hocX. Rispondo a domande sull'uso di hocX e sul lavoro della vostra organizzazione con hocX. Riformula la domanda.",
+    "refusedAdvice": "Non posso aiutarti con questo. Rispondo solo a domande sull'uso di hocX e sul lavoro dell'organizzazione con hocX, senza consulenza legale o fiscale.",
     "dataLater": "Presto potrò rispondere a domande sui contenuti della vostra organizzazione. Nel frattempo li trovi qui:",
     "noSource": "Non trovo nulla al riguardo nell'aiuto di hocX.",
     "sources": "Fonti",

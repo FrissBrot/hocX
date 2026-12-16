@@ -1,11 +1,10 @@
 {
   "version": "1.17.0",
-  "draft": true,
   "title": {
-    "de": "Listen-Feldtypen, Kontaktdaten, Lesekreise aus Matrizen, Termin im Protokoll und neue Dialoge",
-    "en": "List field types, contact details, reader groups from matrices, events in the minutes and new dialogs",
-    "fr": "Types de champs de liste, coordonnées, cercles issus de matrices, rendez-vous dans le PV et nouvelles fenêtres",
-    "it": "Tipi di campo negli elenchi, dati di contatto, cerchie da matrici, appuntamento nel verbale e nuove finestre"
+    "de": "Kontaktdaten, Personen im Protokoll, KI-Assistent für Ihre Daten, Listen-Feldtypen und neue Dialoge",
+    "en": "Contact details, people in the minutes, AI assistant for your data, list field types and new dialogs",
+    "fr": "Coordonnées, personnes dans le PV, assistant IA pour vos données, types de champs de liste et nouvelles fenêtres",
+    "it": "Dati di contatto, persone nel verbale, assistente IA per i vostri dati, tipi di campo negli elenchi e nuove finestre"
   },
   "items": [
     {
@@ -80,6 +79,37 @@
     },
     {
       "title": {
+        "de": "Personen im Protokoll anzeigen",
+        "en": "Show people in the minutes",
+        "fr": "Afficher des personnes dans le PV",
+        "it": "Mostrare persone nel verbale"
+      },
+      "text": {
+        "de": "Der neue Block «Personen anzeigen» listet aktive Mitglieder, Teilnehmende, einen Kreis oder eine Profil-Liste wie «Funktionen» – als Tabelle, nach Funktion gruppiert oder als Namensliste. Adresse, Telefon und Geburtsdatum nur mit dem Recht «Kontaktdaten ansehen»; ein Protokoll mit Kontaktdaten wird automatisch «vertraulich». Beim Abschliessen wird der Block eingefroren.",
+        "en": "The new block \"Show people\" lists active members, participants, a group or a profile list such as \"Functions\" – as a table, grouped by function or as a list of names. Address, phone and date of birth only with the permission \"View contact details\"; minutes with contact details automatically become \"confidential\". The block is frozen when the minutes are closed.",
+        "fr": "Le nouveau bloc « Afficher des personnes » liste membres actifs, participants, un cercle ou une liste de profil comme « Fonctions » – en tableau, par fonction ou en liste de noms. Adresse, téléphone et date de naissance seulement avec le droit « Voir les coordonnées » ; un PV avec coordonnées devient automatiquement « confidentiel ». Le bloc est figé à la clôture.",
+        "it": "Il nuovo blocco «Mostra persone» elenca membri attivi, partecipanti, una cerchia o un elenco di profilo come «Funzioni» – come tabella, per funzione o come elenco di nomi. Indirizzo, telefono e data di nascita solo con il diritto «Visualizzare i dati di contatto»; un verbale con dati di contatto diventa «confidenziale». Alla chiusura il blocco viene congelato."
+      }
+    },
+    {
+      "title": {
+        "de": "KI-Assistent: Fragen zu Ihren Daten",
+        "en": "AI assistant: questions about your data",
+        "fr": "Assistant IA : questions sur vos données",
+        "it": "Assistente IA: domande sui vostri dati"
+      },
+      "text": {
+        "de": "Der Assistent beantwortet auch Fragen wie «Welche Pendenzen sind überfällig?» – aus Pendenzen, Protokollen, Terminen, Listen und Dateitexten, mit den Rechten der fragenden Person und höchstens bis «intern». Antworten nennen ihre Quellen, Zahlen rechnet hocX selbst. Einschalten unter Einstellungen › Assistent; freigegeben, sobald die schriftliche Bestätigung des KI-Anbieters vorliegt.",
+        "en": "The assistant also answers questions such as \"Which tasks are overdue?\" – from tasks, minutes, events, lists and file texts, with the permissions of the person asking and at most up to \"internal\". Answers name their sources; hocX calculates figures itself. Switch it on under Settings › Assistant; released once the AI provider's written confirmation is in place.",
+        "fr": "L’assistant répond aussi à des questions comme « Quelles tâches sont en retard ? » – à partir des tâches, PV, rendez-vous, listes et fichiers, avec les droits de la personne et au plus « interne ». Les réponses citent leurs sources, hocX calcule les chiffres. Activation sous Paramètres › Assistant ; libéré dès la confirmation écrite du prestataire d’IA.",
+        "it": "L’assistente risponde anche a domande come «Quali compiti sono scaduti?» – da compiti, verbali, appuntamenti, elenchi e file, con i diritti di chi chiede e al massimo «interno». Le risposte indicano le fonti, hocX calcola le cifre. Attivazione in Impostazioni › Assistente; sbloccato con la conferma scritta del fornitore di IA."
+      },
+      "features": [
+        "assistant"
+      ]
+    },
+    {
+      "title": {
         "de": "KI-Assistent: Namen und Beträge werden vor dem Senden ersetzt",
         "en": "AI assistant: names and amounts are replaced before sending",
         "fr": "Assistant IA : noms et montants remplacés avant l’envoi",
@@ -114,16 +144,33 @@
     },
     {
       "title": {
+        "de": "Pakete anfragen unter Abo & Nutzung",
+        "en": "Request packages under Plan & usage",
+        "fr": "Demander des packs sous Abonnement et utilisation",
+        "it": "Richiedere pacchetti in Abbonamento e utilizzo"
+      },
+      "text": {
+        "de": "Unter Abo & Nutzung fragen Personen mit «Einstellungen verwalten» mit «Paket anfragen» zusätzliche Fragen für den Assistenten oder mehr Speicher an. Die Anfrage bucht noch nichts; Sie erhalten eine Mitteilung, sobald sie gebucht oder abgelehnt ist. Der neue Reiter «Assistent» zeigt Verbrauch und Kontingent des Monats und der letzten sechs Monate, ohne Aufschlüsselung je Person.",
+        "en": "Under Plan & usage, people with \"Manage settings\" use \"Request package\" to ask for additional assistant questions or more storage. The request does not book anything yet; you receive a notification once it has been booked or declined. The new \"Assistant\" tab shows the month's usage and allowance and the last six months, without a breakdown per person.",
+        "fr": "Sous Abonnement et utilisation, les personnes ayant le droit « Gérer les paramètres » demandent avec « Demander un pack » des questions supplémentaires pour l’assistant ou plus de stockage. La demande ne réserve rien ; une notification suit la réservation ou le refus. Le nouvel onglet « Assistant » montre utilisation et contingent du mois et des six derniers mois, sans détail par personne.",
+        "it": "In Abbonamento e utilizzo, le persone con «Gestire le impostazioni» richiedono con «Richiedi pacchetto» domande aggiuntive per l’assistente o più spazio. La richiesta non prenota ancora nulla; una comunicazione segue la prenotazione o il rifiuto. La nuova scheda «Assistente» mostra utilizzo e contingente del mese e degli ultimi sei mesi, senza ripartizione per persona."
+      },
+      "features": [
+        "assistant"
+      ]
+    },
+    {
+      "title": {
         "de": "Claude-Zugang: Suche in Protokollen, Anwesenheit und Statistik",
         "en": "Claude connection: search in minutes, attendance and statistics",
         "fr": "Accès Claude : recherche dans les PV, présences et statistiques",
         "it": "Accesso Claude: ricerca nei verbali, presenze e statistiche"
       },
       "text": {
-        "de": "Claude kann in den Texten abgeschlossener Protokolle und freigegebener Dokumente suchen und nennt die Fundstelle; dazu kommen gerechnete Zahlen zu Anwesenheit und Protokollen. Es gelten die bisherigen Regeln (nur abgeschlossene Protokolle, höchstens «intern», Lesekreise). Fragen zu Ihren Daten im KI-Assistenten sind vorbereitet, aber noch nicht freigeschaltet.",
-        "en": "Claude can search the text of closed minutes and released documents and names where it found something; hocX also calculates figures on attendance and minutes. The existing rules apply (closed minutes only, at most \"internal\", reader groups). Questions about your data in the AI assistant are prepared but not yet switched on.",
-        "fr": "Claude peut chercher dans le texte des PV clôturés et des documents autorisés et indique la source ; hocX calcule aussi des chiffres sur présences et PV. Les règles existantes s’appliquent (PV clôturés, au plus « interne », cercles de lecture). Les questions sur vos données dans l’assistant IA sont préparées, mais pas encore activées.",
-        "it": "Claude può cercare nei testi dei verbali chiusi e dei documenti autorizzati e indica dove ha trovato qualcosa; hocX calcola anche cifre su presenze e verbali. Valgono le regole esistenti (verbali chiusi, al massimo «interno», cerchie di lettura). Le domande sui vostri dati nell’assistente IA sono predisposte, ma non ancora attivate."
+        "de": "Claude kann in den Texten abgeschlossener Protokolle und freigegebener Dokumente suchen und nennt die Fundstelle; dazu kommen gerechnete Zahlen zu Anwesenheit und Protokollen. Es gelten die bisherigen Regeln (nur abgeschlossene Protokolle, höchstens «intern», Lesekreise).",
+        "en": "Claude can search the text of closed minutes and released documents and names where it found something; hocX also calculates figures on attendance and minutes. The existing rules apply (closed minutes only, at most \"internal\", reader groups).",
+        "fr": "Claude peut chercher dans le texte des PV clôturés et des documents autorisés et indique la source ; hocX calcule aussi des chiffres sur présences et PV. Les règles existantes s’appliquent (PV clôturés, au plus « interne », cercles de lecture).",
+        "it": "Claude può cercare nei testi dei verbali chiusi e dei documenti autorizzati e indica dove ha trovato qualcosa; hocX calcola anche cifre su presenze e verbali. Valgono le regole esistenti (verbali chiusi, al massimo «interno», cerchie di lettura)."
       },
       "features": [
         "claude_access"
@@ -155,6 +202,20 @@
         "en": "For your own open task with a submission, \"My tasks\" and the task list have an upload button right in the row. On a computer you can also drag a file onto the row. The same permissions and checks apply as in the task's file area.",
         "fr": "Pour une de vos tâches ouvertes avec remise, « Mes tâches » et la liste des tâches offrent un bouton de téléversement dans la ligne. Sur ordinateur, vous pouvez aussi glisser un fichier sur la ligne. Les mêmes droits et contrôles s’appliquent que dans le dossier de la tâche.",
         "it": "Per un vostro compito aperto con consegna, «I miei compiti» e l’elenco dei compiti offrono un pulsante di caricamento nella riga. Al computer potete anche trascinare un file sulla riga. Valgono gli stessi diritti e controlli della cartella del compito."
+      }
+    },
+    {
+      "title": {
+        "de": "Word-Import für Altprotokolle entfernt",
+        "en": "Word import for old minutes removed",
+        "fr": "Import Word des anciens PV supprimé",
+        "it": "Importazione Word dei vecchi verbali rimossa"
+      },
+      "text": {
+        "de": "Der bisherige Word-Import ist entfernt, weil er Inhalte unbemerkt auslassen konnte. Bereits importierte Protokolle bleiben unverändert, ihre Originaldatei hängt am Protokoll; noch nicht importierte Originale liegen als «vertraulich» unter «Dateien». Ein neuer Import, der Altprotokolle vollständig übernimmt, ist in Arbeit.",
+        "en": "The previous Word import has been removed because it could silently leave out content. Minutes that were already imported stay unchanged and their original file is attached to them; originals not yet imported are stored as \"confidential\" under \"Files\". A new import that takes over old minutes completely is in the works.",
+        "fr": "L’ancien import Word est supprimé, car il pouvait omettre du contenu sans le signaler. Les PV déjà importés restent inchangés et leur fichier d’origine leur est joint ; les originaux pas encore importés se trouvent sous « Fichiers », classés « confidentiel ». Un nouvel import qui reprend intégralement les anciens PV est en préparation.",
+        "it": "La precedente importazione Word è stata rimossa perché poteva tralasciare contenuti senza avvisare. I verbali già importati restano invariati e il loro file originale è allegato al verbale; gli originali non ancora importati si trovano in «File», classificati «confidenziale». È in preparazione una nuova importazione che riprende completamente i vecchi verbali."
       }
     }
   ]

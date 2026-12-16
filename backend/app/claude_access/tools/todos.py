@@ -10,7 +10,8 @@ from app.core.swiss_date import swiss_today
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.sources import todos as source
-from app.claude_access.tools.common import Cursor, Limit, TagText, next_cursor, offset_of, source_ref
+from app.claude_access.search_text import excerpt, resolve_query, terms
+from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -30,8 +31,29 @@ class TodosListInput(BaseModel):
     due_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
     completed_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
     tag: TagText | None = None
+    query: SearchText | None = None
+    assignee: TagText | None = None
     cursor: Cursor | None = None
     limit: Limit = 30
+
+
+# Personenfilter mit unbekanntem Platzhalter bzw. Namen: keine Treffer (keine ID ist negativ)
+NO_PERSON = -1
+ASSIGNEE_UNKNOWN = ("Die Person im Filter assignee ist unbekannt (nur Platzhalter aus dieser Unterhaltung bzw. Namen "
+                    "ohne Maskierung); es wurden keine Pendenzen gefunden.")
+
+
+def _assignee_id(db, principal: ToolContext, masked: bool, value: str) -> int:
+    """Personen-ID für den Filter ``assignee``. Mit Namensmaskierung nur über einen Platzhalter, den hocX
+    in dieser Frage bzw. Antwort selbst vergeben hat («[Person 3]», «Person 3»): hocX löst ihn auf, das
+    Modell nennt nie einen Klarnamen. Ein Name im Filter trifft dann nie (kein Orakel: dieselbe Antwort
+    wie ein unbekannter Platzhalter). Ohne Maskierung der Name einer Person des Mandanten."""
+    masker = principal.masker(db)
+    if masked:
+        person_id = masker.person_for_label(value)
+    else:
+        person_id = masker.person_for_label(masker.mask(value).strip())
+    return person_id if person_id is not None else NO_PERSON
 
 
 def _created_on(todo) -> date | None:
@@ -39,7 +61,7 @@ def _created_on(todo) -> date | None:
     return created.date() if created else None
 
 
-def _item(row, masker) -> dict:
+def _item(row, masker, words: list[str] | None = None) -> dict:
     todo = row.ProtocolTodo
     due = row.resolved_due_date or todo.due_date
 
@@ -57,6 +79,8 @@ def _item(row, masker) -> dict:
         "protokoll": {"nummer": row.protocol_number, "datum": row.protocol_date.isoformat() if row.protocol_date else None}
         if row.protocol_number else None,
         "abschnitt": text(row.block_title),
+        # Mit Textsuche: Auszug aus der Beschreibung, falls vorhanden (maskiert, dann gekürzt)
+        **({"beschreibung": excerpt(todo.notes, words, masker=masker)} if words and todo.notes else {}),
         # Strukturierte Namen: mit Maskierung über die Personen-IDs als stabile Platzhalter («Person 1»,
         # dieselbe Nummer wie im Freitext) - nie über die Namen, sonst blieben kurze Namen («Li») stehen
         "zustaendig": [masker.label(person_id) for person_id in source.assignee_ids(row)] if masker is not None
@@ -75,15 +99,20 @@ def _item(row, masker) -> dict:
         "Listet Pendenzen (Aufgaben) des Vereins, die diese Verbindung freigibt: Aufgabe, Status, Fälligkeit, Tags, "
         "Protokoll (Nummer/Datum) und Zuständige (je nach Verbindung maskiert, «Person 1»). Bussen sind nie enthalten; "
         "Pendenzen aus Protokoll-Entwürfen ebenfalls nicht. Filter: status (open/done), only_mine, due_before (JJJJ-MM-TT), "
-        "tag (bei Namensmaskierung nicht verfügbar), overdue (offen und überfällig, älteste zuerst), due_within_days "
-        "(offen und fällig in den nächsten n Tagen ab heute), completed_within_days (erledigt in den letzten n Tagen) - "
-        "hocX rechnet diese Zeiträume ab heute. Mit cursor aus next_cursor weiterblättern."
+        "tag (bei Namensmaskierung nicht verfügbar), query (Textsuche: alle Wörter in Aufgabe, Beschreibung oder Tags, "
+        "Gross/klein und Akzente egal; Personen nur als Platzhalter), assignee (zuständige Person: bei Namensmaskierung "
+        "nur der Platzhalter aus Frage oder Antwort, z. B. «[Person 3]», nie ein Name; die eigenen über only_mine), "
+        "overdue (offen und überfällig, älteste zuerst), due_within_days (offen und fällig in den nächsten n Tagen ab heute), "
+        "completed_within_days (erledigt in den letzten n Tagen) - hocX rechnet diese Zeiträume ab heute. "
+        "zahlen.insgesamt: Anzahl aller passenden Pendenzen (von hocX gezählt, auch über diese Seite hinaus). "
+        "Mit cursor aus next_cursor weiterblättern."
     ),
     assistant_description=(
         "Pendenzen (Aufgaben) als Liste mit Aufgabe, Status, Fälligkeit, Zuständigen und Protokoll. Für «welche/wer/bis "
         "wann»-Fragen zu Pendenzen. Zeiträume rechnet hocX, nie selbst ein Datum ausrechnen: «überfällig» -> overdue=true "
         "(älteste zuerst); «in den nächsten 30 Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> "
-        "completed_within_days=14; «meine» -> only_mine=true; erledigte -> status=done. Für Anzahlen todo_stats nehmen."
+        "completed_within_days=14; «meine» -> only_mine=true; erledigte -> status=done. Nach einem Stichwort suchen: query; "
+        "nach einer zuständigen Person (nur Platzhalter «[Person 3]»): assignee. Für Anzahlen todo_stats nehmen."
     ),
 )
 def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
@@ -93,19 +122,30 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     # verrieten sonst, welche Pendenzen einen bestimmten Namen als Tag tragen (wie files_search, N1).
     # Die Tags der Verbindung gelten weiter.
     tag = None if masked else args.tag
-    rows = source.list_todos(
-        db, principal, source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag,
-                                       overdue=args.overdue, due_within_days=args.due_within_days,
-                                       completed_within_days=args.completed_within_days, today=swiss_today()),
-        offset=offset, limit=args.limit,
-    )
+    # Textsuche wie protocol_search: Platzhalter werden aufgelöst, Klarnamen im Suchtext abgelehnt
+    # (Connector) bzw. treffen nie (Assistent, kein Orakel)
+    words = tuple(terms(resolve_query(db, principal, "todos", args.query))) if args.query else ()
+    assignee_id = _assignee_id(db, principal, masked, args.assignee) if args.assignee else None
+    # Relative Zeiträume (1.18): hocX rechnet ab heute (Schweizer Datum), nie das Modell
+    list_args = source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag,
+                                words=words, assignee_id=assignee_id, overdue=args.overdue,
+                                due_within_days=args.due_within_days, completed_within_days=args.completed_within_days,
+                                today=swiss_today())
+    rows = source.list_todos(db, principal, list_args, offset=offset, limit=args.limit)
     masker = principal.masker(db) if masked else None
-    items = [_item(row, masker) for row in rows]
-    data = {"pendenzen": items, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort maskiert)
+    locate = terms(args.query) + list(words) if args.query else None
+    items = [_item(row, masker, locate) for row in rows]
+    # Zähler zuerst (die Ausgabe wird am Ende gekürzt), gezählt von hocX mit denselben Filtern
+    total = source.count(db, principal, list_args) if (offset or len(items) >= args.limit) else offset + len(items)
+    data = {"zahlen": {"insgesamt": total}, "pendenzen": items, "namen_maskiert": masked,
+            "next_cursor": next_cursor(offset, args.limit, len(items))}
     if args.overdue or args.due_within_days is not None or args.completed_within_days is not None:
         data = {"stand": swiss_today().isoformat(), **data}
     if masked and args.tag:
         data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; es wurden alle passenden Pendenzen geliefert."
+    if assignee_id == NO_PERSON:
+        data["hinweis"] = ASSIGNEE_UNKNOWN
     return Output(
         data=data,
         area="todos", items=[("todos", row.ProtocolTodo.public_id) for row in rows],

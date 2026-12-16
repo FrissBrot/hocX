@@ -111,9 +111,17 @@ def _fine_subject(db: Session, tenant_id: int, subject_id: int | None, payload: 
     protocol = db.get(Protocol, fine.protocol_id) if fine is not None else None
     if fine is None or protocol is None or protocol.tenant_id != tenant_id:
         return None
-    return Subject("fine", str(fine.public_id), _short(protocol.title or protocol.protocol_number), {
+    subject = Subject("fine", str(fine.public_id), _short(protocol.title or protocol.protocol_number), {
         "amount": _amount(fine.amount), "currency": currency, "fine": fine.fine_type, "date": protocol.protocol_date.isoformat(),
     })
+    if payload.get("neutral"):
+        # Sitzung, die die gebüsste Person nicht lesen darf (Lesekreis, Stufe): neutral (K3-O2,
+        # beim Abschluss bestimmt, notifications/fines.on_protocol_closed)
+        from app.services.notification_classification import neutral_params
+
+        subject.title = ""
+        subject.params = neutral_params("fine", subject.params)
+    return subject
 
 
 def _assignment_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:

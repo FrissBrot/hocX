@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import re
+import secrets
 import traceback as traceback_module
 
 from fastapi import Request
@@ -84,13 +85,19 @@ def record_system_error(
     actor_admin_id: int | None = None,
     status_code: int | None = None,
     source: str = "backend",
-) -> None:
+) -> str:
     """Akteure nur als ID (PRIV-002): die Admin-Ansicht löst die E-Mail beim Lesen auf, nach dem
-    Löschen des Kontos bleibt nichts zurück."""
+    Löschen des Kontos bleibt nichts zurück.
+
+    Liefert eine kurze Fehler-ID (X-02): sie steht dem Eintrag als Präfix voran und wird dem Client
+    in der neutralen Fehlerantwort genannt. So lässt sich eine Meldung ohne interne Einzelheiten
+    (Stacktrace, SQL, Pfade) mit dem vollständigen Protokolleintrag verbinden, ohne die
+    fortlaufende ``id`` (Zahl der Fehler) preiszugeben."""
     # Datenbankfehler 42501 (RLS-/Rechteverletzung) zusätzlich als Sicherheitsereignis (1.9.1, D-01)
     from app.auth_security.access_watch import note_privilege_error
 
     note_privilege_error(exc, tenant_id=tenant_id, user_id=actor_user_id)
+    reference = secrets.token_hex(4)
     try:
         entry = SystemErrorLog(
             source=source,
@@ -101,14 +108,15 @@ def record_system_error(
             request_path=redact_path(request.url.path) if request is not None else None,
             status_code=status_code,
             error_type=type(exc).__name__,
-            error_message=redact(str(exc))[:_MAX_MESSAGE_LENGTH],
+            error_message=f"[{reference}] {redact(str(exc))}"[:_MAX_MESSAGE_LENGTH],
             traceback=redact("".join(traceback_module.format_exception(type(exc), exc, exc.__traceback__)))[:_MAX_TRACEBACK_LENGTH],
         )
         db.add(entry)
         db.commit()
     except Exception:
         db.rollback()
-        logger.exception("Failed to persist system_error_log entry (original error: %s: %s)", type(exc).__name__, redact(str(exc)))
+        logger.exception("Failed to persist system_error_log entry [%s] (original error: %s: %s)", reference, type(exc).__name__, redact(str(exc)))
+    return reference
 
 
 def best_effort_actor_from_request(db: Session, request: Request) -> tuple[int | None, int | None, int | None]:
@@ -171,12 +179,12 @@ def _error_log_session() -> Session:
     return Session(bind=_error_engine, autoflush=False, future=True)
 
 
-def _record_request_error_sync(request: Request, exc: Exception, status_code: int) -> None:
+def _record_request_error_sync(request: Request, exc: Exception, status_code: int) -> str | None:
     try:
         db = _error_log_session()
     except Exception:
         logger.exception("Fehlerprotokoll-Verbindung nicht verfügbar (original error: %s: %s)", type(exc).__name__, redact(str(exc)))
-        return
+        return None
     try:
         # Eigene Session ohne Anfrage-Kontext: Akteur (Konto/Admin aus dem signierten Token) und
         # Fehlerprotokoll sind ein Systempfad - ohne Kontext sähe sie seit 1.14 nichts (RLS fail-closed)
@@ -184,13 +192,14 @@ def _record_request_error_sync(request: Request, exc: Exception, status_code: in
 
         bind_system_scope(db, "error_log:request")
         tenant_id, actor_user_id, actor_admin_id = best_effort_actor_from_request(db, request)
-        record_system_error(db, exc=exc, request=request, tenant_id=tenant_id, actor_user_id=actor_user_id, actor_admin_id=actor_admin_id, status_code=status_code)
+        return record_system_error(db, exc=exc, request=request, tenant_id=tenant_id, actor_user_id=actor_user_id, actor_admin_id=actor_admin_id, status_code=status_code)
     finally:
         db.close()
 
 
-async def record_request_error(request: Request, exc: Exception, status_code: int) -> None:
-    """Für die globalen async Exception-Handler. Wirft nie."""
+async def record_request_error(request: Request, exc: Exception, status_code: int) -> str | None:
+    """Für die globalen async Exception-Handler. Wirft nie. Liefert die Fehler-ID (X-02) für die
+    neutrale Antwort, oder None, wenn das Protokoll überlastet/nicht erreichbar war."""
     from starlette.concurrency import run_in_threadpool
 
     from app.auth_security.access_watch import PRIVILEGE_SQLSTATE, note_privilege_error, sqlstates_of
@@ -203,10 +212,11 @@ async def record_request_error(request: Request, exc: Exception, status_code: in
             logger.exception("42501-Erkennung fehlgeschlagen")
     if not _ERROR_LOG_SLOTS.acquire(blocking=False):
         logger.error("Fehlerprotokoll überlastet, Eintrag nur im Log: %s %s -> %s: %s", request.method, redact_path(request.url.path), type(exc).__name__, redact(str(exc)))
-        return
+        return None
     try:
-        await run_in_threadpool(_record_request_error_sync, request, exc, status_code)
+        return await run_in_threadpool(_record_request_error_sync, request, exc, status_code)
     except Exception:
         logger.exception("Fehlerprotokoll fehlgeschlagen")
+        return None
     finally:
         _ERROR_LOG_SLOTS.release()

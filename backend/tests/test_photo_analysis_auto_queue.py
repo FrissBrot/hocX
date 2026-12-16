@@ -280,3 +280,48 @@ def test_photo_analysis_error_kind_only_takes_the_leading_class_name():
     assert photo_analysis_error_kind(None) == "unbekannt"
     assert photo_analysis_error_kind("bild.jpg: kaputt") == "unbekannt"
     assert photo_analysis_error_kind("stale: worker hat den Auftrag nicht abgeschlossen") == "stale"
+
+
+def test_failed_jobs_of_one_tenant_and_kind_become_one_entry(db):
+    """1.17: scheitern mehrere Aufträge einer Organisation am selben Ausfall, entsteht EIN Eintrag
+    (mit allen Auftrags-IDs) statt einer Flut; der nächste Lauf meldet sie nicht erneut."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import SystemErrorLog
+
+    tenant = make_tenant(db)
+    jobs = [
+        PhotoAnalysisJob(
+            tenant_id=tenant.id,
+            status="failed",
+            stored_file_ids=[],
+            finished_at=datetime.now(UTC) - timedelta(minutes=5),
+            error="ParserUnavailable: Parser-Dienst ausgelastet",
+        )
+        for _ in range(3)
+    ]
+    other = PhotoAnalysisJob(
+        tenant_id=tenant.id, status="failed", stored_file_ids=[], finished_at=datetime.now(UTC) - timedelta(minutes=5), error="ValueError: x"
+    )
+    db.add_all([*jobs, other])
+    db.commit()
+
+    assert service.report_failed_analysis_jobs(db) >= 4
+    entries = (
+        db.query(SystemErrorLog)
+        .filter(SystemErrorLog.error_type == "PhotoAnalysisJobFailed", SystemErrorLog.tenant_id == tenant.id)
+        .all()
+    )
+    assert len(entries) == 2
+    parser_entry = next(entry for entry in entries if "ParserUnavailable" in entry.error_message)
+    for job in jobs:
+        assert f"#{job.id};" in parser_entry.error_message
+    assert "Anzahl: 3" in parser_entry.error_message
+
+    service.report_failed_analysis_jobs(db)
+    assert (
+        db.query(SystemErrorLog)
+        .filter(SystemErrorLog.error_type == "PhotoAnalysisJobFailed", SystemErrorLog.tenant_id == tenant.id)
+        .count()
+        == 2
+    )

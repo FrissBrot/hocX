@@ -19,6 +19,7 @@ dasselbe Netz beim Spraying nur einmal, solange es auffällig bleibt (Dedupe je 
 | limiter | ≥ 1 ``ratelimit.backend_error`` in 5 min | critical |
 | stepup_failures | ≥ auth_alert_stepup_failures fehlgeschlagene Step-up-Bestätigungen eines Kontos in 15 min (1.9.1, D-05) | warning |
 | authz_probe | Konto erreicht auth_alert_authz_denials abgelehnte Zugriffe (403/404) in 10 min - ``access.denied_burst`` (1.9.1, D-01) | warning |
+| enumeration | Konto fragt auth_alert_enum_distinct *verschiedene* Objekte erfolglos an (403/404) in 10 min - ``access.enumeration`` (1.17, D-01): systematisches Durchprobieren von IDs | warning |
 | rls_violation | ≥ 1 Datenbankfehler 42501 (RLS-/Rechteverletzung) in 15 min - ``access.rls_violation`` (1.9.1, D-01) | critical |
 | privileged_new_country | Anmeldung eines Kontos mit Verwaltungsrechten von neuem Gerät **und** aus neuem Land (1 h, 1.9.1) | warning |
 | session_location | Bestehende Sitzung plötzlich aus anderem Land/Netz genutzt - ``session.location_changed`` (1 h, 1.12.1) | warning |
@@ -60,6 +61,7 @@ RULE_WINDOW_MINUTES: dict[str, int] = {
     "limiter": 5,
     "stepup_failures": 15,
     "authz_probe": 15,
+    "enumeration": 15,
     "rls_violation": 15,
     "privileged_new_country": 60,
     "session_location": 60,
@@ -112,6 +114,7 @@ _RULE_SQL: dict[str, tuple[str, str | None, str]] = {
     "limiter": ("event_type = 'ratelimit.backend_error'", None, "count(*)"),
     "stepup_failures": ("event_type = 'stepup.failure' AND outcome = 'failure' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
     "authz_probe": ("event_type = 'access.denied_burst' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
+    "enumeration": ("event_type = 'access.enumeration' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
     "rls_violation": ("event_type = 'access.rls_violation'", None, "count(*)"),
     "privileged_new_country": (_PRIVILEGED_NEW_COUNTRY, "subject_hash", "count(*)"),
     "session_location": ("event_type = 'session.location_changed' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
@@ -130,6 +133,7 @@ RULE_SETTINGS: dict[str, tuple[str, ...]] = {
     "limiter": (),
     "stepup_failures": ("auth_alert_stepup_failures",),
     "authz_probe": ("auth_alert_authz_denials",),
+    "enumeration": ("auth_alert_enum_distinct",),
     "rls_violation": (),
     "privileged_new_country": (),
     "session_location": ("auth_session_location_check", "auth_session_location_compare"),
@@ -164,6 +168,8 @@ def threshold_for(db: Session, rule: str) -> tuple[float, str]:
         "stepup_failures": (settings.auth_alert_stepup_failures, ">="),
         # Ein Ereignis access.denied_burst = Schwelle im Zählfenster erreicht
         "authz_probe": (1, ">="),
+        # Ein Ereignis access.enumeration = Schwelle verschiedener Ziele im Zählfenster erreicht
+        "enumeration": (1, ">="),
         "rls_violation": (1, ">="),
         "privileged_new_country": (1, ">="),
         "session_location": (1, ">="),
@@ -301,6 +307,14 @@ def _after_login(db: Session) -> list[Threat]:
         threats.append(Threat("authz_probe", subject[:12], "warning", "Konto probiert fremde Daten oder Funktionen",
                               f"Konto {subject[:12]}: mindestens {settings.auth_alert_authz_denials} abgelehnte Zugriffe (403/404) in 10 Minuten"
                               + (f", {bursts}-mal" if bursts > 1 else "") + " - Sondierung nach IDs oder Rechten?", last))
+
+    for subject, bursts, last in db.execute(text(  # sql-ok: nur feste Bedingungen aus Modulkonstanten
+        f"SELECT subject_hash, count(*), max(ts) FROM auth_event WHERE {_RULE_SQL['enumeration'][0]} AND {_window('enumeration')} "  # sql-ok: feste Bedingungen
+        "GROUP BY subject_hash ORDER BY 3 DESC LIMIT 5"
+    )):
+        threats.append(Threat("enumeration", subject[:12], "warning", "Konto probiert systematisch IDs durch",
+                              f"Konto {subject[:12]}: mindestens {settings.auth_alert_enum_distinct} verschiedene Objekte erfolglos angefragt (403/404) in 10 Minuten"
+                              + (f", {bursts}-mal" if bursts > 1 else "") + " - systematisches Durchprobieren von IDs (Enumeration)?", last))
 
     violations, last = db.execute(text(f"SELECT count(*), max(ts) FROM auth_event WHERE {_RULE_SQL['rls_violation'][0]} AND {_window('rls_violation')}")).one()  # sql-ok: feste Bedingungen
     if violations:

@@ -10,6 +10,7 @@ import {
   LONG_RUNNING_TIMEOUT_MS,
   safeReturnPath,
   SERVER_FETCH_TIMEOUT_MS,
+  setAdminStepUpHandler,
   setStepUpHandler
 } from "./client";
 
@@ -300,5 +301,58 @@ describe("403 action_confirmation_required (1.13: Bestätigung genau dieser Anfr
     serverAnswers([403, { detail: { code: "reset_cooldown", message: "roh", until: "2026-12-06T10:00:00Z" } }]);
     const error = (await browserApiFetch("/api/roles", { method: "POST", body: "{}" }).catch((err: unknown) => err)) as ApiError;
     expect(error.message).not.toBe("roh");
+  });
+});
+
+describe("403 admin_step_up_required (1.17: Passkey-Abfrage zentral im Admin-Panel)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const ADMIN_STEP_UP = { detail: { code: "admin_step_up_required", purpose: "platform-settings", message: "Diese Aktion muss mit einem Passkey bestätigt werden" } };
+
+  function serverAnswers(...bodies: [number, unknown][]) {
+    const spy = vi.spyOn(globalThis, "fetch");
+    for (const [status, body] of bodies) spy.mockImplementationOnce(async () => new Response(JSON.stringify(body), { status }));
+    return spy;
+  }
+
+  it("übergibt Pfad, Anfrage und Antwort an den Handler und wiederholt genau einmal mit dessen Headern", async () => {
+    const handler = vi.fn(async () => ({ "X-Hocx-Step-Up": "bestaetigt" }));
+    const unregister = setAdminStepUpHandler(handler);
+    const spy = serverAnswers([403, ADMIN_STEP_UP], [200, { saved: true }]);
+    const body = JSON.stringify({ models: { answer: "m" } });
+    const result = await browserApiFetch<{ saved: boolean }>("/api/admin/assistant", { method: "PUT", body });
+    unregister();
+    expect(result.saved).toBe(true);
+    expect(handler).toHaveBeenCalledWith("/api/admin/assistant", expect.objectContaining({ method: "PUT", body }), JSON.stringify(ADMIN_STEP_UP));
+    expect(spy).toHaveBeenCalledTimes(2);
+    const retry = spy.mock.calls[1][1] as RequestInit;
+    expect((retry.headers as Record<string, string>)["X-Hocx-Step-Up"]).toBe("bestaetigt");
+    expect(retry.body).toBe(body);
+  });
+
+  it("erneut abgelehnt: kein dritter Versuch, Fehler mit Code", async () => {
+    const handler = vi.fn(async () => ({ "X-Hocx-Step-Up": "abgelaufen" }));
+    const unregister = setAdminStepUpHandler(handler);
+    const spy = serverAnswers([403, ADMIN_STEP_UP], [403, ADMIN_STEP_UP]);
+    const error = (await browserApiFetch("/api/admin/assistant/cost-cap", { method: "PUT", body: "{}" }).catch((err: unknown) => err)) as ApiError;
+    unregister();
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect((error.detail as { code: string }).code).toBe("admin_step_up_required");
+  });
+
+  it("Handler nicht zuständig (null) oder Passkey-Abfrage abgebrochen: kein zweiter Versuch", async () => {
+    let unregister = setAdminStepUpHandler(async () => null);
+    let spy = serverAnswers([403, ADMIN_STEP_UP]);
+    expect(((await browserApiFetch("/api/admin/x", { method: "PUT" }).catch((err: unknown) => err)) as ApiError).status).toBe(403);
+    expect(spy).toHaveBeenCalledTimes(1);
+    unregister();
+    vi.restoreAllMocks();
+    unregister = setAdminStepUpHandler(async () => {
+      throw new DOMException("abgebrochen", "NotAllowedError");
+    });
+    spy = serverAnswers([403, ADMIN_STEP_UP]);
+    await expect(browserApiFetch("/api/admin/assistant", { method: "PUT", body: "{}" })).rejects.toThrow();
+    unregister();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

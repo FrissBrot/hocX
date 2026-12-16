@@ -69,6 +69,8 @@ def test_policies_naming_the_connector_name_the_assistant(db):
         "AND cmd = 'SELECT' AND :role = ANY(roles)"), {"role": ROLE}).all()
     assert {row.tablename for row in own} == {
         "protocol", "event", "stored_file", "protocol_search_doc", "event_attendance",
+        # document_extraction ab 1.17 (K8-O1, Migration 1660): der extrahierte Text folgt der Stufe der Originaldatei
+        "document_extraction",
         # 1.18, P5 (Migration 1540): Listen über ihre Stufe
         "list_definition", "list_entry", "list_column", "list_assignment",
     }

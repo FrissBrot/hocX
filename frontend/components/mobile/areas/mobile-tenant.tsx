@@ -17,7 +17,7 @@ import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURE_ICONS, subscriptionCostRp, SubscriptionDiscountNote, useTenantSubscriptionData } from "@/components/settings/tenant-subscription-view";
 import { MobileTenantCharges } from "@/components/settings/tenant-charges";
 import { TenantStorageTab } from "@/components/settings/tenant-storage-tab";
-import { TenantAssistantTab } from "@/components/settings/tenant-assistant-tab";
+import { LazyTenantAssistantTab } from "@/components/settings/package-request-lazy";
 import { Badge } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-field";
 import { DomainWizardModal } from "@/components/ui/domain-wizard-modal";
@@ -208,11 +208,11 @@ export function MobileTenantSubscription({
   initialTenant,
   canManageMedia = false,
   canOpenTrash = false,
-  canApplyNonprofit = false,
+  canManageSettings = false,
 }: {
   initialTenant: TenantSummary;
-  /** settings.manage: Abschnitt hocX Nonprofit (1.13) */
-  canApplyNonprofit?: boolean;
+  /** settings.manage: Reiter/Abschnitte Assistent, «Paket anfragen» (Speicher, Assistent) und hocX Nonprofit; unabhängig von der Nonprofit-Berechtigung */
+  canManageSettings?: boolean;
   /** 1.11: Speicher-Bereich mit Verlauf, Abspielkopien und Papierkorb wie im Desktop-Reiter «Speicher». */
   canManageMedia?: boolean;
   canOpenTrash?: boolean;
@@ -276,10 +276,10 @@ export function MobileTenantSubscription({
       </div>
 
       {/* 1.11: Aufteilung, Kontingent, Verlauf mit Prognose, Abspielkopien und Papierkorb */}
-      <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} canRequestPackages={canApplyNonprofit} />
+      <TenantStorageTab subscription={subscription} storageUsage={storageUsage} canManageMedia={canManageMedia} canOpenTrash={canOpenTrash} canRequestPackages={canManageSettings} />
 
       {/* 1.17 B2: Kontingent des KI-Assistenten, Pakete und «Paket anfragen» (settings.manage) */}
-      {canApplyNonprofit ? <TenantAssistantTab /> : null}
+      {canManageSettings ? <LazyTenantAssistantTab /> : null}
 
       <MobileGroupCard label={t("includedModulesEyebrow")}>
         {subscription.features.length === 0 ? (
@@ -313,7 +313,7 @@ export function MobileTenantSubscription({
         )}
       </MobileGroupCard>
 
-      {canApplyNonprofit ? <TenantNonprofitPanel /> : null}
+      {canManageSettings ? <TenantNonprofitPanel /> : null}
 
       <div className="mobile-card mobile-list-card">
         <MobileListRow label={tMobile("tenant.manageUsers")} onClick={() => router.push("/users")} />

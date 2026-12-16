@@ -88,7 +88,7 @@ export type AssistantAnswer = {
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
   /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
-  notice?: "deep_quota" | "deep_used" | null;
+  notice?: "deep_quota" | "deep_used" | "advice" | null;
   segments?: AssistantSegment[];
   data_sources?: AssistantDataSource[];
   number_card?: AssistantNumberCard | null;
