@@ -25,6 +25,7 @@
     "applying": "Wird übernommen …",
     "applied": "Design übernommen. Neue PDFs verwenden es, bestehende bleiben unverändert.",
     "appliedCopy": "Eigene Gestaltung «{copy}» für «{name}» angelegt und übernommen.",
-    "applyFailed": "Das Design konnte nicht übernommen werden."
+    "applyFailed": "Das Design konnte nicht übernommen werden.",
+    "subtitle": "Neue PDFs verwenden es, bestehende bleiben unverändert."
   }
 }

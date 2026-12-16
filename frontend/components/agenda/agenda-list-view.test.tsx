@@ -132,3 +132,8 @@ it("bound items only allow title and text; frozen items are read-only", () => {
   expect(screen.getByText(/abgeschlossenen Protokoll/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Speichern" })).toBeNull();
 });
+
+it("preview of the body keeps hyphens in words and dates (only Markdown syntax is removed)", () => {
+  render(<AgendaListView items={[item({ body: "**Wichtig:** E-Mail bis 2026-12-31 an kasse_team senden" })]} templates={templates} preferredTemplateId={null} canEdit />);
+  expect(screen.getByText("Wichtig: E-Mail bis 2026-12-31 an kasse_team senden")).toBeTruthy();
+});

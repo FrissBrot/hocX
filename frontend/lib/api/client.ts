@@ -83,6 +83,23 @@ function plainHeaders(headers: HeadersInit | undefined): Record<string, string> 
   return { ...headers };
 }
 
+// Plattform-Admin-Panel (backend app/core/admin_step_up.py): kritische Admin-Aktionen verlangen je
+// Anfrage eine Passkey-Bestätigung (403 admin_step_up_required mit `purpose`). Der von AdminShell
+// registrierte Handler (lib/admin-step-up.ts::adminStepUpRetryHeaders) prüft die Antwort, startet die
+// WebAuthn-Abfrage gebunden an Methode, Pfad und Body und liefert die Header für genau einen zweiten
+// Versuch (null = nicht zuständig). So braucht kein Knopf den Zweck selbst zu kennen (1.17: Konsole ›
+// Assistent zeigte sonst nur den Fehler-Toast). Die Logik liegt bewusst im Admin-Modul, nicht hier:
+// dieser Client steckt in jedem Bundle.
+type AdminStepUpHandler = (path: string, init: RequestInit, responseBody: string) => Promise<HeadersInit | null>;
+let adminStepUpHandler: AdminStepUpHandler | null = null;
+
+export function setAdminStepUpHandler(handler: AdminStepUpHandler | null): () => void {
+  adminStepUpHandler = handler;
+  return () => {
+    if (adminStepUpHandler === handler) adminStepUpHandler = null;
+  };
+}
+
 export function setStepUpHandler(handler: StepUpHandler | null): () => void {
   stepUpHandler = handler;
   return () => {
@@ -205,6 +222,9 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
         return browserApiFetch<T>(path, { ...options, skipStepUp: true });
       }
     }
+    // Admin-Passkey (siehe setAdminStepUpHandler)
+    const adminHeaders = response.status === 403 && !skipStepUp && adminStepUpHandler ? await adminStepUpHandler(path, init, body) : null;
+    if (adminHeaders) return browserApiFetch<T>(path, { ...options, skipStepUp: true, headers: adminHeaders });
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "action_confirmation_required") {
       const binding = await bindingFor(init.method, path, init.body);
       const token = binding ? await requestActionConfirmation(binding, stepUpDescription) : null;

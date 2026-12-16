@@ -1,0 +1,36 @@
+{
+  "packageRequests": {
+    "title": "Demandes de packs",
+    "intro": "Demandes des organisations pour des packs assistant et stockage. « Réserver » attribue le pack avec la quantité demandée ; l'organisation reçoit une notification.",
+    "filterLabel": "Filtrer les demandes",
+    "filterOpen": "Ouvertes",
+    "filterAll": "Toutes",
+    "tenant": "Organisation",
+    "kind": "Type",
+    "package": "Pack",
+    "quantity": "Quantité",
+    "current": "Déjà réservé",
+    "requestedAt": "Demandé",
+    "status": "Statut",
+    "kinds": {
+      "assistant": "Assistant",
+      "storage": "Stockage"
+    },
+    "statuses": {
+      "open": "Ouverte",
+      "booked": "Réservée",
+      "rejected": "Refusée",
+      "withdrawn": "Retirée"
+    },
+    "book": "Réserver",
+    "reject": "Refuser",
+    "bookConfirm": "Réserver « {name} » × {count} pour {tenant} ? Le contingent augmente immédiatement ; facture comme d'habitude.",
+    "rejectConfirm": "Refuser la demande de {tenant} pour « {name} » ?",
+    "booked": "Pack réservé.",
+    "rejected": "Demande refusée.",
+    "failed": "L'action a échoué.",
+    "empty": "Aucune demande pour l'instant.",
+    "emptyOpen": "Aucune demande ouverte.",
+    "billingHint": "Facture les packs réservés comme l'abonnement sous Cashflow › Créances."
+  }
+}

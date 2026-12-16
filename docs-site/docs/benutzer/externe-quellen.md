@@ -112,9 +112,11 @@ sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos a
 
 ## Mitglieder aus MiData, jubla.db oder cevi.db {#hitobito}
 
-Pflegt euer Verband die Mitglieder in einer Mitgliederdatenbank (Pfadi: MiData, Jubla: jubla.db, Cevi: cevi.db),
+Pflegt euer Verband die Mitglieder in einer Mitgliederdatenbank (Pfadi: MiData, db.scout.ch; Jubla: JublaDB, db.jubla.ch; Cevi: CeviDB, db.cevi.ch),
 übernimmt hocX Namen, E-Mail sowie Ein- und Austritt automatisch. hocX liest nur und schreibt nie
-zurück. Einrichten können Personen mit den Rechten «Externe Quellen verwalten» und «Personen
+zurück. Wer hocX «mit der JublaDB verbinden» will (oder mit MiData bzw. der CeviDB), richtet dafür die
+Quelle **hitobito (MiData, jubla.db, cevi.db)** ein; alle drei Datenbanken laufen auf derselben
+Software. Einrichten können Personen mit den Rechten «Externe Quellen verwalten» und «Personen
 verwalten».
 
 1. **Einstellungen › Externe Quellen › Quelle hinzufügen › hitobito (MiData, jubla.db, cevi.db).**

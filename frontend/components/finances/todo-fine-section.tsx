@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todo-fine.css";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";

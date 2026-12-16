@@ -3,7 +3,7 @@ configuration_json to/from public ids, for the two spots this JSON is read/writt
 directly by an HTTP client: element_definition_service.py and template_element_service.py
 (the "block designer" UI - list/matrix/table blocks referencing a ListDefinition,
 Participant, Event, FinanceAccount by id). Every OTHER consumer of this same stored JSON
-(protocol_service.py building a real protocol from a template, word_import_service.py,
+(protocol_service.py building a real protocol from a template,
 list_snapshot_service.py, tenant_transfer_common.py's clone/export/import remapping) reads
 it purely internally and is untouched by this module or by the public_id migration -
 those ids stay internal ints in storage, exactly as before. Only the two designer-service

@@ -24,7 +24,7 @@ from datetime import date
 from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 
-from app.claude_access.policy import Principal
+from app.claude_access.context import ToolContext
 from app.claude_access.sources import photos as photo_source
 from app.core.permissions import P
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
@@ -64,16 +64,16 @@ class PhotoEvent:
     event_end_date: date | None
 
 
-def _event_conditions(principal: Principal) -> list | None:
+def _event_conditions(principal: ToolContext) -> list | None:
     """Welche Termine über Fotos sichtbar sind (None = keine). Leserecht ``meetings.read`` und
     Vereins-Obergrenze «Termine» (Security-Review 1.11: der Verein hat Termine für Claude bewusst
     aus- oder eingeschaltet). Hat die Verbindung einen Bereich «Termine», gilt dessen Freigabe
     (Default-Deny, Zeitraum, Tags) auch hier; ohne diesen Bereich alle Termine des Vereins."""
-    if not principal.user.can(P.MEETINGS_READ) or "events" not in principal.caps.areas:
+    if not principal.user.can(P.MEETINGS_READ) or not principal.tenant_allows("events"):
         return None
     # Harte Grenze K4: Termine an Fotos höchstens «intern» (Titel/Datum gehen mit hinaus)
     conditions: list = [Event.tenant_id == principal.tenant_id, principal.clearance.allows(Event)]
-    filters = principal.config.events
+    filters = principal.filters("events")
     if filters is None:
         return conditions
     if not filters.has_release():
@@ -87,12 +87,12 @@ def _event_conditions(principal: Principal) -> list | None:
     return conditions
 
 
-def events_readable(principal: Principal) -> bool:
+def events_readable(principal: ToolContext) -> bool:
     """Termin-Angaben nur, wenn die Person Termine lesen darf und der Verein Termine erlaubt."""
     return _event_conditions(principal) is not None
 
 
-def matching_event_ids(db: Session, principal: Principal, args: EventArgs) -> list[int]:
+def matching_event_ids(db: Session, principal: ToolContext, args: EventArgs) -> list[int]:
     conditions = _event_conditions(principal)
     if conditions is None:
         return []
@@ -107,7 +107,7 @@ def matching_event_ids(db: Session, principal: Principal, args: EventArgs) -> li
     return list(db.scalars(statement.order_by(Event.event_date.desc(), Event.id.desc()).limit(MAX_EVENTS)))
 
 
-def _links(db: Session, principal: Principal):
+def _links(db: Session, principal: ToolContext):
     """(stored_file.id, event.id, Rang) aller Verknüpfungen des Mandanten; Rang 0 = Galerie, 1 =
     Abgabe, 2 = Protokoll (der kleinste gilt, wenn ein Foto mehrfach verknüpft ist). Protokoll-
     Verknüpfungen nur aus Protokollen, die die Person über Claude lesen darf (abgeschlossen,
@@ -133,7 +133,7 @@ def _links(db: Session, principal: Principal):
     return gallery.union_all(submission, protocol).subquery()
 
 
-def linked_file_ids(db: Session, principal: Principal, event_ids: list[int]) -> list[uuid.UUID]:
+def linked_file_ids(db: Session, principal: ToolContext, event_ids: list[int]) -> list[uuid.UUID]:
     """Public-IDs der mit diesen Terminen verknüpften Dateien (nur Kandidaten - die Fotoliste der
     Verbindung entscheidet, was davon sichtbar ist)."""
     if not event_ids:
@@ -145,7 +145,7 @@ def linked_file_ids(db: Session, principal: Principal, event_ids: list[int]) -> 
     return list(db.scalars(statement))
 
 
-def events_for(db: Session, principal: Principal, photo_ids: list[uuid.UUID]) -> dict[uuid.UUID, PhotoEvent]:
+def events_for(db: Session, principal: ToolContext, photo_ids: list[uuid.UUID]) -> dict[uuid.UUID, PhotoEvent]:
     """Termin je Foto (Public-ID) - leer, wenn die Person keine Termine lesen darf."""
     conditions = _event_conditions(principal) if photo_ids else None
     if conditions is None:
@@ -168,7 +168,7 @@ def _sort_key(item) -> tuple:
     return (item.group_date or date.min, str(item.id))
 
 
-def search(db: Session, principal: Principal, args: photo_source.SearchArgs, event: EventArgs, *, offset: int, limit: int) -> list:
+def search(db: Session, principal: ToolContext, args: photo_source.SearchArgs, event: EventArgs, *, offset: int, limit: int) -> list:
     """Fotosuche mit Termin: ``event`` grenzt auf Fotos verknüpfter Termine ein (UND zu allen
     übrigen Filtern), ``args.query`` trifft zusätzlich Termin-Titel (ODER zu Dateiname, Bezug,
     Tags). Immer innerhalb der Fotoliste der Verbindung."""

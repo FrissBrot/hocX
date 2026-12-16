@@ -184,7 +184,6 @@ class Settings(BaseSettings):
     submission_upload_log_retention_days: int = 90
     operations_event_retention_days: int = 730
     identity_request_retention_days: int = 365
-    word_import_outcome_retention_days: int = 365
     inactive_share_link_retention_days: int = 90
     # Löschjournal: Mindestfrist (Migration 0144 erzwingt >= 400). Wirksam ist das Maximum aus diesem
     # Wert und dem Alter des ältesten vorhandenen Sicherungspunkts (erasure_journal.retention_days).
@@ -762,6 +761,9 @@ class Settings(BaseSettings):
     assistant_read_timeout_seconds: float = 45.0
     # Gemeinsame Obergrenze aller Mandanten (Infomaniak: 50 LLM-Anfragen/Min. je Produkt)
     assistant_global_requests_per_minute: int = 40
+    # Gleichzeitige Datenfragen über alle Backend-Prozesse (B2, Redis-Lease); je Prozess zusätzlich
+    # data_service.MAX_CONCURRENT. Jede Datenfrage hält bis zu drei DB-Verbindungen.
+    assistant_global_data_concurrency: int = 6
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     # True, wenn DATA_ENCRYPTION_KEY aus ADMIN_AUTH_SECRET abgeleitet wurde (_resolve_data_keys)

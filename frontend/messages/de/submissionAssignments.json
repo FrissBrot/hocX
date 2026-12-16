@@ -744,7 +744,8 @@
     "confirmLinkViewers": "Wer die Abgabe über einen Link geöffnet hat, sieht sie dort nicht mehr – auch keine eigenen Dateien.",
     "confirmFilesStay": "Bereits eingereichte Dateien bleiben bei der Abgabe.",
     "confirmResponsibleField": "Die Personen im Feld «{name}» behalten ihre Pendenzen und laden dort hoch.",
-    "confirmResponsible": "Die Verantwortlichen behalten ihre Pendenzen und laden dort hoch."
+    "confirmResponsible": "Die Verantwortlichen behalten ihre Pendenzen und laden dort hoch.",
+    "withLinkBadge": "Mit Link"
   },
   "cards": {
     "copyLink": "Link kopieren",
@@ -755,7 +756,8 @@
     "missing": "{count, plural, one {# fehlt noch} other {# fehlen noch}}",
     "cannotSubmit": "{count, plural, one {# Person kann nicht einreichen (kein Login)} other {# Personen können nicht einreichen (kein Login)}}",
     "cannotSubmitNames": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names}.",
-    "cannotSubmitNamesMore": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names} und {count} weitere."
+    "cannotSubmitNamesMore": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names} und {count} weitere.",
+    "copyLinkFor": "Link kopieren: {title}"
   },
   "elementState": {
     "upcoming": "Noch nicht offen",
@@ -781,6 +783,14 @@
       "eventsFromDay": "Jeweils ab dem Anlasstag, offen bis du sie schliesst",
       "openUntilClosed": "Offen, bis du sie schliesst",
       "until": "Bis {date}"
+    },
+    "timingLine": {
+      "eventsBoth": "jeweils {before, plural, one {# Tag} other {# Tage}} vorher bis {after, plural, =0 {zum Anlasstag} one {# Tag danach} other {# Tage danach}}",
+      "eventsAfter": "jeweils bis {after, plural, =0 {zum Anlasstag} one {# Tag danach} other {# Tage danach}}",
+      "eventsBefore": "jeweils ab {before, plural, one {# Tag} other {# Tagen}} vorher, offen, bis du sie schliesst",
+      "eventsFromDay": "jeweils ab dem Anlasstag, offen, bis du sie schliesst",
+      "openUntilClosed": "offen, bis du sie schliesst",
+      "until": "bis {date}"
     },
     "doneNoun": "{source, select, events {{count, plural, one {Anlass mit Einreichung} other {Anlässe mit Einreichung}}} list {{count, plural, one {Eintrag mit Einreichung} other {Einträge mit Einreichung}}} other {{count, plural, one {Abgabefeld mit Einreichung} other {Abgabefelder mit Einreichung}}}}",
     "countOf": "<strong>{done}</strong> von {total}",

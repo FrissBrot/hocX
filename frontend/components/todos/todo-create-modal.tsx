@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/todos-dialogs.css";
 import "@/app/styles/todos-create.css";
 
 import { useId, useMemo, useRef, useState } from "react";

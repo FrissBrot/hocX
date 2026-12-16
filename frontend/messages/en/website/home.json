@@ -216,7 +216,7 @@
     "items": {
       "word": {
         "q": "Can we bring over our Word minutes?",
-        "a": "Yes. An assistant takes over whole folders, also from OneDrive or Google Drive. You review and confirm."
+        "a": "As documents, yes: an assistant takes over whole folders into Files, also from OneDrive or Google Drive. You review and confirm."
       },
       "data": {
         "q": "Where is our data stored?",

@@ -23,11 +23,22 @@
     "assistant": "Assistant",
     "conversation": "Conversation",
     "noHistory": "La conversation n'est pas enregistrée et se termine au rechargement de la page.",
-    "privacyHint": "Merci de ne pas saisir de noms ni de contenus de votre organisation."
+    "privacyHint": "Merci de ne pas saisir de noms ni de contenus de votre organisation.",
+    "greetingData": "Je t'aide à utiliser hocX et je réponds aux questions sur les contenus de votre organisation que tu as le droit de voir.",
+    "dataExamples": {
+      "0": "Quelles tâches sont en retard ?",
+      "1": "Qu'a-t-on décidé au sujet du budget ?"
+    },
+    "placeholderData": "Question sur hocX ou sur vos données …",
+    "privacyHintData": "hocX remplace les noms, coordonnées et montants par des espaces réservés avant l'envoi.",
+    "footerData": "Ne voit que ce que tu peux voir · au plus des contenus internes · Les réponses peuvent contenir des erreurs",
+    "footerDataConfidential": "Ne voit que ce que tu peux voir · au plus des contenus internes, confidentiels seulement après confirmation par question · Les réponses peuvent contenir des erreurs",
+    "withHistory": "Cette conversation est conservée {days} jours dans l'historique – visible uniquement par toi. Les questions de suivi se réfèrent aux réponses précédentes."
   },
   "answer": {
     "greeting": "Avec plaisir ! Pose-moi tes questions sur l'utilisation de hocX.",
-    "refused": "Je ne peux pas t'aider pour cela. Je réponds seulement aux questions sur l'utilisation de hocX et le travail associatif avec hocX, sans conseil juridique ou fiscal.",
+    "refused": "Je ne trouve rien à ce sujet dans hocX. Je réponds aux questions sur l'utilisation de hocX et le travail de votre organisation avec hocX. Reformule la question.",
+    "refusedAdvice": "Je ne peux pas t'aider pour cela. Je réponds seulement aux questions sur l'utilisation de hocX et le travail associatif avec hocX, sans conseil juridique ou fiscal.",
     "dataLater": "Je pourrai bientôt répondre aux questions sur les contenus de votre organisation. En attendant, tu les trouves ici :",
     "noSource": "Je ne trouve rien à ce sujet dans l'aide de hocX.",
     "sources": "Sources",
@@ -36,7 +47,24 @@
     "feedbackLabel": "Était-ce utile ?",
     "feedbackUp": "Utile",
     "feedbackDown": "Pas utile",
-    "feedbackThanks": "Merci pour le retour."
+    "feedbackThanks": "Merci pour le retour.",
+    "dataPaused": "Le contingent de votre organisation ne suffit plus ce mois-ci pour des questions sur vos données. Les questions d'aide sur l'utilisation de hocX restent possibles. En attendant, vous trouvez les contenus ici :",
+    "deepQuota": "Le contingent ne suffit pas pour une analyse plus approfondie ; cette réponse provient du niveau standard.",
+    "inserted": "inséré par hocX",
+    "insertedHint": "hocX a inséré les passages surlignés après la réponse (noms, montants, etc.) ; le fournisseur d'IA ne les a pas vus.",
+    "helpSources": "Aide",
+    "deepUsed": "Réponse plus approfondie – compte comme {tariff, plural, one {# question} other {# questions}}.",
+    "dataNoSource": "Je ne trouve rien à ce sujet que tu aies le droit de voir.",
+    "dataUnfinished": "Je n'ai pas pu le déterminer.",
+    "dataOff": {
+      "platform_off": "Les questions sur les données ne sont pas disponibles pour l'instant. Tu trouves les contenus ici :",
+      "not_in_pilot": "Les questions sur les données ne sont pas disponibles pour l'instant. Tu trouves les contenus ici :",
+      "tenant_disabled": "Les questions sur les données ne sont pas activées pour votre organisation. Tu trouves les contenus ici :",
+      "permission_missing": "Il te manque le droit «Assistant : questions sur les données». Tu trouves les contenus ici :",
+      "area_none": "Aucun domaine n'est autorisé pour cette question. Tu trouves les contenus ici :"
+    },
+    "unavailable": "Cette réponse n'est plus disponible : au moins une source ne t'est plus visible (p. ex. classée plus haut, droits modifiés ou supprimée).",
+    "contextWithheld": "{count, plural, one {Une réponse précédente avec des contenus confidentiels n'a pas été envoyée comme contexte.} other {# réponses précédentes avec des contenus confidentiels n'ont pas été envoyées comme contexte.}}"
   },
   "access": {
     "title": "Pourquoi tu ne vois pas cela",
@@ -51,7 +79,10 @@
     "tooLong": "La question est trop longue ({max, number} caractères au plus).",
     "unavailable": "L'assistant n'est pas disponible pour le moment.",
     "provider": "L'assistant ne répond pas pour le moment. Réessaie plus tard.",
-    "generic": "Cela n'a pas fonctionné. Réessaie."
+    "generic": "Cela n'a pas fonctionné. Réessaie.",
+    "quotaExhausted": "Le contingent de votre organisation est épuisé et tu as atteint ta limite quotidienne de questions d'aide. Tu pourras de nouveau poser des questions demain.",
+    "costCap": "L’assistant est suspendu pour votre organisation jusqu’à la fin du mois : la limite mensuelle est atteinte.",
+    "confidentialInvalid": "La confirmation a expiré. Merci de reposer la question."
   },
   "spotlight": {
     "done": "Terminé",
@@ -71,7 +102,7 @@
     "privacyTitle": "Ce que voit l'assistant",
     "privacy": {
       "0": "La question, la zone de la page et la langue. Aucun contenu de votre organisation (ni tâches, ni procès-verbaux, ni personnes, ni fichiers).",
-      "1": "Les questions et réponses ne sont pas enregistrées. hocX compte seulement le nombre de questions.",
+      "1": "Sans historique, les questions et réponses ne sont pas enregistrées ; hocX compte seulement le nombre de questions. Avec historique, hocX les conserve 7 ou 30 jours, uniquement pour la personne elle-même.",
       "2": "Les réponses viennent d'un prestataire d'IA européen{provider, select, none {} other { ({provider})}}, sans entraînement avec vos questions.",
       "3": "Le droit «Utiliser l'assistant» dans les rôles détermine qui peut poser des questions (par défaut : tous les rôles)."
     },
@@ -86,6 +117,184 @@
       "platform_off": "L'assistant n'est pas encore disponible.",
       "feature_not_booked": "L'assistant n'est pas inclus dans l'abonnement de votre organisation.",
       "not_in_pilot": "L'assistant n'est actuellement disponible que pour des organisations sélectionnées."
+    },
+    "usage": {
+      "title": "Consommation en {month}",
+      "noQuota": "L'abonnement de votre organisation ne comprend aucun contingent pour l'assistant. Les questions sur vos données sont donc suspendues ; les questions d'aide sur l'utilisation de hocX restent possibles, au maximum {limit, plural, one {# question} other {# questions}} par personne et par jour.",
+      "empty": "Le contingent de ce mois est épuisé. Les questions sur vos données sont suspendues jusqu'au mois prochain ; les questions d'aide sur l'utilisation de hocX restent possibles, au maximum {limit, plural, one {# question} other {# questions}} par personne et par jour. Aucun frais supplémentaire.",
+      "nearlyEmpty": "Encore {remaining, number} questions sur {quota, number} ce mois-ci.",
+      "meterLabel": "Questions utilisées ce mois-ci",
+      "bar": "{used, number} questions sur {quota, number} ce mois-ci",
+      "kpiLabel": "Consommation de l'assistant",
+      "used": "Utilisé",
+      "remaining": "Restant",
+      "help": "Aide",
+      "data": "Données",
+      "deep": "Approfondi",
+      "tariffs": "Une question d'aide compte pour {help, plural, one {# question} other {# questions}}, une question sur vos données pour {data, plural, one {# question} other {# questions}}, une analyse approfondie pour {deep, plural, one {# question} other {# questions}}. Seule une réponse avec source est comptée.",
+      "free": "{count, plural, one {# question d'aide a été traitée} other {# questions d'aide ont été traitées}} hors contingent (limite quotidienne par personne).",
+      "historyTitle": "Derniers mois",
+      "month": "Mois",
+      "questions": "Réponses",
+      "privacy": "Le décompte se fait par organisation, pas par personne. Le contingent repart à zéro chaque mois civil.",
+      "limitReached": "La limite mensuelle de votre organisation est atteinte. L’assistant est suspendu pour vous jusqu’à la fin du mois ; les autres organisations ne sont pas concernées.",
+      "compositionTitle": "Composition du contingent",
+      "compositionSource": "Source",
+      "compositionQuantity": "Quantité",
+      "compositionSum": "Questions par mois",
+      "compositionPlan": "Inclus dans l'abonnement",
+      "compositionPackage": "Pack « {name} » ({credits} questions)",
+      "compositionTotal": "Contingent"
+    },
+    "data": {
+      "title": "Questions sur vos données",
+      "intro": "En plus de l'aide, l'assistant peut répondre à des questions sur les contenus de votre organisation, p. ex. «Quelles tâches sont en retard ?». Par défaut : désactivé.",
+      "privacyTitle": "Ce qui est transmis",
+      "privacy": {
+        "0": "La question et des extraits de tâches, procès-verbaux, rendez-vous, listes et textes de fichiers jusqu'au niveau «interne» – uniquement ce que la personne qui pose la question a le droit de voir.",
+        "1": "hocX remplace toujours les noms, coordonnées, montants et numéros d'identification par des espaces réservés et ne les réinsère que dans la réponse.",
+        "2": "La réponse vient du fournisseur d'IA{provider, select, none {} other { {provider}}}. Selon l'accord avec le fournisseur, les données n'y sont ni stockées ni utilisées pour l'entraînement.",
+        "3": "Sans historique, hocX n'enregistre ni les questions ni les réponses ; seul leur nombre est compté. Avec historique, hocX les conserve dans hocX pendant la durée choisie, visibles uniquement par la personne elle-même.",
+        "4": "Le droit «Assistant : questions sur les données» dans les rôles détermine qui peut poser des questions sur les données."
+      },
+      "switchLabel": "Activer les questions sur vos données",
+      "ack": "J'ai pris connaissance que des extraits de nos contenus sont envoyés anonymisés à un fournisseur d'IA externe.",
+      "areasLabel": "Domaines autorisés",
+      "areas": {
+        "protocols": "Procès-verbaux",
+        "todos": "Tâches",
+        "events": "Rendez-vous",
+        "files": "Fichiers"
+      },
+      "areasHelp": "Les listes et statistiques relèvent des procès-verbaux ou des rendez-vous.",
+      "confidentialLabel": "Contenus confidentiels avec confirmation par question",
+      "confidentialHelp": "Sans ce réglage, les contenus confidentiels restent toujours exclus. Avec lui, l'assistant propose de répéter une question avec les contenus confidentiels – uniquement si la personne le confirme pour cette question ; chaque confirmation est journalisée.",
+      "confidentialNeedsData": "Possible seulement lorsque les questions sur vos données sont activées.",
+      "confidentialAck": "J'ai pris connaissance qu'après confirmation par question, des contenus confidentiels sont aussi envoyés anonymisés au fournisseur d'IA.",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "saveFailed": "L'enregistrement a échoué.",
+      "reasons": {
+        "platform_off": "Les questions sur les données ne sont pas encore disponibles.",
+        "not_in_pilot": "Les questions sur les données ne sont actuellement disponibles que pour certaines organisations.",
+        "assistant_disabled": "Active d'abord l'assistant pour l'organisation.",
+        "not_configured": "L'assistant n'est pas configuré sur cette installation hocX.",
+        "feature_not_booked": "L'assistant n'est pas inclus dans l'abonnement de votre organisation."
+      },
+      "errors": {
+        "ackRequired": "Merci de confirmer la remarque sur les questions sur vos données.",
+        "confidentialAckRequired": "Merci de confirmer la remarque sur les contenus confidentiels.",
+        "areasRequired": "Choisis au moins un domaine.",
+        "unavailable": "Les questions sur les données ne sont pas disponibles pour l'instant."
+      }
+    },
+    "usageMoved": "Utilisation, contingent et packs : Abonnement & utilisation › Assistant",
+    "history": {
+      "title": "Historique",
+      "intro": "Si les conversations avec l'assistant sont enregistrées. Avec historique, les questions de suivi peuvent se référer aux réponses précédentes.",
+      "off": "Pas d'historique",
+      "days": "{days} jours",
+      "privacy": {
+        "0": "Pas d'historique : chaque conversation se termine à la fermeture – l'option la plus respectueuse de la vie privée.",
+        "1": "Avec historique, chaque personne ne voit que son propre historique et peut le supprimer ; les administrateurs ne le voient pas. Il figure dans l'export de données personnelles de la personne, pas dans l'export de l'organisation.",
+        "2": "À l'ouverture, hocX vérifie à nouveau les sources de chaque réponse ; ce que la personne ne peut plus voir est masqué."
+      },
+      "platformMax": "hocX autorise actuellement au maximum {days, plural, =0 {aucun historique} other {# jours}}.",
+      "shortening": "L'enregistrement supprime immédiatement tout ce qui se trouve hors de la nouvelle durée.",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "saveFailed": "L'enregistrement a échoué."
     }
+  },
+  "steps": {
+    "label": "Progression",
+    "routing": "Classe la question …",
+    "deep": "Vérifie plus en détail …",
+    "answer": "Rédige la réponse …",
+    "tool": {
+      "todos": "Lit les tâches …",
+      "protocols": "Cherche dans les procès-verbaux …",
+      "events": "Lit les rendez-vous …",
+      "files": "Cherche dans les fichiers …",
+      "lists": "Lit les listes …",
+      "stats": "Compte …",
+      "other": "Cherche dans vos données …"
+    },
+    "toolCount": {
+      "todos": "Lit les tâches ({count, number})",
+      "protocols": "Cherche dans les procès-verbaux ({count, number})",
+      "events": "Lit les rendez-vous ({count, number})",
+      "files": "Cherche dans les fichiers ({count, number})",
+      "lists": "Lit les listes ({count, number})",
+      "stats": "Compte ({count, number})",
+      "other": "Cherche dans vos données ({count, number})"
+    }
+  },
+  "areas": {
+    "protocols": "Procès-verbal",
+    "todos": "Tâche",
+    "events": "Rendez-vous",
+    "files": "Fichier",
+    "lists": "Liste",
+    "stats": "Statistique"
+  },
+  "numbers": {
+    "title": {
+      "todo_stats": "Tâches en chiffres",
+      "attendance_stats": "Présences en chiffres",
+      "stats_overview": "Aperçu en chiffres"
+    },
+    "stand": "État au {date}",
+    "percent": "{value} %",
+    "openList": "Ouvrir la liste filtrée",
+    "gesamt": "Total",
+    "offen": "Ouvertes",
+    "in_arbeit": "En cours",
+    "erledigt": "Terminées",
+    "abgebrochen": "Annulées",
+    "ueberfaellig": "En retard",
+    "ohne_faelligkeit": "Sans échéance",
+    "erledigt_letzte_30_tage": "Terminées ces 30 derniers jours",
+    "faellig_7_tage": "Échéance dans 7 jours",
+    "faellig_30_tage": "Échéance dans 30 jours",
+    "eingeladen": "Invités",
+    "zugesagt": "Inscrits",
+    "abgemeldet": "Désinscrits",
+    "anwesend": "Présents",
+    "verspaetet": "En retard",
+    "entschuldigt": "Excusés",
+    "abwesend": "Absents",
+    "termine": "Rendez-vous",
+    "total": "Total",
+    "protokolle": "Procès-verbaux",
+    "quote_zugesagt_prozent": "Taux d'inscription",
+    "quote_anwesend_prozent": "Taux de présence"
+  },
+  "offer": {
+    "title": "Demander avec les contenus confidentiels ?",
+    "intro": "La réponse a été donnée sans contenus confidentiels. Il y aurait {count, plural, one {# objet confidentiel} other {# objets confidentiels}} à ce sujet.",
+    "privacy": "Si tu demandes avec eux, des extraits sont envoyés anonymisés au fournisseur d'IA – seulement après ta confirmation avec ce bouton. C'est journalisé et compte comme une nouvelle question.",
+    "ask": "Demander avec les contenus confidentiels",
+    "used": "Question reposée.",
+    "withConfidential": "avec contenus confidentiels",
+    "context": "{count, plural, one {S'y ajouterait une réponse précédente avec des contenus confidentiels de cette conversation.} other {S'y ajouteraient # réponses précédentes avec des contenus confidentiels de cette conversation.}}"
+  },
+  "history": {
+    "open": "Historique",
+    "new": "Nouvelle conversation",
+    "title": "Historique",
+    "privacy": "Visible uniquement par toi · supprimé après {days} jours",
+    "loading": "Chargement …",
+    "loadFailed": "L'historique n'a pas pu être chargé.",
+    "empty": "Aucune conversation enregistrée pour l'instant.",
+    "count": "{count, plural, one {# question} other {# questions}}",
+    "delete": "Supprimer",
+    "deleteOne": "Supprimer la conversation «{title}»",
+    "deleteTitle": "Supprimer la conversation ?",
+    "deleteMessage": "«{title}» sera supprimée de ton historique.",
+    "deleteAll": "Supprimer tout l'historique",
+    "deleteAllTitle": "Supprimer tout l'historique ?",
+    "deleteAllMessage": "Toutes tes conversations enregistrées avec l'assistant seront supprimées.",
+    "back": "Retour à la conversation"
   }
 }

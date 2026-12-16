@@ -1,5 +1,5 @@
 """Shared core of every internal (non-abgabebox) upload path: protocol images, gallery
-uploads, word-import documents. Each of the three FileService.save_* methods differs only in
+uploads, documents of the "Dateien" page. Each FileService.save_* method differs only in
 where it decides to write the file, whether it wants perceptual-hash dedupe/a thumbnail, and
 what its own caller-specific pre-checks are (exact duplicates are filtered before scanning) - everything past "I have validated,
 already-scanned bytes and know where they go" is identical, and lives here as ingest_file().
@@ -10,17 +10,14 @@ main-backend code, so this module has no dependents there.
 
 scan_status is always passed in by the caller rather than computed here: save_protocol_image
 and save_gallery_uploads run on the request's event loop and need the non-blocking
-scanner.scan_many() (awaited before calling ingest_file); save_word_import_document runs
-inside a run_in_threadpool() worker thread with no event loop of its own and calls the plain
-blocking scanner.scan_bytes() directly. Keeping the scan itself out of ingest_file lets it stay
-a plain synchronous function usable from both contexts, instead of forcing a sync/async bridge
-(e.g. asyncio.run()) onto the already-threadpooled word-import path for no benefit."""
+scanner.scan_many() (awaited before calling ingest_file); callers in a worker thread without an
+event loop use the plain blocking scanner.scan_bytes(). Keeping the scan itself out of
+ingest_file lets it stay a plain synchronous function usable from both contexts."""
 
 from __future__ import annotations
 
 import logging
 import hashlib
-import io
 import re
 import zipfile
 import zlib
@@ -67,9 +64,8 @@ ALLOWED_IMAGE_MIME_TYPES = {
 # Typen, die die Dateiroute inline ausliefert (Security-Audit 2026-11-28, C-04): nur Rasterbilder,
 # PDF und der Live-Photo-Clip - nie SVG/HTML, auch wenn ein Import einen solchen MIME-Wert mitbringt.
 INLINE_SAFE_MIME_TYPES = frozenset(ALLOWED_IMAGE_MIME_TYPES | {"image/heic", "image/heif", "application/pdf", "video/mp4"})
-WORD_IMPORT_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MIME_TYPE = "application/pdf"
-WORD_IMPORT_ALLOWED_MIME_TYPES = {WORD_IMPORT_MIME_TYPE, PDF_MIME_TYPE}
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 
@@ -84,10 +80,6 @@ GALLERY_REQUEST_MAX_BYTES = GALLERY_ZIP_MAX_BYTES + 1024**2  # Multipart-Overhea
 # wird pfadbasiert (ingest_file_from_path), nie als Bytes im Speicher.
 GALLERY_VIDEO_MAX_BYTES = 1024**3
 HASH_CHUNK_BYTES = 8 * 1024 * 1024
-
-# Protokollbilder und Word-Import behalten ihre kleineren Grenzen.
-MAX_ZIP_ENTRIES = 300
-MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
 
 # Hamming-Distanz (von 64 Bit) zweier pHashes, ab der zwei Bilder als "wahrscheinlich
 # dasselbe Motiv" gelten - empirischer Richtwert, bei Bedarf anhand echter Fehlalarme
@@ -119,21 +111,11 @@ def _content_matches_mime(content: bytes, mime: str) -> bool:
         return head.startswith(b"BM")
     if mime == "image/tiff":
         return head.startswith(b"II*\x00") or head.startswith(b"MM\x00*")
-    if mime == WORD_IMPORT_MIME_TYPE:
+    if mime == DOCX_MIME_TYPE:
         return head.startswith(b"PK\x03\x04")  # .docx is a ZIP archive
     if mime == PDF_MIME_TYPE:
         return head.startswith(b"%PDF-")
     return False
-
-
-def _sniff_word_import_mime(content: bytes) -> str | None:
-    """Determines the real file type from content bytes alone (never the client-supplied
-    filename/Content-Type, see _content_matches_mime above) - returns None for anything
-    that isn't one of the two formats the word-import tool understands."""
-    for mime in WORD_IMPORT_ALLOWED_MIME_TYPES:
-        if _content_matches_mime(content, mime):
-            return mime
-    return None
 
 
 # "Dateien"-Seite (POST /files/document-uploads): allow-list of document formats by extension.
@@ -141,7 +123,7 @@ def _sniff_word_import_mime(content: bytes) -> str | None:
 # the content itself must still match it (see _sniff_document_mime), so a renamed .exe never
 # gets through as .pdf. Images are deliberately absent (they belong on the "Fotos" page).
 _OOXML_ODF_ZIP_MIMES = {
-    ".docx": WORD_IMPORT_MIME_TYPE,
+    ".docx": DOCX_MIME_TYPE,
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     ".odt": "application/vnd.oasis.opendocument.text",
@@ -181,7 +163,7 @@ def _sniff_document_mime(content: bytes, filename: str) -> str | None:
 
 
 def _sniff_image_mime(content: bytes) -> str | None:
-    """Same idea as _sniff_word_import_mime, for the gallery upload window - returns None
+    """Determines the real image type from content bytes alone (gallery upload window) - returns None
     for anything whose magic bytes don't match one of ALLOWED_IMAGE_MIME_TYPES or a HEIC/HEIF
     (see apple_media - the gallery converts those to JPEG before ingest_file ever sees them,
     so "image/heic" is only ever returned to the callers that decide what to convert)."""
@@ -196,65 +178,6 @@ def _sniff_image_mime(content: bytes) -> str | None:
 def _sniff_live_clip_mime(content: bytes) -> str | None:
     """Live-Photo-Clip (MP4/QuickTime nach ftyp-Marke; umgewandelt wird im media-worker)."""
     return "video/mp4" if is_live_clip(content) else None
-
-
-def _extract_matching_files_from_zip(
-    content: bytes, *, sniff: Callable[[bytes], str | None], empty_message: str
-) -> tuple[list[tuple[str, bytes]], list[str]]:
-    """Unpacks a ZIP upload entirely in memory: only entries `sniff` recognizes by magic
-    bytes (never the entry name) are kept and returned. Everything else (folders, junk like
-    __MACOSX/.DS_Store, files of the wrong type) is silently skipped - nothing from the
-    archive other than the matched entries ever touches disk, so there is nothing left to
-    clean up afterwards. Entry count/size are capped to guard against zip bombs (declared,
-    not actual, size - sufficient here since uploads require an authenticated writer, not
-    an anonymous endpoint). Used by extract_word_import_files_from_zip below - the gallery
-    upload window's own ZIP handling instead streams off disk, see iter_gallery_zip_entries."""
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(content))
-    except zipfile.BadZipFile:
-        return [], ["ZIP-Datei ist beschädigt oder ungültig"]
-
-    entries = [info for info in archive.infolist() if not info.is_dir()]
-    matched: list[tuple[str, bytes]] = []
-    notes: list[str] = []
-    total_bytes = 0
-    for info in entries[:MAX_ZIP_ENTRIES]:
-        name = Path(info.filename).name
-        if not name or name.startswith("."):
-            continue
-        if info.file_size > MAX_UPLOAD_BYTES:
-            notes.append(f"{name}: zu gross, übersprungen")
-            continue
-        total_bytes += info.file_size
-        if total_bytes > MAX_ZIP_TOTAL_BYTES:
-            notes.append("ZIP-Inhalt zu gross - restliche Dateien wurden ignoriert")
-            break
-        try:
-            entry_bytes = archive.read(info)
-        except (zipfile.BadZipFile, zlib.error, OSError):
-            # A single corrupt entry (CRC mismatch, truncated data) previously aborted
-            # the whole upload with an unhandled 500 instead of a clean partial-success
-            # response, unlike every other per-entry issue here (oversized, wrong mime),
-            # which is skipped with a note (audit finding, 2026-08-25).
-            notes.append(f"{name}: beschädigter ZIP-Eintrag, übersprungen")
-            continue
-        if sniff(entry_bytes) is None:
-            continue
-        matched.append((name, entry_bytes))
-
-    if len(entries) > MAX_ZIP_ENTRIES:
-        notes.append(f"ZIP enthält mehr als {MAX_ZIP_ENTRIES} Dateien - restliche wurden ignoriert")
-    if not matched and not notes:
-        notes.append(empty_message)
-    return matched, notes
-
-
-def extract_word_import_files_from_zip(content: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
-    """ZIP upload for the word-import queue - keeps only entries that are genuinely a .docx
-    or .pdf, see _extract_matching_files_from_zip above."""
-    return _extract_matching_files_from_zip(
-        content, sniff=_sniff_word_import_mime, empty_message="ZIP enthält keine Word- oder PDF-Dateien"
-    )
 
 
 @dataclass(frozen=True)
@@ -551,7 +474,9 @@ def generate_thumbnail_bytes(content: bytes, *, strict: bool = False, tenant_id:
     der Job thumbnail_backfill holt die Vorschau nach); ``strict`` wirft dann ParserUnavailable bzw.
     ParserFailed, damit der Backfill unterscheiden kann."""
     try:
-        reply = parser_client.call("thumbnail", content, {"max_dimension": THUMBNAIL_MAX_DIMENSION, "quality": THUMBNAIL_JPEG_QUALITY})
+        reply = parser_client.call(
+            "thumbnail", content, {"max_dimension": THUMBNAIL_MAX_DIMENSION, "quality": THUMBNAIL_JPEG_QUALITY}, optional=True,
+        )
     except parser_client.ParserRejected:
         return None
     except parser_client.ParserError as exc:
@@ -706,7 +631,7 @@ def ingest_file(
     """Validate -> (caller already scanned; here we only act on the verdict) -> write under
     upload_root/storage_subdir_parts/<uuid4><suffix> -> checksum -> optional pHash dedupe
     warning -> optional thumbnail -> StoredFile row. Flushes but does not commit - the caller
-    attaches its own origin row (ProtocolImage/GalleryImage/WordImportDocument) in the same
+    attaches its own origin row (ProtocolImage/GalleryImage) in the same
     transaction and commits once, together.
 
     Every check here re-validates from scratch even when a caller (e.g. save_protocol_image's
@@ -721,7 +646,7 @@ def ingest_file(
     re-fetch and re-scan that ~20k-row list 300 times). This function appends each newly
     computed hash to the list it's given, so later files in the same batch still catch
     duplicates of earlier files in that same batch, not just pre-existing ones. A caller
-    that ingests one file at a time (save_protocol_image, save_word_import_document)
+    that ingests one file at a time (save_protocol_image)
     leaves this None and gets the previous per-call query behavior."""
     repo = stored_file_repository or StoredFileRepository()
 

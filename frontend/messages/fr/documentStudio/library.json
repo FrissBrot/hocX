@@ -367,7 +367,10 @@
     "cycles": "Cycles annuels",
     "exclude_ids": "Événements désélectionnés",
     "query": "Recherche",
-    "year": "Année"
+    "year": "Année",
+    "filter_option_id": "Filtre : option",
+    "filter_bool": "Filtre : oui/non",
+    "show_totals": "Afficher le total"
   },
   "catalog": {
     "open": "Parcourir le catalogue",

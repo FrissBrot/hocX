@@ -26,7 +26,7 @@ export function PhotoDateGroups({
 }) {
   const t = useTranslations("photos.dateGroups");
   const locale = useLocale();
-  const groups = useMemo(() => groupPhotosByDate(items), [items]);
+  const groups = useMemo(() => groupPhotosByDate(items, (day) => t("dayLabel", { day })), [items, t]);
   const selectionMode = selectedIds.size > 0;
 
   if (!grouped) {

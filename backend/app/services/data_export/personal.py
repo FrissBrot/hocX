@@ -107,6 +107,7 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
 
 def collect(
     db: Session, person: AppUser, *, mentions: MentionAccess | None = None, absence_reasons: bool = False,
+    contact_details: bool = False, assistant_history: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
     """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime.
     Erwähnungen nur mit ``mentions`` (wer die Auskunft auslöst, siehe MentionAccess)."""
@@ -119,12 +120,34 @@ def collect(
 
     data["person"] = [{
         "first_name": person.first_name, "last_name": person.last_name, "display_name": person.display_name,
-        "email": person.email, "role": role, "login_enabled": person.login_enabled, "is_active": person.is_active,
+        "email": person.email, "nickname": person.nickname, "role": role, "login_enabled": person.login_enabled, "is_active": person.is_active,
         "joined_at": person.joined_at, "left_at": person.left_at, "preferred_language": person.preferred_language,
         "created_at": person.created_at,
         "fine_tariff": db.scalar(sql("SELECT name FROM fine_tariff_group WHERE id = :gid AND tenant_id = :tenant_id"),
                                  {"gid": person.fine_tariff_group_id, "tenant_id": tenant_id}) if person.fine_tariff_group_id else None,
     }]
+
+    # Kontaktdaten und ihr Verlauf mit alten Werten (1.17): in der Selbstauskunft immer, in einer
+    # formellen Auskunft durch Dritte nur mit participants.contact_details (contact_details)
+    data["contact"] = []
+    data["contact_history"] = []
+    if contact_details:
+        data["contact"] = [dict(row) for row in _rows(db, """
+            SELECT birthdate, phone_mobile, phone_other, address_extra, street, zip, town, country, updated_at
+            FROM person_contact WHERE tenant_id = :tenant_id AND user_id = :pid
+        """, params)]
+        data["contact_history"] = [dict(row) for row in _rows(db, """
+            SELECT c.changed_at, c.field, c.old_value, c.new_value, c.source, a.display_name AS actor
+            FROM person_contact_change c LEFT JOIN app_user a ON a.id = c.actor_id AND a.tenant_id = c.tenant_id
+            WHERE c.tenant_id = :tenant_id AND c.user_id = :pid ORDER BY c.changed_at, c.id
+        """, params)]
+    else:
+        # Übername ist für alle sichtbar: sein Verlauf gehört immer in die Auskunft
+        data["contact_history"] = [dict(row) for row in _rows(db, """
+            SELECT c.changed_at, c.field, c.old_value, c.new_value, c.source, a.display_name AS actor
+            FROM person_contact_change c LEFT JOIN app_user a ON a.id = c.actor_id AND a.tenant_id = c.tenant_id
+            WHERE c.tenant_id = :tenant_id AND c.user_id = :pid AND c.field = 'nickname' ORDER BY c.changed_at, c.id
+        """, params)]
 
     # Anwesenheit: nur die eigene Zeile aus jedem Anwesenheitsblock
     data["attendance"] = []
@@ -360,6 +383,14 @@ def collect(
         ORDER BY d.name, e.sort_index
     """, {**params, "id_array": json.dumps([pid])})]
 
+    # Funktionen und Zuweisungen aus Profil-Listen (1.17, P3): Zuweisungs-Journal mit Zeiträumen
+    data["assignments"] = [dict(row) for row in _rows(db, """
+        SELECT d.name AS list, a.label_text AS label, a.column_title AS column_title, a.valid_from, a.valid_to
+        FROM list_assignment a JOIN list_definition d ON d.id = a.list_definition_id AND d.tenant_id = a.tenant_id
+        WHERE a.tenant_id = :tenant_id AND a.user_id = :pid
+        ORDER BY d.name, a.valid_from NULLS FIRST, a.id
+    """, params)]
+
     data["files"] = [dict(row) for row in _rows(db, """
         -- Auskunft (Art. 15): auch Dateien im Papierkorb, sie sind bis zum endgültigen Löschen
         -- noch gespeichert - mit Datum, seit wann sie dort liegen.
@@ -443,6 +474,13 @@ def collect(
         data["external_links"].append(item)
 
     data["mentions"] = _mentions(db, person, mentions) if mentions is not None else []
+    # Verlauf des KI-Assistenten (1630): nur die Person selbst sieht ihn - darum nur in der
+    # Selbstauskunft, nie in einer formellen Auskunft durch Dritte und nie im Export der Organisation
+    data["assistant_history"] = []
+    if assistant_history:
+        from app.assistant.history import export_rows
+
+        data["assistant_history"] = export_rows(db, tenant_id, pid)
     return data
 
 
@@ -653,7 +691,9 @@ def _mentions(db: Session, person: AppUser, access: MentionAccess) -> list[dict[
 
 # Spalten je Bereich (Schlüssel -> Übersetzung dataExport.col.<key>)
 _SECTIONS: dict[str, list[str]] = {
-    "person": ["first_name", "last_name", "display_name", "email", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
+    "person": ["first_name", "last_name", "display_name", "email", "nickname", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
+    "contact": ["birthdate", "phone_mobile", "phone_other", "address_extra", "street", "zip", "town", "country", "updated_at"],
+    "contact_history": ["changed_at", "field", "old_value", "new_value", "source", "actor"],
     "attendance": ["protocol", "title", "date", "status"],
     "event_attendance": ["date", "title", "rsvp", "rsvp_at", "status", "category", "note"],
     "membership_changes": ["protocol", "type", "date"],
@@ -668,6 +708,7 @@ _SECTIONS: dict[str, list[str]] = {
     "events": ["date", "title", "location", "role"],
     "templates": ["template", "exclude_from_attendance"],
     "lists": ["list", "position"],
+    "assignments": ["list", "label", "column_title", "valid_from", "valid_to"],
     "files": ["name", "mime_type", "size_bytes", "created_at", "taken_at", "trashed_at"],
     "uploads": ["channel", "created_at", "status", "total", "uploaded", "duplicates", "rejected"],
     "upload_items": ["created_at", "channel", "name", "status", "reason", "size_bytes"],
@@ -682,6 +723,7 @@ _SECTIONS: dict[str, list[str]] = {
     "mentions": ["protocol", "date", "status", "element", "block", "position", "excerpt"],
     "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
     "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
+    "assistant_history": ["at", "conversation", "question", "answer_kind", "answer", "confidential"],
     "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides",
                        "roles", "applied_values", "open_decisions"],
 }
@@ -765,7 +807,11 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
         require_permission(actor, P.PARTICIPANTS_EXPORT)
         access = FORMAL_REQUEST
     reasons = self_export or person.id == actor.user_id or actor.can(P.ATTENDANCE_MANAGE)
-    data = collect(db, person, mentions=access, absence_reasons=reasons)
+    from app.services.person_contact_service import can_see_contact_details
+
+    own = self_export or person.id == actor.user_id
+    contact_included = own or can_see_contact_details(actor)
+    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=contact_included, assistant_history=own)
     try:
         archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:
@@ -775,7 +821,9 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
         # Art der Auskunft und Anzahl Fundstellen, nie Inhalte
         AuditService().log(
             db, action="personal_data.exported", actor=actor, entity_type="participant", entity_id=person.id,
-            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"])},
+            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"]),
+                     # Adresse/Telefon/Geburtsdatum nur mit contact_details (MFA) - sonst fehlen sie nachweisbar
+                     "contact_included": contact_included},
         )
     except Exception:
         path.unlink(missing_ok=True)

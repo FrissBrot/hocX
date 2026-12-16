@@ -33,7 +33,7 @@ Testdateien unter `backend/tests/`, sofern nicht anders angegeben.
 
 | ID | Prüfung | Erwartung | Testdatei / Test |
 |---|---|---|---|
-| DOC-01 | Uploadwege (Dateien-Tab, Word-Import, Abgabebox) | je ein Dokument mit Version, Original und Aufträgen; Abgabebox einmal und aus dem eigenen Namespace | `test_document_upload_paths.py`, `test_document_processing.py::test_sync_registers_abgabebox_documents_once_and_skips_non_documents`, `::test_abgabebox_original_is_read_from_its_own_namespace` |
+| DOC-01 | Uploadwege (Dateien-Tab, Abgabebox) | je ein Dokument mit Version, Original und Aufträgen; Abgabebox einmal und aus dem eigenen Namespace | `test_document_upload_paths.py`, `test_document_processing.py::test_sync_registers_abgabebox_documents_once_and_skips_non_documents`, `::test_abgabebox_original_is_read_from_its_own_namespace` |
 | DOC-02 | Formate | DOCX zwei Aufträge, PDF ohne Konvertierung, XLSX PDF + Extraktion, ODS nur PDF, Bilder/ZIP nie | `test_document_processing.py::test_docx_upload_*`, `::test_pdf_upload_*`, `::test_xlsx_gets_pdf_and_extraction_jobs`, `::test_spreadsheet_gets_pdf_job_but_extraction_is_unsupported`, `::test_images_and_archives_never_become_documents` |
 | DOC-03 | Konvertierung (LibreOffice) und Sandbox | Office/Text/CSV → PDF, DOC → DOCX, defekte Dateien sauber abgelehnt; Kindprozess mit Zeit-, Speicher-, Dateigrenze, ohne Secrets | `test_document_conversion.py` |
 | DOC-04 | Extraktion | Struktur und Reihenfolge je Format, Seitenzahlen, Markdown, CSV- und XLSX-Tabellen, Kodierung, Normalisierung, keine externen Entities | `test_document_extraction.py` |

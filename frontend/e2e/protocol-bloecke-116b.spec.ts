@@ -66,7 +66,7 @@ test.describe("Blöcke im Protokoll-Editor, Teil 2 (1.16)", () => {
     await expect(dialog.getByText("Passend zum Traktandum")).toBeVisible({ timeout: 15_000 });
     await shoot(page, "termin-verknuepfen-schritt1");
     await dialog.getByRole("button", { name: new RegExp(event.title) }).first().click();
-    await expect(dialog.getByText("Schritt 2 von 2 · Felder wählen")).toBeVisible();
+    await expect(dialog.getByText("Welche Felder im Protokoll stehen")).toBeVisible();
     await shoot(page, "termin-verknuepfen-schritt2");
     await dialog.getByRole("button", { name: "Verknüpfen" }).click();
     await expect(dialog).toHaveCount(0);
@@ -101,13 +101,15 @@ test.describe("Blöcke im Protokoll-Editor, Teil 2 (1.16)", () => {
     await section.getByRole("button", { name: new RegExp(`Aktionen für «${list.name}»`) }).click();
     await page.getByRole("menuitem", { name: "Einstellungen" }).click();
     const listSettings = page.getByRole("dialog", { name: /Einstellungen · Liste anzeigen/ });
-    await listSettings.getByRole("checkbox", { name: "Leere Felder hervorheben" }).click();
-    await expect(listSettings.getByText("Gespeichert")).toBeVisible();
+    // Schalter ist eine ausgeblendete Checkbox: per Tastatur bedienen (wie in den anderen Specs)
+    await listSettings.getByRole("switch", { name: "Leere Felder hervorheben" }).focus();
+    await page.keyboard.press("Space");
+    await expect(listSettings.getByText("Gespeichert", { exact: true })).toBeVisible();
     await expect.poll(async () => {
       const element = (await elementsOf(request, protocol.id)).find((entry) => entry.id === added.id);
       return element?.blocks.find((block) => block.configuration_snapshot_json.linked_list_id != null)?.configuration_snapshot_json.linked_list_highlight_empty;
     }).toBe(true);
-    await expect(listSettings.getByRole("checkbox", { name: "Leere Felder hervorheben" })).toBeChecked();
+    await expect(listSettings.getByRole("switch", { name: "Leere Felder hervorheben" })).toBeChecked();
     await shoot(page, "einstellungen-liste");
     await page.keyboard.press("Escape");
 

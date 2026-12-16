@@ -10,7 +10,9 @@
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -34,13 +36,27 @@ def _tenant(user: CurrentUser) -> int:
     return user.current_tenant_id
 
 
+def server_timing(timings: dict[str, float], total_ms: float) -> str:
+    """Server-Timing-Header (1.17, TTFB): Laufzeit je Widget und gesamt in ms. Nur Widget-IDs, die
+    das Konto ohnehin im Layout hat, keine Daten; die Abnahme (browser-checks TH-22) liest ihn aus."""
+    parts = [f"w-{widget_id};dur={elapsed:.1f}" for widget_id, elapsed in timings.items()]
+    parts.append(f"total;dur={total_ms:.1f}")
+    return ", ".join(parts)
+
+
 @router.get("/dashboard", response_model=DashboardRead)
-def get_dashboard(request: Request, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def get_dashboard(
+    request: Request, response: Response = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     """Übersicht des eigenen Kontos. Sichtbarkeit je Widget aus Berechtigungen und Abo
     (dashboard_service.widget_visible), Daten über die Fach-Routen."""
     tenant_id = _tenant(user)
     enforce_rate_limit(f"dashboard:{user.user_id}", limit=DASHBOARD_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
-    result, errors = dashboard_service.dashboard(db, user)
+    started = time.monotonic()
+    timings: dict[str, float] = {}
+    result, errors = dashboard_service.dashboard(db, user, timings)
+    if response is not None:
+        response.headers["Server-Timing"] = server_timing(timings, (time.monotonic() - started) * 1000)
     # Unerwartete Fehler einzelner Widgets: Widget zeigt «Fehler», das Protokoll bekommt den Grund
     for _widget_id, exc in errors:
         record_system_error(db, exc=exc, request=request, tenant_id=tenant_id, actor_user_id=user.user_id)

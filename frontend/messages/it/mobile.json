@@ -184,8 +184,7 @@
     "includeGps": "Invia i dati GPS dell’immagine"
   },
   "protocols": {
-    "fab": "Verbale",
-    "wordImportHint": "I documenti Word si importano sul computer."
+    "fab": "Verbale"
   },
   "finances": {
     "thisYear": "Quest’anno",

@@ -26,7 +26,7 @@
       },
       "syncNone": "Ne pas enregistrer",
       "syncHelp": {
-        "event": "Le contenu est aussi écrit dans ce champ de l’événement (toujours écrasé). À l’import Word, une valeur différente est tranchée lors de la vérification.",
+        "event": "Le contenu est aussi écrit dans ce champ de l’événement (toujours écrasé).",
         "todo": "Le contenu est aussi écrit dans ce champ de la tâche (toujours écrasé)."
       },
       "whichEvents": "Quels événements ?",

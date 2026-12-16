@@ -1,0 +1,89 @@
+"""Suchtext und Auszüge der Volltext-Werkzeuge (hocX 1.17, Paket W: ``protocol_search``,
+``file_text_search``).
+
+- **Suchtext mit Namensmaskierung** (``resolve_query``): Platzhalter dieser Antwort bzw. Frage
+  («Person 3») werden zum Namen aufgelöst, damit der Assistent nach einer Person suchen kann, ohne
+  ihren Namen zu kennen. Ein Klarname, ein Teil eines bekannten Namens oder eine Kontaktangabe im
+  Suchtext wird abgelehnt: sonst
+  liesse sich über die Treffer (maskierter Auszug mit «Person 3») ein geratener Name einer Nummer
+  zuordnen (Orakel, wie Security-Review 1.8 N2 bei Titeln).
+- **Auszug** (``excerpt``): zuerst maskieren, dann schneiden (Security-Review 1.10 M1: kein Name aus
+  zwei unmaskierten Teilstücken), Markdown entfernt, rund ``EXCERPT_CHARS`` Zeichen um den ersten
+  Treffer.
+"""
+from __future__ import annotations
+
+import re
+import secrets
+import unicodedata
+
+from app.claude_access.policy import ToolDenied
+
+EXCERPT_CHARS = 240
+MAX_TERMS = 6
+QUERY_NAMES_MESSAGE = (
+    "Bei Namensmaskierung sind Namen und Kontaktangaben im Suchtext nicht möglich. Personen nur als Platzhalter "
+    "(«Person 3») aus einer früheren Antwort nennen."
+)
+_WORD = re.compile(r"[\w'’-]{2,}", re.UNICODE)
+_MD_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_MD_MARKS = re.compile(r"(\*\*|__|~~|`|^#{1,6}\s+|^\s*[-*+]\s+|^\s*\d+\.\s+|^>\s?)", re.MULTILINE)
+_SPACE = re.compile(r"\s+")
+
+
+def resolve_query(db, ctx, area: str, query: str) -> str:
+    """Suchtext für die Datenbank (siehe Modul). Wirft ``ToolDenied("query_names")``."""
+    if not ctx.mask_names_for(area):
+        return query
+    masker = ctx.masker(db)
+    normalized = unicodedata.normalize("NFC", query)
+    # Platzhalter selbst sind erlaubt (Connector «Person 3», Assistent «[Person 3]», «[Ort 2]» …)
+    probe = masker.without_placeholders(normalized)
+    flagged = masker.mask_unnumbered(probe) != probe or any(
+        # Auch Teile von Namen («Mül» trifft «Müller») ab drei Zeichen - ausser den Platzhaltern selbst
+        len(word) >= 3 and masker.is_name_fragment(word) for word in _WORD.findall(probe)
+    )
+    if flagged:
+        if ctx.channel == "assistant":
+            # Kein Orakel gegenüber dem KI-Anbieter (ANON): eine Ablehnung bestätigte einen geratenen
+            # Namen. Stattdessen ein Suchwort, das nie trifft - wie «keine Treffer».
+            return secrets.token_hex(12)
+        raise ToolDenied("query_names", QUERY_NAMES_MESSAGE)
+    return masker.resolve_argument(normalized)
+
+
+def terms(query: str) -> list[str]:
+    """Wörter des Suchtexts (alle müssen vorkommen), höchstens ``MAX_TERMS``."""
+    seen: list[str] = []
+    for word in _WORD.findall(query or ""):
+        if word.lower() not in (item.lower() for item in seen):
+            seen.append(word)
+    return seen[:MAX_TERMS]
+
+
+def plain(text: str | None) -> str:
+    """Markdown grob entfernen, Leerraum zusammenziehen."""
+    value = _MD_LINK.sub(r"\1", text or "")
+    value = _MD_MARKS.sub("", value)
+    return _SPACE.sub(" ", value).strip()
+
+
+def _fold(value: str) -> str:
+    # Je Zeichen genau ein Zeichen (Positionen bleiben gleich): ä -> a, É -> e
+    return "".join((unicodedata.normalize("NFKD", char)[:1] or char).lower() for char in value)
+
+
+def excerpt(text: str | None, words: list[str], *, masker=None, width: int = EXCERPT_CHARS) -> str:
+    """Auszug um den ersten Treffer eines der ``words`` (sonst der Anfang)."""
+    body = plain(text)
+    if masker is not None:
+        body = masker.mask(body)
+    if len(body) <= width:
+        return body
+    folded = _fold(body)
+    positions = [folded.find(_fold(word)) for word in words if word]
+    hits = [position for position in positions if position >= 0]
+    center = min(hits) if hits else 0
+    start = max(0, min(center - width // 3, len(body) - width))
+    end = start + width
+    return ("… " if start > 0 else "") + body[start:end].strip() + (" …" if end < len(body) else "")

@@ -696,7 +696,7 @@ export function EventManager({
         <div>
           <h1 className="page-title">{t("pageTitle")}</h1>
           <p className="muted">
-            {hasNoEvents ? t("pageDescriptionEmpty") : t("pageSummary", { total: events.length, upcoming: upcomingCount })}
+            {hasNoEvents ? t("pageDescriptionEmpty") : t("pageSummary", { upcoming: upcomingCount })}
           </p>
           <CalendarLinkHint kind="events" />
         </div>

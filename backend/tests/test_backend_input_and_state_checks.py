@@ -119,9 +119,8 @@ def test_admin_domain_check_of_a_vanished_domain_reports_not_found(monkeypatch):
 
 
 def test_swiss_today_is_used_for_snapshot_cycle_year(monkeypatch):
-    """Zyklusjahr nach Schweizer «heute» (nicht UTC-Tag): beide Services nutzen todo_fine_service.today."""
-    from app.services import table_snapshot_service, todo_fine_service, word_import_history_service
+    """Zyklusjahr nach Schweizer «heute» (nicht UTC-Tag): der Service nutzt todo_fine_service.today."""
+    from app.services import table_snapshot_service, todo_fine_service
 
     monkeypatch.setattr(todo_fine_service, "today", lambda: date(2031, 7, 1))
     assert table_snapshot_service._swiss_today() == date(2031, 7, 1)
-    assert word_import_history_service._swiss_today() == date(2031, 7, 1)

@@ -184,8 +184,7 @@
     "includeGps": "Envoyer les données GPS de l’image"
   },
   "protocols": {
-    "fab": "Procès-verbal",
-    "wordImportHint": "Les documents Word s’importent sur ordinateur."
+    "fab": "Procès-verbal"
   },
   "finances": {
     "thisYear": "Cette année",

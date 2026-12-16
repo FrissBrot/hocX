@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import random
 import re
 import threading
@@ -17,6 +18,7 @@ from starlette.websockets import WebSocketState
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import access_epoch
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.error_log import record_system_error
@@ -44,6 +46,7 @@ from app.services.responsible_label_service import responsible_list_definition_i
 
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 access_service = AccessService()
 protocol_service = ProtocolService()
 
@@ -412,8 +415,76 @@ def _is_status_change(data: str) -> bool:
     return isinstance(message, dict) and message.get("type") == "status_changed"
 
 
+class AccessGuard:
+    """Sofortiger Entzug (K3-O1, 1.17): vor jedem Frame den Zugriffsstand der Organisation
+    (``app/core/access_epoch.py``) mit dem beim letzten Prüfen vergleichen. Unverändert: ein
+    Redis-Aufruf, keine Datenbank. Geändert (Rolle, Lesekreis, Zuordnung, Protokoll, Konto,
+    Sitzung): sofort und ohne Cache neu prüfen, bevor der Frame weitergeht. Redis nicht lesbar:
+    ebenso, aber höchstens einmal je ``UNREADABLE_RECHECK_SECONDS`` (sonst öffnete jeder Frame eine
+    Datenbank-Session)."""
+
+    UNREADABLE_RECHECK_SECONDS = 1.0
+
+    def __init__(self, redis, tenant_id: int | None, epoch: tuple | None, clock=time.monotonic) -> None:
+        self._redis = redis
+        self._tenant_id = tenant_id
+        self.epoch = epoch
+        self._clock = clock
+        self._checked_at: float | None = None
+        self._redis_failed = False
+        # Ergebnis der letzten Neuprüfung (für das Bearbeitungsrecht im Empfangs-Loop)
+        self.latest: CurrentUser | None = None
+
+    @classmethod
+    async def start(cls, redis, tenant_id: int | None) -> "AccessGuard":
+        """VOR der ersten Rechteprüfung aufrufen: eine Änderung danach fällt beim ersten Frame auf."""
+        return cls(redis, tenant_id, await cls._read(redis, tenant_id))
+
+    @staticmethod
+    async def _read(redis, tenant_id: int | None) -> tuple | None:
+        try:
+            return await access_epoch.current(redis, tenant_id)
+        except RedisError:
+            runtime_metrics.count("collab_access_epoch_unreadable")
+            return None
+
+    async def close_code(self, *, token: str | None, protocol_public_id: uuid.UUID, protocol_id: int, user_id: int) -> int | None:
+        """None: darf weiter; sonst der Close-Code (4401 Sitzung, 4403 Protokoll)."""
+        now = await self._read(self._redis, self._tenant_id)
+        if now is not None and now == self.epoch:
+            self._redis_failed = False
+            return None
+        arrived = time.monotonic()  # Cache-Grenze der Revalidierung (gleiche Uhr wie _revalidate)
+        checked = self._clock()
+        if now is None:
+            if not self._redis_failed:
+                self._redis_failed = True
+                logger.warning("Zugriffsstand für Live-Verbindungen nicht lesbar - Neuprüfung je Sekunde")
+            if self._checked_at is not None and checked - self._checked_at < self.UNREADABLE_RECHECK_SECONDS:
+                return None
+        current, current_protocol_id = await asyncio.to_thread(_revalidate, token, protocol_public_id, not_before=arrived)
+        if current is None or current.user_id != user_id:
+            return 4401
+        if current_protocol_id != protocol_id:
+            return 4403
+        self.latest = current
+        self._checked_at = checked
+        if now is not None:
+            self.epoch = now
+        return None
+
+
+async def _close(websocket: WebSocket, code: int) -> None:
+    runtime_metrics.count("collab_ws_closed_after_access_change")
+    try:
+        await websocket.close(code=code)
+    except RuntimeError:
+        pass
+
+
 async def _forward_event(
-    websocket: WebSocket, data: str, *, token: str | None, protocol_public_id: uuid.UUID, protocol_id: int, user_id: int
+    websocket: WebSocket, data: str, *, token: str | None, protocol_public_id: uuid.UUID, protocol_id: int, user_id: int,
+    guard: AccessGuard | None = None,
 ) -> bool:
     """Ein Ereignis des Protokoll-Kanals an diesen Socket weiterreichen. False: Socket geschlossen.
 
@@ -435,6 +506,11 @@ async def _forward_event(
                 await websocket.close(code=code)
             except RuntimeError:
                 pass
+            return False
+    if guard is not None:
+        code = await guard.close_code(token=token, protocol_public_id=protocol_public_id, protocol_id=protocol_id, user_id=user_id)
+        if code is not None:
+            await _close(websocket, code)
             return False
     await asyncio.wait_for(websocket.send_text(data), SEND_TIMEOUT_SECONDS)
     return True
@@ -623,6 +699,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
     if user is None:
         await websocket.close(code=4401)
         return
+    # K3-O1: Zugriffsstand vor der Rechteprüfung festhalten (Änderung danach -> Neuprüfung beim ersten Frame)
+    guard = await AccessGuard.start(get_redis(), user.current_tenant_id)
 
     protocol_public_id = protocol_id
     internal_protocol_id = await asyncio.to_thread(_load_and_authorize, protocol_id, user)
@@ -676,7 +754,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if websocket.application_state != WebSocketState.CONNECTED:
                     break
                 if not await _forward_event(
-                    websocket, data, token=token, protocol_public_id=protocol_public_id, protocol_id=protocol_id, user_id=user.user_id
+                    websocket, data, token=token, protocol_public_id=protocol_public_id, protocol_id=protocol_id, user_id=user.user_id,
+                    guard=guard,
                 ):
                     break
         except asyncio.CancelledError:
@@ -753,6 +832,13 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 for list_id, version in current.items():
                     if version > known_list_versions.get(list_id, 0):
                         known_list_versions[list_id] = version
+                        # K3-O1: auch dieser Hinweis erst nach der Prüfung des Zugriffsstands
+                        code = await guard.close_code(
+                            token=token, protocol_public_id=protocol_public_id, protocol_id=protocol_id, user_id=user.user_id,
+                        )
+                        if code is not None:
+                            await _close(websocket, code)
+                            return
                         await websocket.send_json({
                             "type": "list_changed",
                             "list_definition_id": str(public_list_ids[list_id]),
@@ -765,12 +851,24 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
 
     poll_task = asyncio.create_task(poll_list_versions()) if list_ids else None
 
+    async def apply_edit_right(allowed: bool) -> None:
+        """Bearbeitungsrecht nach einer Neuprüfung übernehmen (periodisch bzw. Zugriffsstand, K3-O1).
+        Collaboration-Audit F-11: Entzug wirkt sofort auf die Sperren dieser Verbindung, und der
+        Client erfährt das neue Recht (vorher nur im Snapshot)."""
+        nonlocal can_edit
+        if allowed == can_edit:
+            return
+        can_edit = allowed
+        if not can_edit:
+            for field_key in await collab.release_all_for_connection(protocol_id, connection_id):
+                await collab.publish(protocol_id, {"type": "lock_released", "field_key": field_key})
+        await websocket.send_json({"type": "permissions", "can_edit": can_edit})
+
     async def revalidate_session() -> None:
         """Security-Audit SEC-007: Session und Protokollrecht nicht nur beim Handshake prüfen.
         Logout, Deaktivierung, Passwortwechsel (session_revoke_at), Rollenwechsel oder entzogene
         Protokollfreigabe beenden eine offene Verbindung spätestens nach einem Intervall - wie
         der REST-Pfad, der jeden Request neu prüft."""
-        nonlocal can_edit
         try:
             # Zufälliger erster Abstand: nach einem Deploy verbinden sich alle Clients fast
             # gleichzeitig neu - ohne Versatz prüften sie danach alle im selben Takt.
@@ -787,15 +885,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 if current_protocol_id != protocol_id:
                     await websocket.close(code=4403)
                     break
-                was_editing = can_edit
-                can_edit = _can_edit(current)
-                if was_editing != can_edit:
-                    # Collaboration-Audit F-11: Rechteentzug wirkt sofort auf die Sperren dieser
-                    # Verbindung, und der Client erfährt das neue Recht (vorher nur im Snapshot).
-                    if not can_edit:
-                        for field_key in await collab.release_all_for_connection(protocol_id, connection_id):
-                            await collab.publish(protocol_id, {"type": "lock_released", "field_key": field_key})
-                    await websocket.send_json({"type": "permissions", "can_edit": can_edit})
+                await apply_edit_right(_can_edit(current))
                 try:
                     await collab.touch(protocol_id, connection_id, user.user_id, user.display_name)
                     await redis.set(connection_owner_key(connection_id), str(user.user_public_id), ex=_CONNECTION_OWNER_TTL_SECONDS)
@@ -894,6 +984,14 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
             if message["type"] == "websocket.disconnect":
                 break
             runtime_metrics.count("collab_ws_messages_in")
+            # K3-O1: entzogenes Recht wirkt beim nächsten Frame, nicht erst bei der periodischen Prüfung
+            code = await guard.close_code(token=token, protocol_public_id=protocol_public_id, protocol_id=protocol_id, user_id=user.user_id)
+            if code is not None:
+                await _close(websocket, code)
+                break
+            if guard.latest is not None:
+                latest, guard.latest = guard.latest, None
+                await apply_edit_right(_can_edit(latest))
             # Binär-Frames kennt das Protokoll nicht: receive_text() würde KeyError('text') werfen und als
             # Serverfehler im Fehlerprotokoll landen. Sie zählen für das Limit, werden sonst ignoriert.
             raw = message.get("text")

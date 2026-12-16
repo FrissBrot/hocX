@@ -142,7 +142,7 @@ def test_ensure_thumbnail_returns_none_for_non_image_mime(db):
 
 def test_delete_stored_file_also_removes_its_thumbnail(db):
     """delete_stored_file is only ever called on a StoredFile with no other row referencing
-    it (see word_import_queue_service.py's queued-document cleanup, its only real caller) -
+    it -
     a protocol/gallery/submission-linked file must go through that row's own delete path
     (e.g. delete_protocol_image) instead, or the FK from that row blocks the DELETE. This
     builds a standalone StoredFile the same way, rather than via save_protocol_image."""

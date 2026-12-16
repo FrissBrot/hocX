@@ -7,6 +7,9 @@ export type PhotoDateGroup = {
   items: FileOverviewItem[];
 };
 
+/** Beschriftung «Tag N» in der Sprache der Oberfläche (photos.dateGroups.dayLabel). */
+export type DayLabel = (day: number) => string;
+
 function mostFrequent(values: string[]): string | undefined {
   if (values.length === 0) return undefined;
   const counts = new Map<string, number>();
@@ -35,7 +38,7 @@ function daysBetween(from: string, to: string): number {
 // Most-frequent (ref_date, ref_end_date) pair among the group's items, the same
 // vote-by-majority approach groupContextLabel uses for context_label/album name, in case a
 // date section ever mixes linked and unlinked photos.
-function multiDayTagLabel(items: FileOverviewItem[], groupDate: string): string | undefined {
+function multiDayTagLabel(items: FileOverviewItem[], groupDate: string, dayLabel: DayLabel): string | undefined {
   const ranges = items
     .filter((item) => item.ref_date && item.ref_end_date && item.ref_end_date > item.ref_date)
     .map((item) => `${item.ref_date}|${item.ref_end_date}`);
@@ -43,24 +46,24 @@ function multiDayTagLabel(items: FileOverviewItem[], groupDate: string): string 
   if (!chosen) return undefined;
   const [refDate] = chosen.split("|");
   const dayIndex = daysBetween(refDate, groupDate) + 1;
-  return dayIndex >= 1 ? `Tag ${dayIndex}` : undefined;
+  return dayIndex >= 1 ? dayLabel(dayIndex) : undefined;
 }
 
 // Combines the group's auto-album name (Zyklus album only - a manual/submission album
 // isn't "the" context for a date the way a Zyklus period is) with the per-item context
-// label (protocol+block, word-import name, submission assignment, or event title) into
+// label (protocol+block, submission assignment, or event title) into
 // one header string, e.g. "Vorstandssitzung · Bilder im Protokoll". When the group's photos
 // are linked to a multi-day Termin, appends that day's index within it, e.g.
 // "Sommerlager 2026, Tag 2".
-function groupContextLabel(items: FileOverviewItem[], groupDate: string): string | undefined {
+function groupContextLabel(items: FileOverviewItem[], groupDate: string, dayLabel: DayLabel): string | undefined {
   const cycleAlbumNames = items.flatMap((item) => item.albums.filter((album) => album.kind === "cycle").map((album) => album.name));
   const albumName = mostFrequent(cycleAlbumNames);
   const contextLabels = items.map((item) => item.context_label).filter((label): label is string => Boolean(label));
   const contextLabel = mostFrequent(contextLabels);
   const base = albumName && contextLabel && contextLabel !== albumName ? `${albumName} · ${contextLabel}` : albumName ?? contextLabel ?? undefined;
   if (!base) return undefined;
-  const dayLabel = multiDayTagLabel(items, groupDate);
-  return dayLabel ? `${base}, ${dayLabel}` : base;
+  const day = multiDayTagLabel(items, groupDate, dayLabel);
+  return day ? `${base}, ${day}` : base;
 }
 
 export type PhotoDayEvent = {
@@ -94,7 +97,7 @@ export function groupEventInfo(items: FileOverviewItem[], groupDate: string): Ph
 // date sections - only meaningful while sorted that way, since grouping doesn't itself
 // re-sort. Each item's own group_date/context_label/albums come from the backend (see
 // FileOverviewItem) rather than being re-derived here.
-export function groupPhotosByDate(items: FileOverviewItem[]): PhotoDateGroup[] {
+export function groupPhotosByDate(items: FileOverviewItem[], dayLabel: DayLabel = (day) => `Tag ${day}`): PhotoDateGroup[] { // i18n-ok: Rückfall für Aufrufer ohne Überschrift
   const order: string[] = [];
   const byDate = new Map<string, FileOverviewItem[]>();
   for (const item of items) {
@@ -107,6 +110,6 @@ export function groupPhotosByDate(items: FileOverviewItem[]): PhotoDateGroup[] {
   }
   return order.map((key) => {
     const groupItems = byDate.get(key)!;
-    return { key, date: key, contextLabel: groupContextLabel(groupItems, key), items: groupItems };
+    return { key, date: key, contextLabel: groupContextLabel(groupItems, key, dayLabel), items: groupItems };
   });
 }

@@ -30,7 +30,7 @@ def compute_quality_scores(content: bytes, *, strict: bool = False, tenant_id: i
     from app.parser import client as parser_client
 
     try:
-        reply = parser_client.call("quality", content)
+        reply = parser_client.call("quality", content, optional=True)
     except parser_client.ParserRejected:
         return None, None
     except parser_client.ParserError as exc:

@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/todo-fine.css";
+
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";

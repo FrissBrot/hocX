@@ -717,6 +717,10 @@ class MfaService:
 
     def complete_login_totp_enrollment(self, db: Session, *, flow_token: str, code: str, label: str | None) -> PendingLoginContext:
         flow = self._load_flow(flow_token, expected_kind="login_totp_enrollment")
+        # B-02 (1.17): Login-Ticket vor dem Speichern prüfen, wie bei der Passkey-Einrichtung
+        context = self._load_login_ticket(db, str(flow["ticket"]))
+        if context.user.id != int(flow["user_id"]):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_invalid", "message": "Ungültiger MFA-Vorgang"})
         self._ensure_login_setup_allowed(db, int(flow["user_id"]), factor="totp")
         factor = self._complete_totp_enrollment(
             db,
@@ -727,7 +731,12 @@ class MfaService:
             expected_user_id=int(flow["user_id"]),
             ticket_to_preserve=str(flow["ticket"]),
         )
-        _ = factor
+        from app.services.audit_service import AuditService
+
+        AuditService().log(
+            db, action="user.mfa_enrolled", tenant_id=context.user.tenant_id, actor_user_id=context.user.id,
+            entity_type="user_mfa_factor", entity_id=factor.id, details={"during": "login", "factor": "totp"},
+        )
         return self._consume_login_ticket(db, str(flow["ticket"]))
 
     def _complete_totp_enrollment(
@@ -925,6 +934,11 @@ class MfaService:
         from app.services import passkey_reset_service
 
         flow = self._take_flow(flow_token, expected_kind="login_passkey_registration")
+        # B-02 (1.17): das Login-Ticket muss auch beim Abschluss noch gelten (Konto aktiv, Login
+        # erlaubt, keine Sitzungen beendet) - geprüft, bevor der Passkey gespeichert wird
+        context = self._load_login_ticket(db, str(flow["ticket"]))
+        if context.user.id != int(flow["user_id"]):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_invalid", "message": "Ungültiger MFA-Vorgang"})
         self._ensure_login_setup_allowed(db, int(flow["user_id"]), ticket=str(flow["ticket"]), factor="passkey")
         # Notweg (1.15): offener Einrichtungslink nur mit genau diesem Link (beim Start geprüft),
         # hier atomar verbraucht - in derselben Transaktion wie der neue Passkey
@@ -937,7 +951,8 @@ class MfaService:
                     detail={"code": "passkey_reset_link_required", "message": "Bitte zuerst den Link aus der E-Mail öffnen"},
                 )
             passkey_reset_service.consume_link(db, user, open_link.id)
-        self._complete_passkey_registration(
+        had_factor = bool(self._list_factors(db, int(flow["user_id"])))
+        factor = self._complete_passkey_registration(
             db,
             flow=flow,
             label=label,
@@ -946,6 +961,17 @@ class MfaService:
             # Login = neue Sitzung: hatte das Konto schon einen Faktor (Passkey-Pflicht nach der
             # Frist), gilt die Abkühlung (1.13, TM-14)
             cooldown_until=self._new_factor_cooldown(db, int(flow["user_id"]), session_id=None),
+        )
+        # B-02 (1.17): Einrichtung im Anmeldevorgang im Verlauf der Organisation (wie die
+        # Ersteinrichtung der Plattform-Admins), mit Stufe: erster Faktor, nach bestätigtem
+        # bisherigem Faktor oder über den Notweg
+        from app.services.audit_service import AuditService
+
+        stage = "reset_link" if flow.get("reset_link_id") else ("after_factor" if had_factor else "first_factor")
+        AuditService().log(
+            db, action="user.passkey_enrolled", tenant_id=context.user.tenant_id,
+            actor_user_id=int(flow["user_id"]), entity_type="user_mfa_factor", entity_id=factor.id,
+            details={"during": "login", "stage": stage},
         )
         return self._consume_login_ticket(db, str(flow["ticket"]))
 

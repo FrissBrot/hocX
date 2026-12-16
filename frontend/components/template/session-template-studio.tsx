@@ -32,7 +32,7 @@ import { elementType, elementTypeCode } from "@/lib/element-types/registry";
 import { avatarTone } from "@/lib/utils/avatar";
 import { useFinesEnabled } from "@/lib/fines";
 import { isFineDefinitionBlock, isFineOnlyDefinition } from "@/lib/protocol/fine-blocks";
-import type { CycleConfigSummary, ElementDefinition, ElementDefinitionBlock, TemplateElement, TemplateElementBlock } from "@/types/api";
+import type { CycleConfigSummary, ElementDefinition, ElementDefinitionBlock, MatrixCircleBinding, TemplateElement, TemplateElementBlock } from "@/types/api";
 
 type Selection = { kind: "element"; id: string } | { kind: "block"; elementId: string; blockId: number } | null;
 type ScopeChoice = "all" | "here";
@@ -113,6 +113,22 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
   );
   const selectedElement = selection ? ordered.find((item) => item.id === (selection.kind === "element" ? selection.id : selection.elementId)) ?? null : null;
   const selectedBlock = selection?.kind === "block" && selectedElement ? selectedElement.blocks.find((block) => block.id === selection.blockId) ?? null : null;
+
+  // Lesekreise aus Matrizen (1.17, L4): Kennzeichen an gebundenen Matrix-Zeilen im Zeilen-Designer
+  const [circleBindings, setCircleBindings] = useState<MatrixCircleBinding[]>([]);
+  useEffect(() => {
+    browserApiFetch<MatrixCircleBinding[]>(`/api/templates/${templateId}/matrix-circle-bindings`)
+      .then((rows) => setCircleBindings(rows ?? []))
+      .catch(() => setCircleBindings([]));
+  }, [templateId]);
+  function circleRowsFor(elementId: string | null, blockId: unknown): Record<string, string[]> {
+    const rows: Record<string, string[]> = {};
+    for (const binding of circleBindings) {
+      if (binding.template_element_id !== elementId || binding.block_key !== String(blockId)) continue;
+      rows[binding.row_id] = [...(rows[binding.row_id] ?? []), ...binding.circles];
+    }
+    return rows;
+  }
 
   useEffect(() => {
     browserApiFetch<ElementDefinition[]>("/api/element-definitions?library=true")
@@ -670,6 +686,7 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
       {session && designer ? (
         <RowDesigner
           open
+          circleRows={circleRowsFor(session.elementId, session.form.id)}
           kind={designer.kind}
           form={session.form}
           data={blockEditorData}
