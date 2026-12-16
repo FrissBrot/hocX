@@ -264,23 +264,15 @@ def _busy() -> HTTPException:
                          headers={"Retry-After": "20"})
 
 
-def _complete_checked(chat, request: ChatRequest) -> ChatResult:
-    """Ein Aufruf; bei verlangtem Schema zählt auch eine unbrauchbare Antwort (kein JSON-Objekt, abgeschnitten)
-    als ``bad_response``, damit der Rückfall greift."""
-    result = chat.complete(request)
-    if request.schema is not None and provider.parse_json_object(result.text) is None:
-        raise ProviderError("bad_response")
-    return result
-
-
 def _call(stage: settings_service.StageModel, request: ChatRequest) -> ChatResult:
-    """Ein Aufruf mit globaler Obergrenze; bei Ausfall/unbekanntem Modell/unbrauchbarer Antwort einmal das
-    Rückfallmodell desselben Anbieters (nie ein anderer Anbieter), ohne zusätzliche Abbuchung."""
+    """Ein Aufruf mit globaler Obergrenze; bei Ausfall/unbekanntem Modell einmal das Rückfallmodell
+    desselben Anbieters (nie ein anderer Anbieter). Eine unbrauchbare JSON-Antwort (gültige Antwort,
+    aber kein JSON-Objekt) behandelt ``_call_json`` (1.18), nicht hier."""
     if not within_limit("assistant_global:all", limit=settings.assistant_global_requests_per_minute, period_seconds=60):
         raise _busy()
     chat = provider.get_provider()
     try:
-        return _complete_checked(chat, request)
+        return chat.complete(request)
     except ProviderError as exc:
         if exc.code == "throttled":
             raise _busy() from exc
@@ -289,8 +281,8 @@ def _call(stage: settings_service.StageModel, request: ChatRequest) -> ChatResul
         _logger.warning("assistant: Rückfallmodell nach %s", exc.code)  # nur die Fehlerart, nie Inhalte
     if not within_limit("assistant_global:all", limit=settings.assistant_global_requests_per_minute, period_seconds=60):
         raise _busy()
-    return _complete_checked(chat, ChatRequest(model=stage.fallback, system=request.system, user=request.user,
-                                               max_tokens=request.max_tokens, schema=request.schema, schema_name=request.schema_name))
+    return chat.complete(ChatRequest(model=stage.fallback, system=request.system, user=request.user,
+                                     max_tokens=request.max_tokens, schema=request.schema, schema_name=request.schema_name))
 
 
 def _call_json(stage: settings_service.StageModel, request: ChatRequest, usage: _Usage, *, counts: bool) -> dict:
