@@ -19,6 +19,7 @@ from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_journal as routes
 from app.api.routes import finance_ledger as ledger_routes
 from app.models.entities import FinanceTransaction, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
+from app.repositories.finance_repository import FinanceRepository
 from app.schemas.accounting import AccountingSettingsWrite
 from app.schemas.finance import FinanceTransactionReverse
 from app.schemas.journal import JournalCreate, JournalLineWrite, JournalReverse, JournalTemplateLine, JournalTemplateWrite
@@ -192,8 +193,10 @@ def test_journal_money_transaction_locked_in_cashbook(db):
     tx = db.scalar(select(FinanceTransaction).where(FinanceTransaction.journal_entry_id.is_not(None)))
     assert tx is not None and tx.account_id == cash.id
 
-    # Im Kassenbuch gesperrt: Nummer als Hinweis, nicht direkt änder-/stornierbar
-    items = finance_routes.list_transactions(cash.public_id, db=db, user=admin)
+    # Im Kassenbuch gesperrt: Nummer als Hinweis, nicht direkt änder-/stornierbar (Repository direkt,
+    # da die Route beim In-Prozess-Aufruf die FastAPI-Query-Defaults nicht auflöst)
+    repo = FinanceRepository()
+    items = repo.list_transactions(db, cash.id, skip=0, limit=50)
     locked = next(item for item in items if item.locked_reason == "journal_entry")
     assert locked.locked_detail == str(entry.entry_number)
     with pytest.raises(HTTPException) as exc:

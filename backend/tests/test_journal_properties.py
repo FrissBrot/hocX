@@ -89,7 +89,7 @@ def test_journal_invariants_hold(db, ops):
             )
             if entry is None:
                 continue
-            routes.reverse_journal(entry.id, JournalReverse(reason="Zufallsstorno"), db=db, user=admin)
+            routes.reverse_journal(entry.public_id, JournalReverse(reason="Zufallsstorno"), db=db, user=admin)
 
     # 1. Alle Invarianten
     result = ledger_service.verify(db, tenant.id)
