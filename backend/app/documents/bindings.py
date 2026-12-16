@@ -62,7 +62,22 @@ _PROTOCOL_ELEMENT_FIELDS = (ItemField("title", "text"), ItemField("responsible",
 _PARTICIPANT_FIELDS = (ItemField("name", "text"), ItemField("status", "text"), ItemField("status_code", "text"))
 _TODO_FIELDS = (ItemField("task", "text"), ItemField("assignee", "text"), ItemField("due", "date"), ItemField("status", "text"), ItemField("protocol", "text"))
 _EVENT_FIELDS = (ItemField("date", "date"), ItemField("title", "text"), ItemField("location", "text"), ItemField("tag", "text"), ItemField("description", "text"))
-_MEMBER_FIELDS = (ItemField("name", "text"), ItemField("email", "text"), ItemField("joined_at", "date"), ItemField("role", "text"))
+# Übername ist für alle Mitglieder sichtbar (keine Marke); Adresse, Telefon und Geburtsdatum
+# tragen die Marke «contact_details» und kommen nur mit participants.contact_details (1.18, P9).
+# address_block ist der mehrzeilige Adressblock (services/person_address.py), auch für Serienbriefe.
+_MEMBER_FIELDS = (
+    ItemField("name", "text"),
+    ItemField("nickname", "text"),
+    ItemField("email", "text"),
+    ItemField("joined_at", "date"),
+    ItemField("role", "text"),
+    ItemField("phone_mobile", "text"),
+    ItemField("address_block", "text"),
+    ItemField("street", "text"),
+    ItemField("zip", "text"),
+    ItemField("town", "text"),
+    ItemField("birthdate", "date"),
+)
 _ACCOUNT_FIELDS = (ItemField("name", "text"), ItemField("balance", "amount"), ItemField("currency", "text"))
 
 
@@ -177,7 +192,12 @@ _DEFINITIONS: list[BindingDef] = [
     # Mitglieder (Personendaten: wie die Mitgliederliste nur für schreibberechtigte Rollen)
     BindingDef(
         "members.active", "list", "members", access="writer", item_fields=_MEMBER_FIELDS,
-        sample=[{"name": ("key", f"sample.person{index}"), "email": f"person{index}@example.ch", "joined_at": date(2020 + index, 1, 15), "role": ""} for index in range(1, 6)],
+        sample=[{
+            "name": ("key", f"sample.person{index}"), "nickname": "", "email": f"person{index}@example.ch",
+            "joined_at": date(2020 + index, 1, 15), "role": "", "phone_mobile": f"+4179123456{index}",
+            "address_block": f"Musterstrasse {index}\n80{index}0 Musterstadt",
+            "street": f"Musterstrasse {index}", "zip": f"80{index}0", "town": "Musterstadt", "birthdate": date(1990 + index, 3, 12),
+        } for index in range(1, 6)],
     ),
     BindingDef("members.active_count", "number", "members", sample=24),
     # Finanzen (Feature Finanzen und Leserecht)
@@ -354,6 +374,12 @@ class BindingResolver:
             elif values.get("_has_contacts"):
                 # E-Mail-Adressen im Dokument: fremde Exporte nur mit participants.contacts
                 self.ctx.used_access.add("contacts")
+            if values.get("_details_hidden"):
+                # Adresse/Telefon/Geburtsdatum fehlen (participants.contact_details + MFA)
+                self.ctx.restriction_note("contactDetailsHidden")
+            elif values.get("_has_details"):
+                # Kontaktdaten im Dokument: vertraulich, fremde Exporte nur mit contact_details
+                self.ctx.used_access.add("contact_details")
         return values.get(path.split(".", 1)[1])
 
     def _check_access(self, definition: BindingDef) -> None:
@@ -513,7 +539,8 @@ def _load_members(resolver: BindingResolver) -> dict[str, Any]:
     from sqlalchemy import or_, select
 
     from app.documents.permissions import sees_personal_data
-    from app.models import Participant
+    from app.models import Participant, PersonContact
+    from app.services import person_address
 
     ctx = resolver.ctx
     assert ctx is not None
@@ -533,15 +560,40 @@ def _load_members(resolver: BindingResolver) -> dict[str, Any]:
     has_email = any(getattr(row, "email", None) for row in rows)
     values["_contacts_hidden"] = not show_email and has_email
     values["_has_contacts"] = show_email and has_email
-    values["active"] = [
-        {
+    # Adresse, Telefon, Geburtsdatum (1.18, P9): nur mit participants.contact_details + MFA. Wie bei
+    # der E-Mail: fehlen sie dem Exportierenden, obwohl Daten da sind, bricht der Export ab
+    # (Platzhalter); sonst tragen sie die Marke «contact_details» (vertraulicher Export).
+    show_details = ctx.sees_contact_details()
+    contacts = {} if not rows else {
+        row.user_id: row
+        for row in ctx.db.scalars(select(PersonContact).where(
+            PersonContact.tenant_id == ctx.tenant_id, PersonContact.user_id.in_([member.id for member in rows]),
+        ))
+    }
+    has_details = any(person_address.has_address(contact) or contact.phone_mobile or contact.birthdate for contact in contacts.values())
+    values["_details_hidden"] = not show_details and has_details
+    values["_has_details"] = show_details and has_details
+
+    def _member(row: Participant) -> dict[str, Any]:
+        contact = contacts.get(row.id)
+        item = {
             "name": row.display_name,
+            "nickname": getattr(row, "nickname", None) or "",
             "email": (getattr(row, "email", None) or "") if show_email else "",
             "joined_at": getattr(row, "joined_at", None),
             "role": "",
+            "phone_mobile": "", "address_block": "", "street": "", "zip": "", "town": "", "birthdate": None,
         }
-        for row in rows
-    ]
+        if show_details and contact is not None:
+            item["phone_mobile"] = contact.phone_mobile or ""
+            item["street"] = contact.street or ""
+            item["zip"] = contact.zip or ""
+            item["town"] = contact.town or ""
+            item["birthdate"] = contact.birthdate
+            item["address_block"] = person_address.format_block(contact, recipient_name=row.display_name)
+        return item
+
+    values["active"] = [_member(row) for row in rows]
     return values
 
 

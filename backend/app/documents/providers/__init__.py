@@ -16,6 +16,7 @@ PROVIDERS = {
     "attendance": people.provide_attendance,
     "attendance_matrix": people.provide_attendance_matrix,
     "member_list": people.provide_member_list,
+    "member_directory": people.provide_member_directory,
     "signature_fields": structure.signature_fields,
     "attendance_sheet": people.provide_attendance_sheet,
     "todo_table": todos.provide,

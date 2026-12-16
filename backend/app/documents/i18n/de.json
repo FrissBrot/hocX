@@ -94,6 +94,7 @@
     "kpi_tiles": "Kennzahlen",
     "list_table": "Liste",
     "matrix": "Matrix",
+    "member_directory": "Verzeichnis nach Funktion",
     "member_list": "Mitgliederliste",
     "page_break": "Seitenumbruch",
     "protocol_element": "Protokollelement",
@@ -142,10 +143,12 @@
   },
   "col": {
     "account": "Konto",
+    "address": "Adresse",
     "amount": "Betrag",
     "assignee": "Zuständig",
     "avgParticipants": "Ø Teilnehmende",
     "balance": "Saldo",
+    "birthdate": "Geburtsdatum",
     "cancelled": "Abgesagt",
     "count": "Anzahl",
     "date": "Datum",
@@ -161,6 +164,7 @@
     "location": "Ort",
     "month": "Monat",
     "name": "Name",
+    "nickname": "Übername",
     "organizers": "Organisation",
     "participants": "Teilnehmende",
     "person": "Person",
@@ -176,11 +180,14 @@
     "spezialCount2": "Spezial Zahl 2",
     "spezialCount3": "Spezial Zahl 3",
     "status": "Status",
+    "street": "Strasse",
     "tags": "Tags",
     "task": "Aufgabe",
     "title": "Titel",
     "total": "Total",
-    "value": "Wert"
+    "town": "Ort",
+    "value": "Wert",
+    "zip": "PLZ"
   },
   "dataExport": {
     "col": {
@@ -1059,6 +1066,7 @@
     "kpi_tiles": "Keine Kennzahlen.",
     "list_table": "Keine Einträge vorhanden.",
     "matrix": "Keine Einträge.",
+    "member_directory": "Keine Funktionen erfasst.",
     "member_list": "Keine Mitglieder.",
     "page_break": "–",
     "protocol_element": "Keine Inhalte.",
@@ -1283,6 +1291,7 @@
       "finances_read": "Kassenbuch ansehen",
       "meetings_edit": "Sitzungen bearbeiten",
       "meetings_read_drafts": "Entwürfe ansehen",
+      "participants_contact_details": "Kontaktdaten ansehen",
       "participants_contacts": "E-Mail-Adressen ansehen",
       "participants_manage": "Teilnehmende verwalten",
       "photos_read": "Fotos ansehen",
@@ -1339,6 +1348,7 @@
     "prepared": "Sitzung"
   },
   "restricted": {
+    "contactDetailsHidden": "Nicht enthalten: Kontaktdaten der Mitglieder – Adresse, Telefon, Geburtsdatum (fehlende Berechtigung).",
     "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
     "financeHidden": "Nicht enthalten: Kontostand und Buchungen (fehlende Berechtigung).",
     "finesHidden": "Nicht enthalten: Bussen anderer Personen ({count}) (fehlende Berechtigung).",

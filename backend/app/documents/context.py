@@ -65,6 +65,7 @@ class DocumentAccessMissing(DocumentPermissionError):
 # Platzhalter-Schlüssel (restriction_note) → Datenmarke des fehlenden Rechts
 RESTRICTION_TAGS = {
     "contactsHidden": "contacts",
+    "contactDetailsHidden": "contact_details",
     "rolesHidden": "roles",
     "financeHidden": "finance",
     "finesHidden": "fines_all",
@@ -361,6 +362,14 @@ class BuildContext:
         from app.core.permissions import P
 
         return self.user is None or self.user.can(P.PARTICIPANTS_MANAGE) or self.user.can(P.ACCESS_MANAGE)
+
+    def sees_contact_details(self) -> bool:
+        """Adresse, Telefon, Geburtsdatum der Mitglieder (1.18, P9): wie die Kontaktdaten-API
+        (``participants.contact_details`` **und** MFA-Nachweis der Sitzung,
+        ``person_contact_service.can_see_contact_details``). Ohne Benutzer (Systemlauf) sichtbar."""
+        from app.services.person_contact_service import can_see_contact_details
+
+        return self.user is None or can_see_contact_details(self.user)
 
     def fines_on(self, *, todo: bool = False) -> bool:
         """Bussen der Organisation wirksam (Abo + Organisationsschalter, core/fines_switch.py),

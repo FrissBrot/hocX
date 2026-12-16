@@ -425,6 +425,16 @@ class MemberListBlock(BlockBase):
         return self.table.row_count() == 0
 
 
+class MemberDirectoryBlock(BlockBase):
+    """Verzeichnis nach Funktion (1.18, P9): dieselbe Tabelle, je Funktion eine Gruppe."""
+
+    type: Literal["member_directory"] = "member_directory"
+    table: TableData
+
+    def is_empty(self) -> bool:
+        return self.table.row_count() == 0
+
+
 class SignatureField(_Strict):
     label: str | None = None
     name: str | None = None
@@ -637,6 +647,7 @@ Block = Annotated[
         AttendanceBlock,
         AttendanceMatrixBlock,
         MemberListBlock,
+        MemberDirectoryBlock,
         SignatureFieldsBlock,
         AttendanceSheetBlock,
         TodoTableBlock,

@@ -39,7 +39,13 @@
     "left": "Austritt",
     "spezialCount1": "Spezial Zahl 1",
     "spezialCount2": "Spezial Zahl 2",
-    "spezialCount3": "Spezial Zahl 3"
+    "spezialCount3": "Spezial Zahl 3",
+    "nickname": "Übername",
+    "address": "Adresse",
+    "street": "Strasse",
+    "zip": "PLZ",
+    "town": "Ort",
+    "birthdate": "Geburtsdatum"
   },
   "label": {
     "nextSession": "Nächste Sitzung",

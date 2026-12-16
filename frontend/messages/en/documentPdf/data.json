@@ -39,7 +39,13 @@
     "left": "Left",
     "spezialCount1": "Special number 1",
     "spezialCount2": "Special number 2",
-    "spezialCount3": "Special number 3"
+    "spezialCount3": "Special number 3",
+    "nickname": "Nickname",
+    "address": "Address",
+    "street": "Street",
+    "zip": "Postcode",
+    "town": "Town",
+    "birthdate": "Date of birth"
   },
   "label": {
     "nextSession": "Next meeting",

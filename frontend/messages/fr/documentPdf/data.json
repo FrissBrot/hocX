@@ -39,7 +39,13 @@
     "left": "Sortie",
     "spezialCount1": "Nombre spécial 1",
     "spezialCount2": "Nombre spécial 2",
-    "spezialCount3": "Nombre spécial 3"
+    "spezialCount3": "Nombre spécial 3",
+    "nickname": "Surnom",
+    "address": "Adresse",
+    "street": "Rue",
+    "zip": "NPA",
+    "town": "Localité",
+    "birthdate": "Date de naissance"
   },
   "label": {
     "nextSession": "Prochaine séance",

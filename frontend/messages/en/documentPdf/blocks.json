@@ -124,7 +124,8 @@
     "chart": "Chart",
     "stat_table": "Statistics table",
     "qr_link": "QR code",
-    "generic_table": "Table"
+    "generic_table": "Table",
+    "member_directory": "Directory by function"
   },
   "empty": {
     "heading": "No heading.",
@@ -160,7 +161,8 @@
     "chart": "No data for this chart.",
     "stat_table": "No data.",
     "qr_link": "No link.",
-    "generic_table": "No entries."
+    "generic_table": "No entries.",
+    "member_directory": "No functions recorded."
   },
   "due": {
     "nextSession": "next meeting",
@@ -334,7 +336,8 @@
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",
     "statisticsFinal": "Incomplete: the figures only cover finalised minutes (missing permission for drafts).",
     "contactsHidden": "Not included: members’ email addresses (missing permission).",
-    "rolesHidden": "Not included: members’ roles (missing permission)."
+    "rolesHidden": "Not included: members’ roles (missing permission).",
+    "contactDetailsHidden": "Not included: members’ contact details – address, phone, date of birth (missing permission)."
   },
   "missingAccess": {
     "messagePdfOne": "You are missing this permission for this PDF: {items}. Please ask someone with this permission to create the PDF.",
@@ -356,7 +359,8 @@
       "meetings_read_drafts": "View drafts",
       "todos_read_all": "See all tasks",
       "files_read": "View storage",
-      "photos_read": "View photos"
+      "photos_read": "View photos",
+      "participants_contact_details": "View contact details"
     },
     "classification": "Clearance for confidential content (highest level of your role)",
     "classificationMfa": "Sign-in with a second factor",

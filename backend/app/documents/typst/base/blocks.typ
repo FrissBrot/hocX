@@ -328,6 +328,8 @@
 
 #let member-list-block(ctx, b) = data-table(ctx, b.table)
 
+#let member-directory-block(ctx, b) = data-table(ctx, b.table)
+
 #let signature-line(ctx, label, name) = {
   block(breakable: false, above: space.s6, {
     v(1.4cm)
@@ -532,6 +534,7 @@
   attendance: attendance-block,
   attendance_matrix: attendance-matrix-block,
   member_list: member-list-block,
+  member_directory: member-directory-block,
   signature_fields: signature-fields-block,
   attendance_sheet: attendance-sheet-block,
   todo_table: todo-block,

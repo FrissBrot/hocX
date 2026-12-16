@@ -124,7 +124,8 @@
     "chart": "Grafico",
     "stat_table": "Tabella statistica",
     "qr_link": "Codice QR",
-    "generic_table": "Tabella"
+    "generic_table": "Tabella",
+    "member_directory": "Elenco per funzione"
   },
   "empty": {
     "heading": "Nessun titolo.",
@@ -160,7 +161,8 @@
     "chart": "Nessun dato per questo grafico.",
     "stat_table": "Nessun dato.",
     "qr_link": "Nessun link.",
-    "generic_table": "Nessuna voce."
+    "generic_table": "Nessuna voce.",
+    "member_directory": "Nessuna funzione registrata."
   },
   "due": {
     "nextSession": "prossima seduta",
@@ -334,7 +336,8 @@
     "statisticsScope": "Incompleto: i dati comprendono solo i modelli a cui hai accesso (autorizzazione mancante).",
     "statisticsFinal": "Incompleto: i dati comprendono solo i verbali conclusi (autorizzazione mancante per le bozze).",
     "contactsHidden": "Non inclusi: indirizzi e-mail dei membri (autorizzazione mancante).",
-    "rolesHidden": "Non inclusi: ruoli dei membri (autorizzazione mancante)."
+    "rolesHidden": "Non inclusi: ruoli dei membri (autorizzazione mancante).",
+    "contactDetailsHidden": "Non inclusi: recapiti dei membri – indirizzo, telefono, data di nascita (autorizzazione mancante)."
   },
   "missingAccess": {
     "messagePdfOne": "Per questo PDF ti manca questo diritto: {items}. Chiedi a una persona con questo diritto di creare il PDF.",
@@ -356,7 +359,8 @@
       "meetings_read_drafts": "Vedere le bozze",
       "todos_read_all": "Vedere tutti i compiti",
       "files_read": "Vedere l’archivio",
-      "photos_read": "Vedere le foto"
+      "photos_read": "Vedere le foto",
+      "participants_contact_details": "Vedere i recapiti"
     },
     "classification": "Abilitazione per contenuti confidenziali (livello massimo del tuo ruolo)",
     "classificationMfa": "Accesso con un secondo fattore",

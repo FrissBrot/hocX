@@ -102,7 +102,14 @@
     "status_code": "Status (code)",
     "tag": "Tag",
     "task": "Task",
-    "title": "Title"
+    "title": "Title",
+    "nickname": "Nickname",
+    "phone_mobile": "Mobile",
+    "address_block": "Address block",
+    "street": "Street",
+    "zip": "Postcode",
+    "town": "Town",
+    "birthdate": "Date of birth"
   },
   "bindingGroup": {
     "brand": "Corporate design",
@@ -252,7 +259,14 @@
     "spezial_count2": "Special number 2",
     "spezial_count3": "Special number 3",
     "yes": "Yes only",
-    "no": "No only"
+    "no": "No only",
+    "nickname": "Nickname",
+    "phone_mobile": "Mobile",
+    "address_block": "Address block",
+    "street": "Street",
+    "zip": "Postcode",
+    "town": "Town",
+    "birthdate": "Date of birth"
   },
   "fields": {
     "addBinding": "+ Data field",

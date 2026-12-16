@@ -16,11 +16,12 @@ from app.documents.catalog import (
     AttendanceSheetParams,
     BlockSpec,
     EntryExitParams,
+    MemberDirectoryParams,
     MemberListParams,
     PeriodParams,
     ProtocolRefParams,
 )
-from app.documents.context import BuildContext, DocumentNotFoundError, format_date
+from app.documents.context import BuildContext, DocumentNotFoundError, DocumentPermissionError, format_date
 from app.services.statistics_common import attendance_status, own_person_key
 from app.documents.model import (
     AttendanceBlock,
@@ -30,14 +31,15 @@ from app.documents.model import (
     Cell,
     EntryExitBlock,
     EntryExitItem,
+    MemberDirectoryBlock,
     MemberListBlock,
     TableData,
     TableGroup,
     TableRow,
 )
 from app.documents.providers.common import col, sort_key, spec_fields, text_cell
-from app.models import ElementType, Participant, Protocol, ProtocolElement, ProtocolElementBlock, Template, TemplateParticipant
-from app.services import role_service
+from app.models import ElementType, ListAssignment, ListDefinition, Participant, PersonContact, Protocol, ProtocolElement, ProtocolElementBlock, Template, TemplateParticipant
+from app.services import list_classification, list_profile_service, person_address, role_service
 
 ATTENDANCE_STATUSES = ("present", "late", "excused", "absent")
 
@@ -202,44 +204,159 @@ def _members(ctx: BuildContext, *, active_only: bool, template_ref: Any = None) 
     return sorted(ctx.db.scalars(statement), key=lambda participant: sort_key(participant.display_name))
 
 
+# Spalten der Mitgliederliste/-verzeichnisses (1.18, P9). Übername (nickname) ist für alle sichtbar;
+# die Kontaktspalten tragen die Marke «contact_details» (participants.contact_details + MFA).
+_CONTACT_COLUMNS: frozenset[str] = frozenset({"phone_mobile", "address_block", "street", "zip", "town", "birthdate"})
+_COLUMN_LABELS = {
+    "nickname": "col.nickname", "email": "col.email", "role": "col.role",
+    "joined_at": "col.joined", "left_at": "col.left", "status": "col.status",
+    "phone_mobile": "col.phone", "address_block": "col.address",
+    "street": "col.street", "zip": "col.zip", "town": "col.town", "birthdate": "col.birthdate",
+}
+
+
+def _filter_member_columns(ctx: BuildContext, wanted: list[str]) -> list[str]:
+    """Spalten gegen die Rechte filtern (nie stillschweigend: fehlendes Recht → Platzhalter).
+    E-Mail wie participants.contacts, Rollen wie Verwaltende, Kontaktspalten wie
+    participants.contact_details (+ MFA)."""
+    columns = list(wanted)
+    if "email" in columns and not ctx.sees_contacts():
+        columns = [key for key in columns if key != "email"]
+        ctx.restriction_note("contactsHidden")
+    if "role" in columns and not ctx.sees_roles():
+        columns = [key for key in columns if key != "role"]
+        ctx.restriction_note("rolesHidden")
+    if any(key in _CONTACT_COLUMNS for key in columns) and not ctx.sees_contact_details():
+        columns = [key for key in columns if key not in _CONTACT_COLUMNS]
+        ctx.restriction_note("contactDetailsHidden")
+    return columns
+
+
+def _contacts_for(ctx: BuildContext, member_ids: list[int]) -> dict[int, PersonContact]:
+    """Kontaktdaten je Person in einer Abfrage (Abfragebudget). Der Aufrufer hat die Sicht geprüft."""
+    if not member_ids:
+        return {}
+    return {
+        row.user_id: row
+        for row in ctx.db.scalars(select(PersonContact).where(
+            PersonContact.tenant_id == ctx.tenant_id, PersonContact.user_id.in_(member_ids),
+        ))
+    }
+
+
+def _members_have_details(contacts: dict[int, PersonContact]) -> bool:
+    return any(person_address.has_address(contact) or contact.phone_mobile or contact.birthdate for contact in contacts.values())
+
+
+def _note_member_marks(ctx: BuildContext, columns: list[str], members: list[Participant], contacts: dict[int, PersonContact]) -> None:
+    """Was wirklich im Dokument steht, für fremde Exporte vermerken (permissions.may_read_export,
+    Security-Review 10.12.2026 HIGH-1): E-Mail → contacts, Rollen → roles, Kontaktdaten →
+    contact_details (vertraulich)."""
+    if "email" in columns and any(member.email for member in members):
+        ctx.used_access.add("contacts")
+    if "role" in columns and members:
+        ctx.used_access.add("roles")
+    if any(key in _CONTACT_COLUMNS for key in columns) and _members_have_details(contacts):
+        ctx.used_access.add("contact_details")
+
+
+def _member_cell(ctx: BuildContext, key: str, member: Participant, contact: PersonContact | None, roles: dict[int, str]) -> Cell:
+    if key == "nickname":
+        return text_cell(getattr(member, "nickname", None) or "")
+    if key == "email":
+        return text_cell(member.email or "")
+    if key == "role":
+        return text_cell(roles.get(member.id, ""))
+    if key == "joined_at":
+        return text_cell(format_date(member.joined_at))
+    if key == "left_at":
+        return text_cell(format_date(member.left_at))
+    if key == "status":
+        active = bool(member.is_active) and not (member.left_at is not None and member.left_at < ctx.today)
+        return Cell(k="text", v="", note_key="memberStatus.active" if active else "memberStatus.inactive")
+    if key == "phone_mobile":
+        return text_cell((contact.phone_mobile if contact else None) or "")
+    if key == "address_block":
+        return text_cell(person_address.format_block(contact, recipient_name=member.display_name) if contact else "")
+    if key in ("street", "zip", "town"):
+        return text_cell((getattr(contact, key, None) if contact else None) or "")
+    if key == "birthdate":
+        return text_cell(format_date(contact.birthdate) if contact else "")
+    return text_cell("")
+
+
+def _member_row(ctx: BuildContext, member: Participant, columns: list[str], contacts: dict[int, PersonContact], roles: dict[int, str]) -> TableRow:
+    active = bool(member.is_active) and not (member.left_at is not None and member.left_at < ctx.today)
+    cells = [text_cell(member.display_name)]
+    cells += [_member_cell(ctx, key, member, contacts.get(member.id), roles) for key in columns]
+    return TableRow(cells=cells, muted=not active)
+
+
+def _member_columns(columns: list[str]) -> list:
+    return [col("name", "col.name", width="fill")] + [col(key, _COLUMN_LABELS[key]) for key in columns]
+
+
 def provide_member_list(ctx: BuildContext, spec: BlockSpec, params: MemberListParams):
     members = _members(ctx, active_only=params.active_only, template_ref=params.template_id)
-    # Kontaktdaten und Rollen wie in GET /participants: E-Mail nur mit participants.contacts,
-    # Rollen nur für Verwaltende. Die Spalte entfällt mit Platzhalter (nie stillschweigend).
-    wanted = list(params.columns)
-    if "email" in wanted and not ctx.sees_contacts():
-        wanted.remove("email")
-        ctx.restriction_note("contactsHidden")
-    if "role" in wanted and not ctx.sees_roles():
-        wanted.remove("role")
-        ctx.restriction_note("rolesHidden")
-    # Was wirklich im Dokument steht, für fremde Exporte vermerken (permissions.may_read_export)
-    if "email" in wanted and any(member.email for member in members):
-        ctx.used_access.add("contacts")
-    if "role" in wanted and members:
-        ctx.used_access.add("roles")
-    roles = role_service.role_labels(ctx.db, ctx.tenant_id, [member.id for member in members], ctx.language) if "role" in wanted else {}
-    columns = [col("name", "col.name", width="fill")]
-    labels = {"email": "col.email", "role": "col.role", "joined_at": "col.joined", "left_at": "col.left", "status": "col.status"}
-    columns += [col(key, labels[key]) for key in wanted]
-    rows: list[TableRow] = []
-    for member in members:
-        # Aktiv = nicht deaktiviert und nicht ausgetreten (Austritt vor dem Stichtag, wie _members)
-        active = bool(member.is_active) and not (member.left_at is not None and member.left_at < ctx.today)
-        cells = [text_cell(member.display_name)]
-        for key in wanted:
-            if key == "email":
-                cells.append(text_cell(member.email or ""))
-            elif key == "role":
-                cells.append(text_cell(roles.get(member.id, "")))
-            elif key == "joined_at":
-                cells.append(text_cell(format_date(member.joined_at)))
-            elif key == "left_at":
-                cells.append(text_cell(format_date(member.left_at)))
-            elif key == "status":
-                cells.append(Cell(k="text", v="", note_key="memberStatus.active" if active else "memberStatus.inactive"))
-        rows.append(TableRow(cells=cells, muted=not active))
-    return [MemberListBlock(**spec_fields(spec), table=TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else []))]
+    columns = _filter_member_columns(ctx, params.columns)
+    contacts = _contacts_for(ctx, [member.id for member in members]) if any(key in _CONTACT_COLUMNS for key in columns) else {}
+    roles = role_service.role_labels(ctx.db, ctx.tenant_id, [member.id for member in members], ctx.language) if "role" in columns else {}
+    _note_member_marks(ctx, columns, members, contacts)
+    rows = [_member_row(ctx, member, columns, contacts, roles) for member in members]
+    return [MemberListBlock(**spec_fields(spec), table=TableData(columns=_member_columns(columns), groups=[TableGroup(rows=rows)] if rows else []))]
+
+
+def _directory_list(ctx: BuildContext, list_id) -> ListDefinition | None:
+    """Profil-Liste für das Verzeichnis (1.18, P9): leer = Funktions-Liste. Eine unsichtbare oder
+    keine Profil-Liste fehlt ganz (404 wie die Listen-Quelle); eine vertrauliche macht den Export
+    vertraulich (Marke confidential_list)."""
+    if list_id is None:
+        definition = list_profile_service.function_list(ctx.db, ctx.tenant_id)
+    else:
+        definition = ctx.entity_by_ref(ListDefinition, list_id)
+    if definition is None or not definition.show_in_profile:
+        if list_id is not None:
+            raise DocumentNotFoundError(ListDefinition.__name__)
+        return None
+    if list_classification.is_confidential(definition):
+        if ctx.user is not None and not list_classification.can_see(ctx.user, definition):
+            raise DocumentNotFoundError(ListDefinition.__name__)
+        ctx.note_used("confidential_list")
+    return definition
+
+
+def provide_member_directory(ctx: BuildContext, spec: BlockSpec, params: MemberDirectoryParams):
+    at = params.at or ctx.today
+    columns = _filter_member_columns(ctx, params.columns)
+    definition = _directory_list(ctx, params.list_id)
+    if definition is None:
+        return [MemberDirectoryBlock(**spec_fields(spec), table=TableData(columns=_member_columns(columns), groups=[]))]
+    # Am Stichtag laufende Zuweisungen (wie _members: Grenztag zählt noch dazu)
+    pairs = list(ctx.db.execute(
+        select(ListAssignment, Participant)
+        .join(Participant, Participant.id == ListAssignment.user_id)
+        .where(
+            ListAssignment.tenant_id == ctx.tenant_id,
+            ListAssignment.list_definition_id == definition.id,
+            or_(ListAssignment.valid_from.is_(None), ListAssignment.valid_from <= at),
+            or_(ListAssignment.valid_to.is_(None), ListAssignment.valid_to >= at),
+        )
+    ).all())
+    if params.active_only:
+        pairs = [(a, m) for a, m in pairs if bool(m.is_active) and not (m.left_at is not None and m.left_at < at)]
+    member_ids = [member.id for _, member in pairs]
+    contacts = _contacts_for(ctx, member_ids) if any(key in _CONTACT_COLUMNS for key in columns) else {}
+    roles = role_service.role_labels(ctx.db, ctx.tenant_id, member_ids, ctx.language) if "role" in columns else {}
+    _note_member_marks(ctx, columns, [member for _, member in pairs], contacts)
+    buckets: dict[str, list[tuple[str, TableRow]]] = {}
+    for assignment, member in pairs:
+        label = (assignment.label_text or "").strip() or "–"
+        buckets.setdefault(label, []).append((member.display_name, _member_row(ctx, member, columns, contacts, roles)))
+    groups = [
+        TableGroup(label=label, rows=[row for _, row in sorted(rows, key=lambda item: sort_key(item[0]))])
+        for label, rows in sorted(buckets.items(), key=lambda item: sort_key(item[0]))
+    ]
+    return [MemberDirectoryBlock(**spec_fields(spec), table=TableData(columns=_member_columns(columns), groups=groups))]
 
 
 def provide_attendance_sheet(ctx: BuildContext, spec: BlockSpec, params: AttendanceSheetParams):

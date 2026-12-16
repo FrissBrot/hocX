@@ -43,6 +43,7 @@ from app.documents.model import (
     KpiTilesBlock,
     ListTableBlock,
     MatrixBlock,
+    MemberDirectoryBlock,
     MemberListBlock,
     Paragraph,
     ProtocolElementBlock,
@@ -174,6 +175,16 @@ def _member_list(spec, params, strings):
     return [MemberListBlock(**_fields(spec), table=TableData(columns=columns, groups=[TableGroup(rows=rows)]))]
 
 
+def _member_directory(spec, params, strings):
+    columns = [TableColumn(key="name", label_key="col.name", width="fill"), TableColumn(key="joined_at", label_key="col.joined")]
+    functions = [(_t(strings, "listColumn1"), [1, 2]), (_t(strings, "listColumn2"), [3, 4, 5])]
+    groups = [
+        TableGroup(label=label, rows=[TableRow(cells=[_text(_t(strings, f"person{index}")), _text(format_date(date(2019 + index, 1, 15)))]) for index in members])
+        for label, members in functions
+    ]
+    return [MemberDirectoryBlock(**_fields(spec), table=TableData(columns=columns, groups=groups))]
+
+
 def _signature_fields(spec, params, strings):
     fields = [SignatureField(label=field.label, name=field.name) for field in getattr(params, "fields", [])] or [SignatureField(), SignatureField()]
     return [SignatureFieldsBlock(**_fields(spec), fields=fields, with_place_date=getattr(params, "with_place_date", True))]
@@ -268,6 +279,7 @@ SAMPLES: dict[str, SampleFn] = {
     "attendance": _attendance,
     "attendance_matrix": _attendance_matrix,
     "member_list": _member_list,
+    "member_directory": _member_directory,
     "signature_fields": _signature_fields,
     "attendance_sheet": _attendance_sheet,
     "todo_table": _todo_table_block,

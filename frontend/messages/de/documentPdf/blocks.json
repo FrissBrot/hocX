@@ -124,7 +124,8 @@
     "chart": "Diagramm",
     "stat_table": "Statistiktabelle",
     "qr_link": "QR-Code",
-    "generic_table": "Tabelle"
+    "generic_table": "Tabelle",
+    "member_directory": "Verzeichnis nach Funktion"
   },
   "empty": {
     "heading": "Keine Überschrift.",
@@ -160,7 +161,8 @@
     "chart": "Keine Daten für dieses Diagramm.",
     "stat_table": "Keine Daten.",
     "qr_link": "Kein Link.",
-    "generic_table": "Keine Einträge."
+    "generic_table": "Keine Einträge.",
+    "member_directory": "Keine Funktionen erfasst."
   },
   "due": {
     "nextSession": "nächste Sitzung",
@@ -334,7 +336,8 @@
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
     "statisticsFinal": "Unvollständig: Die Zahlen umfassen nur abgeschlossene Protokolle (fehlende Berechtigung für Entwürfe).",
     "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
-    "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung)."
+    "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung).",
+    "contactDetailsHidden": "Nicht enthalten: Kontaktdaten der Mitglieder – Adresse, Telefon, Geburtsdatum (fehlende Berechtigung)."
   },
   "missingAccess": {
     "messagePdfOne": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesem Recht, das PDF zu erstellen.",
@@ -356,7 +359,8 @@
       "meetings_read_drafts": "Entwürfe ansehen",
       "todos_read_all": "Alle Pendenzen sehen",
       "files_read": "Ablage ansehen",
-      "photos_read": "Fotos ansehen"
+      "photos_read": "Fotos ansehen",
+      "participants_contact_details": "Kontaktdaten ansehen"
     },
     "classification": "Freigabe für vertrauliche Inhalte (Höchststufe deiner Rolle)",
     "classificationMfa": "Anmeldung mit zweitem Faktor",
