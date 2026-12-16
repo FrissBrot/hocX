@@ -1,13 +1,13 @@
 {
   "_hinweis": "Generiert von scripts/check-security-claims.py aus website/content/security-claims.json und security-audit/REGISTER.md - nicht von Hand bearbeiten.",
-  "version": "1.16.0",
-  "reviewed_at": "2026-12-14",
+  "version": "1.17.0",
+  "reviewed_at": "2026-12-16",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
-    "umgesetzt": 52,
-    "teilweise": 16,
-    "geplant": 8,
+    "umgesetzt": 56,
+    "teilweise": 13,
+    "geplant": 7,
     "akzeptiert": 8,
     "offen": 18,
     "total": 102
@@ -1533,10 +1533,10 @@
         "it": "Confermare di nuovo: passkey, codice app o password (amministrazione: solo passkey)"
       },
       "text": {
-        "de": "Rollen, Exporte, Sicherheitseinstellungen",
-        "en": "roles, exports, security settings",
-        "fr": "rôles, exports, paramètres de sécurité",
-        "it": "ruoli, esportazioni, impostazioni di sicurezza"
+        "de": "Rollen, Exporte, Sicherheitseinstellungen, Buchungen ändern oder löschen",
+        "en": "roles, exports, security settings, changing or deleting bookings",
+        "fr": "rôles, exports, paramètres de sécurité, modifier ou supprimer des écritures",
+        "it": "ruoli, esportazioni, impostazioni di sicurezza, modificare o eliminare registrazioni"
       },
       "tone": "ok",
       "evidence": [
@@ -1544,6 +1544,11 @@
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
           "label": "def require_recent_auth"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_step_up.py",
+          "label": "test_changing_or_deleting_a_booking_needs_a_fresh_confirmation"
         },
         {
           "type": "test",
@@ -2183,23 +2188,164 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-ANON",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen, Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
+        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations, contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
+        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations, les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
+        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni, recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "label": "class Pseudonymizer"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/policy.py",
+          "label": "def outgoing_anonymizer"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_emit_pseudonymizes_every_assistant_result"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_only_run_tool_calls_tool_handlers_and_always_through_emit"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_a1.py",
+          "label": "test_question_goes_out_pseudonymized_and_answer_comes_back"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_a2.py",
+          "label": "test_data_answer_pseudonymized_with_sources_and_number_card"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-ASSISTANT-DB-ROLE",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Liest der KI-Assistent für eine Frage Inhalte nach, läuft das mit den Rechten der fragenden Person und zusätzlich unter einer eigenen, nur lesenden Datenbankrolle: Sie sieht keine Kontaktdaten, und für Protokolle, Termine und Dateien hält die Datenbank selbst die Stufe «intern» – «vertraulich» nur für eine Frage, die die Person ausdrücklich bestätigt hat, nie darüber",
+        "en": "When the AI assistant reads content for a question, it does so with the asking person's permissions and additionally under its own read-only database role: it cannot see contact details, and for minutes, events and files the database itself enforces the level «internal» – «confidential» only for a question the person has explicitly confirmed, never above",
+        "fr": "Lorsque l’assistant IA lit des contenus pour une question, il le fait avec les droits de la personne qui la pose et en plus sous son propre rôle de base de données en lecture seule : il ne voit pas les coordonnées et, pour les procès-verbaux, rendez-vous et fichiers, la base de données impose elle-même le niveau « interne » – « confidentiel » seulement pour une question que la personne a explicitement confirmée, jamais au-delà",
+        "it": "Quando l’assistente IA legge contenuti per una domanda, lo fa con i diritti della persona che chiede e in più con un proprio ruolo di database in sola lettura: non vede i recapiti e, per verbali, appuntamenti e file, il database stesso impone il livello «interno» – «confidenziale» solo per una domanda confermata esplicitamente dalla persona, mai oltre"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/tool_db_role.py",
+          "label": "def tool_session"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1620_assistant_a2.py",
+          "label": "LEVEL_POLICIES"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "label": "test_app_keeps_confidential_tool_role_only_after_confirmation"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "label": "test_tool_role_cannot_write_app_tables"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-ASSISTANT-HISTORY",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Einen Verlauf des KI-Assistenten speichert hocX nur, wenn Ihre Organisation ihn wählt (Standard: kein Verlauf, sonst 7 oder 30 Tage): nur Frage und angezeigte Antwort, nie die an den Anbieter gesendete Fassung. Den Verlauf sieht nur die Person selbst, nicht die Administration der Organisation; beim Öffnen prüft hocX die Quellen erneut und blendet aus, was die Person nicht mehr sehen darf. Nach Ablauf der Frist löscht hocX ihn automatisch",
+        "en": "hocX only stores an AI assistant history if your organisation chooses it (default: no history, otherwise 7 or 30 days): only the question and the displayed answer, never the version sent to the provider. Only the person themselves can see the history, not the organisation's administrators; when it is opened, hocX checks the sources again and hides anything the person may no longer see. hocX deletes it automatically when the period expires",
+        "fr": "hocX n’enregistre un historique de l’assistant IA que si votre organisation le choisit (par défaut : aucun historique, sinon 7 ou 30 jours) : uniquement la question et la réponse affichée, jamais la version envoyée au fournisseur. Seule la personne elle-même voit l’historique, pas l’administration de l’organisation ; à l’ouverture, hocX vérifie à nouveau les sources et masque ce que la personne ne peut plus voir. hocX le supprime automatiquement à l’expiration du délai",
+        "it": "hocX salva una cronologia dell’assistente IA solo se la vostra organizzazione la sceglie (predefinito: nessuna cronologia, altrimenti 7 o 30 giorni): solo la domanda e la risposta mostrata, mai la versione inviata al fornitore. Solo la persona stessa vede la cronologia, non l’amministrazione dell’organizzazione; all’apertura hocX verifica di nuovo le fonti e nasconde ciò che la persona non può più vedere. hocX la cancella automaticamente alla scadenza del periodo"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/assistant/history.py",
+          "label": "def still_visible"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/assistant/history.py",
+          "label": "def purge"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1630_assistant_history.py",
+          "label": "fk_assistant_message_conversation"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_history.py",
+          "label": "test_only_the_person_sees_and_deletes_own_history"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_history.py",
+          "label": "test_reopened_answer_hidden_when_source_raised_or_deleted"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_history.py",
+          "label": "test_retention_shortening_and_job"
+        }
+      ]
+    },
+    {
+      "id": "MT-LIM-ASSISTANT-ANON",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die Pseudonymisierung erkennt, was hocX kennt, und feste Muster. Nicht erfasste Spitznamen, Namen von Personen ausserhalb Ihrer Organisation und ungewöhnliche Schreibweisen können stehen bleiben; Umstände im Text können eine Person erkennbar machen.",
+        "en": "Pseudonymisation detects what hocX knows plus fixed patterns. Unrecorded nicknames, names of people outside your organisation and unusual spellings may remain; circumstances in the text can make a person identifiable.",
+        "fr": "La pseudonymisation reconnaît ce que hocX connaît ainsi que des motifs fixes. Les surnoms non enregistrés, les noms de personnes extérieures à votre organisation et les graphies inhabituelles peuvent subsister ; le contexte du texte peut rendre une personne identifiable.",
+        "it": "La pseudonimizzazione riconosce ciò che hocX conosce e modelli fissi. Soprannomi non registrati, nomi di persone esterne alla vostra organizzazione e grafie insolite possono rimanere; il contesto del testo può rendere riconoscibile una persona."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_testset_recall_and_false_alarm_rate"
+        }
+      ]
+    },
+    {
       "id": "MT-PLANNED-ASSISTANT",
       "section": "mandanten",
       "slot": "planned",
       "status": "geplant",
       "title": {
-        "de": "KI-Assistent für die Bedienung, ohne Ihre Daten",
-        "en": "AI assistant for using hocX, without your data",
-        "fr": "Assistant IA pour l’utilisation, sans vos données",
-        "it": "Assistente IA per l’uso, senza i vostri dati"
+        "de": "KI-Assistent: Fragen zu Ihren Daten",
+        "en": "AI assistant: questions about your data",
+        "fr": "Assistant IA : questions sur vos données",
+        "it": "Assistente IA: domande sui vostri dati"
       },
       "text": {
-        "de": "Ein Assistent für die Bedienung von hocX ist vorbereitet, aber ausgeschaltet. Er soll nur einen europäischen Anbieter nutzen, keine Inhalte Ihrer Organisation sehen und weder Fragen noch Antworten speichern. Eingeschaltet wird er erst nach schriftlicher Bestätigung des Anbieters, und auch dann nur, wenn Ihre Organisation ihn selbst einschaltet.",
-        "en": "An assistant for using hocX is prepared but switched off. It is to use a European provider only, see none of your organisation’s content and store neither questions nor answers. It will only be switched on after written confirmation from the provider, and even then only if your organisation turns it on itself.",
-        "fr": "Un assistant pour l’utilisation de hocX est préparé mais désactivé. Il doit utiliser uniquement un prestataire européen, ne voir aucun contenu de votre organisation et n’enregistrer ni questions ni réponses. Il ne sera activé qu’après confirmation écrite du prestataire, et seulement si votre organisation l’active elle-même.",
-        "it": "Un assistente per l’uso di hocX è pronto ma disattivato. Dovrà usare solo un fornitore europeo, non vedere alcun contenuto della vostra organizzazione e non salvare né domande né risposte. Sarà attivato solo dopo una conferma scritta del fornitore, e anche allora solo se la vostra organizzazione lo attiva da sé."
+        "de": "Fragen zu den Inhalten Ihrer Organisation sind vorbereitet, aber auf der Plattform ausgeschaltet, bis der Anbieter Verarbeitungsort, Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat. Danach nur, wenn Ihre Organisation sie mit einem eigenen Schalter einschaltet: Der Assistent liest dann nur, was die fragende Person selbst sehen darf, höchstens «intern», immer pseudonymisiert; vertrauliche Inhalte nur mit Ihrer Erlaubnis und Bestätigung je Frage.",
+        "en": "Questions about your organisation's content are prepared but switched off on the platform until the provider has confirmed in writing the processing location, temporary storage and subprocessors. After that only if your organisation turns them on with a separate switch: the assistant then reads only what the asking person may see, at most «internal», always pseudonymised; confidential content only with your permission and confirmation per question.",
+        "fr": "Les questions sur les contenus de votre organisation sont préparées mais désactivées sur la plateforme jusqu’à ce que le prestataire ait confirmé par écrit le lieu de traitement, le stockage temporaire et les sous-traitants. Ensuite uniquement si votre organisation les active avec un interrupteur distinct : l’assistant ne lit alors que ce que la personne qui pose la question peut voir, au plus « interne », toujours pseudonymisé ; les contenus confidentiels uniquement avec votre autorisation et une confirmation par question.",
+        "it": "Le domande sui contenuti della vostra organizzazione sono pronte ma disattivate sulla piattaforma finché il fornitore non avrà confermato per iscritto luogo di trattamento, memorizzazione temporanea e subfornitori. Poi solo se la vostra organizzazione le attiva con un interruttore separato: l’assistente legge solo ciò che la persona che chiede può vedere, al massimo «interno», sempre pseudonimizzato; contenuti confidenziali solo con il vostro permesso e una conferma per ogni domanda."
       },
-      "planned_version": "1.17",
+      "planned_version": "1.18",
       "evidence": [
         {
           "type": "register",
@@ -2209,7 +2355,8 @@
         {
           "type": "runbook",
           "path": "docs-site/docs/benutzer/assistent.md",
-          "label": "standardmässig aus"
+          "label": "Fragen zu euren Daten",
+          "anchor": "fragen-zu-euren-daten-daten"
         }
       ]
     },
@@ -2585,6 +2732,119 @@
       ]
     },
     {
+      "id": "MT-D-CONTACT-DETAILS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Adresse, Telefon und Geburtsdatum der Mitglieder liegen getrennt von den übrigen Personendaten. Andere Personen sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen Angaben selbst. Jede Änderung steht mit dem alten Wert im Verlauf; Änderungen und das Ansehen fremder Angaben stehen im Audit-Log (wer, wessen, wann, ohne Werte). Die Claude-Verbindung und die Abgabebox haben keinen Zugriff darauf, und erfasste Übernamen werden bei der Namensmaskierung ersetzt",
+        "en": "Members' address, phone and date of birth are stored separately from other personal data. Other people see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; every person sees and changes their own details themselves. Every change is kept with the old value in the history; changes and views of other people’s details are logged in the audit log (who, whose, when, no values). The Claude connection and the submission box have no access to them, and recorded nicknames are replaced when names are masked",
+        "fr": "Adresse, téléphone et date de naissance des membres sont stockés à part des autres données personnelles. Les autres ne les voient qu’avec une autorisation propre exigeant le deuxième facteur, par défaut réservée à l’administration ; chacun voit et modifie ses propres données. Chaque modification garde l’ancienne valeur dans l’historique ; modifications et consultations des données d’autrui figurent au journal d’audit (qui, de qui, quand, sans valeurs). La connexion Claude et la boîte de dépôt n’y ont pas accès ; les surnoms sont remplacés lors du masquage des noms",
+        "it": "Indirizzo, telefono e data di nascita dei membri sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione propria che richiede il secondo fattore e che di default ha solo l’amministrazione; ogni persona vede e modifica da sé i propri dati. Ogni modifica resta con il valore precedente nello storico; modifiche e consultazioni dei dati altrui sono nel registro di audit (chi, di chi, quando, senza valori). La connessione Claude e la casella di consegna non vi hanno accesso, e i soprannomi registrati vengono sostituiti nel mascheramento dei nomi"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/person_contact_service.py",
+          "label": "def require_contact_details"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1500_person_contact.py",
+          "label": "REVOKE ALL"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "label": "test_reading_needs_the_right_and_mfa_proof"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "label": "test_self_service_changes_and_sees_only_own_data"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "label": "test_update_normalizes_writes_history_and_audits_without_values"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "label": "test_other_database_roles_have_no_access"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "label": "test_masking_replaces_recorded_nicknames"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/person_contact_service.py",
+          "label": "def audit_view"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "label": "test_viewing_foreign_contacts_is_audited_without_values_and_throttled"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-PEOPLE-BLOCK",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Der Protokoll-Block «Personen anzeigen» übernimmt Adresse, Telefon oder Geburtsdatum nur für Personen mit dem Recht für Kontaktdaten und dem zweiten Faktor; ohne dieses Recht führt weder eine Vorlage noch «Daten aktualisieren» zu Kontaktdaten. Ein Protokoll mit solchen Angaben ist ohne Ausnahme sofort «vertraulich», schon solange es offen ist; erst wenn die Kontaktspalten entfernt sind, fällt die Stufe zurück. Über die Claude-Verbindung und den Assistenten erscheint der Block nur als Namensliste, ohne Übernamen, Funktionen und Kontaktdaten",
+        "en": "The minutes block “Show people” only includes address, phone or date of birth for people with the contact-details permission and the second factor; without it, neither a template nor “Refresh data” leads to contact details. Minutes with such details are “confidential” immediately and without exception, even while still open; the level only drops back once the contact columns are removed. Through the Claude connection and the assistant the block appears only as a list of names, without nicknames, functions or contact details",
+        "fr": "Le bloc de procès-verbal « Afficher des personnes » ne reprend adresse, téléphone ou date de naissance que pour les personnes ayant le droit aux coordonnées et le deuxième facteur ; sans ce droit, ni un modèle ni « Actualiser les données » ne mènent aux coordonnées. Un procès-verbal contenant ces données est « confidentiel » immédiatement et sans exception, même tant qu’il est ouvert ; le niveau ne redescend que lorsque les colonnes de coordonnées sont retirées. Via la connexion Claude et l’assistant, le bloc n’apparaît que comme liste de noms, sans surnoms, fonctions ni coordonnées",
+        "it": "Il blocco del verbale «Mostra persone» riprende indirizzo, telefono o data di nascita solo per persone con il diritto ai dati di contatto e il secondo fattore; senza questo diritto né un modello né «Aggiorna dati» portano ai dati di contatto. Un verbale con tali dati è «confidenziale» subito e senza eccezioni, anche finché è aperto; il livello torna indietro solo quando le colonne dei dati di contatto vengono rimosse. Tramite la connessione Claude e l’assistente il blocco appare solo come elenco di nomi, senza soprannomi, funzioni o dati di contatto"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_classification.py",
+          "label": "def people_contact_level"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_classification.py",
+          "label": "def sync_contact_level"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block_level.py",
+          "label": "test_open_protocol_with_contacts_hidden_from_reader_without_clearance"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/people_block_service.py",
+          "label": "def protect_config"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "label": "test_contacts_make_protocol_confidential_at_close_without_exception"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "label": "test_contact_columns_need_right_and_mfa"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "label": "test_free_config_patch_cannot_add_contact_columns_or_values"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_people_block.py",
+          "label": "test_connector_view_is_names_only"
+        }
+      ]
+    },
+    {
       "id": "MT-D-READING-CIRCLE-SOURCES",
       "section": "mandanten",
       "slot": "detail",
@@ -2613,6 +2873,11 @@
         },
         {
           "type": "test",
+          "path": "backend/tests/test_circle_source_sync_limit.py",
+          "label": "test_sync_add_limit_blocks_an_automated_ballooning_through_write_diffs"
+        },
+        {
+          "type": "test",
           "path": "backend/tests/test_circle_sources.py",
           "label": "test_bound_list_needs_mfa_proof_unbound_does_not"
         },
@@ -2630,6 +2895,50 @@
           "type": "test",
           "path": "backend/tests/test_circle_freeze.py",
           "label": "test_close_freezes_list_members_and_later_list_changes_do_not_reach_back"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-READING-CIRCLE-MATRIX",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Lesekreise können ihre Mitglieder aus einer Personen-Zeile einer Matrix übernehmen; massgebend ist das jüngste abgeschlossene Protokoll. Die Bindung legt nur an, wer Lesekreise verwaltet. Die gebundene Zeile ändert nur, wer eine mit dem zweiten Faktor bestätigte Sitzung hat, jede Änderung wird protokolliert, und niemand trägt sich ohne Kreis-Recht selbst ein. Bringt ein Abschluss viele neue Personen oder die abschliessende Person selbst in einen Kreis, wartet der Abgleich auf die Verwaltenden",
+        "en": "Reading circles can take their members from a people row of a matrix; the latest completed minutes decide. Only people who manage reading circles can set up the link. Only someone in a session confirmed with a second factor can change the linked row, every change is logged, and nobody adds themselves without the circle right. If completing minutes would add many new people or the person completing them, the sync waits for the managers",
+        "fr": "Les cercles de lecture peuvent reprendre leurs membres d’une ligne de personnes d’une matrice ; le dernier procès-verbal clôturé fait foi. Seules les personnes qui gèrent les cercles de lecture peuvent créer ce lien. Seule une session confirmée par un second facteur peut modifier la ligne liée, chaque modification est journalisée et personne ne s’inscrit soi-même sans le droit sur les cercles. Si une clôture ajouterait beaucoup de nouvelles personnes ou la personne qui clôture, la synchronisation attend les gestionnaires",
+        "it": "Le cerchie di lettura possono riprendere i loro membri da una riga di persone di una matrice; vale l’ultimo verbale concluso. Solo chi gestisce le cerchie di lettura può creare il collegamento. La riga collegata la modifica solo chi ha una sessione confermata con un secondo fattore, ogni modifica viene registrata e nessuno si iscrive da solo senza il diritto sulle cerchie. Se una conclusione aggiungerebbe molte persone nuove o chi conclude, l’allineamento attende chi gestisce"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_matrix.py",
+          "label": "def guard_block_change"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_matrix.py",
+          "label": "def on_protocol_closed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "label": "test_bound_row_needs_mfa_and_is_audited_other_rows_free"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "label": "test_no_self_enrollment_in_bound_row_via_cells_or_patch"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "label": "test_self_enrollment_on_close_is_held_until_manager_applies"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "label": "test_foreign_tenant_cannot_see_or_bind"
         }
       ]
     },
@@ -2723,6 +3032,11 @@
           "type": "test",
           "path": "backend/tests/test_connector_db_role.py",
           "label": "test_connector_role_never_reads_a_confidential_file"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_connector_db_role.py",
+          "label": "test_connector_role_never_reads_the_text_of_a_confidential_file"
         }
       ]
     },
@@ -2947,10 +3261,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Die Stufe «öffentlich» allein gibt nichts frei: Ausserhalb von hocX erscheint ein Inhalt nur, wenn er zusätzlich bewusst veröffentlicht ist – mit Bearbeiten-Recht, Recht für öffentliche Freigaben, frischer Bestätigung mit dem zweiten Faktor und Audit. Höhere Stufe zieht zurück (in der Datenbank durchgesetzt); beim Abschluss prüft hocX den Inhalt veröffentlichter Protokolle neu, zieht bei Bedarf zurück und meldet es. Abgeschlossene Protokolle erhalten ein neues PDF mit Vermerk «Öffentlich», das alte bleibt prüfbar",
-        "en": "The level “public” alone releases nothing: content only appears outside hocX if it has also been deliberately published – with the edit permission, the permission for public sharing, a fresh second-factor confirmation and an audit entry. A higher level withdraws it (enforced in the database); on closing, hocX re-checks published protocols and withdraws and reports if needed. Closed protocols get a new PDF marked “Public”; the old one stays verifiable",
-        "fr": "Le niveau « public » seul ne libère rien : un contenu n’apparaît hors de hocX que s’il a en plus été publié délibérément – avec le droit de modification, le droit de partage public, une confirmation récente par le second facteur et une entrée d’audit. Un niveau plus élevé le retire (appliqué dans la base de données) ; à la clôture, hocX revérifie les procès-verbaux publiés, retire et signale si nécessaire. Un procès-verbal clôturé reçoit un nouveau PDF « Public » ; l’ancien reste vérifiable",
-        "it": "Il livello «pubblico» da solo non rilascia nulla: un contenuto appare fuori da hocX solo se è stato anche pubblicato deliberatamente – con il permesso di modifica, il permesso di condivisione pubblica, una conferma recente con il secondo fattore e una voce di audit. Un livello più alto lo ritira (applicato nel database); alla chiusura hocX ricontrolla i verbali pubblicati, ritira e segnala se necessario. I verbali chiusi ricevono un nuovo PDF «Pubblico»; il precedente resta verificabile"
+        "de": "Die Stufe «öffentlich» allein gibt nichts frei: Ausserhalb von hocX erscheint ein Inhalt nur, wenn er zusätzlich bewusst veröffentlicht ist – mit Bearbeiten-Recht, Recht für öffentliche Freigaben, frischer Bestätigung mit dem zweiten Faktor und Audit. Höhere Stufe zieht zurück, auch über Zusammenhänge wie Bilder, Dateien und Alben (in der Datenbank durchgesetzt); beim Abschluss und jede Nacht prüft hocX veröffentlichte Inhalte neu, zieht bei Bedarf zurück und meldet es. Abgeschlossene Protokolle erhalten ein neues PDF mit Vermerk «Öffentlich», das alte bleibt prüfbar",
+        "en": "The level “public” alone releases nothing: content only appears outside hocX if it has also been deliberately published – with the edit permission, the permission for public sharing, a fresh second-factor confirmation and an audit entry. A higher level withdraws it, also across contexts such as images, files and albums (enforced in the database); on closing and every night, hocX re-checks published content and withdraws and reports if needed. Closed protocols get a new PDF marked “Public”; the old one stays verifiable",
+        "fr": "Le niveau « public » seul ne libère rien : un contenu n’apparaît hors de hocX que s’il a en plus été publié délibérément – avec le droit de modification, le droit de partage public, une confirmation récente par le second facteur et une entrée d’audit. Un niveau plus élevé le retire, aussi par les contextes comme images, fichiers et albums (appliqué dans la base de données) ; à la clôture et chaque nuit, hocX revérifie les contenus publiés, retire et signale si nécessaire. Un procès-verbal clôturé reçoit un nouveau PDF « Public » ; l’ancien reste vérifiable",
+        "it": "Il livello «pubblico» da solo non rilascia nulla: un contenuto appare fuori da hocX solo se è stato anche pubblicato deliberatamente – con il permesso di modifica, il permesso di condivisione pubblica, una conferma recente con il secondo fattore e una voce di audit. Un livello più alto lo ritira, anche attraverso contesti come immagini, file e album (applicato nel database); alla chiusura e ogni notte hocX ricontrolla i contenuti pubblicati, ritira e segnala se necessario. I verbali chiusi ricevono un nuovo PDF «Pubblico»; il precedente resta verificabile"
       },
       "evidence": [
         {
@@ -2992,6 +3306,26 @@
           "type": "test",
           "path": "backend/tests/test_classification_publication.py",
           "label": "test_closed_protocol_gets_a_new_public_pdf_and_the_old_one_stays_verifiable"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1430_publication_context_guard.py",
+          "label": "hocx_publication_context_file"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/publication.py",
+          "label": "def run_consistency_job"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_publication_context.py",
+          "label": "test_raising_an_image_withdraws_its_closed_protocol"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_publication_context.py",
+          "label": "test_job_withdraws_protocol_with_fines_after_closing_and_notifies_once"
         }
       ]
     },
@@ -3177,10 +3511,10 @@
         "it": "Passkey per l’amministrazione"
       },
       "text": {
-        "de": "Plattform-Admins melden sich mit Passwort und Passkey an. Neue Admin-Konten richten den Passkey in einer zeitlich begrenzten Ersteinrichtung ein, die sich noch auf das Passwort stützt. Heikle Verwaltungsaktionen bestätigen sie mit dem Passkey, gebunden an genau diese Aktion.",
-        "en": "Platform admins sign in with password and passkey. New admin accounts set up the passkey in a time-limited initial setup that still relies on the password. They confirm sensitive administrative actions with the passkey, bound to exactly that action.",
-        "fr": "Les admins de la plateforme se connectent avec mot de passe et passkey. Les nouveaux comptes admin configurent la passkey lors d’une configuration initiale limitée dans le temps, qui s’appuie encore sur le mot de passe. Ils confirment les actions sensibles avec la passkey, liée exactement à cette action.",
-        "it": "Gli admin della piattaforma accedono con password e passkey. I nuovi account admin configurano la passkey in una configurazione iniziale limitata nel tempo, che si basa ancora sulla password. Confermano le azioni amministrative delicate con la passkey, legata proprio a quell’azione."
+        "de": "Plattform-Admins melden sich mit Passwort und Passkey an. Neue Admin-Konten richten den Passkey in einer zeitlich begrenzten Ersteinrichtung ein, die sich noch auf das Passwort stützt; jede Ersteinrichtung meldet sich sofort bei den anderen Owner-Personen. Heikle Verwaltungsaktionen bestätigen sie mit dem Passkey, gebunden an genau diese Aktion.",
+        "en": "Platform admins sign in with password and passkey. New admin accounts set up the passkey in a time-limited initial setup that still relies on the password; every initial setup is reported immediately to the other owners. They confirm sensitive administrative actions with the passkey, bound to exactly that action.",
+        "fr": "Les admins de la plateforme se connectent avec mot de passe et passkey. Les nouveaux comptes admin configurent la passkey lors d’une configuration initiale limitée dans le temps, qui s’appuie encore sur le mot de passe ; chaque configuration initiale est signalée immédiatement aux autres owners. Ils confirment les actions sensibles avec la passkey, liée exactement à cette action.",
+        "it": "Gli admin della piattaforma accedono con password e passkey. I nuovi account admin configurano la passkey in una configurazione iniziale limitata nel tempo, che si basa ancora sulla password; ogni configurazione iniziale viene segnalata subito agli altri owner. Confermano le azioni amministrative delicate con la passkey, legata proprio a quell’azione."
       },
       "evidence": [
         {
@@ -3197,6 +3531,11 @@
           "type": "test",
           "path": "backend/tests/test_admin_step_up.py",
           "label": "test_step_up_start_route_binds_purpose_and_request"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_first_setup_hardening.py",
+          "label": "test_platform_admin_first_setup_alerts_the_other_owners"
         },
         {
           "type": "register",
@@ -3589,10 +3928,10 @@
         "it": "Isolato"
       },
       "text": {
-        "de": "hochgeladene Bilder und Word-Importe werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet; Dokumente der Dateiablage in einem abgeschotteten Dienst ohne Internetzugang",
-        "en": "uploaded images and Word imports are opened in a separate service without network, database or credentials; documents in file storage in an isolated service without internet access",
-        "fr": "les images téléversées et les imports Word sont ouverts dans un service séparé, sans réseau, base de données ni identifiants ; les documents du classement de fichiers dans un service isolé sans accès à Internet",
-        "it": "le immagini caricate e le importazioni Word vengono aperte in un servizio separato, senza rete, banca dati né credenziali; i documenti dell’archivio file in un servizio isolato senza accesso a Internet"
+        "de": "hochgeladene Bilder werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet; Dokumente der Dateiablage in einem abgeschotteten Dienst ohne Internetzugang",
+        "en": "uploaded images are opened in a separate service without network, database or credentials; documents in file storage in an isolated service without internet access",
+        "fr": "les images téléversées sont ouvertes dans un service séparé, sans réseau, base de données ni identifiants ; les documents du classement de fichiers dans un service isolé sans accès à Internet",
+        "it": "le immagini caricate vengono aperte in un servizio separato, senza rete, banca dati né credenziali; i documenti dell’archivio file in un servizio isolato senza accesso a Internet"
       },
       "evidence": [
         {
@@ -4016,7 +4355,7 @@
         "fr": "Comme type de cible supplémentaire, les sauvegardes doivent pouvoir aller vers un stockage objet avec verrou de conservation, et les points de restauration existants doivent pouvoir être transférés entre cibles.",
         "it": "Come ulteriore tipo di destinazione, i backup dovranno poter andare in uno storage a oggetti con blocco di conservazione, e i punti di ripristino esistenti dovranno potersi trasferire tra destinazioni."
       },
-      "planned_version": "1.17",
+      "planned_version": "1.18",
       "evidence": [
         {
           "type": "register",
@@ -4155,10 +4494,10 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Einige wenige Dateiarten und das Lesen bzw. Entfernen von Metadaten verarbeitet hocX noch im Hauptdienst; dabei werden keine Bilddaten dekodiert. Dokumente der Dateiablage (PDF, Office-Formate) öffnet für Vorschau, Volltext und Texterkennung ein eigener Dienst ohne Internetzugang und mit Sandbox, der aber Zugang zur Datenbank hat; Tabellen-Importe liest der Hauptdienst in einem eigenen Prozess.",
-        "en": "A few file types, and reading or removing metadata, are still handled in the main service; no image data is decoded there. Documents in file storage (PDF, Office formats) are opened for preview, full text and text recognition by a separate sandboxed service without internet access, which does however have database access; spreadsheet imports are read by the main service in a separate process.",
-        "fr": "Quelques types de fichiers ainsi que la lecture ou la suppression de métadonnées sont encore traités dans le service principal ; aucune donnée d’image n’y est décodée. Les documents du classement de fichiers (PDF, formats Office) sont ouverts pour l’aperçu, le texte intégral et la reconnaissance de texte par un service séparé, sans accès à Internet et en bac à sable, qui a toutefois accès à la base de données ; les imports de tableaux sont lus par le service principal dans un processus séparé.",
-        "it": "Alcuni tipi di file e la lettura o rimozione dei metadati sono ancora gestiti nel servizio principale; lì non vengono decodificati dati d’immagine. I documenti dell’archivio file (PDF, formati Office) vengono aperti per anteprima, testo completo e riconoscimento del testo da un servizio separato senza accesso a Internet e in sandbox, che però ha accesso alla banca dati; le importazioni di tabelle vengono lette dal servizio principale in un processo separato."
+        "de": "Einige wenige Dateiarten und das Lesen bzw. Entfernen von Metadaten verarbeitet hocX noch im Hauptdienst; dabei werden keine Bilddaten dekodiert. Dokumente der Dateiablage (PDF, Office-Formate) öffnet für Vorschau, Volltext und Texterkennung ein eigener Dienst ohne Internetzugang und mit Sandbox, der aber Zugang zur Datenbank hat; Tabellen-Importe liest der Hauptdienst in einem eigenen, ebenfalls abgeschotteten Prozess ohne Netzzugriff und ohne Programmstart.",
+        "en": "A few file types, and reading or removing metadata, are still handled in the main service; no image data is decoded there. Documents in file storage (PDF, Office formats) are opened for preview, full text and text recognition by a separate sandboxed service without internet access, which does however have database access; spreadsheet imports are read by the main service in a separate, likewise isolated process with no network access and no program start.",
+        "fr": "Quelques types de fichiers ainsi que la lecture ou la suppression de métadonnées sont encore traités dans le service principal ; aucune donnée d’image n’y est décodée. Les documents du classement de fichiers (PDF, formats Office) sont ouverts pour l’aperçu, le texte intégral et la reconnaissance de texte par un service séparé, sans accès à Internet et en bac à sable, qui a toutefois accès à la base de données ; les imports de tableaux sont lus par le service principal dans un processus séparé, lui aussi isolé, sans accès au réseau ni lancement de programme.",
+        "it": "Alcuni tipi di file e la lettura o rimozione dei metadati sono ancora gestiti nel servizio principale; lì non vengono decodificati dati d’immagine. I documenti dell’archivio file (PDF, formati Office) vengono aperti per anteprima, testo completo e riconoscimento del testo da un servizio separato senza accesso a Internet e in sandbox, che però ha accesso alla banca dati; le importazioni di tabelle vengono lette dal servizio principale in un processo separato, anch’esso isolato, senza accesso alla rete né avvio di programmi."
       },
       "evidence": [
         {
@@ -4175,6 +4514,11 @@
           "type": "config",
           "path": "docker-compose.release.yml",
           "label": "APP_DATABASE_URL_FILE"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tabular_import_seccomp.py",
+          "label": "test_xlsx_child_applier_blocks_network_and_exec"
         }
       ]
     },

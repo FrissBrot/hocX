@@ -82,9 +82,9 @@
       "idle": "Les modifications sont enregistrées automatiquement.",
       "saving": "Enregistrement…",
       "saved": "Toutes les modifications sont enregistrées",
-      "error": "Non enregistré – réessaie, s'il te plaît."
+      "error": "Non enregistré"
     },
-    "fieldSettingsHint": "Les champs «Spécial» peuvent être renommés ou masqués.",
+    "fieldSettingsHint": "Les noms de ces champs se définissent dans les paramètres. Les champs masqués n’apparaissent pas ici.",
     "fieldSettingsLink": "Vers les paramètres",
     "startTimeLabel": "Début",
     "endTimeLabel": "Fin",
@@ -96,7 +96,8 @@
     "specialFieldTitle": "Champ spécial : son nom et sa visibilité se modifient dans les paramètres.",
     "specialCount1Label": "Nombre spécial 1",
     "specialCount2Label": "Nombre spécial 2",
-    "specialCount3Label": "Nombre spécial 3"
+    "specialCount3Label": "Nombre spécial 3",
+    "peopleTab": "Personnes"
   },
   "detailModal": {
     "fallbackTitle": "Événement"
@@ -219,7 +220,7 @@
     "untitledEvent": "Événement sans titre"
   },
   "pageDescriptionEmpty": "Tous les événements et activités de cette organisation.",
-  "pageSummary": "{total, plural, one {# événement} other {# événements}} de ce mandant · {upcoming} à venir",
+  "pageSummary": "Événements de cette organisation · {upcoming} à venir",
   "pageTitle": "Événements",
   "pickerModal": {
     "fallbackTitle": "Choisir des participants",
@@ -295,17 +296,17 @@
     "endTimeBeforeStart": "Ligne {row} : la fin est avant le début"
   },
   "dialog": {
-    "moreActions": "Plus : supprimer, marquer comme annulé",
+    "moreActions": "Plus : marquer comme annulé, modifier le niveau, supprimer",
     "createHint": "Saisir le titre et la date, puis créer",
     "from": "Du",
     "until": "Au",
     "sameDay": "même jour",
-    "periodHint": "Ne définir une date de fin que pour les rendez-vous sur plusieurs jours. Les heures sont facultatives.",
-    "exactlyOneTag": "Exactement un tag",
+    "periodHint": "Date de fin uniquement pour les événements sur plusieurs jours.",
+    "exactlyOneTag": "Exactement un tag – les blocs du procès-verbal et les dépôts filtrent selon lui.",
     "participantCountHint": "Pour les statistiques et le procès-verbal",
     "decrease": "Moins",
     "increase": "Plus",
-    "addPeople": "+ Ajouter",
+    "addPeople": "Ajouter",
     "editPeople": "Modifier",
     "chooseRole": "Choisir : {role}",
     "searchPlaceholder": "Rechercher…",
@@ -317,7 +318,26 @@
     "timeUntil": "jusqu’à {end}",
     "dateWithTime": "{date} · {time}",
     "peopleNoPermission": "Pour choisir des personnes, il faut le droit « Voir les membres ».",
-    "settlement": "Décompte"
+    "settlement": "Décompte",
+    "originPrefix": "Créé dans le procès-verbal",
+    "originHidden": "Créé dans un procès-verbal",
+    "originTitleDate": "{title} du {date}",
+    "deleteEvent": "Supprimer l’événement",
+    "factsLabel": "Informations clés",
+    "changeLevelOf": "Modifier le niveau (actuel : {level})",
+    "viewOnly": "Lecture seule",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "countFromAttendance": "D’après les présences : {count} présents. Modifiable à la main.",
+    "useAttendanceCount": "Reprendre {count}",
+    "peopleTitle": "Qui participe",
+    "peopleIntro": "Rôles de l’événement.",
+    "peopleIntroSettings": "Les champs spéciaux se nomment sous <link>Paramètres › Événements</link>.",
+    "removePerson": "Retirer {name}",
+    "morePeople": "+{count}",
+    "extraTimes": "Heures",
+    "extraCounts": "Nombres",
+    "extraTexts": "Textes"
   },
   "holidays": {
     "label": "Jours fériés et vacances",
@@ -454,7 +474,8 @@
         "holiday": "Vacances",
         "health": "Maladie/accident",
         "other": "Autre"
-      }
+      },
+      "visibilityFor": "Seuls la personne et ceux qui saisissent les présences voient le motif – jamais dans le procès-verbal, le PDF ou les statistiques."
     },
     "my": {
       "title": "Mes rendez-vous",
@@ -479,7 +500,52 @@
     },
     "saveAsTagDefault": "Enregistrer comme valeur par défaut de l'étiquette « {tag} »",
     "tagDefaultSaved": "Valeur par défaut de « {tag} » enregistrée",
-    "tagDefaultFailed": "Impossible d'enregistrer la valeur par défaut (droit « Gérer les modèles » requis)."
+    "tagDefaultFailed": "Impossible d'enregistrer la valeur par défaut (droit « Gérer les modèles » requis).",
+    "tabOff": "désactivé",
+    "defaultTemplateShort": "Modèle de séance « {name} »",
+    "defaultTagShort": "Tag « {name} »",
+    "defaultNoneShort": "Aucune",
+    "summaryDefault": "Valeur par défaut",
+    "summaryCircle": "Cercle « {name} » · {count, plural, one {# personne} other {# personnes}}",
+    "summaryPeople": "{count, plural, one {# personne} other {# personnes}}",
+    "summaryDeadline": "{deadline} · {at}",
+    "settingsButton": "Paramètres",
+    "settingsDone": "Terminé",
+    "onlyThisEvent": "S’applique uniquement à cet événement.",
+    "tagDefaultQuestion": "Tous les événements avec le tag « {tag} » doivent-ils être saisis ainsi ?",
+    "steps": {
+      "inviteTitle": "Inviter",
+      "inviteText": "Un cercle détermine qui est invité.",
+      "respondTitle": "Réponses",
+      "respondText": "Les invités acceptent ou se désinscrivent – avec un délai.",
+      "recordTitle": "Saisir",
+      "recordText": "Dès le début : présent, en retard, excusé. Puis clôturer."
+    },
+    "bigAccepted": "sur {invited} ont accepté",
+    "bigRecorded": "sur {invited} saisis",
+    "bigPresent": "sur {invited} présents",
+    "recordHint": "Les personnes désinscrites ne sont pas excusées automatiquement – vous décidez pour chaque personne.",
+    "filterLabel": "Filtrer la liste",
+    "filterAll": "Tous",
+    "filterUnrecorded": "Encore ouverts",
+    "filterRecorded": "Saisis",
+    "searchPlaceholder": "Rechercher une personne",
+    "colPerson": "Personne",
+    "colRsvp": "Réponse",
+    "noResults": "Aucune personne pour cette sélection.",
+    "showAll": "Afficher les {count}",
+    "startAt": "{date} {time}",
+    "startHint": "Dès le début ({at}), vous indiquez ici qui était présent.",
+    "inProtocolTitle": "Les présences sont saisies dans le procès-verbal",
+    "inProtocolText": "Vous voyez ici les réponses. Qui était présent se saisit dans le procès-verbal.",
+    "closedText": "La liste ne change plus et compte dans les statistiques.",
+    "memberQuestion": "Viens-tu à « {title} » ?",
+    "statusShort": {
+      "present": "P",
+      "late": "R",
+      "excused": "E",
+      "absent": "N"
+    }
   },
   "classification": {
     "change": "Modifier le niveau",

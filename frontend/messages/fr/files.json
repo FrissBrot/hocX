@@ -40,7 +40,6 @@
   },
   "source": {
     "protocol": "Procès-verbal",
-    "wordImport": "Import Word",
     "submission": "Dépôt",
     "upload": "Téléversement",
     "protocolExport": "Export de procès-verbal"
@@ -126,7 +125,7 @@
   "view": {
     "title": "Fichiers",
     "descriptionEmpty": "Tous les documents de cette organisation.",
-    "description": "Tous les fichiers non-image téléversés de cette organisation - issus des procès-verbaux, imports Word, dépôts et téléversements directs. Voir la page « Photos » séparée pour les photos.",
+    "description": "Tous les fichiers non-image téléversés de cette organisation - issus des procès-verbaux, dépôts et téléversements directs. Voir la page « Photos » séparée pour les photos.",
     "uploadButton": "+ Téléverser des fichiers",
     "emptyTitle": "Aucun fichier pour l'instant",
     "emptyDescription": "Les documents issus des procès-verbaux et dépôts se rassembleront ici – ou téléversez-les directement.",
@@ -140,7 +139,7 @@
     "dropOverlayHint": "Vous configurerez le téléversement ensuite.",
     "loadError": "Les fichiers n'ont pas pu être chargés.",
     "uploadedToast": "{count, plural, one {# fichier téléversé.} other {# fichiers téléversés.}}",
-    "descriptionLinked": "Tous les fichiers hors images – issus des procès-verbaux, des imports Word, des remises et des téléversements directs. Les images se trouvent sous <photos>Photos</photos>.",
+    "descriptionLinked": "Tous les fichiers hors images – issus des procès-verbaux, des remises et des téléversements directs. Les images se trouvent sous <photos>Photos</photos>.",
     "viewToggle": "Affichage",
     "viewList": "Liste",
     "viewGrid": "Vignettes avec aperçu",
@@ -151,7 +150,6 @@
   "sourceOptions": {
     "all": "Toutes les sources",
     "protocols": "Procès-verbaux",
-    "wordImport": "Import Word",
     "submissions": "Dépôts",
     "uploads": "Téléversements",
     "protocolExports": "Exports de procès-verbaux"

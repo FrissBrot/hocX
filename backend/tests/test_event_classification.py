@@ -240,7 +240,6 @@ _USES_RULE = re.compile(
 )
 # Stellen ohne Ausgabe an eine Person bzw. mit eigener Regel - mit Begründung (neue Stelle = roter Test)
 REVIEWED_WITHOUT_SCOPE = {
-    "api/routes/word_import.py": "Word-Import ordnet Termine zu (meetings.edit), Ausgabe nur IDs/Zuordnung des Imports",
     "notifications/todos.py": "nur Element-Bezug einer Abgabe (EXISTS), kein Termininhalt",
     "repositories/submission_repository.py": "Abgabe-Elemente: Bezeichnung über submission_service (label_shown_everywhere)",
     "services/connections/holidays/sync.py": "Synchronisation Feiertage (System)",

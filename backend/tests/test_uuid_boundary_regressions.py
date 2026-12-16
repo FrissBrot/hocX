@@ -1,9 +1,6 @@
 from copy import deepcopy
-import uuid
 
 
-from app.api.routes.word_import import _encode_analysis
-from app.schemas.word_import import WordImportAnalysis, WordImportTextMapping, WordImportFormFieldValue
 from app.services.snapshot_reference_ids import snapshot_reference_ids
 from tests.factories import make_tenant, make_list_definition, make_finance_account, make_event
 
@@ -38,22 +35,3 @@ def test_snapshot_public_references_preserve_internal_config_and_scope(db):
     assert _block_to_read(db, block).model_dump(mode="json")["public_reference_ids"] == result
     assert block.configuration_snapshot_json == original
 
-
-def test_word_import_form_target_keys_use_public_element_ids(monkeypatch):
-    from app.api.routes import word_import as routes
-    from app.models import TemplateElement
-    public_id = uuid.uuid4()
-    def resolve(db, model, ids):
-        if model is TemplateElement:
-            assert ids == [42]
-            return {42: public_id}
-        return {}
-    monkeypatch.setattr(routes.public_id_service, "resolve_public_ids", resolve)
-    analysis = WordImportAnalysis(text_mappings=[WordImportTextMapping(
-        extracted_heading="Form", extracted_text="Value",
-        form_fields_by_target={"42:10": [WordImportFormFieldValue(row_id="1", label="Name", row_type="text", raw_value="Value")]},
-    )])
-    encoded = _encode_analysis(None, analysis)
-    fields = encoded.text_mappings[0].form_fields_by_target[f"{public_id}:10"]
-    assert fields[0].raw_value == "Value"
-    assert "42:10" in analysis.text_mappings[0].form_fields_by_target

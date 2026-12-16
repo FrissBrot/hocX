@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { InboxSubjectSeen } from "@/components/notifications/inbox-subject-seen";
 import { NotificationPreferencesPanel } from "@/components/notifications/notification-preferences-panel";
+import { ProfileContactSection } from "@/components/profile/profile-contact-section";
 import { ProfileEmailChange } from "@/components/profile/profile-email-change";
 import type { ProfileIconName } from "@/components/profile/profile-icons";
 import { ProfileLanguageModal, languageDisplayName } from "@/components/profile/profile-language-modal";
@@ -234,6 +235,7 @@ function MobileAccount({ me, session, tenantName, roles, mailOff }: ProfileMobil
         <PmInfoRow title={me?.display_name ?? user?.display_name ?? empty} sub={t("displayName")} />
         <PmInfoRow title={roleValue} sub={t("role")} />
       </PmGroup>
+      <ProfileContactSection variant="mobile" onSaved={setSavedNote} />
       {me ? <ProfileEmailChange me={me} mailOff={mailOff} variant="mobile" /> : null}
       <PmGroup label={t("languageTitle")} foot={t("languageDescription")}>
         <PmButtonRow

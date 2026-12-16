@@ -216,7 +216,7 @@
     "items": {
       "word": {
         "q": "Pouvons-nous reprendre nos procès-verbaux Word ?",
-        "a": "Oui. Un assistant reprend des dossiers entiers, aussi depuis OneDrive ou Google Drive. Vous vérifiez et confirmez."
+        "a": "Comme documents, oui : un assistant reprend des dossiers entiers dans les Fichiers, aussi depuis OneDrive ou Google Drive. Vous vérifiez et confirmez."
       },
       "data": {
         "q": "Où sont stockées nos données ?",

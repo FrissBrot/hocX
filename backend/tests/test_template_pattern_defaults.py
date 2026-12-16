@@ -242,3 +242,29 @@ def test_pattern_preview_reports_unknown_placeholders(db):
     result = _preview(db, user, number="[n] {DATE:DD.MM.YYYY}", title="{datum}")
     assert result.unknown_protocol_number_placeholders == []
     assert result.unknown_title_placeholders == [{"token": "{datum}", "suggestion": "{date:DD.MM.YYYY}"}]
+
+
+def test_pattern_preview_default_day_is_swiss_today(db, monkeypatch):
+    """Ohne protocol_date rechnet die Vorschau mit dem Schweizer «heute»: 00:30 am 1.1. ist in UTC
+    noch der 31.12. (Vorjahr, falscher Zählerstand und Vereinsjahr)."""
+    from datetime import UTC, datetime
+
+    from app.core import swiss_date
+
+    class _UtcDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 31)
+
+    class _FixedNow(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 31, 23, 30, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(routes, "date", _UtcDate)
+    monkeypatch.setattr(swiss_date, "datetime", _FixedNow)
+    tenant = make_tenant(db)
+    result = routes.preview_template_patterns(
+        template_id=None, name=None, cycle_config_id=None, protocol_number_pattern=None,
+        title_pattern=None, protocol_date=None, db=db, user=make_current_user(tenant.id, role="admin"))
+    assert result.protocol_date == date(2027, 1, 1)

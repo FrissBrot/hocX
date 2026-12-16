@@ -10,6 +10,9 @@ Benutzer der Verbindung (keine Finanzrechte). Zusätzlich fest, unabhängig von 
 - Bilder erscheinen nur als Verweis (Bildtitel und Foto-ID für ``photo_get_image``), und nur, wenn
   der Bereich Fotos freigegeben ist und das Foto im Fotofilter liegt; sonst als Platzhalter.
 - Keine PDFs, keine Dateien.
+- Block «Personen anzeigen» (1.17) nur als Namensliste: keine Übernamen, Profil-Listen, Gruppen oder
+  Kontaktdaten (``BuildContext.people_names_only``). Kontaktdaten machen ein Protokoll ohnehin
+  «vertraulich» und damit für Claude unerreichbar.
 
 Die Namensmaskierung läuft danach über den ganzen Text (``masking.Masker``).
 """
@@ -42,7 +45,7 @@ def build_context(db, *, tenant_id: int, user, language: str, protocol) -> Build
     # Bussen/Finanzen/Diagramme gar nicht erst berechnen; ein Block, der ein Recht verlangt, das der
     # gekürzte Benutzer nie hat (z. B. Finanzdiagramm, Listen), wird Platzhalter statt Abbruch
     return BuildContext(db=db, tenant_id=tenant_id, language=language, user=user, protocol=protocol, assets=_NoImageAssets(),
-                        skip_block_codes=SKIPPED_BLOCK_CODES, unavailable_block_text=UNAVAILABLE)
+                        skip_block_codes=SKIPPED_BLOCK_CODES, unavailable_block_text=UNAVAILABLE, people_names_only=True)
 
 
 def _escape_cell(value: str) -> str:

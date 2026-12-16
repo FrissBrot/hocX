@@ -273,7 +273,28 @@
       "openManagement": "In der Rollenverwaltung öffnen",
       "leaveConfirm": "Diese Person hat ungespeicherte Änderungen. Sie gehen beim Wechsel zur Rollenverwaltung verloren.",
       "leaveAction": "Trotzdem wechseln"
-    }
+    },
+    "tabsLabel": "Bereiche",
+    "tabs": {
+      "overview": "Übersicht",
+      "contact": "Kontaktdaten",
+      "assignments": "Funktionen",
+      "membership": "Mitgliedschaft",
+      "login": "Login & Rollen",
+      "tariff": "Bussen"
+    },
+    "edit": "Bearbeiten",
+    "cancel": "Abbrechen",
+    "manage": "Verwalten ›",
+    "fullName": "Name",
+    "copyEmail": "E-Mail kopieren",
+    "emailCopied": "E-Mail-Adresse kopiert",
+    "activeSince": "Aktiv seit {date}",
+    "notifyRow": "Mitteilungen ohne Login",
+    "yes": "Ja",
+    "no": "Nein",
+    "savedToast": "Gespeichert",
+    "rolesNone": "Keine Rolle"
   },
   "newMember": {
     "description": "Die Person erscheint danach in der Mitgliederliste. Ohne Einladung bleibt sie Mitglied ohne Login.",

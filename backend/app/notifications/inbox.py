@@ -52,7 +52,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice", "hitobito_events", "circle",
+    "dpa", "charge", "storage", "notice", "hitobito_events", "circle", "package_request",
 })
 
 
@@ -111,9 +111,17 @@ def _fine_subject(db: Session, tenant_id: int, subject_id: int | None, payload: 
     protocol = db.get(Protocol, fine.protocol_id) if fine is not None else None
     if fine is None or protocol is None or protocol.tenant_id != tenant_id:
         return None
-    return Subject("fine", str(fine.public_id), _short(protocol.title or protocol.protocol_number), {
+    subject = Subject("fine", str(fine.public_id), _short(protocol.title or protocol.protocol_number), {
         "amount": _amount(fine.amount), "currency": currency, "fine": fine.fine_type, "date": protocol.protocol_date.isoformat(),
     })
+    if payload.get("neutral"):
+        # Sitzung, die die gebüsste Person nicht lesen darf (Lesekreis, Stufe): neutral (K3-O2,
+        # beim Abschluss bestimmt, notifications/fines.on_protocol_closed)
+        from app.services.notification_classification import neutral_params
+
+        subject.title = ""
+        subject.params = neutral_params("fine", subject.params)
+    return subject
 
 
 def _assignment_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
@@ -221,6 +229,16 @@ def _storage_subject(db: Session, tenant_id: int, subject_id: int | None, payloa
     return Subject("storage", "tenant", "", {key: int(payload[key]) for key in ("percent", "level") if isinstance(payload.get(key), int)})
 
 
+def _package_request_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Paket-Anfrage gebucht/abgelehnt (1.17 B2): ein Eintrag je Art (Reiter in Abo & Nutzung)."""
+    area = payload.get("area")
+    if area not in ("assistant", "storage"):
+        return None
+    quantity = payload.get("quantity")
+    return Subject("package_request", area, _short(str(payload.get("package") or "")),
+                   {"quantity": int(quantity)} if isinstance(quantity, int) else {})
+
+
 def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
     """Neue Anlässe aus hitobito: ein Eintrag je Verbindung, Zahl der neuen Anlässe (keine Titel)."""
     from app.models.connection_entities import IntegrationConnection
@@ -286,6 +304,14 @@ def _protocol_subject(db: Session, tenant_id: int, subject_id: int | None, paylo
     return Subject("protocol", str(protocol.public_id), _short(protocol.title or protocol.protocol_number or ""), {})
 
 
+def _publication_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Veröffentlichungen zurückgezogen (1.17, K9-O1, nächtliche Prüfung): nur die Zahl, keine
+    Namen von Dateien oder Alben (ihr Zusammenhang kann vertraulich sein). Ein Eintrag je Person,
+    weitere Läufe zählen hoch, solange er offen ist."""
+    count = payload.get("count") if isinstance(payload.get("count"), int) else 0
+    return Subject("publication", "withdrawn", "", {"withdrawn": int(count)})
+
+
 _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
@@ -306,11 +332,15 @@ _RESOLVERS = {
     "platform.nonprofit_lapsed": _nonprofit_subject,
     "platform.nonprofit_expiring": _nonprofit_subject,
     "storage.threshold": _storage_subject,
+    "platform.package_booked": _package_request_subject,
+    "platform.package_rejected": _package_request_subject,
     "hitobito.events_new": _hitobito_events_subject,
     "event.rescheduled": _event_subject,
     "event.declined": _event_subject,
     "circle.members_changed": _circle_subject,
+    "circle.sync_held": _circle_subject,
     "protocol.unpublished": _protocol_subject,
+    "publication.withdrawn": _publication_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

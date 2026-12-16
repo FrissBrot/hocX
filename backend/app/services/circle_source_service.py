@@ -3,7 +3,11 @@
 Ein Kreis bekommt höchstens eine **Quelle** (``circle_source``, Migration 1160):
 
 - ``list_column``: ein Kreis ← Personenspalte einer Liste, optional nur Einträge mit «Textspalte =
-  Wert» (Vergleich ohne Gross-/Kleinschreibung und Randleerzeichen).
+  Wert» (Vergleich ohne Gross-/Kleinschreibung und Randleerzeichen), «Auswahl-Spalte = Option»
+  (über die ID der Option, Umbenennen ändert nichts) oder «Ja/Nein-Spalte = Ja bzw. Nein» (1.17, L3).
+  Fällt die gefilterte Option weg, hängt ``options_changed`` die Bindung mit um (Werte umgehängt)
+  oder der Kreis gilt als «Quelle fehlt» (``filter_missing``): kein Abgleich, letzte Mitglieder
+  bleiben - nie stilles Leeren.
 - ``list_entries``: Gruppenliste - je Eintrag ein Kreis, Name aus der Bezeichnungsspalte,
   Mitglieder aus der Personenspalte. Kreise entstehen mit neuen Einträgen, benennen sich mit ihnen
   um und werden archiviert, wenn ihr Eintrag gelöscht wird (Mitglieder bleiben, nichts wird weiter).
@@ -60,7 +64,7 @@ from app.schemas.circle_source import (
     CircleSourceSyncResult,
     ListCircleBinding,
 )
-from app.services import list_columns, role_service
+from app.services import field_values, list_columns, role_service
 from app.services.audit_service import AuditService
 
 _logger = logging.getLogger(__name__)
@@ -68,13 +72,27 @@ audit = AuditService()
 
 KIND_COLUMN = "list_column"
 KIND_ENTRIES = "list_entries"
+# Matrix-Quellen (1.17, Paket L4, services/circle_source_matrix.py)
+KIND_MATRIX_ROW = "matrix_row"
+KIND_MATRIX_COLUMNS = "matrix_columns"
+MATRIX_KINDS = (KIND_MATRIX_ROW, KIND_MATRIX_COLUMNS)
+# Ein Kreis ← eine Quelle (nicht Kreis-Satz): lässt sich am Kreis binden, lösen und umstellen
+SINGLE_KINDS = (KIND_COLUMN, KIND_MATRIX_ROW)
 # Mehr neue Mitgliedschaften aus einer einzigen Listenänderung verlangen das Kreis-Recht
 MASS_LIMIT = 10
+# Absolute Plausibilitätsgrenze (L1-O1, 1.17): kein einzelner Abgleich über die Listen-/Matrixbindung
+# darf einem Kreis mehr als so viele neue Mitglieder auf einmal geben - unabhängig vom Akteur und auch
+# für automatische Wege ohne handelnde Person (Import, Nachtabgleich, Word-Import). Ein Lesekreis steuert,
+# wer vertrauliche Protokolle liest; eine korrupte, zu grosse oder böswillig gefüllte Liste soll ihn
+# nicht in einem Schritt weit aufreissen. MASS_LIMIT (Recht) bleibt die feinere Grenze für Personen ohne
+# Kreis-Recht; diese Decke greift zusätzlich darüber. Grosszügig gewählt: echte Lesekreise sind klein.
+MAX_ADDED_PER_SYNC = 200
 # Personen je Audit-Eintrag (public_ids); darüber nur die Zahl
 AUDIT_PEOPLE_LIMIT = 200
 NOTIFY_KIND = "circle.members_changed"
 NAME_MAX = 120
-FILTER_TYPES = ("text",)
+# Filter: Text (Vergleich ohne Gross-/Kleinschreibung), Auswahl (über die ID der Option) und Ja/Nein (1.17, L3)
+FILTER_TYPES = ("text", "choice", "boolean")
 SET_LABEL_TYPES = ("text",)
 
 _READ = str(P.MEETINGS_READ)
@@ -155,6 +173,9 @@ class _Plan:
     entry_id: int | None
     name: str | None
     desired: set[int]
+    # Matrix «je Spalte ein Kreis»: Spalten-ID (circle.source_key); restore = archivierter Kreis kehrt zurück
+    key: str | None = None
+    restore: bool = False
 
 
 @dataclass
@@ -166,12 +187,13 @@ class _Diff:
     created: bool = False
     renamed: bool = False
     archived: bool = False
+    restored: bool = False
     # Gewünschter Name gehört schon einem anderen Kreis (Zusatz «(2)» nötig)
     collides: bool = False
 
     @property
     def changed(self) -> bool:
-        return bool(self.added or self.removed or self.created or self.renamed or self.archived)
+        return bool(self.added or self.removed or self.created or self.renamed or self.archived or self.restored)
 
 
 def _entries(db: Session, list_definition_id: int) -> list[_Entry]:
@@ -192,11 +214,67 @@ def _people_of(entry: _Entry, column: ListColumn) -> list[int]:
     return list_columns.participant_ids_of(_value(entry, column), column.value_type)
 
 
-def _matches(entry: _Entry, column: ListColumn | None, value: str | None) -> bool:
+@dataclass(frozen=True)
+class _Filter:
+    """Filter einer Quelle: Spalte plus genau einer von Text, Option (ID) oder Ja/Nein."""
+
+    column: ListColumn | None
+    value: str | None = None
+    option_id: str | None = None
+    flag: bool | None = None
+
+    @property
+    def missing(self) -> bool:
+        """Auswahl-Filter, dessen Option es in der Spalte nicht mehr gibt («Quelle fehlt»)."""
+        if self.column is None or self.option_id is None:
+            return False
+        return self.option_id not in {option["id"] for option in field_values.options_of(self.column.config_json)}
+
+
+def _source_filter(definition: ListDefinition | None, source: CircleSource) -> _Filter:
+    return _Filter(_column_by_id(definition, source.filter_column_id), source.filter_value, source.filter_option_id, source.filter_bool)
+
+
+def _matches(entry: _Entry, filter_: _Filter) -> bool:
+    column = filter_.column
     if column is None:
         return True
-    actual = list_columns.text_of(_value(entry, column), column.value_type)
-    return actual.casefold() == (value or "").strip().casefold()
+    stored = _value(entry, column)
+    if column.value_type == field_values.CHOICE:
+        return filter_.option_id is not None and stored.get("option_id") == filter_.option_id
+    if column.value_type == field_values.BOOLEAN:
+        return filter_.flag is not None and field_values.bool_of(stored) is filter_.flag
+    actual = list_columns.text_of(stored, column)
+    return filter_.value is not None and actual.casefold() == filter_.value.strip().casefold()
+
+
+def _validated_filter(
+    definition: ListDefinition, filter_column: str | None, value: str | None, option_id: str | None, flag: bool | None,
+) -> _Filter:
+    """Filter aus einer Anfrage: Spalte der Liste, Filterart passend zum Spaltentyp, Option muss in
+    der Spalte existieren (400 sonst - ein Kreis wird nie an eine unbekannte Option gebunden)."""
+    column = _column(definition, filter_column, allowed=FILTER_TYPES, field_name="filter_column")
+    if column is None:
+        return _Filter(None)
+    if column.value_type == field_values.CHOICE:
+        known = {option["id"] for option in field_values.options_of(column.config_json)}
+        if option_id is None or value is not None or flag is not None or option_id not in known:
+            raise _error(status.HTTP_400_BAD_REQUEST, "circle_source_filter_option", "Option gehört nicht zu dieser Spalte", field="filter_option_id")
+        return _Filter(column, option_id=option_id)
+    if column.value_type == field_values.BOOLEAN:
+        if flag is None or value is not None or option_id is not None:
+            raise _error(status.HTTP_400_BAD_REQUEST, "circle_source_filter_value", "Filterwert passt nicht zur Spalte", field="filter_bool")
+        return _Filter(column, flag=flag)
+    if value is None or option_id is not None or flag is not None:
+        raise _error(status.HTTP_400_BAD_REQUEST, "circle_source_filter_value", "Filterwert passt nicht zur Spalte", field="filter_value")
+    return _Filter(column, value=value)
+
+
+def _set_filter(source: CircleSource, filter_: _Filter) -> None:
+    source.filter_column_id = filter_.column.id if filter_.column is not None else None
+    source.filter_value = filter_.value
+    source.filter_option_id = filter_.option_id
+    source.filter_bool = filter_.flag
 
 
 def _eligible(db: Session, tenant_id: int, ids: Iterable[int]) -> set[int]:
@@ -219,7 +297,7 @@ def _label(db: Session, entry: _Entry, column: ListColumn | None) -> str:
     Listen-Schutz ändern und benennte so den Kreis um)."""
     if column is None:
         return ""
-    return list_columns.text_of(_value(entry, column), column.value_type)
+    return list_columns.text_of(_value(entry, column), column)
 
 
 def _fallback_name(db: Session, entry: _Entry) -> str:
@@ -241,10 +319,13 @@ def _plans(db: Session, source: CircleSource, definition: ListDefinition, entrie
         return []
     circles = _source_circles(db, source)
     if source.kind == KIND_COLUMN:
-        filter_column = _column_by_id(definition, source.filter_column_id)
+        filter_ = _source_filter(definition, source)
+        if filter_.missing:
+            # Gefilterte Option fehlt: kein Abgleich, der Kreis behält seine letzten Mitglieder
+            return []
         wanted: set[int] = set()
         for entry in entries:
-            if _matches(entry, filter_column, source.filter_value):
+            if _matches(entry, filter_):
                 wanted.update(_people_of(entry, person))
         desired = _eligible(db, source.tenant_id, wanted)
         return [_Plan(circle=circle, entry_id=None, name=None, desired=desired) for circle in circles]
@@ -289,7 +370,16 @@ def _derived_users(db: Session, source: CircleSource, circle_ids: list[int]) -> 
 def _diffs(db: Session, source: CircleSource, definition: ListDefinition, entries: list[_Entry], *, for_guard: bool = False) -> list[_Diff]:
     """``for_guard``: Prüfung für Personen ohne Kreis-Recht - zählt gegen die abgeleiteten Zeilen,
     ohne die von Hand gesetzten abzuziehen (sonst verriete die Antwort, wer von Hand Mitglied ist)."""
-    plans = _plans(db, source, definition, entries)
+    live = {entry.id for entry in entries if entry.id is not None}
+    return diffs_for_plans(db, source, _plans(db, source, definition, entries), for_guard=for_guard, live_entries=live)
+
+
+def diffs_for_plans(
+    db: Session, source: CircleSource, plans: list[_Plan], *, for_guard: bool = False, live_entries: set[int] | None = None,
+    live_keys: set[str] | None = None,
+) -> list[_Diff]:
+    """Soll (Pläne) gegen die abgeleiteten Zeilen der Kreise; Gruppenliste bzw. «je Spalte ein Kreis»:
+    Kreise ohne Eintrag/Spalte werden archiviert (``live_entries`` bzw. ``live_keys``)."""
     existing = [plan.circle.id for plan in plans if plan.circle is not None]
     manual = {cid: set() for cid in existing} if for_guard else _manual_users(db, existing)
     derived = _derived_users(db, source, existing)
@@ -310,17 +400,39 @@ def _diffs(db: Session, source: CircleSource, definition: ListDefinition, entrie
             plan.name = unique
             renamed = plan.name != plan.circle.name
         diffs.append(_Diff(circle=plan.circle, plan=plan, added=target - derived[cid], removed=derived[cid] - target, renamed=renamed,
-                           collides=collides))
-    if source.kind == KIND_ENTRIES:
+                           collides=collides, restored=plan.restore and plan.circle.archived_at is not None))
+    if source.kind == KIND_ENTRIES and live_entries is not None:
         # Kreise, deren Eintrag fehlt (gelöscht oder - in der Vorschau - gleich gelöscht): archivieren
-        live = {entry.id for entry in entries if entry.id is not None}
         for circle in _source_circles(db, source):
-            if circle.archived_at is None and (circle.source_entry_id is None or circle.source_entry_id not in live):
+            if circle.archived_at is None and (circle.source_entry_id is None or circle.source_entry_id not in live_entries):
                 diffs.append(_Diff(circle=circle, plan=_Plan(circle, circle.source_entry_id, None, set()), archived=True))
+    elif source.kind == KIND_MATRIX_COLUMNS and live_keys is not None:
+        # Spalte fehlt im massgebenden Protokoll: Kreis archivieren (Mitglieder bleiben)
+        for circle in _source_circles(db, source):
+            if circle.archived_at is None and (circle.source_key is None or circle.source_key not in live_keys):
+                diffs.append(_Diff(circle=circle, plan=_Plan(circle, None, None, set(), key=circle.source_key), archived=True))
     return diffs
 
 
 # ── Schutzregeln ──────────────────────────────────────────────────────────────────────────────
+
+
+def _enforce_sync_add_limit(diffs: list[_Diff]) -> None:
+    """L1-O1 (1.17): absolute Decke je Abgleich. Fügte ein Abgleich einem einzigen Kreis mehr als
+    ``MAX_ADDED_PER_SYNC`` neue Mitglieder auf einmal hinzu, wird der ganze Abgleich abgelehnt - egal
+    wer ihn auslöst und auch ohne handelnde Person (Import, Nachtabgleich). So kann eine korrupte oder
+    böswillig befüllte Liste einen Lesekreis nicht in einem Schritt weit über das übliche Mass öffnen;
+    Kreis-Verwaltende binden bzw. teilen die Quelle dann bewusst. Keine Schwächung der
+    Mandantentrennung: nur eine zusätzliche Obergrenze innerhalb desselben Mandanten."""
+    for diff in diffs:
+        if len(diff.added) > MAX_ADDED_PER_SYNC:
+            raise _error(
+                status.HTTP_409_CONFLICT, "circle_sync_limit",
+                "Diese Änderung gäbe einem Lesekreis auf einen Schlag sehr vielen Personen Zugang. "
+                "Das lässt hocX zum Schutz vertraulicher Inhalte nicht in einem Schritt zu - bitte die "
+                "Liste prüfen oder die Bindung in der Kreis-Verwaltung bewusst in Schritten vornehmen.",
+                limit=MAX_ADDED_PER_SYNC,
+            )
 
 
 def _check_actor(diffs: list[_Diff], actor: CurrentUser | None) -> None:
@@ -374,15 +486,64 @@ def guard_list_change(
     sources = sources_of_list(db, definition.tenant_id, definition.id)
     if not sources or actor is None or actor.can(P.READING_CIRCLES_MANAGE):
         return
+    # Ohne Eintrag (entry_id None, new_values None): Stand der laufenden Transaktion prüfen
     entries = _entries(db, definition.id)
     if delete:
         entries = [entry for entry in entries if entry.id != entry_id]
+    elif entry_id is None and new_values is not None:
+        entries.append(_Entry(None, dict(new_values)))
     elif entry_id is None:
-        entries.append(_Entry(None, dict(new_values or {})))
+        pass
     else:
         entries = [_Entry(entry.id, dict(new_values or {})) if entry.id == entry_id else entry for entry in entries]
     diffs = [diff for source in sources for diff in _diffs(db, source, definition, entries, for_guard=True)]
     _check_actor(diffs, actor)
+
+
+def options_changed(
+    db: Session, actor: CurrentUser | None, definition: ListDefinition, column: ListColumn, *, removed: set[str],
+    moves: dict[str, str | None], new_config: dict[str, Any] | None = None,
+) -> None:
+    """Auswahl-Spalte verliert Optionen (Spalten-Dialog, Entscheid F6): Kreis-Filter auf diese
+    Optionen nachführen, BEVOR die Spalte gespeichert wird (ohne Commit).
+
+    - Werte auf eine andere Option umgehängt: die Bindung zieht mit (``circle.source_filter_moved``).
+    - Werte geleert oder Option unbenutzt: die Bindung bleibt auf der weggefallenen Option stehen, der
+      Kreis gilt als «Quelle fehlt» (``filter_missing``) - kein Abgleich, letzte Mitglieder bleiben,
+      bis Kreis-Verwaltende neu binden (``circle.source_filter_missing``). Nie stilles Leeren.
+
+    Danach prüft ``guard_list_change`` die Wirkung (umgehängte Werte können Kreise erweitern): ohne
+    ``reading_circles.manage`` kein Selbsteintrag und keine Massenänderung (403)."""
+    if not removed:
+        return
+    sources = list(db.scalars(
+        select(CircleSource).where(
+            CircleSource.tenant_id == definition.tenant_id, CircleSource.list_definition_id == definition.id,
+            CircleSource.filter_column_id == column.id, CircleSource.filter_option_id.in_(sorted(removed)),
+        ).with_for_update()
+    ))
+    for source in sources:
+        previous_option = source.filter_option_id
+        target = moves.get(previous_option) if previous_option else None
+        if target:
+            source.filter_option_id = target
+        source.updated_at = _now()
+        action = "circle.source_filter_moved" if target else "circle.source_filter_missing"
+        for circle in db.scalars(select(Circle).where(Circle.tenant_id == source.tenant_id, Circle.source_id == source.id)):
+            audit.log(db, action=action, actor=actor, tenant_id=source.tenant_id, entity_type="circle", entity_id=circle.id, commit=False,
+                      details={"source": str(source.public_id), "column": column.key, "option": previous_option, "target": target})
+    db.flush()
+    # Auch ohne betroffene Bindung: umgehängte Werte können einen Kreis auf der Ziel-Option erweitern.
+    # Geprüft gegen die NEUEN Optionen (Security-Review L3): sonst gälte eine im selben Aufruf neu
+    # angelegte Ziel-Option als «fehlt», der Schutz sähe keine Wirkung und der Abgleich danach
+    # erweiterte den Kreis ungeprüft.
+    saved = column.config_json
+    if new_config is not None:
+        column.config_json = new_config
+    try:
+        guard_list_change(db, actor, definition)
+    finally:
+        column.config_json = saved
 
 
 def ensure_column_unbound(db: Session, definition: ListDefinition, column: ListColumn) -> None:
@@ -444,7 +605,7 @@ def _write(db: Session, source: CircleSource, diff: _Diff, actor: CurrentUser | 
     if circle is None:
         circle = Circle(
             tenant_id=tenant_id, name=_unique_name(db, tenant_id, diff.plan.name or "Kreis"), source_id=source.id,
-            source_entry_id=diff.plan.entry_id, created_by=actor.user_id if actor else None,
+            source_entry_id=diff.plan.entry_id, source_key=diff.plan.key, created_by=actor.user_id if actor else None,
         )
         db.add(circle)
         db.flush()
@@ -453,6 +614,8 @@ def _write(db: Session, source: CircleSource, diff: _Diff, actor: CurrentUser | 
         circle.name = _unique_name(db, tenant_id, diff.plan.name, excluding_id=circle.id)
     if diff.archived:
         circle.archived_at = _now()
+    elif diff.restored:
+        circle.archived_at = None
     if diff.removed:
         db.query(CircleMember).filter(
             CircleMember.tenant_id == tenant_id, CircleMember.circle_id == circle.id, CircleMember.source_id == source.id,
@@ -466,18 +629,23 @@ def _write(db: Session, source: CircleSource, diff: _Diff, actor: CurrentUser | 
     return circle
 
 
-def _audit_diff(db: Session, source: CircleSource, diff: _Diff, actor: CurrentUser | None, reason: str) -> None:
+def _audit_diff(
+    db: Session, source: CircleSource, diff: _Diff, actor: CurrentUser | None, reason: str, *, actor_user_id: int | None = None,
+    protocol_public_id: str | None = None,
+) -> None:
     details: dict[str, Any] = {
-        "source": str(source.public_id), "list": source.list_definition_id, "reason": reason,
+        "source": str(source.public_id), "list": source.list_definition_id, "reason": reason, "kind": source.kind,
         "added": _public_ids(db, source.tenant_id, diff.added), "removed": _public_ids(db, source.tenant_id, diff.removed),
         "added_count": len(diff.added), "removed_count": len(diff.removed),
     }
-    for flag in ("created", "renamed", "archived"):
+    if protocol_public_id is not None:
+        details["protocol"] = protocol_public_id
+    for flag in ("created", "renamed", "archived", "restored"):
         if getattr(diff, flag):
             details[flag] = True
     audit.log(
-        db, action="circle.members_synced", actor=actor, tenant_id=source.tenant_id, entity_type="circle",
-        entity_id=diff.circle.id if diff.circle else None, details=details, commit=False,
+        db, action="circle.members_synced", actor=actor, actor_user_id=actor_user_id if actor is None else None, tenant_id=source.tenant_id,
+        entity_type="circle", entity_id=diff.circle.id if diff.circle else None, details=details, commit=False,
     )
 
 
@@ -505,16 +673,18 @@ def circle_managers(db: Session, tenant_id: int) -> list[int]:
     return [uid for uid, perms in sorted(keys.items()) if P.READING_CIRCLES_MANAGE in effective_permissions(perms, systems[uid])]
 
 
-def _notify(db: Session, tenant_id: int, diff: _Diff, actor: CurrentUser | None) -> None:
+def _notify(db: Session, tenant_id: int, diff: _Diff, actor: CurrentUser | None, *, actor_user_id: int | None = None,
+            kind: str = NOTIFY_KIND) -> None:
     """Meldung an die Kreis-Verwaltenden (nur in der App, je Kreis gebündelt), ohne die handelnde
     Person. Ein Fehler hier verhindert den Abgleich nie (inbox.add hat einen Savepoint)."""
     from app.notifications import publish
 
-    recipients = [uid for uid in circle_managers(db, tenant_id) if actor is None or uid != actor.user_id]
+    actor_id = actor.user_id if actor is not None else actor_user_id
+    recipients = [uid for uid in circle_managers(db, tenant_id) if actor_id is None or uid != actor_id]
     if not recipients or diff.circle is None:
         return
     publish(
-        db, kind=NOTIFY_KIND, tenant_id=tenant_id, recipient_ids=recipients, subject_id=diff.circle.id,
+        db, kind=kind, tenant_id=tenant_id, recipient_ids=recipients, subject_id=diff.circle.id,
         payload={"circle_id": str(diff.circle.public_id), "added": len(diff.added), "removed": len(diff.removed), "renamed": int(diff.renamed)},
     )
 
@@ -523,7 +693,12 @@ def apply_source(
     db: Session, source: CircleSource, *, actor: CurrentUser | None, reason: str, audit_changes: bool = True, notify: bool = True,
 ) -> list[_Diff]:
     """Gleicht die Kreise einer Quelle mit der Liste ab (ohne Commit). Sperrt die Quelle, damit
-    zwei gleichzeitige Abgleiche nicht dieselben Zeilen anlegen. Quelle ohne Liste: nichts."""
+    zwei gleichzeitige Abgleiche nicht dieselben Zeilen anlegen. Quelle ohne Liste: nichts.
+    Matrix-Quelle: Stand des massgebenden Protokolls (``source_protocol_id``, L4)."""
+    if source.kind in MATRIX_KINDS:
+        from app.services import circle_source_matrix
+
+        return circle_source_matrix.apply_current(db, source, actor=actor, reason=reason, audit_changes=audit_changes, notify=notify)
     db.execute(select(CircleSource.id).where(CircleSource.id == source.id).with_for_update())
     if source.list_definition_id is None:
         return []
@@ -533,13 +708,22 @@ def apply_source(
     if definition is None:
         return []
     diffs = _diffs(db, source, definition, _entries(db, definition.id))
+    return write_diffs(db, source, diffs, actor=actor, reason=reason, audit_changes=audit_changes, notify=notify)
+
+
+def write_diffs(
+    db: Session, source: CircleSource, diffs: list[_Diff], *, actor: CurrentUser | None, reason: str, audit_changes: bool = True,
+    notify: bool = True, actor_user_id: int | None = None, protocol_public_id: str | None = None,
+) -> list[_Diff]:
+    """Geänderte Kreise schreiben, auditieren und melden (ohne Commit)."""
     changed = [diff for diff in diffs if diff.changed]
+    _enforce_sync_add_limit(changed)
     for diff in changed:
         _write(db, source, diff, actor)
         if audit_changes:
-            _audit_diff(db, source, diff, actor, reason)
+            _audit_diff(db, source, diff, actor, reason, actor_user_id=actor_user_id, protocol_public_id=protocol_public_id)
         if notify and (diff.added or diff.removed or diff.renamed or diff.created):
-            _notify(db, source.tenant_id, diff, actor)
+            _notify(db, source.tenant_id, diff, actor, actor_user_id=actor_user_id)
     source.last_synced_at = _now()
     db.flush()
     return changed
@@ -555,7 +739,13 @@ def _summary(diffs: list[_Diff], circles: int) -> CircleSourceSyncResult:
 def after_list_change(db: Session, actor: CurrentUser | None, definition: ListDefinition, *, reason: str) -> None:
     """Nach einer gespeicherten Listenänderung alle gebundenen Kreise nachführen und committen.
     Die Wirkung wurde vorher geprüft (guard_list_change); ein unerwarteter Fehler hier landet im
-    Fehlerprotokoll, der Nachtabgleich holt nach."""
+    Fehlerprotokoll, der Nachtabgleich holt nach.
+
+    Im selben Schritt das Zuweisungs-Journal der Profil-Listen (1.17, P3, Entscheid R1; eigener
+    Savepoint, eigener Fehlerweg)."""
+    from app.services import list_profile_service
+
+    list_profile_service.after_list_change(db, definition)
     sources = sources_of_list(db, definition.tenant_id, definition.id)
     if not sources:
         return
@@ -592,6 +782,10 @@ def desired_users(db: Session, circle: Circle) -> set[int]:
     if circle.source_id is None:
         return set()
     source = db.scalar(select(CircleSource).where(CircleSource.id == circle.source_id, CircleSource.tenant_id == circle.tenant_id))
+    if source is not None and source.kind in MATRIX_KINDS:
+        from app.services import circle_source_matrix
+
+        return circle_source_matrix.desired_users(db, source, circle)
     if source is None or source.list_definition_id is None:
         return set()
     definition = db.scalar(
@@ -619,45 +813,69 @@ def sync_circle(db: Session, circle: Circle, *, actor: CurrentUser | None, reaso
 
 def bind_column(
     db: Session, actor: CurrentUser, circle: Circle, *, list_id: uuid.UUID, person_column: str, filter_column: str | None, filter_value: str | None,
+    filter_option_id: str | None = None, filter_bool: bool | None = None,
 ) -> Circle:
     """Ein Kreis ← Personenspalte (neu binden oder Bindung ändern)."""
     _ensure_bindable(circle)
     definition = get_definition(db, actor.current_tenant_id, list_id)
     person = _column(definition, person_column, allowed=list_columns.PARTICIPANT_TYPES, field_name="person_column")
-    filter_col = _column(definition, filter_column, allowed=FILTER_TYPES, field_name="filter_column")
+    filter_ = _validated_filter(definition, filter_column, filter_value, filter_option_id, filter_bool)
+    filter_col = filter_.column
     previous: CircleSource | None = None
     if circle.source_id is not None:
         previous = db.scalar(select(CircleSource).where(CircleSource.id == circle.source_id, CircleSource.tenant_id == circle.tenant_id))
-        if previous is not None and previous.kind != KIND_COLUMN:
+        if previous is not None and previous.kind not in SINGLE_KINDS:
             raise _error(status.HTTP_409_CONFLICT, "circle_source_is_set", "Der Kreis gehört zu einer Gruppenliste.")
     if previous is not None:
         source = previous
-        changed_list = source.list_definition_id != definition.id
+        changed_list = source.list_definition_id != definition.id or source.kind != KIND_COLUMN
+        if source.kind != KIND_COLUMN:
+            # Matrix-Zeile → Liste: Matrix-Felder leeren (ck_circle_source_columns)
+            clear_matrix_fields(source)
+        source.kind = KIND_COLUMN
         source.list_definition_id = definition.id
         source.person_column_id = person.id
-        source.filter_column_id = filter_col.id if filter_col else None
-        source.filter_value = filter_value if filter_col else None
+        _set_filter(source, filter_)
         source.updated_at = _now()
         if changed_list:
             # Andere Liste: abgeleitete Zeilen der alten Bindung neu aufbauen
             db.query(CircleMember).filter(CircleMember.source_id == source.id, CircleMember.tenant_id == source.tenant_id).delete(synchronize_session=False)
     else:
         source = CircleSource(
-            tenant_id=circle.tenant_id, kind=KIND_COLUMN, list_definition_id=definition.id, person_column_id=person.id,
-            filter_column_id=filter_col.id if filter_col else None, filter_value=filter_value if filter_col else None, created_by=actor.user_id,
+            tenant_id=circle.tenant_id, kind=KIND_COLUMN, list_definition_id=definition.id, person_column_id=person.id, created_by=actor.user_id,
         )
+        _set_filter(source, filter_)
         db.add(source)
         db.flush()
         circle.source_id = source.id
     db.flush()
     audit.log(db, action="circle.source_bound", actor=actor, entity_type="circle", entity_id=circle.id, commit=False, details={
         "source": str(source.public_id), "kind": KIND_COLUMN, "list": definition.id, "person_column": person.key,
-        "filter": bool(filter_col), "changed": previous is not None,
+        "filter": bool(filter_col), "filter_type": filter_col.value_type if filter_col else None, "changed": previous is not None,
     })
     apply_source(db, source, actor=actor, reason="bound")
     circle.updated_at = _now()
     db.commit()
     return circle
+
+
+def clear_matrix_fields(source: CircleSource) -> None:
+    source.template_element_id = None
+    source.matrix_block_key = None
+    source.matrix_row_id = None
+    source.matrix_column_id = None
+    source.source_protocol_id = None
+    source.pending_protocol_id = None
+
+
+def clear_list_fields(source: CircleSource) -> None:
+    source.list_definition_id = None
+    source.person_column_id = None
+    source.label_column_id = None
+    source.filter_column_id = None
+    source.filter_value = None
+    source.filter_option_id = None
+    source.filter_bool = None
 
 
 def _ensure_bindable(circle: Circle) -> None:
@@ -677,6 +895,7 @@ def _release(db: Session, actor: CurrentUser | None, source: CircleSource, *, ke
         )
     for circle in circles:
         circle.source_entry_id = None
+        circle.source_key = None
         circle.source_id = None
         circle.updated_at = _now()
         audit.log(db, action="circle.source_released", actor=actor, tenant_id=source.tenant_id, entity_type="circle", entity_id=circle.id, commit=False,
@@ -698,7 +917,7 @@ def unbind(db: Session, actor: CurrentUser, circle: Circle, *, keep_members: boo
     source = db.scalar(select(CircleSource).where(CircleSource.id == circle.source_id, CircleSource.tenant_id == circle.tenant_id))
     if source is None:
         return circle
-    if source.kind != KIND_COLUMN:
+    if source.kind not in SINGLE_KINDS:
         raise _error(status.HTTP_409_CONFLICT, "circle_source_is_set", "Der Kreis gehört zu einer Gruppenliste; die Bindung wird dort gelöst.")
     _release(db, actor, source, keep_members=keep_members)
     db.commit()
@@ -793,6 +1012,7 @@ def list_editor_count(db: Session, tenant_id: int) -> int:
 def preview(
     db: Session, tenant_id: int, *, kind: str, list_id: uuid.UUID, person_column: str, label_column: str | None,
     filter_column: str | None, filter_value: str | None, circle: Circle | None,
+    filter_option_id: str | None = None, filter_bool: bool | None = None,
 ) -> CircleSourcePreview:
     """Was eine Bindung heute ergäbe - schreibt nichts."""
     definition = get_definition(db, tenant_id, list_id)
@@ -800,10 +1020,10 @@ def preview(
     entries = _entries(db, definition.id)
     plans: list[tuple[str, int | None, set[int]]] = []
     if kind == KIND_COLUMN:
-        filter_col = _column(definition, filter_column, allowed=FILTER_TYPES, field_name="filter_column") if filter_value else None
+        filter_ = _validated_filter(definition, filter_column, filter_value, filter_option_id, filter_bool)
         wanted: set[int] = set()
         for entry in entries:
-            if _matches(entry, filter_col, filter_value):
+            if _matches(entry, filter_):
                 wanted.update(_people_of(entry, person))
         plans.append((circle.name if circle else "", None, _eligible(db, tenant_id, wanted)))
     else:
@@ -860,15 +1080,26 @@ def read_sources(db: Session, tenant_id: int, sources: list[CircleSource] | None
     for circle in circles:
         by_source[circle.source_id].append(CircleSourceCircleRef(
             id=circle.public_id, name=circle.name, archived=circle.archived_at is not None, entry_id=entry_public.get(circle.source_entry_id),
+            column_id=circle.source_key,
         ))
     result = []
     for source in sources:
+        if source.kind in MATRIX_KINDS:
+            from app.services import circle_source_matrix
+
+            result.append(CircleSourceRead(
+                id=source.public_id, kind=source.kind, last_synced_at=source.last_synced_at, circles=by_source[source.id],
+                **circle_source_matrix.read_fields(db, source),
+            ))
+            continue
         definition = definitions.get(source.list_definition_id) if source.list_definition_id else None
         result.append(CircleSourceRead(
             id=source.public_id, kind=source.kind, list_id=definition.public_id if definition else None,
             list_name=definition.name if definition else None, person_column=_column_key(definition, source.person_column_id),
             label_column=_column_key(definition, source.label_column_id), filter_column=_column_key(definition, source.filter_column_id),
-            filter_value=source.filter_value, missing=definition is None, last_synced_at=source.last_synced_at, circles=by_source[source.id],
+            filter_value=source.filter_value, filter_option_id=source.filter_option_id, filter_bool=source.filter_bool,
+            missing=definition is None, filter_missing=_source_filter(definition, source).missing,
+            last_synced_at=source.last_synced_at, circles=by_source[source.id],
         ))
     return result
 
@@ -947,14 +1178,19 @@ def run_job(db: Session) -> dict[str, int]:
     from app.core.tenant_scope import tenant_scope
 
     stats = {"sources": 0, "deviations": 0, "added": 0, "removed": 0, "failed": 0}
-    tenant_ids = sorted(set(db.scalars(select(CircleSource.tenant_id).where(CircleSource.list_definition_id.is_not(None)))))
+    from app.services import circle_source_matrix
+
+    tenant_ids = sorted(set(db.scalars(select(CircleSource.tenant_id).where(CircleSource.list_definition_id.is_not(None))))
+                        | circle_source_matrix.job_tenants(db))
     db.commit()
     for tenant_id in tenant_ids:
         try:
             with tenant_scope(db, tenant_id):
-                for source in db.scalars(
+                list_sources = db.scalars(
                     select(CircleSource).where(CircleSource.tenant_id == tenant_id, CircleSource.list_definition_id.is_not(None)).order_by(CircleSource.id)
-                ).all():
+                ).all()
+                # Matrix-Quellen (L4): aus dem geltenden, abgeschlossenen Protokoll
+                for source in [*list_sources, *circle_source_matrix.job_sources(db, tenant_id)]:
                     diffs = apply_source(db, source, actor=None, reason="nightly")
                     stats["sources"] += 1
                     stats["deviations"] += len(diffs)
@@ -985,10 +1221,14 @@ def export_rows(db: Session, tenant_id: int) -> list[dict[str, Any]]:
         definition = definitions.get(source.list_definition_id)
         rows.append({
             "id": source.id, "public_id": str(source.public_id), "kind": source.kind, "list_definition_id": source.list_definition_id,
+            # Matrix-Quelle (L4): Anker nur als Schlüssel; am Ziel «Quelle fehlt», neu binden
+            "matrix_block_key": source.matrix_block_key, "matrix_row_id": source.matrix_row_id, "matrix_column_id": source.matrix_column_id,
             "person_column_key": _column_key(definition, source.person_column_id),
             "label_column_key": _column_key(definition, source.label_column_id),
             "filter_column_key": _column_key(definition, source.filter_column_id),
             "filter_value": source.filter_value,
+            "filter_option_id": source.filter_option_id,
+            "filter_bool": source.filter_bool,
         })
     return rows
 
@@ -1010,6 +1250,21 @@ def restore_sources(
     for row in rows:
         new_list_id = list_map.get(row.get("list_definition_id")) if row.get("list_definition_id") is not None else None
         definition = db.scalar(select(ListDefinition).where(ListDefinition.id == new_list_id, ListDefinition.tenant_id == tenant_id)) if new_list_id else None
+        if row.get("kind") in MATRIX_KINDS and row.get("matrix_block_key") and row.get("matrix_row_id"):
+            # Matrix-Quelle (L4): Vorlagen entstehen erst nach den Kreisen - am Ziel «Quelle fehlt», die
+            # Kreise behalten die letzten Mitglieder (nichts wird weiter); Kreis-Verwaltende binden neu
+            source = CircleSource(
+                tenant_id=tenant_id, kind=row["kind"], matrix_block_key=str(row["matrix_block_key"])[:64],
+                matrix_row_id=str(row["matrix_row_id"])[:128],
+                matrix_column_id=str(row["matrix_column_id"])[:128] if row.get("matrix_column_id") and row["kind"] == KIND_MATRIX_ROW else None,
+            )
+            db.add(source)
+            db.flush()
+            if row.get("id") is not None:
+                source_map[row["id"]] = source.id
+            if warnings is not None:
+                warnings.append(f"Kreis-Quelle {row.get('id')}: Matrix-Bindung kommt ohne Vorlage - Kreis behält die letzten Mitglieder (Quelle fehlt).")
+            continue
         kind = row.get("kind") if row.get("kind") in (KIND_COLUMN, KIND_ENTRIES) else None
         if kind is None:
             if warnings is not None:
@@ -1024,11 +1279,25 @@ def restore_sources(
         person_id, label_id, filter_id = column_id("person_column_key"), column_id("label_column_key"), column_id("filter_column_key")
         complete = definition is not None and person_id is not None and (kind != KIND_ENTRIES or label_id is not None) \
             and (row.get("filter_column_key") is None or filter_id is not None)
-        filter_value = (row.get("filter_value") or None) if complete and filter_id else None
+        filter_value = filter_option = filter_flag = None
+        if complete and filter_id:
+            # Genau eine Filterart passend zur Spalte (Export ist benutzerkontrolliert); passt nichts,
+            # bleibt die Quelle als «Quelle fehlt» stehen statt ungefiltert (nie weiter)
+            filter_type = next(c.value_type for c in definition.columns if c.id == filter_id)
+            raw_option, raw_flag = row.get("filter_option_id"), row.get("filter_bool")
+            if filter_type == field_values.CHOICE and isinstance(raw_option, str) and field_values.OPTION_ID_PATTERN.fullmatch(raw_option):
+                filter_option = raw_option
+            elif filter_type == field_values.BOOLEAN and isinstance(raw_flag, bool):
+                filter_flag = raw_flag
+            elif filter_type == field_values.TEXT and isinstance(row.get("filter_value"), str) and row["filter_value"].strip():
+                filter_value = row["filter_value"].strip()[:200]
+            else:
+                complete = False
         source = CircleSource(
             tenant_id=tenant_id, kind=kind, list_definition_id=definition.id if complete else None,
             person_column_id=person_id if complete else None, label_column_id=label_id if complete and kind == KIND_ENTRIES else None,
-            filter_column_id=filter_id if complete and filter_value else None, filter_value=filter_value,
+            filter_column_id=filter_id if complete and filter_id else None, filter_value=filter_value if complete else None,
+            filter_option_id=filter_option if complete else None, filter_bool=filter_flag if complete else None,
         )
         db.add(source)
         db.flush()
@@ -1045,6 +1314,8 @@ def restore_sources(
             values["source_id"] = source_map[row["source_id"]]
             if row.get("source_entry_id") in entry_map:
                 values["source_entry_id"] = entry_map[row["source_entry_id"]]
+            if row.get("source_key"):
+                values["source_key"] = str(row["source_key"])[:128]
         if row.get("frozen_from_id") in circle_map and row.get("frozen_at"):
             values["frozen_from_id"] = circle_map[row["frozen_from_id"]]
             frozen_at = row["frozen_at"]

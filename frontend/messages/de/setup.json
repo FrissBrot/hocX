@@ -378,9 +378,6 @@
       "existing": "Bereits vorhanden: {count, plural, one {# Vorlage} other {# Vorlagen}}",
       "create": "Vorlage anlegen und weiter",
       "created": "Vorlage «{name}» angelegt",
-      "wordTitle": "Alte Protokolle aus Word?",
-      "wordText": "hocX liest bestehende Protokolle ein, mit Anwesenheit, Pendenzen und Terminen.",
-      "wordOpen": "Word-Import öffnen",
       "previewTitle": "{name} vom 04.12.2026"
     },
     "events": {

@@ -561,6 +561,7 @@
     "unknown": "Erreur inconnue.",
     "staging_insufficient": "Espace local insuffisant pour le dump de la base.",
     "pg_client_too_old": "Le client PostgreSQL de l'image est plus ancien que le serveur.",
+    "rls_scope_missing": "Le rôle de base de données de la sauvegarde ne voit pas toutes les organisations à cause de la sécurité au niveau des lignes.",
     "pg_dump_failed": "pg_dump a échoué.",
     "pg_dump_invalid": "Le dump de la base n'est pas lisible.",
     "repository_id_mismatch": "Le dépôt n'a pas l'identité épinglée.",

@@ -10,6 +10,9 @@ from __future__ import annotations
 import csv
 import io
 import re
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Iterable
 
 from app.documents.catalog import BlockSpec
@@ -81,25 +84,68 @@ def cell_text(cell: Cell, strings: dict[str, str]) -> str:
     return value
 
 
+@dataclass(frozen=True)
+class TypedCell:
+    """Zelle mit echtem Typ für CSV/Excel (Listen, 1.17 L3): Excel bekommt eine Zahl- bzw.
+    Datumszelle, CSV den Text ``text`` (Zahl ohne Tausendertrenner, Datum TT.MM.JJJJ, Ja/Nein in
+    der Dokumentsprache)."""
+
+    value: Decimal | date | str
+    text: str
+    decimals: int | None = None
+
+    def __str__(self) -> str:
+        return self.text
+
+
+def cell_value(cell: Cell, strings: dict[str, str]) -> "str | TypedCell":
+    """Wie ``cell_text``, aber typisiert, wenn die Zelle einen Exportwert trägt (``Cell.export``)."""
+    export = cell.export
+    if export is None:
+        return cell_text(cell, strings)
+    if export.kind == "bool":
+        word = strings.get("fieldValue.yes" if export.value == "1" else "fieldValue.no", "")
+        return TypedCell(word, word)
+    if export.kind == "date":
+        try:
+            parsed = date.fromisoformat(export.value)
+        except ValueError:
+            return cell_text(cell, strings)
+        return TypedCell(parsed, parsed.strftime("%d.%m.%Y"))
+    try:
+        number = Decimal(export.value)
+    except InvalidOperation:
+        return cell_text(cell, strings)
+    if not number.is_finite():
+        return cell_text(cell, strings)
+    if export.decimals is not None and 0 <= export.decimals <= 4:
+        try:
+            number = number.quantize(Decimal(1).scaleb(-export.decimals), rounding=ROUND_HALF_UP)
+        except InvalidOperation:
+            return cell_text(cell, strings)
+    return TypedCell(number, format(number, "f"), export.decimals)
+
+
 def header_text(column: TableColumn, strings: dict[str, str]) -> str:
     if column.label_key:
         return strings.get(column.label_key, column.label_key)
     return column.label or ""
 
 
-def table_rows(table: TableData, strings: dict[str, str]) -> list[list[str]]:
-    """Kopfzeile plus Zeilen; bei Gruppen eine zusätzliche Spalte mit dem Gruppenlabel."""
+def table_rows(table: TableData, strings: dict[str, str]) -> list[list[Any]]:
+    """Kopfzeile plus Zeilen; bei Gruppen eine zusätzliche Spalte mit dem Gruppenlabel. Zellen mit
+    Exportwert (Listen: Zahl, Datum, Ja/Nein) kommen als ``TypedCell``, alle anderen als Text."""
     grouped = any(group.label or group.label_key for group in table.groups)
     header = [header_text(column, strings) for column in table.columns]
     rows = [([strings.get("col.group", "")] if grouped else []) + header]
     for group in table.groups:
         label = group.label or (strings.get(group.label_key, "") if group.label_key else "")
         for row in group.rows:
-            rows.append(([label] if grouped else []) + [cell_text(cell, strings) for cell in row.cells])
+            rows.append(([label] if grouped else []) + [cell_value(cell, strings) for cell in row.cells])
         if group.subtotal:
-            rows.append(([label] if grouped else []) + [cell_text(cell, strings) for cell in group.subtotal])
+            rows.append(([label] if grouped else []) + [cell_value(cell, strings) for cell in group.subtotal])
     if table.totals:
-        rows.append(([""] if grouped else []) + [cell_text(cell, strings) for cell in table.totals])
+        rows.append(([""] if grouped else []) + [cell_value(cell, strings) for cell in table.totals])
     return rows
 
 
@@ -165,6 +211,10 @@ _PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,'’]\d+)*%?(?: ?(?:[A-Z]{3}|[€$£]
 
 
 def _csv_cell(value: Any) -> Any:
+    if isinstance(value, TypedCell):
+        # Zahl aus geprüftem Decimal (auch negativ ohne Apostroph), Datum, Ja/Nein-Wort: kein
+        # Benutzertext, aber trotzdem durch dieselbe Prüfung (Ja/Nein-Wörter sind Übersetzungen)
+        value = value.text
     if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES) and not _PLAIN_NUMBER.fullmatch(value):
         return "'" + value
     return value
@@ -209,10 +259,14 @@ def to_xlsx(tables: list[tuple[str, list[list[str]]]]) -> bytes:
         for row_index, row in enumerate(rows, start=1):
             # Steuerzeichen entfernt (#46); openpyxl speichert Strings mit führendem «=» als Formel:
             # Zellinhalte sind immer Text (Formel-Injection, siehe _FORMULA_PREFIXES).
-            sheet.append([excel_text(cell) for cell in row])
-            for cell in sheet[row_index]:
+            sheet.append([_excel_value(cell) for cell in row])
+            for source, cell in zip(row, sheet[row_index]):
                 if isinstance(cell.value, str) and cell.data_type == "f":
                     cell.data_type = "s"
+                if isinstance(source, TypedCell) and isinstance(source.value, Decimal):
+                    cell.number_format = _number_format(source.decimals)
+                elif isinstance(source, TypedCell) and isinstance(source.value, date):
+                    cell.number_format = "DD.MM.YYYY"
             if row_index == 1:
                 for cell in sheet[1]:
                     cell.font = Font(bold=True)
@@ -222,6 +276,23 @@ def to_xlsx(tables: list[tuple[str, list[list[str]]]]) -> bytes:
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
+
+
+def _excel_value(value: Any) -> Any:
+    """Echte Zahl/Datum für typisierte Zellen; alles andere als Text (excel_text: Steuerzeichen
+    entfernt, Formelschutz)."""
+    if isinstance(value, TypedCell):
+        if isinstance(value.value, (Decimal, date)):
+            return value.value
+        return excel_text(value.text)
+    return excel_text(value)
+
+
+def _number_format(decimals: int | None) -> str:
+    # Tausendertrenner und Dezimalzeichen setzt Excel nach Gebietsschema; Nachkommastellen aus der Spalte
+    if decimals is None:
+        return "General"
+    return "#,##0" + ("." + "0" * decimals if decimals else "")
 
 
 def encrypt_xlsx(content: bytes, password: str) -> bytes:

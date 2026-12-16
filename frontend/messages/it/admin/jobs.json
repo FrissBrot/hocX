@@ -1,7 +1,7 @@
 {
   "uploadPipeline": {
     "title": "Pipeline file",
-    "description": "A che punto sono i file da tutti i percorsi di caricamento (immagine verbale, galleria, importazione Word, Abgabebox) - risultato della scansione e origine per file, aggiornato ogni 15 secondi.",
+    "description": "A che punto sono i file da tutti i percorsi di caricamento (immagine verbale, galleria, Abgabebox) - risultato della scansione e origine per file, aggiornato ogni 15 secondi.",
     "noUploadsYet": "Ancora nessun caricamento.",
     "tenantLabel": "Organizzazione",
     "originLabel": "Origine",
@@ -118,7 +118,7 @@
     "jobNames": {
       "upload_pipeline_rescan": {
         "title": "Nuova scansione caricamenti interni",
-        "description": "Scansiona di nuovo immagini dei verbali, caricamenti della galleria e importazioni Word che non è stato possibile scansionare al caricamento."
+        "description": "Scansiona di nuovo immagini dei verbali e caricamenti della galleria che non è stato possibile scansionare al caricamento."
       },
       "abgabebox_rescan": {
         "title": "Nuova scansione Abgabebox",
@@ -407,6 +407,30 @@
       "event_attendance_sync": {
         "title": "Aggiornare le presenze agli appuntamenti",
         "description": "Ogni 15 minuti: aggiorna le liste degli appuntamenti aperti con presenze (cerchie, ruoli, entrate e uscite, valori predefiniti). Le viste in lettura mostrano già i nuovi invitati."
+      },
+      "publication_consistency": {
+        "title": "Controllo delle pubblicazioni",
+        "description": "Controlla ogni giorno tutte le pubblicazioni e ritira ciò che non può più essere «pubblico» (p. es. multe aggiunte dopo la chiusura, contesto di un file classificato più in alto). Lo segnala alla persona che ha pubblicato."
+      },
+      "assistant_credits": {
+        "title": "Assistente: contingente e budget",
+        "description": "Libera le prenotazioni bloccate dopo 15 minuti, elimina quelle chiuse dopo due giorni, attiva l'arresto d'emergenza al raggiungimento del budget mensile e lo disattiva il mese successivo."
+      },
+      "contact_history_purge": {
+        "title": "Pulire lo storico dei dati di contatto",
+        "description": "Ogni giorno: elimina i vecchi valori nello storico dei dati di contatto quando il termine impostato dall’organizzazione è scaduto. Senza termine (predefinito) lo storico resta illimitato."
+      },
+      "list_assignment_sync": {
+        "title": "Allineamento delle assegnazioni dalle liste",
+        "description": "Allinea ogni giorno il registro delle assegnazioni di tutte le liste con «Mostra nel profilo» e crea una lista delle funzioni mancante. Ogni modifica di una lista si allinea già al salvataggio."
+      },
+      "assistant_reconcile": {
+        "title": "Assistente: riconciliazione consumi",
+        "description": "Confronta ogni giorno il totale dei token con il consumo presso il fornitore; uno scarto oltre il 10 % appare in «Richiede attenzione». Senza credenziali «non configurato»."
+      },
+      "assistant_models_check": {
+        "title": "Assistente: controllo elenco modelli",
+        "description": "Verifica ogni giorno i modelli della tabella con l'elenco del fornitore (prezzo, beta, rimosso)."
       }
     },
     "kpis": {

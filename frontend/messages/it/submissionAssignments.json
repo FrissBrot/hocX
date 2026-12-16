@@ -744,7 +744,8 @@
     "confirmLinkViewers": "Chi ha aperto la consegna tramite un link non la vede più – nemmeno i propri file.",
     "confirmFilesStay": "I file già consegnati restano nella consegna.",
     "confirmResponsibleField": "Le persone del campo «{name}» mantengono i loro compiti e caricano lì.",
-    "confirmResponsible": "I responsabili mantengono i loro compiti e caricano lì."
+    "confirmResponsible": "I responsabili mantengono i loro compiti e caricano lì.",
+    "withLinkBadge": "Con link"
   },
   "cards": {
     "copyLink": "Copia link",
@@ -755,7 +756,8 @@
     "missing": "{count, plural, one {ne manca ancora #} other {ne mancano ancora #}}",
     "cannotSubmit": "{count, plural, one {# persona non può consegnare (nessun login)} other {# persone non possono consegnare (nessun login)}}",
     "cannotSubmitNames": "Queste persone non possono consegnare perché non hanno un login: {names}.",
-    "cannotSubmitNamesMore": "Queste persone non possono consegnare perché non hanno un login: {names} e altri {count}."
+    "cannotSubmitNamesMore": "Queste persone non possono consegnare perché non hanno un login: {names} e altri {count}.",
+    "copyLinkFor": "Copia link: {title}"
   },
   "elementState": {
     "upcoming": "Non ancora aperto",
@@ -781,6 +783,14 @@
       "eventsFromDay": "Ogni volta dal giorno dell'evento, aperta finché non la chiudi",
       "openUntilClosed": "Aperta finché non la chiudi",
       "until": "Fino al {date}"
+    },
+    "timingLine": {
+      "eventsBoth": "ogni volta da {before, plural, one {# giorno} other {# giorni}} prima fino a {after, plural, =0 {il giorno stesso} one {# giorno dopo} other {# giorni dopo}}",
+      "eventsAfter": "ogni volta fino a {after, plural, =0 {il giorno stesso} one {# giorno dopo} other {# giorni dopo}}",
+      "eventsBefore": "ogni volta da {before, plural, one {# giorno} other {# giorni}} prima, aperta finché non la chiudi",
+      "eventsFromDay": "ogni volta dal giorno dell'evento, aperta finché non la chiudi",
+      "openUntilClosed": "aperta finché non la chiudi",
+      "until": "fino al {date}"
     },
     "doneNoun": "{source, select, events {{count, plural, one {evento con consegna} other {eventi con consegna}}} list {{count, plural, one {voce con consegna} other {voci con consegna}}} other {{count, plural, one {campo con consegna} other {campi con consegna}}}}",
     "countOf": "<strong>{done}</strong> di {total}",

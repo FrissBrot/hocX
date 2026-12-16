@@ -1,7 +1,7 @@
 """Tests for AdminUploadPipelineStatusService (the "Datei-Pipeline" admin overview:
 scan_status per file across every internal upload source plus abgabebox's quarantine
 filesystem) and the GET /api/admin/upload-pipeline-status route. Row builders mirror
-test_storage_usage.py's _make_protocol_image/_make_word_import_document/
+test_storage_usage.py's _make_protocol_image/
 _make_submission_upload_file/_make_gallery_image so a stored_file lands in the same
 category the "Dateien" overview (and this pipeline view) would classify it under."""
 
@@ -11,7 +11,7 @@ import uuid
 
 from app.api.routes import admin as admin_routes
 from app.core.admin_security import CurrentAdmin
-from app.models.entities import GalleryImage, ProtocolImage, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile, WordImportDocument
+from app.models.entities import GalleryImage, ProtocolImage, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile
 from app.services.admin_upload_pipeline_status_service import AdminUploadPipelineStatusService
 from tests.factories import (
     make_list_definition,
@@ -38,23 +38,6 @@ def _make_protocol_image(db, tenant_id, *, scan_status="clean"):
     db.add(stored_file)
     db.flush()
     db.add(ProtocolImage(protocol_element_block_id=block.id, stored_file_id=stored_file.id, sort_index=0))
-    db.flush()
-    return stored_file
-
-
-def _make_word_import_document(db, tenant_id, *, scan_status="pending"):
-    template = make_template(db, tenant_id)
-    stored_file = StoredFile(
-        tenant_id=tenant_id, original_name="bericht.docx",
-        mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        storage_path="uploads/word-imports/tenant-x/doc.docx", file_size_bytes=2000, scan_status=scan_status,
-    )
-    db.add(stored_file)
-    db.flush()
-    db.add(WordImportDocument(
-        tenant_id=tenant_id, template_id=template.id, stored_file_id=stored_file.id,
-        original_filename="bericht.docx", display_name="bericht.docx", status="eingelesen",
-    ))
     db.flush()
     return stored_file
 
@@ -103,7 +86,6 @@ def _admin() -> CurrentAdmin:
 def test_overview_summary_counts_every_source_and_scan_status(db):
     tenant = make_tenant(db)
     _make_protocol_image(db, tenant.id, scan_status="clean")
-    _make_word_import_document(db, tenant.id, scan_status="pending")
     _make_gallery_image(db, tenant.id, scan_status="clean")
     _make_submission_upload_file(db, tenant.id, scan_status="infected")
 
@@ -111,7 +93,6 @@ def test_overview_summary_counts_every_source_and_scan_status(db):
 
     by_key = {(entry.source, entry.scan_status): entry.count for entry in overview.summary}
     assert by_key[("protocol_image", "clean")] == 1
-    assert by_key[("word_import", "pending")] == 1
     assert by_key[("gallery_upload", "clean")] == 1
     assert by_key[("submission_upload", "infected")] == 1
 

@@ -92,6 +92,13 @@ def channels(db, monkeypatch):
     state = {"mails": [], "ntfy": [], "notices": []}
     email_transport.override_transport(lambda config, email: state["mails"].append(email))
     monkeypatch.setattr(ntfy_client, "send", lambda **kwargs: state["ntfy"].append(kwargs))
+    # deliver() speichert den Versandstatus in einer eigenen Session (wie im Betrieb, nach der Antwort).
+    # Ist die Einstellungszeile schon committet (frische Datenbank, andere Datei lief davor), hält die
+    # offene Test-Transaktion sie gesperrt und der UPDATE wartet endlos. Der Status hat eigene Tests.
+    from app.notifications import delivery_status
+
+    monkeypatch.setattr(delivery_status, "record_success", lambda _db: None)
+    monkeypatch.setattr(delivery_status, "record_failure", lambda _db, _exc, **kwargs: None)
 
     monkeypatch.setattr(admin_action_alert, "alert", _REAL_ALERT)
     original = _REAL_DELIVER

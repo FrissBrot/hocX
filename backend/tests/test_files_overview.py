@@ -1,5 +1,5 @@
 """Tests for the "Dateien" overview page's backend: StoredFileRepository.list_tenant_files
-(UNION ALL across protocol_image / word_import / submission_upload) and FileService.
+(UNION ALL across protocol_image / submission_upload / gallery_upload / protocol_export) and FileService.
 list_tenant_files (content_url/ref_href derivation on top). Route-level require_writer
 gating is tested by calling the route function directly as a plain callable, same
 convention as tests/test_protocol_element_list_snapshot_routes.py.
@@ -8,9 +8,10 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 
 from app.api.routes import files as files_routes
-from app.models.entities import PhotoAlbum, PhotoAlbumItem, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile, WordImportDocument
+from app.models.entities import PhotoAlbum, PhotoAlbumItem, StoredFile, SubmissionAssignment, SubmissionUpload, SubmissionUploadFile
 from app.services.file_service import FileService
 from app.services.capture_date import upload_day
 from tests.factories import (
@@ -26,9 +27,9 @@ from tests.factories import (
 service = FileService()
 
 
-def _make_protocol_image(db, tenant_id, *, mime_type="image/png", scan_status="clean", created_by=None):
+def _make_protocol_image(db, tenant_id, *, mime_type="image/png", scan_status="clean", created_by=None, protocol_number="7/2026"):
     template = make_template(db, tenant_id)
-    protocol = make_protocol(db, tenant_id, template.id, protocol_number="7/2026", protocol_date=date(2026, 3, 4))
+    protocol = make_protocol(db, tenant_id, template.id, protocol_number=protocol_number, protocol_date=date(2026, 3, 4))
     element = make_protocol_element(db, protocol.id)
     block = make_protocol_element_block(db, element.id, configuration_snapshot_json={})
     stored_file = StoredFile(
@@ -42,24 +43,6 @@ def _make_protocol_image(db, tenant_id, *, mime_type="image/png", scan_status="c
     db.add(image)
     db.flush()
     return protocol, stored_file
-
-
-def _make_word_import_document(db, tenant_id, *, display_name="1. Hock vom 14.10.2026.docx"):
-    template = make_template(db, tenant_id)
-    stored_file = StoredFile(
-        tenant_id=tenant_id, original_name=display_name,
-        mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        storage_path="uploads/word-imports/tenant-x/doc.docx",
-    )
-    db.add(stored_file)
-    db.flush()
-    document = WordImportDocument(
-        tenant_id=tenant_id, template_id=template.id, stored_file_id=stored_file.id,
-        original_filename=display_name, display_name=display_name, status="eingelesen",
-    )
-    db.add(document)
-    db.flush()
-    return document, stored_file
 
 
 def _make_submission_upload_file(db, tenant_id, *, filename="beleg.pdf", delete_comment=None):
@@ -105,6 +88,22 @@ def _make_gallery_image(db, tenant_id, *, mime_type="image/png", scan_status="cl
     return stored_file
 
 
+def _make_document_upload(db, tenant_id, *, filename="1. Hock vom 14.10.2026.docx"):
+    """Dokument der Ablage (Dateien-Seite): eine Datei ohne Bild-MIME, Herkunft gallery_upload."""
+    from app.models.entities import GalleryImage
+
+    stored_file = StoredFile(
+        tenant_id=tenant_id, original_name=filename,
+        mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        storage_path="uploads/tenant-x/documents/doc.docx", file_size_bytes=2000, scan_status="clean",
+    )
+    db.add(stored_file)
+    db.flush()
+    db.add(GalleryImage(tenant_id=tenant_id, stored_file_id=stored_file.id))
+    db.flush()
+    return stored_file
+
+
 def test_list_tenant_files_includes_gallery_upload_with_expected_shape(db):
     tenant = make_tenant(db)
     stored_file = _make_gallery_image(db, tenant.id, tags=["Sommerlager"])
@@ -136,23 +135,6 @@ def test_list_tenant_files_includes_protocol_image_with_context(db):
     assert item.ref_label == "7/2026"
     assert item.ref_href == f"/protocols/{protocol.public_id}"
     assert item.content_url == f"/api/stored-files/{stored_file.public_id}/content"
-
-
-def test_list_tenant_files_includes_word_import_document(db):
-    tenant = make_tenant(db)
-    document, stored_file = _make_word_import_document(db, tenant.id)
-
-    items = service.list_tenant_files(db, tenant.id)
-
-    assert len(items) == 1
-    item = items[0]
-    assert item.source == "word_import"
-    assert item.is_image is False
-    assert item.ref_label == document.display_name
-    assert item.ref_href is None
-    assert item.content_url == f"/api/stored-files/{stored_file.public_id}/content"
-    # .docx/.pdf are never images - no thumbnail to load, the grid shows a type icon instead.
-    assert item.thumbnail_url is None
 
 
 def test_list_tenant_files_sets_thumbnail_url_for_protocol_images(db):
@@ -204,7 +186,7 @@ def test_list_tenant_files_excludes_other_tenant_files(db):
 def test_list_tenant_files_only_images_filters_out_documents(db):
     tenant = make_tenant(db)
     _make_protocol_image(db, tenant.id)
-    _make_word_import_document(db, tenant.id)
+    _make_document_upload(db, tenant.id)
 
     all_items = service.list_tenant_files(db, tenant.id)
     image_items = service.list_tenant_files(db, tenant.id, only_images=True)
@@ -217,13 +199,13 @@ def test_list_tenant_files_only_images_filters_out_documents(db):
 def test_list_tenant_files_exclude_images_filters_out_photos(db):
     tenant = make_tenant(db)
     _make_protocol_image(db, tenant.id)
-    _make_word_import_document(db, tenant.id)
+    _make_document_upload(db, tenant.id)
 
     file_items = service.list_tenant_files(db, tenant.id, exclude_images=True)
 
     assert len(file_items) == 1
     assert file_items[0].is_image is False
-    assert file_items[0].source == "word_import"
+    assert file_items[0].source == "gallery_upload"
 
 
 def test_list_tenant_files_source_filter(db):
@@ -239,7 +221,7 @@ def test_list_tenant_files_source_filter(db):
 
 def test_list_tenant_files_search_matches_original_name_case_insensitively(db):
     tenant = make_tenant(db)
-    _make_word_import_document(db, tenant.id, display_name="Jahresbericht 2026.docx")
+    _make_document_upload(db, tenant.id, filename="Jahresbericht 2026.docx")
 
     hits = service.list_tenant_files(db, tenant.id, search="jahresbericht")
     misses = service.list_tenant_files(db, tenant.id, search="protokoll")
@@ -253,7 +235,7 @@ def test_list_tenant_files_search_matches_tags_and_linked_protocol(db):
     eigene Tags und das verknuepfte Protokoll/Abgabe/Termin."""
     tenant = make_tenant(db)
     _, stored_file = _make_protocol_image(db, tenant.id)
-    _make_word_import_document(db, tenant.id, display_name="Jahresbericht 2026.docx")
+    _make_document_upload(db, tenant.id, filename="Jahresbericht 2026.docx")
     service.update_stored_file_tags(db, stored_file, ["Sommerlager"])
 
     by_tag = service.list_tenant_files(db, tenant.id, search="sommerl")
@@ -373,14 +355,14 @@ def test_list_files_route_returns_items_for_writer_role(db, album_filter):
 def test_list_tenant_files_defaults_tags_to_empty_and_sets_origin_tag_per_source(db):
     tenant = make_tenant(db)
     _make_protocol_image(db, tenant.id)
-    _make_word_import_document(db, tenant.id)
+    _make_document_upload(db, tenant.id)
     _make_submission_upload_file(db, tenant.id)
 
     items = {item.source: item for item in service.list_tenant_files(db, tenant.id)}
 
     assert all(item.tags == [] for item in items.values())
     assert items["protocol_image"].origin_tag == "Protokoll 7/2026 – Test Block"
-    assert items["word_import"].origin_tag == "Word-Import: 1. Hock vom 14.10.2026.docx"
+    assert items["gallery_upload"].origin_tag == "Direkt hochgeladen"
     assert items["submission_upload"].origin_tag == "Abgabe: Fotos Sommerlager"
 
 
@@ -398,7 +380,7 @@ def test_update_stored_file_tags_normalizes_trims_dedupes_and_drops_blanks(db):
 def test_list_tenant_files_tags_filter_matches_custom_tag(db):
     tenant = make_tenant(db)
     _, stored_file_a = _make_protocol_image(db, tenant.id)
-    _make_word_import_document(db, tenant.id)
+    _make_document_upload(db, tenant.id)
     service.update_stored_file_tags(db, stored_file_a, ["Wichtig"])
 
     items = service.list_tenant_files(db, tenant.id, tags=["Wichtig"])
@@ -410,7 +392,7 @@ def test_list_tenant_files_tags_filter_matches_custom_tag(db):
 def test_list_tenant_files_tags_filter_matches_origin_tag(db):
     tenant = make_tenant(db)
     _, stored_file_a = _make_protocol_image(db, tenant.id)
-    _make_word_import_document(db, tenant.id)
+    _make_document_upload(db, tenant.id)
 
     items = service.list_tenant_files(db, tenant.id, tags=["Protokoll 7/2026 – Test Block"])
 
@@ -501,24 +483,6 @@ def test_list_tenant_files_protocol_image_group_date_and_context_label(db):
     assert len(items) == 1
     assert items[0].group_date == protocol.protocol_date
     assert items[0].context_label == "Protokoll 7/2026 · Test Block"
-
-
-def test_list_tenant_files_word_import_group_date_and_context_label(db):
-    tenant = make_tenant(db)
-    document, stored_file = _make_word_import_document(db, tenant.id, display_name="1. Hock vom 14.10.2026.docx")
-    assert document.protocol_date is None  # not every imported doc has a recognized date
-
-    items = service.list_tenant_files(db, tenant.id)
-
-    assert len(items) == 1
-    assert items[0].group_date == upload_day(stored_file.created_at)  # Schweizer Kalendertag, nicht UTC
-    assert items[0].context_label == document.display_name
-
-    document.protocol_date = date(2026, 10, 14)
-    db.commit()
-
-    items = service.list_tenant_files(db, tenant.id)
-    assert items[0].group_date == date(2026, 10, 14)
 
 
 def test_list_tenant_files_submission_upload_group_date_and_context_label(db):
@@ -790,3 +754,27 @@ def test_search_does_not_reveal_text_of_a_draft_the_account_cannot_read(db):
     photographer = _photographer(tenant.id)
     assert _list(db, photographer, search="Geheimplan") == []
     assert [item.id for item in _list(db, photographer, search="lager-foto")] == [stored_file.public_id]
+
+
+def test_connector_never_lists_word_originals_attached_to_a_protocol(db):
+    """Word-Originale als Protokollanhang (Migration 1650) gehen nie an Claude-Connector/Assistent -
+    auch nicht nach Umbenennen des Abschnitts (Merkmal: Protokollanhang, der kein Foto ist).
+    Protokollbilder bleiben für Claude sichtbar, in der App bleibt alles."""
+    from app.repositories.connector_scope import ConnectorPhotoScope
+
+    tenant = make_tenant(db)
+    _, photo = _make_protocol_image(db, tenant.id, mime_type="image/png")
+    _, original = _make_protocol_image(db, tenant.id, mime_type="application/pdf", protocol_number="9/2026")
+    from app.models.entities import ProtocolElement, ProtocolElementBlock, ProtocolImage
+
+    block = db.get(ProtocolElementBlock, db.scalar(select(ProtocolImage.protocol_element_block_id).where(ProtocolImage.stored_file_id == original.id)))
+    element = db.get(ProtocolElement, block.protocol_element_id)
+    element.origin, element.template_element_id, element.section_name_snapshot = "import", None, "Umbenannt"
+    db.flush()
+
+    scope = ConnectorPhotoScope(sources=("protocol_image",), unrestricted=True)
+    listed = {item.id for item in service.list_tenant_files(db, tenant.id, connector_scope=scope)}
+    app_listed = {item.id for item in service.list_tenant_files(db, tenant.id)}
+
+    assert photo.public_id in listed and original.public_id not in listed
+    assert {photo.public_id, original.public_id} <= app_listed

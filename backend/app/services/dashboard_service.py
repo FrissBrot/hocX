@@ -44,6 +44,7 @@ from app.core.swiss_date import swiss_today
 from app.core import runtime_metrics
 from app.core.dashboard_catalog_generated import CATALOG
 from app.core.db import run_in_savepoint
+from app.core.request_memo import request_memo
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import CycleConfig, Event, FinanceAccount, FinanceTransaction, Tenant, UserDashboardPreference
@@ -776,9 +777,21 @@ def setup_open_for(db: Session, user: CurrentUser, errors: list[tuple[str, Excep
     return summary["mode"] != "off" and summary["progress"]["open"] > 0
 
 
-def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tuple[str, Exception]]]:
+def dashboard(
+    db: Session, user: CurrentUser, timings: dict[str, float] | None = None,
+) -> tuple[dict[str, Any], list[tuple[str, Exception]]]:
     """``GET /api/dashboard``: Schwerpunkt, Layout und je Widget im Layout Zustand, Aktionen und
-    kleine Zusammenfassung. Gibt zusätzlich die unerwarteten Fehler zurück (die Route protokolliert)."""
+    kleine Zusammenfassung. Gibt zusätzlich die unerwarteten Fehler zurück (die Route protokolliert).
+    ``timings`` bekommt je Widget die Laufzeit in ms (Server-Timing-Header der Route)."""
+    # Sichtbarkeits-Bausteine (Lesekreise, Aufträge über der Clearance) je Anfrage einmal laden
+    # statt in jedem Widget neu (1.17, TTFB); reine Lese-Anfrage, der Speicher endet mit ihr
+    with request_memo(db):
+        return _dashboard(db, user, timings)
+
+
+def _dashboard(
+    db: Session, user: CurrentUser, timings: dict[str, float] | None,
+) -> tuple[dict[str, Any], list[tuple[str, Exception]]]:
     apply_statement_timeout(db)
     errors: list[tuple[str, Exception]] = []
     setup_open = setup_open_for(db, user, errors)
@@ -795,6 +808,8 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
         started = time.monotonic()
         result = build_widget(db, user, item["id"])
         elapsed_ms = (time.monotonic() - started) * 1000
+        if timings is not None:
+            timings[item["id"]] = elapsed_ms
         runtime_metrics.observe_max("dashboard_widget_max_ms", elapsed_ms)
         if elapsed_ms > SLOW_WIDGET_LOG_MS:
             _logger.info("Dashboard-Widget %s: langsam (%d ms)", item["id"], elapsed_ms)
@@ -833,7 +848,10 @@ def _preference_or_default(db: Session, user: CurrentUser, errors: list[tuple[st
 
 
 def apply_statement_timeout(db: Session) -> None:
-    """Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren."""
+    """Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren.
+
+    JIT ist seit 1.17 für jede Verbindung der App aus (``app.core.db.APP_CONNECTION_OPTIONS``); das
+    frühere ``set_config('jit', 'off', true)`` je Transaktion (TTFB-Fix) ist damit überflüssig."""
     db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
 
 

@@ -40,7 +40,7 @@ Abo: Basic = Plan `starter`, Pro = `standard`, Business = `premium` (Codes bleib
 | `meetings.lists` | Sitzungen und Protokolle | Listen und Jahresstände | EXISTING | P1 | Basic | – |
 | `meetings.statistics` | Sitzungen und Protokolle | Auswertungen | EXISTING | P1 | Basic | – |
 | `meetings.calendar_feeds` | Sitzungen und Protokolle | Kalender-Abos | EXISTING | P1 | Basic | – |
-| `meetings.word_import` | Sitzungen und Protokolle | Word-/PDF-Import | PARTIAL | P1 | Basic | – |
+| `meetings.word_import` | Sitzungen und Protokolle | Word-/PDF-Import | ENTFERNT (1.17, Neubau geplant) | P1 | Basic | – |
 | `meetings.task_packages` | Sitzungen und Protokolle | Aufgabenpakete | EXISTING | P1 | Pro | `task_packages` |
 | `meetings.distribution` | Sitzungen und Protokolle | Versand von Einladung und Protokoll | PROPOSED | P0 | Basic | – |
 | `meetings.reminders` | Sitzungen und Protokolle | Erinnerungen | PROPOSED | P1 | Pro | – |
@@ -365,6 +365,8 @@ Persönliche ICS-Abos für Termine und Pendenzen.
 | Migrationsbedarf | keiner |
 
 ### `meetings.word_import` – Word-/PDF-Import
+
+> Entfernt in 1.17 (Nutzerentscheid 15.12.2026). Neubau: verlustfreier Import und «Vorlage aus Word». Der Abschnitt unten beschreibt den alten Stand.
 
 Bestehende Protokolle aus Word/PDF übernehmen.
 

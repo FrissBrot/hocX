@@ -267,7 +267,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 | Kalender-Abo (`calendar_feed_service._event_entries`) | nur mit `include_holidays` |
 | Terminliste (Frontend `event-manager.tsx`) | sichtbar mit Badge, eigener Seitenleisten-Filter, ausblendbar (localStorage) |
 | Dashboard «Nächste Termine» (`use-dashboard-data.ts`) | ausgeschlossen |
-| Fälligkeits-Termine (`routes/todos.py` due-events), Abgaben (`submission_repository.list_events_by_tag`), Aufgabenpakete, Word-Import | ausgeschlossen |
+| Fälligkeits-Termine (`routes/todos.py` due-events), Abgaben (`submission_repository.list_events_by_tag`), Aufgabenpakete | ausgeschlossen |
 | Suche (Ctrl+K) | durchsucht keine Termine – keine Änderung |
 
 ### Konfiguration

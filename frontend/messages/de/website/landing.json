@@ -255,8 +255,8 @@
       },
       "import": {
         "label": "Import",
-        "title": "Alte Protokolle mitnehmen, statt abtippen.",
-        "text": "Ein Assistent übernimmt ganze Ordner. Alte Word-Protokolle erkennt hocX als Protokolle.",
+        "title": "Alte Dokumente mitnehmen, ganze Ordner auf einmal.",
+        "text": "Ein Assistent übernimmt ganze Ordner in die Dateien, auch alte Word-Protokolle.",
         "point1": "Aus OneDrive, Google Drive, Dropbox und weiteren Online-Speichern",
         "point2": "Vorschau, bevor etwas übernommen wird",
         "point3": "E-Mail, sobald ein grosser Import fertig ist"
@@ -338,7 +338,7 @@
       "importProgress": "Import aus OneDrive läuft",
       "importCount": "2'104 von 3'280 Dateien",
       "importFile1": "Protokoll_GV.docx",
-      "importFile1Status": "Als Protokoll übernommen",
+      "importFile1Status": "In den Dateien",
       "importFile2": "Vorstand_März.docx",
       "importFile2Status": "Prüfen",
       "sourceOneDrive": "Microsoft 365",
@@ -348,9 +348,7 @@
       "sourceDropbox": "nur lesend",
       "sourceWebdav": "und weitere",
       "sourceZip": "vom eigenen Gerät",
-      "sourceWord": "ganze Ordner",
       "sourceZipName": "ZIP oder Ordner",
-      "sourceWordName": "Word-Protokolle",
       "video": "Video · 0:42",
       "submission": {
         "url": "abgabe.ihre-firma.ch/projektunterlagen",

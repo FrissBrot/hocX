@@ -10,14 +10,8 @@
     "frontend/components/events/event-manager.tsx": {
       "clickable-no-keyboard": 1
     },
-    "frontend/components/files/document-upload-modal.tsx": {
-      "role-without-keyboard": 1
-    },
     "frontend/components/files/files-table.tsx": {
       "clickable-no-keyboard": 2
-    },
-    "frontend/components/lists/structured-list-table.tsx": {
-      "clickable-no-keyboard": 1
     },
     "frontend/components/participants/participant-manager.tsx": {
       "clickable-no-keyboard": 1
@@ -44,9 +38,6 @@
       "clickable-no-keyboard": 1
     },
     "frontend/components/template/template-builder.tsx": {
-      "clickable-no-keyboard": 1
-    },
-    "frontend/components/tools/word-import-wizard.tsx": {
       "clickable-no-keyboard": 1
     },
     "frontend/components/users/role-management.tsx": {

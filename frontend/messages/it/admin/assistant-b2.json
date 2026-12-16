@@ -1,0 +1,90 @@
+{
+  "assistant": {
+    "tabs": {
+      "billing": "Fatturazione",
+      "packages": "Pacchetti"
+    },
+    "billing": {
+      "description": "Mese corrente: contingente da abbonamento e pacchetti, acquisto (token misurati × prezzo d'acquisto), ricavo (prezzo pacchetti pro rata) e margine. Solo numeri, mai contenuti. Le domande di seguito con cronologia inviano più token; ciò è incluso nell'acquisto misurato e quindi nel margine.",
+      "csv": "Scarica CSV",
+      "cost": "Acquisto",
+      "revenue": "Ricavo",
+      "margin": "Margine",
+      "negative": "negativo",
+      "quotaParts": "Abbonamento {plan} + pacchetti {packages}",
+      "budgetPercent": "Budget mensile utilizzato",
+      "requestsOpen": "Richieste di pacchetti aperte",
+      "stagesTitle": "Ripartizione per livello (30 giorni)",
+      "stagesHint": "Su tutte le organizzazioni, dalla riga di conteggio senza contenuto.",
+      "toolCalls": "Chiamate di strumenti",
+      "toolCallsAvg": "Media per domanda",
+      "tokensIn": "Token in entrata",
+      "tokensOut": "Token in uscita",
+      "confidential": "Riservato confermato",
+      "stageNone": "Senza livello (regola, saluto)",
+      "placeholdersTitle": "Segnaposto inviati per tipo (30 giorni)",
+      "placeholdersHint": "Quante volte l'anonimizzazione ha sostituito nomi, contatti, importi ecc. prima dell'invio.",
+      "placeholderType": "Tipo"
+    },
+    "packages": {
+      "title": "Pacchetti «domande al mese»",
+      "intro": "Catalogo come per i pacchetti di spazio. Un pacchetto aumenta il contingente mensile di un'organizzazione finché è assegnato.",
+      "code": "Codice",
+      "codeHelp": "Minuscole, cifre, - e _; un codice esistente modifica il pacchetto.",
+      "name": "Nome",
+      "credits": "Domande al mese",
+      "monthly": "Prezzo al mese (CHF)",
+      "yearly": "Prezzo all'anno (CHF)",
+      "sort": "Ordine",
+      "bookable": "Prenotabile",
+      "save": "Salva pacchetto",
+      "empty": "Ancora nessun pacchetto.",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "deleteConfirm": "Eliminare il pacchetto «{code}»? I pacchetti assegnati non si possono eliminare.",
+      "assignTitle": "Assegnazione alle organizzazioni",
+      "assignIntro": "Imposta la quantità (0 rimuove il pacchetto).",
+      "requestsLink": "{count, plural, =0 {Richieste di pacchetti} one {# richiesta di pacchetto aperta} other {# richieste di pacchetti aperte}}",
+      "package": "Pacchetto",
+      "choose": "Scegli pacchetto",
+      "quantity": "Quantità",
+      "quantityHelp": "0 rimuove il pacchetto.",
+      "assign": "Assegna",
+      "sum": "Domande al mese",
+      "remove": "Rimuovi",
+      "loading": "Caricamento …",
+      "assignEmpty": "Nessun pacchetto assegnato."
+    },
+    "checks": {
+      "title": "Riconciliazione con il fornitore",
+      "run": "Verifica ora",
+      "checkedAt": "Ultima verifica: {date}",
+      "never": "Mai verificato.",
+      "code": "Errore {code}",
+      "acknowledge": "Preso atto",
+      "acknowledgedAt": "Preso atto il {date}; nuovi riscontri riaprono il punto.",
+      "status": {
+        "ok": "In ordine",
+        "attention": "Segnalato",
+        "not_configured": "Non configurato",
+        "error": "Errore",
+        "format_unknown": "Formato sconosciuto"
+      },
+      "consumptions": {
+        "title": "Consumo (token)",
+        "hint": "Giornaliero: totale dei token del mese corrente fino a ieri rispetto al consumo presso il fornitore. Oltre il 10 % di scarto = punto in «Richiede attenzione». Se un'altra istanza usa lo stesso prodotto, i totali differiscono.",
+        "numbers": "Dal {from} al {to}: hocX {own} token, fornitore {provider} token ({percent, number} % di scarto)"
+      },
+      "models": {
+        "title": "Elenco modelli",
+        "hint": "Giornaliero: modelli e modelli di riserva della tabella rispetto all'elenco del fornitore (rimosso, beta, prezzo)."
+      },
+      "findings": {
+        "deviation": "Scarto {percent, number} %: hocX {own}, fornitore {provider} token",
+        "missing": "{model} manca nell'elenco del fornitore ({stages})",
+        "beta": "{model} è contrassegnato come beta dal fornitore ({stages})",
+        "price": "{model}: {field} in tabella {configured, number}, presso il fornitore {provider, number}"
+      }
+    }
+  }
+}
