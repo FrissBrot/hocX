@@ -26,6 +26,7 @@ from app.notifications import inbox as inbox_notifications
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.services import finance_confirm
 from app.models import FinanceAccount, Participant, ProtocolTodo, Tenant, TodoFine, TodoFineRule
 from app.schemas.todo_fines import (
     FineTariffAssignment,
@@ -459,6 +460,8 @@ def collect_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: C
 @router.post("/todo-fines/{fine_id}/reopen", response_model=TodoFineListItem)
 def reopen_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     tenant_id = _manage(user)
+    # Entfernt die Einzugsbuchung samt Belegen: wie Buchung löschen bestätigen (P4-O1)
+    finance_confirm.require_confirmation(user, "finance.fine_reopen")
     internal_id = _fine_id(db, fine_id, tenant_id)
     from app.models import TodoFine
     from app.services import finance_receipt_service
@@ -514,6 +517,7 @@ def refund_todo_fine(fine_id: uuid.UUID, payload: FineRefund, db: Session = Depe
     tenant_id = _manage(user)
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.FINANCE)
+    finance_confirm.require_confirmation(user, "finance.fine_refund")
     internal_id = _fine_id(db, fine_id, tenant_id)
     try:
         fine = refund_service.refund(

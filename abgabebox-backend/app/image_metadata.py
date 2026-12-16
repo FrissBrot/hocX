@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from app import parser_client
-from app.parser_protocol import ParserError, ParserRejected, call_socket, raw_exif_from_result
+from app.parser_protocol import INTERACTIVE_BUDGET_SECONDS, ParserError, ParserRejected, call_socket, raw_exif_from_result
 
 _DATETIME_RE = re.compile(r"^\s*(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?")
 _OFFSET_RE = re.compile(r"^([+-])(\d{2}):?(\d{2})$")
@@ -76,7 +76,8 @@ def extract(content: bytes) -> dict[str, Any]:
     now = datetime.now(UTC)
     # Die Datei öffnet nur der Parser-Dienst (C-06); hier werden nur dessen EXIF-Rohwerte ausgewertet.
     try:
-        reply = call_socket("metadata", content)
+        # Aus der Upload-Anfrage, Ergebnis optional (Backfill im Backend): kurzes Gesamtbudget (1.17, M1).
+        reply = call_socket("metadata", content, budget=INTERACTIVE_BUDGET_SECONDS)
     except ParserRejected:
         return {"metadata_scan_status": "unreadable", "metadata_scanned_at": now}
     except ParserError as exc:

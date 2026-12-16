@@ -1,4 +1,4 @@
-// Termin-/Todo-Felder, in die ein Textblock (Vorlagen-Element bzw. Word-Import-Textblock)
+// Termin-/Todo-Felder, in die ein Textblock (Vorlagen-Element)
 // per "Pro Termin"/"Pro Todo"-Rückschreibung direkt hineinschreiben kann.
 //
 // Nur die Feldnamen (Keys); die Bezeichnungen liegen in den Übersetzungen

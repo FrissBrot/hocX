@@ -9,7 +9,7 @@ type TFunc = (key: string, values?: Record<string, string | number | Date>) => s
 // ── Löschen ──────────────────────────────────────────────────────────────────────────────────
 
 /** In den Papierkorb darf nur ein Direkt-Upload der Galerie (Backend: file_trash_service,
- * `_is_gallery_main`). Fotos aus Protokollen, Abgaben, Word-Importen und Exporten gehören zu
+ * `_is_gallery_main`). Fotos aus Protokollen, Abgaben und Exporten gehören zu
  * ihrer Herkunft und werden dort entfernt - das Backend lehnt sie ohnehin ab. */
 export function isDeletable(item: Pick<FileOverviewItem, "source">): boolean {
   return item.source === "gallery_upload";

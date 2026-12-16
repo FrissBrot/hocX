@@ -27,7 +27,6 @@
     "gallery_upload": "Caricamento in galleria",
     "protocol_image": "Immagine nel verbale",
     "submission_upload": "Casella di consegna",
-    "word_import": "Importazione Word",
     "protocol_export": "Esportazione del verbale",
     "cloud_import": "Importazione cloud",
     "ecamp": "eCamp"
@@ -69,7 +68,7 @@
     "cloudBlocked": "Importazioni cloud: bloccate",
     "cloudReleased": "Importazioni cloud: Microsoft, Dropbox, WebDAV consentiti (mai Google)"
   },
-  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone dell'organizzazione. Anche i recapiti (e-mail, telefono, IBAN, numero AVS) vengono nascosti. Soprannomi, abbreviazioni, nomi di terzi e recapiti scritti in modo insolito restano visibili.",
+  "maskingLimits": "Vengono mascherati solo i nomi noti e i soprannomi registrati delle persone dell'organizzazione. Anche i recapiti (e-mail, telefono, IBAN, numero AVS) vengono nascosti. Soprannomi non registrati, abbreviazioni, nomi di terzi e recapiti scritti in modo insolito restano visibili.",
   "errors": {
     "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
     "claude_ack_required": "Conferma prima l'avviso.",
@@ -167,7 +166,7 @@
       "fixed": "Claude riceve solo il testo dei documenti, mai il file originale. Le foto passano dall’ambito Foto.",
       "narrow": "Limitare (vale per tutti i file sopra):",
       "sources": "Origine",
-      "defaultSources": "Archivio e verbale (senza importazione Word e consegne)",
+      "defaultSources": "Archivio e verbale (senza consegne)",
       "tags": "Tag",
       "anyTag": "Tutti i tag",
       "maskHelp": "Sostituisce i nomi noti nei nomi dei file e nel testo. La ricerca per nome file non è allora disponibile per Claude.",
@@ -472,7 +471,11 @@
       "submission_get": "Vedere una consegna",
       "submission_file_get": "Caricare un file di consegna",
       "hocx_whoami": "Spiegare la visibilità",
-      "todo_stats": "Contare le attività"
+      "todo_stats": "Contare le attività",
+      "protocol_search": "Cerca nei verbali",
+      "file_text_search": "Cerca nel testo dei file",
+      "attendance_stats": "Conta le presenze",
+      "stats_overview": "Statistiche dai verbali"
     },
     "loadMore": "Carica i più vecchi",
     "outcomeWithReason": "{outcome}: {reason}",

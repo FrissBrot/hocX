@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/editor-popups.css";
+
 import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 

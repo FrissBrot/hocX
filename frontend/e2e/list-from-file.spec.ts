@@ -7,7 +7,7 @@ import { buildXlsx } from "./xlsx-fixture";
 // Die Dateien entstehen zur Laufzeit; nur Testdaten des E2E-Stacks.
 
 type ListRead = { id: string; name: string; columns: { id: string; title: string; value_type: string }[] };
-type EntryRead = { values: Record<string, { text_value?: string }> };
+type EntryRead = { values: Record<string, { text_value?: string; number_value?: number | string }> };
 
 async function openFromFileDialog(page: Page) {
   await page.goto("/lists");
@@ -74,9 +74,10 @@ for (const format of ["csv", "xlsx"] as const) {
       const lists: ListRead[] = await (await request.get("/api/lists")).json();
       const created = lists.find((item) => item.id === createdId)!;
       expect(created.name).toBe(`Material ${suffix}`);
-      expect(created.columns.map((column) => [column.title, column.value_type])).toEqual([["Aufgabe", "text"], ["Anzahl", "text"]]);
+      // Seit 1.17 (L5) erkennt «Aus Datei» Zahlen
+      expect(created.columns.map((column) => [column.title, column.value_type])).toEqual([["Aufgabe", "text"], ["Anzahl", "number"]]);
       const entries: EntryRead[] = await (await request.get(`/api/lists/${createdId}/entries`)).json();
-      expect(entries.map((entry) => entry.values[created.columns[1].id]?.text_value)).toEqual(["3", "12"]);
+      expect(entries.map((entry) => Number(entry.values[created.columns[1].id]?.number_value))).toEqual([3, 12]);
     } finally {
       if (createdId) await request.delete(`/api/lists/${createdId}`);
     }

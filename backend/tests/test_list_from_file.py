@@ -110,7 +110,7 @@ def test_suggests_person_only_when_every_value_is_unique(db):
     assert types == {
         "Aufgabe": ("text", True), "Chef": ("participant", True), "Team": ("participants", True),
         # ein mehrdeutiger Wert genügt: kein Personenvorschlag
-        "Unklar": ("text", True), "Anlass": ("event", True), "Menge": ("text", True), "Leer": ("text", False),
+        "Unklar": ("text", True), "Anlass": ("event", True), "Menge": ("number", True), "Leer": ("text", False),
     }
     assert preview.max_columns == 20
     assert preview.preview.create_count == 2 and preview.preview.open_count == 0
@@ -261,7 +261,7 @@ def test_spec_must_match_file_and_name_is_required(db):
         ({"name": "L", "columns": [{"source": "Fremd", "title": "Fremd"}]}, "list_import_spec_invalid"),
         ({"name": "L", "columns": [{"source": "Name", "title": "A"}, {"source": "Name", "title": "B"}]}, "list_import_spec_invalid"),
         ({"name": "   ", "columns": [{"source": "Name", "title": "Name"}]}, "list_import_name_missing"),
-        ({"name": "L", "columns": [{"source": "Name", "title": "Name", "value_type": "number"}]}, "list_import_spec_invalid"),
+        ({"name": "L", "columns": [{"source": "Name", "title": "Name", "value_type": "rating"}]}, "list_import_spec_invalid"),
         ({"name": "L", "unbekannt": 1}, "list_import_spec_invalid"),
     ):
         with pytest.raises(HTTPException) as error:
@@ -316,5 +316,5 @@ def test_create_is_audited_without_content(db):
     details = db.scalar(
         text("SELECT details_json FROM audit_log WHERE tenant_id = :tenant AND action = 'list.created_from_file'"), {"tenant": tenant.id}
     )
-    assert details == {"format": "csv", "rows": 1, "columns": 1, "created": 1, "people_created": 0, "open": 0}
+    assert details == {"format": "csv", "rows": 1, "columns": 1, "created": 1, "people_created": 0, "open": 0, "invalid": 0}
     assert "Geheim" not in json.dumps(details)

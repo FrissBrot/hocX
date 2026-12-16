@@ -120,7 +120,7 @@ DEFAULT_BYTES_PER_PIXEL = 16.0
 # Modi mit 1 bzw. 3 Kanälen; alle anderen (Alpha, Palette, 16/32 Bit) brauchen gemessen bis doppelt
 # so viel (49-MP-PNG RGBA: pHash 15 Bytes je Bildpunkt).
 _COMPACT_MODES = frozenset({"1", "L", "RGB", "YCbCr"})
-# Feste Zuschläge: Bibliotheken/Puffer je Aufgabe; Nicht-Bild-Operationen (Word/PDF) nach Eingabe.
+# Feste Zuschläge: Bibliotheken/Puffer je Aufgabe; Nicht-Bild-Operationen nach Eingabe.
 FIXED_BYTES = 16 * MB
 DOCUMENT_BYTES_PER_INPUT_BYTE = 4
 

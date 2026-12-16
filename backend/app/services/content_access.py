@@ -14,6 +14,8 @@ document_export, event, photo_album, submission_assignment) trägt ``classificat
   (``CurrentUser.mfa_verified``); sonst - etwa in der Frist zum Einrichten des Faktors - höchstens
   «intern». Rollen mit Höchststufe ab «vertraulich» verlangen ohnehin MFA (``core/mfa_policy.py``).
 - ``connector``, ``mail``, ``feed``: feste Obergrenze aus dem Katalog (intern), nie über der Rolle.
+- ``assistant`` (1.17): Werkzeuge des KI-Assistenten, eigene Obergrenze «intern» - bewusst nicht der
+  Kanal ``connector``, damit ein Opt-in «vertraulich» des Connectors (K8) den Assistenten nie mitöffnet.
 - ``public``: nur «öffentlich» UND veröffentlicht (``published_at`` gesetzt, K9), ohne Person
   (Website/hocX CMS; es gibt noch keinen solchen Ausgang). Die Stufe allein genügt nie: ``can_see``
   verlangt ``published=True``, ``can_see_object``/``allows`` prüfen ``published_at`` selbst; Arten
@@ -54,7 +56,7 @@ from app.core.permissions_generated import (
     CLASSIFICATION_MFA_FROM,
 )
 
-Channel = Literal["app", "public", "connector", "mail", "feed", "share", "system"]
+Channel = Literal["app", "public", "connector", "assistant", "mail", "feed", "share", "system"]
 CHANNELS: tuple[str, ...] = tuple(CLASSIFICATION_CHANNEL_CAPS)
 
 PUBLIC = CLASSIFICATION_LEVELS.index("public")
@@ -358,6 +360,32 @@ PUBLIC_CHANNEL_GUARDS = (
     "app.services.content_access:public_stored_file_clause",
 )
 
+def in_confidential_album():
+    """SQL-Bedingung auf ``StoredFile``: die Datei liegt in einem Album ihres Mandanten über «intern»
+    (K5-Album-Standard: ab «vertraulich» gilt die Stufe des Albums für seine Bilder). Album-Einträge
+    zeigen auf ``stored_file.public_id`` oder ``submission_upload_file.public_id``."""
+    from sqlalchemy import or_, select
+
+    from app.models import StoredFile
+    from app.models.entities import PhotoAlbum, PhotoAlbumItem, SubmissionUploadFile
+
+    return (
+        select(PhotoAlbumItem.album_id)
+        .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumItem.album_id)
+        .where(
+            PhotoAlbum.tenant_id == StoredFile.tenant_id,
+            effective_level_expr(PhotoAlbum) > INTERNAL,
+            or_(
+                PhotoAlbumItem.file_id == StoredFile.public_id,
+                PhotoAlbumItem.file_id.in_(
+                    select(SubmissionUploadFile.public_id).where(SubmissionUploadFile.stored_file_id == StoredFile.id)
+                ),
+            ),
+        )
+        .exists()
+    )
+
+
 def public_stored_file_clause(tenant_id: int):
     """SQL-Bedingung auf ``StoredFile`` für den Kanal ``public`` (hocX CMS, K9): Datei des Mandanten,
     veröffentlicht, wirksame Stufe 0 und **jeder** Zusammenhang (Protokoll, Export, Abgabe-Auftrag)
@@ -365,4 +393,5 @@ def public_stored_file_clause(tenant_id: int):
     Gelöschte Dateien blendet der Papierkorb-Hook aus."""
     from app.models import StoredFile
 
-    return Clearance.public(tenant_id).allows(StoredFile) & stored_file_within(PUBLIC)
+    # Zusätzlich kein Album über «intern» (K5-Album-Standard, 1.17 K9-O1)
+    return Clearance.public(tenant_id).allows(StoredFile) & stored_file_within(PUBLIC) & ~in_confidential_album()

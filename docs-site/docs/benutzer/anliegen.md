@@ -13,8 +13,8 @@ Traktandum. Die Vorlage braucht dafür keinen eigenen Block.
 3. **Traktandum**: ein Punkt der Vorlage, oder *Ohne Traktandum* (Vorgabe, solange keiner
    gewählt ist). Dann steht das Anliegen im Protokoll unter «Weitere Anliegen».
 4. **Termin** (siehe [unten](#termin)):
-   - *Nächste Sitzung*: im nächsten Protokoll dieser Vorlage, das noch *geplant* oder
-     *vorbereitet* ist und ab heute datiert.
+   - *Nächste Sitzung*: im nächsten Protokoll dieser Vorlage, das noch **In Vorbereitung**
+     oder in der **Sitzung** ist und ab heute datiert.
    - *Monat*: erst im nächsten solchen Protokoll ab dem Ersten des gewählten Monats.
 
 Die Liste zeigt, wer das Anliegen erfasst hat (nicht änderbar) und in welchem Protokoll es steht.
@@ -24,7 +24,7 @@ dann, sobald ein solches Protokoll erstellt wird.
 ## Termin {#termin}
 
 - *Nächste Sitzung*: das Anliegen erscheint im frühesten Protokoll derselben Vorlage, das noch
-  *geplant* oder *vorbereitet* ist und ab heute datiert. «Heute» richtet sich nach Schweizer Zeit.
+  **In Vorbereitung** oder in der **Sitzung** ist und ab heute datiert. «Heute» richtet sich nach Schweizer Zeit.
 - *Monat*: das Anliegen wartet bis zum Ersten des gewählten Monats und erscheint dann im nächsten
   solchen Protokoll. Ein Monat in der Vergangenheit gilt als «ab heute».
 
@@ -44,10 +44,10 @@ Titel und Text bleiben jederzeit änderbar, bis das Protokoll abgeschlossen ist.
 - Über das Aktionsmenü lässt sich ein Anliegen **vertagen** (neuer Termin: nächste Sitzung oder
   Monat) oder **löschen**. Ein vertagtes Anliegen verschwindet aus dem Protokoll und erscheint
   in einem späteren. Der Hinweis «n × vertagt» zählt mit.
-- Im Mini-Menü des Editors (während der Sitzung, Status *vorbereitet*) erfasst *Anliegen
+- Im Mini-Menü des Editors (während der Sitzung, Status **Sitzung**) erfasst *Anliegen
   erfassen* ein Anliegen direkt im aktuellen Protokoll. Es steht standardmässig unter dem gerade
   gewählten Traktandum.
-- Sobald das Protokoll auf *durchgeführt* wechselt, gehören die angezeigten Anliegen fest zu
+- Sobald das Protokoll in die **Nachbearbeitung** wechselt, gehören die angezeigten Anliegen fest zu
   diesem Protokoll und gelten in der Liste als *behandelt*. Nach dem Abschluss sind sie
   schreibgeschützt.
 - Im PDF des Protokolls stehen die Anliegen unter ihrem Traktandum (Titel fett, darunter der Text).

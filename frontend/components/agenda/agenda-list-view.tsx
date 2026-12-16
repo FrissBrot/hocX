@@ -15,6 +15,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatMonthYear } from "@/lib/utils/format";
+import { markdownToPlainText } from "@/lib/utils/markdown-text";
 import { AgendaItem, AgendaTemplateOption } from "@/types/api";
 
 // Erst beim Oeffnen laden: die Anliegen-Modals ziehen den TipTap-Editor mit.
@@ -200,7 +201,7 @@ export function AgendaListView({ items: initialItems, templates, preferredTempla
                     <span className="agenda-row-title-text">{item.title}</span>
                     {item.postponed_count > 0 && <Badge variant="warning">{t("postponedBadge", { count: item.postponed_count })}</Badge>}
                   </div>
-                  {item.body ? <div className="agenda-row-body muted">{item.body.replace(/[*_#>`~-]/g, "").slice(0, 160)}</div> : null}
+                  {item.body ? <div className="agenda-row-body muted">{markdownToPlainText(item.body).slice(0, 160)}</div> : null}
                 </td>
                 <td>
                   <div>{item.template_name}</div>

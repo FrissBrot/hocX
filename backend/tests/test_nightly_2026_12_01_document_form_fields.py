@@ -1,28 +1,22 @@
 """Nachtlauf 2026-12-01 (dokumente/eingaben): Formularfelder der Multipart-Uploads im Document
-Studio und im Word-Import.
+Studio (die Fälle des Word-Imports entfielen mit ihm in 1.17).
 
 NulGuardMiddleware prüft nur JSON-Bodies; Felder und Dateinamen eines Multipart-Formulars kamen
-ungeprüft bis in die Datenbank. Ein NUL-Zeichen im Asset-Namen, im Dateinamen eines Assets oder
-eines Word-Import-Dokuments scheiterte dort mit DataError (HTTP 500 und Eintrag im
-Fehlerprotokoll), ein sehr langer Dateiname wurde ungekürzt zum Anzeigenamen, und tief
-verschachteltes JSON in ``table_roles_json`` endete mit RecursionError statt 400."""
+ungeprüft bis in die Datenbank. Ein NUL-Zeichen im Asset-Namen oder im Dateinamen eines Assets
+scheiterte dort mit DataError (HTTP 500 und Eintrag im Fehlerprotokoll), ein sehr langer
+Dateiname wurde ungekürzt zum Anzeigenamen."""
 from __future__ import annotations
 
 import asyncio
 import io
 
 import pytest
-from fastapi import HTTPException
 from PIL import Image
-from sqlalchemy import select
 from starlette.datastructures import Headers, UploadFile
 
 from app import scanner
 from app.api.routes import document_studio as studio
-from app.api.routes import word_import as word_routes
-from app.models import WordImportDocument
-from tests.factories import make_app_user, make_current_user, make_template, make_tenant
-from tests.word_import_fixtures import default_spec, render_docx
+from tests.factories import make_app_user, make_current_user, make_tenant
 
 
 @pytest.fixture(autouse=True)
@@ -76,27 +70,3 @@ def test_asset_name_of_only_control_characters_falls_back_to_the_file_name(db, a
 
     assert asset.name == "wappen"
 
-
-def test_word_import_file_name_with_nul_is_stored_without_it(db, admin):
-    template = make_template(db, admin.current_tenant_id)
-    files = [UploadFile(file=io.BytesIO(render_docx(default_spec())), filename="proto\x00koll.docx", headers=Headers({"content-type": "application/octet-stream"}))]
-
-    result = asyncio.run(word_routes.ingest_word_import_documents(template_id=template.public_id, files=files, db=db, user=admin))
-
-    assert [document.original_filename for document in result.documents] == ["protokoll.docx"]
-    stored = db.scalars(select(WordImportDocument.original_filename).where(WordImportDocument.tenant_id == admin.current_tenant_id)).all()
-    assert stored == ["protokoll.docx"]
-
-
-def test_deeply_nested_table_roles_json_is_a_bad_request(db, admin):
-    template = make_template(db, admin.current_tenant_id)
-    upload = UploadFile(file=io.BytesIO(b"x"), filename="a.docx")
-
-    with pytest.raises(HTTPException) as excinfo:
-        asyncio.run(word_routes.analyze_word_import(
-            file=upload, template_id=template.public_id, protocol_date_hint=None, table_roles_json="[" * 200_000, db=db, user=admin,
-        ))
-
-    assert excinfo.value.status_code == 400
-    # Erwarteter Eingabefehler: keine Ursache, also kein Eintrag im Fehlerprotokoll
-    assert excinfo.value.__cause__ is None

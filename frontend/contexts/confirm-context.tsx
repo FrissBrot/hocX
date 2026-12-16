@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { focusIsLost, restoreFocus, stableFocusTarget } from "@/lib/a11y/focus";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 import { usePopupEscape, usePopupScrollLock } from "@/lib/hooks/use-popup-escape";
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
 
 export type ConfirmTone = "default" | "danger";
 
@@ -16,6 +17,8 @@ export interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: ConfirmTone;
+  /** Symbol im Ton (1.17, Design «Popups im Editor»), z. B. `delete`, `link`, `reverse`; sonst «!»/«?» */
+  icon?: ActionIconKey;
 }
 
 /** Rückfrage mit zwei gleichwertigen Wegen plus Abbrechen (z. B. «Bestehende anhängen» /
@@ -27,7 +30,7 @@ export interface ChoiceOptions extends Omit<ConfirmOptions, "tone"> {
 
 export type ChoiceResult = "confirm" | "alternative" | "cancel";
 
-type ConfirmRequest = Required<Omit<ConfirmOptions, "title">> & { title: string; id: string; alternativeLabel?: string };
+type ConfirmRequest = Required<Omit<ConfirmOptions, "title" | "icon">> & { title: string; id: string; alternativeLabel?: string; icon?: ActionIconKey };
 
 type ConfirmFn = (options: ConfirmOptions | string) => Promise<boolean>;
 type ChoiceFn = (options: ChoiceOptions) => Promise<ChoiceResult>;
@@ -64,6 +67,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         cancelLabel: normalized.cancelLabel ?? t("cancelLabel"),
         tone: normalized.tone ?? "default",
         alternativeLabel: normalized.alternativeLabel,
+        icon: normalized.icon,
       });
     });
   }, [t]);
@@ -97,6 +101,7 @@ function ConfirmDialog({
   onAlternative: () => void;
   onConfirm: () => void;
 }) {
+  const tCommon = useTranslations("common");
   const rootRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -133,14 +138,18 @@ function ConfirmDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="confirm-icon" aria-hidden="true">
-          {request.tone === "danger" ? "!" : "?"}
+          {request.icon ? <ActionIcon name={request.icon} width={18} height={18} /> : request.tone === "danger" ? "!" : "?"}
         </div>
         <div className="confirm-body">
           <h3 className="confirm-title" id={titleId}>{request.title}</h3>
           <p className="confirm-message" id={messageId}>{request.message}</p>
         </div>
+        {/* Schliessen nur für die Maus: per Tastatur schliesst Escape, der Tab-Ring bleibt Abbrechen → Bestätigen */}
+        <button type="button" className="button-icon" onClick={onCancel} aria-label={tCommon("close")} tabIndex={-1}>
+          <ActionIcon name="close" />
+        </button>
         <div className="confirm-actions">
-          <button type="button" ref={cancelRef} className="button-ghost" onClick={onCancel} autoFocus={request.tone === "danger"}>
+          <button type="button" ref={cancelRef} className="button-secondary" onClick={onCancel} autoFocus={request.tone === "danger"}>
             {request.cancelLabel}
           </button>
           {request.alternativeLabel && (

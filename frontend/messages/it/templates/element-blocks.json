@@ -102,7 +102,14 @@
       "highlightEmptyCells": "Evidenzia le voci aperte",
       "highlightEmptyCellsHelp": "Le celle vuote sono evidenziate nel verbale e nel PDF.",
       "moreOptions": "Altre opzioni di visualizzazione",
-      "groupShowsTable": "Con un raggruppamento, il blocco mostra una tabella nel verbale."
+      "groupShowsTable": "Con un raggruppamento, il blocco mostra una tabella nel verbale.",
+      "filterOption": "… ha questa opzione",
+      "filterBool": "… ha questo valore",
+      "filterAll": "Tutte le righe",
+      "filterYes": "Sì",
+      "filterNo": "No",
+      "showTotals": "Mostra totale",
+      "showTotalsHelp": "Riga del totale per ogni colonna numerica nel verbale e nel PDF."
     },
     "eventField": {
       "title": "Titolo",
@@ -230,7 +237,8 @@
       },
       "noAutoValue": "Nessun valore",
       "autoValueHelp": "Precompilato in ogni colonna creata automaticamente.",
-      "valueColumn": "Valore dalla colonna"
+      "valueColumn": "Valore dalla colonna",
+      "circleBound": "governa la cerchia di lettura {names}"
     },
     "rowType": {
       "text": "Testo libero",

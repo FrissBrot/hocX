@@ -457,8 +457,7 @@ class AccessService:
                 return
             # 404 wie bei einer unbekannten Datei (kein Existenz-Orakel für Entwürfe)
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
-        # Not linked to a protocol (export/image) or an imported Word-Import document (e.g. a
-        # still-queued, not-yet-imported one) - fall back to a plain same-tenant check plus
+        # Not linked to a protocol (export/image) - fall back to a plain same-tenant check plus
         # files.manage or meetings.read_drafts (bisher Rollen admin/writer/kassier) instead of
         # allowing any authenticated reader in any tenant to read it.
         tenant_id = self.repository.tenant_id_for_stored_file(db, stored_file_id=stored_file_id)

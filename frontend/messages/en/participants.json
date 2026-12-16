@@ -273,7 +273,28 @@
       "openManagement": "Open in role management",
       "leaveConfirm": "This person has unsaved changes. They are lost when you switch to role management.",
       "leaveAction": "Switch anyway"
-    }
+    },
+    "tabsLabel": "Sections",
+    "tabs": {
+      "overview": "Overview",
+      "contact": "Contact details",
+      "assignments": "Functions",
+      "membership": "Membership",
+      "login": "Login & roles",
+      "tariff": "Fines"
+    },
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "manage": "Manage ›",
+    "fullName": "Name",
+    "copyEmail": "Copy email",
+    "emailCopied": "Email address copied",
+    "activeSince": "Active since {date}",
+    "notifyRow": "Notifications without login",
+    "yes": "Yes",
+    "no": "No",
+    "savedToast": "Saved",
+    "rolesNone": "No role"
   },
   "newMember": {
     "description": "The person then appears in the member list. Without an invitation they remain a member without a login.",

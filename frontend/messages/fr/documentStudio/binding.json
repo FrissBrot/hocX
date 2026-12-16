@@ -250,7 +250,9 @@
     "only": "Uniquement vacances et jours fériés",
     "spezial_count1": "Nombre spécial 1",
     "spezial_count2": "Nombre spécial 2",
-    "spezial_count3": "Nombre spécial 3"
+    "spezial_count3": "Nombre spécial 3",
+    "yes": "Oui seulement",
+    "no": "Non seulement"
   },
   "fields": {
     "addBinding": "+ Champ de données",

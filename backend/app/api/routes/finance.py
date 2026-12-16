@@ -14,6 +14,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.services import finance_confirm
 from app.models.entities import FinanceAccount, FiscalYear, Protocol, ProtocolElement, ProtocolElementBlock
 from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
@@ -152,6 +153,7 @@ def delete_account(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.account_delete")
     internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, account_id, tenant_id=user.current_tenant_id)
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -370,6 +372,7 @@ def update_transaction(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.transaction_update")
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
@@ -406,6 +409,7 @@ def delete_transaction(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.transaction_delete")
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
@@ -432,6 +436,7 @@ def reverse_transaction(
     """Storno statt Löschen (1.13): Gegenbuchung mit Verweis und Pflicht-Begründung, heute gebucht.
     Funktioniert auch für Buchungen in abgeschlossenen Geschäftsjahren (die bleiben unverändert)."""
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.transaction_reverse")
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")

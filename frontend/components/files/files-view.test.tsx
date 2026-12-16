@@ -51,7 +51,7 @@ function makeItem(overrides: Partial<FileOverviewItem> = {}): FileOverviewItem {
     mime_type: "application/pdf",
     file_size_bytes: 12_345,
     created_at: "2026-08-01T10:00:00Z",
-    source: "word_import",
+    source: "gallery_upload",
     is_image: false,
     content_url: `/api/stored-files/${id}/content`,
     thumbnail_url: null,
@@ -62,7 +62,7 @@ function makeItem(overrides: Partial<FileOverviewItem> = {}): FileOverviewItem {
     ref_end_date: null,
     ref_href: null,
     tags: [],
-    origin_tag: "Word-Import: 1. Hock",
+    origin_tag: "Direkt hochgeladen",
     sharpness_score: null,
     exposure_score: null,
     face_quality_score: null,
@@ -96,12 +96,12 @@ describe("FilesView (Dateien)", () => {
   });
 
   it("renders each file as a table row with name/source badge/size", () => {
-    const item = makeItem({ id: "a1", original_name: "1. Hock vom 14.10.2026.docx", source: "word_import" });
+    const item = makeItem({ id: "a1", original_name: "1. Hock vom 14.10.2026.docx", source: "gallery_upload" });
     render(<FilesView initialItems={[item]} />);
 
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByText("1. Hock vom 14.10.2026.docx")).toBeInTheDocument();
-    expect(screen.getByText("Word-Import", { selector: ".badge" })).toBeInTheDocument();
+    expect(screen.getByText("Upload", { selector: ".badge" })).toBeInTheDocument();
   });
 
   it("offers a Download link pointing at the file's content URL", () => {

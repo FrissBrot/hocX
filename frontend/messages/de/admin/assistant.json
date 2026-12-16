@@ -36,7 +36,8 @@
       "creditsMonth": "Credits diesen Monat",
       "p95": "Antwortzeit p95 (24 h)",
       "errors": "Fehler (24 h)",
-      "ms": "{value, number} ms"
+      "ms": "{value, number} ms",
+      "budget": "Einkauf / Budget diesen Monat"
     },
     "config": {
       "availability": "Verfügbarkeit",
@@ -51,11 +52,13 @@
       "maxChars": "Zeichen je Frage (längere werden abgelehnt)",
       "globalPerMinute": "Gemeinsame Grenze aller Organisationen: {value, number} Anfragen je Minute (Server-Konfiguration)",
       "models": "Modelle je Stufe",
-      "modelsHelp": "Nur stabile Modelle des Anbieters. Gewichte in Credits je 1000 Tokens.",
+      "modelsHelp": "Nur stabile Modelle des Anbieters. Gewichte in Credits je 1000 Tokens (intern). Tarif = abgebuchte «Fragen» je Frage dieser Stufe. Einkauf in CHF je 1 Mio. Tokens.",
       "stage": "Stufe",
       "stages": {
         "R": "R · Einordnung",
-        "S": "S · Hilfe"
+        "S": "S · Hilfe",
+        "M": "M · Daten",
+        "L": "L · Gründlich"
       },
       "model": "Modell",
       "fallback": "Rückfall",
@@ -68,7 +71,19 @@
       "pilotTitle": "Pilot-Organisationen",
       "pilotAdd": "Organisation hinzufügen",
       "pilotRemove": "Entfernen",
-      "pilotEmpty": "Noch keine Pilot-Organisation."
+      "pilotEmpty": "Noch keine Pilot-Organisation.",
+      "tariff": "Tarif (Fragen)",
+      "priceIn": "Einkauf Eingabe (CHF/1 Mio.)",
+      "priceOut": "Einkauf Ausgabe (CHF/1 Mio.)",
+      "budget": "Monatsbudget Einkauf (CHF)",
+      "budgetHelp": "Leer = kein Budget. Erreicht der Einkauf aller Organisationen das Budget, lehnt hocX neue Fragen ab und setzt den Notschalter; im neuen Monat wird er wieder gelöst. Die Ausgabengrenze beim Anbieter bleibt die harte Gesamtbremse.",
+      "helpPerDay": "Hilfe-Fragen je Person und Tag bei leerem Kontingent",
+      "helpPerDayHelp": "Ist das Kontingent einer Organisation leer, sind Datenfragen pausiert; Hilfe-Fragen laufen ohne Abbuchung bis zu diesem Limit weiter.",
+      "modelsFallback": "Die gespeicherte Modelltabelle ist ungültig; es gilt die Standardtabelle. Bitte prüfen und speichern.",
+      "historyMax": "Verlauf höchstens",
+      "historyOff": "Kein Verlauf",
+      "historyDays": "{days} Tage",
+      "historyMaxHelp": "Organisationen können kürzer wählen, nie länger. Kürzer stellen blendet ältere Unterhaltungen sofort aus; der tägliche Aufräumjob löscht sie."
     },
     "stats": {
       "daily": "Fragen pro Tag (30 Tage)",
@@ -83,7 +98,10 @@
         "no_source": "Ohne passende Quelle",
         "refused": "Ausserhalb des Themas",
         "greeting": "Gruss oder Dank",
-        "data_later": "Datenfrage (kommt später)",
+        "data_later": "Datenfrage ohne Kontingent",
+        "data_off": "Datenfrage nicht freigegeben",
+        "data_unfinished": "Datenfrage nicht fertig",
+        "cancelled": "Abgebrochen",
         "error": "Fehler"
       },
       "areas": "Bereich der Seite beim Fragen (alle Organisationen)",
@@ -100,6 +118,54 @@
       "yes": "Ja",
       "no": "Nein",
       "empty": "Noch keine Fragen."
+    },
+    "budget": {
+      "none": "Kein Budget",
+      "value": "CHF {cost, number} / {budget, number}",
+      "paused": "Das Monatsbudget ist erreicht: hocX hat den Assistenten pausiert. Im neuen Monat läuft er wieder, oder du erhöhst das Budget und löst den Notschalter."
+    },
+    "usage": {
+      "title": "Kontingent je Organisation (dieser Monat)",
+      "description": "Abgebucht in «Fragen» (Tarif), daneben gemessene Credits und Einkauf - nur hier sichtbar, nie Inhalte.",
+      "quota": "Kontingent",
+      "used": "Abgebucht",
+      "percent": "Verbraucht",
+      "percentValue": "{value, number} %",
+      "free": "Ohne Kontingent",
+      "measured": "Gemessene Credits",
+      "cost": "Einkauf",
+      "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Kostendeckel je Organisation",
+      "intro": "Obergrenze für den Einkauf einer Organisation je Monat (intern gemessen, Gratis-Hilfe zählt mit). Ist sie erreicht, pausiert der Assistent nur für diese Organisation bis Monatsende. Standard am Abo; hier eine Abweichung je Organisation.",
+      "tenant": "Organisation",
+      "amount": "Deckel (CHF je Monat)",
+      "amountHelp": "Leer = kein Deckel für diese Organisation.",
+      "save": "Abweichung speichern",
+      "cap": "Deckel",
+      "planCap": "Standard Abo",
+      "status": "Stand",
+      "reached": "erreicht",
+      "ok": "offen",
+      "reset": "Abo-Standard",
+      "none": "keiner",
+      "empty": "Keine Organisation mit eigenem Deckel."
+    },
+    "data": {
+      "title": "Fragen zu Daten",
+      "hint": "Ohne schriftliche Bestätigung des Anbieters (Ort Schweiz, keine Speicherung, Unterauftragsbearbeiter) bleiben Datenfragen bei «niemand».",
+      "confirmedOn": "Schriftliche Bestätigung Infomaniak: Datum",
+      "confirmedRef": "Referenz",
+      "confirmedRefHelp": "z. B. Ticket- oder Dokumentnummer, höchstens 200 Zeichen.",
+      "availability": "Datenfragen",
+      "availabilityOptions": {
+        "none": "Niemand",
+        "pilot": "Nur Pilot-Organisationen",
+        "all": "Alle"
+      },
+      "availabilityHelp": "Dieselbe Pilot-Liste wie beim Assistenten. Organisationen schalten Datenfragen trotzdem selbst ein.",
+      "needsConfirmation": "Erst Datum und Referenz der Bestätigung eintragen."
     }
   }
 }

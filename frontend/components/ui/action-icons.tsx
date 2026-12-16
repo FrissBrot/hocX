@@ -1,6 +1,6 @@
 import { SVGProps } from "react";
 
-export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "chevronRight" | "device" | "folder" | "reverse" | "protocol" | "task" | "calendar" | "check" | "eyedropper" | "image" | "receipt";
+export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "chevronRight" | "device" | "folder" | "reverse" | "protocol" | "task" | "calendar" | "check" | "eyedropper" | "image" | "receipt" | "people";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -31,6 +31,15 @@ const ICONS: Record<ActionIconKey, (props: IconProps) => React.ReactElement> = {
       <path d="M4.3 12a7.7 7.7 0 102.3-5.5L4.5 8.6" />
       <path d="M4.5 4.5v4.1h4.1" />
       <path d="M12 8v4.3l2.8 1.8" />
+    </Icon>
+  ),
+  // Block «Personen anzeigen» (1.17, P4)
+  people: (props) => (
+    <Icon {...props}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19a5.5 5.5 0 0111 0" />
+      <path d="M15.5 5.2a3 3 0 010 5.6" />
+      <path d="M17.5 14a5 5 0 013 5" />
     </Icon>
   ),
   chevronDown: (props) => (

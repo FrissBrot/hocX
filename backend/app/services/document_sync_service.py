@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import GalleryImage, StoredFile, SubmissionUploadFile, WordImportDocument
+from app.models import GalleryImage, StoredFile, SubmissionUploadFile
 from app.models.document_entities import FILE_ROLE_ORIGINAL, DocumentFile
 from app.services import document_service
 from app.services.documents import formats
@@ -32,7 +32,6 @@ _logger = logging.getLogger(__name__)
 def _missing_upload_documents(db: Session, *, limit: int) -> list[StoredFile]:
     has_origin = or_(
         select(GalleryImage.id).where(GalleryImage.stored_file_id == StoredFile.id).exists(),
-        select(WordImportDocument.id).where(WordImportDocument.stored_file_id == StoredFile.id).exists(),
         select(SubmissionUploadFile.id)
         .where(SubmissionUploadFile.stored_file_id == StoredFile.id, SubmissionUploadFile.delete_comment.is_(None))
         .exists(),

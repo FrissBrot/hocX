@@ -14,8 +14,7 @@ const ROUTES = [
   "/lists", "/participants", "/photos", "/profile", "/profile/notifications", "/profile/security", "/profile/data", "/protocols", "/settings", "/shared-links", "/statistics",
   "/submission-assignments", "/task-packages", "/templates", "/tenant-settings", "/tenant-settings/abo",
   "/tenant-settings/activity", "/tenant-settings/domains", "/tenant-settings/privacy",
-  "/tenant-settings/retention", "/tenant-settings/verification", "/todos", "/tools", "/tools/import",
-  "/tools/word-import", "/users", "/users/roles", "/website",
+  "/tenant-settings/retention", "/tenant-settings/verification", "/todos", "/users", "/users/roles", "/website",
 ];
 
 type Finding = { route: string; theme: string; control: string; reason: string };

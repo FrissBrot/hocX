@@ -62,7 +62,6 @@ RULES: tuple[RetentionRule, ...] = (
         "WHERE newer.tenant_id = nonprofit_confirmation.tenant_id AND newer.confirmed_at > nonprofit_confirmation.confirmed_at) "
         "OR NOT EXISTS (SELECT 1 FROM tenant t WHERE t.id = nonprofit_confirmation.tenant_id AND t.nonprofit_approved_at IS NOT NULL))",
     ),
-    RetentionRule("word_import_suggestion_outcome", "created_at", "word_import_outcome_retention_days"),
     # Widerrufene oder abgelaufene Freigabelinks (inkl. share_link_file per Kaskade)
     RetentionRule(
         "share_link", "COALESCE(revoked_at, expires_at)", "inactive_share_link_retention_days",

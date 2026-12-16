@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CycleConfigSummary } from "@/types/api";
 
 const api = vi.hoisted(() => vi.fn());
@@ -96,6 +96,29 @@ describe("Seite Jahreszyklus", () => {
     // Der bisherige Hauptzyklus verliert die Markierung
     await waitFor(() => expect(document.querySelectorAll(".responsibility-card")[0].textContent).toContain("Geschäftsjahr"));
     expect(screen.getAllByText("Hauptzyklus")).toHaveLength(1);
+  });
+
+  describe("aktuelles Zyklusjahr auf der Karte", () => {
+    afterEach(() => vi.useRealTimers());
+
+    // Stichtag 15.7.: Zyklus beginnt am 16.7. Am 20.7.2026 gilt also 2026/2027 (wie get_cycle_year im Backend).
+    it("beachtet den Stichtag-Tag, nicht nur den Monat", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-07-20T10:00:00+02:00"));
+      render(<CycleConfigManager initialConfigs={[cfg("a", "Scharjahr", true, 7, 15)]} />);
+      expect(document.querySelector(".cycle-meta-current")?.textContent).toBe("2026/2027");
+    });
+
+    it("am Stichtag selbst gilt noch der alte Zyklus, am Tag danach der neue", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-07-15T12:00:00+02:00"));
+      const { unmount } = render(<CycleConfigManager initialConfigs={[cfg("a", "Scharjahr", true, 7, 15)]} />);
+      expect(document.querySelector(".cycle-meta-current")?.textContent).toBe("2025/2026");
+      unmount();
+      vi.setSystemTime(new Date("2026-07-16T12:00:00+02:00"));
+      render(<CycleConfigManager initialConfigs={[cfg("a", "Scharjahr", true, 7, 15)]} />);
+      expect(document.querySelector(".cycle-meta-current")?.textContent).toBe("2026/2027");
+    });
   });
 
   it("sortiert Hauptzyklus zuerst, dann nach Name", () => {

@@ -70,11 +70,18 @@
     "circle_source_not_found": "La source n'existe plus.",
     "circle_source_column_unknown": "La colonne n'appartient pas à cette liste.",
     "circle_source_column_type": "Cette colonne ne convient pas (colonne de personnes ou de texte requise).",
-    "circle_name_collision": "Un autre cercle de lecture porte déjà le nom d'une entrée de la liste."
+    "circle_name_collision": "Un autre cercle de lecture porte déjà le nom d'une entrée de la liste.",
+    "circle_source_template_not_found": "Le modèle ou le point n'existe plus.",
+    "circle_source_matrix_unknown": "La matrice n'appartient pas à ce point.",
+    "circle_source_matrix_row": "Cette ligne n'est pas une ligne de personnes de la matrice.",
+    "circle_source_matrix_column": "La colonne n'appartient pas à cette matrice.",
+    "circle_source_nothing_pending": "Aucune synchronisation en attente.",
+    "circle_source_pending_stale": "Ce procès-verbal ne fait plus foi ; la synchronisation en attente a expiré.",
+    "circle_source_missing_in_protocol": "La ligne de matrice manque dans le procès-verbal."
   },
   "source": {
-    "title": "Membres depuis une liste",
-    "enable": "Reprendre des personnes d'une liste",
+    "title": "Membres d'une liste ou d'une matrice",
+    "enable": "Reprendre des personnes d'une liste ou d'une matrice",
     "enableHelp": "En plus des rôles et des personnes : toutes les personnes d'une colonne de personnes, au besoin seulement de certaines entrées. Les modifications de la liste s'appliquent immédiatement.",
     "listsUnavailable": "Seules les personnes avec « Modifier les séances » voient les listes.",
     "list": "Liste",
@@ -105,7 +112,14 @@
     "fromSet": "de la liste de groupes « {list} »",
     "stepUp": "Lier un cercle de lecture à une liste",
     "synced": "Synchronisé : {added} ajoutées, {removed} retirées",
-    "nameFromList": "Le nom vient de la liste de groupes ; le renommer là-bas."
+    "nameFromList": "Le nom vient de la liste de groupes ; le renommer là-bas.",
+    "filterOption": "Option",
+    "filterOptionHelp": "Lié à l’option, pas à son texte : la renommer ne change rien.",
+    "filterBool": "Valeur",
+    "filterChoose": "Choisir …",
+    "filterYes": "Oui",
+    "filterNo": "Non",
+    "filterMissing": "L’option filtrée n’existe plus – la synchronisation est suspendue, les derniers membres restent. Choisir à nouveau le filtre."
   },
   "set": {
     "open": "Cercles depuis une liste de groupes",
@@ -151,13 +165,16 @@
       "source_bound": "Lié à une liste",
       "source_released": "Liaison détachée",
       "members_synced": "Synchronisé depuis la liste",
-      "other": "Modification"
+      "other": "Modification",
+      "sync_held": "Synchronisation depuis la matrice retenue",
+      "source_missing": "Ligne de matrice absente du procès-verbal"
     },
     "flags": {
       "created": "nouvellement créé",
       "renamed": "renommé",
       "archived": "archivé",
-      "changed": "liaison modifiée"
+      "changed": "liaison modifiée",
+      "restored": "restauré"
     },
     "reasons": {
       "entry_created": "Entrée ajoutée",
@@ -168,7 +185,52 @@
       "manual": "Synchronisation manuelle",
       "nightly": "Synchronisation quotidienne",
       "members_replaced": "Membres modifiés manuellement",
-      "import": "Import de l'organisation"
+      "import": "Import de l'organisation",
+      "protocol_closed": "Procès-verbal clôturé",
+      "pending_applied": "Synchronisation retenue reprise",
+      "self_enrollment": "Auto-inscription",
+      "mass_change": "Beaucoup de nouvelles personnes",
+      "name_collision": "Nom déjà utilisé",
+      "no_actor": "Sans personne agissante",
+      "unchecked_change": "Pas saisi via la protection des cellules"
     }
+  },
+  "matrix": {
+    "enableHelp": "En plus des rôles et des personnes : personnes d'une liste (effet immédiat) ou d'une ligne de matrice d'un modèle de séance (effet à la clôture).",
+    "originLabel": "Provenance des personnes",
+    "originList": "Liste",
+    "originMatrix": "Matrice",
+    "template": "Modèle de séance",
+    "templatePlaceholder": "Choisir un modèle",
+    "row": "Ligne de matrice",
+    "rowPlaceholder": "Choisir une ligne",
+    "noRows": "Ce modèle n'a pas de matrice avec une ligne de personnes.",
+    "rowHelp": "Seulement les lignes de personnes. Le dernier procès-verbal clôturé de ce modèle fait foi.",
+    "column": "Colonne",
+    "allColumns": "Toutes les colonnes",
+    "noClosedProtocol": "Pas encore de procès-verbal clôturé – le cercle de lecture se remplit à la première clôture.",
+    "missingInProtocol": "Cette ligne manque dans le procès-verbal {number} – pas de synchronisation, le cercle de lecture reste.",
+    "previewPeople": "donne {count, plural, one {# personne} other {# personnes}} · état du procès-verbal {number} du {date}",
+    "editorsWarning": "{count, plural, one {# personne peut} other {# personnes peuvent}} modifier des procès-verbaux et donc cette ligne – seulement avec un second facteur ; une clôture avec beaucoup de nouvelles personnes ou avec soi-même vous attend.",
+    "closeHint": "Les modifications de la ligne prennent effet à la clôture d'un procès-verbal. Plus de 10 nouvelles personnes ou une auto-inscription attendent la reprise par les gestionnaires des cercles. De même pour les personnes non saisies via la ligne protégée (p. ex. préremplissage du modèle).",
+    "currentState": "État du procès-verbal {number} du {date}",
+    "pending": "La synchronisation du procès-verbal {number} attend d'être reprise (beaucoup de nouvelles personnes ou auto-inscription).",
+    "missingInLatest": "La ligne de matrice manque dans le dernier procès-verbal clôturé – les derniers membres restent.",
+    "pendingBadge": "Synchronisation en attente",
+    "applyPending": "Reprendre la synchronisation",
+    "setOpen": "Cercles depuis une matrice",
+    "setTitle": "Cercles depuis une matrice",
+    "setDescription": "Chaque colonne de la matrice donne son propre cercle de lecture : nom tiré du titre de colonne, personnes de la ligne choisie. Le dernier procès-verbal clôturé du modèle fait foi.",
+    "setEmpty": "Aucune colonne à identifiant fixe (du modèle ou d'une liste).",
+    "setSubmit": "Créer les cercles de lecture",
+    "created": "{count, plural, one {# cercle de lecture depuis la matrice} other {# cercles de lecture depuis la matrice}}",
+    "stepUp": "Lier un cercle de lecture à une matrice",
+    "setInfo": "Ce cercle de lecture appartient à une matrice du modèle «{template}». Nom et personnes viennent de la colonne ; les modifier dans le procès-verbal.",
+    "fromRow": "de la matrice «{template}» · {row}",
+    "fromSet": "des colonnes de matrice «{template}» · {row}",
+    "releaseConfirm": "Détacher la matrice du modèle «{template}» ? Tous ses cercles de lecture restent ; leurs personnes deviennent des membres choisis manuellement.",
+    "releaseSet": "Détacher la matrice",
+    "nameFromMatrix": "Le nom vient du titre de colonne de la matrice ; le renommer là-bas.",
+    "derivedTitle": "Personnes de la matrice"
   }
 }

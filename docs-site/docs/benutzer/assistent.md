@@ -1,10 +1,13 @@
 # KI-Assistent
 
 Der Assistent hilft bei der Bedienung von hocX: Er beantwortet Fragen wie «Wie lege ich eine
-Pendenz an?», zeigt den Weg zur passenden Seite und erklärt, warum du etwas nicht siehst. Er kennt
-die hocX-Hilfe (diese Benutzerdoku), aber **keine Inhalte eurer Organisation** – keine Pendenzen,
-Protokolle, Personen oder Dateien. Fragen zu euren Inhalten beantwortet er noch nicht; er nennt dann
-die Seite, auf der du sie findest.
+Pendenz an?», zeigt den Weg zur passenden Seite und erklärt, warum du etwas nicht siehst. Dafür kennt
+er die hocX-Hilfe (diese Benutzerdoku), aber keine Inhalte eurer Organisation.
+
+Hat eure Organisation zusätzlich **Fragen zu euren Daten** eingeschaltet (siehe
+[unten](#daten)), beantwortet er auch Fragen wie «Welche Pendenzen sind überfällig?» oder «Was wurde
+zum Budget beschlossen?» – nur mit dem, was du selbst sehen darfst, und höchstens bis zur Stufe
+«intern». Sonst nennt er bei solchen Fragen die Seite, auf der du die Inhalte findest.
 
 Der Assistent ist standardmässig aus. Er erscheint erst, wenn hocX ihn freigegeben hat, er im Abo
 eurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.
@@ -21,9 +24,43 @@ eurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.
 - Die Antwort nennt ihre **Quellen** (Seiten dieser Hilfe). Antworten können Fehler enthalten;
   prüfe im Zweifel die Quelle.
 - Unter jeder Antwort kannst du **Hilfreich** oder **Nicht hilfreich** wählen. Gespeichert wird nur
-  die Bewertung, nie die Frage oder die Antwort.
+  die Bewertung (die Frage und die Antwort nur im [Verlauf](#verlauf), falls eure Organisation ihn
+  gewählt hat).
 
-Die Unterhaltung wird nicht gespeichert und endet beim Neuladen der Seite.
+Ohne Verlauf (Standard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.
+Jede Frage steht dann für sich.
+
+## Verlauf {#verlauf}
+
+Hat eure Organisation unter *Einstellungen › Assistent › Verlauf* **7 Tage** oder **30 Tage** gewählt,
+speichert hocX deine Unterhaltungen mit dem Assistenten. Im Assistenten erscheinen dann oben zwei Knöpfe:
+
+- **Verlauf** zeigt deine gespeicherten Unterhaltungen (Titel = erste Frage, Zeitpunkt, Anzahl Fragen),
+  mit dem Hinweis «Nur für dich sichtbar · wird nach … Tagen gelöscht». Ein Klick öffnet eine
+  Unterhaltung; dort kannst du weiterfragen. Mit dem Papierkorb löschst du eine Unterhaltung, mit
+  **Ganzen Verlauf löschen** alle.
+- **Neue Unterhaltung** beginnt von vorn.
+
+Was du dazu wissen solltest:
+
+- **Nur du** siehst deinen Verlauf. Weder die Administration eurer Organisation noch hocX in der
+  Plattform-Verwaltung können ihn ansehen. Er steht in der [Datenauskunft](mitglieder.md#datenauskunft), die du im
+  Profil selbst herunterlädst – nicht im Export der Organisation und nicht in einer Datenauskunft, die
+  eine andere Person für dich erstellt.
+- **Folgefragen:** In einer gespeicherten Unterhaltung schickt hocX die letzten drei Fragen und Antworten
+  als Zusammenhang mit – ebenfalls mit Platzhaltern statt Namen (siehe [Datenschutz](#datenschutz)).
+  So versteht der Assistent «Und wer leitet es?». Antworten mit **vertraulichen Inhalten** gehen nur
+  mit, wenn du die neue Frage wieder mit **Mit vertraulichen Inhalten fragen** bestätigst; sonst
+  bleiben sie draussen, und unter der Antwort steht, wie viele nicht mitgingen.
+- **Erneute Prüfung:** Öffnest du eine alte Unterhaltung, prüft hocX für jede Antwort erneut, ob du
+  ihre Quellen noch sehen darfst. Wurde ein Inhalt seither höher eingestuft, gelöscht oder hast du ein
+  Recht verloren, steht statt der Antwort «Diese Antwort ist nicht mehr verfügbar». Deine Frage bleibt
+  stehen.
+- **Löschen:** Nach Ablauf der Frist löscht hocX ältere Fragen automatisch (täglich). Stellt eure
+  Organisation die Frist kürzer, schaltet sie den Verlauf oder den Assistenten aus oder wird dein Konto
+  gelöscht, wird sofort gelöscht, was nicht mehr gilt. Sicherungen enthalten den Verlauf bis zum Ablauf
+  ihrer Aufbewahrungsfrist.
+- Die Bewertung (Daumen) ist nur am Tag der Frage möglich, nicht im Verlauf.
 
 ## Hierhin {#hierhin}
 
@@ -45,6 +82,44 @@ kann** (Admins eurer Organisation). Rechte vergibt ein Admin unter *Einstellunge
   Fragen lehnt er mit einem festen Hinweis ab.
 - Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten.
 
+## Fragen zu euren Daten {#daten}
+
+Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach
+(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von
+Dateien) – immer mit **deinen Rechten**: Was du in hocX nicht siehst, sieht auch der Assistent nicht.
+Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.
+
+- **Fortschritt:** Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder
+  «Sucht in Protokollen …». **Abbrechen** beendet die Frage nach dem laufenden Schritt; eine
+  abgebrochene Frage zählt nicht zum Kontingent.
+- **Quellen:** Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie
+  sich stützt. Ein Klick öffnet sie in hocX. Findet der Assistent nichts, was du sehen darfst, sagt
+  er «Dazu finde ich nichts, was du sehen darfst.»
+- **Zahlen rechnet hocX:** Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie
+  stehen in einer Karte (z. B. **Pendenzen in Zahlen**) mit dem Stand und dem Knopf **Gefilterte
+  Liste öffnen**.
+- **Beschlüsse:** hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen
+  nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
+- **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
+  wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).
+- **Gründlicher:** Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,
+  prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der
+  Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts
+  abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
+- **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
+  Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
+- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
+
+### Vertrauliche Inhalte {#vertraulich}
+
+Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
+Bestätigung je Frage** eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem
+Faktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt
+der Assistent nach der Antwort **Mit vertraulichen Inhalten fragen?** mit der Liste dieser Inhalte
+(Titel anonymisiert). Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut
+mit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer
+Organisation festgehalten (ohne Inhalt) und zählt als neue Frage.
+
 ## Einschalten für die Organisation {#einschalten}
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für
@@ -54,13 +129,97 @@ KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
 Wer fragen darf, regelt das Recht **Assistent nutzen** in den Rollen. Beim Update erhalten alle
 Rollen dieses Recht; ein Admin kann es einer Rolle unter *Einstellungen › Zugriff* entziehen.
 
+**Fragen zu euren Daten** ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er
+setzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure
+Organisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten
+anonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter
+**Freigegebene Bereiche** wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und
+Statistiken laufen unter Protokolle bzw. Termine). Der Schalter **Vertrauliche Inhalte mit
+Bestätigung je Frage** hat einen eigenen Hinweis und eine eigene Bestätigung.
+
+Wer Fragen zu Daten stellen darf, regelt das Recht **Assistent: Fragen zu Daten**. Beim Update erhalten
+es alle Rollen mit «Assistent nutzen».
+
+Unter **Verlauf** wählst du **Kein Verlauf** (Standard), **7 Tage** oder **30 Tage** und speicherst. hocX
+kann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder
+ausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe [Verlauf](#verlauf).
+
+## Kontingent {#kontingent}
+
+Jede Organisation hat je Kalendermonat ein Kontingent an **Fragen**; wie viele, legt das Abo fest.
+Eine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche
+Auswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der
+hocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das
+Kontingent neu, Reste werden nicht übertragen.
+
+Unter *Einstellungen › Abo & Nutzung › Assistent* sehen Personen mit dem Recht «Einstellungen
+verwalten» **Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,
+Daten und Gründlich, die **Zusammensetzung des Kontingents** (im Abo enthalten plus gebuchte Pakete)
+und die **Letzten Monate**. Gezählt wird je Organisation, nicht je Person.
+
+### Pakete anfragen {#pakete}
+
+Reicht das Kontingent nicht, fragt ihr im Reiter *Assistent* von *Abo & Nutzung* mit **Paket
+anfragen** ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, **Anfrage senden**.
+Die Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und
+stellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen
+ist, steht sie mit «Angefragt» im Reiter und lässt sich **Zurückziehen**. Je Art gibt es höchstens
+eine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;
+ein Rest verfällt am Monatsende.
+
+Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
+
+- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.
+- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach
+  meldet der Assistent, dass es morgen wieder geht.
+- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der
+  Standardstufe; der Assistent sagt das in der Antwort.
+
+Jede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig
+abgeschickt wird.
+
+### Monatsgrenze {#monatsgrenze}
+
+Zusätzlich zum Kontingent hat jede Organisation eine Monatsgrenze, die hocX intern festlegt (je Abo,
+bei Bedarf für eure Organisation angepasst). Auch Hilfe-Fragen ohne Kontingent zählen dazu. Ist sie
+erreicht, pausiert der Assistent **nur für eure Organisation** bis Ende Monat; unter
+*Abo & Nutzung › Assistent* steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der
+Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.»
+
 ## Datenschutz {#datenschutz}
 
-- An den Anbieter gehen nur die Frage, der Bereich der Seite (z. B. «Pendenzen»), die Sprache und
-  Auszüge aus dieser Hilfe. Keine Namen, keine Inhalte eurer Organisation, keine Kennung von
-  Person oder Organisation.
-- Fragen und Antworten werden in hocX weder gespeichert noch protokolliert. hocX zählt je Frage nur
-  Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …), Verbrauch und
-  die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht.
+- **Nur Hilfe (Fragen zu euren Daten aus):** An den Anbieter gehen nur die Frage (pseudonymisiert,
+  siehe unten), der Bereich der Seite (z. B. «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe.
+  Keine Namen, keine Inhalte eurer Organisation, keine Kennung von Person oder Organisation.
+- **Mit Fragen zu euren Daten:** Zusätzlich gehen Auszüge aus den Inhalten, die der Assistent für die
+  Frage nachliest (Titel, Datum, Status, Textauszüge, Zahlen), an den Anbieter – nur was die fragende
+  Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer
+  pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.
+- **Pseudonymisierung (immer an):** Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen
+  (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, E-Mail-Adressen,
+  Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und
+  AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten
+  Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der
+  Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,
+  Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.
+  Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche
+  Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein
+  Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.
+  Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die
+  Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.
+- **Ohne Verlauf** werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch
+  protokolliert. **Mit Verlauf** speichert hocX für die gewählte Frist nur für dich: deine Frage, die
+  angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür
+  gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die
+  vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.
+  Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich
+  abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),
+  Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche
+  Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt
+  hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu
+  Personen; sie bleiben als Beleg bestehen.
 - Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,
-  Schweiz), ohne Training mit euren Fragen.
+  Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der
+  Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.
+- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den
+  Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.

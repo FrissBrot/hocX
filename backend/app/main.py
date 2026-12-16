@@ -15,7 +15,7 @@ from starlette.responses import Response
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
-from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_ledger, finance_receipts, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, word_import, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_actions, inbox, dashboard, ui_preferences
+from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_ledger, finance_receipts, finance_settings, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -302,6 +302,11 @@ app = FastAPI(
     openapi_url=None if settings.is_production else "/openapi.json",
 )
 
+# Ganz innen: optionale Parser-Aufrufe (pHash, Vorschau, Metadaten) einer Anfrage laufen mit kurzem
+# Gesamtbudget statt minutenlang auf den Parser-Dienst zu warten (1.17, Security-Review M1).
+from app.parser.client import InteractiveParserMiddleware
+app.add_middleware(InteractiveParserMiddleware)
+
 # Innerste Schicht: NUL-Zeichen in Pfad, Query und JSON-Body als Eingabefehler (422) statt
 # DataError in der Datenbank (500/Fehlerprotokoll). Der Body ist dann schon durch
 # RequestBodyLimitMiddleware (weiter aussen) begrenzt.
@@ -339,7 +344,6 @@ app.add_middleware(
     default_max_bytes=_MAX_UPLOAD_BYTES + _MULTIPART_OVERHEAD_BYTES,
     path_limits=(
         ("/api/files/document-uploads", files.MAX_DOCUMENT_UPLOAD_BATCH_BYTES + _MULTIPART_OVERHEAD_BYTES),
-        ("/api/tools/word-import/", word_import.MAX_WORD_IMPORT_BATCH_BYTES + _MULTIPART_OVERHEAD_BYTES),
         ("/api/admin/tenants/import", admin.MAX_TENANT_IMPORT_UPLOAD_BYTES + _MULTIPART_OVERHEAD_BYTES),
         (public_submission_access.UPLOAD_PATH, public_submission_access.MAX_UPLOAD_REQUEST_BYTES),
     ),
@@ -383,7 +387,6 @@ app.add_middleware(
         "/api/files/gallery-uploads",
         "/api/cloud-import/uploads/",
         "/api/files/document-uploads",
-        "/api/tools/word-import/",
         "/api/admin/tenants/import",
     ),
 )
@@ -604,9 +607,12 @@ app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin
 app.include_router(admin_privacy_breaches.router, prefix="/api/admin", tags=["admin"])
 app.include_router(admin_claude_access.router, prefix="/api/admin", tags=["admin"])
 app.include_router(admin_assistant.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_package_requests.router, prefix="/api/admin", tags=["admin"])
 # Claude-Zugriff (1.8): nur Einstellungen, Verbindungen und Zustimmung - OAuth/MCP im eigenen Container
 app.include_router(claude_access.router, prefix="/api", tags=["claude-access"])
 app.include_router(assistant.router, prefix="/api", tags=["assistant"])
+# Paket-Anfragen der Organisation (1.17 B2): Assistent- und Speicherpakete
+app.include_router(package_requests.router, prefix="/api", tags=["package-requests"])
 app.include_router(context_visibility.router, prefix="/api", tags=["context-visibility"])
 app.include_router(finance_settings.router, prefix="/api", tags=["finance"])
 app.include_router(activity.router, prefix="/api", tags=["privacy"])
@@ -617,6 +623,8 @@ app.include_router(cycle_configs.router, prefix="/api", tags=["cycle-configs"])
 app.include_router(task_packages.router, prefix="/api", tags=["task-packages"])
 app.include_router(table_snapshots.router, prefix="/api", tags=["table-snapshots"])
 app.include_router(participants.router, prefix="/api", tags=["participants"])
+app.include_router(person_contacts.router, prefix="/api", tags=["participants"])
+app.include_router(list_profiles.router, prefix="/api", tags=["lists"])
 app.include_router(events.router, prefix="/api", tags=["events"])
 app.include_router(tag_config.router, prefix="/api", tags=["tag-config"])
 app.include_router(event_field_config.router, prefix="/api", tags=["event-field-config"])
@@ -668,7 +676,6 @@ app.include_router(todo_fines.router, prefix="/api", tags=["todo-fines"])
 app.include_router(statistics.router, prefix="/api", tags=["statistics"])
 app.include_router(system_status.router, prefix="/api", tags=["system-status"])
 app.include_router(submission_assignments.router, prefix="/api", tags=["submission-assignments"])
-app.include_router(word_import.router, prefix="/api", tags=["word-import"])
 app.include_router(collaboration_ws.router, tags=["collaboration"])
 app.include_router(maintenance_public.router, prefix="/api", tags=["maintenance"])
 app.include_router(admin_storage.router, prefix="/api/admin", tags=["admin-storage"])

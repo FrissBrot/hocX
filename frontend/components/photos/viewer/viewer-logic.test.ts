@@ -30,7 +30,7 @@ const group: SimilarityGroup = {
 describe("Löschbarkeit", () => {
   it("lässt nur Direkt-Uploads der Galerie in den Papierkorb", () => {
     expect(isDeletable(image("a"))).toBe(true);
-    for (const source of ["protocol_image", "submission_upload", "word_import", "protocol_export"] as const) {
+    for (const source of ["protocol_image", "submission_upload", "protocol_export"] as const) {
       expect(isDeletable(image("a", source))).toBe(false);
     }
   });

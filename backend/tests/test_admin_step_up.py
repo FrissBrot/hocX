@@ -71,6 +71,8 @@ def test_create_admin_requires_bound_step_up(db):
 
     missing = _post_admin(client, body)
     assert missing.status_code == 403 and missing.json()["detail"]["code"] == "admin_step_up_required"
+    # Zweck in der Antwort: der API-Client des Admin-Panels startet damit die Passkey-Abfrage (1.17)
+    assert missing.json()["detail"]["purpose"] == "admin-manage"
     assert _post_admin(client, body, {"X-Hocx-Step-Up": "kaputt"}).status_code == 403
 
     # Bestätigung für einen anderen Body (anderes Konto) gilt nicht
@@ -158,6 +160,7 @@ STEP_UP = {
     ("PUT", "/api/admin/claude-access"): "platform-settings",
     ("PUT", "/api/admin/assistant"): "platform-settings",
     ("PUT", "/api/admin/assistant/pilot"): "platform-settings",
+    ("PUT", "/api/admin/assistant/cost-cap"): "platform-settings",
     ("PUT", "/api/admin/notifications"): "platform-settings",
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",
@@ -170,6 +173,7 @@ STEP_UP = {
     ("PUT", "/api/admin/features/{code}"): "catalog-change",
     ("DELETE", "/api/admin/plans/{code}"): "catalog-change",
     ("DELETE", "/api/admin/storage-packages/{code}"): "catalog-change",
+    ("DELETE", "/api/admin/assistant/packages/{code}"): "catalog-change",
     ("POST", "/api/admin/catalog/import"): "catalog-change",
     ("DELETE", "/api/admin/storage/profiles/{profile_id}"): "storage-destructive",
     ("POST", "/api/admin/storage/migrations"): "storage-destructive",
@@ -241,6 +245,13 @@ EXEMPT = {
     ("PUT", "/api/admin/plans/{code}"): _COMMERCIAL,
     ("POST", "/api/admin/storage-packages"): _COMMERCIAL,
     ("PUT", "/api/admin/storage-packages/{code}"): _COMMERCIAL,
+    # 1.17 B2: Assistent-Pakete und Paket-Anfragen wie die Speicherpakete (kaufmännisch)
+    ("PUT", "/api/admin/assistant/packages/{code}"): _COMMERCIAL,
+    ("PUT", "/api/admin/assistant/tenant-packages"): _COMMERCIAL,
+    ("POST", "/api/admin/package-requests/{request_id}/book"): _COMMERCIAL,
+    ("POST", "/api/admin/package-requests/{request_id}/reject"): _COMMERCIAL,
+    ("POST", "/api/admin/assistant/checks/run"): "führt nur die Abgleiche mit dem KI-Anbieter aus (lesend), Owner, Rate-Limit, Audit",
+    ("POST", "/api/admin/assistant/checks/{kind}/acknowledge"): "nur Kenntnisnahme eines Abgleichs, kein Datenzugang; Audit-Log",
     ("PATCH", "/api/admin/cashflow/charges/{charge_id}"): _COMMERCIAL,
     ("POST", "/api/admin/cashflow/charges/{charge_id}/recalculate"): _COMMERCIAL,
     ("POST", "/api/admin/cashflow/costs"): _COMMERCIAL,
