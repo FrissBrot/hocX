@@ -35,6 +35,7 @@ import { NavIcon, type NavIconKey } from "@/components/ui/nav-icons";
 import { AppNavProvider, useAppNavState } from "@/lib/hooks/use-app-nav";
 import { FinesProvider } from "@/lib/fines";
 import { AccountingProvider } from "@/lib/accounting";
+import { InvoicingProvider } from "@/lib/invoicing";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
@@ -543,6 +544,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     <FinesProvider session={session}>
     {/* Buchhaltung ein-/ausschaltbar (F3, 1.18): useAccountingEnabled() fuer den Reiter «Berichte» */}
     <AccountingProvider session={session}>
+    {/* Rechnungen ein-/ausschaltbar (F4, 1.18): useInvoicingEnabled() fuer den Reiter «Rechnungen» */}
+    <InvoicingProvider session={session}>
     {/* Key wechselt nur bei der ersten Korrektur nach dem Laden (Server rendert Desktop, Client
         ist schmal): dann wie bisher neu aufbauen, spaetere Wechsel behalten den Inhalt. */}
     <div key={viewportEpoch} className={frameClass}>
@@ -904,6 +907,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       ) : null}
       {spotlight ? <HelpSpotlight key={spotlight.id} request={spotlight} /> : null}
     </div>
+    </InvoicingProvider>
     </AccountingProvider>
     </FinesProvider>
     </MobileShellProviders>

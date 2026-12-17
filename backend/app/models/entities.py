@@ -2510,6 +2510,11 @@ class FinanceBook(Base):
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    # Buchweite Rechnungs-Einstellungen (F4, 1740): QR-IBAN (QR-IBAN mit IID 30000-31999 => QRR, sonst
+    # SCOR), Nummernkürzel und Zahlungsfrist in Tagen. Gehören zum Buch, nicht zum Mandanten.
+    qr_iban: Mapped[str | None] = mapped_column(Text)
+    invoice_prefix: Mapped[str | None] = mapped_column(Text)
+    payment_terms_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("30"), default=30)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -2779,6 +2784,164 @@ class LedgerEntryTemplate(Base, TimestampMixin):
     lines: Mapped[list] = mapped_column(JSONB(none_as_null=True), nullable=False, server_default=text("'[]'::jsonb"))
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class Invoice(Base):
+    """Rechnung mit QR-Zahlteil (F4, 1740), buch-fähig. Empfänger- und Gläubiger-Adresse sowie IBAN
+    liegen als Snapshot (jsonb) auf der Rechnung, damit spätere Änderungen an Stammdaten die
+    ausgestellte Rechnung nicht verfälschen. Nach ``status <> 'draft'`` ist die Rechnung unveränderlich
+    (Trigger ``hocx_invoice_guard``, HX006); Korrektur nur über Gutschrift/Storno. Die Nummer
+    ``{prefix}{Jahr}-{laufend}`` vergibt der Trigger ``hocx_invoice_number`` beim Ausstellen
+    (lückenlos je Mandant). Referenz (QRR/SCOR) entsteht serverseitig, nie vom Client."""
+
+    __tablename__ = "invoice"
+    __table_args__ = (
+        Index("idx_invoice_tenant", "tenant_id", "status", "due_date"),
+        Index("idx_invoice_book", "book_id", "status"),
+        Index("idx_invoice_recipient", "recipient_user_id", postgresql_where=text("recipient_user_id IS NOT NULL")),
+        Index("idx_invoice_event", "event_id", postgresql_where=text("event_id IS NOT NULL")),
+        Index("idx_invoice_due", "tenant_id", "due_date", postgresql_where=text("status IN ('issued','partially_paid')")),
+        Index("idx_invoice_ledger_entry", "ledger_entry_id", postgresql_where=text("ledger_entry_id IS NOT NULL")),
+        Index("uq_invoice_number", "tenant_id", "number", unique=True, postgresql_where=text("number IS NOT NULL")),
+        Index("uq_invoice_reference", "tenant_id", "reference", unique=True, postgresql_where=text("reference IS NOT NULL")),
+        CheckConstraint(
+            "status IN ('draft','issued','partially_paid','paid','cancelled','credited')",
+            name="ck_invoice_status",
+        ),
+        CheckConstraint("currency IN ('CHF','EUR')", name="ck_invoice_currency"),
+        CheckConstraint("reference_type IN ('QRR','SCOR','NON')", name="ck_invoice_reference_type"),
+        CheckConstraint("message IS NULL OR char_length(message) <= 140", name="ck_invoice_message_len"),
+        CheckConstraint("total_rappen >= 0 AND paid_rappen >= 0", name="ck_invoice_amounts"),
+        CheckConstraint("status = 'draft' OR number IS NOT NULL", name="ck_invoice_issued_fields"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    number: Mapped[str | None] = mapped_column(Text)
+    number_year: Mapped[int | None] = mapped_column(Integer)
+    number_seq: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
+    recipient_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    recipient_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    creditor_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
+    total_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    paid_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    reference: Mapped[str | None] = mapped_column(Text)
+    reference_type: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'NON'"), default="NON")
+    message: Mapped[str | None] = mapped_column(Text)
+    event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    cancel_reason: Mapped[str | None] = mapped_column(Text)
+    pdf_sha256: Mapped[str | None] = mapped_column(Text)
+    reminder_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    last_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    issued_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class InvoiceLine(Base):
+    """Rechnungsposition (F4, 1740). Betrag in Rappen (Integer); ``income_account_id`` ist das
+    Ertragskonto/die Kategorie der Position (ledger_account, kind income). Nach dem Ausstellen
+    eingefroren (Trigger ``hocx_invoice_line_frozen``, HX006)."""
+
+    __tablename__ = "invoice_line"
+    __table_args__ = (
+        Index("idx_invoice_line_invoice", "invoice_id", "position"),
+        Index("idx_invoice_line_income", "income_account_id", postgresql_where=text("income_account_id IS NOT NULL")),
+        UniqueConstraint("invoice_id", "position", name="uq_invoice_line_position"),
+        CheckConstraint("quantity > 0", name="ck_invoice_line_quantity"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    invoice_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, server_default=text("1"), default=1)
+    unit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    income_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
+    event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+
+
+class InvoicePayment(Base):
+    """Zahlung/Rückzahlung einer Rechnung (F4, 1740). ``amount_rappen`` positiv = Zahlung, negativ =
+    Rückzahlung/Storno. ``finance_transaction_id`` verweist auf die einfache Buchung (Bank an
+    Debitoren bzw. Bank an Ertrag), ``ledger_entry_id`` auf eine Journalbuchung (Gutschrift bei
+    doppelter Buchhaltung). ``bank_line_id`` kommt in F6 dazu."""
+
+    __tablename__ = "invoice_payment"
+    __table_args__ = (
+        Index("idx_invoice_payment_invoice", "invoice_id", "paid_on"),
+        CheckConstraint("source IN ('manual','bank','credit')", name="ck_invoice_payment_source"),
+        CheckConstraint("amount_rappen <> 0", name="ck_invoice_payment_amount"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    invoice_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="CASCADE"), nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    paid_on: Mapped[date] = mapped_column(Date, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    finance_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    reversed_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_payment.id"))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class InvoiceDelivery(Base):
+    """Versand/Zustellung einer Rechnung (F4, 1740): E-Mail (mit QR-PDF), Druck (Sammeldruck) oder
+    «in der App» (Meine Rechnungen). Der Versand-Loop ``finance_invoice_dispatch`` arbeitet die
+    E-Mail-Zeilen mit ``status='queued'`` und fälligem ``deliver_after`` ab (Rate-Limit je Mandant)."""
+
+    __tablename__ = "invoice_delivery"
+    __table_args__ = (
+        Index("idx_invoice_delivery_invoice", "invoice_id", "created_at"),
+        Index(
+            "idx_invoice_delivery_queue", "deliver_after",
+            postgresql_where=text("channel = 'email' AND status = 'queued'"),
+        ),
+        CheckConstraint("channel IN ('email','print','app')", name="ck_invoice_delivery_channel"),
+        CheckConstraint("status IN ('queued','sent','failed','cancelled')", name="ck_invoice_delivery_status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    invoice_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="CASCADE"), nullable=False)
+    channel: Mapped[str] = mapped_column(Text, nullable=False)
+    to_address: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'queued'"), default="queued")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    deliver_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[str | None] = mapped_column(Text)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 

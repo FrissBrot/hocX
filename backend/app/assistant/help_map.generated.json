@@ -1482,6 +1482,145 @@
     "anchor": "kontaktdaten",
     "title": "Konto & Anmeldung"
    }
+  },
+  {
+   "id": "finances.invoices",
+   "kind": "page",
+   "route": "/finances/invoices",
+   "permission": "finances.read",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Rechnungen",
+    "en": "Invoices",
+    "fr": "Factures",
+    "it": "Fatture"
+   },
+   "hint": {
+    "de": "Rechnungen mit QR-Einzahlschein erstellen, ausstellen, versenden und begleichen.",
+    "en": "Create, issue, send and settle invoices with a QR payment slip.",
+    "fr": "Créer, émettre, envoyer et régler des factures avec un bulletin QR.",
+    "it": "Creare, emettere, inviare e saldare fatture con polizza QR."
+   },
+   "keywords": {
+    "de": "rechnung rechnungen qr einzahlschein debitoren fakturierung mahnung",
+    "en": "invoice invoices qr payment slip receivables billing reminder",
+    "fr": "facture factures qr bulletin débiteurs facturation rappel",
+    "it": "fattura fatture qr polizza debitori fatturazione sollecito"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.invoices.new",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Neue Rechnung",
+    "en": "New invoice",
+    "fr": "Nouvelle facture",
+    "it": "Nuova fattura"
+   },
+   "hint": {
+    "de": "Eine neue Rechnung als Entwurf erfassen (Empfänger, Positionen).",
+    "en": "Create a new invoice as a draft (recipient, line items).",
+    "fr": "Créer une nouvelle facture en brouillon (destinataire, positions).",
+    "it": "Creare una nuova fattura come bozza (destinatario, posizioni)."
+   },
+   "keywords": {
+    "de": "neue rechnung erstellen entwurf",
+    "en": "new invoice create draft",
+    "fr": "nouvelle facture créer brouillon",
+    "it": "nuova fattura creare bozza"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.invoices.settings",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Einstellungen",
+    "en": "Settings",
+    "fr": "Paramètres",
+    "it": "Impostazioni"
+   },
+   "hint": {
+    "de": "QR-IBAN, Präfix der Rechnungsnummer und Zahlungsfrist je Buch einstellen.",
+    "en": "Set the QR-IBAN, invoice number prefix and payment term per book.",
+    "fr": "Définir la QR-IBAN, le préfixe du numéro et le délai de paiement par livre.",
+    "it": "Impostare QR-IBAN, prefisso del numero e termine di pagamento per libro."
+   },
+   "keywords": {
+    "de": "einstellungen qr-iban präfix zahlungsfrist",
+    "en": "settings qr-iban prefix payment term",
+    "fr": "paramètres qr-iban préfixe délai paiement",
+    "it": "impostazioni qr-iban prefisso termine pagamento"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "my_invoices",
+   "kind": "page",
+   "route": "/my-invoices",
+   "permission": null,
+   "feature": "invoicing",
+   "permission_label": {},
+   "title": {
+    "de": "Meine Rechnungen",
+    "en": "My invoices",
+    "fr": "Mes factures",
+    "it": "Le mie fatture"
+   },
+   "hint": {
+    "de": "Die eigenen Rechnungen mit Status, Fälligkeit und QR-Rechnung als PDF.",
+    "en": "Your own invoices with status, due date and the QR invoice as a PDF.",
+    "fr": "Vos factures avec statut, échéance et la facture QR en PDF.",
+    "it": "Le tue fatture con stato, scadenza e la fattura QR in PDF."
+   },
+   "keywords": {
+    "de": "meine rechnungen eigene rechnung zahlen pdf",
+    "en": "my invoices own invoice pay pdf",
+    "fr": "mes factures facture payer pdf",
+    "it": "le mie fatture fattura pagare pdf"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
   }
  ]
 }

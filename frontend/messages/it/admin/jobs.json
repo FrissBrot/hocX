@@ -264,6 +264,10 @@
         "title": "Notifiche e-mail",
         "description": "Invia per e-mail le notifiche in scadenza, raggruppate per persona (nuovi compiti, promemoria)."
       },
+      "finance_invoice_dispatch": {
+        "title": "Invio fatture (QR-fattura)",
+        "description": "Invia le QR-fatture in sospeso via e-mail con il PDF allegato, con limite per organizzazione."
+      },
       "todo_reminders": {
         "title": "Promemoria compiti",
         "description": "Crea ogni giorno dalle 07:00 promemoria per i compiti in scadenza tra 3 giorni o scaduti da ieri."

@@ -236,7 +236,8 @@
     "todo_fines": "Amendes pour tâches",
     "claude_access": "Accès Claude",
     "assistant": "Assistant IA",
-    "accounting": "Comptabilité"
+    "accounting": "Comptabilité",
+    "invoicing": "Factures"
   },
   "featureDescriptions": {
     "finance": "Caisse et amendes",
@@ -251,7 +252,8 @@
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
     "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude",
     "assistant": "Aide à l'utilisation de hocX, fournie par un prestataire d'IA européen. Ne voit aucun contenu de l'organisation.",
-    "accounting": "Comptabilité en partie double avec plan comptable, journal et comptes annuels"
+    "accounting": "Comptabilité en partie double avec plan comptable, journal et comptes annuels",
+    "invoicing": "Créer et envoyer des factures avec QR-facture et enregistrer les paiements"
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",

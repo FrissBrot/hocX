@@ -48,6 +48,10 @@ LEDGER_CHART_LOCK_NAMESPACE = 909101700
 # nimmt sie je Mandant, damit zwei gleichzeitige Buchungen keine Lücke/Doppelung erzeugen; der Wert
 # steht dort als Literal.
 LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE = 909101710
+# Rechnungsnummer je Mandant (1.18 F4): der Trigger hocx_invoice_number (Migration 1740) nimmt sie
+# je Mandant (nicht je Buch; Nummernkreis mandantenweit konsistent), damit zwei gleichzeitige
+# Ausstellungen keine Lücke/Doppelung erzeugen; der Wert steht dort als Literal.
+INVOICE_NUMBER_LOCK_NAMESPACE = 909101740
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -67,6 +71,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "todo_reminder": TODO_REMINDER_LOCK_NAMESPACE,
     "ledger_chart": LEDGER_CHART_LOCK_NAMESPACE,
     "ledger_entry_number": LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE,
+    "invoice_number": INVOICE_NUMBER_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---
@@ -210,6 +215,10 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Zuweisungs-Journal (1.17, P3, Migration 1520, services/list_profile_service.py): nächtlicher
     # Abgleich der Profil-Listen und Funktions-Liste je Mandant. 202601520 nach der Migrationsnummer.
     "list_assignment_sync": 202601520,
+    # Rechnungsversand (1.18 F4, Migration 1740, notifications/invoice_dispatch.py): schickt
+    # ausstehende Rechnungs-E-Mails mit QR-PDF, rate-limitiert je Mandant. 202601740 nach der
+    # Migrationsnummer.
+    "finance_invoice_dispatch": 202601740,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

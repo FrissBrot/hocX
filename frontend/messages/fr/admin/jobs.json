@@ -264,6 +264,10 @@
         "title": "Notifications par e-mail",
         "description": "Envoie les notifications échues par e-mail, regroupées par personne (nouvelles tâches, rappels)."
       },
+      "finance_invoice_dispatch": {
+        "title": "Envoi des factures (QR-facture)",
+        "description": "Envoie les QR-factures en attente par e-mail avec le PDF en annexe, limité par organisation."
+      },
       "todo_reminders": {
         "title": "Rappels de tâches",
         "description": "Crée chaque jour dès 07:00 des rappels pour les tâches échues dans 3 jours ou en retard depuis hier."
