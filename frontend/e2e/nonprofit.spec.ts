@@ -227,7 +227,7 @@ test("Genehmigung im Adminportal: Zulassung + Verifizierung, keine Buchung; dana
       await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
       await page.goto("/tenant-settings/abo?tab=nonprofit");
       await expect(page.getByText("Genehmigt").first()).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByText("Aktuelles Abo")).toBeVisible();
+      await expect(page.getByText("Euer Abo")).toBeVisible();
       await shot(page, "genehmigt", theme, width);
     }
   }
@@ -237,7 +237,7 @@ test("Bestätigung alle 2 Jahre: Angaben per Tastatur bestätigen, Adminportal n
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/tenant-settings/abo?tab=nonprofit");
-  await expect(page.getByText("Zulassung gültig bis")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Gültig bis")).toBeVisible({ timeout: 60_000 });
   // Vor Fälligkeit: Formular über «Angaben aktualisieren» (Tastatur) im Popup öffnen
   const toggle = page.getByRole("button", { name: "Angaben aktualisieren" });
   await toggle.focus();
@@ -278,7 +278,8 @@ test("Bestätigung alle 2 Jahre: Angaben per Tastatur bestätigen, Adminportal n
   await submit.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/zwei Jahre bestätigt/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Angaben bestätigt", { exact: true })).toBeVisible();
+  // Nach dem Bestätigen zurück im Normalzustand (Popup zu, Angaben wieder aktualisierbar)
+  await expect(page.getByRole("button", { name: "Angaben aktualisieren" })).toBeVisible({ timeout: 30_000 });
 
   const context = await browser.newContext({ storageState: authFiles.platformAdmin, viewport: { width: 1440, height: 900 } });
   const adminPage = await context.newPage();
@@ -354,14 +355,14 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
   await page.keyboard.press("Enter");
   await expect(page.getByText(/prüft euren Antrag auf Verlängerung/)).toBeVisible({ timeout: 30_000 });
   expect(posted).toBe(1);
-  await expect(page.getByText("Verlängerung beantragt, in Prüfung")).toBeVisible();
+  await expect(page.getByText(/Die Verlängerung ist beantragt/)).toBeVisible();
   await expect(submit).toHaveCount(0);
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
       // Smartphone rendert eine eigene Ansicht und lädt den Stand neu
-      await expect(page.getByText("Verlängerung beantragt, in Prüfung")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText(/Die Verlängerung ist beantragt/)).toBeVisible({ timeout: 30_000 });
       await shot(page, "verlaengerung-beantragt", theme, width);
     }
   }

@@ -1309,10 +1309,16 @@
 .tenant-nonprofit-areas legend { margin-bottom: var(--space-2); }
 .tenant-nonprofit-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-base); line-height: var(--leading-normal); cursor: pointer; }
 .tenant-nonprofit-check input { margin-top: 3px; flex-shrink: 0; }
+.tenant-nonprofit-hero-title { display: grid; gap: var(--space-1); min-width: 0; }
 .tenant-nonprofit-plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); }
-.tenant-nonprofit-plan { display: grid; gap: var(--space-1); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); }
+.tenant-nonprofit-plan { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); }
 .tenant-nonprofit-plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.tenant-nonprofit-plan-price { font-size: var(--text-xl); font-weight: 700; }
+.tenant-nonprofit-plan-price { margin: 0; font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); }
+.tenant-nonprofit-plan-unit { font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
+.tenant-nonprofit-plan-mon { margin: 0; font-size: var(--text-sm); }
+.tenant-nonprofit-plan-stats { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: var(--space-1); }
+.tenant-nonprofit-plan-stats li { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-base); }
+.tenant-nonprofit-plan-check { color: var(--success); font-weight: 700; flex-shrink: 0; }
 @media (max-width: 640px) {
   .tenant-nonprofit-check { min-height: var(--touch-target); align-items: center; }
   .tenant-nonprofit-check input { margin-top: 0; }

@@ -423,9 +423,7 @@
     "loadFailed": "Le statut Nonprofit n’a pas pu être chargé.",
     "error": "L’action a échoué.",
     "verificationMissing": "La vérification de votre organisation a été retirée. Tant qu’elle manque, vous ne pouvez pas réserver un nouvel abonnement Nonprofit.",
-    "rejectedInfo": "La dernière demande a été refusée : {reason} Vous pouvez compléter les indications et déposer une nouvelle demande.",
     "revokedInfo": "L’admission Nonprofit a été retirée. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée et n’est pas renouvelé ; ensuite ses fonctions sont en lecture seule jusqu’à la réservation d’un autre abonnement. Vos données restent entièrement conservées.",
-    "noAutoBooking": "Une demande ou une admission ne modifie pas votre abonnement. Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit d’entente avec vous.",
     "withdraw": "Retirer la demande",
     "withdrawConfirm": "Retirer la demande Nonprofit en cours ?",
     "withdrawn": "Demande retirée.",
@@ -433,7 +431,7 @@
     "docsLink": "Plus d’infos dans l’aide",
     "form": {
       "title": "Demander le statut Nonprofit",
-      "intro": "Décrivez brièvement qui vous êtes et ce que vous apportez à la collectivité. Une vérification préalable n’est pas nécessaire – en cas d’admission, nous vérifions l’organisation en même temps.",
+      "intro": "Décrivez brièvement qui vous êtes et ce que vous apportez à la collectivité. Nous examinons chaque demande personnellement – une exonération fiscale n’est pas requise.",
       "legalForm": "Forme de l’organisation",
       "purpose": "But de l’organisation",
       "purposeHelp": "Quelques phrases ou l’article sur le but tiré des statuts. Les excédents restent dans l’organisation.",
@@ -448,38 +446,33 @@
       "evidenceHelp": "Par exemple organisation J+S, décision d’exonération fiscale ou inscription au registre. Accélère l’examen, mais n’est pas une condition.",
       "confirmNoProfit": "Nous n’avons pas de but lucratif et ne distribuons pas de bénéfices.",
       "confirmVolunteer": "Le comité et la direction travaillent principalement de manière bénévole.",
-      "submit": "Envoyer la demande"
+      "submit": "Envoyer la demande",
+      "noChange": "Une demande ne modifie pas votre abonnement.",
+      "later": "Continuer plus tard",
+      "cancel": "Annuler"
     },
     "plans": {
       "title": "Abonnements Nonprofit",
-      "eligibleHint": "Votre organisation peut réserver ces abonnements.",
-      "notEligibleHint": "Réservables après l’admission de votre demande. Prix et contenu selon le catalogue de prix actuel.",
-      "howToBook": "Réservation : hocX passe à l’abonnement Nonprofit d’entente avec vous. Sans nouvelles après l’accord, adressez-vous à l’exploitant.",
+      "eligibleHint": "Votre organisation peut utiliser ces abonnements – hocX effectue le changement d’entente avec vous.",
+      "notEligibleHint": "Réservables après l’admission. hocX effectue le changement après l’accord.",
       "empty": "Il n’y a actuellement aucun abonnement Nonprofit dans le catalogue de prix.",
-      "current": "Abonnement actuel",
-      "perYear": "{price} / an",
-      "perMonth": "{price} / mois",
       "orMonthly": "ou {price} par mois",
       "onRequest": "Sur demande",
       "users": "{count, plural, one {# utilisateur} other {Jusqu’à # utilisateurs}}",
       "unlimitedUsers": "Utilisateurs illimités",
       "storage": "{size} de stockage",
       "unlimitedStorage": "Stockage illimité",
-      "howToBookAfterApproval": "Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit souhaité – vous n’avez rien à réserver vous-mêmes.",
-      "columns": {
-        "plan": "Abonnement",
-        "price": "Prix",
-        "users": "Utilisateurs",
-        "storage": "Stockage"
-      }
+      "yours": "Votre abonnement",
+      "yearUnit": "/ an",
+      "monthUnit": "/ mois",
+      "footNote": "En CHF, hors TVA, selon le catalogue de prix actuel"
     },
-    "nextSteps": "hocX passe l’abonnement Nonprofit pour vous : après l’accord, nous vous contactons, ou vous pouvez vous adresser à l’exploitant. D’ici là, votre abonnement actuel reste inchangé.",
     "revokedWithVerificationInfo": "L’admission Nonprofit a été retirée en même temps que la vérification de votre organisation. Une nouvelle vérification ne la rétablit pas – une nouvelle demande est nécessaire. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée, ensuite ses fonctions sont en lecture seule. Vos données restent entièrement conservées.",
     "expiredInfo": "L’agrément a expiré. Merci de confirmer vos informations ci-dessous – hocX les vérifie et prolonge l’agrément. Rien n’est bloqué.",
     "readOnlyInfo": "Depuis le {date}, les fonctions de l’abonnement Nonprofit sont en lecture seule (admission retirée, période payée terminée). Aucune donnée n’a été supprimée. Dès que hocX a réservé un autre abonnement pour vous, tout est à nouveau utilisable – adressez-vous à l’exploitant.",
     "confirm": {
       "title": "Confirmer l’admission Nonprofit",
-      "intro": "Vos indications sont-elles toujours exactes ? Vérifiez-les brièvement, adaptez-les si nécessaire et confirmez. L’admission est ensuite à nouveau valable deux ans ; hocX prend connaissance des indications.",
+      "intro": "Vos indications sont-elles toujours exactes ? Vérifiez-les brièvement, adaptez-les si nécessaire et confirmez. L’admission est ensuite à nouveau valable deux ans.",
       "submit": "Confirmer les indications",
       "done": "Merci – l’admission est confirmée pour deux ans.",
       "due": "L’admission expire le {date}. Merci de confirmer vos indications ci-dessous.",
@@ -496,39 +489,59 @@
       "apply": "Déposer une demande",
       "applyAgain": "Déposer une nouvelle demande"
     },
-    "rows": {
-      "columnDate": "Date",
-      "columnState": "État",
-      "none": "Aucune demande pour le moment.",
-      "requested": "Demande envoyée, en cours d’examen",
-      "rejected": "Demande refusée",
-      "approved": "Admise comme organisation à but non lucratif et vérifiée",
-      "reconfirmed": "Informations confirmées",
-      "validUntil": "Admission valable jusqu’au",
-      "renewalRequested": "Prolongation demandée, en cours d’examen",
-      "revoked": "Admission retirée",
-      "readOnly": "Fonctions de l’abonnement Nonprofit en lecture seule"
-    },
-    "submittedData": {
-      "title": "Informations envoyées"
-    },
     "draft": {
-      "title": "Brouillon",
       "badge": "Brouillon",
-      "lastEdited": "Dernière modification par {name} le {date}.",
-      "lastEditedAnon": "Dernière modification le {date}.",
-      "missing": "Il manque encore : {fields}.",
-      "complete": "Toutes les informations obligatoires sont remplies. Vous confirmez les deux déclarations lors de l’envoi.",
-      "sharedHint": "Le brouillon est visible par tous les administrateurs de votre organisation, mais pas par hocX.",
       "resume": "Continuer à modifier",
       "discard": "Supprimer le brouillon",
-      "discardConfirm": "Supprimer le brouillon ? Les saisies effectuées seront perdues.",
+      "discardConfirm": "Supprimer le brouillon ? Les indications déjà saisies seront supprimées. Vous pouvez commencer une nouvelle demande à tout moment.",
       "discarded": "Brouillon supprimé.",
-      "saving": "Enregistrement du brouillon …",
-      "saved": "Brouillon enregistré.",
+      "saving": "Enregistrement …",
       "saveFailed": "Le brouillon n’a pas pu être enregistré.",
-      "autosaveHint": "Vos saisies sont enregistrées automatiquement comme brouillon."
-    }
+      "autosaveHint": "Vos saisies sont enregistrées automatiquement comme brouillon.",
+      "progressValue": "{filled} indication(s) sur 6 · il manque {list}",
+      "confirmationsLabel": "les confirmations",
+      "lastEditedValue": "{date} par {name}",
+      "savedAt": "Enregistré comme brouillon · {time}"
+    },
+    "hero": {
+      "none": {
+        "title": "Abonnements Nonprofit pour les organisations sans but lucratif"
+      },
+      "revokedLead": "L’admission Nonprofit a été retirée.",
+      "draft": {
+        "title": "Votre demande est encore un brouillon",
+        "lead": "Vous avez commencé une demande. Elle n’est pas encore envoyée – hocX ne la voit qu’après l’envoi."
+      },
+      "pending": {
+        "title": "Votre demande est en cours d’examen",
+        "lead": "Nous examinons votre demande personnellement et vous recontactons. D’ici là, votre abonnement reste inchangé."
+      },
+      "approved": {
+        "title": "Vous êtes admis comme organisation Nonprofit",
+        "lead": "Votre organisation est admise comme Nonprofit.",
+        "leadVerified": "Votre organisation est admise comme Nonprofit et donc aussi vérifiée par hocX. Désormais, seul le support peut modifier le nom."
+      },
+      "rejected": {
+        "title": "La dernière demande a été refusée",
+        "lead": "La dernière demande a été refusée. Vous pouvez compléter les indications et déposer une nouvelle demande."
+      }
+    },
+    "facts": {
+      "lastEdited": "Dernière modification",
+      "progress": "Rempli",
+      "submitted": "Envoyée",
+      "form": "Forme",
+      "areas": "Domaines",
+      "evidence": "Justificatif",
+      "approvedSince": "Admis depuis",
+      "validUntil": "Valable jusqu’au",
+      "validUntilNote": "{date} · à confirmer brièvement tous les deux ans",
+      "abo": "Abonnement",
+      "decided": "Décidé le",
+      "reason": "Motif",
+      "readOnlySince": "En lecture seule depuis"
+    },
+    "renewalPendingInfo": "La prolongation a été demandée. hocX examine votre demande ; l’admission reste valable jusque-là."
   },
   "peopleSettingsPage": {
     "description": "Liste des fonctions de l'organisation : ses entrées apparaissent dans le profil des membres sous «Fonctions et attributions»."
