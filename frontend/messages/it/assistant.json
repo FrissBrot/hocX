@@ -99,12 +99,11 @@
     "intro": "L'assistente aiuta i membri a usare hocX. Conosce l'aiuto di hocX, indica la pagina giusta e spiega i permessi mancanti.",
     "docsLink": "Aiuto sull'assistente",
     "switchLabel": "Attivare l'assistente per l'organizzazione",
-    "privacyTitle": "Cosa vede l'assistente",
     "privacy": {
-      "0": "La domanda, l'area della pagina e la lingua. Nessun contenuto della vostra organizzazione (né attività, né verbali, né persone, né file).",
-      "1": "Senza cronologia, domande e risposte non vengono salvate; hocX conta solo quante domande sono state poste. Con cronologia, hocX le conserva 7 o 30 giorni, solo per la persona stessa.",
-      "2": "Le risposte provengono da un fornitore di IA europeo{provider, select, none {} other { ({provider})}}, senza addestramento con le vostre domande.",
-      "3": "Chi può chiedere è definito dal permesso «Usare l'assistente» nei ruoli (predefinito: tutti i ruoli)."
+      "0": "Vede solo ciò che la persona che chiede può vedere.",
+      "1": "Mai contenuti riservati senza conferma.",
+      "2": "Nomi, recapiti e importi escono solo come segnaposto.",
+      "3": "Risposta da un fornitore di IA europeo o svizzero."
     },
     "ack": "Ho preso atto che le domande vengono inviate a un fornitore di IA esterno.",
     "save": "Salva",
@@ -151,16 +150,15 @@
     "data": {
       "title": "Domande sui vostri dati",
       "intro": "Oltre all'aiuto, l'assistente può rispondere a domande sui contenuti della vostra organizzazione, ad es. «Quali attività sono scadute?». Predefinito: disattivato.",
-      "privacyTitle": "Cosa viene trasmesso",
       "privacy": {
-        "0": "La domanda ed estratti da attività, verbali, appuntamenti, liste e testi di file fino al livello «interno» – solo ciò che la persona che chiede può vedere.",
-        "1": "hocX sostituisce sempre nomi, recapiti, importi e numeri d'identificazione con segnaposto e li reinserisce solo nella risposta.",
-        "2": "Risponde il fornitore di IA{provider, select, none {} other { {provider}}}. Secondo l'accordo con il fornitore, i dati non vengono salvati né usati per l'addestramento.",
-        "3": "Senza cronologia, hocX non salva domande né risposte; viene contato solo il numero. Con cronologia, hocX le conserva in hocX per il periodo scelto, visibili solo alla persona stessa.",
-        "4": "Chi può porre domande sui dati lo stabilisce il diritto «Assistente: domande sui dati» nei ruoli."
+        "0": "Estratti dai settori autorizzati, anonimizzati.",
+        "1": "Nomi e recapiti come segnaposto.",
+        "2": "Importi come segnaposto.",
+        "3": "Solo con i diritti della persona che chiede.",
+        "4": "Registrato, senza contenuto."
       },
       "switchLabel": "Attiva le domande sui vostri dati",
-      "ack": "Prendo atto che estratti dei nostri contenuti vengono inviati anonimizzati a un fornitore di IA esterno.",
+      "ack": "Consentiamo che estratti dei nostri contenuti vengano inviati anonimizzati a un fornitore di IA esterno.",
       "areasLabel": "Ambiti abilitati",
       "areas": {
         "protocols": "Verbali",
@@ -168,9 +166,8 @@
         "events": "Appuntamenti",
         "files": "File"
       },
-      "areasHelp": "Liste e statistiche rientrano rispettivamente in verbali e appuntamenti.",
+      "areasHelp": "Liste e statistiche rientrano in questi settori.",
       "confidentialLabel": "Contenuti confidenziali con conferma per domanda",
-      "confidentialHelp": "Senza questo interruttore i contenuti confidenziali restano sempre esclusi. Con esso l'assistente propone di ripetere una domanda con i contenuti confidenziali – solo se la persona lo conferma per quella domanda; ogni conferma viene registrata.",
       "confidentialNeedsData": "Possibile solo quando le domande sui vostri dati sono attivate.",
       "confidentialAck": "Prendo atto che, dopo conferma per domanda, anche contenuti confidenziali vengono inviati anonimizzati al fornitore di IA.",
       "save": "Salva",
@@ -193,8 +190,11 @@
       "needsStep1": "Richiede il passo 1.",
       "switchHelp": "p. es. «Quali compiti sono aperti?»",
       "confidentialTitle": "Contenuti riservati",
-      "teaser": "Facoltativo, disattivato di default. Possibile solo con l'assistente attivato.",
-      "setup": "Configura"
+      "confidentialSub": "Solo per le persone con l'autorizzazione «riservato» e un secondo fattore.",
+      "confidentialNote": "Gli estratti riservati escono solo dopo una conferma per domanda, anonimizzati e registrati.",
+      "financeLabel": "Domande sui dati finanziari",
+      "financeHelp": "Disattivato di default · solo somme e conteggi (vedi Impostazioni › Finanze)",
+      "financeNeedsConfidential": "Possibile solo quando i contenuti riservati sono attivati."
     },
     "usageMoved": "Utilizzo, contingente e pacchetti: Abbonamento e utilizzo › Assistente",
     "history": {
@@ -222,13 +222,7 @@
     "statusOff": "Disattivato",
     "statusNotBooked": "Non nell'abbonamento",
     "discard": "Annulla modifiche",
-    "enabledSaved": "Assistente attivato. I membri lo vedono subito.",
-    "privacyTitles": {
-      "0": "Solo la domanda.",
-      "1": "Niente memorizzato.",
-      "2": "Fornitore europeo.",
-      "3": "Decidete voi chi può chiedere."
-    }
+    "enabledSaved": "Assistente attivato. I membri lo vedono subito."
   },
   "steps": {
     "label": "Avanzamento",

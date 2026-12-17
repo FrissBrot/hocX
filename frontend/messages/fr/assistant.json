@@ -99,12 +99,11 @@
     "intro": "L'assistant aide les membres à utiliser hocX. Il connaît l'aide de hocX, montre le chemin vers la bonne page et explique les droits manquants.",
     "docsLink": "Aide sur l'assistant",
     "switchLabel": "Activer l'assistant pour l'organisation",
-    "privacyTitle": "Ce que voit l'assistant",
     "privacy": {
-      "0": "La question, la zone de la page et la langue. Aucun contenu de votre organisation (ni tâches, ni procès-verbaux, ni personnes, ni fichiers).",
-      "1": "Sans historique, les questions et réponses ne sont pas enregistrées ; hocX compte seulement le nombre de questions. Avec historique, hocX les conserve 7 ou 30 jours, uniquement pour la personne elle-même.",
-      "2": "Les réponses viennent d'un prestataire d'IA européen{provider, select, none {} other { ({provider})}}, sans entraînement avec vos questions.",
-      "3": "Le droit «Utiliser l'assistant» dans les rôles détermine qui peut poser des questions (par défaut : tous les rôles)."
+      "0": "Ne voit que ce que la personne qui pose la question a le droit de voir.",
+      "1": "Jamais de contenus confidentiels sans confirmation.",
+      "2": "Noms, coordonnées et montants ne sortent que sous forme d'espaces réservés.",
+      "3": "Réponse d'un prestataire d'IA européen ou suisse."
     },
     "ack": "J'ai pris connaissance que les questions sont envoyées à un prestataire d'IA externe.",
     "save": "Enregistrer",
@@ -151,16 +150,15 @@
     "data": {
       "title": "Questions sur vos données",
       "intro": "En plus de l'aide, l'assistant peut répondre à des questions sur les contenus de votre organisation, p. ex. «Quelles tâches sont en retard ?». Par défaut : désactivé.",
-      "privacyTitle": "Ce qui est transmis",
       "privacy": {
-        "0": "La question et des extraits de tâches, procès-verbaux, rendez-vous, listes et textes de fichiers jusqu'au niveau «interne» – uniquement ce que la personne qui pose la question a le droit de voir.",
-        "1": "hocX remplace toujours les noms, coordonnées, montants et numéros d'identification par des espaces réservés et ne les réinsère que dans la réponse.",
-        "2": "La réponse vient du fournisseur d'IA{provider, select, none {} other { {provider}}}. Selon l'accord avec le fournisseur, les données n'y sont ni stockées ni utilisées pour l'entraînement.",
-        "3": "Sans historique, hocX n'enregistre ni les questions ni les réponses ; seul leur nombre est compté. Avec historique, hocX les conserve dans hocX pendant la durée choisie, visibles uniquement par la personne elle-même.",
-        "4": "Le droit «Assistant : questions sur les données» dans les rôles détermine qui peut poser des questions sur les données."
+        "0": "Extraits des domaines autorisés, anonymisés.",
+        "1": "Noms et coordonnées comme espaces réservés.",
+        "2": "Montants comme espaces réservés.",
+        "3": "Uniquement avec les droits de la personne qui pose la question.",
+        "4": "Journalisé, sans contenu."
       },
       "switchLabel": "Activer les questions sur vos données",
-      "ack": "J'ai pris connaissance que des extraits de nos contenus sont envoyés anonymisés à un fournisseur d'IA externe.",
+      "ack": "Nous autorisons que des extraits de nos contenus soient envoyés anonymisés à un prestataire d'IA externe.",
       "areasLabel": "Domaines autorisés",
       "areas": {
         "protocols": "Procès-verbaux",
@@ -168,9 +166,8 @@
         "events": "Rendez-vous",
         "files": "Fichiers"
       },
-      "areasHelp": "Les listes et statistiques relèvent des procès-verbaux ou des rendez-vous.",
+      "areasHelp": "Les listes et statistiques relèvent de ces domaines.",
       "confidentialLabel": "Contenus confidentiels avec confirmation par question",
-      "confidentialHelp": "Sans ce réglage, les contenus confidentiels restent toujours exclus. Avec lui, l'assistant propose de répéter une question avec les contenus confidentiels – uniquement si la personne le confirme pour cette question ; chaque confirmation est journalisée.",
       "confidentialNeedsData": "Possible seulement lorsque les questions sur vos données sont activées.",
       "confidentialAck": "J'ai pris connaissance qu'après confirmation par question, des contenus confidentiels sont aussi envoyés anonymisés au fournisseur d'IA.",
       "save": "Enregistrer",
@@ -193,8 +190,11 @@
       "needsStep1": "Nécessite l'étape 1.",
       "switchHelp": "p. ex. « Quelles tâches sont ouvertes ? »",
       "confidentialTitle": "Contenus confidentiels",
-      "teaser": "Facultatif, désactivé par défaut. Possible seulement lorsque l'assistant est activé.",
-      "setup": "Configurer"
+      "confidentialSub": "Uniquement pour les personnes ayant l'autorisation «confidentiel» et un deuxième facteur.",
+      "confidentialNote": "Les extraits confidentiels ne sortent qu'après une confirmation par question, anonymisés et journalisés.",
+      "financeLabel": "Questions sur les chiffres financiers",
+      "financeHelp": "Désactivé par défaut · uniquement sommes et nombres (voir Paramètres › Finances)",
+      "financeNeedsConfidential": "Possible seulement lorsque les contenus confidentiels sont activés."
     },
     "usageMoved": "Utilisation, contingent et packs : Abonnement & utilisation › Assistant",
     "history": {
@@ -222,13 +222,7 @@
     "statusOff": "Désactivé",
     "statusNotBooked": "Pas dans l'abonnement",
     "discard": "Annuler les modifications",
-    "enabledSaved": "Assistant activé. Les membres le voient immédiatement.",
-    "privacyTitles": {
-      "0": "Seulement la question.",
-      "1": "Rien n'est enregistré.",
-      "2": "Fournisseur européen.",
-      "3": "Vous décidez qui peut demander."
-    }
+    "enabledSaved": "Assistant activé. Les membres le voient immédiatement."
   },
   "steps": {
     "label": "Progression",

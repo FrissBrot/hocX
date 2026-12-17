@@ -99,12 +99,11 @@
     "intro": "The assistant helps members use hocX. It knows the hocX help, shows the way to the right page and explains missing permissions.",
     "docsLink": "Help about the assistant",
     "switchLabel": "Turn on the assistant for the organisation",
-    "privacyTitle": "What the assistant sees",
     "privacy": {
-      "0": "The question, the area of the page and the language. No content of your organisation (no todos, protocols, people, files).",
-      "1": "Without history, questions and answers are not stored; hocX only counts how many questions were asked. With history, hocX keeps them for 7 or 30 days, only for the person themselves.",
-      "2": "Answers come from a European AI provider{provider, select, none {} other { ({provider})}}, without training on your questions.",
-      "3": "Who may ask is set by the permission «Use assistant» in the roles (default: all roles)."
+      "0": "Only sees what the person asking is allowed to see.",
+      "1": "Never confidential content without confirmation.",
+      "2": "Names, contacts and amounts only go out as placeholders.",
+      "3": "Answered by a European or Swiss AI provider."
     },
     "ack": "I acknowledge that questions are sent to an external AI provider.",
     "save": "Save",
@@ -151,16 +150,15 @@
     "data": {
       "title": "Questions about your data",
       "intro": "In addition to help, the assistant can answer questions about your organisation's content, e.g. “Which todos are overdue?”. Default: off.",
-      "privacyTitle": "What is sent",
       "privacy": {
-        "0": "The question and excerpts from todos, protocols, events, lists and file texts up to the level “internal” – only what the person asking may see.",
-        "1": "hocX always replaces names, contact details, amounts and identification numbers with placeholders and only puts them back in the answer.",
-        "2": "Answers come from the AI provider{provider, select, none {} other { {provider}}}. According to the agreement with the provider, the data is not stored there and not used for training.",
-        "3": "Without history, hocX does not store questions or answers; only the number is counted. With history, hocX keeps them in hocX for the chosen period, visible only to the person themselves.",
-        "4": "Who may ask questions about data is set by the permission “Assistant: questions about data” in the roles."
+        "0": "Excerpts from the shared areas, anonymised.",
+        "1": "Names and contacts as placeholders.",
+        "2": "Amounts as placeholders.",
+        "3": "Only with the rights of the person asking.",
+        "4": "Logged, without content."
       },
       "switchLabel": "Switch on questions about your data",
-      "ack": "I acknowledge that excerpts from our content are sent anonymised to an external AI provider.",
+      "ack": "We allow excerpts from our content to be sent anonymised to an external AI provider.",
       "areasLabel": "Enabled areas",
       "areas": {
         "protocols": "Protocols",
@@ -168,9 +166,8 @@
         "events": "Events",
         "files": "Files"
       },
-      "areasHelp": "Lists and statistics belong to protocols and events respectively.",
+      "areasHelp": "Lists and statistics belong to these areas.",
       "confidentialLabel": "Confidential content with confirmation per question",
-      "confidentialHelp": "Without this switch, confidential content always stays out. With it, the assistant offers to repeat a question with confidential content – only if the person confirms it for that question; every confirmation is logged.",
       "confidentialNeedsData": "Only possible once questions about your data are switched on.",
       "confidentialAck": "I acknowledge that, after confirmation per question, confidential content is also sent anonymised to the AI provider.",
       "save": "Save",
@@ -193,8 +190,11 @@
       "needsStep1": "Needs step 1.",
       "switchHelp": "e.g. “Which to-dos are open?”",
       "confidentialTitle": "Confidential content",
-      "teaser": "Optional, off by default. Only possible once the assistant is turned on.",
-      "setup": "Set up"
+      "confidentialSub": "Only for people with the “confidential” clearance and a second factor.",
+      "confidentialNote": "Confidential excerpts only go out after a confirmation per question, anonymised and logged.",
+      "financeLabel": "Questions about financial figures",
+      "financeHelp": "Off by default · only sums and counts (see Settings › Finances)",
+      "financeNeedsConfidential": "Only possible once confidential content is switched on."
     },
     "usageMoved": "Usage, quota and packages: Plan & usage › Assistant",
     "history": {
@@ -222,13 +222,7 @@
     "statusOff": "Off",
     "statusNotBooked": "Not in plan",
     "discard": "Discard",
-    "enabledSaved": "Assistant turned on. Members see it right away.",
-    "privacyTitles": {
-      "0": "Only the question.",
-      "1": "Nothing stored.",
-      "2": "European provider.",
-      "3": "You decide who can ask."
-    }
+    "enabledSaved": "Assistant turned on. Members see it right away."
   },
   "steps": {
     "label": "Progress",

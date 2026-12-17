@@ -129,13 +129,12 @@ Organisation festgehalten (ohne Inhalt) und zählt als neue Frage.
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für
 die Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander
-aufbauen: **1 KI-Assistent**, **2 Fragen zu euren Daten** (mit **3 Vertrauliche Inhalte** darin) und
-**Verlauf**. Alles ist ab Werk aus («Standard aus»); ein Schritt ohne den vorigen bleibt sichtbar,
-ist aber ausgegraut mit «Braucht Schritt 1». Jeder Schritt hat sein eigenes **Speichern**; solange etwas nicht gespeichert ist, steht daneben
-**Verwerfen**. Oben am Schritt zeigt ein Etikett **Aktiv**, **Aus** oder **Nicht im Abo**, und bei
-eingeschaltetem Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). **Fragen
-zu euren Daten** sind optional und erscheinen zuerst als kurze Karte mit **Einrichten**. Beim Einschalten bestätigst du, dass Fragen an einen externen
-KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
+aufbauen: **1 KI-Assistent**, **2 Fragen zu euren Daten** und **3 Vertrauliche Inhalte** (mit
+**Fragen zu Finanzzahlen** und dem **Verlauf** darin). Alles ist ab Werk aus («Standard aus»); ein
+Schritt ohne den vorigen bleibt sichtbar, ist aber ausgegraut mit «Braucht Schritt 1». Oben am
+Schritt zeigt ein Etikett **Aktiv**, **Aus** oder **Nicht im Abo**, und bei eingeschaltetem
+Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). Beim Einschalten bestätigst
+du, dass Fragen an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
 
 Wer fragen darf, regelt das Recht **Assistent nutzen** in den Rollen. Beim Update erhalten alle
 Rollen dieses Recht; ein Admin kann es einer Rolle unter *Einstellungen › Zugriff* entziehen.
@@ -145,11 +144,16 @@ setzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX 
 Organisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten
 anonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter
 **Freigegebene Bereiche** wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und
-Statistiken laufen unter Protokolle bzw. Termine). Der Schalter **Vertrauliche Inhalte mit
-Bestätigung je Frage** hat einen eigenen Hinweis und eine eigene Bestätigung.
+Statistiken laufen unter diesen Bereichen).
 
 Wer Fragen zu Daten stellen darf, regelt das Recht **Assistent: Fragen zu Daten**. Beim Update erhalten
 es alle Rollen mit «Assistent nutzen».
+
+Im Schritt **3 Vertrauliche Inhalte** schaltest du **Vertrauliche Inhalte mit Bestätigung je Frage**
+ein (eigener Hinweis und eigene Bestätigung; nur für Personen mit Freigabe «vertraulich» und zweitem
+Faktor). Darin lässt sich zusätzlich **Fragen zu Finanzzahlen** erlauben (Standard aus, nur zusammen
+mit vertraulichen Inhalten): An den KI-Anbieter gehen dann nur anonymisierte Summen und Anzahlen;
+Einzelheiten zu den Finanzen stellt ihr unter *Einstellungen › Finanzen* ein.
 
 Unter **Verlauf** wählst du **Kein Verlauf** (Standard), **7 Tage** oder **30 Tage** und speicherst. hocX
 kann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder

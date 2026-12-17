@@ -463,6 +463,32 @@ def test_tenant_data_opt_in_requires_ack_confidential_ack_and_fresh_login(db, ar
     assert not body["data"]["enabled"] and not body["data"]["confidential"]
 
 
+def test_tenant_data_finance_only_with_confidential_and_serialized(db, areas):  # noqa: F811
+    """Finanzzahlen (1.18, Schritt 3): nur zusammen mit «vertraulich», Standard aus; der Schalter wird
+    serialisiert und in ``data_access`` gespiegelt, damit das spätere Werkzeug KI-Finanzzahlen andockt."""
+    tenant, anna = areas["tenant"], areas["anna"]
+    admin = make_app_user(db, f"admin-fin-{tenant.id}@example.com", tenant_id=tenant.id, role_code="admin")
+    _ready(db, tenant, admin, confidential=False)
+    user = _user(db, admin)
+    update = routes.TenantDataUpdate
+    areas_all = list(settings_service.DATA_AREAS)
+    # Finanzzahlen ohne «vertraulich»: wird geklemmt (bleibt aus)
+    body = routes.put_assistant_tenant_data(update(enabled=True, areas=areas_all, confidential=False, finance=True), db=db, user=user)
+    assert not body["data"]["confidential"] and not body["data"]["finance"]
+    # «vertraulich» und Finanzzahlen zusammen einschalten (vertraulich frisch -> Bestätigung nötig)
+    body = routes.put_assistant_tenant_data(
+        update(enabled=True, areas=areas_all, confidential=True, finance=True, confidential_acknowledged=True), db=db, user=user)
+    assert body["data"]["confidential"] and body["data"]["finance"]
+    assert settings_service.tenant_row(db, tenant.id).data_finance
+    # Finanzzahlen spiegeln sich in der Vorprüfung einer Datenfrage (für das spätere Datenwerkzeug)
+    access = settings_service.data_access(db, _user(db, anna))
+    assert access.reason is None and access.confidential and access.finance
+    # «vertraulich» ausschalten nimmt Finanzzahlen mit (CHECK in der Datenbank + Service-Klemme)
+    body = routes.put_assistant_tenant_data(update(enabled=True, areas=areas_all, confidential=False, finance=True), db=db, user=user)
+    assert not body["data"]["confidential"] and not body["data"]["finance"]
+    assert not settings_service.data_access(db, _user(db, anna)).finance
+
+
 def test_status_reports_data_availability(db, areas):  # noqa: F811
     tenant, anna = areas["tenant"], areas["anna"]
     _ready(db, tenant, anna)

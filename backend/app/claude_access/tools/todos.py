@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.swiss_date import swiss_today
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
-from app.claude_access.sources import todos as source
 from app.claude_access.search_text import excerpt, resolve_query, terms
+from app.claude_access.sources import todos as source
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -109,10 +109,12 @@ def _item(row, masker, words: list[str] | None = None) -> dict:
     ),
     assistant_description=(
         "Pendenzen (Aufgaben) als Liste mit Aufgabe, Status, Fälligkeit, Zuständigen und Protokoll. Für «welche/wer/bis "
-        "wann»-Fragen zu Pendenzen. Zeiträume rechnet hocX, nie selbst ein Datum ausrechnen: «überfällig» -> overdue=true "
-        "(älteste zuerst); «in den nächsten 30 Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> "
-        "completed_within_days=14; «meine» -> only_mine=true; erledigte -> status=done. Nach einem Stichwort suchen: query; "
-        "nach einer zuständigen Person (nur Platzhalter «[Person 3]»): assignee. Für Anzahlen todo_stats nehmen."
+        "wann»-Fragen zu Pendenzen. query: 1 bis 3 Stichwörter zum Thema, um eine bestimmte Pendenz zu finden (z. B. «Wurde "
+        "die Hütte reserviert?» -> query=«Hütte», dann status prüfen); bei Namensmaskierung nicht verfügbar. Zeiträume "
+        "rechnet hocX, nie selbst ein Datum ausrechnen: «überfällig» -> overdue=true (älteste zuerst); «in den nächsten 30 "
+        "Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> completed_within_days=14; «meine» -> "
+        "only_mine=true; erledigte -> status=done. Nach einer zuständigen Person (nur Platzhalter «[Person 3]»): assignee. "
+        "Für Anzahlen todo_stats nehmen."
     ),
 )
 def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
@@ -123,7 +125,8 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     # Die Tags der Verbindung gelten weiter.
     tag = None if masked else args.tag
     # Textsuche wie protocol_search: Platzhalter werden aufgelöst, Klarnamen im Suchtext abgelehnt
-    # (Connector) bzw. treffen nie (Assistent, kein Orakel)
+    # (Connector) bzw. treffen nie (Assistent, kein Orakel). Suche über Aufgabe, Beschreibung und Tags
+    # (hocx_search_fold); Themenwörter («Hütte») bleiben erlaubt.
     words = tuple(terms(resolve_query(db, principal, "todos", args.query))) if args.query else ()
     assignee_id = _assignee_id(db, principal, masked, args.assignee) if args.assignee else None
     # Relative Zeiträume (1.18): hocX rechnet ab heute (Schweizer Datum), nie das Modell

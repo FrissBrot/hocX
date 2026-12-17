@@ -208,12 +208,15 @@ def set_tenant_enabled(db: Session, tenant_id: int, enabled: bool, *, actor_user
 DATA_AREAS = ("protocols", "todos", "events", "files")
 
 
-def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[str], confidential: bool, actor_user_id: int) -> None:
+def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[str], confidential: bool,
+                    finance: bool = False, actor_user_id: int) -> None:
     """Zweites Opt-in der Organisation (A2): Datenfragen, Bereiche, vertraulich mit Bestätigung je Frage.
-    Vertraulich nur zusammen mit Datenfragen (sonst aus, auch CHECK in der Datenbank)."""
+    Vertraulich nur zusammen mit Datenfragen (sonst aus, auch CHECK in der Datenbank). Finanzzahlen (1.18)
+    sind vertrauliche Inhalte: nur zusammen mit «vertraulich» (sonst aus, auch CHECK in der Datenbank)."""
     cleaned = [area for area in DATA_AREAS if area in set(areas)]
-    _upsert_tenant(db, tenant_id, {"data_enabled": enabled, "data_areas": cleaned, "data_confidential": bool(confidential and enabled),
-                                   "updated_by": actor_user_id})
+    confidential_on = bool(confidential and enabled)
+    _upsert_tenant(db, tenant_id, {"data_enabled": enabled, "data_areas": cleaned, "data_confidential": confidential_on,
+                                   "data_finance": bool(finance and confidential_on), "updated_by": actor_user_id})
 
 
 HISTORY_DAYS = (0, 7, 30)
@@ -307,6 +310,9 @@ class DataAccess:
     reason: str | None
     areas: frozenset[str] = frozenset()
     confidential: bool = False
+    # Finanzzahlen (1.18): die Organisation erlaubt Fragen zu Finanzzahlen (nur Summen und Anzahlen).
+    # Nur mit ``confidential`` sinnvoll; das Datenwerkzeug (Paket KI-Finanzzahlen) dockt hier an.
+    finance: bool = False
 
 
 def data_access(db: Session, user: CurrentUser, settings: Platform | None = None) -> DataAccess:
@@ -331,7 +337,8 @@ def data_access(db: Session, user: CurrentUser, settings: Platform | None = None
     areas = frozenset(area for area in (row.data_areas or []) if area in DATA_AREAS and user.can(AREA_PERMISSION[area]))
     if not areas:
         return DataAccess(reason="area_none")
-    return DataAccess(reason=None, areas=areas, confidential=bool(row.data_confidential))
+    return DataAccess(reason=None, areas=areas, confidential=bool(row.data_confidential),
+                      finance=bool(row.data_finance and row.data_confidential))
 
 
 def credits(stage: StageModel, tokens_in: int, tokens_out: int) -> int:

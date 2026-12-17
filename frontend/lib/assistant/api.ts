@@ -267,6 +267,8 @@ export type AssistantTenantData = {
   areas: string[];
   all_areas: string[];
   confidential: boolean;
+  /** Finanzzahlen (1.18): Org-Schalter «Fragen zu Finanzzahlen», nur zusammen mit `confidential`. */
+  finance: boolean;
 };
 
 export function sendAssistantFeedback(questionId: string, value: 1 | -1): Promise<void> {
