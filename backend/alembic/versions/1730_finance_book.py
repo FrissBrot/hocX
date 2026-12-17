@@ -901,6 +901,18 @@ def _balance_proof() -> None:
         DECLARE
             v_bad integer;
         BEGIN
+            -- (a) Saldo JE Hauptbuchkonto vorher = nachher (alle Konten, nicht nur Geldkonten).
+            SELECT count(*) INTO v_bad FROM (
+                SELECT COALESCE(b.ledger_account_id, a.ledger_account_id) AS id
+                  FROM hocx_1730_ledger_before b
+                  FULL JOIN (SELECT ledger_account_id, sum(debit_rappen - credit_rappen) AS saldo FROM ledger_line GROUP BY ledger_account_id) a
+                    ON a.ledger_account_id = b.ledger_account_id
+                 WHERE COALESCE(a.saldo, 0) IS DISTINCT FROM COALESCE(b.saldo, 0)
+            ) diff;
+            IF v_bad > 0 THEN
+                RAISE EXCEPTION 'Buch-Fundament 1730: % Hauptbuchkonto/-konten mit abweichendem Saldo (vorher<>nachher)', v_bad;
+            END IF;
+            -- (b) Saldo je Geldkonto = Summe der einfachen Buchungen (Kassenbuch = Hauptbuch).
             SELECT count(*) INTO v_bad
               FROM finance_account fa
               LEFT JOIN ledger_account la ON la.finance_account_id = fa.id
@@ -956,6 +968,13 @@ def upgrade() -> None:
     # Ausstehende Ereignisse des zurückgestellten Soll=Haben-Triggers (frühere Migrationen derselben
     # Deploy-Transaktion) vor den ALTERs ausführen (Lehre 1.13.1, wie 0880/1700/1710).
     op.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    # Saldo-Nachweis (Regel finance-zero-error Punkt 10, Muster REPAIR_REVERSALS in 1700): Stand JE
+    # Hauptbuchkonto VOR dem Umbau festhalten; der Backfill ändert keine Rappen, nur book_id.
+    op.execute(
+        "CREATE TEMP TABLE hocx_1730_ledger_before ON COMMIT DROP AS "
+        "SELECT ledger_account_id, sum(debit_rappen - credit_rappen) AS saldo "
+        "FROM ledger_line GROUP BY ledger_account_id"
+    )
     _finance_book()
     _default_books()
     _add_book_columns()
