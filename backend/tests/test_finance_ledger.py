@@ -38,6 +38,7 @@ from app.schemas.finance import (
     LedgerTemplateApply,
 )
 from app.services import fiscal_year_service, ledger_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import (
     make_current_user,
@@ -86,7 +87,7 @@ def _check_balanced(db):
 
 def _closed_last_year(db, tenant):
     """Vorjahr (Kalenderjahr) als abgeschlossenes Geschäftsjahr."""
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(LAST_YEAR, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(LAST_YEAR, 1, 1))
     year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date == date(LAST_YEAR, 1, 1)))
     ledger_routes.close_fiscal_year(year.public_id, db=db, user=_kassier(tenant.id))
     return year
@@ -99,7 +100,7 @@ def test_income_with_category_posts_balanced_entry_in_rappen(db):
     tenant = make_tenant(db, "Hauptbuch Einnahme")
     account = make_finance_account(db, tenant.id, "Kasse")
     user = _kassier(tenant.id)
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     fees = _template_account(db, tenant.id, "member_fees")
 
     tx = _book(db, account, user, "12.35", category=fees.public_id)
@@ -154,7 +155,7 @@ def test_update_and_delete_keep_ledger_in_sync(db):
     tenant = make_tenant(db, "Sync")
     account = make_finance_account(db, tenant.id)
     user = _kassier(tenant.id)
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     material = _template_account(db, tenant.id, "material")
     tx = _book(db, account, user, "10")
 
@@ -186,7 +187,7 @@ def test_ledger_line_cannot_point_to_foreign_tenant_account(db):
     tenant_a = make_tenant(db, "Zeile A")
     tenant_b = make_tenant(db, "Zeile B")
     tx = _book(db, make_finance_account(db, tenant_a.id), _kassier(tenant_a.id), "5")
-    ledger_service.ensure_chart(db, tenant_b.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant_b.id).id)
     foreign = _template_account(db, tenant_b.id, "other_income")
     entry, _ = _lines(db, tx.id)
     db.execute(text("SAVEPOINT foreign_line"))
@@ -269,7 +270,7 @@ def test_fiscal_years_follow_primary_cycle_and_stichtag_change_creates_transitio
 
     # Stichtag auf 31.07. (Scharjahr): das laufende Jahr bleibt, danach ein Übergangsjahr bis 31.07.
     cycle_routes.update_cycle_config(cycle.public_id, CycleConfigUpdate(reset_month=7, reset_day=31), db=db, user=_admin(tenant.id))
-    fiscal_year_service.ensure_years(db, tenant.id, upto=date(TODAY.year + 2, 12, 31))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=date(TODAY.year + 2, 12, 31))
     rows = list(db.scalars(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id).order_by(FiscalYear.start_date)))
     spans = [(row.start_date, row.end_date) for row in rows]
     assert (date(TODAY.year, 1, 1), date(TODAY.year, 12, 31)) in spans
@@ -362,7 +363,7 @@ def test_reversal_instead_of_delete_after_close(db):
     tenant = make_tenant(db, "Storno")
     account = make_finance_account(db, tenant.id)
     user = _kassier(tenant.id)
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     material = _template_account(db, tenant.id, "material")
     old = _book(db, account, user, "-80", on=date(LAST_YEAR, 5, 1), category=material.public_id)
     _closed_last_year(db, tenant)
@@ -539,7 +540,7 @@ def test_foreign_tenant_ids_are_rejected(db):
     tenant_b = make_tenant(db, "Fremd B")
     account_a = make_finance_account(db, tenant_a.id)
     user_a, user_b = _kassier(tenant_a.id), _kassier(tenant_b.id)
-    ledger_service.ensure_chart(db, tenant_b.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant_b.id).id)
     category_b = _template_account(db, tenant_b.id, "material")
 
     with pytest.raises(HTTPException) as foreign_category:
@@ -569,7 +570,7 @@ def test_balances_for_fiscal_year(db):
     tenant = make_tenant(db, "Salden")
     account = make_finance_account(db, tenant.id, "Kasse")
     user = _kassier(tenant.id)
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     fees = _template_account(db, tenant.id, "member_fees")
     material = _template_account(db, tenant.id, "material")
     _book(db, account, user, "100", on=date(LAST_YEAR, 1, 1))
@@ -620,7 +621,7 @@ def test_backdating_before_first_closed_year_is_blocked(db):
     account = make_finance_account(db, tenant.id)
     user = _kassier(tenant.id)
     _book(db, account, user, "5", on=date(LAST_YEAR, 2, 2))
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(LAST_YEAR, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(LAST_YEAR, 1, 1))
     first = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id).order_by(FiscalYear.start_date))
     ledger_routes.close_fiscal_year(first.public_id, db=db, user=user)
     with pytest.raises(HTTPException) as exc_info:
@@ -634,7 +635,7 @@ def test_backdating_before_first_closed_year_is_blocked(db):
         )
     db.execute(text("ROLLBACK TO SAVEPOINT backdate"))
     # Später angelegte Jahre davor gelten als abgeschlossen
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(2019, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(2019, 1, 1))
     earlier = db.scalars(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date < first.start_date)).all()
     assert earlier and all(year.status == "closed" for year in earlier)
 

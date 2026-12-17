@@ -24,6 +24,7 @@ from app.schemas.accounting import AccountingSettingsWrite
 from app.schemas.finance import FinanceTransactionReverse
 from app.schemas.journal import JournalCreate, JournalLineWrite, JournalReverse, JournalTemplateLine, JournalTemplateWrite
 from app.services import fiscal_year_service, ledger_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import GRANDFATHERED_FEATURES, make_current_user, make_finance_account, make_tenant
 
@@ -54,10 +55,10 @@ def _setup(db, name: str, *, with_bank: bool = True):
     tenant = make_tenant(db, name, features=(*GRANDFATHERED_FEATURES, "finance", "accounting"))
     cash = make_finance_account(db, tenant.id, "Kasse")
     bank = make_finance_account(db, tenant.id, "Bank") if with_bank else None
-    ledger_service.ensure_chart(db, tenant.id)
-    ledger_service.money_account_id(db, cash.id, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
+    ledger_service.money_account_id(db, cash.id, finance_book_service.ensure_default(db, tenant.id).id)
     if bank is not None:
-        ledger_service.money_account_id(db, bank.id, tenant.id)
+        ledger_service.money_account_id(db, bank.id, finance_book_service.ensure_default(db, tenant.id).id)
     admin = _admin(tenant.id)
     numbers = {
         item.account_id: item.suggested_number
@@ -193,11 +194,11 @@ def test_db_trigger_rejects_unbalanced_directly(db):
     tenant, cash, _bank, admin = _setup(db, "Journal Trigger", with_bank=False)
     money = db.scalar(select(LedgerAccount).where(LedgerAccount.finance_account_id == cash.id))
     other = db.scalar(select(LedgerAccount).where(LedgerAccount.tenant_id == tenant.id, LedgerAccount.template_key == "member_fees"))
-    entry = LedgerEntry(tenant_id=tenant.id, entry_date=TODAY, description="Direkt", source="journal")
+    entry = LedgerEntry(tenant_id=tenant.id, book_id=money.book_id, entry_date=TODAY, description="Direkt", source="journal")
     db.add(entry)
     db.flush()
-    db.add(LedgerLine(tenant_id=tenant.id, entry_id=entry.id, ledger_account_id=money.id, debit_rappen=10_000, credit_rappen=0, currency="CHF"))
-    db.add(LedgerLine(tenant_id=tenant.id, entry_id=entry.id, ledger_account_id=other.id, debit_rappen=0, credit_rappen=7_000, currency="CHF"))
+    db.add(LedgerLine(tenant_id=tenant.id, book_id=money.book_id, entry_id=entry.id, ledger_account_id=money.id, debit_rappen=10_000, credit_rappen=0, currency="CHF"))
+    db.add(LedgerLine(tenant_id=tenant.id, book_id=money.book_id, entry_id=entry.id, ledger_account_id=other.id, debit_rappen=0, credit_rappen=7_000, currency="CHF"))
     db.flush()
     with _rejected(db) as exc:
         _immediate(db)
@@ -258,7 +259,7 @@ def test_reverse_journal_counterbooks_and_blocks_double(db):
 
 def test_reverse_in_closed_year_blocked(db):
     tenant, cash, _bank, admin = _setup(db, "Journal Jahr zu", with_bank=False)
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(LAST, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(LAST, 1, 1))
     last_year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date == date(LAST, 1, 1)))
     entry = routes.create_journal(
         JournalCreate(entry_date=date(LAST, 6, 1), description="Vorjahr", lines=[
@@ -277,7 +278,7 @@ def test_reverse_in_closed_year_blocked(db):
 
 def test_book_into_closed_year_blocked(db):
     tenant, cash, _bank, admin = _setup(db, "Journal Buchung Jahr zu", with_bank=False)
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(LAST, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(LAST, 1, 1))
     last_year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date == date(LAST, 1, 1)))
     ledger_routes.close_fiscal_year(last_year.public_id, db=db, user=admin)
     with pytest.raises((HTTPException, DBAPIError)):

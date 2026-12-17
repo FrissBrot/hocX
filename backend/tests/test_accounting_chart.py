@@ -21,6 +21,7 @@ from app.core import accounting_switch
 from app.models.entities import FiscalYear, LedgerAccount, LedgerEntry, LedgerLine, TenantFinanceSettings
 from app.schemas.accounting import AccountCreate, AccountingSettingsWrite, AccountTemplateApply, AccountUpdate
 from app.services import fiscal_year_service, ledger_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import DEFAULT_TEST_FEATURES, GRANDFATHERED_FEATURES, make_current_user, make_finance_account, make_tenant
 
@@ -88,13 +89,13 @@ def test_enable_applies_chart_groups_existing_and_numbers_money_accounts(db):
     tenant = _tenant(db, "Buchhaltung einschalten")
     cash = make_finance_account(db, tenant.id, "Kasse")
     bank = make_finance_account(db, tenant.id, "Bank")
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
 
     before = routes.get_accounting_settings(chart=None, db=db, user=_admin(tenant.id))
     assert before.enabled is False and before.feature == "full" and before.chart is None
 
-    ledger_service.money_account_id(db, cash.id, tenant.id)
-    ledger_service.money_account_id(db, bank.id, tenant.id)
+    ledger_service.money_account_id(db, cash.id, finance_book_service.ensure_default(db, tenant.id).id)
+    ledger_service.money_account_id(db, bank.id, finance_book_service.ensure_default(db, tenant.id).id)
     proposal = routes.get_accounting_settings(chart="jugendverein", db=db, user=_admin(tenant.id))
     numbers = {item.finance_account_name: item.suggested_number for item in proposal.money_accounts}
     assert numbers == {"Kasse": "111", "Bank": "112"}
@@ -144,8 +145,8 @@ def test_enable_applies_chart_groups_existing_and_numbers_money_accounts(db):
     assert "finance_accounting.switched" in actions
 
     # Gruppen sind keine Kategorien des Kassenbuchs
-    assert all(not row.account.is_group for row in ledger_service.list_categories(db, tenant.id))
-    assert ledger_service.get_category(db, tenant.id, _key(db, tenant.id, "group_expense").public_id) is None
+    assert all(not row.account.is_group for row in ledger_service.list_categories(db, finance_book_service.ensure_default(db, tenant.id).id))
+    assert ledger_service.get_category(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, _key(db, tenant.id, "group_expense").public_id) is None
 
 
 def test_enable_requires_booked_feature_and_chart(db):
@@ -299,7 +300,7 @@ def test_update_delete_and_archive_rules(db):
 
 def test_apply_template_never_renumbers(db):
     tenant = _tenant(db, "Nummernkonflikt")
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     user = _admin(tenant.id)
     _enable(db, tenant, chart="verein")
     own = routes.create_account(AccountCreate(kind="expense", name="Lagerplatz eigen", number="331"), db=db, user=user)
@@ -411,7 +412,7 @@ def test_mirror_trigger_respects_closed_year(db):
     bank = make_finance_account(db, tenant.id, "Bank")
     _enable(db, tenant)
     last = TODAY.year - 1
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(last, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(last, 1, 1))
     year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date == date(last, 1, 1)))
     ledger_routes.close_fiscal_year(year.public_id, db=db, user=_admin(tenant.id))
     with _rejected(db) as exc:
@@ -433,7 +434,7 @@ def test_close_needs_finances_close_with_accounting(db):
     tenant = _tenant(db, "Abschluss Recht")
     _enable(db, tenant)
     last = TODAY.year - 1
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(last, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(last, 1, 1))
     year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date == date(last, 1, 1)))
     manager = make_current_user(tenant.id, permissions=frozenset({"finances.manage", "finances.read"}), features=FEATURES)
     with pytest.raises(HTTPException) as exc:
@@ -458,7 +459,7 @@ def test_close_readonly_accounting_falls_back_to_finances_manage(db):
     tenant = _tenant(db, "Nur lesen")
     _enable(db, tenant)
     last = TODAY.year - 1
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(last, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(last, 1, 1))
     year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date == date(last, 1, 1)))
     user = make_current_user(tenant.id, permissions=frozenset({"finances.manage", "finances.read"}), features=DEFAULT_TEST_FEATURES)
     user = dataclasses.replace(user, current_tenant_read_only_features=frozenset({"accounting"}))
@@ -568,7 +569,7 @@ def test_database_blocks_kind_money_and_tenant_changes_on_used_accounts(db):
 def test_number_format_on_category_path_and_in_database(db):
     """M3: Nummernformat auch für Kassenbuch-Kategorien und in der Datenbank (neue/geänderte Nummern)."""
     tenant = _tenant(db, "Nummernformat")
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     user = _admin(tenant.id)
     from app.schemas.finance import LedgerCategoryCreate, LedgerCategoryUpdate
 
@@ -593,7 +594,7 @@ def test_number_format_on_category_path_and_in_database(db):
 def test_jugendverein_keeps_own_numbers_and_reports_conflicts(db):
     """M7: eigene Nummern und eigene Konten werden nie umnummeriert; belegte Rahmen-Nummern melden einen Konflikt."""
     tenant = _tenant(db, "Rahmen Konflikt")
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     user = _admin(tenant.id)
     from app.schemas.finance import LedgerCategoryCreate, LedgerCategoryUpdate
 
