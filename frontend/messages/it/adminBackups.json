@@ -561,6 +561,7 @@
     "unknown": "Errore sconosciuto.",
     "staging_insufficient": "Spazio locale insufficiente per il dump del database.",
     "pg_client_too_old": "Il client PostgreSQL dell'immagine è più vecchio del server.",
+    "rls_scope_missing": "Il ruolo di database del backup non vede tutte le organizzazioni a causa della sicurezza a livello di riga.",
     "pg_dump_failed": "pg_dump non è riuscito.",
     "pg_dump_invalid": "Il dump del database non è leggibile.",
     "repository_id_mismatch": "Il repository non ha l'identità fissata.",

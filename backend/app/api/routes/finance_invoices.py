@@ -1,0 +1,607 @@
+"""Rechnungen mit QR-Code (F4, 1.18), buch-fähig.
+
+Lesen: ``finances.read`` + Feature ``invoicing``. Schreiben: ``finances.manage`` + Feature
+``invoicing`` (Schalter an). Alle Abrufe laufen im aktiven Buch (``?book=``). Adressen von Personen
+sieht die Kasse im Entwurf/Detail nur mit ``participants.contact_details``; sonst «Adresse vorhanden ✓».
+Dasselbe Recht schützt das gerenderte PDF und den Sammeldruck (dort steht die Adresse im Klartext):
+ist die Rechnung an ein Mitglied adressiert, verlangen ``…/pdf`` und ``…/print``
+``participants.contact_details`` (MFA). Der Snapshot entsteht serverseitig, umgeht das
+Kontaktdaten-Recht aber nirgends; der Mailversand bleibt möglich (der Loop schickt nur an die Person
+selbst).
+
+``/me/invoices`` zeigt der Person ihre eigenen Rechnungen (Feature des Mandanten, kein Finanzrecht);
+eine fremde ID ergibt 404 ohne Existenz-Orakel.
+"""
+
+from __future__ import annotations
+
+import io
+import uuid
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.features_generated import F
+from app.core.permissions import P
+from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.documents import invoice_pdf
+from app.models.entities import (
+    Event,
+    FinanceBook,
+    Invoice,
+    InvoiceDelivery,
+    InvoiceLine,
+    InvoicePayment,
+    LedgerAccount,
+)
+from app.schemas import finance_invoice as sch
+from app.services import finance_book_service, invoice_service, public_id_service, qr_bill
+from app.services.audit_service import AuditService
+
+router = APIRouter()
+audit = AuditService()
+
+
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
+
+
+def _error(exc: invoice_service.InvoiceError, status_code: int = 409) -> HTTPException:
+    return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
+
+
+def _db_error(exc: Exception) -> HTTPException:
+    text = str(getattr(exc, "orig", exc))
+    if "HX001" in text or "fiscal_year_closed" in text:
+        return HTTPException(status_code=409, detail={"code": "fiscal_year_closed", "message": "Geschäftsjahr geschlossen"})
+    if "HX006" in text or "invoice_immutable" in text:
+        return HTTPException(status_code=409, detail={"code": "immutable", "message": "Rechnung ist unveränderlich"})
+    if "uq_invoice_reference" in text:
+        return HTTPException(status_code=409, detail={"code": "reference_conflict", "message": "Referenz-Konflikt"})
+    return HTTPException(status_code=409, detail={"code": "conflict", "message": "Konflikt"})
+
+
+def _invoice_or_404(db: Session, user: CurrentUser, invoice_id: uuid.UUID) -> Invoice:
+    invoice = public_id_service.get_by_public_id(db, Invoice, invoice_id, tenant_id=user.current_tenant_id)
+    if invoice is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
+
+def _require_address_right(invoice: Invoice, user: CurrentUser) -> None:
+    """Das gerenderte PDF (Brief + QR-Zahlteil «Zahlbar durch») enthält die volle Empfängeradresse.
+    Ist die Rechnung an ein Mitglied adressiert, ist das dessen geschützte Kontaktadresse - sie darf
+    nur mit ``participants.contact_details`` (inkl. MFA) herausgegeben werden, genau wie im Lesemodell.
+    Dritt-Adressen (vom Aufrufer selbst erfasst) brauchen das Recht nicht. Der Versand per Mail bleibt
+    möglich (der Hintergrund-Loop schickt nur an die Person selbst)."""
+    if invoice.recipient_user_id is not None:
+        require_permission(user, P.PARTICIPANTS_CONTACT_DETAILS)
+
+
+def _pub(db: Session, model, internal_id: int | None) -> uuid.UUID | None:
+    if internal_id is None:
+        return None
+    return db.scalar(select(model.public_id).where(model.id == internal_id))
+
+
+# --- Lese-Zusammenbau --------------------------------------------------------------------------
+
+def _address_read(snapshot: dict, *, visible: bool) -> sch.AddressRead:
+    if not visible:
+        return sch.AddressRead(name=snapshot.get("name", ""))
+    return sch.AddressRead(
+        name=snapshot.get("name", ""), street=snapshot.get("street", ""),
+        building_number=snapshot.get("building_number", ""), postal_code=snapshot.get("postal_code", ""),
+        town=snapshot.get("town", ""), country=snapshot.get("country", "CH"),
+    )
+
+
+def _read(db: Session, user: CurrentUser, invoice: Invoice) -> sch.InvoiceRead:
+    # Adresse der Person nur mit Kontaktdaten-Recht sichtbar; Dritt-Adressen (kein recipient_user_id)
+    # hat die Kasse selbst erfasst und darf sie sehen.
+    address_visible = invoice.recipient_user_id is None or user.can(P.PARTICIPANTS_CONTACT_DETAILS)
+    lines = invoice_service.lines_of(db, invoice.id)
+    payments = invoice_service.payments_of(db, invoice.id)
+    deliveries = list(
+        db.scalars(select(InvoiceDelivery).where(InvoiceDelivery.invoice_id == invoice.id).order_by(InvoiceDelivery.id))
+    )
+    creditor = invoice.creditor_snapshot
+    return sch.InvoiceRead(
+        id=invoice.public_id,
+        book_id=_pub(db, FinanceBook, invoice.book_id),
+        number=invoice.number,
+        status=invoice.status,
+        recipient=_address_read(invoice.recipient_snapshot, visible=address_visible),
+        recipient_address_visible=address_visible,
+        recipient_has_address=bool(invoice.recipient_snapshot.get("has_address")),
+        creditor=_address_read(creditor, visible=True),
+        account=creditor.get("iban", ""),
+        account_type=creditor.get("iban_type", "iban"),
+        currency=invoice.currency,
+        total_rappen=invoice.total_rappen,
+        paid_rappen=invoice.paid_rappen,
+        open_rappen=invoice.total_rappen - invoice.paid_rappen,
+        issue_date=invoice.issue_date,
+        due_date=invoice.due_date,
+        reference=invoice.reference,
+        reference_type=invoice.reference_type,
+        message=invoice.message,
+        event_id=_pub(db, Event, invoice.event_id),
+        reminder_level=invoice.reminder_level,
+        lines=[
+            sch.InvoiceLineRead(
+                id=line.public_id, position=line.position, description=line.description,
+                quantity=float(line.quantity), unit_rappen=int(line.unit_rappen), amount_rappen=int(line.amount_rappen),
+                income_account_id=_pub(db, LedgerAccount, line.income_account_id),
+                event_id=_pub(db, Event, line.event_id),
+            )
+            for line in lines
+        ],
+        payments=[
+            sch.InvoicePaymentRead(
+                id=p.public_id, amount_rappen=p.amount_rappen, paid_on=p.paid_on, source=p.source,
+                auto=p.auto, note=p.note, created_at=p.created_at,
+            )
+            for p in payments
+        ],
+        deliveries=[
+            sch.InvoiceDeliveryRead(
+                id=d.public_id, channel=d.channel, status=d.status, to_address=d.to_address,
+                attempts=d.attempts, sent_at=d.sent_at, error_code=d.error_code, created_at=d.created_at,
+            )
+            for d in deliveries
+        ],
+    )
+
+
+# --- Einstellungen je Buch ---------------------------------------------------------------------
+
+def _settings_read(book: FinanceBook) -> sch.InvoiceSettingsRead:
+    from app.services import qr_bill
+    iban_type = "none"
+    if book.qr_iban:
+        try:
+            iban_type = "qr_iban" if qr_bill.is_qr_iban(book.qr_iban) else "iban"
+        except qr_bill.QrBillError:
+            iban_type = "iban"
+    return sch.InvoiceSettingsRead(
+        qr_iban=book.qr_iban, qr_iban_type=iban_type, invoice_prefix=book.invoice_prefix,
+        payment_terms_days=book.payment_terms_days,
+    )
+
+
+@router.get("/finance/invoices/settings", response_model=sch.InvoiceSettingsRead)
+def get_invoice_settings(book: Annotated[uuid.UUID | None, Query()] = None,
+                         db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
+    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
+    if book_row is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    return _settings_read(book_row)
+
+
+@router.put("/finance/invoices/settings", response_model=sch.InvoiceSettingsRead)
+def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid.UUID | None, Query()] = None,
+                         db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    from app.services import qr_bill
+    tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book, create=True)
+    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
+    if book_row is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    if payload.qr_iban:
+        try:
+            qr_bill.normalize_iban(payload.qr_iban)
+        except qr_bill.QrBillError as exc:
+            raise HTTPException(status_code=422, detail={"code": "iban_invalid", "message": str(exc)}) from exc
+        book_row.qr_iban = payload.qr_iban.replace(" ", "").upper()
+    else:
+        book_row.qr_iban = None
+    book_row.invoice_prefix = payload.invoice_prefix or None
+    book_row.payment_terms_days = payload.payment_terms_days
+    book_row.updated_by = user.user_id
+    audit.log(db, action="finance_invoice.settings_updated", actor=user, entity_type="finance_book",
+              entity_id=book_row.id, commit=False)
+    db.commit()
+    db.refresh(book_row)
+    return _settings_read(book_row)
+
+
+# --- Liste -------------------------------------------------------------------------------------
+
+@router.get("/finance/invoices", response_model=sch.InvoiceListRead)
+def list_invoices(
+    status_filter: Annotated[sch.InvoiceStatus | None, Query(alias="status")] = None,
+    overdue: Annotated[bool, Query()] = False,
+    book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
+
+    query = select(Invoice).where(Invoice.tenant_id == tenant_id, Invoice.book_id == book_id)
+    if status_filter:
+        query = query.where(Invoice.status == status_filter)
+    if overdue:
+        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+    invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
+
+    items = [
+        sch.InvoiceListItem(
+            id=inv.public_id, number=inv.number, status=inv.status,
+            recipient_name=inv.recipient_snapshot.get("name", ""), currency=inv.currency,
+            total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
+            issue_date=inv.issue_date, due_date=inv.due_date,
+            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < date.today()),
+        )
+        for inv in invoices
+    ]
+    summary = _summary(db, tenant_id, book_id)
+    return sch.InvoiceListRead(invoices=items, summary=summary)
+
+
+def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
+    base = select(
+        func.count(), func.coalesce(func.sum(Invoice.total_rappen - Invoice.paid_rappen), 0)
+    ).where(Invoice.tenant_id == tenant_id, Invoice.book_id == book_id)
+    open_count, open_sum = db.execute(
+        base.where(Invoice.status.in_(("issued", "partially_paid")))
+    ).one()
+    overdue_count, overdue_sum = db.execute(
+        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+    ).one()
+    paid_count, paid_sum = db.execute(
+        select(func.count(), func.coalesce(func.sum(Invoice.total_rappen), 0)).where(
+            Invoice.tenant_id == tenant_id, Invoice.book_id == book_id, Invoice.status == "paid"
+        )
+    ).one()
+    return sch.InvoiceSummary(
+        open_count=int(open_count), open_rappen=int(open_sum), overdue_count=int(overdue_count),
+        overdue_rappen=int(overdue_sum), paid_count=int(paid_count), paid_rappen=int(paid_sum),
+    )
+
+
+# --- Lesen / Entwurf ---------------------------------------------------------------------------
+
+@router.get("/finance/invoices/{invoice_id}", response_model=sch.InvoiceRead)
+def get_invoice(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    return _read(db, user, invoice)
+
+
+def _line_inputs(lines: list[sch.InvoiceLineWrite]) -> list[dict]:
+    return [
+        {
+            "description": line.description, "quantity": line.quantity, "unit_rappen": line.unit_rappen,
+            "income_account_id": line.income_account_id, "event_id": line.event_id,
+        }
+        for line in lines
+    ]
+
+
+@router.post("/finance/invoices", response_model=sch.InvoiceRead, status_code=201)
+def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None, Query()] = None,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book, create=True)
+    try:
+        invoice = invoice_service.create_draft(
+            db, tenant_id=tenant_id, book_id=book_id, actor_user_id=user.user_id,
+            recipient_user_public_id=payload.recipient_user_id,
+            third_party=payload.third_party.model_dump() if payload.third_party else None,
+            currency=payload.currency, message=payload.message, event_public_id=payload.event_id,
+            line_inputs=_line_inputs(payload.lines),
+        )
+        audit.log(db, action="finance_invoice.created", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, details={"book_id": str(book)}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.patch("/finance/invoices/{invoice_id}", response_model=sch.InvoiceRead)
+def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        invoice_service.update_draft(
+            db, invoice, actor_user_id=user.user_id, message=payload.message,
+            event_public_id=payload.event_id, clear_event=payload.clear_event,
+            line_inputs=_line_inputs(payload.lines) if payload.lines is not None else None,
+            recipient_user_public_id=payload.recipient_user_id,
+            third_party=payload.third_party.model_dump() if payload.third_party else None,
+        )
+        audit.log(db, action="finance_invoice.updated", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/issue", response_model=sch.InvoiceRead)
+def issue_invoice(invoice_id: uuid.UUID, payload: sch.IssueRequest,
+                  db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        invoice_service.issue_invoice(db, invoice, actor_user_id=user.user_id, issue_date=payload.issue_date)
+        # PDF-Hash beim Ausstellen festhalten (Versand vergleicht den Hash).
+        _, sha = invoice_pdf.render_invoice_pdf(db, invoice)
+        invoice.pdf_sha256 = sha
+        audit.log(db, action="finance_invoice.issued", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, details={"number": invoice.number}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except qr_bill.QrBillError as exc:
+        # QR-Zahlteil nicht baubar (z. B. unvollständige Gläubigeradresse): sauber ablehnen, nicht ausstellen.
+        db.rollback()
+        raise HTTPException(status_code=422, detail={"code": "qr_invalid", "message": str(exc)}) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/send", response_model=sch.InvoiceRead)
+def send_invoice(invoice_id: uuid.UUID, payload: sch.SendRequest,
+                 db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    if invoice.status in ("draft", "cancelled"):
+        raise HTTPException(status_code=409, detail={"code": "not_sendable", "message": "Nur ausgestellte Rechnungen"})
+    # Nur an die Adresse des Empfängers (Mitglied bzw. beim Ausstellen erfasste Dritt-Adresse) aus dem
+    # Snapshot - nie an eine frei wählbare Zieladresse (sonst PII-Abfluss, Security-Review F4).
+    to_address = (invoice.recipient_snapshot.get("email") or "").strip()
+    if not to_address:
+        raise HTTPException(status_code=422, detail={"code": "no_email", "message": "Keine E-Mail-Adresse"})
+    delivery = InvoiceDelivery(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, channel="email", to_address=to_address,
+        status="queued", created_by=user.user_id,
+    )
+    db.add(delivery)
+    audit.log(db, action="finance_invoice.send_queued", actor=user, entity_type="invoice",
+              entity_id=invoice.id, commit=False)
+    db.commit()
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/payments", response_model=sch.InvoiceRead)
+def add_payment(invoice_id: uuid.UUID, payload: sch.PaymentCreate,
+                db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        invoice_service.add_payment(
+            db, invoice, actor_user_id=user.user_id, amount_rappen=payload.amount_rappen, paid_on=payload.paid_on,
+            finance_account_public_id=payload.finance_account_id, source="manual", note=payload.note,
+        )
+        audit.log(db, action="finance_invoice.payment_added", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, details={"amount_rappen": payload.amount_rappen}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/credit", response_model=sch.InvoiceRead)
+def credit_invoice(invoice_id: uuid.UUID, payload: sch.CreditRequest,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        invoice_service.credit_invoice(
+            db, invoice, actor_user_id=user.user_id, amount_rappen=payload.amount_rappen,
+            reason=payload.reason, credit_date=payload.credit_date,
+        )
+        audit.log(db, action="finance_invoice.credited", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, details={"amount_rappen": payload.amount_rappen}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/cancel", response_model=sch.InvoiceRead)
+def cancel_invoice(invoice_id: uuid.UUID, payload: sch.CancelRequest,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        invoice_service.cancel_invoice(db, invoice, actor_user_id=user.user_id, reason=payload.reason)
+        audit.log(db, action="finance_invoice.cancelled", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.get("/finance/invoices/{invoice_id}/pdf")
+def invoice_pdf_route(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    if invoice.status == "draft":
+        raise HTTPException(status_code=409, detail={"code": "not_issued", "message": "Nur ausgestellte Rechnungen"})
+    _require_address_right(invoice, user)
+    try:
+        pdf, _ = invoice_pdf.render_invoice_pdf(db, invoice)
+    except Exception as exc:  # Renderfehler kuratiert zurückgeben, Detail ins Fehlerprotokoll
+        raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
+    filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{filename}"'})
+
+
+@router.post("/finance/invoices/print")
+def print_invoices(payload: sch.PrintRequest, book: Annotated[uuid.UUID | None, Query()] = None,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Sammeldruck (geteilt mit F5): ein PDF mit je Rechnung eigenen Seiten, Zahlteil nie getrennt.
+    Nur für die Kasse mit zweitem Faktor (Entscheid 2), protokolliert ohne Namen."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    if not user.mfa_verified:
+        raise HTTPException(status_code=403, detail={"code": "mfa_required", "message": "Zweiter Faktor nötig"})
+    tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
+    # Rechnungs-IDs: ausdrücklich übergeben ODER alle (ausgestellten) Rechnungen eines Beitragslaufs (F5).
+    internal_ids: list[int] = [i for i in (
+        public_id_service.resolve_internal_id(db, Invoice, pid, tenant_id=tenant_id) for pid in payload.invoice_ids
+    ) if i is not None]
+    if payload.run_id is not None:
+        from app.models.entities import DuesRun, DuesRunItem
+        run = public_id_service.get_by_public_id(db, DuesRun, payload.run_id, tenant_id=tenant_id)
+        if run is None or run.book_id != book_id:
+            raise HTTPException(status_code=404, detail="Dues run not found")
+        internal_ids += [
+            int(x) for x in db.scalars(
+                select(DuesRunItem.invoice_id).where(DuesRunItem.run_id == run.id, DuesRunItem.invoice_id.is_not(None))
+            )
+        ]
+    query = select(Invoice).where(
+        Invoice.tenant_id == tenant_id, Invoice.book_id == book_id,
+        Invoice.id.in_(set(internal_ids)), Invoice.status != "draft",
+    )
+    if payload.only_without_email:
+        # Nur Rechnungen ohne E-Mail-Adresse im Empfänger-Snapshot (der Rest ist per Mail versandt).
+        query = query.where(
+            func.coalesce(Invoice.recipient_snapshot["email"].astext, "") == ""
+        )
+    # 500er-Grenze auf der TATSÄCHLICH zu druckenden (gefilterten) Menge, nicht auf der Eingabe-ID-Liste.
+    invoices = list(db.scalars(query.order_by(Invoice.id).limit(501)))
+    if not invoices:
+        raise HTTPException(status_code=422, detail={"code": "no_invoices", "message": "Keine druckbaren Rechnungen"})
+    if len(invoices) > 500:
+        raise HTTPException(status_code=422, detail={"code": "too_many", "message": "Höchstens 500 Rechnungen je Datei"})
+    # Enthält der Stapel eine an ein Mitglied adressierte Rechnung, braucht der Druck das
+    # Kontaktdaten-Recht (das Sammel-PDF zeigt die Mitgliederadressen).
+    for invoice in invoices:
+        if invoice.recipient_user_id is not None:
+            require_permission(user, P.PARTICIPANTS_CONTACT_DETAILS)
+            break
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter()
+    for invoice in invoices:
+        pdf, _ = invoice_pdf.render_invoice_pdf(db, invoice)
+        reader = PdfReader(io.BytesIO(pdf))
+        for page in reader.pages:
+            writer.add_page(page)
+        delivery = InvoiceDelivery(tenant_id=tenant_id, invoice_id=invoice.id, channel="print",
+                                   status="sent", to_address="", created_by=user.user_id)
+        db.add(delivery)
+    audit.log(db, action="finance_invoices.printed", actor=user, entity_type="finance_book",
+              entity_id=book_id, details={"count": len(invoices)}, commit=False)
+    db.commit()
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return Response(content=buffer.getvalue(), media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="Rechnungen.pdf"'})
+
+
+# --- Meine Rechnungen --------------------------------------------------------------------------
+
+me_router = APIRouter()
+
+
+@me_router.get("/me/invoices", response_model=list[sch.MyInvoiceRead])
+def my_invoices(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_feature(user, F.INVOICING, write=False)
+    invoices = list(
+        db.scalars(
+            select(Invoice).where(
+                Invoice.tenant_id == user.current_tenant_id, Invoice.recipient_user_id == user.user_id,
+                Invoice.status != "draft",
+            ).order_by(Invoice.id.desc())
+        )
+    )
+    out = []
+    for inv in invoices:
+        paid_on = None
+        if inv.status == "paid":
+            last = db.scalar(
+                select(func.max(InvoicePayment.paid_on)).where(InvoicePayment.invoice_id == inv.id)
+            )
+            paid_on = last
+        out.append(
+            sch.MyInvoiceRead(
+                id=inv.public_id, number=inv.number, status=inv.status, currency=inv.currency,
+                total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
+                issue_date=inv.issue_date, due_date=inv.due_date, paid_on=paid_on,
+            )
+        )
+    return out
+
+
+@me_router.get("/me/invoices/{invoice_id}/pdf")
+def my_invoice_pdf(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_feature(user, F.INVOICING, write=False)
+    invoice = public_id_service.get_by_public_id(db, Invoice, invoice_id, tenant_id=user.current_tenant_id)
+    # Fremde oder nicht existierende ID: identische Antwort (kein Existenz-Orakel).
+    if invoice is None or invoice.recipient_user_id != user.user_id or invoice.status == "draft":
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    try:
+        pdf, _ = invoice_pdf.render_invoice_pdf(db, invoice)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
+    filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{filename}"'})

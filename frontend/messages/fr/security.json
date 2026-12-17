@@ -193,6 +193,7 @@
     "step_up_method_unavailable": "Cette confirmation n'est pas possible pour ton compte.",
     "email_code_invalid": "Le code n'est pas valable. Vérifie l'e-mail et réessaie.",
     "verification_unavailable": "Le code n'a pas pu être envoyé. Réessaie plus tard.",
+    "tenant_locked": "Cette organisation est verrouillée. La connexion n'est pas possible.",
     "login_denied": "La connexion depuis cette connexion est temporairement impossible. Réessaie plus tard ou depuis ton appareil habituel.",
     "source_blocked": "Les connexions depuis cette connexion sont temporairement bloquées.",
     "auth_temporarily_unavailable": "Connexion temporairement impossible. Réessaie dans quelques minutes.",

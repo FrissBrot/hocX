@@ -45,7 +45,8 @@
     "street": "Street",
     "zip": "Postcode",
     "town": "Town",
-    "birthdate": "Date of birth"
+    "birthdate": "Date of birth",
+    "priorYear": "Prior year"
   },
   "label": {
     "nextSession": "Next meeting",
@@ -71,7 +72,16 @@
     "byMonth": "By month",
     "openFines": "Open fines",
     "agenda": "Agenda",
-    "asOfPrefix": "As of"
+    "asOfPrefix": "As of",
+    "assets": "Assets",
+    "liabilities": "Liabilities and equity",
+    "income": "Income",
+    "expense": "Expenses",
+    "result": "Result",
+    "annualResult": "Result for the year",
+    "carryforward": "Profit/loss carried forward",
+    "clearingOpen": "Open transfers",
+    "balanceCheck": "Assets/liabilities difference"
   },
   "month": {
     "1": "January",

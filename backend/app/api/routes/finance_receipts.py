@@ -23,6 +23,7 @@ from app.core.offload import run_coroutine_in_thread
 from starlette.concurrency import run_in_threadpool
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
+from app.services import finance_confirm
 from app.models.entities import FinanceTransaction, StoredFile
 from app.core.storage import MAIN, get_object_store, object_response
 from app.schemas.files import ClassificationChange
@@ -132,6 +133,7 @@ async def _upload_receipts_impl(  # loop-ok: nur über run_coroutine_in_thread (
 def delete_receipt(receipt_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Beleg samt Datei löschen; an eingefrorenen Buchungen nicht (409 transaction_frozen)."""
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.receipt_delete")
     receipt, stored_file = _receipt_or_404(db, user, receipt_id)
     transaction_id, name = receipt.transaction_id, stored_file.original_name
     try:

@@ -1164,6 +1164,8 @@
     "removeTagLabel": "Rimuovi il tag «{tag}» dall'evento",
     "removeAction": "Rimuovi"
   },
+  "attendanceSyncFailed": "Presenze/multe forse non sincronizzate: {message}",
+  "attendanceSyncFailedGeneric": "Presenze/multe forse non sincronizzate. Si prega di verificare.",
   "attendanceBoard": {
     "summary": "{total, plural, one {# partecipante} other {# partecipanti}} · {deviations, plural, one {# eccezione} other {# eccezioni}}",
     "openCount": "{count} da registrare",

@@ -144,6 +144,55 @@ def test_protocol_search_parity_and_paging(db, club):  # noqa: F811
     assert page["next_cursor"] == "1"
 
 
+# ── Pendenzen: Textsuche und Personenfilter (KI-Evaluation 1.17) ───────────
+
+
+def test_todos_list_query_and_assignee_without_masking(db, areas):  # noqa: F811
+    token = _token(db, areas["anna"], {"todos": {"only_open": False, "mask_names": False}})
+    final, free = str(areas["todo_final"].public_id), str(areas["todo_free"].public_id)
+    # Aufgabe, Beschreibung und Tags; Gross/klein und Akzente egal; nie Entwurf oder fremder Mandant
+    data = _payload(_call(db, token, "todos_list", {"query": "ZELT"}))
+    assert [item["id"] for item in data["pendenzen"]] == [final] and data["zahlen"]["insgesamt"] == 1
+    assert [item["id"] for item in _payload(_call(db, token, "todos_list", {"query": "lager"}))["pendenzen"]] == [final]
+    assert [item["id"] for item in _payload(_call(db, token, "todos_list", {"query": "kasse prufen"}))["pendenzen"]] == [free]
+    areas["todo_free"].notes = "Belege im Ordner Rechnungswesen"
+    db.flush()
+    hit = _payload(_call(db, token, "todos_list", {"query": "rechnungswesen"}))["pendenzen"]
+    assert [item["id"] for item in hit] == [free] and "Rechnungswesen" in hit[0]["beschreibung"]
+    for query in ("ENTWURF-AUFGABE", "FREMDE-AUFGABE"):
+        assert _payload(_call(db, token, "todos_list", {"query": query}))["pendenzen"] == []
+    # Personenfilter ohne Maskierung: Name einer Person des Mandanten
+    assert [item["id"] for item in _payload(_call(db, token, "todos_list", {"assignee": "Anna Muster"}))["pendenzen"]] == [final]
+    unknown = _payload(_call(db, token, "todos_list", {"assignee": "Niemand Unbekannt"}))
+    assert unknown["pendenzen"] == [] and unknown["zahlen"]["insgesamt"] == 0 and "hinweis" in unknown
+    # Zähler von hocX über die Seite hinaus
+    page = _payload(_call(db, token, "todos_list", {"limit": 1}))
+    assert len(page["pendenzen"]) == 1 and page["zahlen"]["insgesamt"] == 3
+
+
+def test_todos_list_assignee_only_as_placeholder_with_masking(db, areas):  # noqa: F811
+    token = _token(db, areas["anna"], {"todos": {"only_open": False}})
+    refused = _call(db, token, "todos_list", {"query": "Anna"})
+    assert refused.outcome == "denied" and refused.reason == "query_names"
+    principal = _assistant(db, areas["anna"])
+    # Klarname im Filter: keine Treffer, keine Ablehnung (kein Orakel gegenüber dem Anbieter)
+    by_name = _run(db, principal, "todos_list", {"assignee": "Anna Muster"})
+    assert _payload(by_name)["pendenzen"] == [] and "Anna" not in by_name.text
+    assert _payload(_run(db, principal, "todos_list", {"query": "Anna"}))["pendenzen"] == []
+    # Gesendeter Platzhalter der Frage: hocX löst ihn auf
+    label = principal.mask(db, "Anna Muster")
+    for value in (label, label.strip("[]")):
+        result = _run(db, principal, "todos_list", {"assignee": value})
+        data = _payload(result)
+        assert [item["id"] for item in data["pendenzen"]] == [str(areas["todo_final"].public_id)]
+        assert data["pendenzen"][0]["zustaendig"] == [label] and "Anna" not in result.text
+    # Nie gesendeter Platzhalter: nichts
+    assert _payload(_run(db, principal, "todos_list", {"assignee": "[Person 99]"}))["pendenzen"] == []
+    # Textsuche mit Platzhalter (Aufgabe «Anna Muster bestellt das Zelt»)
+    found = _payload(_run(db, principal, "todos_list", {"query": f"{label} zelt"}))["pendenzen"]
+    assert [item["id"] for item in found] == [str(areas["todo_final"].public_id)]
+
+
 # ── Dateitexte ───────────────────────────────────────────────────────────
 
 
@@ -211,6 +260,8 @@ def test_attendance_stats_counts_only_visible_events(db, areas):  # noqa: F811
             "eingeladen": 3, "zugesagt": 1, "abgemeldet": 1, "offen": 1, "anwesend": 1, "entschuldigt": 1}
         assert data["zahlen"]["quote_zugesagt_prozent"] == 33.3
         assert [event["id"] for event in data["termine"]] == [str(camp.public_id)]
+        # Je Monat ein eigener Block; der vertrauliche Termin zählt nie
+        assert [(month["monat"], month["zahlen"]["eingeladen"]) for month in data["je_monat"]] == [("2026-07", 3)]
         assert "Geheimes" not in result.text and "Anna" not in result.text
 
 
@@ -231,6 +282,11 @@ def test_stats_overview_counts_protocol_attendance_own_row_only(db, club):  # no
         assert data["je_person_sichtbar"] == "nur_eigene" and len(data["je_person"]) == 1
         # Connector «Person 1», Assistent (ANON) «[Person 1]»
         assert data["je_person"][0]["person"].lstrip("[").startswith("Person")
+        # Zahlen der fragenden Person («ich») im Zahlenblock, je Person und je Monat je ein eigener Block
+        assert data["zahlen"]["ich"] == {"anwesend": 1, "verspaetet": 0, "entschuldigt": 0, "abwesend": 0, "total": 1,
+                                         "quote_anwesend_prozent": 100.0}
+        assert data["je_person"][0]["ich"] is True and data["je_person"][0]["zahlen"]["anwesend"] == 1
+        assert data["je_monat"][0]["zahlen"]["total"] == 3
         for name in ("Anna", "Vera", "Gustav"):
             assert name not in result.text
 
@@ -327,3 +383,40 @@ def test_connector_role_reads_only_count_columns_of_attendance(db):
     assert not has("participant_name_snapshot") and not has("rsvp_by") and not has("status_by")
     assert not db.execute(text("SELECT has_table_privilege('hocx_connector', 'event_attendance_reason', 'SELECT')")).scalar()
     assert not db.execute(text("SELECT has_table_privilege('hocx_app', 'protocol_search_doc', 'INSERT')")).scalar()
+
+
+# ── 1.18: Sortierrichtung Protokolle und Textsuche Pendenzen ────────────────
+
+
+def test_protocols_list_order_newest_or_oldest(db, club):  # noqa: F811
+    """order=oldest dreht die Reihenfolge nach Sitzungsdatum um - «ältestes Protokoll» ist dann der
+    erste Treffer (Mangel aus dem echten Betrieb)."""
+    token = _token(db, club["admin"], {"protocols": {}})
+    newest = [row["datum"] for row in _payload(_call(db, token, "protocols_list"))["protokolle"]]
+    oldest = [row["datum"] for row in _payload(_call(db, token, "protocols_list", {"order": "oldest"}))["protokolle"]]
+    assert len(newest) >= 2 and sorted(set(newest)) == sorted(set(oldest))
+    assert newest == sorted(newest, reverse=True) and oldest == sorted(oldest)
+    assert oldest[0] == newest[-1] and oldest[-1] == newest[0]
+    # Ungültige Richtung wird abgewiesen (Literal)
+    assert _call(db, token, "protocols_list", {"order": "egal"}).reason == "invalid_arguments"
+
+
+def test_todos_list_query_filters_task_text(db, areas):  # noqa: F811
+    """query sucht im Aufgabentext (Mangel «nichts gefunden»/«wurde X reserviert»)."""
+    # Anna sieht ihre Protokoll- und freien Pendenzen; ohne Maskierung steht der Klartext im Aufgabentext
+    _row, plain, _ = _connection(db, areas["anna"], {"todos": {"only_open": False, "mask_names": False}})
+    tasks = lambda result: {item["aufgabe"] for item in _payload(result)["pendenzen"]}  # noqa: E731
+    assert tasks(_call(db, plain, "todos_list", {"query": "Zelt"})) == {"Anna Muster bestellt das Zelt"}
+    assert tasks(_call(db, plain, "todos_list", {"query": "Kasse"})) == {"Kasse prüfen"}
+    assert _payload(_call(db, plain, "todos_list", {"query": "gibtsnicht"}))["pendenzen"] == []
+
+
+def test_todos_query_resolves_placeholders_blocks_names_under_masking(db, areas):  # noqa: F811
+    """Wie protocol_search: bei Namensmaskierung ist ein Themenwort erlaubt, ein geratener Klarname aber
+    nicht (resolve_query, kein Orakel über die Treffer)."""
+    _row, masked, _ = _connection(db, areas["anna"], {"todos": {"only_open": False}})
+    # Themenwort trifft, der Aufgabentext der Antwort ist maskiert (kein Klarname)
+    hits = _payload(_call(db, masked, "todos_list", {"query": "Zelt"}))["pendenzen"]
+    assert len(hits) == 1 and "Zelt" in hits[0]["aufgabe"] and "Anna" not in hits[0]["aufgabe"]
+    # Klarname im Suchtext: der Connector lehnt ab (query_names), nie ein Treffer über einen geratenen Namen
+    assert _call(db, masked, "todos_list", {"query": "Anna"}).reason == "query_names"

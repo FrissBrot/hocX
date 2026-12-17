@@ -14,6 +14,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.services import finance_confirm
 from app.models.entities import FinanceAccount, FiscalYear, Protocol, ProtocolElement, ProtocolElementBlock
 from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
@@ -30,7 +31,7 @@ from app.schemas.finance import (
     FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import finance_event_service, finance_receipt_service, ledger_service, public_id_service
+from app.services import finance_book_service, finance_event_service, finance_receipt_service, ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
@@ -47,13 +48,20 @@ def _conflict(exc: FinanceConflictError) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": exc.code, "message": str(exc)})
 
 
-def _category_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
-    """Kategorie aus dem Body im eigenen Mandanten auflösen; fremd/unbekannt = 422 wie ein
-    ungültiger Wert (kein Existenz-Orakel)."""
+def _category_id(db: Session, user: CurrentUser, book_id: int, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
+    """Kategorie aus dem Body im eigenen Mandanten und im Buch der Buchung auflösen; fremd/unbekannt =
+    422 wie ein ungültiger Wert (kein Existenz-Orakel)."""
     try:
-        return ledger_service.resolve_category_id(db, user.current_tenant_id, public_id, current_id=current_id)
+        return ledger_service.resolve_category_id(db, user.current_tenant_id, book_id, public_id, current_id=current_id)
     except ledger_service.LedgerError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+
+
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
 
 
 def _event_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
@@ -90,22 +98,26 @@ def _fiscal_period(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID | N
 
 @router.get("/finance/accounts", response_model=list[FinanceAccountRead])
 def list_accounts(
+    book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_READ)
-    return repo.list_accounts(db, user.current_tenant_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    return repo.list_accounts(db, user.current_tenant_id, book_id)
 
 
 @router.post("/finance/accounts", response_model=FinanceAccountRead, status_code=status.HTTP_201_CREATED)
 def create_account(
     payload: FinanceAccountCreate,
+    book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
-        created = repo.create_account(db, user.current_tenant_id, payload)
+        created = repo.create_account(db, user.current_tenant_id, book_id, payload)
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Account could not be created") from exc
@@ -152,6 +164,7 @@ def delete_account(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.account_delete")
     internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, account_id, tenant_id=user.current_tenant_id)
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -334,7 +347,8 @@ def create_transaction(
         protocol_internal_id = public_id_service.resolve_internal_id(db, Protocol, payload.protocol_id, tenant_id=user.current_tenant_id)
         if protocol_internal_id is None or not AccessService().can_read_protocol(db, user, protocol_internal_id):
             raise HTTPException(status_code=404, detail="Protocol not found")
-    category_id = _category_id(db, user, payload.category_id)
+    book_id = repo._book_of_account(db, internal_id)
+    category_id = _category_id(db, user, book_id, payload.category_id)
     event_internal_id = _event_id(db, user, payload.event_id)
     try:
         created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id)
@@ -370,11 +384,12 @@ def update_transaction(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.transaction_update")
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
     category_id = (
-        _category_id(db, user, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
+        _category_id(db, user, existing.book_id, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
     )
     event_internal_id = (
         _event_id(db, user, payload.event_id, current_id=existing.event_id) if "event_id" in payload.model_fields_set else None
@@ -406,6 +421,7 @@ def delete_transaction(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.transaction_delete")
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
@@ -432,6 +448,7 @@ def reverse_transaction(
     """Storno statt Löschen (1.13): Gegenbuchung mit Verweis und Pflicht-Begründung, heute gebucht.
     Funktioniert auch für Buchungen in abgeschlossenen Geschäftsjahren (die bleiben unverändert)."""
     require_permission(user, P.FINANCES_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.transaction_reverse")
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")

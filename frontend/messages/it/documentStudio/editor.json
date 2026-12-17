@@ -369,6 +369,10 @@
     "members_functions": {
       "description": "Membri raggruppati per funzione.",
       "name": "Funzioni"
+    },
+    "annual_accounts_standard": {
+      "name": "Conto annuale",
+      "description": "Frontespizio, bilancio, conto economico e campo firma per la revisione."
     }
   },
   "toolbar": {

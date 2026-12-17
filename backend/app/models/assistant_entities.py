@@ -69,6 +69,8 @@ class AssistantTenant(Base):
         Index("idx_assistant_tenant_updated_by", "updated_by"),
         CheckConstraint("data_areas <@ ARRAY['protocols', 'todos', 'events', 'files']::text[]", name="ck_assistant_tenant_data_areas"),
         CheckConstraint("NOT data_confidential OR data_enabled", name="ck_assistant_tenant_data_confidential"),
+        # Finanzzahlen (1.18) sind vertrauliche Inhalte: nur zusammen mit «vertraulich» (und damit Daten)
+        CheckConstraint("NOT data_finance OR data_confidential", name="ck_assistant_tenant_data_finance"),
         CheckConstraint("history_days IN (0, 7, 30)", name="ck_assistant_tenant_history_days"),
     )
 
@@ -86,6 +88,9 @@ class AssistantTenant(Base):
         default=lambda: ["protocols", "todos", "events", "files"],
     )
     data_confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Finanzzahlen (1.18): Org-Schalter für Fragen zu Finanzzahlen (nur Summen und Anzahlen). Teil von
+    # Schritt 3 «vertraulich»; das eigentliche Datenwerkzeug kommt separat (Paket KI-Finanzzahlen).
+    data_finance: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Verlauf (1630): 0 = kein Verlauf (Standard), 7 oder 30 Tage; wirksam höchstens die Obergrenze der Plattform
     history_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))

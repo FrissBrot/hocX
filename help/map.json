@@ -338,6 +338,30 @@
       }
     },
     {
+      "id": "finances.reports",
+      "kind": "page",
+      "route": "/finances/reports",
+      "title_key": "nav.financeReports",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "berichte"
+      },
+      "hint": {
+        "de": "Bilanz, Erfolgsrechnung, Gruppen und Gesamtsicht über mehrere Bücher.",
+        "en": "Balance sheet, income statement, groups and an overview across books.",
+        "fr": "Bilan, compte de résultat, groupes et vue d’ensemble sur plusieurs livres.",
+        "it": "Bilancio, conto economico, gruppi e vista d’insieme su più libri."
+      },
+      "keywords": {
+        "de": "bilanz erfolgsrechnung jahresrechnung konsolidierung liquidität banana export gruppe lager",
+        "en": "balance sheet income statement annual accounts consolidation liquidity banana export group",
+        "fr": "bilan compte de résultat comptes annuels consolidation liquidités banana export groupe",
+        "it": "bilancio conto economico rendiconto consolidamento liquidità banana export gruppo"
+      }
+    },
+    {
       "id": "finances.from_receipt",
       "kind": "action",
       "route": "/finances",
@@ -983,6 +1007,198 @@
         "en": "contact details address phone birthday nickname change profile",
         "fr": "coordonnées adresse téléphone date de naissance surnom modifier profil",
         "it": "dati di contatto indirizzo telefono data di nascita soprannome modificare profilo"
+      }
+    },
+    {
+      "id": "finances.invoices",
+      "kind": "page",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.pageTitle",
+      "permission": "finances.read",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Rechnungen mit QR-Einzahlschein erstellen, ausstellen, versenden und begleichen.",
+        "en": "Create, issue, send and settle invoices with a QR payment slip.",
+        "fr": "Créer, émettre, envoyer et régler des factures avec un bulletin QR.",
+        "it": "Creare, emettere, inviare e saldare fatture con polizza QR."
+      },
+      "keywords": {
+        "de": "rechnung rechnungen qr einzahlschein debitoren fakturierung mahnung",
+        "en": "invoice invoices qr payment slip receivables billing reminder",
+        "fr": "facture factures qr bulletin débiteurs facturation rappel",
+        "it": "fattura fatture qr polizza debitori fatturazione sollecito"
+      }
+    },
+    {
+      "id": "finances.invoices.new",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.new",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Eine neue Rechnung als Entwurf erfassen (Empfänger, Positionen).",
+        "en": "Create a new invoice as a draft (recipient, line items).",
+        "fr": "Créer une nouvelle facture en brouillon (destinataire, positions).",
+        "it": "Creare una nuova fattura come bozza (destinatario, posizioni)."
+      },
+      "keywords": {
+        "de": "neue rechnung erstellen entwurf",
+        "en": "new invoice create draft",
+        "fr": "nouvelle facture créer brouillon",
+        "it": "nuova fattura creare bozza"
+      }
+    },
+    {
+      "id": "finances.invoices.settings",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.settings",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "QR-IBAN, Präfix der Rechnungsnummer und Zahlungsfrist je Buch einstellen.",
+        "en": "Set the QR-IBAN, invoice number prefix and payment term per book.",
+        "fr": "Définir la QR-IBAN, le préfixe du numéro et le délai de paiement par livre.",
+        "it": "Impostare QR-IBAN, prefisso del numero e termine di pagamento per libro."
+      },
+      "keywords": {
+        "de": "einstellungen qr-iban präfix zahlungsfrist",
+        "en": "settings qr-iban prefix payment term",
+        "fr": "paramètres qr-iban préfixe délai paiement",
+        "it": "impostazioni qr-iban prefisso termine pagamento"
+      }
+    },
+    {
+      "id": "finances.dues",
+      "kind": "page",
+      "route": "/finances/dues",
+      "title_key": "finances.dues.pageTitle",
+      "permission": "finances.read",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Beitragsarten verwalten und mit dem Rechnungslauf Mitgliederbeiträge als Rechnungen ausstellen.",
+        "en": "Manage dues types and issue membership dues as invoices with a billing run.",
+        "fr": "Gérer les types de cotisation et émettre les cotisations comme factures avec une série de facturation.",
+        "it": "Gestire i tipi di contributo ed emettere i contributi come fatture con una serie di fatturazione."
+      },
+      "keywords": {
+        "de": "beitrag beiträge mitgliederbeitrag rechnungslauf sammeldruck lauf",
+        "en": "dues membership fee billing run batch print run",
+        "fr": "cotisation cotisations série facturation impression groupée",
+        "it": "contributo contributi quota serie fatturazione stampa collettiva"
+      }
+    },
+    {
+      "id": "finances.dues.new_type",
+      "kind": "action",
+      "route": "/finances/dues",
+      "title_key": "finances.dues.newType",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Eine Beitragsart anlegen (Betrag, Konto, Zuordnung über Liste oder Funktion).",
+        "en": "Create a dues type (amount, account, assignment by list or function).",
+        "fr": "Créer un type de cotisation (montant, compte, attribution par liste ou fonction).",
+        "it": "Creare un tipo di contributo (importo, conto, assegnazione per lista o funzione)."
+      },
+      "keywords": {
+        "de": "neue beitragsart",
+        "en": "new dues type",
+        "fr": "nouveau type cotisation",
+        "it": "nuovo tipo contributo"
+      }
+    },
+    {
+      "id": "finances.dues.new_run",
+      "kind": "action",
+      "route": "/finances/dues",
+      "title_key": "finances.dues.newRun",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Einen Rechnungslauf starten (Was, Wer, Prüfen, Ausstellen und senden).",
+        "en": "Start a billing run (what, who, review, issue and send).",
+        "fr": "Démarrer une série de facturation (quoi, qui, vérifier, émettre et envoyer).",
+        "it": "Avviare una serie di fatturazione (cosa, chi, verifica, emetti e invia)."
+      },
+      "keywords": {
+        "de": "neuer lauf rechnungslauf ausstellen",
+        "en": "new run billing run issue",
+        "fr": "nouvelle série facturation émettre",
+        "it": "nuova serie fatturazione emettere"
+      }
+    },
+    {
+      "id": "finances.dues.print",
+      "kind": "action",
+      "route": "/finances/dues",
+      "title_key": "finances.dues.print",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Alle Rechnungen eines Laufs als ein PDF drucken (Kasse mit zweitem Faktor).",
+        "en": "Print all invoices of a run as one PDF (treasurer with a second factor).",
+        "fr": "Imprimer toutes les factures d'une série en un PDF (caisse avec deuxième facteur).",
+        "it": "Stampare tutte le fatture di una serie in un PDF (cassa con secondo fattore)."
+      },
+      "keywords": {
+        "de": "sammeldruck drucken pdf",
+        "en": "batch print pdf",
+        "fr": "impression groupée pdf",
+        "it": "stampa collettiva pdf"
+      }
+    },
+    {
+      "id": "my_invoices",
+      "kind": "page",
+      "route": "/my-invoices",
+      "title_key": "finances.myInvoices.title",
+      "permission": null,
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Die eigenen Rechnungen mit Status, Fälligkeit und QR-Rechnung als PDF.",
+        "en": "Your own invoices with status, due date and the QR invoice as a PDF.",
+        "fr": "Vos factures avec statut, échéance et la facture QR en PDF.",
+        "it": "Le tue fatture con stato, scadenza e la fattura QR in PDF."
+      },
+      "keywords": {
+        "de": "meine rechnungen eigene rechnung zahlen pdf",
+        "en": "my invoices own invoice pay pdf",
+        "fr": "mes factures facture payer pdf",
+        "it": "le mie fatture fattura pagare pdf"
       }
     }
   ]

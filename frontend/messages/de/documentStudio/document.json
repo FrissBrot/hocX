@@ -149,7 +149,8 @@
     "protocol": "Protokoll",
     "statistics": "Statistikbericht",
     "todos": "Pendenzenliste",
-    "transactions": "Buchungsliste"
+    "transactions": "Buchungsliste",
+    "annual_accounts": "Jahresrechnung"
   },
   "docTypeHelp": {
     "agenda": "Nur die Traktanden einer Sitzung.",
@@ -167,7 +168,8 @@
     "protocol": "Protokoll einer Sitzung mit Traktanden, Beschlüssen und Pendenzen.",
     "statistics": "Kennzahlen, Tabellen und Diagramme.",
     "todos": "Offene und erledigte Aufgaben.",
-    "transactions": "Buchungen eines oder mehrerer Konten."
+    "transactions": "Buchungen eines oder mehrerer Konten.",
+    "annual_accounts": "Bilanz und Erfolgsrechnung mit Unterschriftsfeld für die Revision."
   },
   "document": {
     "addMaster": "+ Seitenvorlage",

@@ -75,27 +75,27 @@
       "title": "So läuft die Anfrage",
       "items": {
         "start": {
-          "title": "Organisation eröffnen",
-          "text": "Starten Sie regulär mit hocX. Ihr bisheriges Abo bleibt, bis wir es nach der Zusage gemeinsam umstellen."
+          "title": "Anfrage senden",
+          "text": "Statuten oder ein paar Sätze zum Zweck, eine Kontaktperson aus Vorstand oder Leitung und, falls vorhanden, ein Link zur Website. Mit J+S-Lagern genügt die Angabe Ihrer J+S-Organisation."
         },
         "apply": {
-          "title": "Antrag in den Einstellungen",
-          "text": "Unter Abo & Nutzung › Nonprofit: Zweck, Beitrag zur Gesellschaft und eine Kontaktperson aus Vorstand oder Leitung. Mit J+S-Lagern genügt die Angabe Ihrer J+S-Organisation als Nachweis."
+          "title": "Persönliche Prüfung",
+          "text": "Wir prüfen jede Anfrage selbst. Bei einer Absage erklären wir den Grund, Sie können Unterlagen nachreichen."
         },
         "review": {
-          "title": "Persönliche Prüfung",
-          "text": "Wir prüfen jede Anfrage selbst. Bei einer Zusage wird Ihre Organisation zugleich verifiziert, und wir melden uns, um das passende Nonprofit-Abo umzustellen. Bei einer Absage erklären wir den Grund, Sie können Angaben ergänzen."
+          "title": "Nonprofit-Abo",
+          "text": "Sie starten mit Nonprofit oder Nonprofit Plus. Nach zwei Jahren bestätigen Sie kurz, dass sich nichts geändert hat."
         }
       }
     },
     "plans": {
       "eyebrow": "Nonprofit-Abos",
-      "title": "Abos ohne Gewinnmarge.",
+      "title": "Zwei Abos, ohne Gewinnmarge.",
       "note": "In CHF, exkl. MWST. Preise und Umfang kommen wie bei allen Abos aus unserem Preiskatalog.",
       "empty": "Die Nonprofit-Abos sind gerade nicht verfügbar. Schreiben Sie uns, wir melden uns persönlich.",
       "orMonthly": "oder {price} monatlich",
       "cta": "Nonprofit-Status beantragen",
-      "foot": "Nonprofit-Abos gibt es nach der Prüfung, nicht direkt beim Start. Die Umstellung übernimmt hocX nach der Zusage; derselbe Link führt Sie zu Ihrem Nonprofit-Status.",
+      "foot": "Nonprofit-Abos gibt es nach der Prüfung, nicht direkt beim Start.",
       "compareLink": "Alle Funktionen im Vergleich auf der Startseite →"
     },
     "uses": {

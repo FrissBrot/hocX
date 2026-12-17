@@ -11,7 +11,7 @@ const confirmMock = vi.fn();
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/finances/years", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/finances/years", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 
 const closedYear: FiscalYear = {
   id: "fy-2025", label: "2025", start_date: "2025-01-01", end_date: "2025-12-31", status: "closed",

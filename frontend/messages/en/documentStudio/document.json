@@ -149,7 +149,8 @@
     "protocol": "Minutes",
     "statistics": "Statistics report",
     "todos": "Task list",
-    "transactions": "Transaction list"
+    "transactions": "Transaction list",
+    "annual_accounts": "Annual accounts"
   },
   "docTypeHelp": {
     "agenda": "Only the agenda items of a meeting.",
@@ -167,7 +168,8 @@
     "protocol": "Minutes of a meeting with agenda items, decisions and tasks.",
     "statistics": "Key figures, tables and charts.",
     "todos": "Open and completed tasks.",
-    "transactions": "Transactions of one or more accounts."
+    "transactions": "Transactions of one or more accounts.",
+    "annual_accounts": "Balance sheet and income statement with a signature field for the audit."
   },
   "document": {
     "addMaster": "+ Page master",

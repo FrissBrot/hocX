@@ -10,6 +10,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 const fetchMock = vi.fn();
+vi.mock("@/components/settings/package-request-lazy", () => ({
+  LazyTenantAssistantTab: () => <div>Assistent-Inhalt</div>,
+  LazyPackageRequestPanel: () => null,
+}));
+vi.mock("@/components/settings/tenant-nonprofit-panel", () => ({ TenantNonprofitPanel: () => <div>Nonprofit-Inhalt</div> }));
 vi.mock("@/lib/api/client", () => ({ browserApiFetch: (path: string) => fetchMock(path) }));
 
 import { TenantSubscriptionView } from "./tenant-subscription-view";
@@ -132,5 +137,24 @@ describe("TenantSubscriptionView – Plätze", () => {
     expect(items).toHaveLength(9);
     expect(items[0]).toHaveTextContent("Person 0");
     expect(items[8]).toHaveTextContent("2 weitere Konten");
+  });
+});
+
+describe("TenantSubscriptionView – Reiter Assistent und Nonprofit (settings.manage)", () => {
+  it("zeigt Assistent und Nonprofit mit settings.manage und öffnet ?tab=assistant", async () => {
+    search = new URLSearchParams("tab=assistant");
+    render(<TenantSubscriptionView initialTenant={tenant} canManageSettings />);
+    expect(await screen.findByRole("tab", { name: /Assistent/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Nonprofit/ })).toBeInTheDocument();
+    expect(await screen.findByText("Assistent-Inhalt")).toBeInTheDocument();
+  });
+
+  it("blendet beide Reiter ohne settings.manage aus; ?tab=assistant fällt auf Abo zurück", async () => {
+    search = new URLSearchParams("tab=assistant");
+    render(<TenantSubscriptionView initialTenant={tenant} />);
+    expect(await screen.findByRole("tab", { name: /Rechnungen/ })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Assistent/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Nonprofit/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Assistent-Inhalt")).not.toBeInTheDocument();
   });
 });

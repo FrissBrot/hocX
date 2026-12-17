@@ -193,6 +193,7 @@
     "step_up_method_unavailable": "This confirmation isn't available for your account.",
     "email_code_invalid": "The code is not valid. Please check the email and try again.",
     "verification_unavailable": "The code could not be sent. Please try again later.",
+    "tenant_locked": "This organisation is locked. Signing in is not possible.",
     "login_denied": "Signing in from this connection is temporarily not possible. Please try later or from your usual device.",
     "source_blocked": "Sign-ins from this connection are temporarily blocked.",
     "auth_temporarily_unavailable": "Sign-in temporarily unavailable. Please try again in a few minutes.",

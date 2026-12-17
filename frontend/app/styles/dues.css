@@ -1,0 +1,194 @@
+/* Kasse › Beiträge (F5, 1.18). Nur Tokens aus design/tokens.css. */
+
+.finance-dues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.finance-dues-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 720px) {
+  .finance-dues-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dues-row-archived {
+  opacity: 0.6;
+}
+
+.dues-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dues-field-spaced {
+  margin-top: var(--space-3);
+}
+
+.dues-assign-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dues-type-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.dues-type-choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.dues-followup-toggle,
+.dues-include-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dues-followup-toggle {
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+.dues-amount-input {
+  width: 8ch;
+}
+
+.dues-member-table .dues-amount-input {
+  margin: 0;
+}
+
+.dues-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.dues-review > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dues-review dt {
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .dues-review {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lauf-Assistent: feste Dialoghöhe, nur der Inhalt scrollt (DESIGN.md §8), Muster «Abgaben neu». */
+.dues-wizard-modal.modal-shell {
+  width: min(840px, 100%);
+  padding: 0;
+}
+
+.dues-wizard-modal > .modal-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.dues-wizard-modal-wizard.modal-shell {
+  height: min(760px, calc(100dvh - 48px));
+}
+
+.dues-wizard-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dues-wizard-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.dues-wizard-steps {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dues-wizard-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.dues-wizard-step[data-done="true"] {
+  color: var(--accent-strong);
+}
+
+.dues-wizard-step[aria-current="step"] {
+  color: var(--text);
+}
+
+.dues-wizard-step-bar {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.dues-wizard-step[data-done="true"] .dues-wizard-step-bar,
+.dues-wizard-step[aria-current="step"] .dues-wizard-step-bar {
+  background: var(--primary);
+}
+
+.dues-wizard-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dues-wizard-footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.dues-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

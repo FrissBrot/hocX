@@ -787,7 +787,7 @@ function FocusedElementEditorImpl({
     }
     const selectedParticipants = participantNames.filter((participant) => selectedIds.includes(participant.id));
     if (!selectedParticipants.length) {
-      return `${selectedIds.length} ausgewählt`;
+      return t("participantPickerSelected", { count: selectedIds.length });
     }
     // Alle Namen ausschreiben; zu lange Listen kürzt das CSS mit Ellipse (voller Text im Tooltip).
     return selectedParticipants.map((participant) => participant.display_name).join(", ");
@@ -2850,11 +2850,11 @@ function FocusedElementEditorImpl({
                               : [];
                             const participantSummary = isParticipantsField
                               ? currentIds.length === 0
-                                ? "Auswählen…"
+                                ? t("chooseParticipant")
                                 : participantNames
                                     .filter((p) => currentIds.includes(p.id))
                                     .map((p) => p.display_name)
-                                    .join(", ") || `${currentIds.length} ausgewählt`
+                                    .join(", ") || t("participantPickerSelected", { count: currentIds.length })
                               : "";
                             return (
                               <div className="form-block-row form-block-row-linked" key={`${block.id}-ef-${ef.field}`}>
@@ -3125,7 +3125,7 @@ function FocusedElementEditorImpl({
                                       });
                                     }}
                                   >
-                                    {formatListEntryColumnValue(variableRawValue, "participants") || "Teilnehmer wählen"}
+                                    {formatListEntryColumnValue(variableRawValue, "participants") || t("chooseParticipant")}
                                   </button>
                                 ) : variableValueType === "event" ? (
                                   <SearchableSelect
@@ -3987,8 +3987,8 @@ function FocusedElementEditorImpl({
                     }
                     showToast(
                       error instanceof Error
-                        ? `Anwesenheit/Busse eventuell nicht synchron: ${error.message}`
-                        : "Anwesenheit/Busse eventuell nicht synchron. Bitte prüfen.",
+                        ? t("attendanceSyncFailed", { message: error.message })
+                        : t("attendanceSyncFailedGeneric"),
                       "error"
                     );
                   } finally {

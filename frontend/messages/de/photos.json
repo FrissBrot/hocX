@@ -178,6 +178,7 @@
     "downloadSkippedConfidential": "{count, plural, one {# vertrauliches Foto wurde übersprungen} other {# vertrauliche Fotos wurden übersprungen}} – einzeln öffnen und verschlüsselt herunterladen."
   },
   "dateGroups": {
+    "dayLabel": "Tag {day}",
     "groupCount": "· {count, plural, one {# Foto} other {# Fotos}}",
     "toggleGroupTitle": "Alle Fotos dieser Datumsgruppe markieren oder abwählen",
     "selectDay": "Ganzen Tag auswählen",

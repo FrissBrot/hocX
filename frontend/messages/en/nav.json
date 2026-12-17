@@ -109,5 +109,8 @@
   "navExpand": "Expand navigation",
   "readingCircles": "Reading circles",
   "assistant": "Assistant",
-  "peopleSettings": "People"
+  "peopleSettings": "People",
+  "financeReports": "Reports",
+  "financeInvoices": "Invoices",
+  "financeDues": "Dues"
 }

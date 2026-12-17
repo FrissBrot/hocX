@@ -149,7 +149,8 @@
     "protocol": "Verbale",
     "statistics": "Rapporto statistico",
     "todos": "Elenco attività",
-    "transactions": "Elenco movimenti"
+    "transactions": "Elenco movimenti",
+    "annual_accounts": "Conto annuale"
   },
   "docTypeHelp": {
     "agenda": "Solo i punti di una seduta.",
@@ -167,7 +168,8 @@
     "protocol": "Verbale di una seduta con punti, decisioni e attività.",
     "statistics": "Indicatori, tabelle e grafici.",
     "todos": "Attività aperte e completate.",
-    "transactions": "Movimenti di uno o più conti."
+    "transactions": "Movimenti di uno o più conti.",
+    "annual_accounts": "Bilancio e conto economico con campo firma per la revisione."
   },
   "document": {
     "addMaster": "+ Pagina modello",

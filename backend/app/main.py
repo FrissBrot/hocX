@@ -16,7 +16,7 @@ from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
 from app.api.routes import protocol_close_check
-from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_accounting, finance_journal, finance_ledger, finance_receipts, finance_settings, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences
+from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_accounting, finance_book, finance_journal, finance_ledger, finance_receipts, finance_reports, finance_settings, finance_invoices, finance_dues, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -303,6 +303,11 @@ app = FastAPI(
     openapi_url=None if settings.is_production else "/openapi.json",
 )
 
+# Ganz innen: optionale Parser-Aufrufe (pHash, Vorschau, Metadaten) einer Anfrage laufen mit kurzem
+# Gesamtbudget statt minutenlang auf den Parser-Dienst zu warten (1.17, Security-Review M1).
+from app.parser.client import InteractiveParserMiddleware
+app.add_middleware(InteractiveParserMiddleware)
+
 # Innerste Schicht: NUL-Zeichen in Pfad, Query und JSON-Body als Eingabefehler (422) statt
 # DataError in der Datenbank (500/Fehlerprotokoll). Der Body ist dann schon durch
 # RequestBodyLimitMiddleware (weiter aussen) begrenzt.
@@ -425,8 +430,13 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     raw error text (SQL, stack traces, internal paths) ever reaches a customer response.
     FastAPI's own HTTPException/RequestValidationError handlers are more specific and take
     precedence, so normal curated 4xx responses are unaffected by this."""
-    await record_request_error(request, exc, 500)
-    return JSONResponse(status_code=500, content={"detail": "Ein interner Fehler ist aufgetreten."})
+    reference = await record_request_error(request, exc, 500)
+    content: dict[str, str] = {"detail": "Ein interner Fehler ist aufgetreten."}
+    # Fehler-ID (X-02): verbindet die neutrale Meldung mit dem vollständigen Protokolleintrag, ohne
+    # interne Einzelheiten preiszugeben. Fehlt sie (Protokoll überlastet), bleibt die Antwort neutral.
+    if reference:
+        content["error_id"] = reference
+    return JSONResponse(status_code=500, content=content)
 
 
 @app.exception_handler(RequestValidationError)
@@ -519,10 +529,13 @@ async def upload_lock_busy_handler(request: Request, exc: UploadLockBusy) -> JSO
 async def storage_unavailable_handler(request: Request, exc: StorageUnavailable) -> JSONResponse:
     """Objektspeicher nicht erreichbar: protokollieren (unerwarteter Betriebsfehler) und 503
     statt 500 - der Zustand ist vorübergehend, nichts wurde inkonsistent bestätigt."""
-    await record_request_error(request, exc, 503)
+    reference = await record_request_error(request, exc, 503)
+    content: dict[str, str] = {"detail": "Der Dateispeicher ist vorübergehend nicht erreichbar.", "code": "storage_unavailable"}
+    if reference:
+        content["error_id"] = reference
     return JSONResponse(
         status_code=503,
-        content={"detail": "Der Dateispeicher ist vorübergehend nicht erreichbar.", "code": "storage_unavailable"},
+        content=content,
         headers={"Retry-After": "30", "Cache-Control": "no-store"},
     )
 
@@ -544,14 +557,22 @@ async def logged_http_exception_handler(request: Request, exc: HTTPException):
         # Route hat einen Abbruch beim Lesen des Bodys als HTTPException ... from exc weitergeworfen
         return _client_gone_response()
     if exc.status_code >= 400 and exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError):
-        await record_request_error(request, exc.__cause__, exc.status_code)
+        reference = await record_request_error(request, exc.__cause__, exc.status_code)
+        # Fehler-ID (X-02) auch, wenn eine Route einen internen Fehler als 5xx kuratiert weiterwirft:
+        # die Meldung bleibt neutral, bekommt aber die Kennung zum Protokolleintrag. 4xx (kuratierte
+        # Fach-/Validierungsmeldungen) bleiben unverändert.
+        if reference and exc.status_code >= 500 and isinstance(exc.detail, str):
+            await _note_denied_access(request, exc)
+            return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail, "error_id": reference}, headers=getattr(exc, "headers", None))
     await _note_denied_access(request, exc)
     return await http_exception_handler(request, exc)
 
 
 async def _note_denied_access(request: Request, exc: HTTPException) -> None:
-    """403/404 an ein angemeldetes Mandantenkonto zählen (1.9.1, Audit D-01, Regel authz_probe).
-    Redis/DB im Threadpool, nie im Event-Loop; ein Fehler hier ändert die Antwort nicht."""
+    """403/404 an ein angemeldetes Mandantenkonto zählen (1.9.1, Audit D-01, Regeln authz_probe und
+    - seit 1.17 - enumeration). Redis/DB im Threadpool, nie im Event-Loop; ein Fehler hier ändert die
+    Antwort nicht. Der Pfad dient der Enumerations-Schätzung (verschiedene Ziele), landet aber nie in
+    einem Ereignis - access_watch bildet daraus nur eine HLL-Schätzung und zählt die Ablehnung."""
     from starlette.concurrency import run_in_threadpool
 
     from app.auth_security import access_watch
@@ -560,7 +581,7 @@ async def _note_denied_access(request: Request, exc: HTTPException) -> None:
     if actor is None or not access_watch.counts_as_denied(exc.status_code, exc.detail):
         return
     try:
-        await run_in_threadpool(access_watch.note_denied, actor, exc.status_code)
+        await run_in_threadpool(access_watch.note_denied, actor, exc.status_code, request.url.path)
     except Exception as error:  # noqa: BLE001 - Erkennung darf die Antwort nie verhindern
         await record_request_error(request, error, exc.status_code)
 
@@ -670,6 +691,11 @@ app.include_router(finance_ledger.router, prefix="/api", tags=["finance"])
 app.include_router(finance_accounting.router, prefix="/api", tags=["finance"])
 app.include_router(finance_journal.router, prefix="/api", tags=["finance"])
 app.include_router(finance_receipts.router, prefix="/api", tags=["finance"])
+app.include_router(finance_book.router, prefix="/api", tags=["finance"])
+app.include_router(finance_reports.router, prefix="/api", tags=["finance"])
+app.include_router(finance_invoices.router, prefix="/api", tags=["finance"])
+app.include_router(finance_invoices.me_router, prefix="/api", tags=["finance"])
+app.include_router(finance_dues.router, prefix="/api", tags=["finance"])
 app.include_router(fines.router, prefix="/api", tags=["fines"])
 app.include_router(todo_fines.router, prefix="/api", tags=["todo-fines"])
 app.include_router(statistics.router, prefix="/api", tags=["statistics"])

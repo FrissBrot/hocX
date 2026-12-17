@@ -290,3 +290,47 @@ Erlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist ke
 
 **Warum wähle ich ein Konto für eine Busse nicht?**
 Bussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.
+
+## Berichte {#berichte}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte** mit vier Ansichten:
+
+- **Bilanz.** Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.
+- **Erfolgsrechnung.** Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.
+- **Gruppen/Lager.** Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.
+- **Gesamtsicht** (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz. Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt.
+
+Die **Jahresrechnung** lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo) und die Buchungen eines Jahres für **Banana Buchhaltung** exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.
+
+## Rechnungen {#rechnungen}
+
+Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.
+
+**Rechnung erstellen.** Unter **Rechnungen › Neue Rechnung** wählst du den Empfänger (eine Person der Organisation oder eine frei erfasste Adresse), erfasst Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto) und eine Mitteilung. Rechts siehst du die Vorschau mit dem Total. Der Entwurf lässt sich beliebig ändern.
+
+**Ausstellen.** Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine **Gutschrift** oder, solange keine Zahlung erfasst ist, über ein **Storno** (je mit Grund).
+
+**Versenden und Drucken.** «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).
+
+**Zahlungen.** «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».
+
+**Meine Rechnungen.** Jede Person sieht unter **Meine Rechnungen** ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.
+
+## Beiträge {#beitraege}
+
+Mit dem Feature **Rechnungen** stellst du in der Kasse unter **Beiträge** die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.
+
+**Beitragsarten.** Eine Beitragsart hat einen Betrag und ein Ertragskonto. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine **Liste** oder über eine **Funktion** (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten **Priorität**.
+
+**Rechnungslauf.** Der Assistent führt in vier Schritten:
+
+- **Was.** Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.
+- **Wer.** hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.
+- **Prüfen.** Anzahl, Gesamtsumme und Ausnahmen auf einen Blick.
+- **Ausstellen und senden.** hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.
+
+Je Geschäftsjahr und Beitragsart erhält eine Person **höchstens eine** Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).
+
+**Sammeldruck.** Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in **ein PDF**. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.
+
+**Beitragsstatus.** In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»).

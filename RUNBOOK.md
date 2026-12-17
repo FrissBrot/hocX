@@ -1285,6 +1285,7 @@ Auch das PDF nach dem Abschliessen eines Protokolls ist ein Auftrag (übersteht 
 | `DB_ADMISSION_LIMIT` (leer = Pool + Overflow minus `DB_ADMISSION_RESERVE` 4, also 16; im Release-Stack nur über Pool und Reserve einstellbar) / `DB_ADMISSION_WAIT_SECONDS` (20) | gleichzeitige HTTP-Requests je Backend-Worker; der Rest wartet ohne Thread und Verbindung, danach 503 `db_busy`. Verhindert den Stau aus Threadpool und Pool unter Last (`app/core/db_admission.py`). Wer den Pool vergrössert, vergrössert die Annahme mit |
 | `OVERLOAD_THRESHOLD_LOW` (0.75) / `OVERLOAD_THRESHOLD_NORMAL` (1.0) / `OVERLOAD_ACTIVE_MINUTES` (15) | Überlast-Schutz nach Abo: ab dieser geglätteten Auslastung (Requests in Arbeit + wartend je Platz der Request-Annahme) sehen *neue* Nutzer von Abos mit Priorität „niedrig“ bzw. „normal“ die Überlast-Seite; „hoch“ wird nie vorab abgewiesen. Wer in den letzten 15 Minuten gearbeitet hat, bleibt drin. Die Stufe je Abo steht im Adminportal (Preiskatalog), Abweisungen unter System → Überlast und als Warnung `overload` (ntfy) |
 | `SECURITY_FAILED_LOGINS_WARNING` / `_CRITICAL` (50/200 in 15 min), `SECURITY_FAILED_LOGINS_PER_ACCOUNT` (20 in 15 min), `SECURITY_EXPORTS_PER_HOUR` (3), `SECURITY_ALERT_ADMIN_LOGINS` (false) | Schwellen des Checks «security» in `/admin/system` und ntfy |
+| `ASSISTANT_GLOBAL_DATA_CONCURRENCY` (6, ab 1.17) | gleichzeitige Datenfragen des KI-Assistenten über alle Backend-Prozesse (Redis-Lease); eine Organisation belegt höchstens die Hälfte. Jede Datenfrage hält bis zu drei DB-Verbindungen, darum nur zusammen mit dem Verbindungs-Pool erhöhen |
 | `GALLERY_UPLOAD_CONCURRENCY` (2) / `GALLERY_UPLOAD_SLOT_WAIT_SECONDS` (60) | gleichzeitige Galerie-Uploads je Backend-Worker, Wartezeit auf einen Platz |
 | `CLOUD_IMPORT_MAX_JOB_FILES` (50000) / `CLOUD_IMPORT_MAX_JOB_BYTES` (107374182400 = 100 GiB) | Obergrenzen je Datei-Import (Mandanten › Dateien › Importieren); höchstens die Standardwerte. Einzeldateien behalten die Upload-Grenzen (20 MB Dokument, 100 MB Bild), ZIP-Archive je bis 10 GiB. Import-Uploads (`/api/cloud-import/uploads/`) nutzen dieselbe Upload-Annahme wie die Galerie (`GALLERY_UPLOAD_CONCURRENCY`, eigene Plätze) und stagen unter `UPLOAD_ROOT/_staging/cloud-import/<Auftrag>`; verarbeitet wird im job-worker (Job `cloud_import`) |
 | `ABGABEBOX_UPLOAD_CONCURRENCY` (2) / `ABGABEBOX_UPLOAD_SLOT_WAIT_SECONDS` (120) | gleichzeitige öffentliche Uploads je Abgabebox-Worker (seit 1.10 Datei für Datei auf der Platte im /tmp-Volume, bis 2 GiB je Anfrage, im Speicher höchstens ein Bild) |
@@ -1587,7 +1588,9 @@ Ausserhalb der Entwicklung startet die API ohne `TRAEFIK_ADMIN_DOMAIN` und `ADMI
   ohne Passkey 7 Tage. Der Systemcheck «Admin-Konten ohne Passkey» warnt nach 24 h und zählt
   abgelaufene Fristen. Auch das Bootstrap-Konto aus `INITIAL_ADMIN_PASSWORD` hat die Frist ab dem
   ersten Start: bei einer neuen Installation innerhalb von 72 h anmelden, sonst zuerst
-  `allow-passkey-setup`.
+  `allow-passkey-setup`. Seit 1.17 meldet jede Ersteinrichtung sich sofort bei allen anderen
+  Owner-Personen (Admin-Alarm «Passkey hinzugefügt», Mail und ntfy); unerwartet → Konto deaktivieren
+  und `reset-passkeys`.
 - **Weitere Passkeys** (empfohlen: zweites Gerät oder Sicherheitsschlüssel): Profil-Dialog
   (`/admin/security`). Der letzte Passkey lässt sich nicht entfernen. Sicherheitsschlüssel ohne
   PIN/Biometrie funktionieren nicht - die Nutzerverifikation ist Pflicht.
@@ -3958,6 +3961,14 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   Zurückstellungen läuft der Auftrag ein letztes Mal; ein Foto, das der Dienst dann noch nicht annimmt,
   gilt als analysiert ohne Wert («übersprungen», wie zu grosse oder abgebrochene Fotos). Kein Fehler-Job
   (`PhotoAnalysisJobFailed`) wegen eines Parser-Ausfalls.
+- **Verbindungen (1.17):** Jeder Aufrufer-Prozess (Backend-Worker, job-worker, Connector, Abgabebox,
+  Foto-Worker) schickt höchstens `PARSER_CLIENT_CONCURRENCY` (2) Aufträge gleichzeitig, weitere Threads
+  warten im Prozess. Meldet der Dienst «busy», versucht der Aufrufer es nach gestreuten Pausen (etwa
+  0,5/2/5 s) erneut. Der Dienst nimmt `PARSER_MAX_CONNECTIONS` (16) Verbindungen an; darüber warten bis
+  `PARSER_MAX_WAITING` (32) Verbindungen bis `PARSER_CONNECTION_WAIT_SECONDS` (20 s) auf einen Platz,
+  erst dann «zu viele Verbindungen». `ParserUnavailable` steht höchstens einmal je 15 min im
+  Fehlerprotokoll (über alle Prozesse); gescheiterte Foto-Analyseaufträge erscheinen je Lauf als ein
+  Eintrag je Organisation und Fehlerart.
 - **OOM prüfen:** `/admin/system` meldet «killed (out of memory)», wenn der Container beendet wurde.
   Ein vom Kernel beendetes Kind (nicht der Dienst) steht im Log als «Parser-Kindprozess vom Kernel
   beendet» und kommt beim Aufrufer als «busy» an (Datei nicht schuld). Auf dem Host:

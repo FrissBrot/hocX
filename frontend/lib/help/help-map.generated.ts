@@ -16,6 +16,7 @@ export const HELP_TARGETS = {
   "todos.remind": { kind: "action", route: "/todos" },
   "submissions": { kind: "page", route: "/submission-assignments" },
   "finances": { kind: "page", route: "/finances" },
+  "finances.reports": { kind: "page", route: "/finances/reports" },
   "finances.from_receipt": { kind: "action", route: "/finances" },
   "fines": { kind: "page", route: "/fines" },
   "participants": { kind: "page", route: "/participants" },
@@ -43,6 +44,14 @@ export const HELP_TARGETS = {
   "security": { kind: "setting", route: "/tenant-settings/security" },
   "profile": { kind: "page", route: "/profile" },
   "profile.contact": { kind: "action", route: "/profile" },
+  "finances.invoices": { kind: "page", route: "/finances/invoices" },
+  "finances.invoices.new": { kind: "action", route: "/finances/invoices" },
+  "finances.invoices.settings": { kind: "action", route: "/finances/invoices" },
+  "finances.dues": { kind: "page", route: "/finances/dues" },
+  "finances.dues.new_type": { kind: "action", route: "/finances/dues" },
+  "finances.dues.new_run": { kind: "action", route: "/finances/dues" },
+  "finances.dues.print": { kind: "action", route: "/finances/dues" },
+  "my_invoices": { kind: "page", route: "/my-invoices" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

@@ -135,6 +135,23 @@ def bind_system_scope(db: Session, reason: str | None) -> None:
         _mark(db, connection)
 
 
+def bind_connection_system_scope(connection: Connection, reason: str) -> None:
+    """Systemkontext für die laufende Transaktion einer rohen Verbindung (``engine.connect()`` ohne
+    Session, z. B. die REPEATABLE-READ-Snapshot-Transaktion des Backups). Setzt ``app.rls_system``
+    transaktionslokal und markiert die Verbindung für die Messung M15 - ein nacktes
+    ``set_config`` wirkt zwar in der Datenbank, die Messung zählte die Abfragen aber als «ohne
+    Kontext» (Fehlerprotokoll ``RlsUnscopedQuery``, 1.17). Nur innerhalb einer begonnenen
+    Transaktion aufrufen; eine Session auf derselben Verbindung bindet sich selbst
+    (``bind_system_scope``), sonst setzt ihr ``after_begin`` die Markierung zurück."""
+    check_reason(reason)
+    if not connection.in_transaction():
+        raise RuntimeError("bind_connection_system_scope braucht eine laufende Transaktion")
+    _apply_system(connection, reason)
+    from app.core import rls_unscoped_monitor
+
+    rls_unscoped_monitor.mark_connection(connection, scoped=True)
+
+
 def system_scope_reason(db: Session) -> str | None:
     return db.info.get(SYSTEM_SCOPE_KEY)
 

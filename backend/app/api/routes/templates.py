@@ -30,6 +30,7 @@ from app.schemas.template import (
     TemplateRead,
     TemplateUpdate,
 )
+from app.core.swiss_date import swiss_today
 from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
@@ -216,7 +217,7 @@ def preview_template_patterns(
         cycle_id = public_id_service.resolve_internal_id(db, CycleConfig, cycle_config_id, tenant_id=user.current_tenant_id)
         if cycle_id is None:
             raise HTTPException(status_code=404, detail="Cycle config not found")
-    day = protocol_date or date.today()
+    day = protocol_date or swiss_today()  # nicht date.today(): UTC liegt 00:00-02:00 Schweizer Zeit noch beim Vortag
     rendered = ProtocolService().preview_patterns(
         db,
         tenant_id=user.current_tenant_id,

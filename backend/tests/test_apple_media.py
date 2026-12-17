@@ -540,7 +540,7 @@ def test_heic_upload_during_parser_outage_is_kept_as_heic_and_previewed_later(db
     tenant = make_tenant(db)
     real_call = parser_client.call
 
-    def down(op, data, params=None):
+    def down(op, data, params=None, **_kwargs):
         raise parser_client.ParserUnavailable("unavailable", "Parser-Dienst nicht erreichbar")
 
     monkeypatch.setattr(parser_client, "call", down)

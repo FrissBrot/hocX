@@ -83,17 +83,17 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
         # Buchungsnummer-Trigger für eine neue Buchung im laufenden Jahr: nächste Nummer, keine Lücke
         new_entry = conn.execute(text(
-            "INSERT INTO ledger_entry (tenant_id, entry_date, description, source) VALUES (:t, :d, 'Neu', 'journal') RETURNING entry_number"),
+            "INSERT INTO ledger_entry (tenant_id, book_id, entry_date, description, source) VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), :d, 'Neu', 'journal') RETURNING entry_number"),
             {"t": tenant, "d": date(year, 6, 1)}).scalar_one()
         assert new_entry == len(this_year) + 1
 
         # Quelle «opening» ist jetzt erlaubt (erweiterter CHECK)
-        conn.execute(text("INSERT INTO ledger_entry (tenant_id, entry_date, description, source) VALUES (:t, :d, 'Eröffnung', 'opening')"),
+        conn.execute(text("INSERT INTO ledger_entry (tenant_id, book_id, entry_date, description, source) VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), :d, 'Eröffnung', 'opening')"),
                      {"t": tenant, "d": date(year, 1, 1)})
         conn.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
         with pytest.raises(Exception):
             with conn.begin_nested():
-                conn.execute(text("INSERT INTO ledger_entry (tenant_id, entry_date, description, source) VALUES (:t, :d, 'Falsch', 'nonsense')"),
+                conn.execute(text("INSERT INTO ledger_entry (tenant_id, book_id, entry_date, description, source) VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), :d, 'Falsch', 'nonsense')"),
                              {"t": tenant, "d": date(year, 1, 1)})
 
         # finance_receipt: genau eines von transaction_id / ledger_entry_id (CHECK)
@@ -107,7 +107,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
         # HX001 weiterhin: kein ledger_entry ins abgeschlossene Vorjahr
         with pytest.raises(Exception) as exc:
             with conn.begin_nested():
-                conn.execute(text("INSERT INTO ledger_entry (tenant_id, entry_date, description, source) VALUES (:t, :d, 'Alt', 'journal')"),
+                conn.execute(text("INSERT INTO ledger_entry (tenant_id, book_id, entry_date, description, source) VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), :d, 'Alt', 'journal')"),
                              {"t": tenant, "d": date(year - 1, 6, 1)})
         assert "fiscal_year_closed" in str(exc.value) or "HX001" in str(exc.value)
 

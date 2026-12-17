@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -41,7 +42,7 @@ from app.schemas.accounting import (
     TemplateConflict,
     TemplateRenumber,
 )
-from app.services import accounting_service, ledger_service, public_id_service
+from app.services import accounting_service, finance_book_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.event_service import swiss_today
 from app.services.ledger_service import LedgerError
@@ -82,9 +83,11 @@ def _db_error(exc: SQLAlchemyError, fallback: str) -> HTTPException:
 
 def _settings_read(db: Session, tenant_id: int, preview_chart: str | None = None) -> AccountingSettingsRead:
     settings = accounting_service.get_settings(db, tenant_id)
+    # Leseweg: Standard-Buch NICHT lazy anlegen (kein Schreiben auf GET); 0 → leere Vorschau.
+    book_id = finance_book_service.resolve_book_id(db, tenant_id, None)
     chart = settings.accounting_chart if settings else None
     preview = preview_chart or chart or ACCOUNTING_CHARTS[0]
-    plan = ledger_service.template_plan(db, tenant_id, preview)
+    plan = ledger_service.template_plan(db, book_id, preview)
     return AccountingSettingsRead(
         preview_chart=preview,
         renumber_preview=[
@@ -102,7 +105,7 @@ def _settings_read(db: Session, tenant_id: int, preview_chart: str | None = None
                 account_id=item.account.public_id, finance_account_name=item.finance_account_name,
                 number=item.account.number, suggested_number=item.suggested_number,
             )
-            for item in accounting_service.money_suggestions(db, tenant_id, preview)
+            for item in accounting_service.money_suggestions(db, book_id, preview)
         ],
     )
 
@@ -147,8 +150,9 @@ def put_accounting_settings(
             },
         )
     try:
+        book_id = finance_book_service.default_book_id(db, tenant_id)
         settings, result = accounting_service.update_settings(
-            db, tenant_id, actor_user_id=user.user_id, enabled=body.enabled, chart=body.chart,
+            db, tenant_id, book_id, actor_user_id=user.user_id, enabled=body.enabled, chart=body.chart,
             money_numbers=body.money_account_numbers,
         )
     except LedgerError as exc:
@@ -187,8 +191,8 @@ def _account_read(node: accounting_service.AccountNode) -> AccountRead:
     )
 
 
-def _single(db: Session, tenant_id: int, account_id: int) -> AccountRead:
-    for node in accounting_service.chart(db, tenant_id, start=None, end=None, include_archived=True):
+def _single(db: Session, book_id: int, account_id: int) -> AccountRead:
+    for node in accounting_service.chart(db, book_id, start=None, end=None, include_archived=True):
         if node.account.id == account_id:
             return _account_read(node)
     raise HTTPException(status_code=404, detail="Account not found")
@@ -198,27 +202,33 @@ def _single(db: Session, tenant_id: int, account_id: int) -> AccountRead:
 def list_accounts(
     fiscal_year_id: uuid.UUID | None = Query(default=None),
     include_archived: bool = Query(default=False),
+    book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Kontenplan als flache Liste mit ``parent_id`` (die Oberfläche baut den Baum). Saldo im
-    gewählten bzw. im laufenden Geschäftsjahr; ohne Geschäftsjahr über die ganze Historie."""
+    gewählten bzw. im laufenden Geschäftsjahr; ohne Geschäftsjahr über die ganze Historie. ``book``:
+    aktives Buch (ohne Angabe das Standard-Buch)."""
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.ACCOUNTING, write=False)
     tenant_id = user.current_tenant_id
+    try:
+        book_id = finance_book_service.resolve_book_id(db, tenant_id, book)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
     year: FiscalYear | None = None
     if fiscal_year_id is not None:
         year = public_id_service.get_by_public_id(db, FiscalYear, fiscal_year_id, tenant_id=tenant_id)
-        if year is None:
+        if year is None or year.book_id != book_id:
             raise HTTPException(status_code=404, detail="Fiscal year not found")
     else:
         today = swiss_today()
         year = db.scalar(
-            select(FiscalYear).where(FiscalYear.tenant_id == tenant_id, FiscalYear.start_date <= today, FiscalYear.end_date >= today)
+            select(FiscalYear).where(FiscalYear.book_id == book_id, FiscalYear.start_date <= today, FiscalYear.end_date >= today)
             .order_by(FiscalYear.start_date.desc()).limit(1)
         )
     nodes = accounting_service.chart(
-        db, tenant_id, start=year.start_date if year else None, end=year.end_date if year else None,
+        db, book_id, start=year.start_date if year else None, end=year.end_date if year else None,
         include_archived=include_archived,
     )
     return AccountChartRead(
@@ -239,12 +249,23 @@ def _manage(user: CurrentUser, db: Session) -> None:
     accounting_service.get_settings(db, user.current_tenant_id, lock=True)
 
 
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
+
+
 @router.post("/finance/ledger-accounts", response_model=AccountRead, status_code=status.HTTP_201_CREATED)
-def create_account(payload: AccountCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def create_account(
+    payload: AccountCreate, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     _manage(user, db)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         account = accounting_service.create_account(
-            db, user.current_tenant_id, kind=payload.kind, name=payload.name, number=payload.number,
+            db, user.current_tenant_id, book_id, kind=payload.kind, name=payload.name, number=payload.number,
             parent_id=payload.parent_id, is_group=payload.is_group, description=payload.description,
         )
     except LedgerError as exc:
@@ -258,11 +279,11 @@ def create_account(payload: AccountCreate, db: Session = Depends(get_db), user: 
         details={"kind": account.kind, "number": account.number, "is_group": account.is_group}, commit=False,
     )
     db.commit()
-    return _single(db, user.current_tenant_id, account.id)
+    return _single(db, book_id, account.id)
 
 
-def _account_or_404(db: Session, user: CurrentUser, account_id: uuid.UUID):
-    account = accounting_service.get_account(db, user.current_tenant_id, account_id)
+def _account_or_404(db: Session, user: CurrentUser, book_id: int, account_id: uuid.UUID):
+    account = accounting_service.get_account(db, user.current_tenant_id, book_id, account_id)
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found")
     return account
@@ -270,10 +291,12 @@ def _account_or_404(db: Session, user: CurrentUser, account_id: uuid.UUID):
 
 @router.patch("/finance/ledger-accounts/{account_id}", response_model=AccountRead)
 def update_account(
-    account_id: uuid.UUID, payload: AccountUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+    account_id: uuid.UUID, payload: AccountUpdate, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     _manage(user, db)
-    account = _account_or_404(db, user, account_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    account = _account_or_404(db, user, book_id, account_id)
     fields = set(payload.model_fields_set)
     try:
         accounting_service.update_account(
@@ -291,13 +314,17 @@ def update_account(
         details={"fields": sorted(fields)}, commit=False,
     )
     db.commit()
-    return _single(db, user.current_tenant_id, account.id)
+    return _single(db, book_id, account.id)
 
 
 @router.delete("/finance/ledger-accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_account(account_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def delete_account(
+    account_id: uuid.UUID, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     _manage(user, db)
-    account = _account_or_404(db, user, account_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    account = _account_or_404(db, user, book_id, account_id)
     internal_id = account.id
     try:
         accounting_service.delete_account(db, account)
@@ -312,11 +339,15 @@ def delete_account(account_id: uuid.UUID, db: Session = Depends(get_db), user: C
 
 
 @router.post("/finance/ledger-accounts/apply-template", response_model=AccountChartRead)
-def apply_account_template(payload: AccountTemplateApply, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def apply_account_template(
+    payload: AccountTemplateApply, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     """Ergänzt die Konten einer Kontenrahmen-Vorlage, die noch fehlen (bestehende bleiben unverändert)."""
     _manage(user, db)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
-        added = ledger_service.apply_template(db, user.current_tenant_id, payload.template)
+        added = ledger_service.apply_template(db, book_id, payload.template)
     except LedgerError as exc:
         # Kuratiert und vor jeder fachlichen Änderung geprüft: die Session endet ohne Commit
         raise _error(exc, 422) from exc
@@ -328,5 +359,5 @@ def apply_account_template(payload: AccountTemplateApply, db: Session = Depends(
         details={"template": payload.template, "added": added}, commit=False,
     )
     db.commit()
-    nodes = accounting_service.chart(db, user.current_tenant_id, start=None, end=None, include_archived=False)
+    nodes = accounting_service.chart(db, book_id, start=None, end=None, include_archived=False)
     return AccountChartRead(fiscal_year_id=None, start_date=None, end_date=None, accounts=[_account_read(node) for node in nodes])

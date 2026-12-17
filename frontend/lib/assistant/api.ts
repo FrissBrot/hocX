@@ -88,7 +88,7 @@ export type AssistantAnswer = {
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
   /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
-  notice?: "deep_quota" | "deep_used" | null;
+  notice?: "deep_quota" | "deep_used" | "advice" | null;
   segments?: AssistantSegment[];
   data_sources?: AssistantDataSource[];
   number_card?: AssistantNumberCard | null;
@@ -267,6 +267,8 @@ export type AssistantTenantData = {
   areas: string[];
   all_areas: string[];
   confidential: boolean;
+  /** Finanzzahlen (1.18): Org-Schalter «Fragen zu Finanzzahlen», nur zusammen mit `confidential`. */
+  finance: boolean;
 };
 
 export function sendAssistantFeedback(questionId: string, value: 1 | -1): Promise<void> {

@@ -13,7 +13,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import CycleConfig, PhotoAlbum, PhotoAlbumItem, Protocol, SubmissionAssignment, TableSnapshot, TaskPackageCycle, Template
 from app.schemas.cycle_config import CycleConfigCreate, CycleConfigRead, CycleConfigUpdate, CycleInfo
 from app.schemas.event import EVENT_DATE_MAX, EVENT_DATE_MIN
-from app.services import fiscal_year_service, public_id_service
+from app.services import finance_book_service, fiscal_year_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_cycle_service import lock_cycle_assignments
 from app.services.event_service import EventService, swiss_today
@@ -88,7 +88,11 @@ def create_cycle_config(
         if make_primary:
             # Geschäftsjahre (1.13): das laufende Jahr mit dem bisherigen Stichtag festschreiben,
             # der neue Hauptzyklus gilt ab dem nächsten Geschäftsjahr.
-            fiscal_year_service.freeze_current_year(db, user.current_tenant_id, swiss_today())
+            _today = swiss_today()
+            # Stichtag-/Hauptzyklus-Änderung friert das laufende Jahr JE BUCH ein (FB/1730).
+            for _book in finance_book_service.list_books(db, user.current_tenant_id):
+                if not _book.is_archived:
+                    fiscal_year_service.freeze_current_year(db, user.current_tenant_id, _book.id, _today)
             _clear_primary(db, user.current_tenant_id)
         db.add(obj)
         db.flush()
@@ -135,7 +139,11 @@ def update_cycle_config(
     ):
         # Stichtag des Hauptzyklus geändert: wirkt für die Geschäftsjahre erst ab dem nächsten Jahr
         try:
-            fiscal_year_service.freeze_current_year(db, user.current_tenant_id, swiss_today())
+            _today = swiss_today()
+            # Stichtag-/Hauptzyklus-Änderung friert das laufende Jahr JE BUCH ein (FB/1730).
+            for _book in finance_book_service.list_books(db, user.current_tenant_id):
+                if not _book.is_archived:
+                    fiscal_year_service.freeze_current_year(db, user.current_tenant_id, _book.id, _today)
         except fiscal_year_service.FiscalYearError as exc:
             db.rollback()
             raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
@@ -167,7 +175,11 @@ def set_primary_cycle_config(
     obj = _reload_owned(db, obj, user.current_tenant_id)
     if not obj.is_primary:
         try:
-            fiscal_year_service.freeze_current_year(db, user.current_tenant_id, swiss_today())
+            _today = swiss_today()
+            # Stichtag-/Hauptzyklus-Änderung friert das laufende Jahr JE BUCH ein (FB/1730).
+            for _book in finance_book_service.list_books(db, user.current_tenant_id):
+                if not _book.is_archived:
+                    fiscal_year_service.freeze_current_year(db, user.current_tenant_id, _book.id, _today)
             _clear_primary(db, user.current_tenant_id)
             obj.is_primary = True
             db.commit()

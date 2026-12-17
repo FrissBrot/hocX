@@ -54,9 +54,9 @@ const NUMBER_KEYS = [
 ] as const;
 
 /** Ruhige Hinweiszeile mit Symbol (Design 1.18 «Assistent im Dock»): nichts ist rot, nichts blockiert. */
-function Note({ children, marker }: { children: ReactNode; marker?: "inserted" }) {
+function Note({ children, marker, id }: { children: ReactNode; marker?: "inserted"; id?: string }) {
   return (
-    <p className="assistant-note">
+    <p className="assistant-note" id={id}>
       {marker === "inserted" ? (
         <i className="assistant-note-swatch" aria-hidden="true" />
       ) : (
@@ -398,15 +398,17 @@ export function AssistantPanel({
     );
   }
 
-  function answerText(answer: AssistantAnswer) {
+  function answerText(answer: AssistantAnswer, insertedHintId?: string) {
     if (answer.segments && answer.segments.length > 0) {
+      // Eingesetzte Stellen (Namen, Beträge usw.) nur dezent hervorheben; die Erklärung steht EINMAL in
+      // der Fussnote darunter (aria-describedby verknüpft sie mit dem Antworttext), nie als Text je Name.
+      const hasInserted = answer.segments.some((segment) => segment.inserted);
       return (
-        <p className="assistant-message-text">
+        <p className="assistant-message-text" aria-describedby={hasInserted ? insertedHintId : undefined}>
           {answer.segments.map((segment, index) =>
             segment.inserted ? (
               <mark key={index} className="assistant-inserted" title={t("answer.inserted")}>
                 {segment.text}
-                <span className="visually-hidden"> ({t("answer.inserted")})</span>
               </mark>
             ) : (
               <span key={index}>{segment.text}</span>
@@ -423,7 +425,7 @@ export function AssistantPanel({
     const dataReason = DATA_REASONS.find((key) => key === answer.data_reason) ?? "platform_off";
     const fixed =
       answer.kind === "greeting" ? t("answer.greeting")
-        : answer.kind === "refused" ? t("answer.refused")
+        : answer.kind === "refused" ? t(answer.notice === "advice" ? "answer.refusedAdvice" : "answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
             : answer.kind === "data_paused" ? t("answer.dataPaused")
               : answer.kind === "no_source" ? t("answer.noSource")
@@ -434,14 +436,16 @@ export function AssistantPanel({
                         : null;
     const dataSources = (answer.data_sources ?? []).filter((source) => source.title);
     const hasFeedback = (answer.kind === "answer" || answer.kind === "data_answer") && answer.question_id;
+    const hasInserted = answer.segments?.some((segment) => segment.inserted) ?? false;
+    const insertedHintId = `assistant-inserted-hint-${message.key}`;
     return (
       <div className="assistant-message assistant-message-bot">
         <span className="assistant-message-role">
           {t("panel.assistant")}
           {answer.confidential ? <> <ClassificationBadge level={2} /></> : null}
         </span>
-        {fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer)}
-        {answer.segments?.some((segment) => segment.inserted) ? <Note marker="inserted">{t("answer.insertedHint")}</Note> : null}
+        {fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
+        {hasInserted ? <Note marker="inserted" id={insertedHintId}>{t("answer.insertedHint")}</Note> : null}
         {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
         {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
         {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}

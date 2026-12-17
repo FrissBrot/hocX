@@ -58,9 +58,9 @@ def _tenant_currency(db: Session, tenant_id: int) -> str:
     return db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id)) or "CHF"
 
 
-def _resolve_account(db: Session, tenant_id: int, public_id: uuid.UUID) -> LedgerAccount:
+def _resolve_account(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID) -> LedgerAccount:
     account = public_id_service.get_by_public_id(db, LedgerAccount, public_id, tenant_id=tenant_id)
-    if account is None:
+    if account is None or account.book_id != book_id:
         raise LedgerError("Konto nicht gefunden", code="account_not_found")
     if account.is_group:
         raise LedgerError("Gruppen tragen keine Buchungen.", code="account_is_group")
@@ -78,8 +78,8 @@ def _resolve_event(db: Session, tenant_id: int, public_id: uuid.UUID | None) -> 
     return internal
 
 
-def _prepare_lines(db: Session, tenant_id: int, lines: list) -> tuple[list[_ResolvedLine], str]:
-    """Zeilen auflösen und prüfen: Konten im Mandanten, keine Gruppen, eine Währung, Soll = Haben.
+def _prepare_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> tuple[list[_ResolvedLine], str]:
+    """Zeilen auflösen und prüfen: Konten im Buch, keine Gruppen, eine Währung, Soll = Haben.
 
     ``lines`` sind ``JournalLineWrite`` (Pydantic hat «genau eine Seite > 0» schon geprüft)."""
     if not (2 <= len(lines) <= MAX_LINES):
@@ -88,7 +88,7 @@ def _prepare_lines(db: Session, tenant_id: int, lines: list) -> tuple[list[_Reso
     money_currencies: set[str] = set()
     resolved: list[_ResolvedLine] = []
     for line in lines:
-        account = _resolve_account(db, tenant_id, line.account_id)
+        account = _resolve_account(db, tenant_id, book_id, line.account_id)
         currency = tenant_currency
         if account.finance_account_id is not None:
             account_currency = db.scalar(select(FinanceAccount.currency_label).where(FinanceAccount.id == account.finance_account_id))
@@ -112,13 +112,13 @@ def _prepare_lines(db: Session, tenant_id: int, lines: list) -> tuple[list[_Reso
 
 
 def _write_entry(
-    db: Session, tenant_id: int, *, actor_user_id: int, entry_date: date, description: str, source: str,
+    db: Session, tenant_id: int, book_id: int, *, actor_user_id: int, entry_date: date, description: str, source: str,
     resolved: list[_ResolvedLine], reversal_of_entry_id: int | None = None, reversal_reason: str | None = None,
 ) -> LedgerEntry:
     """Buchung und Zeilen schreiben; je Geldkonto-Zeile eine einfache Buchung (Kassenbuch-Saldo).
     Die Buchungsnummer vergibt der Trigger; HX001 (Jahr zu) / HX004 (Soll≠Haben) sind der Rückfall."""
     entry = LedgerEntry(
-        tenant_id=tenant_id, entry_date=entry_date, description=description, source=source,
+        tenant_id=tenant_id, book_id=book_id, entry_date=entry_date, description=description, source=source,
         reversal_of_entry_id=reversal_of_entry_id, reversal_reason=reversal_reason, created_by=actor_user_id,
     )
     db.add(entry)
@@ -126,7 +126,7 @@ def _write_entry(
     for line in resolved:
         db.add(
             LedgerLine(
-                tenant_id=tenant_id, entry_id=entry.id, ledger_account_id=line.account.id,
+                tenant_id=tenant_id, book_id=book_id, entry_id=entry.id, ledger_account_id=line.account.id,
                 debit_rappen=line.debit_rappen, credit_rappen=line.credit_rappen, currency=line.currency,
                 event_id=line.event_internal_id, text=line.text,
             )
@@ -137,6 +137,7 @@ def _write_entry(
                 db.add(
                     FinanceTransaction(
                         account_id=line.account.finance_account_id,
+                        book_id=book_id,  # = Buch des Geldkontos (Trigger füllt/prüft zusätzlich)
                         amount=(Decimal(amount_rappen) / Decimal(100)),
                         description=line.text or description,
                         transaction_date=entry_date,
@@ -150,25 +151,27 @@ def _write_entry(
 
 
 def create_journal(
-    db: Session, tenant_id: int, *, actor_user_id: int, entry_date: date, description: str, source: str,
+    db: Session, tenant_id: int, book_id: int, *, actor_user_id: int, entry_date: date, description: str, source: str,
     lines: list,
 ) -> LedgerEntry:
     if source not in MANUAL_SOURCES:
         raise LedgerError("Ungültige Quelle", code="invalid_source")
-    resolved, _currency = _prepare_lines(db, tenant_id, lines)
+    resolved, _currency = _prepare_lines(db, tenant_id, book_id, lines)
     entry = _write_entry(
-        db, tenant_id, actor_user_id=actor_user_id, entry_date=entry_date, description=description,
+        db, tenant_id, book_id, actor_user_id=actor_user_id, entry_date=entry_date, description=description,
         source=source, resolved=resolved,
     )
     db.flush()
     return entry
 
 
-def reverse_journal(db: Session, tenant_id: int, *, actor_user_id: int, entry_public_id: uuid.UUID, reason: str) -> LedgerEntry:
+def reverse_journal(db: Session, tenant_id: int, book_id: int, *, actor_user_id: int, entry_public_id: uuid.UUID, reason: str) -> LedgerEntry:
     """Journalbuchung durch eine Gegenbuchung aufheben (Soll/Haben je Zeile vertauscht, dasselbe
     Datum). Nur manuelle Buchungen (journal/opening); Kassenbuch-Buchungen über die Kasse stornieren."""
     original = db.scalar(
-        select(LedgerEntry).where(LedgerEntry.public_id == entry_public_id, LedgerEntry.tenant_id == tenant_id).with_for_update()
+        select(LedgerEntry).where(
+            LedgerEntry.public_id == entry_public_id, LedgerEntry.tenant_id == tenant_id, LedgerEntry.book_id == book_id
+        ).with_for_update()
     )
     if original is None:
         raise LedgerError("Buchung nicht gefunden", code="entry_not_found")
@@ -190,7 +193,7 @@ def reverse_journal(db: Session, tenant_id: int, *, actor_user_id: int, entry_pu
         for line in lines
     ]
     entry = _write_entry(
-        db, tenant_id, actor_user_id=actor_user_id, entry_date=original.entry_date,
+        db, tenant_id, original.book_id, actor_user_id=actor_user_id, entry_date=original.entry_date,
         description=original.description, source="reversal", resolved=resolved,
         reversal_of_entry_id=original.id, reversal_reason=reason,
     )
@@ -228,11 +231,11 @@ class JournalEntryData:
 
 
 def list_entries(
-    db: Session, tenant_id: int, *, flt: JournalFilter, offset: int, limit: int,
+    db: Session, book_id: int, *, flt: JournalFilter, offset: int, limit: int,
     year_closed: "set[date] | None" = None,
 ) -> tuple[list[LedgerEntry], bool]:
-    """Buchungen des Mandanten (neueste zuerst), gefiltert. ``+1`` holt, um ``has_more`` zu erkennen."""
-    query = select(LedgerEntry).where(LedgerEntry.tenant_id == tenant_id)
+    """Buchungen des Buchs (neueste zuerst), gefiltert. ``+1`` holt, um ``has_more`` zu erkennen."""
+    query = select(LedgerEntry).where(LedgerEntry.book_id == book_id)
     if flt.fiscal_year_range is not None:
         lo, hi = flt.fiscal_year_range
         query = query.where(LedgerEntry.entry_date >= lo, LedgerEntry.entry_date <= hi)
@@ -241,7 +244,7 @@ def list_entries(
     if flt.text:
         query = query.where(LedgerEntry.description.ilike(f"%{flt.text}%"))
     if flt.account_id is not None or flt.event_id is not None:
-        line_query = select(LedgerLine.entry_id).where(LedgerLine.tenant_id == tenant_id)
+        line_query = select(LedgerLine.entry_id).where(LedgerLine.book_id == book_id)
         if flt.account_id is not None:
             line_query = line_query.where(LedgerLine.ledger_account_id == flt.account_id)
         if flt.event_id is not None:
@@ -255,22 +258,22 @@ def list_entries(
 # ── Vorlagen ──────────────────────────────────────────────────────────────────
 
 
-def list_templates(db: Session, tenant_id: int) -> list[LedgerEntryTemplate]:
+def list_templates(db: Session, book_id: int) -> list[LedgerEntryTemplate]:
     return list(
         db.scalars(
             select(LedgerEntryTemplate)
-            .where(LedgerEntryTemplate.tenant_id == tenant_id)
+            .where(LedgerEntryTemplate.book_id == book_id)
             .order_by(LedgerEntryTemplate.sort_index, LedgerEntryTemplate.id)
         )
     )
 
 
-def _validate_template_lines(db: Session, tenant_id: int, lines: list) -> list[dict]:
-    """Konten der Vorlagen-Zeilen prüfen (im Mandanten, keine Gruppen) und als JSON ablegen
+def _validate_template_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> list[dict]:
+    """Konten der Vorlagen-Zeilen prüfen (im Buch, keine Gruppen) und als JSON ablegen
     (``public_id`` als Text, Seite, fester Betrag in Rappen, Zeilentext)."""
     stored: list[dict] = []
     for line in lines:
-        account = _resolve_account(db, tenant_id, line.account_id)
+        account = _resolve_account(db, tenant_id, book_id, line.account_id)
         stored.append(
             {
                 "account": str(account.public_id), "side": line.side,
@@ -281,26 +284,29 @@ def _validate_template_lines(db: Session, tenant_id: int, lines: list) -> list[d
     return stored
 
 
-def create_template(db: Session, tenant_id: int, *, actor_user_id: int, name: str, lines: list) -> LedgerEntryTemplate:
-    stored = _validate_template_lines(db, tenant_id, lines)
-    max_sort = db.scalar(select(func.max(LedgerEntryTemplate.sort_index)).where(LedgerEntryTemplate.tenant_id == tenant_id)) or 0
+def create_template(db: Session, tenant_id: int, book_id: int, *, actor_user_id: int, name: str, lines: list) -> LedgerEntryTemplate:
+    stored = _validate_template_lines(db, tenant_id, book_id, lines)
+    max_sort = db.scalar(select(func.max(LedgerEntryTemplate.sort_index)).where(LedgerEntryTemplate.book_id == book_id)) or 0
     template = LedgerEntryTemplate(
-        tenant_id=tenant_id, name=name, lines=stored, sort_index=int(max_sort) + 1, created_by=actor_user_id
+        tenant_id=tenant_id, book_id=book_id, name=name, lines=stored, sort_index=int(max_sort) + 1, created_by=actor_user_id
     )
     db.add(template)
     db.flush()
     return template
 
 
-def get_template(db: Session, tenant_id: int, public_id: uuid.UUID) -> LedgerEntryTemplate | None:
-    return public_id_service.get_by_public_id(db, LedgerEntryTemplate, public_id, tenant_id=tenant_id)
+def get_template(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID) -> LedgerEntryTemplate | None:
+    template = public_id_service.get_by_public_id(db, LedgerEntryTemplate, public_id, tenant_id=tenant_id)
+    if template is None or template.book_id != book_id:
+        return None
+    return template
 
 
 def update_template(
     db: Session, template: LedgerEntryTemplate, *, fields: set[str], name: str | None, lines: list | None
 ) -> LedgerEntryTemplate:
     if "lines" in fields and lines is not None:
-        template.lines = _validate_template_lines(db, template.tenant_id, lines)
+        template.lines = _validate_template_lines(db, template.tenant_id, template.book_id, lines)
     if "name" in fields and name:
         template.name = name
     db.flush()

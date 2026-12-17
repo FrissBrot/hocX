@@ -1,0 +1,5 @@
+---
+rubrik: Neu
+---
+- **Mehrere Finanzbücher je Organisation.** Eine Organisation führt neben der Vereinskasse beliebig viele weitere, unabhängige Bücher (Kassen) – zum Beispiel eine Leiterkasse als einfaches Kassenbuch neben der Vereinskasse als doppelter Buchhaltung. Jedes Buch hat eine eigene Methode (Kassenbuch oder doppelte Buchhaltung mit Kontenrahmen), eine eigene Kategorienliste bzw. einen eigenen Kontenrahmen, eigene Geschäftsjahre mit eigenem Abschluss und einen eigenen Bericht. Verwaltet werden die Bücher unter Einstellungen › Finanzen › Finanzbücher (anlegen mit Methode und Kontenrahmen, umbenennen, Standard-Buch setzen, archivieren); ein Buch-Umschalter im Kopf der Kasse erscheint, sobald es mehr als ein Buch gibt. Bestehende Organisationen behalten genau ein Buch «Hauptbuch», das beim Update automatisch aus dem heutigen Finanzstand entsteht – es ändert sich nichts Sichtbares, bis ein zweites Buch angelegt wird. Die Rechte bleiben organisationsweit (das Buch ist ein fachlicher Filter, keine eigene Zugriffsstufe).
+  Doku: Finanzen › Finanzbücher.

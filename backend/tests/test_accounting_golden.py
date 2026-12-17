@@ -43,6 +43,7 @@ from app.models.entities import FiscalYear, LedgerAccount
 from app.schemas.accounting import AccountCreate, AccountingSettingsWrite
 from app.schemas.finance import FinanceTransactionReverse
 from app.services import fiscal_year_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import DEFAULT_TEST_FEATURES, GRANDFATHERED_FEATURES, make_current_user, make_finance_account, make_tenant
 
@@ -72,7 +73,7 @@ def test_golden_association_year_jugendverein(db):
     loan = routes.create_account(AccountCreate(kind="liability", name="Darlehen Gemeinde", number="241", parent_id=loan_group.id),
                                  db=db, user=admin)
     loan_id = db.scalar(select(LedgerAccount.id).where(LedgerAccount.public_id == loan.id))
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=TODAY)
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=TODAY)
     year = db.scalar(select(FiscalYear).where(FiscalYear.tenant_id == tenant.id, FiscalYear.start_date <= TODAY,
                                               FiscalYear.end_date >= TODAY))
 

@@ -93,6 +93,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("hitobito_events_sync", "maintenance", 15, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
+    _loop("finance_invoice_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
+    _loop("finance_dues_issue", "maintenance", 0.25, max_silence_seconds=30 * 60, service="job-worker"),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
     # Läuft nur im konfigurierten Zeitfenster und bei niedriger Host-Last (should_run) - ein
     # Tag ohne Lauf ist darum noch kein Fehler.

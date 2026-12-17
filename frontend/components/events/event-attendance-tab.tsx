@@ -2,10 +2,11 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DeclineDialog, RsvpControls } from "@/components/attendance/rsvp-controls";
+import { eventStartsAt } from "@/components/events/event-attendance-data";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -32,40 +33,8 @@ import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { formatDateTime, formatWeekdayDate } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
 
-/** Anwesenheit eines Termins laden (Reiter im Termin-Dialog). null = lädt, false = Fehler. */
-export function useEventAttendance(eventId: string | null, enabled: boolean) {
-  const [data, setData] = useState<EventAttendance | null | false>(null);
-  const load = useCallback(() => {
-    if (!eventId || !enabled) return;
-    browserApiFetch<EventAttendance>(`/api/events/${eventId}/attendance`)
-      .then((loaded) => setData(loaded))
-      .catch(() => setData(false));
-  }, [eventId, enabled]);
-  useEffect(() => {
-    setData(null);
-    load();
-  }, [load]);
-  return { data, setData, reload: load };
-}
-
-/** Zahl im Reiter «Anwesenheit»: Zusagen bzw. Anwesende von Eingeladenen, «aus» ohne Erfassung. */
-export function attendanceTabCount(data: EventAttendance, offLabel: string): string {
-  if (!data.attendance_enabled) return offLabel;
-  const done = data.closed ? data.counts.present + data.counts.late : data.counts.accepted;
-  return `${done}/${data.counts.invited}`;
-}
-
-/** Vorschlag für die Teilnehmeranzahl: Anwesende (inkl. verspätet) einer abgeschlossenen Anwesenheit. */
-export function attendancePresentCount(data: EventAttendance | null | false): number | null {
-  if (!data || !data.attendance_enabled || !data.closed) return null;
-  return data.counts.present + data.counts.late;
-}
-
-/** Beginn des Termins in Ortszeit (Datum + Beginn, sonst Tagesanfang). */
-export function eventStartsAt(eventDate: string, startTime: string | null): number {
-  const time = formatTimeValue(startTime) || "00:00";
-  return new Date(`${eventDate}T${time}:00`).getTime();
-}
+// Helfer liegen in event-attendance-data.ts (der Termin-Dialog lädt diesen Reiter erst nach)
+export { attendancePresentCount, attendanceTabCount, eventStartsAt, useEventAttendance } from "@/components/events/event-attendance-data";
 
 type Props = {
   eventId: string;

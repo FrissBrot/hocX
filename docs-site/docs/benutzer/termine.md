@@ -10,7 +10,7 @@ erscheinen an mehreren Stellen:
 - **In der Abgabebox**, wenn eine Abgabe pro Termin gesammelt wird (siehe
   [Abgabebox](abgabebox.md)), sowie in Fotoalben und Statistiken.
 
-Im Protokoll-Vorbereitungsmodus (Status *geplant*) werden Termine über ein
+Im Protokoll-Vorbereitungsmodus (Status **In Vorbereitung**) werden Termine über ein
 Terminübersicht-Popup zugeordnet: bestehende Termine im Zyklus suchen und übernehmen,
 oder direkt einen neuen Termin anlegen. Ein Filter-Tag am Block sorgt dafür, dass nur
 passende Termine vorgeschlagen werden.
@@ -29,6 +29,11 @@ passende Termine vorgeschlagen werden.
    [Zyklus-Zuordnung](#zyklen). **Termin erstellen** (unten rechts) legt den Termin an; erst danach
    lassen sich die Reiter **Personen**, **Anwesenheit** und **Weitere Felder** öffnen – der Dialog
    bleibt dafür offen.
+
+**Termin verschieben:** Öffne den Termin (Klick im Kalender oder in der Liste) und ändere **Startdatum**
+(bei mehrtägigen Terminen auch **Enddatum**) sowie die Zeit; Änderungen an einem bestehenden Termin
+werden automatisch gespeichert («Alle Änderungen gespeichert»). Das Enddatum darf nicht vor dem
+Startdatum liegen. Dafür brauchst du das Recht «Sitzungen bearbeiten».
 
 Der Termin-Dialog zeigt oben Datum, Titel, Zeit und Standort sowie Chips für Tag, Stufe und
 «Abgesagt». Der Reiter **Übersicht** hat links **Beschreibung** und **Programm**, rechts die

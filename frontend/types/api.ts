@@ -2989,6 +2989,280 @@ export type ProtocolFinanceView = {
   balances_at_protocol_date: Record<string, number>;
 };
 
+/** Finanzbuch (FB, 1.18): mehrere unabhängige Bücher/Kassen je Organisation. */
+export type FinanceBook = {
+  id: string;
+  name: string;
+  method: "cashbook" | "double";
+  chart: "jugendverein" | "verein" | null;
+  currency: string;
+  is_default: boolean;
+  is_archived: boolean;
+  created_at: string;
+};
+
+// Rechnungen mit QR (F4, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
+export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "cancelled" | "credited";
+export type InvoiceReferenceType = "QRR" | "SCOR" | "NON";
+
+export type InvoiceAddress = {
+  name: string;
+  street: string;
+  building_number: string;
+  postal_code: string;
+  town: string;
+  country: string;
+};
+
+export type InvoiceListItem = {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  recipient_name: string;
+  currency: string;
+  total_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  overdue: boolean;
+};
+
+export type InvoiceSummary = {
+  open_count: number;
+  open_rappen: number;
+  overdue_count: number;
+  overdue_rappen: number;
+  paid_count: number;
+  paid_rappen: number;
+};
+
+export type InvoiceListResponse = {
+  invoices: InvoiceListItem[];
+  summary: InvoiceSummary;
+};
+
+export type InvoiceLine = {
+  id: string;
+  position: number;
+  description: string;
+  quantity: number;
+  unit_rappen: number;
+  amount_rappen: number;
+  income_account_id: string | null;
+  event_id: string | null;
+};
+
+export type InvoicePayment = {
+  id: string;
+  amount_rappen: number;
+  paid_on: string;
+  source: string;
+  auto: boolean;
+  note: string | null;
+  created_at: string;
+};
+
+export type InvoiceDelivery = {
+  id: string;
+  channel: string;
+  status: string;
+  to_address: string;
+  attempts: number;
+  sent_at: string | null;
+  error_code: string | null;
+  created_at: string;
+};
+
+export type InvoiceRead = {
+  id: string;
+  book_id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  recipient: InvoiceAddress;
+  recipient_address_visible: boolean;
+  recipient_has_address: boolean;
+  creditor: InvoiceAddress;
+  account: string;
+  account_type: string;
+  currency: string;
+  total_rappen: number;
+  paid_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  reference: string | null;
+  reference_type: InvoiceReferenceType;
+  message: string | null;
+  event_id: string | null;
+  reminder_level: number;
+  lines: InvoiceLine[];
+  payments: InvoicePayment[];
+  deliveries: InvoiceDelivery[];
+};
+
+/** Eingabe einer Rechnungsposition (POST/PATCH). Betrag als Ganzzahl in Rappen. */
+export type InvoiceLineInput = {
+  description: string;
+  quantity: number;
+  unit_rappen: number;
+  income_account_id: string;
+  event_id?: string | null;
+};
+
+/** Dritt-Adresse (Empfänger ohne Konto) für POST/PATCH. */
+export type InvoiceThirdParty = {
+  name: string;
+  street?: string;
+  building_number?: string;
+  postal_code: string;
+  town: string;
+  country?: string;
+  email?: string | null;
+  language?: "de" | "en" | "fr" | "it";
+};
+
+export type InvoiceSettings = {
+  qr_iban: string | null;
+  qr_iban_type: "qr_iban" | "iban" | "none";
+  invoice_prefix: string | null;
+  payment_terms_days: number;
+};
+
+export type MyInvoice = {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  currency: string;
+  total_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  paid_on: string | null;
+};
+
+/** Kontenplan-Knoten (Buchhaltung F1, GET /api/finance/ledger-accounts): Ertragskonto an einer
+ * Rechnungsposition (kind "income"). Das Geldkonto einer Zahlung kommt aus /api/finance/accounts. */
+export type LedgerAccountNode = {
+  id: string;
+  parent_id: string | null;
+  kind: AccountKind;
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  is_group: boolean;
+  is_archived: boolean;
+  is_money_account: boolean;
+  finance_account_name: string | null;
+};
+
+export type LedgerAccountChart = {
+  accounts: LedgerAccountNode[];
+};
+
+// Buchhaltungs-Berichte (F3, 1.18): Bilanz, Erfolgsrechnung, Gruppe, Konsolidierung, Liquidität.
+export type AccountKind = "asset" | "liability" | "equity" | "income" | "expense" | "clearing";
+
+export type ReportRow = {
+  account_id: string | null;
+  number: string | null;
+  name: string;
+  kind: AccountKind;
+  is_group: boolean;
+  is_virtual: boolean;
+  is_archived: boolean;
+  amount_rappen: number;
+  prior_rappen: number | null;
+};
+
+export type ReportSection = {
+  rows: ReportRow[];
+  total_rappen: number;
+  prior_total_rappen: number | null;
+};
+
+export type BalanceSheet = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  as_of: string;
+  fiscal_year_label: string | null;
+  is_closed: boolean;
+  assets: ReportSection;
+  liabilities: ReportSection;
+  assets_total_rappen: number;
+  liabilities_total_rappen: number;
+  result_current_rappen: number;
+  carryforward_rappen: number;
+  clearing_rappen: number;
+  difference_rappen: number;
+  balanced: boolean;
+};
+
+export type IncomeStatement = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  prior_label: string | null;
+  is_closed: boolean;
+  income: ReportSection;
+  expense: ReportSection;
+  result_rappen: number;
+  prior_result_rappen: number | null;
+};
+
+export type GroupReport = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  event_id: string | null;
+  group: ReportRow;
+  rows: ReportRow[];
+  total_rappen: number;
+};
+
+export type BookBalanceSummary = {
+  book_id: string;
+  book_name: string;
+  assets_rappen: number;
+  liabilities_rappen: number;
+  difference_rappen: number;
+};
+
+export type CashbookSummary = {
+  book_id: string;
+  book_name: string;
+  income_rappen: number;
+  expense_rappen: number;
+  net_rappen: number;
+};
+
+export type ConsolidatedBalanceSheet = {
+  currency: string;
+  as_of: string;
+  books: BookBalanceSummary[];
+  cashbooks: CashbookSummary[];
+  assets_total_rappen: number;
+  liabilities_total_rappen: number;
+  difference_rappen: number;
+  balanced: boolean;
+};
+
+export type BookLiquidity = {
+  book_id: string;
+  book_name: string;
+  method: "cashbook" | "double";
+  balance_rappen: number;
+};
+
+export type LiquidityTotal = {
+  currency: string;
+  as_of: string;
+  books: BookLiquidity[];
+  total_rappen: number;
+};
+
 export type FinanceAccount = {
   /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
   is_foreign_currency?: boolean;
@@ -4641,3 +4915,91 @@ export type ClassificationPolicy = {
   max_stored_level: number;
   sensitive_internal_allowed: boolean;
 };
+
+// Beiträge / Rechnungslauf (F5, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
+export type DuesRunStatus = "draft" | "ready" | "issuing" | "issued" | "cancelled";
+export type DuesDelivery = "email" | "print";
+export type DuesMemberStatus = "open" | "paid" | "overdue";
+
+export type DuesType = {
+  id: string;
+  name: string;
+  amount_rappen: number;
+  income_account_id: string;
+  income_account_name: string | null;
+  assign_list_id: string | null;
+  assign_role_id: string | null;
+  assign_label: string;
+  priority: number;
+  is_archived: boolean;
+};
+
+export type DuesTypeListResponse = { dues_types: DuesType[] };
+
+export type DuesTypeWrite = {
+  name: string;
+  amount_rappen: number;
+  income_account_id: string;
+  assign_list_id?: string | null;
+  assign_role_id?: string | null;
+  priority: number;
+};
+
+export type DuesPreview = {
+  count: number;
+  sum_rappen: number;
+  email: number;
+  print: number;
+  without_address_email: number;
+  excluded: number;
+  total_members: number;
+};
+
+export type DuesRunItem = {
+  id: string;
+  member_name: string;
+  dues_type_id: string;
+  dues_type_name: string;
+  amount_rappen: number;
+  excluded: boolean;
+  exclude_reason: string | null;
+  delivery: DuesDelivery | null;
+  has_email: boolean;
+  has_address: boolean;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  invoice_status: string | null;
+};
+
+export type DuesRunRead = {
+  id: string;
+  book_id: string;
+  title: string;
+  status: DuesRunStatus;
+  fiscal_year_id: string;
+  issue_date: string | null;
+  due_date: string | null;
+  is_followup: boolean;
+  preview: DuesPreview | null;
+  preview_hash: string | null;
+  issued_count: number;
+  total_count: number;
+  created_at: string;
+  issued_at: string | null;
+  items: DuesRunItem[];
+};
+
+export type DuesRunListItem = {
+  id: string;
+  title: string;
+  status: DuesRunStatus;
+  is_followup: boolean;
+  issue_date: string | null;
+  due_date: string | null;
+  total_count: number;
+  issued_count: number;
+  sum_rappen: number;
+  created_at: string;
+};
+
+export type DuesRunListResponse = { runs: DuesRunListItem[] };

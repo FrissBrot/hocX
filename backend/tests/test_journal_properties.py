@@ -26,6 +26,7 @@ from app.models.entities import FinanceTransaction, LedgerAccount, LedgerEntry
 from app.schemas.accounting import AccountingSettingsWrite
 from app.schemas.journal import JournalCreate, JournalLineWrite, JournalReverse
 from app.services import ledger_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import GRANDFATHERED_FEATURES, make_current_user, make_finance_account, make_tenant
 
@@ -52,9 +53,9 @@ def _admin(tenant_id):
 def test_journal_invariants_hold(db, ops):
     tenant = make_tenant(db, "Journal Eigenschaften", features=(*GRANDFATHERED_FEATURES, "finance", "accounting"))
     accounts = {"cash": make_finance_account(db, tenant.id, "Kasse"), "bank": make_finance_account(db, tenant.id, "Bank")}
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     for fa in accounts.values():
-        ledger_service.money_account_id(db, fa.id, tenant.id)
+        ledger_service.money_account_id(db, fa.id, finance_book_service.ensure_default(db, tenant.id).id)
     admin = _admin(tenant.id)
     numbers = {
         item.account_id: item.suggested_number
