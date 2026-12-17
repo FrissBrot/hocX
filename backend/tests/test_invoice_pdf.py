@@ -5,12 +5,20 @@ serverseitig gebauten SPC-Payload enthält.
 
 from __future__ import annotations
 
+import importlib.util
+
 import pytest
 
-pytestmark = pytest.mark.serial  # Typst-Compiler + Rasterung: nicht mit vielen Workers parallelisieren
-
-zxingcpp = pytest.importorskip("zxingcpp")
-pdfium = pytest.importorskip("pypdfium2")
+# Serial (Typst-Compiler + Rasterung: nicht mit vielen Workers parallelisieren) und - falls die
+# optionalen Rücklese-Pakete fehlen - als Skip je Test, NICHT per module-level importorskip:
+# ein Collection-Skip ist kein gesammeltes Item (zaehlt nicht in _sharding total), umgeht die
+# Shard-Auswahl und erscheint deshalb in JEDEM Shard und in beiden Durchgaengen (parallel/serial) -
+# das blaeht die JUnit-Summe gegenueber `total` auf (Sammeljob backend-tests, check_shards.py).
+_QR_READBACK = importlib.util.find_spec("zxingcpp") is not None and importlib.util.find_spec("pypdfium2") is not None
+pytestmark = [
+    pytest.mark.serial,
+    pytest.mark.skipif(not _QR_READBACK, reason="QR-Rücklesetest braucht zxingcpp und pypdfium2"),
+]
 
 from app.documents import invoice_pdf  # noqa: E402
 from app.services import qr_bill  # noqa: E402
@@ -43,6 +51,9 @@ def _data_for(bill: qr_bill.QrBill) -> dict:
 
 
 def _decode_qr_from_pdf(pdf_bytes: bytes) -> list[str]:
+    import pypdfium2 as pdfium
+    import zxingcpp
+
     doc = pdfium.PdfDocument(pdf_bytes)
     page = doc[0]
     # A4-Masse prüfen (Punkte: 595×842 ± Toleranz)
