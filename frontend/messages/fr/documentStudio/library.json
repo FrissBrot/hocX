@@ -24,7 +24,9 @@
     "signature_fields": "Champs de signature",
     "stat_table": "Tableau statistique",
     "todo_table": "Tâches",
-    "member_directory": "Répertoire par fonction"
+    "member_directory": "Répertoire par fonction",
+    "balance_sheet": "Bilan",
+    "income_statement": "Compte de résultat"
   },
   "componentHelp": {
     "attendance": "Présents, excusés et absents de la séance.",
@@ -51,7 +53,9 @@
     "signature_fields": "Lignes de signature avec lieu et date.",
     "stat_table": "Statistiques en tableau.",
     "todo_table": "Tâches avec responsables et échéances.",
-    "member_directory": "Membres regroupés par fonction (liste des fonctions, date au choix)."
+    "member_directory": "Membres regroupés par fonction (liste des fonctions, date au choix).",
+    "balance_sheet": "Actifs et passifs d'un livre à une date donnée.",
+    "income_statement": "Produits et charges d'un livre par exercice."
   },
   "components": {
     "actions": "Actions",
@@ -375,7 +379,9 @@
     "filter_option_id": "Filtre : option",
     "filter_bool": "Filtre : oui/non",
     "show_totals": "Afficher le total",
-    "at": "Date de référence"
+    "at": "Date de référence",
+    "book_id": "Livre",
+    "fiscal_year_id": "Exercice"
   },
   "catalog": {
     "open": "Parcourir le catalogue",

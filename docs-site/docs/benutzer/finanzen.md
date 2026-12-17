@@ -290,3 +290,14 @@ Erlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist ke
 
 **Warum wähle ich ein Konto für eine Busse nicht?**
 Bussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.
+
+## Berichte {#berichte}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte** mit vier Ansichten:
+
+- **Bilanz.** Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.
+- **Erfolgsrechnung.** Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.
+- **Gruppen/Lager.** Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.
+- **Gesamtsicht** (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz. Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt.
+
+Die **Jahresrechnung** lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo) und die Buchungen eines Jahres für **Banana Buchhaltung** exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.

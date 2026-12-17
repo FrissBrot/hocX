@@ -544,6 +544,8 @@
   list_table: table-block,
   finance_balance: finance-balance-block,
   finance_transactions: table-block,
+  balance_sheet: table-block,
+  income_statement: table-block,
   fines: table-block,
   kpi_tiles: kpi-tiles-block,
   chart: chart-block,

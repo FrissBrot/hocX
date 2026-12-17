@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1126 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 711
+- Routen gesamt: 1135 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 720
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
-- Routen, die Dateiinhalt ausliefern: 44
+- Routen, die Dateiinhalt ausliefern: 45
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -60,6 +60,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
+| `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
@@ -564,10 +565,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/event-options` | finances.read |
 | `POST /api/finance/events/{event_id}/receipts-export` | finances.read |
 | `GET /api/finance/events/{event_id}/settlement` | finances.read |
+| `POST /api/finance/export/banana` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/fiscal-years` | finances.read |
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | je nach Fall: finances.close, finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
+| `POST /api/finance/import/chart` | finances.manage · Feature accounting |
+| `POST /api/finance/import/chart/apply` | finances.manage · Feature accounting |
 | `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/journal` | finances.manage · Feature accounting |
 | `GET /api/finance/journal-templates` | finances.read · Feature accounting (lesen) |
@@ -588,6 +592,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/receipts/{receipt_id}/content` | finances.read |
 | `POST /api/finance/receipts/{receipt_id}/protected-download` | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finances.read |
+| `GET /api/finance/reports/balance-sheet` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/consolidated/balance-sheet` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/consolidated/income-statement` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/group/{account_id}` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/income-statement` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/liquidity` | finances.read · Feature accounting (lesen) |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
 | `GET /api/finance/transactions/{tx_id}/receipts` | finances.read |

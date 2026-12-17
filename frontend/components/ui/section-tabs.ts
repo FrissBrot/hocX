@@ -18,12 +18,14 @@ export function dashboardTabs(t: TFunc): RouteTab[] {
 /** Bussen aller Arten (Anwesenheit, Pendenzen) stehen in einer Liste unter /fines; ihre
  * Einstellungen unter Konfiguration > Bussen-Konfiguration (/fine-settings). Ohne Bussen-System
  * (1.15, `finesEnabled` aus lib/fines-access.ts) entfällt der Reiter «Bussen». */
-export function financeTabs(t: TFunc, includeFines: boolean): RouteTab[] {
+export function financeTabs(t: TFunc, includeFines: boolean, includeReports = false): RouteTab[] {
   return [
     { href: "/finances", label: t("financeAccounts") },
     ...(includeFines ? [{ href: "/fines", label: t("fines") }] : []),
     // Geschäftsjahre und Kategorien (1.13)
     { href: "/finances/years", label: t("financeYears") },
+    // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur mit Buchhaltung
+    ...(includeReports ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
   ];
 }
 

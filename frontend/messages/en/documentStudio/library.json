@@ -24,7 +24,9 @@
     "signature_fields": "Signature fields",
     "stat_table": "Statistics table",
     "todo_table": "Tasks",
-    "member_directory": "Directory by function"
+    "member_directory": "Directory by function",
+    "balance_sheet": "Balance sheet",
+    "income_statement": "Income statement"
   },
   "componentHelp": {
     "attendance": "Present, excused and absent people of the meeting.",
@@ -51,7 +53,9 @@
     "signature_fields": "Lines for signatures with place and date.",
     "stat_table": "Statistics as a table.",
     "todo_table": "Tasks with assignees and due dates.",
-    "member_directory": "Members grouped by function (function list, date selectable)."
+    "member_directory": "Members grouped by function (function list, date selectable).",
+    "balance_sheet": "A book's assets and liabilities as at a date.",
+    "income_statement": "A book's income and expenses per financial year."
   },
   "components": {
     "actions": "Actions",
@@ -375,7 +379,9 @@
     "filter_option_id": "Filter: option",
     "filter_bool": "Filter: yes/no",
     "show_totals": "Show total",
-    "at": "As of date"
+    "at": "As of date",
+    "book_id": "Book",
+    "fiscal_year_id": "Financial year"
   },
   "catalog": {
     "open": "Browse catalogue",

@@ -24,7 +24,9 @@
     "signature_fields": "Unterschriftsfelder",
     "stat_table": "Statistiktabelle",
     "todo_table": "Pendenzen",
-    "member_directory": "Verzeichnis nach Funktion"
+    "member_directory": "Verzeichnis nach Funktion",
+    "balance_sheet": "Bilanz",
+    "income_statement": "Erfolgsrechnung"
   },
   "componentHelp": {
     "attendance": "Anwesende, Entschuldigte und Abwesende der Sitzung.",
@@ -51,7 +53,9 @@
     "signature_fields": "Linien für Unterschriften mit Ort und Datum.",
     "stat_table": "Statistik als Tabelle.",
     "todo_table": "Pendenzen mit Zuständigen und Fälligkeit.",
-    "member_directory": "Mitglieder nach Funktion gruppiert (Funktions-Liste, Stand wählbar)."
+    "member_directory": "Mitglieder nach Funktion gruppiert (Funktions-Liste, Stand wählbar).",
+    "balance_sheet": "Aktiven und Passiven eines Buchs zum Stichtag.",
+    "income_statement": "Ertrag und Aufwand eines Buchs je Geschäftsjahr."
   },
   "components": {
     "actions": "Aktionen",
@@ -375,7 +379,9 @@
     "filter_option_id": "Filter: Option",
     "filter_bool": "Filter: Ja/Nein",
     "show_totals": "Summe anzeigen",
-    "at": "Stichtag"
+    "at": "Stichtag",
+    "book_id": "Buch",
+    "fiscal_year_id": "Geschäftsjahr"
   },
   "catalog": {
     "open": "Katalog durchsuchen",

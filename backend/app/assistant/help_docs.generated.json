@@ -2585,6 +2585,24 @@
    "part": 0
   },
   {
+   "id": "finanzen#berichte#23",
+   "page": "benutzer/finanzen/",
+   "anchor": "berichte",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Berichte",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Berichte mit vier Ansichten:\n- Bilanz. Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.\n- Erfolgsrechnung. Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.\n- Gruppen/Lager. Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.\n- Gesamtsicht (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz. Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt.\nDie Jahresrechnung lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo) u",
+   "part": 0
+  },
+  {
+   "id": "finanzen#berichte#24",
+   "page": "benutzer/finanzen/",
+   "anchor": "berichte",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Berichte",
+   "text": "nd die Buchungen eines Jahres für Banana Buchhaltung exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.",
+   "part": 1
+  },
+  {
    "id": "fotos##0",
    "page": "benutzer/fotos/",
    "anchor": null,

@@ -125,7 +125,9 @@
     "stat_table": "Statistiktabelle",
     "qr_link": "QR-Code",
     "generic_table": "Tabelle",
-    "member_directory": "Verzeichnis nach Funktion"
+    "member_directory": "Verzeichnis nach Funktion",
+    "balance_sheet": "Bilanz",
+    "income_statement": "Erfolgsrechnung"
   },
   "empty": {
     "heading": "Keine Überschrift.",
@@ -162,7 +164,9 @@
     "stat_table": "Keine Daten.",
     "qr_link": "Kein Link.",
     "generic_table": "Keine Einträge.",
-    "member_directory": "Keine Funktionen erfasst."
+    "member_directory": "Keine Funktionen erfasst.",
+    "balance_sheet": "Keine Bilanzdaten.",
+    "income_statement": "Keine Erfolgsrechnungsdaten."
   },
   "due": {
     "nextSession": "nächste Sitzung",

@@ -891,5 +891,38 @@
       "default_missing": "Le livre par défaut n'a pas pu être créé.",
       "generic": "L'action a échoué."
     }
+  },
+  "reports": {
+    "lead": "Bilan, compte de résultat et vue d’ensemble.",
+    "tabBalance": "Bilan",
+    "tabIncome": "Compte de résultat",
+    "tabGroups": "Groupes / camps",
+    "tabOverview": "Vue d’ensemble",
+    "asOf": "Date de référence",
+    "empty": "Pas encore de données.",
+    "unbalanced": "L’actif et le passif ne correspondent pas. Différence :",
+    "closedYear": "Exercice clôturé : noms issus de la clôture.",
+    "assets": "Actif",
+    "liabilities": "Passif",
+    "result": "Résultat",
+    "assetsTotal": "Total actif",
+    "liabilitiesTotal": "Total passif",
+    "fiscalYear": "Exercice",
+    "income": "Produits",
+    "expense": "Charges",
+    "incomeTotal": "Total produits",
+    "expenseTotal": "Total charges",
+    "group": "Groupe",
+    "noGroups": "Aucun groupe disponible.",
+    "account": "Compte",
+    "virtualResult": "Résultat de l’exercice",
+    "virtualCarryforward": "Report du résultat",
+    "virtualClearing": "Transferts ouverts",
+    "notAudited": "Consolidé – comptes non audités.",
+    "liquidity": "Liquidités totales",
+    "liquidityTotal": "Total",
+    "book": "Livre",
+    "consolidated": "Bilan consolidé",
+    "cashbooksBeside": "Livres de caisse (recettes/dépenses)"
   }
 }

@@ -125,7 +125,9 @@
     "stat_table": "Statistics table",
     "qr_link": "QR code",
     "generic_table": "Table",
-    "member_directory": "Directory by function"
+    "member_directory": "Directory by function",
+    "balance_sheet": "Balance sheet",
+    "income_statement": "Income statement"
   },
   "empty": {
     "heading": "No heading.",
@@ -162,7 +164,9 @@
     "stat_table": "No data.",
     "qr_link": "No link.",
     "generic_table": "No entries.",
-    "member_directory": "No functions recorded."
+    "member_directory": "No functions recorded.",
+    "balance_sheet": "No balance-sheet data.",
+    "income_statement": "No income-statement data."
   },
   "due": {
     "nextSession": "next meeting",

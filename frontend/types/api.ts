@@ -3001,6 +3001,110 @@ export type FinanceBook = {
   created_at: string;
 };
 
+// Buchhaltungs-Berichte (F3, 1.18): Bilanz, Erfolgsrechnung, Gruppe, Konsolidierung, Liquidität.
+export type AccountKind = "asset" | "liability" | "equity" | "income" | "expense" | "clearing";
+
+export type ReportRow = {
+  account_id: string | null;
+  number: string | null;
+  name: string;
+  kind: AccountKind;
+  is_group: boolean;
+  is_virtual: boolean;
+  is_archived: boolean;
+  amount_rappen: number;
+  prior_rappen: number | null;
+};
+
+export type ReportSection = {
+  rows: ReportRow[];
+  total_rappen: number;
+  prior_total_rappen: number | null;
+};
+
+export type BalanceSheet = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  as_of: string;
+  fiscal_year_label: string | null;
+  is_closed: boolean;
+  assets: ReportSection;
+  liabilities: ReportSection;
+  assets_total_rappen: number;
+  liabilities_total_rappen: number;
+  result_current_rappen: number;
+  carryforward_rappen: number;
+  clearing_rappen: number;
+  difference_rappen: number;
+  balanced: boolean;
+};
+
+export type IncomeStatement = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  prior_label: string | null;
+  is_closed: boolean;
+  income: ReportSection;
+  expense: ReportSection;
+  result_rappen: number;
+  prior_result_rappen: number | null;
+};
+
+export type GroupReport = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  event_id: string | null;
+  group: ReportRow;
+  rows: ReportRow[];
+  total_rappen: number;
+};
+
+export type BookBalanceSummary = {
+  book_id: string;
+  book_name: string;
+  assets_rappen: number;
+  liabilities_rappen: number;
+  difference_rappen: number;
+};
+
+export type CashbookSummary = {
+  book_id: string;
+  book_name: string;
+  income_rappen: number;
+  expense_rappen: number;
+  net_rappen: number;
+};
+
+export type ConsolidatedBalanceSheet = {
+  currency: string;
+  as_of: string;
+  books: BookBalanceSummary[];
+  cashbooks: CashbookSummary[];
+  assets_total_rappen: number;
+  liabilities_total_rappen: number;
+  difference_rappen: number;
+  balanced: boolean;
+};
+
+export type BookLiquidity = {
+  book_id: string;
+  book_name: string;
+  method: "cashbook" | "double";
+  balance_rappen: number;
+};
+
+export type LiquidityTotal = {
+  currency: string;
+  as_of: string;
+  books: BookLiquidity[];
+  total_rappen: number;
+};
+
 export type FinanceAccount = {
   /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
   is_foreign_currency?: boolean;

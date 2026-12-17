@@ -309,6 +309,18 @@ class BuildContext:
             if user is not None and not user.can(P.FINANCES_READ):
                 self.note_missing("finance")
                 raise DocumentPermissionError("finance")
+        elif access == "accounting":
+            # Buchhaltungsberichte (F3): Leserecht UND das Feature «accounting» voll (der
+            # Buchhaltungs-Schalter blendet es sonst aus). Markiert wie «finance» (Finanzdaten,
+            # vertraulich); so gelten Export-Nachprüfung und Einstufung unverändert.
+            from app.core.features_generated import F
+
+            if user is not None and not (user.can(P.FINANCES_READ) and user.has_feature(F.ACCOUNTING, write=False)):
+                self.note_missing("finance")
+                raise DocumentPermissionError("accounting")
+            self.used_access.add("finance")
+            self.tenant_wide_access = True
+            return
         else:
             if user is not None:
                 self.note_missing(access)

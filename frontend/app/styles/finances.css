@@ -828,3 +828,54 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 .book-switcher {
   min-width: 12rem;
 }
+
+/* Berichte (F3, 1.18): Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht */
+.finance-report-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.finance-report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+.finance-report-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+.finance-report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.finance-report-group td {
+  font-weight: 600;
+}
+.finance-report-total td {
+  font-weight: 600;
+  border-top: 1px solid var(--border);
+}
+.finance-report-warning {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.finance-report-note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.finance-report-subtitle {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}

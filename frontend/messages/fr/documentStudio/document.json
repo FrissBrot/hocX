@@ -149,7 +149,8 @@
     "protocol": "Procès-verbal",
     "statistics": "Rapport statistique",
     "todos": "Liste des tâches",
-    "transactions": "Liste des écritures"
+    "transactions": "Liste des écritures",
+    "annual_accounts": "Comptes annuels"
   },
   "docTypeHelp": {
     "agenda": "Uniquement les points d’une séance.",
@@ -167,7 +168,8 @@
     "protocol": "Procès-verbal d’une séance avec points, décisions et tâches.",
     "statistics": "Indicateurs, tableaux et graphiques.",
     "todos": "Tâches ouvertes et terminées.",
-    "transactions": "Écritures d’un ou plusieurs comptes."
+    "transactions": "Écritures d’un ou plusieurs comptes.",
+    "annual_accounts": "Bilan et compte de résultat avec un champ de signature pour la révision."
   },
   "document": {
     "addMaster": "+ Gabarit",

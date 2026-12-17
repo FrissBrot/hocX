@@ -125,7 +125,9 @@
     "stat_table": "Tableau statistique",
     "qr_link": "Code QR",
     "generic_table": "Tableau",
-    "member_directory": "Répertoire par fonction"
+    "member_directory": "Répertoire par fonction",
+    "balance_sheet": "Bilan",
+    "income_statement": "Compte de résultat"
   },
   "empty": {
     "heading": "Aucun titre.",
@@ -162,7 +164,9 @@
     "stat_table": "Aucune donnée.",
     "qr_link": "Aucun lien.",
     "generic_table": "Aucune entrée.",
-    "member_directory": "Aucune fonction enregistrée."
+    "member_directory": "Aucune fonction enregistrée.",
+    "balance_sheet": "Aucune donnée de bilan.",
+    "income_statement": "Aucune donnée de compte de résultat."
   },
   "due": {
     "nextSession": "prochaine séance",

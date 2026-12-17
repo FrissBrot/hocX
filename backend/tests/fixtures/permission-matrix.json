@@ -2040,6 +2040,16 @@
         "kassier"
       ]
     },
+    "POST /api/finance/export/banana": {
+      "handler": "finance_reports.export_banana",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "allowed": [
@@ -2060,6 +2070,20 @@
       "handler": "finance_ledger.reopen_fiscal_year",
       "allowed": [
         "admin"
+      ]
+    },
+    "POST /api/finance/import/chart": {
+      "handler": "finance_reports.import_chart_preview",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/import/chart/apply": {
+      "handler": "finance_reports.import_chart_apply",
+      "allowed": [
+        "admin",
+        "kassier"
       ]
     },
     "GET /api/finance/journal": {
@@ -2219,6 +2243,60 @@
         "kassier"
       ],
       "serves_files": true
+    },
+    "GET /api/finance/reports/balance-sheet": {
+      "handler": "finance_reports.balance_sheet",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/balance-sheet": {
+      "handler": "finance_reports.consolidated_balance_sheet",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/income-statement": {
+      "handler": "finance_reports.consolidated_income_statement",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/group/{account_id}": {
+      "handler": "finance_reports.group_report",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/income-statement": {
+      "handler": "finance_reports.income_statement",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/liquidity": {
+      "handler": "finance_reports.liquidity",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
     },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",

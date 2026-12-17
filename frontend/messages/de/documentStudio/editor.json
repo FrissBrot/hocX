@@ -369,6 +369,10 @@
     "members_functions": {
       "description": "Mitglieder nach Funktion gruppiert.",
       "name": "Funktionen"
+    },
+    "annual_accounts_standard": {
+      "name": "Jahresrechnung",
+      "description": "Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision."
     }
   },
   "toolbar": {
