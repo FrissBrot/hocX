@@ -1,0 +1,36 @@
+"""Zusätzliche Bestätigung (Step-up) für Finanzaktionen (P4-O1, 1.17; Entscheid E7/F-160 b).
+
+Buchungen ändern, löschen oder stornieren, ein Konto bzw. einen Beleg löschen, ein abgeschlossenes
+Geschäftsjahr wiedereröffnen, kassierte Bussen wieder öffnen und Bussen zurückerstatten verlangen eine frische Anmeldung bzw.
+Bestätigung mit dem Faktor (``step_up.require_recent_auth``, Fenster für Verwaltungsaktionen) -
+nach dem Muster der bestätigten Finanzaktionen (Herabstufen eines Belegs,
+``classification_change.ensure_lowering_allowed``). Ein gestohlenes Session-Cookie genügt damit
+nicht, um Buchungen still zu verändern oder Geld zurückzubuchen. Die Route prüft zuerst ihr Recht,
+dann diese Bestätigung, erst danach lädt sie das Objekt. Das Frontend fragt den Faktor bei
+403 ``step_up_required`` selbst ab und wiederholt die Aktion (``lib/api/client.ts``).
+"""
+from __future__ import annotations
+
+from app.core.security import CurrentUser
+
+# Feste Kennungen (Ereignis stepup.required); Tests prüfen, dass jede Route ihre nennt
+ACTIONS = frozenset({
+    "finance.transaction_update",
+    "finance.transaction_delete",
+    "finance.transaction_reverse",
+    "finance.account_delete",
+    "finance.receipt_delete",
+    "finance.fiscal_year_reopen",
+    "finance.fine_refund",
+    # Kassierte Busse wieder öffnen: entfernt die Einzugsbuchung samt Belegen
+    "finance.fine_reopen",
+})
+
+
+def require_confirmation(user: CurrentUser, action: str) -> None:
+    """403 ``step_up_required``, wenn die letzte starke Anmeldung der Sitzung zu alt ist."""
+    from app.auth_security.step_up import ADMIN, require_recent_auth
+
+    if action not in ACTIONS:
+        raise ValueError(f"Unbekannte Finanzaktion für die Bestätigung: {action}")
+    require_recent_auth(user, kind=ADMIN, action=action)

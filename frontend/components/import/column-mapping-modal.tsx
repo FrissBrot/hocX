@@ -127,7 +127,9 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
     } catch (caught) {
       if (requestId !== requestRef.current) return;
       setError(errorMessage(caught));
-      setPreview(null);
+      // Beim ersten Lesen gibt es keine Vorschau; nach einer Zuordnungsänderung bleibt der letzte
+      // Stand stehen, damit die Zuordnung bedienbar bleibt (Import dann gesperrt, bis es klappt).
+      if (map === null) setPreview(null);
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
@@ -247,7 +249,7 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
             <button
               type="button"
               className="button-primary"
-              disabled={committing || loading || missingRequired || !canImport(preview)}
+              disabled={committing || loading || Boolean(error) || missingRequired || !canImport(preview)}
               onClick={() => void confirmImport()}
             >
               {committing ? t("importing") : importLabel(preview)}

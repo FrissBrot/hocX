@@ -241,8 +241,9 @@ class OpenAICompatibleProvider:
 
 def parse_json_object(text: str | None) -> dict | None:
     """JSON-Objekt aus einer Modellantwort, nachsichtig (1.18): Codeblock-Zäune (```json … ```) und Text
-    vor/nach dem Objekt werden entfernt. None, wenn kein Objekt lesbar ist (der Aufrufer versucht dann
-    einmal das Ersatzmodell)."""
+    vor/nach dem Objekt werden entfernt, Zeilenumbrüche und Tabs in Zeichenketten toleriert
+    (``strict=False``). None, wenn kein Objekt lesbar ist (der Aufrufer versucht dann einmal das
+    Ersatzmodell; nie ein Inhalt im Fehler)."""
     raw = (text or "").strip()
     if not raw:
         return None
@@ -255,7 +256,7 @@ def parse_json_object(text: str | None) -> dict | None:
         candidates.append(raw[start:end + 1])
     for candidate in candidates:
         try:
-            data = json.loads(candidate)
+            data = json.loads(candidate, strict=False)
         except ValueError:
             continue
         if isinstance(data, dict):

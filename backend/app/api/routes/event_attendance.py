@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
-from app.models import Circle, Event, EventAttendance, EventAttendanceReason, Participant, Template
+from app.models import Circle, Event, EventAttendance, EventAttendanceReason, Participant, Protocol, Template
 from app.schemas.event_attendance import (
     AttendanceCircleRef,
     AttendanceCounts,
@@ -96,6 +96,29 @@ def _counts(summary: svc.Summary | None) -> AttendanceCounts:
     return AttendanceCounts(**(summary.__dict__ if summary is not None else {}))
 
 
+def _session_counts_allowed(user: CurrentUser, protocols: list, visible) -> bool:
+    """Zahlen der Anwesenheit anderer zu einer Sitzung (K3-O2, 1.17): nur, wer jedes Protokoll des
+    Termins lesen darf (Lesekreis, Stufe, Entwürfe) oder «Anwesenheit erfassen» hat - sonst bleibt
+    der Termin neutral wie in «Kommende Sitzungen» (``protocols._as_slots``). Termine ohne Protokoll
+    wie bisher."""
+    return not protocols or user.can(P.ATTENDANCE_MANAGE) or all(visible(protocol) for protocol in protocols)
+
+
+def _protocol_visibility(db: Session, user: CurrentUser):
+    from app.services.access_service import AccessService
+
+    return AccessService().protocol_visibility(db, user) if user.can(P.MEETINGS_READ) else (lambda _protocol: False)
+
+
+def _protocols_by_event(db: Session, tenant_id: int | None, event_ids: list[int]) -> dict[int, list[Protocol]]:
+    result: dict[int, list[Protocol]] = {}
+    if not event_ids:
+        return result
+    for protocol in db.scalars(select(Protocol).where(Protocol.tenant_id == tenant_id, Protocol.event_id.in_(event_ids))):
+        result.setdefault(protocol.event_id, []).append(protocol)
+    return result
+
+
 def _circle_ref(db: Session, tenant_id: int, circle_id: int | None) -> AttendanceCircleRef | None:
     if circle_id is None:
         return None
@@ -129,9 +152,7 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
     mine = next((row for row in rows if row.participant_id == user.user_id), svc.RowView.of(mine) if mine is not None else None)
     # Sitzungen: die Liste folgt der Leseregel der Protokolle (Lesekreis, Stufe, Entwürfe, zugeordnete
     # Leser) - wer das Protokoll nicht lesen darf, sieht wie bisher nur die eigene Rückmeldung.
-    from app.services.access_service import AccessService
-
-    visible = AccessService().protocol_visibility(db, user) if user.can(P.MEETINGS_READ) else (lambda _protocol: False)
+    visible = _protocol_visibility(db, user)
     readable = [protocol for protocol in protocols if visible(protocol)]
     protocols_ok = len(readable) == len(protocols)
     list_visible = user.can(P.ATTENDANCE_MANAGE) or (protocols_ok and (
@@ -158,7 +179,7 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         default_source=defaults.source, default_label=defaults.label,
         rsvp_deadline_hours=event.rsvp_deadline_hours, effective_deadline_hours=effective_deadline,
         deadline_at=svc.deadline_at(event, effective_deadline), can_manage=manage, list_visible=list_visible,
-        counts=_counts(svc.summary_of(rows)),
+        counts=_counts(svc.summary_of(rows) if _session_counts_allowed(user, protocols, visible) else None),
         # Grund nur für die Leitung bzw. wer erfasst; Eingeladene sehen nur Zu-/Absagen (Q6)
         rows=[_row(row, public, reasons.get(row.id) if show_reasons else None) for row in rows] if list_visible else [],
         me=_row(mine, public, reasons.get(mine.id) if mine.id is not None else None) if mine is not None else None,
@@ -186,10 +207,13 @@ def attendance_summary(
     events = list(db.scalars(select(Event).where(event_read_scope(user).clause(), Event.id.in_(list(internal.values())))))
     summaries = svc.summaries(db, user.current_tenant_id, [event.id for event in events])
     mine = svc.my_rows(db, user.current_tenant_id, user.user_id, [event.id for event in events])
+    # Sitzungen, deren Protokoll die Person nicht lesen darf: ohne Zahlen (K3-O2)
+    sessions = _protocols_by_event(db, user.current_tenant_id, [event.id for event in events])
+    visible = _protocol_visibility(db, user) if sessions else None
     return [
         AttendanceSummaryItem(
             event_id=event.public_id, attendance_enabled=event.attendance_enabled, closed=event.attendance_closed_at is not None,
-            counts=_counts(summaries.get(event.id)),
+            counts=_counts(summaries.get(event.id) if _session_counts_allowed(user, sessions.get(event.id, []), visible) else None),
             my_rsvp=mine[event.id].rsvp if event.id in mine else None, my_status=mine[event.id].status if event.id in mine else None,
             invited=event.id in mine and not mine[event.id].no_longer_invited,
         )

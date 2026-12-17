@@ -29,7 +29,6 @@ from sqlalchemy.orm import Session
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import NotFound, register_verifier
-from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.core.swiss_date import swiss_today
 from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
@@ -46,8 +45,10 @@ class ListArgs:
     only_mine: bool = False
     due_before: date | None = None
     tag: str | None = None
-    # Titel-/Volltextsuche im Aufgabentext (1.18, nur ohne Namensmaskierung - siehe tools/todos.py)
-    query: str | None = None
+    # Textsuche (1.17): alle Wörter in Aufgabe, Beschreibung oder Tags (Gross/klein und Akzente egal)
+    words: tuple[str, ...] = ()
+    # Zuständige Person (Personen-ID, serverseitig aus dem Platzhalter aufgelöst); -1 = nichts
+    assignee_id: int | None = None
     # Relative Zeiträume (1.18): hocX rechnet ab ``today`` (Schweizer Datum), nie das Modell
     overdue: bool = False
     due_within_days: int | None = None
@@ -63,6 +64,20 @@ def _mine(principal: ToolContext):
     user_id = principal.user.user_id
     linked = select(Participant.id).where(Participant.id == user_id, Participant.tenant_id == principal.tenant_id).limit(1).scalar_subquery()
     return or_(ProtocolTodo.assigned_user_id == user_id, _assigned_to_participant(linked))
+
+
+def _assigned_to(person_id: int):
+    return or_(ProtocolTodo.assigned_user_id == person_id, _assigned_to_participant(person_id))
+
+
+def _words_clause(words: tuple[str, ...]):
+    """Jedes Wort in Aufgabe, Beschreibung (Notizen) oder Tags - wie die Volltextsuche der Dateien."""
+    from app.core.sql_like import LIKE_ESCAPE, escape_like
+
+    haystack = func.hocx_search_fold(func.concat_ws(
+        " ", ProtocolTodo.task, func.coalesce(ProtocolTodo.notes, ""), cast(ProtocolTodo.tags, String)))
+    return and_(*[haystack.like(func.concat("%", func.hocx_search_fold(escape_like(word)), "%"), escape=LIKE_ESCAPE)
+                  for word in words])
 
 
 def _tag_clause(tag: str):
@@ -111,12 +126,12 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
         query = query.where(or_(*[_tag_clause(tag) for tag in filters.tags_any]))
     if args.tag:
         query = query.where(_tag_clause(args.tag))
-    if args.query:
-        # Alle Wörter des (bei Maskierung schon aufgelösten) Suchtexts müssen im Aufgabentext vorkommen
-        for word in args.query.split()[:6]:
-            query = query.where(ProtocolTodo.task.ilike(contains_pattern(word), escape=LIKE_ESCAPE))
     if args.due_before is not None:
         query = query.where(ProtocolTodo.due_date <= args.due_before)
+    if args.words:
+        query = query.where(_words_clause(args.words))
+    if args.assignee_id is not None:
+        query = query.where(_assigned_to(args.assignee_id))
     if args.overdue or args.due_within_days is not None or args.completed_within_days is not None:
         # Fällig wie todo_stats: das aufgelöste Datum der App-Liste (Datum, Termin, nächste/letzte Sitzung)
         today = args.today or swiss_today()
@@ -147,10 +162,8 @@ def list_todos(db: Session, principal: ToolContext, args: ListArgs, *, offset: i
     return list(db.execute(query.order_by(*order).offset(offset).limit(limit)).all())
 
 
-def count(db: Session, principal: ToolContext) -> int:
-    from sqlalchemy import func
-
-    query = _query(db, principal)
+def count(db: Session, principal: ToolContext, args: ListArgs | None = None) -> int:
+    query = _query(db, principal, args)
     if query is None:
         return 0
     return int(db.scalar(select(func.count()).select_from(query.with_only_columns(ProtocolTodo.id).subquery())) or 0)

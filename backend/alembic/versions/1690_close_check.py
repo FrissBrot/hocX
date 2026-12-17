@@ -21,14 +21,14 @@ Prüfung vor dem Abschliessen eines Protokolls (Konzept 2026-12-15 §1-11, Bauau
    Ohne Zeile gilt der Modus ab Werk aus ``rules.py``.
 
 Revision ID: 1690_close_check
-Revises: 1640_package_request
+Revises: 1660_connector_extraction_level
 Create Date: 2026-12-15
 """
 
 from alembic import op
 
 revision = "1690_close_check"
-down_revision = "1640_package_request"
+down_revision = "1660_connector_extraction_level"
 branch_labels = None
 depends_on = None
 

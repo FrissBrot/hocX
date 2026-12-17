@@ -1,5 +1,6 @@
 import { test, expect, request as playwrightRequest, APIRequestContext, Page, TestInfo } from "@playwright/test";
 import { authFiles } from "./auth";
+import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
 
 // Finanz-Fundament 1.13: Kategorie beim Erfassen, Geschäftsjahr abschliessen (Tastatur), Storno mit
 // Begründung, Wiedereröffnen mit «Abgeschlossene Daten ändern». Admin hat alle Rechte.
@@ -12,6 +13,7 @@ const suffix = `${Date.now()}`;
 const accountName = `E2E Hauptbuch ${suffix}`;
 const oldDescription = `E2E Vorjahr ${suffix}`;
 const lastYear = new Date().getFullYear() - 1;
+const adminEmail = process.env.E2E_USER_EMAIL ?? "admin@hocx.local";
 
 async function json(api: APIRequestContext, method: "get" | "post" | "patch", path: string, data?: unknown) {
   const response = method === "get" ? await api.get(path) : await api[method](path, { data });
@@ -62,7 +64,9 @@ test.describe("Finanzen: Hauptbuch, Jahresabschluss, Storno", () => {
     const ours = new Set(closedByUs);
     for (const year of [...years].sort((a, b) => b.start_date.localeCompare(a.start_date))) {
       if (year.status === "closed" && (ours.has(year.id) || year.id === target?.id)) {
-        await api.post(`/api/finance/fiscal-years/${year.id}/reopen`, { data: { reason: "E2E aufräumen" } }).catch(() => {});
+        // Wiedereröffnen verlangt eine frische Bestätigung (1.17, P4-O1)
+        await withTenantStepUp(api, adminEmail, () => api.post(`/api/finance/fiscal-years/${year.id}/reopen`, { data: { reason: "E2E aufräumen" } }))
+          .catch(() => {});
       }
     }
     await api.dispose();
@@ -96,7 +100,10 @@ test.describe("Finanzen: Hauptbuch, Jahresabschluss, Storno", () => {
     await expect(row.getByText("Abgeschlossen")).toBeVisible();
     await screenshots(page, testInfo, "finance-years");
 
-    // 3) Buchung im abgeschlossenen Jahr: kein Bearbeiten, nur Storno mit Begründung
+    // 3) Buchung im abgeschlossenen Jahr: kein Bearbeiten, nur Storno mit Begründung. Storno und
+    // Wiedereröffnen verlangen eine frische Bestätigung (1.17): vorab bestätigen, damit der Ablauf
+    // nicht von der Laufzeit der Suite abhängt (der Dialog selbst ist in security-113 geprüft)
+    await confirmTenantStepUp(page.request, adminEmail);
     await page.goto("/finances");
     await page.getByRole("button", { name: new RegExp(accountName) }).click();
     const oldRow = page.getByRole("row", { name: new RegExp(oldDescription) });

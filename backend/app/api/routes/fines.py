@@ -16,6 +16,7 @@ from app.notifications import inbox as inbox_notifications
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.services import finance_confirm
 from app.models.entities import AttendanceFine, Participant, Protocol
 from app.repositories.fines_repository import DuplicateFineError, FineDeleteError, FinesRepository
 from app.schemas.fines import (
@@ -358,6 +359,7 @@ def reopen_fine(
     require_permission(user, P.FINES_MANAGE)
     # Wiedereröffnen storniert die Kassenbuchung: braucht zusätzlich das Finanz-Modul
     require_feature(user, F.FINANCE)
+    finance_confirm.require_confirmation(user, "finance.fine_reopen")
     internal_id = _resolve_fine_id(db, fine_id, user)
     from app.models import AttendanceFine
     from app.services import finance_receipt_service
@@ -395,6 +397,7 @@ def refund_fine(
     require_permission(user, P.FINES_MANAGE)
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.FINANCE)
+    finance_confirm.require_confirmation(user, "finance.fine_refund")
     internal_id = _resolve_fine_id(db, fine_id, user)
     try:
         fine = fine_refund_service.refund(

@@ -3,6 +3,10 @@
 Im Bereich **Dateien** stehen alle Dokumente deiner Organisation: direkt hochgeladene Dateien,
 Einreichungen aus der Abgabebox, Word-/PDF-Importe und die exportierten Protokolle.
 
+## Dokument hochladen {#hochladen}
+
+Im Bereich **Dateien** öffnest du den Dialog **Dateien hochladen**: Dateien auf die Fläche ziehen («Dateien hierher ziehen») oder **Dateien auswählen**. In der Warteschlange siehst du die gewählten Dateien («Bereit zum Hochladen»), darunter lassen sich **Tags für alle Dateien** hinzufügen. **Hochladen** überträgt sie; jede Datei wird dabei auf Viren geprüft. Bilder lädst du stattdessen über die Fotos-Seite hoch.
+
 ## Ein Eintrag pro Dokument
 
 Jedes Dokument erscheint genau einmal. hocX erstellt dafür automatisch eine **PDF-Ansicht**,

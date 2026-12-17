@@ -37,7 +37,8 @@
   },
   "answer": {
     "greeting": "Gern geschehen! Frag mich jederzeit zur Bedienung von hocX.",
-    "refused": "Dabei kann ich nicht helfen. Ich beantworte nur Fragen zur Bedienung von hocX und zur Arbeit eurer Organisation mit hocX, keine Rechts- oder Steuerberatung.",
+    "refused": "Dazu finde ich in hocX nichts. Ich beantworte Fragen zur Bedienung von hocX und zur Arbeit eurer Organisation mit hocX. Formuliere die Frage mit anderen Wörtern.",
+    "refusedAdvice": "Dabei kann ich nicht helfen. Ich beantworte nur Fragen zur Bedienung von hocX und zur Arbeit eurer Organisation mit hocX, keine Rechts- oder Steuerberatung.",
     "dataLater": "Fragen zu den Inhalten eurer Organisation kann ich bald beantworten. Bis dahin findest du sie hier:",
     "noSource": "Dazu finde ich in der hocX-Hilfe nichts.",
     "sources": "Quellen",

@@ -1164,6 +1164,8 @@
     "removeTagLabel": "Remove tag “{tag}” from the event",
     "removeAction": "Remove"
   },
+  "attendanceSyncFailed": "Attendance/fines may be out of sync: {message}",
+  "attendanceSyncFailedGeneric": "Attendance/fines may be out of sync. Please check.",
   "attendanceBoard": {
     "summary": "{total, plural, one {# participant} other {# participants}} · {deviations, plural, one {# deviation} other {# deviations}}",
     "openCount": "{count} open",

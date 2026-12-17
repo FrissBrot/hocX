@@ -624,6 +624,33 @@ def _upload_target_still_valid(
     return current_element is not None and repository.element_key(current_element) == repository.element_key(element)
 
 
+async def _delete_moved(db: Session, saved_files: list[dict]) -> None:  # loop-ok: nur über run_coroutine_in_thread (upload)
+    """Schon in den regulären Speicher verschobene Dateien eines gescheiterten Uploads löschen:
+    dort räumt kein Cleanup auf, ohne Datenbankzeile blieben sie als Personendaten ohne Besitzer.
+    Was noch in der Quarantäne liegt, entfernt deren Cleanup (nirgends referenziert)."""
+    for f in saved_files:
+        if f.get("scan_status") != "clean":
+            continue
+        try:
+            await asyncio.to_thread(delete_object, db, f["storage_path"])
+            db.commit()
+        except Exception as exc:
+            _history_logger.warning("Verschobene Datei nicht gelöscht (%s)", type(exc).__name__)
+            db.rollback()
+            # Im Fehlerprotokoll sichtbar machen: dort bleibt die Datei ohne Datenbankzeile liegen
+            # (etwa bei einer Schreibsperre während Wartung) und muss von Hand entfernt werden.
+            try:
+                repository.insert_error_log(
+                    db, tenant_id=None, request_method=None, request_path=None, status_code=None,
+                    error_type="orphaned_upload_file",
+                    error_message=f"Verschobene Datei eines gescheiterten Uploads nicht gelöscht ({type(exc).__name__}): {f['storage_path']}",
+                    traceback=None,
+                )
+            except Exception as log_exc:  # noqa: BLE001 - best effort, der Upload scheitert ohnehin
+                _history_logger.warning("Fehlerprotokoll nicht geschrieben (%s)", type(log_exc).__name__)
+                db.rollback()
+
+
 async def _discard_quarantined(db: Session, quarantine_files: list[dict]) -> None:  # loop-ok: nur über run_coroutine_in_thread (upload)
     """Quarantäne-Dateien eines verworfenen Uploads löschen (best effort: Reste entfernt der
     Quarantäne-Cleanup, da sie nirgends referenziert sind)."""
@@ -1013,9 +1040,11 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
                 try:
                     file_info["storage_path"] = await asyncio.to_thread(move_from_quarantine, db, f["storage_path"])
                 except StorageWriteFenced:
+                    await _delete_moved(db, saved_files)
                     _log("upload_error", "Speichern kurz gesperrt (Wartung)")
                     raise
                 except Exception as exc:
+                    await _delete_moved(db, saved_files)
                     _log("upload_error", f"Dateiverschiebung fehlgeschlagen: {exc}")
                     raise PublicError(500, "save_failed", "Datei konnte nicht verschoben werden") from exc
             saved_files.append(file_info)

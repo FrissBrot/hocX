@@ -40,6 +40,7 @@ from typing import Literal
 from fastapi import UploadFile
 
 from app.core.csv_limits import MAX_CSV_IMPORT_ROWS, CsvTooManyRows, limit_csv_rows
+from app.parser import seccomp
 from app.services.documents import landlock
 
 if sys.platform != "win32":
@@ -421,10 +422,14 @@ def run_xlsx_child(data: bytes, *, timeout: float = XLSX_TIMEOUT_SECONDS) -> dic
 
 
 def _run_child(data: bytes, *, timeout: float) -> dict:
+    # Derselbe seccomp-Filter wie im Parser-Dienst (C-06): der Elternprozess baut das BPF-Programm
+    # (Denylist allein in app/parser/seccomp.py), der Kindprozess wendet es vor dem Lesen an. Leer
+    # bei unbekannter Architektur - dann greifen nur Landlock und die rlimits.
+    seccomp_program = seccomp.program_text() if seccomp.supported() else ""
     args = [
         sys.executable, "-I", "-B", "-W", "ignore", "-c", _ENTRY_SOURCE,
         str(MAX_TABULAR_IMPORT_BYTES), str(MAX_CSV_IMPORT_ROWS + MAX_LEADING_EMPTY_ROWS + 1),
-        str(MAX_COLUMNS), str(MAX_SHEETS), str(MAX_CELL_CHARS), str(MAX_TOTAL_CHARS),
+        str(MAX_COLUMNS), str(MAX_SHEETS), str(MAX_CELL_CHARS), str(MAX_TOTAL_CHARS), seccomp_program,
     ]
     # Leerer, eigener Arbeitsordner (wird nie beschrieben, RLIMIT_FSIZE=0); die Datei selbst geht
     # nur über stdin.

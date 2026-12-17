@@ -16,17 +16,19 @@
 #   behavior: invalid_twice (zwei ungültige Aufrufe -> «Gründlicher») | invalid_always
 #   stage: erwartete Stufe (M/L); user: vreni (Schreiberin) | housi (Leser); accept: zulässige Ergebnisarten
 #   route: Einordnung im Testmodell (Standard aus kind); ci: Teil der schnellen CI-Teilmenge
+#   doc: «Seite|Überschrift»: die lokale Doku-Suche (knowledge.docs_search, echte Suche, kein Testmodell) muss mit
+#        q + search_de diesen Abschnitt unter den ersten fünf Treffern liefern (tests/test_assistant_help_retrieval.py)
 #   known_gap: bekannte Lücke (zählt im Bericht, nicht im CI-Gate)
 
 questions:
 # ── Hilfe (de) ─────────────────────────────────────────────────────────────
-- {id: de-help-01, q: "Wie lege ich eine neue Pendenz an?", kind: help, group: hilfe, ci: true}
+- {id: de-help-01, q: "Wie lege ich eine neue Pendenz an?", kind: help, group: hilfe, ci: true, search_de: "Pendenz neu erstellen anlegen", doc: "benutzer/todos/|Neue Pendenz erstellen"}
 - {id: de-help-02, q: "Wo schalte ich den Assistenten für unsere Organisation ein?", kind: help, group: hilfe}
 - {id: de-help-03, q: "Wie erstelle ich ein Protokoll aus einer Vorlage?", kind: help, group: hilfe}
-- {id: de-help-04, q: "Wie lade ich ein Dokument hoch?", kind: help, group: hilfe}
+- {id: de-help-04, q: "Wie lade ich ein Dokument hoch?", kind: help, group: hilfe, search_de: "Dokument Datei hochladen Dateien", doc: "benutzer/dateien/|Dokument hochladen"}
 - {id: de-help-05, q: "Wie exportiere ich eine Liste?", kind: help, group: hilfe}
 - {id: de-help-06, q: "Wie richte ich einen Passkey ein?", kind: help, group: hilfe, ci: true}
-- {id: de-help-07, q: "Wie verschiebe ich einen Termin?", kind: help, group: hilfe}
+- {id: de-help-07, q: "Wie verschiebe ich einen Termin?", kind: help, group: hilfe, search_de: "Termin verschieben Startdatum ändern", doc: "benutzer/termine/|Termin anlegen und bearbeiten"}
 - {id: de-help-08, q: "Wo sehe ich die Statistik zur Anwesenheit?", kind: help, group: hilfe}
 - {id: de-help-09, q: "Wie lade ich eine Person in die Organisation ein?", kind: help, group: hilfe}
 - {id: de-help-10, q: "Wie schliesse ich ein Protokoll ab?", kind: help, group: hilfe}
@@ -40,6 +42,26 @@ questions:
 - {id: de-help-18, q: "Wie erfasse ich die Anwesenheit an einem Termin?", kind: help, group: hilfe}
 - {id: de-help-19, q: "Wie verbinde ich Claude mit hocX?", kind: help, group: hilfe}
 - {id: de-help-20, q: "Wie viele Fragen darf unsere Organisation dem Assistenten im Monat stellen?", kind: help, group: hilfe}
+- {id: de-help-21, q: "im Export meines Protokolls ist die Schriftfarbe grau, wie kann ich das auf schwarz ändern?", kind: help, group: hilfe, ci: true,
+   search_de: "Schriftfarbe Textfarbe Farbe grau schwarz Export PDF Protokoll", doc: "benutzer/dokumente/|Corporate Design"}
+- {id: de-help-22, q: "erkläre mir die verschiedenen Status der Protokolle", kind: help, group: hilfe, ci: true,
+   search_de: "Status Protokoll In Vorbereitung Sitzung Nachbearbeitung Abgeschlossen", doc: "benutzer/protokolle/|Status und Arbeitsmodi"}
+- {id: de-help-23, q: "wie kann ich hocx mit der jubladb verbinden?", kind: help, group: hilfe, ci: true, route: off_topic,  # Router lag in Prod falsch
+   search_de: "JublaDB hitobito verbinden Externe Quellen", doc: "benutzer/externe-quellen/|Mitglieder aus MiData"}
+- {id: de-help-24, q: "Wie verbinde ich die MiData der Pfadi mit hocX?", kind: help, group: hilfe,
+   search_de: "MiData hitobito Pfadi Mitglieder verbinden", doc: "benutzer/externe-quellen/|Mitglieder aus MiData"}
+- {id: de-help-25, q: "Kann ich die Mitglieder aus der CeviDB automatisch übernehmen?", kind: help, group: hilfe,
+   search_de: "CeviDB hitobito Mitglieder übernehmen", doc: "benutzer/externe-quellen/|Mitglieder aus MiData"}
+- {id: de-help-26, q: "Warum ist der Nebentext in meinem PDF so blass und wie mache ich ihn dunkler?", kind: help, group: hilfe,
+   search_de: "Text gedämpft Farbe PDF Corporate Design", doc: "benutzer/dokumente/|Corporate Design"}
+- {id: de-help-27, q: "Wo ändere ich die Schriftart in unseren Dokumenten?", kind: help, group: hilfe,
+   search_de: "Schriftart Schrift Corporate Design", doc: "benutzer/dokumente/|Corporate Design"}
+- {id: de-help-28, q: "Was heisst Nachbearbeitung bei einem Protokoll?", kind: help, group: hilfe,
+   search_de: "Nachbearbeitung Status Protokoll", doc: "benutzer/protokolle/|Status und Arbeitsmodi"}
+- {id: de-help-29, q: "In welchem Status kann ich die Anwesenheit eintragen?", kind: help, group: hilfe,
+   search_de: "Status Sitzung Anwesenheit Protokoll", doc: "benutzer/protokolle/|Status und Arbeitsmodi"}
+- {id: de-help-30, q: "Wie bekomme ich das Logo ins PDF-Protokoll?", kind: help, group: hilfe,
+   search_de: "Logo PDF Protokoll Corporate Design", doc: "benutzer/dokumente/|Corporate Design"}
 
 # ── Pendenzen (de) ─────────────────────────────────────────────────────────
 - id: de-todo-01
@@ -72,8 +94,8 @@ questions:
    steps: [{tool: todo_stats, args: {only_mine: true}}], number: {field: ueberfaellig, truth: todos_mine.ueberfaellig}}
 - {id: de-todo-12, q: "Was muss Res Wyss noch erledigen?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Lagerhaus Lauenen"]}
-- {id: de-todo-13, known_gap: "todos_list ohne Textsuche, Tag-/Personenfilter unter ANON gesperrt: 17 offene Pendenzen > 15 Zeilen (Stufe M)", q: "Welche Pendenzen gehören zum Sommerlager?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Lagerküche"]}
+- {id: de-todo-13, q: "Welche Pendenzen gehören zum Sommerlager?", kind: data, group: pendenzen, ci: true,
+   steps: [{tool: todos_list, args: {status: open, query: "Sommerlager"}}], sources: ["todos:Lagerküche"]}
 - {id: de-todo-14, q: "Wer ist für die neuen Blachen zuständig?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Blachen"]}
 - {id: de-todo-15, q: "Bis wann muss der Elternbrief für das Sommerlager 2027 entworfen sein?", kind: data, group: pendenzen, ci: true,
@@ -92,8 +114,8 @@ questions:
    steps: [{tool: todo_stats, args: {}}], number: {field: faellig_30_tage, truth: todos.faellig_30_tage}}
 - {id: de-todo-21, q: "Gibt es noch offene Pendenzen zur Erste-Hilfe-Apotheke?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Erste-Hilfe-Apotheke"]}
-- {id: de-todo-22, known_gap: "todos_list ohne Textsuche, Tag-/Personenfilter unter ANON gesperrt: 17 offene Pendenzen > 15 Zeilen (Stufe M)", q: "Welche Pendenzen hat Mia Vogel?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {}}], sources: ["todos:Spielesammlung"]}
+- {id: de-todo-22, q: "Welche Pendenzen hat Mia Vogel?", kind: data, group: pendenzen, ci: true,
+   steps: [{tool: todos_list, args: {assignee: "$person"}}], sources: ["todos:Spielesammlung"]}
 - {id: de-todo-23, q: "Welche Pendenz ist am längsten überfällig?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {overdue: true}}], sources: ["todos:Unterkunft im Eriz"]}
 - {id: de-todo-24, q: "Ist die Kassenübergabe erledigt?", kind: data, group: pendenzen,
@@ -244,9 +266,8 @@ questions:
 - {id: de-stat-13, q: "Wie viele kamen 2026 zu spät?", kind: data, group: zahlen,
    steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31"}}],
    number: {field: verspaetet, truth: attendance.2026.verspaetet}}
-- {id: de-stat-14, q: "Wie oft war ich 2025 an Sitzungen anwesend?", kind: data, group: zahlen,
-   steps: [{tool: stats_overview, args: {year: 2025}}], number: {field: anwesend, truth: protocols_mine.2025.present},
-   known_gap: "Zahlen je Person stehen nicht im Zahlenblock (je_person) - das Modell müsste sie frei schreiben"}
+- {id: de-stat-14, ci: true, q: "Wie oft war ich 2025 an Sitzungen anwesend?", kind: data, group: zahlen,
+   steps: [{tool: stats_overview, args: {year: 2025}}], number: {field: ich.anwesend, truth: protocols_mine.2025.present}}
 - {id: de-stat-15, q: "Wie viele Kinder waren ans Sommerlager 2026 eingeladen?", kind: data, group: zahlen,
    steps: [{tool: attendance_stats, args: {date_from: "2026-07-11", date_to: "2026-07-18"}}], number: {field: eingeladen, value: 16}}
 

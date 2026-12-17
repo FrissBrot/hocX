@@ -1,6 +1,7 @@
 "use client";
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
+import { listDeleteErrorMessage } from "@/components/lists/list-delete-error";
 import { ListCircleBadge, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
@@ -16,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { formatDate } from "@/lib/utils/format";
 import { SearchInput } from "@/components/ui/search-input";
-import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useHistoricalList } from "@/lib/hooks/use-historical-list";
@@ -54,20 +55,9 @@ type DefinitionDialogComponent = typeof import("@/components/lists/list-definiti
 // Import (1.15; 1.17 mit Feldtypen und Fehlerzeilen) ebenfalls erst beim Öffnen laden
 type ImportDialogComponent = typeof import("@/components/lists/list-import-dialog").ListImportDialog;
 
-type ListUsage = { kind: "element" | "protocol"; name: string; number?: string };
+// Gemeinsam mit Mobil (list-delete-error.ts); hier weiterhin erreichbar (Tests)
+export { listDeleteErrorMessage };
 
-/** 409 beim Löschen: Fundstellen nennen statt nur «noch verknüpft» (Audit 07, U4). */
-export function listDeleteErrorMessage(error: unknown, t: TFunc): string | null {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
-  const detail = error.detail as { code?: string; usages?: ListUsage[] } | undefined;
-  if (detail?.code !== "list_in_use" || !Array.isArray(detail.usages)) return null;
-  const places = detail.usages
-    .map((usage) => (usage.kind === "protocol" ? t("usage.protocol", { number: usage.number ?? usage.name }) : t("usage.element", { name: usage.name })))
-    .join(", ");
-  return t("toasts.listInUse", { places });
-}
-
-type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
 export function ListManager({
   initialLists,

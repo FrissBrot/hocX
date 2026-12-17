@@ -178,6 +178,7 @@
     "downloadSkippedConfidential": "{count, plural, one {# confidential photo was skipped} other {# confidential photos were skipped}} – open individually and download encrypted."
   },
   "dateGroups": {
+    "dayLabel": "Day {day}",
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",
     "toggleGroupTitle": "Mark or unmark all photos of this date group",
     "selectDay": "Select entire day",

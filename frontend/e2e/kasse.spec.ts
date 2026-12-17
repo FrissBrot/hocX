@@ -1,5 +1,6 @@
 import { expect, APIRequestContext, Page, TestInfo } from "@playwright/test";
 import { isolatedTest } from "./isolated-tenant";
+import { withTenantStepUp } from "./step-up";
 
 // Seite «Kasse» nach Design «Kasse und Bussen v2» (1.4.1): Reiter «Bussen» mit Personen-Karten,
 // Kassieren mit Rückgängig im Toast, Reiterwechsel zu «Konten» und Buchung inline erfassen.
@@ -34,6 +35,7 @@ async function screenshots(page: Page, testInfo: TestInfo, name: string) {
 
 test.describe("Kasse", () => {
   let api: APIRequestContext;
+  let adminEmail = "";
   let accountId = "";
   let participantId = "";
   let templateId = "";
@@ -41,6 +43,7 @@ test.describe("Kasse", () => {
 
   test.beforeAll(async ({ tenant }) => {
     api = await tenant.api("admin");
+    adminEmail = tenant.accounts.admin!.email;
     accountId = (await json(api, "post", "/api/finance/accounts", { name: accountName, description: null })).id;
     participantId = (await json(api, "post", "/api/participants", { display_name: person, email: `e2e-kasse-${suffix}@example.invalid` })).id;
     templateId = (await json(api, "post", "/api/templates", {
@@ -61,17 +64,17 @@ test.describe("Kasse", () => {
     if (!api) return;
     // Buchungen und Bussen weg, damit sich das Konto löschen lässt
     const txs = await (await api.get(`/api/finance/accounts/${accountId}/transactions?limit=50`)).json().catch(() => []);
-    for (const tx of Array.isArray(txs) ? txs : []) await api.delete(`/api/finance/transactions/${tx.id}`).catch(() => {});
+    for (const tx of Array.isArray(txs) ? txs : []) await withTenantStepUp(api, adminEmail, () => api.delete(`/api/finance/transactions/${tx.id}`)).catch(() => {});
     const fines = await (await api.get("/api/fines?limit=500")).json().catch(() => []);
     for (const fine of Array.isArray(fines) ? fines : []) {
       if (fine.participant_name_snapshot !== person) continue;
-      if (fine.status === "collected") await api.post(`/api/fines/${fine.id}/reopen`).catch(() => {});
+      if (fine.status === "collected") await withTenantStepUp(api, adminEmail, () => api.post(`/api/fines/${fine.id}/reopen`)).catch(() => {});
       await api.delete(`/api/fines/${fine.id}`).catch(() => {});
     }
     if (protocolId) await api.delete(`/api/protocols/${protocolId}`).catch(() => {});
     if (templateId) await api.delete(`/api/templates/${templateId}`).catch(() => {});
     if (participantId) await api.delete(`/api/participants/${participantId}`).catch(() => {});
-    if (accountId) await api.delete(`/api/finance/accounts/${accountId}`).catch(() => {});
+    if (accountId) await withTenantStepUp(api, adminEmail, () => api.delete(`/api/finance/accounts/${accountId}`)).catch(() => {});
   });
 
   test("Bussen kassieren mit Rückgängig, Reiterwechsel und Buchung hinzufügen", async ({ page }, testInfo) => {

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { listDeleteErrorMessage } from "@/components/lists/list-delete-error";
+import { useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession, useOpenMore } from "@/components/mobile/mobile-shell";
 import {
@@ -84,6 +86,7 @@ export function MobileLists({
   const session = useMobileSession();
   const confirm = useConfirm();
   const showToast = useToast();
+  const boundListError = useBoundListErrorMessage();
   const valueLabel = useValueLabel(participants, events);
   const [lists, setLists] = useState(initialLists);
   const [entries, setEntries] = useState(initialEntriesByList);
@@ -134,7 +137,7 @@ export function MobileLists({
       setOpenListId(null);
       showToast(t("toasts.listDeleted"), "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.listDeleteFailed"), "error");
+      showToast(listDeleteErrorMessage(error, t) ?? boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.listDeleteFailed")), "error");
     }
   }
 

@@ -37,7 +37,8 @@
   },
   "answer": {
     "greeting": "You're welcome! Ask me anything about using hocX.",
-    "refused": "I can't help with that. I only answer questions about using hocX and organisation work with hocX, no legal or tax advice.",
+    "refused": "I can't find anything about that in hocX. I answer questions about using hocX and your organisation's work with hocX. Try rewording the question.",
+    "refusedAdvice": "I can't help with that. I only answer questions about using hocX and organisation work with hocX, no legal or tax advice.",
     "dataLater": "I'll be able to answer questions about your organisation's content soon. Until then, you can find it here:",
     "noSource": "I can't find anything about this in the hocX help.",
     "sources": "Sources",

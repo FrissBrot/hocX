@@ -244,7 +244,7 @@ export function PhotoTimeline({
     }
   }, [layout, visible, filterQuery, sortDir, onItemsLoaded, loadTick]);
 
-  const groups = useMemo(() => new Map(groupPhotosByDate(items).map((group) => [group.date, group])), [items]);
+  const groups = useMemo(() => new Map(groupPhotosByDate(items, (day) => tGroups("dayLabel", { day })).map((group) => [group.date, group])), [items, tGroups]);
 
   // Rückkehr aus der Foto-Ansicht: Position der Kachel aus dem Layout (Tag, Reihe), minimal
   // scrollen, dann - sobald der Tag gerendert ist - fokussieren.
