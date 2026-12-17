@@ -131,3 +131,52 @@ def test_tool_role_cannot_write_app_tables(db):
             connection.execute(text("ROLLBACK TO SAVEPOINT a2_stmt"))
     finally:
         connection.execute(text("ROLLBACK TO SAVEPOINT a2_write"))
+
+
+# ── Finanzzahlen (1.18, Paket FK, Migration 1780) ──────────────────────────
+
+# Die Werkzeug-Rolle liest NUR die beiden Aggregat-Sichten, nie die Finanz-Basistabellen.
+_FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open")
+# Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
+# (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
+# (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.
+_FINANCE_BASE_TABLES = ("invoice", "invoice_payment", "ledger_line", "ledger_entry", "ledger_account",
+                        "finance_book", "fiscal_year", "dues_run", "dues_run_item",
+                        "bank_statement_line", "bank_statement_import")
+
+
+@pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_app und von dort per SET ROLE auf hocx_assistant")
+def test_tool_role_reads_only_finance_views_not_base_tables(db):
+    tenant, _internal, _secret = _org(db)
+    db.flush()
+    connection = db.connection()
+    connection.execute(text("SAVEPOINT fk_probe"))
+    try:
+        connection.execute(text("SET LOCAL SESSION AUTHORIZATION hocx_app"))
+        connection.execute(text("SELECT set_config('app.tenant_id', :tenant, true)"), {"tenant": str(tenant.id)})
+        connection.execute(text(f"SET LOCAL ROLE {ROLE}"))  # sql-ok: fester Rollenname
+        assert connection.execute(text("SELECT current_user")).scalar() == ROLE
+        # Sichten: selektierbar (leer, mandantengebunden)
+        for view in _FINANCE_VIEWS:
+            connection.execute(text("SAVEPOINT fk_view"))
+            count = connection.execute(text(f"SELECT count(*) FROM public.{view}")).scalar()  # noqa: S608 - fester Name
+            assert count == 0
+            connection.execute(text("RELEASE SAVEPOINT fk_view"))
+        # Basistabellen: kein Leserecht (auch nicht count(*))
+        for table in _FINANCE_BASE_TABLES:
+            connection.execute(text("SAVEPOINT fk_base"))
+            with pytest.raises(DBAPIError):
+                connection.execute(text(f"SELECT count(*) FROM public.{table}"))  # noqa: S608 - fester Name
+            connection.execute(text("ROLLBACK TO SAVEPOINT fk_base"))
+    finally:
+        connection.execute(text("ROLLBACK TO SAVEPOINT fk_probe"))
+
+
+def test_finance_views_grant_assistant_not_connector(db):
+    for view in _FINANCE_VIEWS:
+        grantees = set(db.execute(text(
+            "SELECT a.grantee::regrole::text AS grantee FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, "
+            "aclexplode(c.relacl) a WHERE n.nspname = 'public' AND c.relname = :v AND a.privilege_type = 'SELECT'"),
+            {"v": view}).scalars())
+        assert ROLE in grantees, view
+        assert "hocx_connector" not in grantees, view

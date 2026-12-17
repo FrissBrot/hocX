@@ -87,7 +87,10 @@ kann** (Admins eurer Organisation). Rechte vergibt ein Admin unter *Einstellunge
 Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach
 (Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von
 Dateien) – immer mit **deinen Rechten**: Was du in hocX nicht siehst, sieht auch der Assistent nicht.
-Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.
+Entwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. **Finanzzahlen** liest
+er nur, wenn eure Organisation den eigenen Schalter **Fragen zu Finanzzahlen** eingeschaltet hat und
+du Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,
+Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
 
 - **Fortschritt:** Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder
   «Sucht in Protokollen …». **Abbrechen** beendet die Frage nach dem laufenden Schritt; eine
@@ -113,6 +116,19 @@ Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe lie
 - **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
+
+### Finanzzahlen {#finanzzahlen}
+
+Ist **Fragen zu Finanzzahlen** eingeschaltet (siehe [Einschalten](#einschalten)) und hast du Leserecht
+für Finanzen, beantwortet der Assistent Fragen wie «Wie war das Ergebnis letztes Jahr?», «Wie viel ist
+noch offen oder überfällig?» oder «Wie steht die Kasse?». Geantwortet wird nur mit von hocX gerechneten
+**Summen und Anzahlen**: je Buch und Geschäftsjahr Ergebnis, Ertrag und Aufwand, offene und überfällige
+Rechnungen (Anzahl und Betrag), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung und der Saldo
+je Geldkonto. Jeder **Geldbetrag** geht nur als Platzhalter an den KI-Anbieter und wird erst in der
+Antwort wieder eingesetzt; **einzelne Buchungen, Namen, Rechnungsnummern und IBAN** bleiben immer in
+hocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahlen-Karte mit dem Knopf zur
+gefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne
+diesen Schalter.
 
 ### Vertrauliche Inhalte {#vertraulich}
 

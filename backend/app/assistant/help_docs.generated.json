@@ -448,7 +448,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der\n Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, was du sehen darfst, sagt er «Dazu finde ich nichts, was du\n sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefi",
+   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. Finanzzahlen liest\ner nur, wenn eure Organisation den eigenen Schalter Fragen zu Finanzzahlen eingeschaltet hat und\ndu Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,\nRechnungsnummern oder IBAN (siehe Finanzzahlen unten).\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der\n Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, w",
    "part": 0
   },
   {
@@ -457,7 +457,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "lterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontakts",
+   "text": "as du sehen darfst, sagt er «Dazu finde ich nichts, was du\n sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt",
    "part": 1
   },
   {
@@ -466,11 +466,20 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "palten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": ". Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
    "part": 2
   },
   {
-   "id": "assistent#vertraulich#10",
+   "id": "assistent#finanzzahlen#10",
+   "page": "benutzer/assistent/",
+   "anchor": "finanzzahlen",
+   "page_title": "KI-Assistent",
+   "heading": "Finanzzahlen",
+   "text": "Ist Fragen zu Finanzzahlen eingeschaltet (siehe Einschalten) und hast du Leserecht\nfür Finanzen, beantwortet der Assistent Fragen wie «Wie war das Ergebnis letztes Jahr?», «Wie viel ist\nnoch offen oder überfällig?» oder «Wie steht die Kasse?». Geantwortet wird nur mit von hocX gerechneten\nSummen und Anzahlen: je Buch und Geschäftsjahr Ergebnis, Ertrag und Aufwand, offene und überfällige\nRechnungen (Anzahl und Betrag), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung und der Saldo\nje Geldkonto. Jeder Geldbetrag geht nur als Platzhalter an den KI-Anbieter und wird erst in der\nAntwort wieder eingesetzt; einzelne Buchungen, Namen, Rechnungsnummern und IBAN bleiben immer in\nhocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahlen-Karte mit dem Knopf zur\ngefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne\ndiesen Schalter.",
+   "part": 0
+  },
+  {
+   "id": "assistent#vertraulich#11",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -479,7 +488,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#11",
+   "id": "assistent#einschalten#12",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#12",
+   "id": "assistent#einschalten#13",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#13",
+   "id": "assistent#kontingent#14",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -506,7 +515,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#14",
+   "id": "assistent#pakete#15",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -515,7 +524,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#15",
+   "id": "assistent#pakete#16",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#16",
+   "id": "assistent#monatsgrenze#17",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#17",
+   "id": "assistent#datenschutz#18",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#18",
+   "id": "assistent#datenschutz#19",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -551,7 +560,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#19",
+   "id": "assistent#datenschutz#20",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

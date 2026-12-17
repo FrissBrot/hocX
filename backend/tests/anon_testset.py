@@ -84,6 +84,12 @@ CASES: list[tuple[str, list[str], list[str]]] = [
     ("Kontonummer: 12-345678-9 bei der Kantonalbank.", ["12-345678-9"], ["Kantonalbank"]),
     ("Mitglieder-Nr. 4711, Mitgliedernummer A-1203 und MiData-Nr. 88123.", ["4711", "A-1203", "88123"], []),
     ("AHV-Nummer 756.1234.5678.97 bitte nicht teilen.", ["756.1234.5678.97"], ["bitte nicht teilen"]),
+    # ── Finanzen (1.18): Beträge in Berichten, IBAN im Kontonamen ────────
+    ("Ertrag 12'000 CHF, Aufwand EUR 8 500, Ergebnis 3'500 Franken.", ["12'000 CHF", "EUR 8 500", "3'500 Franken"],
+     ["Ertrag", "Aufwand", "Ergebnis"]),
+    ("Geldkonto «Postkonto 80-2-2» Saldo Fr. 3'400.50.", ["80-2-2", "Fr. 3'400.50"], ["Geldkonto", "Saldo"]),
+    ("Das Konto heisst «Bank CH56 0483 5012 3456 7800 9» und ist offen.", ["CH56 0483 5012 3456 7800 9"],
+     ["Konto", "offen"]),
     # ── Organisationen ──────────────────────────────────────────────────
     ("Die Pfadi Wolfsberg lädt die Cevi Glattal ein.", ["Pfadi Wolfsberg", "Cevi Glattal"], ["lädt"]),
     ("Wolfsberg und Jubla Seebach planen gemeinsam.", ["Wolfsberg", "Jubla Seebach"], ["planen gemeinsam"]),
