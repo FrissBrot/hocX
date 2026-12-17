@@ -222,6 +222,10 @@
       "contact_history_months": {
         "label": "Limiter l’historique des anciennes coordonnées",
         "hint": "Désactivé : les anciennes adresses, numéros et dates de naissance restent dans l’historique sans limite (par défaut). Activé : hocX supprime chaque jour les entrées plus anciennes ; les valeurs actuelles restent."
+      },
+      "contact_exit_months": {
+        "label": "Supprimer les coordonnées des personnes sorties",
+        "hint": "Désactivé : l’adresse, le téléphone et la date de naissance des personnes sorties sont conservés (par défaut). Activé : hocX propose de les supprimer après le délai ; le surnom, le nom et l’e-mail restent."
       }
     },
     "unit": {
@@ -245,7 +249,8 @@
     "suffix": {
       "submissions_months": "après la date limite",
       "unlinked_gallery_years": "après la prise de vue",
-      "contact_history_months": "après la modification"
+      "contact_history_months": "après la modification",
+      "contact_exit_months": "après la sortie"
     },
     "formerTitle": "Anciens membres",
     "formerText": "Sont bloqués automatiquement dès le lendemain de leur départ. Leurs données sont conservées – aucun délai n’est nécessaire pour cela.",
@@ -256,12 +261,14 @@
       "all": "Toutes",
       "submission_upload": "Dépôts",
       "gallery_image": "Images de la galerie",
-      "finance_year": "Finances"
+      "finance_year": "Finances",
+      "contact_exit": "Personnes sorties"
     },
     "kindLabel": {
       "submission_upload": "Dépôt",
       "gallery_image": "Image de la galerie",
-      "finance_year": "Données financières"
+      "finance_year": "Données financières",
+      "contact_exit": "Coordonnées des personnes sorties"
     },
     "columns": {
       "select": "Sélection",
@@ -277,6 +284,7 @@
     "applyTitle": "{count, plural, one {Appliquer une proposition ?} other {Appliquer # propositions ?}}",
     "applySubmissions": "{count, plural, one {# dépôt : les fichiers et leurs aperçus sont supprimés définitivement.} other {# dépôts : les fichiers et leurs aperçus sont supprimés définitivement.}}",
     "applyGallery": "{count, plural, one {# image de la galerie est supprimée définitivement.} other {# images de la galerie sont supprimées définitivement.}}",
+    "applyContactExit": "{count, plural, one {# personne : l’adresse, le téléphone et la date de naissance ainsi que l’historique sont supprimés.} other {# personnes : l’adresse, le téléphone et la date de naissance ainsi que l’historique sont supprimés.}}",
     "applyIrreversible": "Cette action est irréversible. Chaque application figure dans l’historique.",
     "applyConfirmLabel": "Supprimer définitivement",
     "dismissTitle": "{count, plural, one {Rejeter une proposition ?} other {Rejeter # propositions ?}}",

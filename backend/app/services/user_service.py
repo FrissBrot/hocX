@@ -394,7 +394,8 @@ class UserService:
         from app.services.participant_service import _newly_left, _newly_returned
 
         # Austritt bzw. Wiedereintritt: alte Sitzungen und Einmal-Links enden (wie Deaktivieren)
-        newly_left = _newly_left(user, values) or _newly_returned(user, values)
+        returned = _newly_returned(user, values)
+        newly_left = _newly_left(user, values) or returned
         if payload.password or payload.is_active is False or payload.login_enabled is False or newly_left or (
             "email" in values and (values["email"] or "") != (user.email or "").strip().lower()
         ):
@@ -430,6 +431,11 @@ class UserService:
         if was_login_enabled and "email" in values:
             # Login-E-Mail geändert: Hinweis an die bisherige Adresse (Audit Bereich 05)
             account_notifications.notify_email_changed(db, user, old_email, by_admin=actor is None or actor.user_id != user.id)
+        if returned:
+            # Wiedereintritt: offenen/abgelehnten Löschvorschlag für die Kontaktdaten entfernen (P7).
+            from app.services import tenant_retention_service
+
+            tenant_retention_service.drop_contact_exit_proposals(db, user.tenant_id, user.id)
         db.commit()
         return self._read_model(db, user)
 

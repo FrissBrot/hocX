@@ -19,17 +19,18 @@ import uuid
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import select, text as sql
+from sqlalchemy import delete, select, text as sql
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
 from app.models import RetentionProposal, StoredFile, SubmissionUpload, TenantRetentionPolicy
-from app.services import finance_retention_service
+from app.services import contact_exit_blockers, finance_retention_service
 
 _logger = logging.getLogger(__name__)
 
-AUTO_KINDS = ("submission_upload",)
+# auto_apply setzt diese Arten direkt um (Galerie/Finanzen bleiben immer Vorschlag).
+AUTO_KINDS = ("submission_upload", "contact_exit")
 _MAX_PER_RULE = 2000
 
 
@@ -47,7 +48,7 @@ def save_policy(db: Session, tenant_id: int, values: dict[str, Any]) -> TenantRe
     policy = db.scalar(
         select(TenantRetentionPolicy).where(TenantRetentionPolicy.tenant_id == tenant_id).with_for_update().execution_options(populate_existing=True)
     )
-    for key in ("submissions_months", "unlinked_gallery_years", "contact_history_months", "finance_years", "auto_apply"):
+    for key in ("submissions_months", "unlinked_gallery_years", "contact_history_months", "contact_exit_months", "finance_years", "auto_apply"):
         if key in values:
             setattr(policy, key, values[key])
     policy.updated_at = datetime.now(UTC)
@@ -94,6 +95,40 @@ def _candidates(db: Session, policy: TenantRetentionPolicy, *, only: tuple[str, 
             ORDER BY s.created_at, s.id LIMIT :limit
         """), {**params, "years": policy.unlinked_gallery_years}).mappings().all()
         found += [{"kind": "gallery_image", "subject_id": r["id"], "label": r["original_name"], "reference_date": r["ref"]} for r in rows]
+    # Kontaktdaten Ausgetretener (P7): Person vor mehr als contact_exit_months Monaten ausgetreten,
+    # die noch Werte in person_contact (ausser Übername) oder Kontakt-Verlaufszeilen hat. subject_id
+    # = Personen-ID. Personen mit Sperrgrund (contact_exit_blockers, z. B. offene Rechnungen) raus.
+    if policy.contact_exit_months and kind in (None, "contact_exit"):
+        rows = db.execute(sql("""
+            SELECT u.id, u.display_name, u.left_at
+            FROM app_user u
+            WHERE u.tenant_id = :t
+              AND u.left_at IS NOT NULL
+              AND u.left_at < (CAST(:today AS date) - make_interval(months => :months))
+              AND (CAST(:subject AS bigint) IS NULL OR u.id = :subject)
+              AND (
+                    EXISTS (
+                        SELECT 1 FROM person_contact pc
+                        WHERE pc.tenant_id = u.tenant_id AND pc.user_id = u.id
+                          AND (pc.birthdate IS NOT NULL OR pc.phone_mobile IS NOT NULL OR pc.phone_other IS NOT NULL
+                               OR pc.address_extra IS NOT NULL OR pc.street IS NOT NULL OR pc.zip IS NOT NULL
+                               OR pc.town IS NOT NULL OR pc.country IS NOT NULL)
+                    )
+                 OR EXISTS (
+                        -- Nur echter Verlauf macht zum Kandidaten; die Nachweiszeilen des Löschlaufs
+                        -- (source='retention', ohne Werte) nicht - sonst bliebe die Person ewig fällig.
+                        SELECT 1 FROM person_contact_change ch
+                        WHERE ch.tenant_id = u.tenant_id AND ch.user_id = u.id
+                          AND ch.field <> 'nickname' AND ch.source <> 'retention'
+                    )
+              )
+            ORDER BY u.left_at, u.id LIMIT :limit
+        """), {**params, "months": policy.contact_exit_months, "today": _swiss_today()}).mappings().all()
+        blocked = contact_exit_blockers.blocked_user_ids(db, policy.tenant_id, {r["id"] for r in rows})
+        for r in rows:
+            if r["id"] in blocked:
+                continue
+            found.append({"kind": "contact_exit", "subject_id": r["id"], "label": r["display_name"], "reference_date": r["left_at"]})
     # Finanzdaten abgeschlossener Geschäftsjahre (FX, 1790), über ALLE Bücher des Mandanten. Immer
     # aktiv (Pflichtfrist >= 10 Jahre); nie auto_apply (nicht in AUTO_KINDS).
     if policy.finance_years and kind in (None, finance_retention_service.KIND):
@@ -242,12 +277,37 @@ def _apply(db: Session, tenant_id: int, kind: str, subject_id: int) -> None:
             # Galerie-Verweise lösen, dann FileEraser (journalisiert); anderswo verwendete Dateien bleiben.
             erasure_journal.erase_gallery_file(db, stored)
         return
+    if kind == "contact_exit":
+        # Adresse/Telefon/Geburtsdatum der Person leeren und deren Verlauf löschen (P7). Übername,
+        # Name, E-Mail und Journal bleiben. Weg über den einzigen Schreibpfad person_contact_service.
+        from app.services import person_contact_service
+
+        try:
+            person_contact_service.apply_contact_exit(db, tenant_id=tenant_id, user_id=subject_id)
+        except LookupError:
+            # Person gelöscht oder nicht im Mandanten: nichts zu tun (kein Existenz-Orakel).
+            return
+        return
     if kind == finance_retention_service.KIND:
         # Finanzdaten des Geschäftsjahres (Rechnungen, Zahlungen, Kontoauszugzeilen, Belege) löschen;
         # das Journal bleibt. Mandanten- und buchscharf, idempotent.
         finance_retention_service.delete_fiscal_year_data(db, tenant_id, subject_id)
         return
     raise ValueError(f"Unbekannte Art: {kind}")
+
+
+def drop_contact_exit_proposals(db: Session, tenant_id: int, user_id: int) -> int:
+    """Wiedereintritt (``_newly_returned``): offene oder abgelehnte ``contact_exit``-Vorschläge dieser
+    Person entfernen, damit ein späterer Austritt wieder einen frischen Vorschlag erzeugt (bereits
+    umgesetzte ``applied`` bleiben als Nachweis). Committet NICHT - der Aufrufer committet mit dem
+    Rest der Mutation. Gibt die Anzahl entfernter Vorschläge zurück."""
+    result = db.execute(delete(RetentionProposal).where(
+        RetentionProposal.tenant_id == tenant_id,
+        RetentionProposal.subject_id == user_id,
+        RetentionProposal.kind == "contact_exit",
+        RetentionProposal.status.in_(("open", "dismissed")),
+    ))
+    return int(result.rowcount or 0)
 
 
 # ── Plattform: Offboarding ───────────────────────────────────────────────
