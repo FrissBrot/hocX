@@ -268,4 +268,24 @@ describe("TemplateLibrary", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Aktionen für «Vereinsliste»" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Vorschau"]);
   });
+
+  // «Archivierte zeigen» an und gleich wieder aus: die späte Antwort der Liste mit Archivierten
+  // darf die Liste ohne sie nicht ersetzen.
+  it("ignores a late template list after the archive switch was turned off again", async () => {
+    let resolveArchived: (items: unknown[]) => void = () => undefined;
+    api.studioApi.listTemplates.mockImplementation(({ includeArchived }: { includeArchived?: boolean }) =>
+      includeArchived
+        ? new Promise((resolve) => { resolveArchived = resolve; })
+        : Promise.resolve([template("Aktive Vorlage", { document_type: "members", category: "people" })])
+    );
+    render(<TemplateLibrary capabilities={capabilities} />);
+    expect(await screen.findByText("Aktive Vorlage")).toBeInTheDocument();
+    const toggle = screen.getByRole("checkbox", { name: /Archivierte/ });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.studioApi.listTemplates).toHaveBeenCalledTimes(3));
+    await act(async () => { resolveArchived([template("Alte Vorlage", { document_type: "members", category: "people", status: "archived" })]); });
+    expect(screen.queryByText("Alte Vorlage")).not.toBeInTheDocument();
+    expect(screen.getByText("Aktive Vorlage")).toBeInTheDocument();
+  });
 });
