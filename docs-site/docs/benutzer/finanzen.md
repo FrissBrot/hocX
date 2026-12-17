@@ -315,3 +315,22 @@ Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer 
 **Zahlungen.** «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».
 
 **Meine Rechnungen.** Jede Person sieht unter **Meine Rechnungen** ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.
+
+## Beiträge {#beitraege}
+
+Mit dem Feature **Rechnungen** stellst du in der Kasse unter **Beiträge** die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.
+
+**Beitragsarten.** Eine Beitragsart hat einen Betrag und ein Ertragskonto. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine **Liste** oder über eine **Funktion** (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten **Priorität**.
+
+**Rechnungslauf.** Der Assistent führt in vier Schritten:
+
+- **Was.** Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.
+- **Wer.** hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.
+- **Prüfen.** Anzahl, Gesamtsumme und Ausnahmen auf einen Blick.
+- **Ausstellen und senden.** hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.
+
+Je Geschäftsjahr und Beitragsart erhält eine Person **höchstens eine** Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).
+
+**Sammeldruck.** Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in **ein PDF**. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.
+
+**Beitragsstatus.** In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»).

@@ -111,5 +111,6 @@
   "assistant": "Assistant",
   "peopleSettings": "People",
   "financeReports": "Reports",
-  "financeInvoices": "Invoices"
+  "financeInvoices": "Invoices",
+  "financeDues": "Dues"
 }

@@ -805,6 +805,11 @@
       "js_gzip_kb": 295,
       "css_gzip_kb": 49,
       "css_raw_kb": 288
+    },
+    "/finances/dues": {
+      "js_gzip_kb": 310,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 290
     }
   }
 }

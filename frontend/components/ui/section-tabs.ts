@@ -24,6 +24,8 @@ export function financeTabs(t: TFunc, includeFines: boolean, includeReports = fa
     ...(includeFines ? [{ href: "/fines", label: t("fines") }] : []),
     // Rechnungen mit QR (F4, 1.18) - nur mit Feature «invoicing»
     ...(includeInvoices ? [{ href: "/finances/invoices", label: t("financeInvoices") }] : []),
+    // Beiträge und Rechnungslauf (F5, 1.18) - dasselbe Feature «invoicing»
+    ...(includeInvoices ? [{ href: "/finances/dues", label: t("financeDues") }] : []),
     // Geschäftsjahre und Kategorien (1.13)
     { href: "/finances/years", label: t("financeYears") },
     // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur mit Buchhaltung

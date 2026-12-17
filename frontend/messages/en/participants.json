@@ -160,7 +160,8 @@
     "columns": {
       "login": "Login",
       "roles": "Roles",
-      "tariff": "Rate"
+      "tariff": "Rate",
+      "dues": "Dues status"
     },
     "footerHint": "Click a row to open the person page",
     "tariffDefault": "Default"

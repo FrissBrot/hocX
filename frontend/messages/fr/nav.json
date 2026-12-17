@@ -111,5 +111,6 @@
   "assistant": "Assistant",
   "peopleSettings": "Personnes",
   "financeReports": "Rapports",
-  "financeInvoices": "Factures"
+  "financeInvoices": "Factures",
+  "financeDues": "Cotisations"
 }

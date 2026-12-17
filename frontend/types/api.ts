@@ -4915,3 +4915,91 @@ export type ClassificationPolicy = {
   max_stored_level: number;
   sensitive_internal_allowed: boolean;
 };
+
+// Beiträge / Rechnungslauf (F5, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
+export type DuesRunStatus = "draft" | "ready" | "issuing" | "issued" | "cancelled";
+export type DuesDelivery = "email" | "print";
+export type DuesMemberStatus = "open" | "paid" | "overdue";
+
+export type DuesType = {
+  id: string;
+  name: string;
+  amount_rappen: number;
+  income_account_id: string;
+  income_account_name: string | null;
+  assign_list_id: string | null;
+  assign_role_id: string | null;
+  assign_label: string;
+  priority: number;
+  is_archived: boolean;
+};
+
+export type DuesTypeListResponse = { dues_types: DuesType[] };
+
+export type DuesTypeWrite = {
+  name: string;
+  amount_rappen: number;
+  income_account_id: string;
+  assign_list_id?: string | null;
+  assign_role_id?: string | null;
+  priority: number;
+};
+
+export type DuesPreview = {
+  count: number;
+  sum_rappen: number;
+  email: number;
+  print: number;
+  without_address_email: number;
+  excluded: number;
+  total_members: number;
+};
+
+export type DuesRunItem = {
+  id: string;
+  member_name: string;
+  dues_type_id: string;
+  dues_type_name: string;
+  amount_rappen: number;
+  excluded: boolean;
+  exclude_reason: string | null;
+  delivery: DuesDelivery | null;
+  has_email: boolean;
+  has_address: boolean;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  invoice_status: string | null;
+};
+
+export type DuesRunRead = {
+  id: string;
+  book_id: string;
+  title: string;
+  status: DuesRunStatus;
+  fiscal_year_id: string;
+  issue_date: string | null;
+  due_date: string | null;
+  is_followup: boolean;
+  preview: DuesPreview | null;
+  preview_hash: string | null;
+  issued_count: number;
+  total_count: number;
+  created_at: string;
+  issued_at: string | null;
+  items: DuesRunItem[];
+};
+
+export type DuesRunListItem = {
+  id: string;
+  title: string;
+  status: DuesRunStatus;
+  is_followup: boolean;
+  issue_date: string | null;
+  due_date: string | null;
+  total_count: number;
+  issued_count: number;
+  sum_rappen: number;
+  created_at: string;
+};
+
+export type DuesRunListResponse = { runs: DuesRunListItem[] };

@@ -160,7 +160,8 @@
     "columns": {
       "login": "Accesso",
       "roles": "Ruoli",
-      "tariff": "Tariffa"
+      "tariff": "Tariffa",
+      "dues": "Stato contributi"
     },
     "footerHint": "Fai clic su una riga per aprire la pagina della persona",
     "tariffDefault": "Standard"
