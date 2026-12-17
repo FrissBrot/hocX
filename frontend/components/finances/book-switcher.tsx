@@ -17,7 +17,7 @@ export function BookSwitcher({ books }: { books: FinanceBook[] }) {
   const t = useTranslations("finances");
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   const active = books.filter((book) => !book.is_archived);
   if (active.length < 2) return null;
   const current = resolveActiveBook(active, searchParams.get("book"));

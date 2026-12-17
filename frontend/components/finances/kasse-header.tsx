@@ -36,7 +36,7 @@ type Props = {
 export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExtra, actions, books }: Props) {
   const t = useTranslations("finances");
   const tNav = useTranslations("nav");
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15)
   const tabs = financeTabs(tNav, useFinesEnabled())
     // Konten und Jahre brauchen finances.read (die Routen prüfen es selbst)

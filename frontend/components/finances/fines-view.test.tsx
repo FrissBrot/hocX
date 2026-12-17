@@ -11,7 +11,7 @@ const confirmMock = vi.fn();
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/finances", useSearchParams: () => new URLSearchParams() }));
 
 const YEAR = new Date().getFullYear();
 const account: FinanceAccount = { id: "acc-1", name: "Bussenkasse", currency_label: "CHF", description: null, balance: 0, provisional_balance: 0, transaction_count: 0, created_at: "2026-01-01" };

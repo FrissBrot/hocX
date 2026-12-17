@@ -54,7 +54,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
   const t = useTranslations("finances");
   const tCommon = useTranslations("common");
   // Aktives Buch (FB, 1.18): aus ?book= (sonst Standard); scoped Jahre/Kategorien/Salden dieser Ansicht.
-  const bookQ = useSearchParams().get("book");
+  const bookQ = useSearchParams()?.get("book") ?? null;
   const bk = (path: string) => withBook(path, bookQ);
   const locale = useLocale();
   const confirm = useConfirm();

@@ -58,7 +58,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   const t = useTranslations("finances");
   const tCommon = useTranslations("common");
   // Aktives Buch (FB, 1.18): aus ?book= (sonst Standard); scoped alle Finanz-Abrufe dieser Ansicht.
-  const bookQ = useSearchParams().get("book");
+  const bookQ = useSearchParams()?.get("book") ?? null;
   const bk = (path: string) => withBook(path, bookQ);
   const locale = useLocale();
   const confirm = useConfirm();
