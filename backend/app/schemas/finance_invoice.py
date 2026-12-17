@@ -100,8 +100,12 @@ class CancelRequest(BaseModel):
 
 
 class PrintRequest(BaseModel):
+    # Sammeldruck: ausdrückliche Rechnungen ODER alle (ausgestellten) Rechnungen eines Beitragslaufs
+    # (F5). Höchstens 500 Rechnungen je Datei; ``only_without_email`` druckt nur die ohne E-Mail
+    # (für den Rest ist der Versand gelaufen).
     model_config = ConfigDict(extra="forbid")
     invoice_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+    run_id: uuid.UUID | None = None
     only_without_email: bool = False
 
 

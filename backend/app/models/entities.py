@@ -2945,6 +2945,132 @@ class InvoiceDelivery(Base):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
+class DuesType(Base):
+    """Beitragsart (F5, 1750), buch-fähig. Betrag in Rappen, Ertragskonto (``income_account_id``,
+    Standard «Mitgliederbeiträge»). Zuordnung **ohne Personenfelder** (Grundsatz 1/2): entweder über
+    eine Liste (``assign_list_id``) oder über eine Funktion/Rolle (``assign_role_id`` -> tenant_role);
+    genau eine der beiden ist gesetzt. ``priority`` entscheidet bei mehreren Treffern (höchste gewinnt).
+    Der Live-Resolver (``dues_service.resolve_type_users``) löst die betroffenen Mitglieder erst beim
+    Lauf auf (keine denormalisierten Personenbezüge)."""
+
+    __tablename__ = "dues_type"
+    __table_args__ = (
+        Index("idx_dues_type_book", "book_id", "is_archived", text("priority DESC")),
+        Index("idx_dues_type_tenant", "tenant_id"),
+        Index("idx_dues_type_income", "income_account_id"),
+        Index("idx_dues_type_list", "assign_list_id", postgresql_where=text("assign_list_id IS NOT NULL")),
+        Index("idx_dues_type_role", "assign_role_id", postgresql_where=text("assign_role_id IS NOT NULL")),
+        CheckConstraint("amount_rappen >= 0", name="ck_dues_type_amount"),
+        CheckConstraint("char_length(name) BETWEEN 1 AND 120", name="ck_dues_type_name_len"),
+        CheckConstraint(
+            "(assign_list_id IS NOT NULL)::int + (assign_role_id IS NOT NULL)::int = 1",
+            name="ck_dues_type_assign",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    income_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    assign_list_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_definition.id", ondelete="SET NULL"))
+    assign_role_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tenant_role.id", ondelete="SET NULL"))
+    priority: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class DuesRun(Base):
+    """Beitragslauf (F5, 1750), buch-fähig. Legt für ein Geschäftsjahr (``fiscal_year_id``, je Buch)
+    aus den gewählten Beitragsarten eine Vorschau an (``preview_snapshot``: Anzahl, Summe, Ausnahmen;
+    ``preview_hash``) und stellt sie im Job ``finance_dues_issue`` als Rechnungen (F4) aus. Status:
+    draft -> ready (Vorschau da) -> issuing (Job läuft) -> issued. ``is_followup`` = «Nachlauf»
+    (umgeht den Doppelrechnungs-Schutz je Jahr). Ausstellen nur mit aktuellem ``preview_hash``."""
+
+    __tablename__ = "dues_run"
+    __table_args__ = (
+        Index("idx_dues_run_book", "book_id", "status", text("id DESC")),
+        Index("idx_dues_run_tenant", "tenant_id", "status"),
+        Index("idx_dues_run_fiscal_year", "fiscal_year_id"),
+        Index("idx_dues_run_issuing", "id", postgresql_where=text("status = 'issuing'")),
+        CheckConstraint("status IN ('draft','ready','issuing','issued','cancelled')", name="ck_dues_run_status"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 160", name="ck_dues_run_title_len"),
+        CheckConstraint("status = 'draft' OR preview_hash IS NOT NULL", name="ck_dues_run_ready_hash"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    fiscal_year_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fiscal_year.id"), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    is_followup: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    preview_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    preview_hash: Mapped[str | None] = mapped_column(Text)
+    issued_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    total_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    issued_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class DuesRunItem(Base):
+    """Eine Zeile je Mitglied im Beitragslauf (F5, 1750). ``user_id`` ist das app_user-Mitglied,
+    ``dues_type_id`` die gewählte Beitragsart (höchste Priorität bei mehreren Treffern), ``amount_rappen``
+    der (ggf. angepasste) Betrag. ``excluded`` schliesst die Person aus. Nach dem Ausstellen verweist
+    ``invoice_id`` auf die erzeugte Rechnung (F4); ``delivery`` hält den gewählten Weg (email/print).
+    ``book_id``/``fiscal_year_id``/``is_followup`` sind aus dem Lauf denormalisiert, damit der
+    Teilindex ``uq_dues_run_item_year`` (nur eigene Spalten) die Doppelrechnung je Jahr verhindert."""
+
+    __tablename__ = "dues_run_item"
+    __table_args__ = (
+        Index("idx_dues_run_item_run", "run_id", "id"),
+        Index("idx_dues_run_item_invoice", "invoice_id", postgresql_where=text("invoice_id IS NOT NULL")),
+        Index("idx_dues_run_item_user", "tenant_id", "user_id"),
+        Index(
+            "uq_dues_run_item_year", "fiscal_year_id", "dues_type_id", "user_id", unique=True,
+            postgresql_where=text("invoice_id IS NOT NULL AND NOT is_followup"),
+        ),
+        UniqueConstraint("run_id", "user_id", name="uq_dues_run_item_user"),
+        CheckConstraint("amount_rappen >= 0", name="ck_dues_run_item_amount"),
+        CheckConstraint("delivery IS NULL OR delivery IN ('email','print')", name="ck_dues_run_item_delivery"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    run_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("dues_run.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    fiscal_year_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fiscal_year.id"), nullable=False)
+    dues_type_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("dues_type.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    excluded: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    exclude_reason: Mapped[str | None] = mapped_column(Text)
+    is_followup: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="SET NULL"))
+    delivery: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 class UserProtocolTemplatePreference(Base):
     __tablename__ = "user_protocol_template_preference"
 

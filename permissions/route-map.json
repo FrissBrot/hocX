@@ -3643,6 +3643,114 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/dues/member-status": {
+      "handler": "finance_dues.member_status",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "GET /api/finance/dues/runs": {
+      "handler": "finance_dues.list_dues_runs",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/dues/runs": {
+      "handler": "finance_dues.create_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "DELETE /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.delete_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.get_dues_run",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/issue": {
+      "handler": "finance_dues.issue_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "PATCH /api/finance/dues/runs/{run_id}/items/{item_id}": {
+      "handler": "finance_dues.patch_dues_run_item",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/recompute": {
+      "handler": "finance_dues.recompute_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/dues/types": {
+      "handler": "finance_dues.list_dues_types",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/dues/types": {
+      "handler": "finance_dues.create_dues_type",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "PATCH /api/finance/dues/types/{type_id}": {
+      "handler": "finance_dues.update_dues_type",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/dues/types/{type_id}/archive": {
+      "handler": "finance_dues.archive_dues_type",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "GET /api/finance/event-options": {
       "handler": "finance.list_event_options",
       "requires": [

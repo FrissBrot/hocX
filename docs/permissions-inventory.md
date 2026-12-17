@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1148 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 733
+- Routen gesamt: 1160 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 745
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 47
@@ -564,6 +564,18 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/categories/apply-template` | finances.manage |
 | `DELETE /api/finance/categories/{category_id}` | finances.manage |
 | `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/dues/member-status` | finances.read · Feature invoicing (lesen) |
+| `GET /api/finance/dues/runs` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/dues/runs` | finances.manage · Feature invoicing |
+| `DELETE /api/finance/dues/runs/{run_id}` | finances.manage · Feature invoicing |
+| `GET /api/finance/dues/runs/{run_id}` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/dues/runs/{run_id}/issue` | finances.manage · Feature invoicing |
+| `PATCH /api/finance/dues/runs/{run_id}/items/{item_id}` | finances.manage · Feature invoicing |
+| `POST /api/finance/dues/runs/{run_id}/recompute` | finances.manage · Feature invoicing |
+| `GET /api/finance/dues/types` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/dues/types` | finances.manage · Feature invoicing |
+| `PATCH /api/finance/dues/types/{type_id}` | finances.manage · Feature invoicing |
+| `POST /api/finance/dues/types/{type_id}/archive` | finances.manage · Feature invoicing |
 | `GET /api/finance/event-options` | finances.read |
 | `POST /api/finance/events/{event_id}/receipts-export` | finances.read |
 | `GET /api/finance/events/{event_id}/settlement` | finances.read |

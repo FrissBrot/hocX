@@ -219,6 +219,11 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # ausstehende Rechnungs-E-Mails mit QR-PDF, rate-limitiert je Mandant. 202601740 nach der
     # Migrationsnummer.
     "finance_invoice_dispatch": 202601740,
+    # Beitragslauf ausstellen (1.18 F5, Migration 1750, services/dues_service.py): arbeitet Läufe im
+    # Status 'issuing' in 50er-Portionen ab und stellt je Zeile idempotent eine Rechnung aus; der Lock
+    # verhindert, dass zwei Worker denselben Lauf gleichzeitig ausstellen (kein Doppelbon).
+    # 202601750 nach der Migrationsnummer.
+    "finance_dues_issue": 202601750,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
