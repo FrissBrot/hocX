@@ -2014,7 +2014,7 @@
    "anchor": "aufbewahrung",
    "page_title": "Einstellungen und Domains",
    "heading": "Aufbewahrung",
-   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine\nRegel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.\nFinanzdaten (Pflicht, zehn Jahre): Rechnungen, Zahlungen, Kontoauszüge und Belege eines\nabgeschlossenen Geschäftsjahres müssen gesetzlich zehn Jahre aufbewahrt werden. Diese Regel ist\nimmer aktiv und lässt sich nicht unter zehn Jahre stellen (nur verlängern). Zehn Jahre nach dem\nJahresende schlägt hocX die Finanzdaten des Jahres zum Löschen vor – über alle Bücher, immer als\nVorschlag, den du bestätigen musst; das Journal und der Jahresabschluss bleiben. Soll eine\nOrganisation gelöscht werden, lässt sich vorher ein verschlüsseltes Finanzarchiv mit\nBuc",
+   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder sind ab dem Tag nach\ndem Austritt automatisch gesperrt; ihre Daten bleiben erhalten, solange du nicht die folgende\nLöschfrist einschaltest.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.\nKontaktdaten Ausgetretener löschen: Ab Werk bleiben die Kontaktdaten ausgetretener Personen\nerhalten. Eingeschaltet gibst du eine Frist in Monaten nach dem Austritt an. Danach schlägt hocX vor,\nAdresse, Telefon und Geburtsdatum dieser Personen samt Verlauf zu löschen («N Personen, ausgetreten\nvor mehr als X Monaten»); Übername, Name, E-Mail und Protokolle bleiben. Mit der Automatik geschieht\ndas direkt, sonst bestätigst du die Vorschläge. Personen mit offenen Rechnungen bleiben ausgenommen,\nbis die Rechnung erledigt ist. ",
    "part": 0
   },
   {
@@ -2023,7 +2023,7 @@
    "anchor": "aufbewahrung",
    "page_title": "Einstellungen und Domains",
    "heading": "Aufbewahrung",
-   "text": "hhaltung, Jahresrechnungen, Rechnungen und Belegen herunterladen.",
+   "text": "Tritt eine Person wieder ein, verschwindet ihr Vorschlag.\nFinanzdaten (Pflicht, zehn Jahre): Rechnungen, Zahlungen, Kontoauszüge und Belege eines\nabgeschlossenen Geschäftsjahres müssen gesetzlich zehn Jahre aufbewahrt werden. Diese Regel ist\nimmer aktiv und lässt sich nicht unter zehn Jahre stellen (nur verlängern). Zehn Jahre nach dem\nJahresende schlägt hocX die Finanzdaten des Jahres zum Löschen vor – über alle Bücher, immer als\nVorschlag, den du bestätigen musst; das Journal und der Jahresabschluss bleiben. Soll eine\nOrganisation gelöscht werden, lässt sich vorher ein verschlüsseltes Finanzarchiv mit\nBuchhaltung, Jahresrechnungen, Rechnungen und Belegen herunterladen.",
    "part": 1
   },
   {
@@ -3328,7 +3328,7 @@
    "anchor": "kontaktdaten",
    "page_title": "Mitglieder & Logins",
    "heading": "Kontaktdaten",
-   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
+   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt). Dort lässt\nsich auch eine Löschfrist für ausgetretene Personen einschalten: Adresse, Telefon und\nGeburtsdatum werden dann eine gewählte Zahl von Monaten nach dem Austritt samt Verlauf gelöscht,\nwährend Übername, Name und E-Mail bleiben (ab Werk aus).",
    "part": 1
   },
   {

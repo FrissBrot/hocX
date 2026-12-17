@@ -278,13 +278,21 @@ sie hier automatisch. Den Tab sehen nur Personen mit dem Recht, die Einstellunge
 
 Im Tab **Aufbewahrung** legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem
 Abgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende
-Einträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine
-Regel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.
+Einträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder sind ab dem Tag nach
+dem Austritt automatisch gesperrt; ihre Daten bleiben erhalten, solange du nicht die folgende
+Löschfrist einschaltest.
 
 **Verlauf alter Kontaktwerte begrenzen**: Ab Werk bleiben alte Adressen, Telefonnummern und
 Geburtsdaten unbegrenzt im Verlauf der [Kontaktdaten](mitglieder.md#kontaktdaten). Eingeschaltet
 gibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand
 bleibt.
+
+**Kontaktdaten Ausgetretener löschen**: Ab Werk bleiben die Kontaktdaten ausgetretener Personen
+erhalten. Eingeschaltet gibst du eine Frist in Monaten nach dem Austritt an. Danach schlägt hocX vor,
+Adresse, Telefon und Geburtsdatum dieser Personen samt Verlauf zu löschen («N Personen, ausgetreten
+vor mehr als X Monaten»); Übername, Name, E-Mail und Protokolle bleiben. Mit der Automatik geschieht
+das direkt, sonst bestätigst du die Vorschläge. Personen mit offenen Rechnungen bleiben ausgenommen,
+bis die Rechnung erledigt ist. Tritt eine Person wieder ein, verschwindet ihr Vorschlag.
 
 **Finanzdaten (Pflicht, zehn Jahre)**: Rechnungen, Zahlungen, Kontoauszüge und Belege eines
 abgeschlossenen Geschäftsjahres müssen gesetzlich zehn Jahre aufbewahrt werden. Diese Regel ist

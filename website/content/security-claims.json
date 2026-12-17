@@ -5441,6 +5441,35 @@
           "test": "test_personal_export_includes_own_invoices"
         }
       ]
+    },
+    {
+      "id": "DAT-CONTACT-EXIT",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Organisation kann festlegen, dass hocX die Kontaktdaten (Adresse, Telefon, Geburtsdatum) ausgetretener Personen nach einer selbst gewählten Frist samt Verlauf löscht; ab Werk ist das aus, Name und Übername bleiben.",
+        "en": "An organisation can decide that hocX deletes the contact details (address, phone, date of birth) of people who have left, including their history, after a period it chooses; this is off by default, and name and nickname remain.",
+        "fr": "Une organisation peut décider que hocX supprime les coordonnées (adresse, téléphone, date de naissance) des personnes sorties, historique compris, après un délai qu'elle choisit; désactivé par défaut, le nom et le surnom restent.",
+        "it": "Un'organizzazione può stabilire che hocX elimini i dati di contatto (indirizzo, telefono, data di nascita) delle persone uscite, storico compreso, dopo un termine a sua scelta; disattivato per impostazione predefinita, nome e soprannome restano."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/person_contact_service.py",
+          "symbol": "apply_contact_exit"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1800_contact_exit_retention.py",
+          "symbol": "contact_exit_months"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_contact_exit_retention.py",
+          "test": "test_auto_apply_clears_contact_keeps_nickname_and_name"
+        }
+      ]
     }
   ]
 }

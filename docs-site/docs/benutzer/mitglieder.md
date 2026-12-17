@@ -71,7 +71,10 @@ steht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).
 
 Jede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe [Mein Profil](konto.md#kontaktdaten).
 Wie lange alte Werte im Verlauf bleiben, legt die Organisation unter
-[Einstellungen › Aufbewahrung](einstellungen.md#aufbewahrung) fest (ab Werk unbegrenzt).
+[Einstellungen › Aufbewahrung](einstellungen.md#aufbewahrung) fest (ab Werk unbegrenzt). Dort lässt
+sich auch eine **Löschfrist für ausgetretene Personen** einschalten: Adresse, Telefon und
+Geburtsdatum werden dann eine gewählte Zahl von Monaten nach dem Austritt samt Verlauf gelöscht,
+während Übername, Name und E-Mail bleiben (ab Werk aus).
 
 ## Mitgliedschaft: Eintritt und Austritt {#mitgliedschaft}
 

@@ -230,7 +230,8 @@ class ParticipantService:
             # Reaktivieren oder Wiedereintritt (Austrittsdatum entfernt/verschoben) eines Kontos mit
             # Login zählt zum Benutzerlimit des Abos
             user_limit_service.ensure_login_capacity(db, tenant_id, for_user_id=participant.id)
-        newly_left = _newly_left(participant, values) or _newly_returned(participant, values)
+        returned = _newly_returned(participant, values)
+        newly_left = _newly_left(participant, values) or returned
         if _account_relevant_change(participant, values) or newly_left:
             # Austritt (Datum vor heute) sperrt den Login wie Deaktivieren: offene Einmal-Links
             # dürfen nach einem späteren Wiedereintritt nicht wieder gelten.
@@ -256,6 +257,11 @@ class ParticipantService:
             if commit:
                 db.rollback()
             raise
+        if returned:
+            # Wiedereintritt: offenen/abgelehnten Löschvorschlag für die Kontaktdaten entfernen (P7).
+            from app.services import tenant_retention_service
+
+            tenant_retention_service.drop_contact_exit_proposals(db, tenant_id, participant.id)
         if not commit:
             db.flush()
             return updated

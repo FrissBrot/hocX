@@ -97,7 +97,7 @@ describe("PrivacySettings › Bereiche", () => {
     const contract = tabs[0];
     expect(contract).toHaveAttribute("aria-selected", "true");
     expect(contract).toHaveTextContent("Noch nicht angenommen");
-    expect(tabs[2]).toHaveTextContent("1 von 3 Fristen aktiv");
+    expect(tabs[2]).toHaveTextContent("1 von 4 Fristen aktiv");
     expect(tabs[2]).toHaveTextContent("2 Vorschläge offen");
     expect(tabs.filter((tab) => tab.tabIndex === 0)).toHaveLength(1);
 
