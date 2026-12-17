@@ -327,6 +327,43 @@ def test_second_run_same_year_same_type_does_not_double_bill(db):
     assert items and all(i.excluded and i.exclude_reason == "already_invoiced" for i in items)
 
 
+def test_two_runs_issued_before_completion_second_caught_by_index(db):
+    """Beide Läufe gehen auf 'issuing', BEVOR einer ausgestellt ist (die Vorab-Ausschluss-Prüfung
+    greift da noch nicht) - der zweite Lauf muss vom Teilindex abgefangen werden: keine zweite
+    Rechnung, Zeile 'already_invoiced', Lauf wird 'issued' (nicht endlos 'issuing')."""
+    tenant, book, admin = _setup(db, "race-org")
+    members = [_member(db, tenant.id, n, email=f"{n}@example.com") for n in ("A", "B")]
+    for m in members:
+        assign_roles(db, m, "president")
+    dt = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    fy = _fiscal_year(db, tenant.id, book.id)
+
+    def _create(title):
+        return dues_service.create_run(
+            db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, title=title,
+            fiscal_year_public_id=fy.public_id, dues_type_public_ids=[dt.public_id], is_followup=False,
+            issue_date=None, due_date=None,
+        )
+
+    run1 = _create("Lauf 1")
+    run2 = _create("Lauf 2")  # noch kein Vorab-Ausschluss (run1 ist noch nicht ausgestellt)
+    assert all(not i.excluded for i in db.scalars(select(DuesRunItem).where(DuesRunItem.run_id == run2.id)))
+    dues_service.request_issue(db, run1, actor_user_id=admin.user_id, preview_hash=run1.preview_hash)
+    dues_service.request_issue(db, run2, actor_user_id=admin.user_id, preview_hash=run2.preview_hash)
+    db.commit()
+    # ein Joblauf bearbeitet beide Läufe (RUNS_PER_TICK=5)
+    dues_service.run_issue_job(db)
+
+    # genau eine Rechnung je Mitglied (2 insgesamt), nicht vier
+    invoices = list(db.scalars(select(Invoice).where(Invoice.tenant_id == tenant.id)))
+    assert len(invoices) == 2
+    run1 = db.get(DuesRun, run1.id)
+    run2 = db.get(DuesRun, run2.id)
+    assert run1.status == "issued" and run2.status == "issued"  # kein Lauf bleibt in 'issuing' stecken
+    run2_items = list(db.scalars(select(DuesRunItem).where(DuesRunItem.run_id == run2.id)))
+    assert all(i.invoice_id is None and i.excluded and i.exclude_reason == "already_invoiced" for i in run2_items)
+
+
 def test_followup_run_can_rebill(db):
     tenant, book, admin = _setup(db, "followup-org")
     member = _member(db, tenant.id, "A", email="a@example.com")

@@ -29,7 +29,6 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import func, or_, select, text
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
@@ -520,10 +519,41 @@ def _process_run(db: Session, run_id: int, counts: dict[str, int]) -> None:
     db.commit()
 
 
+def _already_issued(db: Session, tenant_id: int, fiscal_year_id: int, dues_type_id: int, user_id: int) -> bool:
+    """Gibt es im Jahr für (Beitragsart, Mitglied) bereits eine ausgestellte Rechnung aus einem nicht
+    als Nachlauf markierten Lauf? (entspricht der Bedingung des Teilindex uq_dues_run_item_year)."""
+    return bool(
+        db.scalar(
+            select(DuesRunItem.id).where(
+                DuesRunItem.tenant_id == tenant_id,
+                DuesRunItem.fiscal_year_id == fiscal_year_id,
+                DuesRunItem.dues_type_id == dues_type_id,
+                DuesRunItem.user_id == user_id,
+                DuesRunItem.invoice_id.is_not(None),
+                DuesRunItem.is_followup.is_(False),
+            ).limit(1)
+        )
+    )
+
+
 def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
-    """Stellt genau eine Rechnung für eine Zeile aus. Rechnung erzeugen+ausstellen UND die Verknüpfung
-    ``item.invoice_id`` passieren im selben Savepoint: ein Abbruch rollt beides zurück (keine verwaiste
-    Rechnung). Verletzt der Teilindex (schon im Jahr ausgestellt), wird die Zeile ausgeschlossen."""
+    """Stellt genau eine Rechnung für eine Zeile aus.
+
+    Doppelrechnung: der Job ist dank Advisory-Lock der **einzige** Schreiber von
+    ``dues_run_item.invoice_id``; deshalb genügt vor dem Ausstellen eine Prüfung, ob im Jahr für
+    (Beitragsart, Mitglied) schon eine Rechnung existiert (Vorab-Ausschluss) - race-frei. Der Teilindex
+    ``uq_dues_run_item_year`` bleibt die harte DB-Garantie, kann unter dieser Vorab-Prüfung aber nicht
+    mehr auslösen (würde er es doch, propagiert der Fehler an ``run_issue_job`` -> sauberer Rollback,
+    Selbstheilung im nächsten Tick über die Vorab-Prüfung; keine vergiftete Session).
+
+    Rechnung erzeugen + ausstellen + verknüpfen laufen in einem manuellen Savepoint; schlägt das
+    Rendern fehl (Python-Fehler VOR einer DB-Constraint-Verletzung, Session bleibt sauber), wird der
+    Savepoint zurückgerollt und die Zeile ausgeschlossen, damit der Lauf fertig wird."""
+    if not run.is_followup and _already_issued(db, run.tenant_id, item.fiscal_year_id, item.dues_type_id, item.user_id):
+        item.excluded = True
+        item.exclude_reason = "already_invoiced"
+        db.flush()
+        return "skipped"
     member = db.get(AppUser, item.user_id)
     dues_type = db.get(DuesType, item.dues_type_id)
     income = db.get(LedgerAccount, dues_type.income_account_id) if dues_type else None
@@ -544,7 +574,7 @@ def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
         try:
             _, sha = invoice_pdf.render_invoice_pdf(db, invoice)
             invoice.pdf_sha256 = sha
-        except Exception as exc:  # QR/Render-Fehler (z. B. unvollständige Gläubigeradresse): Lauf nicht
+        except Exception as exc:  # QR/Render-Fehler (z. B. unvollständige Gläubigeradresse)
             raise DuesError("Rechnung konnte nicht erzeugt werden.", code="render_failed") from exc
         item.invoice_id = invoice.id
         db.flush()
@@ -559,23 +589,15 @@ def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
         db.execute(text("RELEASE SAVEPOINT dues_item"))
         db.flush()
         return "issued"
-    except IntegrityError:
-        # Teilindex uq_dues_run_item_year: im Jahr bereits ausgestellt -> Zeile ausschliessen.
-        db.execute(text("ROLLBACK TO SAVEPOINT dues_item"))
-        item = db.get(DuesRunItem, item.id)
-        item.excluded = True
-        item.exclude_reason = "already_invoiced"
-        db.flush()
-        return "skipped"
-    except (DuesError, invoice_service.InvoiceError):
-        # Fachlicher Fehler (fehlende QR-IBAN, Render-Fehler, ...): Zeile ausschliessen, damit der Lauf
-        # fertig wird und nicht endlos neu versucht; im Fehlerprotokoll sichtbar.
+    except (DuesError, invoice_service.InvoiceError) as exc:
+        # Fachlicher Fehler vor einer DB-Constraint-Verletzung (Session sauber): Savepoint zurückrollen,
+        # Zeile ausschliessen, damit der Lauf fertig wird; im Fehlerprotokoll sichtbar.
         db.execute(text("ROLLBACK TO SAVEPOINT dues_item"))
         item = db.get(DuesRunItem, item.id)
         item.excluded = True
         item.exclude_reason = "issue_failed"
         db.flush()
-        record_system_error(db, exc=RuntimeError(f"dues issue failed for item {item.id}"), tenant_id=run.tenant_id)
+        record_system_error(db, exc=exc, tenant_id=run.tenant_id)
         return "error"
 
 

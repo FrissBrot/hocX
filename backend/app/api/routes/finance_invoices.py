@@ -525,10 +525,11 @@ def print_invoices(payload: sch.PrintRequest, book: Annotated[uuid.UUID | None, 
         query = query.where(
             func.coalesce(Invoice.recipient_snapshot["email"].astext, "") == ""
         )
-    invoices = list(db.scalars(query.order_by(Invoice.id).limit(500)))
+    # 500er-Grenze auf der TATSÄCHLICH zu druckenden (gefilterten) Menge, nicht auf der Eingabe-ID-Liste.
+    invoices = list(db.scalars(query.order_by(Invoice.id).limit(501)))
     if not invoices:
         raise HTTPException(status_code=422, detail={"code": "no_invoices", "message": "Keine druckbaren Rechnungen"})
-    if len(set(internal_ids)) > 500:
+    if len(invoices) > 500:
         raise HTTPException(status_code=422, detail={"code": "too_many", "message": "Höchstens 500 Rechnungen je Datei"})
     # Enthält der Stapel eine an ein Mitglied adressierte Rechnung, braucht der Druck das
     # Kontaktdaten-Recht (das Sammel-PDF zeigt die Mitgliederadressen).
