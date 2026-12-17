@@ -297,7 +297,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
             {ownRsvp}
           </section>
         ) : null}
-        {countsCard}
+        {data.list_visible ? countsCard : null}
         {data.list_visible ? renderList() : <p className="field-help">{t("listHidden")}</p>}
       </div>
     );
@@ -563,7 +563,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
       )}
 
       <div className={data.me ? "event-att-top" : undefined}>
-        {countsCard}
+        {data.list_visible ? countsCard : null}
         {data.me ? (
           <section className="event-att-me" aria-label={t("meLabel")}>
             <small className="event-att-eyebrow">{t("meLabel")}</small>

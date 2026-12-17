@@ -182,7 +182,10 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         can_manage=manage, list_visible=list_visible,
         attendance_list_visible=event.attendance_list_visible,
         attendance_list_visible_effective=svc.list_visible_effective(db, event),
-        counts=_counts(svc.summary_of(rows) if _session_counts_allowed(user, protocols, visible) else None),
+        # Zahlen nur, wenn die Liste für diese Person sichtbar ist (Entscheid 3, 1.18: bei «nein» sieht
+        # die eingeladene Person nur die eigene Zeile, auch keine Gesamtzahlen) und die Protokoll-
+        # Leseregel sie zulässt (K3-O2). Manage/Leserecht erfüllen list_visible ohnehin.
+        counts=_counts(svc.summary_of(rows) if (list_visible and _session_counts_allowed(user, protocols, visible)) else None),
         # Grund nur für die Leitung bzw. wer erfasst; Eingeladene sehen nur Zu-/Absagen (Q6)
         rows=[_row(row, public, reasons.get(row.id) if show_reasons else None) for row in rows] if list_visible else [],
         me=_row(mine, public, reasons.get(mine.id) if mine.id is not None else None) if mine is not None else None,

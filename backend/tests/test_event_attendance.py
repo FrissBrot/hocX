@@ -171,12 +171,21 @@ def test_per_event_visibility_overrides_org_default(db):
     durchgesetzt (keine fremde Zeile, kein Existenz-Orakel)."""
     tenant, circle, event, anna, beat, carla = _org(db, visible=True)
     invited = make_current_user(tenant.id, permissions=frozenset(), user_id=anna.id)
-    # Trotz Organisations-Vorgabe «sichtbar»: am Termin ausgeschaltet -> nur die eigene Zeile
+    # Eine fremde Zusage liegt vor (würde sonst in rows/counts auftauchen)
+    rows = {row.participant_id: row for row in svc.sync_rows(db, event)}
+    svc.set_rsvp(db, event, rows[beat.id], "accepted", actor_id=beat.id, channel="leitung")
+    db.flush()
+    # Trotz Organisations-Vorgabe «sichtbar»: am Termin ausgeschaltet -> nur die eigene Zeile, keine
+    # Gesamtzahlen (Entscheid 3: «nur den EIGENEN Status»)
     event.attendance_list_visible = False
     db.flush()
     view = routes.get_event_attendance(event.public_id, db=db, user=invited)
     assert view.list_visible is False and view.rows == [] and view.me is not None
+    assert view.counts.accepted == 0 and view.counts.invited == 0  # keine Aggregat-Leckage
     assert view.attendance_list_visible is False and view.attendance_list_visible_effective is False
+    # Die Leitung (writer, «Anwesenheit erfassen») sieht Liste und Zahlen unverändert
+    manager_view = routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer"))
+    assert manager_view.list_visible is True and manager_view.counts.accepted == 1
     # Am Termin eingeschaltet, obwohl die Organisation es sonst verbirgt
     event.attendance_list_visible = True
     tenant.attendance_list_visible_to_invited = False
