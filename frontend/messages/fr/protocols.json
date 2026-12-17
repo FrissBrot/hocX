@@ -151,7 +151,12 @@
     "options": {
       "attendanceByParticipant": "Présence par membre",
       "attendanceOverTime": "Présence dans le temps",
+      "financeAccountBalance": "Finances : solde par compte",
       "financeByMonth": "Finances par mois",
+      "financeGroupYear": "Finances : comparaison annuelle",
+      "financeMonthTrend": "Finances : évolution mensuelle",
+      "financeOpenItems": "Finances : postes ouverts",
+      "financeProjection": "Finances : projection",
       "finesByParticipant": "Amendes par membre",
       "finesByType": "Amendes par type",
       "groupsAvg": "Participants moyens par groupe",
@@ -172,7 +177,19 @@
       "present": "Présent",
       "withParticipants": "Avec participants"
     },
-    "staleWarning": "Actualisation échouée – affichage des données en cache."
+    "staleWarning": "Actualisation échouée – affichage des données en cache.",
+    "financeLabels": {
+      "current": "Année en cours",
+      "prior": "Année précédente",
+      "income": "Recettes",
+      "expenses": "Dépenses",
+      "result": "Résultat",
+      "toDate": "À ce jour",
+      "projected": "Projection",
+      "overdue": "En retard",
+      "open": "Ouvert",
+      "balance": "Solde"
+    }
   },
   "chooseColumns": "Choisir les colonnes",
   "chooseEvent": "Choisir un événement",

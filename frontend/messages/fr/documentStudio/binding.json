@@ -266,7 +266,12 @@
     "street": "Rue",
     "zip": "NPA",
     "town": "Localité",
-    "birthdate": "Date de naissance"
+    "birthdate": "Date de naissance",
+    "finance_group_year": "Comparaison annuelle par groupe",
+    "finance_month_trend": "Évolution mensuelle (année vs précédente)",
+    "finance_projection": "Projection",
+    "finance_open_items": "Postes ouverts et en retard",
+    "finance_account_balance": "Solde par compte de trésorerie"
   },
   "fields": {
     "addBinding": "+ Champ de données",

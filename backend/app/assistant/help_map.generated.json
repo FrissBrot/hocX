@@ -553,6 +553,42 @@
    }
   },
   {
+   "id": "statistics.finance_charts",
+   "kind": "action",
+   "route": "/statistics",
+   "permission": "finances.read",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Finanz-Diagramme",
+    "en": "Finance charts",
+    "fr": "Graphiques financiers",
+    "it": "Grafici finanziari"
+   },
+   "hint": {
+    "de": "Finanz-Diagramme: Jahresvergleich, Monatsverlauf, Hochrechnung, offene Posten und Saldi je Konto.",
+    "en": "Finance charts: year comparison, monthly trend, projection, open items and balances by account.",
+    "fr": "Graphiques financiers : comparaison annuelle, évolution mensuelle, projection, postes ouverts et soldes par compte.",
+    "it": "Grafici finanziari: confronto annuale, andamento mensile, proiezione, voci aperte e saldi per conto."
+   },
+   "keywords": {
+    "de": "finanzen diagramme jahresvergleich hochrechnung saldo offene posten",
+    "en": "finance charts year comparison projection balance open items",
+    "fr": "finances graphiques comparaison projection solde postes ouverts",
+    "it": "finanze grafici confronto proiezione saldo voci aperte"
+   },
+   "docs": {
+    "page": "benutzer/statistik/",
+    "anchor": "finanzdiagramme",
+    "title": "Statistik"
+   }
+  },
+  {
    "id": "finances.from_receipt",
    "kind": "action",
    "route": "/finances",

@@ -39,6 +39,7 @@ import {
 } from "./statistics-model";
 import { useStatisticsOverview } from "./use-statistics-overview";
 import { useStatisticsFormat } from "./use-statistics-format";
+import { FinanceChartsSection } from "./finance-charts-section";
 import { useFinesEnabled } from "@/lib/fines";
 
 type Props = { data: StatisticsOverview | null; year: number; today: string };
@@ -544,6 +545,8 @@ export function StatisticsView({ data: initialData, year: initialYear, today }: 
           </div>
         </section>
       ) : null}
+
+      {showFinance ? <FinanceChartsSection /> : null}
 
       <section className="stats-section">
         <SectionHeader title={<>{t("sectionGroups")} {groupsHelp}</>} intro={t("sectionGroupsIntro")} />

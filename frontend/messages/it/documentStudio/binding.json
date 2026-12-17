@@ -266,7 +266,12 @@
     "street": "Via",
     "zip": "NAP",
     "town": "Località",
-    "birthdate": "Data di nascita"
+    "birthdate": "Data di nascita",
+    "finance_group_year": "Confronto annuale per gruppo",
+    "finance_month_trend": "Andamento mensile (anno vs precedente)",
+    "finance_projection": "Proiezione",
+    "finance_open_items": "Partite aperte e scadute",
+    "finance_account_balance": "Saldo per conto di liquidità"
   },
   "fields": {
     "addBinding": "+ Campo dati",

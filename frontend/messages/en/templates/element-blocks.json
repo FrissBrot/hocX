@@ -288,7 +288,12 @@
         "fines_by_type": "Fines by type",
         "groups_sessions": "Events per group",
         "groups_avg": "Avg. participants per group",
-        "todos": "Todo overview"
+        "todos": "Todo overview",
+        "finance_group_year": "Finance: year comparison",
+        "finance_month_trend": "Finance: monthly trend",
+        "finance_projection": "Finance: projection",
+        "finance_open_items": "Finance: open items",
+        "finance_account_balance": "Finance: account balances"
       }
     },
     "tableBlock": {

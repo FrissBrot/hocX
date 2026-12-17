@@ -151,7 +151,12 @@
     "options": {
       "attendanceByParticipant": "Attendance per member",
       "attendanceOverTime": "Attendance over time",
+      "financeAccountBalance": "Finance: account balances",
       "financeByMonth": "Finances per month",
+      "financeGroupYear": "Finance: year comparison",
+      "financeMonthTrend": "Finance: monthly trend",
+      "financeOpenItems": "Finance: open items",
+      "financeProjection": "Finance: projection",
       "finesByParticipant": "Fines per member",
       "finesByType": "Fines by type",
       "groupsAvg": "Avg. participants per group",
@@ -172,7 +177,19 @@
       "present": "Present",
       "withParticipants": "With participants"
     },
-    "staleWarning": "Refresh failed – showing cached data."
+    "staleWarning": "Refresh failed – showing cached data.",
+    "financeLabels": {
+      "current": "Current year",
+      "prior": "Previous year",
+      "income": "Income",
+      "expenses": "Expenses",
+      "result": "Result",
+      "toDate": "To date",
+      "projected": "Projection",
+      "overdue": "Overdue",
+      "open": "Open",
+      "balance": "Balance"
+    }
   },
   "chooseColumns": "Choose columns",
   "chooseEvent": "Choose event",

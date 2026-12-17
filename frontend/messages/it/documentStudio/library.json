@@ -381,7 +381,8 @@
     "show_totals": "Mostra totale",
     "at": "Data di riferimento",
     "book_id": "Libro",
-    "fiscal_year_id": "Esercizio"
+    "fiscal_year_id": "Esercizio",
+    "book": "Libro"
   },
   "catalog": {
     "open": "Sfoglia il catalogo",

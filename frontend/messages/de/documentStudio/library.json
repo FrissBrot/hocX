@@ -381,7 +381,8 @@
     "show_totals": "Summe anzeigen",
     "at": "Stichtag",
     "book_id": "Buch",
-    "fiscal_year_id": "Geschäftsjahr"
+    "fiscal_year_id": "Geschäftsjahr",
+    "book": "Buch"
   },
   "catalog": {
     "open": "Katalog durchsuchen",

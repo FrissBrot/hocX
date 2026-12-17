@@ -6497,6 +6497,15 @@
         "photo_sharing"
       ]
     },
+    "GET /api/statistics/finance-charts": {
+      "handler": "finance_charts.get_finance_charts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
     "GET /api/statistics/overview": {
       "handler": "statistics.get_statistics_overview",
       "requires": [

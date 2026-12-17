@@ -266,7 +266,12 @@
     "street": "Street",
     "zip": "Postcode",
     "town": "Town",
-    "birthdate": "Date of birth"
+    "birthdate": "Date of birth",
+    "finance_group_year": "Yearly comparison by group",
+    "finance_month_trend": "Monthly trend (year vs. previous)",
+    "finance_projection": "Projection",
+    "finance_open_items": "Open and overdue items",
+    "finance_account_balance": "Balance by cash account"
   },
   "fields": {
     "addBinding": "+ Data field",

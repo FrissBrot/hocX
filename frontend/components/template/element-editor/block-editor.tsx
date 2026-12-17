@@ -38,7 +38,9 @@ export type BlockEditorData = RowInspectorData & {
 
 
 const CHART_TYPES = [
-  "attendance_over_time", "attendance_by_participant", "finance_by_month", "fines_by_participant", "fines_by_type", "groups_sessions", "groups_avg", "todos",
+  "attendance_over_time", "attendance_by_participant", "finance_by_month",
+  "finance_group_year", "finance_month_trend", "finance_projection", "finance_open_items", "finance_account_balance",
+  "fines_by_participant", "fines_by_type", "groups_sessions", "groups_avg", "todos",
 ] as const;
 
 export function SettingsSection({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {

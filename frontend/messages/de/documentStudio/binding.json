@@ -266,7 +266,12 @@
     "street": "Strasse",
     "zip": "PLZ",
     "town": "Ort",
-    "birthdate": "Geburtsdatum"
+    "birthdate": "Geburtsdatum",
+    "finance_group_year": "Jahresvergleich je Gruppe",
+    "finance_month_trend": "Monatsverlauf (Jahr vs. Vorjahr)",
+    "finance_projection": "Hochrechnung",
+    "finance_open_items": "Offene und überfällige Posten",
+    "finance_account_balance": "Saldo je Geldkonto"
   },
   "fields": {
     "addBinding": "+ Datenfeld",
