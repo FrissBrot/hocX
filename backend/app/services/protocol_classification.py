@@ -106,6 +106,30 @@ def people_contact_level(db: Session, protocol_id: int) -> int:
     return people_block_service.contact_level(db, protocol_id)
 
 
+def finance_chart_level(db: Session, protocol_id: int) -> int:
+    """Finanz-Diagramm im Protokoll (FD, 1.18): ein «Diagramm»-Block, der Geldbeträge der Organisation
+    zeigt (``configuration_snapshot_json.chart_type`` in ``FINANCE_MONEY_CHART_TYPES``), hebt die
+    Stufe auf mindestens «intern» - wie die übrigen Finanzdaten. Nie Personenbezug im Diagramm (nur
+    Aggregate, services/finance_charts), darum «intern», nicht «vertraulich». Ohne Ausnahme der
+    Organisation/Vorlage, wie Kontaktdaten/Listen. Rückgabe INTERNAL oder PUBLIC."""
+    from app.documents.catalog import FINANCE_MONEY_CHART_TYPES
+    from app.models.entities import ElementType, ProtocolElement, ProtocolElementBlock
+
+    chart_type = ProtocolElementBlock.configuration_snapshot_json["chart_type"].astext
+    found = db.scalar(
+        select(ProtocolElementBlock.id)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .join(ElementType, ElementType.id == ProtocolElementBlock.element_type_id)
+        .where(
+            ProtocolElement.protocol_id == protocol_id,
+            ElementType.code == "chart",
+            chart_type.in_(tuple(FINANCE_MONEY_CHART_TYPES)),
+        )
+        .limit(1)
+    )
+    return content_access.INTERNAL if found is not None else content_access.PUBLIC
+
+
 def list_level(db: Session, protocol_id: int) -> int:
     """Block aus einer vertraulichen Liste (Listen-Block, Zeilen/Matrix aus einer Liste, Personen-Block
     mit Spalte, Gruppe oder Quelle aus einer Profil-Liste; 1.18, P5): «vertraulich» ohne Ausnahme der
@@ -242,6 +266,10 @@ def apply_at_close(db: Session, protocol: Protocol) -> None:
     if lists > content_access.INTERNAL:
         # Block aus einer vertraulichen Liste (1.18, P5): immer «vertraulich», ohne Ausnahme
         protocol.classification_min = max(int(protocol.classification_min or 0), lists)
+    finance_chart = finance_chart_level(db, protocol.id)
+    if finance_chart > content_access.PUBLIC:
+        # Finanz-Diagramm (1.18, FD): mindestens «intern», ohne Ausnahme der Organisation/Vorlage
+        protocol.classification_min = max(int(protocol.classification_min or 0), finance_chart)
     db.add(protocol)
     _neutralize_copies(db, protocol)
 

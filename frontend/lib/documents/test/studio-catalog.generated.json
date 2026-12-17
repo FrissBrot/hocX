@@ -1209,6 +1209,10 @@
       "type": "text"
      },
      {
+      "key": "nickname",
+      "type": "text"
+     },
+     {
       "key": "email",
       "type": "text"
      },
@@ -1219,6 +1223,30 @@
      {
       "key": "role",
       "type": "text"
+     },
+     {
+      "key": "phone_mobile",
+      "type": "text"
+     },
+     {
+      "key": "address_block",
+      "type": "text"
+     },
+     {
+      "key": "street",
+      "type": "text"
+     },
+     {
+      "key": "zip",
+      "type": "text"
+     },
+     {
+      "key": "town",
+      "type": "text"
+     },
+     {
+      "key": "birthdate",
+      "type": "date"
      }
     ],
     "needs_protocol": false,
@@ -1879,11 +1907,18 @@
       "columns": {
        "items": {
         "enum": [
+         "nickname",
          "email",
          "role",
          "joined_at",
          "left_at",
-         "status"
+         "status",
+         "phone_mobile",
+         "address_block",
+         "street",
+         "zip",
+         "town",
+         "birthdate"
         ],
         "type": "string"
        },
@@ -1909,6 +1944,76 @@
      "type": "object"
     },
     "type": "member_list"
+   },
+   {
+    "access": "writer",
+    "appearance_kinds": [
+     "table"
+    ],
+    "group": "people",
+    "needs_protocol": false,
+    "params_schema": {
+     "additionalProperties": false,
+     "description": "Verzeichnis nach Funktion (1.18, P9): je Eintrag einer Profil-Liste (Standard: Funktions-Liste)\ndie am Stichtag zugewiesenen Mitglieder. Nur sichtbare Listen (P5); eine vertrauliche Liste macht\nden Export «vertraulich».",
+     "properties": {
+      "active_only": {
+       "default": true,
+       "title": "Active Only",
+       "type": "boolean"
+      },
+      "at": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "At"
+      },
+      "columns": {
+       "items": {
+        "enum": [
+         "nickname",
+         "email",
+         "role",
+         "joined_at",
+         "left_at",
+         "status",
+         "phone_mobile",
+         "address_block",
+         "street",
+         "zip",
+         "town",
+         "birthdate"
+        ],
+        "type": "string"
+       },
+       "title": "Columns",
+       "type": "array"
+      },
+      "list_id": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "List Id",
+       "x-source": "lists"
+      }
+     },
+     "title": "MemberDirectoryParams",
+     "type": "object"
+    },
+    "type": "member_directory"
    },
    {
     "access": "reader",
@@ -2883,6 +2988,16 @@
     "params_schema": {
      "additionalProperties": false,
      "properties": {
+      "filter_bool": {
+       "default": "",
+       "enum": [
+        "",
+        "yes",
+        "no"
+       ],
+       "title": "Filter Bool",
+       "type": "string"
+      },
       "filter_column": {
        "default": "",
        "maxLength": 64,
@@ -2904,6 +3019,21 @@
        "default": null,
        "title": "Filter Event Id",
        "x-source": "events"
+      },
+      "filter_option_id": {
+       "anyOf": [
+        {
+         "maxLength": 32,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Filter Option Id",
+       "x-source": "list_choice_options",
+       "x-source-param": "list_id"
       },
       "filter_participant_id": {
        "anyOf": [
@@ -2958,6 +3088,11 @@
        "default": null,
        "title": "List Id",
        "x-source": "lists"
+      },
+      "show_totals": {
+       "default": false,
+       "title": "Show Totals",
+       "type": "boolean"
       },
       "sort_by": {
        "default": "",
@@ -3138,6 +3273,92 @@
      "type": "object"
     },
     "type": "finance_transactions"
+   },
+   {
+    "access": "accounting",
+    "appearance_kinds": [
+     "table"
+    ],
+    "group": "finance",
+    "needs_protocol": false,
+    "params_schema": {
+     "additionalProperties": false,
+     "description": "Bilanz eines Buchs zum Stichtag (F3, 1.18). Ohne Buch das Standard-Buch, ohne Stichtag heute.",
+     "properties": {
+      "as_of": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "As Of"
+      },
+      "book_id": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Book Id"
+      }
+     },
+     "title": "BalanceSheetParams",
+     "type": "object"
+    },
+    "type": "balance_sheet"
+   },
+   {
+    "access": "accounting",
+    "appearance_kinds": [
+     "table"
+    ],
+    "group": "finance",
+    "needs_protocol": false,
+    "params_schema": {
+     "additionalProperties": false,
+     "description": "Erfolgsrechnung eines Buchs je Geschäftsjahr (F3, 1.18). Ohne Jahr das laufende.",
+     "properties": {
+      "book_id": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Book Id"
+      },
+      "fiscal_year_id": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Fiscal Year Id"
+      }
+     },
+     "title": "IncomeStatementParams",
+     "type": "object"
+    },
+    "type": "income_statement"
    },
    {
     "access": "finance",
@@ -3325,6 +3546,20 @@
     "params_schema": {
      "additionalProperties": false,
      "properties": {
+      "book": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Book",
+       "x-widget": "finance-book"
+      },
       "chart_type": {
        "default": "attendance_over_time",
        "enum": [
@@ -3335,10 +3570,21 @@
         "fines_by_type",
         "todos",
         "groups_sessions",
-        "groups_avg"
+        "groups_avg",
+        "finance_group_year",
+        "finance_month_trend",
+        "finance_projection",
+        "finance_open_items",
+        "finance_account_balance"
        ],
        "title": "Chart Type",
        "type": "string"
+      },
+      "consolidated": {
+       "default": false,
+       "title": "Consolidated",
+       "type": "boolean",
+       "x-widget": "hidden"
       },
       "cycle_config_id": {
        "anyOf": [
@@ -3610,6 +3856,15 @@
      "xlsx"
     ],
     "key": "fines",
+    "needs_protocol": false
+   },
+   {
+    "category": "finance",
+    "formats": [
+     "csv",
+     "xlsx"
+    ],
+    "key": "annual_accounts",
     "needs_protocol": false
    },
    {
@@ -4443,6 +4698,19 @@
     "needs_protocol": false,
     "node": {
      "component": "member_list",
+     "title_mode": "auto",
+     "type": "data_block"
+    }
+   },
+   {
+    "access": "writer",
+    "group": "data_people",
+    "key": "member_directory",
+    "master_only": false,
+    "mode": "simple",
+    "needs_protocol": false,
+    "node": {
+     "component": "member_directory",
      "title_mode": "auto",
      "type": "data_block"
     }

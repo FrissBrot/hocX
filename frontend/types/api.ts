@@ -3555,6 +3555,39 @@ export type StatisticsOverview = {
   per_person_scope?: "all" | "own";
 };
 
+// ── Finanz-Diagramme (FD, 1.18): GET /statistics/finance-charts ───────────
+// Eine Datenquelle für Statistikseite, Protokoll-Block und PDF; Beträge in Rappen, nur Aggregate.
+
+export type FinanceChartsBook = { id: string; name: string; method: string; is_default: boolean };
+export type FinanceGroupPoint = { name: string; number?: string | null; current_rappen: number; prior_rappen: number };
+export type FinanceMonthTrendPoint = { month: string; current_net_rappen: number; prior_net_rappen?: number | null };
+export type FinanceProjection = {
+  fiscal_year_label?: string | null;
+  income_to_date_rappen: number;
+  expense_to_date_rappen: number;
+  result_to_date_rappen: number;
+  income_projected_rappen: number;
+  expense_projected_rappen: number;
+  result_projected_rappen: number;
+  elapsed_days: number;
+  total_days: number;
+};
+export type FinanceOpenItemsPoint = { month: string; overdue_rappen: number; open_rappen: number };
+export type FinanceAccountBalance = { account_name: string; book_name?: string | null; balance_rappen: number };
+
+export type FinanceCharts = {
+  currency: string;
+  consolidated: boolean;
+  book_id?: string | null;
+  book_name?: string | null;
+  books: FinanceChartsBook[];
+  group_year: { current_label?: string | null; prior_label?: string | null; income: FinanceGroupPoint[]; expense: FinanceGroupPoint[] };
+  month_trend: FinanceMonthTrendPoint[];
+  projection?: FinanceProjection | null;
+  open_items: FinanceOpenItemsPoint[];
+  account_balances: FinanceAccountBalance[];
+};
+
 // ── Aufgabenpakete ───────────────────────────────────────────────────────
 
 export type TaskPackageResponsible = {

@@ -811,3 +811,10 @@
   font-size: var(--text-xl);
   font-weight: 700;
 }
+
+/* Finanz-Diagramme (FD, 1.18): Bereich Finanzen auf der Statistikseite (interaktiv, Recharts). */
+.stats-finance-book-switch {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

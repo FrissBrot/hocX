@@ -376,8 +376,23 @@ ChartType = Literal[
     "todos",
     "groups_sessions",
     "groups_avg",
+    # Finanz-Diagramme (FD, 1.18): buch-fähig, eine Datenquelle (services/finance_charts).
+    "finance_group_year",
+    "finance_month_trend",
+    "finance_projection",
+    "finance_open_items",
+    "finance_account_balance",
 ]
 StatTableType = Literal["attendance_by_participant", "fines_by_participant", "groups", "finance_by_month"]
+
+# Finanz-Diagramme (FD, 1.18): buch-fähige Diagramme über services/finance_charts. Optionales Buch je
+# Baustein; ohne Angabe das Standard-Buch der Organisation (konsolidiert über die Oberfläche).
+FD_CHART_TYPES: frozenset[str] = frozenset({
+    "finance_group_year", "finance_month_trend", "finance_projection", "finance_open_items", "finance_account_balance",
+})
+# Alle Diagramme, die Geldbeträge der Organisation zeigen (heben die Protokollstufe auf «intern»,
+# protocol_classification). Bussen-Diagramme zählen über ihren eigenen Weg.
+FINANCE_MONEY_CHART_TYPES: frozenset[str] = FD_CHART_TYPES | {"finance_by_month"}
 
 
 class KpiTilesParams(PeriodParams):
@@ -387,6 +402,10 @@ class KpiTilesParams(PeriodParams):
 class ChartParams(PeriodParams):
     chart_type: ChartType = "attendance_over_time"
     cycle_key: str | None = Field(None, max_length=200, json_schema_extra={"x-widget": "hidden"})
+    # Finanz-Diagramme (FD): optionales Buch (public_id) bzw. konsolidiert über double-Bücher. Ohne
+    # Angabe das Standard-Buch der Organisation. Für andere Diagramme ohne Wirkung.
+    book: uuid.UUID | None = Field(None, json_schema_extra={"x-widget": "finance-book"})
+    consolidated: bool = Field(False, json_schema_extra={"x-widget": "hidden"})
 
 
 class StatTableParams(PeriodParams):

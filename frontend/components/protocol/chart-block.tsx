@@ -8,6 +8,9 @@ import { browserApiFetch } from "@/lib/api/client";
 import { registerSessionCache } from "@/lib/session-caches";
 import { useFinesEnabled } from "@/lib/fines";
 import { FINE_CHART_TYPES } from "@/lib/protocol/fine-blocks";
+import { isFinanceChartType } from "@/lib/protocol/finance-blocks";
+import { FinanceChartBlock } from "@/components/protocol/finance-chart-block";
+import type { FinanceChartType } from "@/components/statistics/finance-charts-preview";
 import { ChartCycleSelection } from "@/components/protocol/chart-cycle-selection";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
@@ -112,6 +115,11 @@ function chartOptions(t: (key: string) => string, finesOn: boolean) {
     { value: "attendance_over_time", label: t("options.attendanceOverTime") },
     { value: "attendance_by_participant", label: t("options.attendanceByParticipant") },
     { value: "finance_by_month", label: t("options.financeByMonth") },
+    { value: "finance_group_year", label: t("options.financeGroupYear") },
+    { value: "finance_month_trend", label: t("options.financeMonthTrend") },
+    { value: "finance_projection", label: t("options.financeProjection") },
+    { value: "finance_open_items", label: t("options.financeOpenItems") },
+    { value: "finance_account_balance", label: t("options.financeAccountBalance") },
     { value: "fines_by_participant", label: t("options.finesByParticipant") },
     { value: "fines_by_type", label: t("options.finesByType") },
     { value: "groups_sessions", label: t("options.groupsSessions") },
@@ -159,7 +167,15 @@ export function ChartBlock({ config, editable, onSave }: Props) {
     };
   }, []);
 
+  // Finanz-Diagramme (FD) lesen aus der eigenen Finanz-Datenquelle (FinanceChartBlock), nicht aus der
+  // allgemeinen Statistik-Übersicht - daher hier keine Übersicht laden.
+  const financeType = isFinanceChartType(chartType);
+
   useEffect(() => {
+    if (financeType) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     fetchStatsOverview(tick, scope).then(({ data: d, stale: s }) => {
@@ -171,10 +187,33 @@ export function ChartBlock({ config, editable, onSave }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [tick, scope]);
+  }, [tick, scope, financeType]);
 
   function save(partial: Partial<Config>) {
     onSave({ ...config, ...partial });
+  }
+
+  const typeSelect = editable ? (
+    <Select
+      className="stats-cycle-select chart-type-select"
+      value={chartType}
+      onChange={(e) => save({ chart_type: e.target.value })}
+    >
+      <option value="">{t("selectPlaceholder")}</option>
+      {chartOptions(t, finesOn).map((o) => (
+        <option key={o.value} value={o.value}>{o.label}</option>
+      ))}
+    </Select>
+  ) : null;
+
+  // Finanz-Diagramm: Auswahl (im Editor) + ein Diagramm aus der Finanz-Datenquelle (buch-fähig).
+  if (financeType) {
+    return (
+      <div className="u-flex u-col u-gap-3">
+        {editable && <div className="u-flex u-gap-3 u-wrap u-center">{typeSelect}</div>}
+        <FinanceChartBlock chartType={chartType as FinanceChartType} />
+      </div>
+    );
   }
 
   // Bussen-Diagramm bei ausgeschalteten Bussen: nichts zeigen (Einstellung bleibt gespeichert)
@@ -192,16 +231,7 @@ export function ChartBlock({ config, editable, onSave }: Props) {
     <div className="u-flex u-col u-gap-3">
       {editable && (
         <div className="u-flex u-gap-3 u-wrap u-center">
-          <Select
-            className="stats-cycle-select chart-type-select"
-            value={chartType}
-            onChange={(e) => save({ chart_type: e.target.value })}
-          >
-            <option value="">{t("selectPlaceholder")}</option>
-            {chartOptions(t, finesOn).map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </Select>
+          {typeSelect}
           {!config.cycle_config_id && hasCycles && (chartType === "groups_sessions" || chartType === "groups_avg") && (
             <SearchableSelect
               className="stats-cycle-select"

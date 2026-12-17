@@ -316,3 +316,31 @@ def test_migration_function_matches_service_constants(db):
         assert f"'{reason}'" in source
     assert db.get(Tenant, -1) is None  # Funktion liefert für unbekannte Protokolle nichts
     assert db.scalar(text("SELECT public.hocx_protocol_content_reasons(-1)")) is None
+
+
+def _chart(db, protocol, chart_type, sort_index=95):
+    element = make_protocol_element(db, protocol.id, sort_index=sort_index)
+    make_protocol_element_block(db, element.id, {"chart_type": chart_type}, element_type_code="chart")
+
+
+def test_finance_chart_raises_to_internal_at_close(db, org):
+    # Finanz-Diagramm (FD, 1.18) im Protokoll -> Mindeststufe «intern» beim Abschluss.
+    protocol = make_protocol(db, org.tenant.id, org.template.id, "FD-1", date(2026, 4, 1), status="durchgeführt")
+    _chart(db, protocol, "finance_account_balance")
+    assert protocol_classification.finance_chart_level(db, protocol.id) == 1
+    protocol_classification.apply_at_close(db, protocol)
+    assert protocol.classification_min == 1
+
+
+def test_non_finance_chart_does_not_raise(db, org):
+    protocol = make_protocol(db, org.tenant.id, org.template.id, "FD-2", date(2026, 4, 1), status="durchgeführt")
+    _chart(db, protocol, "attendance_over_time")
+    assert protocol_classification.finance_chart_level(db, protocol.id) == 0
+    protocol_classification.apply_at_close(db, protocol)
+    assert int(protocol.classification_min or 0) == 0
+
+
+def test_finance_by_month_chart_also_raises(db, org):
+    protocol = make_protocol(db, org.tenant.id, org.template.id, "FD-3", date(2026, 4, 1), status="durchgeführt")
+    _chart(db, protocol, "finance_by_month")
+    assert protocol_classification.finance_chart_level(db, protocol.id) == 1

@@ -288,7 +288,12 @@
         "fines_by_type": "Bussen nach Typ",
         "groups_sessions": "Termine pro Gruppe",
         "groups_avg": "Ø Teilnehmer pro Gruppe",
-        "todos": "Pendenzen-Übersicht"
+        "todos": "Pendenzen-Übersicht",
+        "finance_group_year": "Finanzen: Jahresvergleich",
+        "finance_month_trend": "Finanzen: Monatsverlauf",
+        "finance_projection": "Finanzen: Hochrechnung",
+        "finance_open_items": "Finanzen: Offene Posten",
+        "finance_account_balance": "Finanzen: Saldo je Konto"
       }
     },
     "tableBlock": {

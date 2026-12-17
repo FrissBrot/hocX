@@ -288,7 +288,12 @@
         "fines_by_type": "Amendes par type",
         "groups_sessions": "Événements par groupe",
         "groups_avg": "Moy. participants par groupe",
-        "todos": "Aperçu des tâches"
+        "todos": "Aperçu des tâches",
+        "finance_group_year": "Finances : comparaison annuelle",
+        "finance_month_trend": "Finances : évolution mensuelle",
+        "finance_projection": "Finances : projection",
+        "finance_open_items": "Finances : postes ouverts",
+        "finance_account_balance": "Finances : solde par compte"
       }
     },
     "tableBlock": {

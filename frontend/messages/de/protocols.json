@@ -151,7 +151,12 @@
     "options": {
       "attendanceByParticipant": "Anwesenheit pro Mitglied",
       "attendanceOverTime": "Anwesenheit über Zeit",
+      "financeAccountBalance": "Finanzen: Saldo je Konto",
       "financeByMonth": "Finanzen pro Monat",
+      "financeGroupYear": "Finanzen: Jahresvergleich",
+      "financeMonthTrend": "Finanzen: Monatsverlauf",
+      "financeOpenItems": "Finanzen: Offene Posten",
+      "financeProjection": "Finanzen: Hochrechnung",
       "finesByParticipant": "Bussen pro Mitglied",
       "finesByType": "Bussen nach Typ",
       "groupsAvg": "Ø Teilnehmer pro Gruppe",
@@ -172,7 +177,19 @@
       "present": "Anwesend",
       "withParticipants": "Mit Teilnehmern"
     },
-    "staleWarning": "Aktualisierung fehlgeschlagen – zeige zwischengespeicherte Daten."
+    "staleWarning": "Aktualisierung fehlgeschlagen – zeige zwischengespeicherte Daten.",
+    "financeLabels": {
+      "current": "Laufendes Jahr",
+      "prior": "Vorjahr",
+      "income": "Einnahmen",
+      "expenses": "Ausgaben",
+      "result": "Ergebnis",
+      "toDate": "Bisher",
+      "projected": "Hochrechnung",
+      "overdue": "Überfällig",
+      "open": "Offen",
+      "balance": "Saldo"
+    }
   },
   "chooseColumns": "Spalten auswählen",
   "chooseEvent": "Termin wählen",

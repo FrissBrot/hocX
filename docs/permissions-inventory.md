@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1177 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 761
+- Routen gesamt: 1178 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 762
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 48
@@ -941,6 +941,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
 | `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
+| `GET /api/statistics/finance-charts` | finances.read · Feature finance (lesen) |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/history` | settings.manage |
 | `GET /api/storage/usage` | settings.manage |
