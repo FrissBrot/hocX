@@ -381,7 +381,8 @@
     "show_totals": "Show total",
     "at": "As of date",
     "book_id": "Book",
-    "fiscal_year_id": "Financial year"
+    "fiscal_year_id": "Financial year",
+    "book": "Book"
   },
   "catalog": {
     "open": "Browse catalogue",
