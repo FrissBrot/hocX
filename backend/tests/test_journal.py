@@ -128,13 +128,15 @@ def test_entry_number_serialized_by_tenant_advisory_lock(db):
             db=db, user=admin,
         )
         assert entry.entry_number == expected  # lückenlos je Geschäftsjahr
-    # Der 2er-Schlüssel-Lock pg_advisory_xact_lock(909101710, tenant) wird bis Transaktionsende
-    # gehalten (die Testtransaktion ist noch offen): classid = Namensraum, objid = Mandant.
+    # Der 2er-Schlüssel-Lock pg_advisory_xact_lock(909101710, BUCH) wird bis Transaktionsende
+    # gehalten (die Testtransaktion ist noch offen): classid = Namensraum, objid = Buch (FB/1730,
+    # vorher der Mandant).
+    book_id = finance_book_service.ensure_default(db, tenant.id).id
     held = db.execute(
-        text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = 909101710 AND objid = :t"),
-        {"t": tenant.id},
+        text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = 909101710 AND objid = :b"),
+        {"b": book_id},
     ).scalar()
-    assert held >= 1, "hocx_ledger_entry_number nimmt den Mandanten-Lock nicht – Nummernvergabe nicht serialisiert"
+    assert held >= 1, "hocx_ledger_entry_number nimmt den Buch-Lock nicht – Nummernvergabe nicht serialisiert"
 
 
 def test_integrity_check_detects_injected_inconsistency(db):

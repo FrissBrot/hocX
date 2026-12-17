@@ -159,10 +159,10 @@ def _assert_upgraded(engine, ids: dict) -> None:
                     "VALUES (:a, 9, 'Fremd', :on, :c)"), {"a": acc_a, "on": date(year, 3, 2), "c": acc2})
         assert "ledger_category_invalid" in str(exc2.value) or "HX002" in str(exc2.value)
 
-        # Audit je Verein
+        # Audit je Verein (audit_log ist append-only; nach downgrade+erneutem upgrade ≥ 1 Eintrag).
         for t in (a, b):
             assert conn.execute(text(
-                "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'finance.default_book_created'"), {"t": t}).scalar() == 1
+                "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'finance.default_book_created'"), {"t": t}).scalar() >= 1
 
         # Aufräumen der Testdaten, damit Rückbau (nur ein Buch je Verein) und erneutes Upgrade dieselben Daten sehen
         conn.execute(text("DELETE FROM finance_transaction WHERE id = :tx"), {"tx": tx})
