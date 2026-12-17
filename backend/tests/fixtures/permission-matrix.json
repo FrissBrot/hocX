@@ -1931,6 +1931,50 @@
         "kassier"
       ]
     },
+    "GET /api/finance/books": {
+      "handler": "finance_book.list_books",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books": {
+      "handler": "finance_book.create_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/books/{book_id}": {
+      "handler": "finance_book.rename_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/archive": {
+      "handler": "finance_book.archive_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/default": {
+      "handler": "finance_book.set_default_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/unarchive": {
+      "handler": "finance_book.unarchive_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/categories": {
       "handler": "finance_ledger.list_categories",
       "allowed": [

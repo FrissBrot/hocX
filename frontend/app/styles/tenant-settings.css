@@ -1576,3 +1576,10 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Finanzbücher (FB, 1.18): Aktionszeile über der Bücherliste */
+.finance-books-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}

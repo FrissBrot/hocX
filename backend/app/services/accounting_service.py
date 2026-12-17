@@ -59,36 +59,36 @@ class MoneySuggestion:
     suggested_number: str | None
 
 
-def ensure_money_accounts(db: Session, tenant_id: int) -> None:
-    """Hauptbuchkonto je Geldkonto anlegen, falls es fehlt (Konto ohne Buchung; Schreibweg)."""
-    for finance_id in db.scalars(select(FinanceAccount.id).where(FinanceAccount.tenant_id == tenant_id).order_by(FinanceAccount.id)):
-        ledger_service.money_account_id(db, finance_id, tenant_id)
+def ensure_money_accounts(db: Session, book_id: int) -> None:
+    """Hauptbuchkonto je Geldkonto des Buchs anlegen, falls es fehlt (Konto ohne Buchung; Schreibweg)."""
+    for finance_id in db.scalars(select(FinanceAccount.id).where(FinanceAccount.book_id == book_id).order_by(FinanceAccount.id)):
+        ledger_service.money_account_id(db, finance_id, book_id)
 
 
-def money_accounts(db: Session, tenant_id: int) -> list[tuple[LedgerAccount, str]]:
+def money_accounts(db: Session, book_id: int) -> list[tuple[LedgerAccount, str]]:
     """Geldkonten (Kasse/Bank) mit ihrem Hauptbuchkonto, in der Reihenfolge des Kassenbuchs (nur
     lesend: Geldkonten ohne Hauptbuchkonto fehlen, bis ``ensure_money_accounts`` lief)."""
     rows = db.execute(
         select(LedgerAccount, FinanceAccount.name)
         .join(FinanceAccount, FinanceAccount.id == LedgerAccount.finance_account_id)
-        .where(LedgerAccount.tenant_id == tenant_id)
+        .where(LedgerAccount.book_id == book_id)
         .order_by(FinanceAccount.id)
     ).all()
     return [(row.LedgerAccount, row.name) for row in rows]
 
 
-def money_suggestions(db: Session, tenant_id: int, chart: str | None) -> list[MoneySuggestion]:
+def money_suggestions(db: Session, book_id: int, chart: str | None) -> list[MoneySuggestion]:
     """Vorschläge 111 ff. für Geldkonten ohne Nummer; übersprungen werden vergebene Nummern und die
     Nummern der gewählten Vorlage (114 Debitoren …)."""
     reserved = {item.number for item in TEMPLATES.get(chart or "", ())}
     taken = set(
         db.scalars(
             select(LedgerAccount.number).where(
-                LedgerAccount.tenant_id == tenant_id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
+                LedgerAccount.book_id == book_id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
             )
         )
     )
-    accounts = money_accounts(db, tenant_id)
+    accounts = money_accounts(db, book_id)
     missing = [account for account, _name in accounts if not account.number]
     proposals = iter(accounting_math.suggest_numbers(
         len(missing), start=MONEY_NUMBER_START, taken=taken, reserved=reserved, limit=MONEY_NUMBER_LIMIT,
@@ -99,13 +99,13 @@ def money_suggestions(db: Session, tenant_id: int, chart: str | None) -> list[Mo
     ]
 
 
-def _assign_unparented(db: Session, tenant_id: int) -> int:
+def _assign_unparented(db: Session, book_id: int) -> int:
     """Konten ohne Gruppe in die Hauptgruppe ihrer Art (nur Konten, keine Gruppen; Umbuchungen bleiben)."""
     groups = {
         key: account_id
         for key, account_id in db.execute(
             select(LedgerAccount.template_key, LedgerAccount.id).where(
-                LedgerAccount.tenant_id == tenant_id, LedgerAccount.is_group.is_(True),
+                LedgerAccount.book_id == book_id, LedgerAccount.is_group.is_(True),
                 LedgerAccount.template_key.in_(set(GROUP_FOR_KIND.values())),
             )
         )
@@ -113,7 +113,7 @@ def _assign_unparented(db: Session, tenant_id: int) -> int:
     moved = 0
     for account in db.scalars(
         select(LedgerAccount).where(
-            LedgerAccount.tenant_id == tenant_id, LedgerAccount.parent_id.is_(None), LedgerAccount.is_group.is_(False)
+            LedgerAccount.book_id == book_id, LedgerAccount.parent_id.is_(None), LedgerAccount.is_group.is_(False)
         )
     ):
         target = groups.get(GROUP_FOR_KIND.get(account.kind, ""))
@@ -136,23 +136,28 @@ class EnableResult:
 
 
 def update_settings(
-    db: Session, tenant_id: int, *, actor_user_id: int, enabled: bool, chart: str | None,
+    db: Session, tenant_id: int, book_id: int, *, actor_user_id: int, enabled: bool, chart: str | None,
     money_numbers: dict[uuid.UUID, str] | None,
 ) -> tuple[TenantFinanceSettings, EnableResult]:
-    """Buchhaltung ein-/ausschalten bzw. Vorlage wechseln. Einschalten wendet die Vorlage an (fehlende
-    Konten ergänzen), ordnet Konten ohne Gruppe der Hauptgruppe zu und vergibt die bestätigten Nummern
-    der Geldkonten. Ausschalten ändert keine Daten (das Kassenbuch läuft unverändert weiter)."""
+    """Buchhaltung ein-/ausschalten bzw. Vorlage wechseln (FB/1730: für das Buch ``book_id``, i. d. R.
+    das Standard-Buch). Einschalten wendet die Vorlage an (fehlende Konten ergänzen), ordnet Konten ohne
+    Gruppe der Hauptgruppe zu, vergibt die bestätigten Nummern der Geldkonten und setzt die Methode des
+    Buchs auf ``double``. Ausschalten ändert keine Daten (das Kassenbuch läuft unverändert weiter);
+    ``tenant_finance_settings`` bleibt der mandantenweite Schalter/Gate (Rückwärtskompat)."""
+    from app.models.entities import FinanceBook
+
     settings = get_settings(db, tenant_id, lock=True)
+    book = db.get(FinanceBook, book_id)
     result = EnableResult()
     if enabled:
-        chart = chart or (settings.accounting_chart if settings else None)
+        chart = chart or (book.chart if book else None) or (settings.accounting_chart if settings else None)
         if chart not in ACCOUNTING_CHARTS:
             raise LedgerError("Vorlage fehlt", code="chart_required")
         # Nummern der Geldkonten zuerst prüfen (kein halber Stand)
-        ensure_money_accounts(db, tenant_id)
+        ensure_money_accounts(db, book_id)
         numbers: dict[int, str] = {}
         if money_numbers:
-            money = {account.public_id: account for account, _name in money_accounts(db, tenant_id)}
+            money = {account.public_id: account for account, _name in money_accounts(db, book_id)}
             seen: set[str] = set()
             for public_id, raw in money_numbers.items():
                 account = money.get(public_id)
@@ -164,26 +169,31 @@ def update_settings(
                 if number in seen:
                     raise LedgerError("Diese Nummer ist schon vergeben.", code="number_taken")
                 seen.add(number)
-                ledger_service.ensure_number_free(db, tenant_id, number, exclude_id=account.id)
+                ledger_service.ensure_number_free(db, book_id, number, exclude_id=account.id)
                 numbers[account.id] = number
             reserved = {item.number for item in TEMPLATES[chart]}
             # Eine bestätigte Nummer darf keine Nummer der Vorlage belegen, die noch fehlt
             missing_template_numbers = reserved - set(
-                db.scalars(select(LedgerAccount.number).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.number.is_not(None)))
+                db.scalars(select(LedgerAccount.number).where(LedgerAccount.book_id == book_id, LedgerAccount.number.is_not(None)))
             )
             if seen & missing_template_numbers:
                 raise LedgerError("Diese Nummer ist für die Vorlage vorgesehen.", code="number_reserved")
-        ledger_service.ensure_chart(db, tenant_id)  # Kategorien ab Werk zuerst, damit der Plan sie umnummeriert
-        plan = ledger_service.template_plan(db, tenant_id, chart)
+        ledger_service.ensure_chart(db, book_id)  # Kategorien ab Werk zuerst, damit der Plan sie umnummeriert
+        plan = ledger_service.template_plan(db, book_id, chart)
         result.renumbered = [(account.template_key or "", old, new) for account, old, new in plan.renumber]
         result.conflicts = list(plan.conflicts)
-        result.added = ledger_service.apply_template(db, tenant_id, chart, plan=plan)
-        result.grouped = _assign_unparented(db, tenant_id)
+        result.added = ledger_service.apply_template(db, book_id, chart, plan=plan)
+        result.grouped = _assign_unparented(db, book_id)
         for account_id, number in numbers.items():
             account = db.get(LedgerAccount, account_id)
             if account is not None and account.number != number:
                 account.number = number
                 result.numbered += 1
+        # Methode/Kontenrahmen des Buchs ist ab FB die Wahrheit.
+        if book is not None:
+            book.method = "double"
+            book.chart = chart
+            book.updated_by = actor_user_id
         db.flush()
     if settings is None:
         settings = TenantFinanceSettings(tenant_id=tenant_id)
@@ -220,21 +230,21 @@ class AccountNode:
     balances: list[AccountBalance] = field(default_factory=list)
 
 
-def chart(db: Session, tenant_id: int, *, start: date | None, end: date | None, include_archived: bool) -> list[AccountNode]:
-    """Alle Konten des Mandanten (alle Arten) mit Gruppe, Anzahl Bewegungen und Saldo im Zeitraum.
+def chart(db: Session, book_id: int, *, start: date | None, end: date | None, include_archived: bool) -> list[AccountNode]:
+    """Alle Konten eines Buchs (alle Arten) mit Gruppe, Anzahl Bewegungen und Saldo im Zeitraum.
 
     Bilanzkonten (Aktiven, Passiven, Eigenkapital, Umbuchung) zeigen den Bestand am Ende des Zeitraums
     (Anfangsbestand + Bewegung), Ertrag/Aufwand nur die Bewegung im Zeitraum. Gruppen summieren ihre
     Unterkonten je Währung (keine Umrechnung)."""
-    rows = ledger_service.balances(db, tenant_id, start=start, end=end)
+    rows = ledger_service.balances(db, book_id, start=start, end=end)
     usage = dict(
         db.execute(
             select(LedgerLine.ledger_account_id, func.count())
-            .where(LedgerLine.tenant_id == tenant_id)
+            .where(LedgerLine.book_id == book_id)
             .group_by(LedgerLine.ledger_account_id)
         ).all()
     )
-    public_ids = dict(db.execute(select(LedgerAccount.id, LedgerAccount.public_id).where(LedgerAccount.tenant_id == tenant_id)).all())
+    public_ids = dict(db.execute(select(LedgerAccount.id, LedgerAccount.public_id).where(LedgerAccount.book_id == book_id)).all())
     nodes: dict[int, AccountNode] = {}
     for row in rows:
         account = row.account
@@ -319,16 +329,19 @@ def number_hints(db: Session, tenant_id: int) -> list[NumberHint]:
     return [NumberHint(account, lost[account.id]) for account in sorted(accounts, key=lambda item: item.id)]
 
 
-def get_account(db: Session, tenant_id: int, public_id: uuid.UUID) -> LedgerAccount | None:
-    return public_id_service.get_by_public_id(db, LedgerAccount, public_id, tenant_id=tenant_id)
+def get_account(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID) -> LedgerAccount | None:
+    account = public_id_service.get_by_public_id(db, LedgerAccount, public_id, tenant_id=tenant_id)
+    if account is None or account.book_id != book_id:
+        return None
+    return account
 
 
 def _resolve_parent(
-    db: Session, tenant_id: int, public_id: uuid.UUID | None, *, kind: str, account_id: int | None, is_group: bool = False,
+    db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID | None, *, kind: str, account_id: int | None, is_group: bool = False,
 ) -> int | None:
     if public_id is None:
         return None
-    parent = get_account(db, tenant_id, public_id)
+    parent = get_account(db, tenant_id, book_id, public_id)
     if parent is None:
         raise LedgerError("Gruppe nicht gefunden", code="parent_not_found")
     if not parent.is_group:
@@ -363,7 +376,7 @@ def _height(db: Session, account_id: int) -> int:
 
 
 def create_account(
-    db: Session, tenant_id: int, *, kind: str, name: str, number: str | None, parent_id: uuid.UUID | None,
+    db: Session, tenant_id: int, book_id: int, *, kind: str, name: str, number: str | None, parent_id: uuid.UUID | None,
     is_group: bool, description: str | None,
 ) -> LedgerAccount:
     if kind not in ACCOUNT_KINDS:
@@ -371,14 +384,14 @@ def create_account(
     if not name:
         raise LedgerError("Name fehlt", code="name_required")
     number = validate_number(number)
-    ledger_service.ensure_chart(db, tenant_id)
-    ledger_service.ensure_number_free(db, tenant_id, number)
-    parent = _resolve_parent(db, tenant_id, parent_id, kind=kind, account_id=None, is_group=is_group)
+    ledger_service.ensure_chart(db, book_id)
+    ledger_service.ensure_number_free(db, book_id, number)
+    parent = _resolve_parent(db, tenant_id, book_id, parent_id, kind=kind, account_id=None, is_group=is_group)
     max_sort = db.scalar(
-        select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind == kind)
+        select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.book_id == book_id, LedgerAccount.kind == kind)
     ) or 0
     account = LedgerAccount(
-        tenant_id=tenant_id, kind=kind, name=name, number=number, parent_id=parent, is_group=is_group,
+        tenant_id=tenant_id, book_id=book_id, kind=kind, name=name, number=number, parent_id=parent, is_group=is_group,
         description=description or None, sort_index=int(max_sort) + 1,
     )
     db.add(account)
@@ -397,6 +410,7 @@ def update_account(
     """Name, Nummer, Gruppe, Beschreibung, Archiv. Art und «Gruppe ja/nein» bleiben fest (neu anlegen);
     Geldkonten heissen wie im Kassenbuch (Name dort ändern)."""
     tenant_id = account.tenant_id
+    book_id = account.book_id
     if "name" in fields:
         if account.finance_account_id is not None:
             raise LedgerError("Geldkonten heissen wie im Kassenbuch.", code="money_account_name")
@@ -405,10 +419,10 @@ def update_account(
     if "number" in fields:
         number = validate_number(number)
         if number != account.number:
-            ledger_service.ensure_number_free(db, tenant_id, number, exclude_id=account.id)
+            ledger_service.ensure_number_free(db, book_id, number, exclude_id=account.id)
     new_parent = account.parent_id
     if "parent_id" in fields:
-        new_parent = _resolve_parent(db, tenant_id, parent_id, kind=account.kind, account_id=account.id, is_group=account.is_group)
+        new_parent = _resolve_parent(db, tenant_id, book_id, parent_id, kind=account.kind, account_id=account.id, is_group=account.is_group)
     if "is_archived" in fields and is_archived is not None and is_archived != account.is_archived:
         if is_archived:
             if _is_system(account):
@@ -424,7 +438,7 @@ def update_account(
                 raise LedgerError("Das Konto hat einen Saldo; erst ausgleichen, dann archivieren.", code="account_has_balance")
         else:
             ledger_service.ensure_number_free(
-                db, tenant_id, number if "number" in fields else account.number, exclude_id=account.id
+                db, book_id, number if "number" in fields else account.number, exclude_id=account.id
             )
     if "name" in fields:
         account.name = name or None

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { KasseHeader } from "@/components/finances/kasse-header";
@@ -16,8 +17,9 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { withBook } from "@/lib/finances/book";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import type { FiscalYear, LedgerBalanceRow, LedgerBalances, LedgerCategory } from "@/types/api";
+import type { FinanceBook, FiscalYear, LedgerBalanceRow, LedgerBalances, LedgerCategory } from "@/types/api";
 
 import { financeErrorMessage } from "./finance-errors";
 import { categoryLabel } from "./ledger-labels";
@@ -32,6 +34,8 @@ type Props = {
   canReopen: boolean;
   readOnly?: boolean;
   openFineCount?: number | null;
+  /** Finanzbücher der Organisation (FB, 1.18): Umschalter im Kopf ab dem zweiten Buch. */
+  books?: FinanceBook[];
 };
 
 type CategoryDraft = { id: string | null; name: string; number: string; kind: "income" | "expense" };
@@ -46,9 +50,12 @@ function todayIso(): string {
  * Kasse › Jahre (1.13): Geschäftsjahre am Hauptzyklus abschliessen/wiedereröffnen, Auswertung je
  * Kategorie (aus dem Hauptbuch, Beträge in Rappen) und Kategorien mit Vorlagen pflegen.
  */
-export function FiscalYearsView({ initialYears, initialCategories, currency, canWrite, canReopen, readOnly = false, openFineCount = null }: Props) {
+export function FiscalYearsView({ initialYears, initialCategories, currency, canWrite, canReopen, readOnly = false, openFineCount = null, books = [] }: Props) {
   const t = useTranslations("finances");
   const tCommon = useTranslations("common");
+  // Aktives Buch (FB, 1.18): aus ?book= (sonst Standard); scoped Jahre/Kategorien/Salden dieser Ansicht.
+  const bookQ = useSearchParams().get("book");
+  const bk = (path: string) => withBook(path, bookQ);
   const locale = useLocale();
   const confirm = useConfirm();
   const showToast = useToast();
@@ -71,7 +78,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
   useEffect(() => {
     if (!selectedYearId) return;
     const requestId = ++requestRef.current;
-    browserApiFetch<LedgerBalances>(`/api/finance/ledger/balances?fiscal_year_id=${encodeURIComponent(selectedYearId)}`)
+    browserApiFetch<LedgerBalances>(bk(`/api/finance/ledger/balances?fiscal_year_id=${encodeURIComponent(selectedYearId)}`))
       .then((data) => { if (requestId === requestRef.current) setBalances(data ?? null); })
       .catch((error) => {
         if (requestId === requestRef.current) setBalances(null);
@@ -80,7 +87,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
   }, [selectedYearId, showToast, t]);
 
   async function reloadYears() {
-    const data = await browserApiFetch<FiscalYear[]>("/api/finance/fiscal-years").catch(() => null);
+    const data = await browserApiFetch<FiscalYear[]>(bk("/api/finance/fiscal-years")).catch(() => null);
     if (data) setYears(data);
   }
 
@@ -149,7 +156,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
   // ── Kategorien ──────────────────────────────────────────────────────────────
 
   async function reloadCategories() {
-    const data = await browserApiFetch<LedgerCategory[]>("/api/finance/categories").catch(() => null);
+    const data = await browserApiFetch<LedgerCategory[]>(bk("/api/finance/categories")).catch(() => null);
     if (data) setCategories(data);
   }
 
@@ -163,7 +170,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
           body: JSON.stringify({ name: draft.name.trim(), number: draft.number.trim() || null }),
         });
       } else {
-        await browserApiFetch("/api/finance/categories", {
+        await browserApiFetch(bk("/api/finance/categories"), {
           method: "POST",
           body: JSON.stringify({ name: draft.name.trim(), kind: draft.kind, number: draft.number.trim() || null }),
         });
@@ -207,7 +214,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
   async function applyYouthTemplate() {
     setBusy(true);
     try {
-      const data = await browserApiFetch<LedgerCategory[]>("/api/finance/categories/apply-template", {
+      const data = await browserApiFetch<LedgerCategory[]>(bk("/api/finance/categories/apply-template"), {
         method: "POST",
         body: JSON.stringify({ template: "youth" }),
       });
@@ -227,7 +234,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
 
   return (
     <div className="grid kasse">
-      <KasseHeader active="/finances/years" showAccountsTab openCount={openFineCount} lead={t("kasse.leadYears")} />
+      <KasseHeader active="/finances/years" showAccountsTab openCount={openFineCount} lead={t("kasse.leadYears")} books={books} />
       {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
 
       <section className="section-card finance-years" aria-label={t("fiscalYears.title")}>

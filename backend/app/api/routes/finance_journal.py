@@ -39,13 +39,20 @@ from app.schemas.journal import (
     JournalTemplateRead,
     JournalTemplateWrite,
 )
-from app.services import finance_event_service, finance_receipt_service, fiscal_year_service, journal_service, public_id_service
+from app.services import finance_book_service, finance_event_service, finance_receipt_service, fiscal_year_service, journal_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.ledger_service import LedgerError
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, stage_upload_to_disk
 
 router = APIRouter()
 audit = AuditService()
+
+
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -111,9 +118,17 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
     creator_ids = {e.created_by for e in entries if e.created_by}
     creators = dict(db.execute(select(AppUser.id, AppUser.display_name).where(AppUser.id.in_(creator_ids))).all()) if creator_ids else {}
     counts = finance_receipt_service.counts_for_entries(db, user, entry_ids)
-    until = fiscal_year_service.closed_until(db, tenant_id)
+    # Jahressperre je Buch (FB/1730): die Einträge können aus verschiedenen Büchern stammen.
+    _closed_cache: dict[int, object] = {}
+
+    def _closed_until(book_id: int):
+        if book_id not in _closed_cache:
+            _closed_cache[book_id] = fiscal_year_service.closed_until(db, book_id)
+        return _closed_cache[book_id]
+
     result: list[JournalEntryRead] = []
     for entry in entries:
+        until = _closed_until(entry.book_id)
         rows = lines_by_entry.get(entry.id, [])
         currency = rows[0][0].currency if rows else ""
         total = sum(line.debit_rappen for line, _account in rows)
@@ -165,16 +180,18 @@ def list_journal(
     text: str | None = Query(default=None, max_length=200),
     offset: int = Query(default=0, ge=0, le=100000),
     limit: int = Query(default=100, ge=1, le=100),
+    book: uuid.UUID | None = Query(default=None),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.ACCOUNTING, write=False)
     tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
     year_range = None
     if fiscal_year_id is not None:
         year = public_id_service.get_by_public_id(db, FiscalYear, fiscal_year_id, tenant_id=tenant_id)
-        if year is None:
+        if year is None or year.book_id != book_id:
             raise HTTPException(status_code=404, detail="Fiscal year not found")
         year_range = (year.start_date, year.end_date)
     account_internal = public_id_service.resolve_internal_id(db, LedgerAccount, account_id, tenant_id=tenant_id) if account_id else None
@@ -190,17 +207,21 @@ def list_journal(
         source=source if source in ("journal", "opening", "reversal", "simple", "invoice", "payment", "bank") else None,
         text=text,
     )
-    entries, has_more = journal_service.list_entries(db, tenant_id, flt=flt, offset=offset, limit=limit)
+    entries, has_more = journal_service.list_entries(db, book_id, flt=flt, offset=offset, limit=limit)
     return JournalListRead(items=_assemble(db, user, entries), has_more=has_more)
 
 
 @router.post("/finance/journal", response_model=JournalEntryRead, status_code=status.HTTP_201_CREATED)
-def create_journal(payload: JournalCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def create_journal(
+    payload: JournalCreate, book: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
     try:
         entry = journal_service.create_journal(
-            db, user.current_tenant_id, actor_user_id=user.user_id, entry_date=payload.entry_date,
+            db, user.current_tenant_id, book_id, actor_user_id=user.user_id, entry_date=payload.entry_date,
             description=payload.description, source=payload.source, lines=payload.lines,
         )
     except LedgerError as exc:
@@ -223,9 +244,10 @@ def reverse_journal(
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
+    original = _entry_or_404(db, user, entry_id)
     try:
         entry = journal_service.reverse_journal(
-            db, user.current_tenant_id, actor_user_id=user.user_id, entry_public_id=entry_id, reason=payload.reason
+            db, user.current_tenant_id, original.book_id, actor_user_id=user.user_id, entry_public_id=entry_id, reason=payload.reason
         )
     except LedgerError as exc:
         status_code = 404 if exc.code == "entry_not_found" else 409
@@ -275,19 +297,26 @@ def _template_read(db: Session, tenant_id: int, template) -> JournalTemplateRead
 
 
 @router.get("/finance/journal-templates", response_model=list[JournalTemplateRead])
-def list_templates(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def list_templates(
+    book: uuid.UUID | None = Query(default=None), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+):
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.ACCOUNTING, write=False)
-    return [_template_read(db, user.current_tenant_id, template) for template in journal_service.list_templates(db, user.current_tenant_id)]
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    return [_template_read(db, user.current_tenant_id, template) for template in journal_service.list_templates(db, book_id)]
 
 
 @router.post("/finance/journal-templates", response_model=JournalTemplateRead, status_code=status.HTTP_201_CREATED)
-def create_template(payload: JournalTemplateWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def create_template(
+    payload: JournalTemplateWrite, book: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
     try:
         template = journal_service.create_template(
-            db, user.current_tenant_id, actor_user_id=user.user_id, name=payload.name, lines=payload.lines
+            db, user.current_tenant_id, book_id, actor_user_id=user.user_id, name=payload.name, lines=payload.lines
         )
     except LedgerError as exc:
         raise _error(exc, 422) from exc
@@ -304,11 +333,13 @@ def create_template(payload: JournalTemplateWrite, db: Session = Depends(get_db)
 
 @router.patch("/finance/journal-templates/{template_id}", response_model=JournalTemplateRead)
 def update_template(
-    template_id: uuid.UUID, payload: JournalTemplateWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+    template_id: uuid.UUID, payload: JournalTemplateWrite, book: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
-    template = journal_service.get_template(db, user.current_tenant_id, template_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    template = journal_service.get_template(db, user.current_tenant_id, book_id, template_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
     try:
@@ -327,10 +358,14 @@ def update_template(
 
 
 @router.delete("/finance/journal-templates/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_template(template_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def delete_template(
+    template_id: uuid.UUID, book: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
-    template = journal_service.get_template(db, user.current_tenant_id, template_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    template = journal_service.get_template(db, user.current_tenant_id, book_id, template_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
     internal_id = template.id

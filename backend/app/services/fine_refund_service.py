@@ -75,15 +75,18 @@ def refund(
     if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == original.id)) is not None:
         raise FineRefundError("Die Bussen-Buchung ist schon storniert.", code="already_reversed")
 
-    ledger_service.ensure_chart(db, tenant_id)
+    # Rückerstattung läuft im Buch der Original-Buchung (FB/1730).
+    book_id = original.book_id
+    ledger_service.ensure_chart(db, book_id)
     category_id = db.scalar(
-        select(LedgerAccount.id).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.template_key == "fines")
+        select(LedgerAccount.id).where(LedgerAccount.book_id == book_id, LedgerAccount.template_key == "fines")
     )
-    on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, today)
-    if fiscal_year_service.closed_year_for(db, tenant_id, on) is not None:  # pragma: no cover - Absicherung
+    on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, book_id, today)
+    if fiscal_year_service.closed_year_for(db, book_id, on) is not None:  # pragma: no cover - Absicherung
         raise FineRefundError("Kein offenes Geschäftsjahr für die Gegenbuchung.", code="fiscal_year_closed")
     reversal = FinanceTransaction(
         account_id=original.account_id,
+        book_id=book_id,
         amount=-Decimal(str(original.amount)),
         description=_refund_text(db, tenant_id, original.description),
         transaction_date=on,

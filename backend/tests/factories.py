@@ -114,8 +114,14 @@ def make_protocol(
     return protocol
 
 
-def make_finance_account(db, tenant_id: int, name="Test Account") -> FinanceAccount:
-    account = FinanceAccount(tenant_id=tenant_id, name=name, currency_label="CHF")
+def make_finance_account(db, tenant_id: int, name="Test Account", *, book_id: int | None = None, currency_label: str = "CHF") -> FinanceAccount:
+    # Finanzbuch (FB, 1730): finance_account.book_id ist NOT NULL. Ohne Angabe das Standard-Buch der
+    # Organisation (legt es bei Bedarf an).
+    if book_id is None:
+        from app.services import finance_book_service
+
+        book_id = finance_book_service.default_book_id(db, tenant_id)
+    account = FinanceAccount(tenant_id=tenant_id, book_id=book_id, name=name, currency_label=currency_label)
     db.add(account)
     db.flush()
     return account

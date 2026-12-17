@@ -89,8 +89,8 @@ def entry_is_frozen(db: Session, entry: LedgerEntry) -> bool:
     """Journalbuchung in einem abgeschlossenen Geschäftsjahr: Belege nur noch ergänzen, nicht löschen."""
     return bool(
         db.scalar(
-            text("SELECT public.hocx_fiscal_year_closed(:tenant, :date)"),
-            {"tenant": entry.tenant_id, "date": entry.entry_date},
+            text("SELECT public.hocx_fiscal_year_closed(:book, :date)"),
+            {"book": entry.book_id, "date": entry.entry_date},
         )
     )
 

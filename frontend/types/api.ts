@@ -2989,6 +2989,18 @@ export type ProtocolFinanceView = {
   balances_at_protocol_date: Record<string, number>;
 };
 
+/** Finanzbuch (FB, 1.18): mehrere unabhängige Bücher/Kassen je Organisation. */
+export type FinanceBook = {
+  id: string;
+  name: string;
+  method: "cashbook" | "double";
+  chart: "jugendverein" | "verein" | null;
+  currency: string;
+  is_default: boolean;
+  is_archived: boolean;
+  created_at: string;
+};
+
 export type FinanceAccount = {
   /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
   is_foreign_currency?: boolean;

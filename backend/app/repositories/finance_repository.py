@@ -73,7 +73,11 @@ def to_rappen(amount: Decimal | float | int | None) -> int:
 class FinanceRepository:
     # ── Accounts ──────────────────────────────────────────────────────────────
 
-    def list_accounts(self, db: Session, tenant_id: int) -> list[FinanceAccountRead]:
+    @staticmethod
+    def _book_of_account(db: Session, account_id: int) -> int | None:
+        return db.scalar(select(FinanceAccount.book_id).where(FinanceAccount.id == account_id))
+
+    def list_accounts(self, db: Session, tenant_id: int, book_id: int | None = None) -> list[FinanceAccountRead]:
         tx_agg = (
             select(
                 FinanceTransaction.account_id.label("account_id"),
@@ -104,7 +108,7 @@ class FinanceRepository:
             .subquery()
         )
         org_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id))
-        rows = db.execute(
+        account_rows = (
             select(
                 FinanceAccount,
                 func.coalesce(tx_agg.c.balance, 0).label("balance"),
@@ -116,7 +120,10 @@ class FinanceRepository:
             .outerjoin(todo_fine_agg, todo_fine_agg.c.account_id == FinanceAccount.id)
             .where(FinanceAccount.tenant_id == tenant_id)
             .order_by(FinanceAccount.name)
-        ).all()
+        )
+        if book_id is not None:
+            account_rows = account_rows.where(FinanceAccount.book_id == book_id)
+        rows = db.execute(account_rows).all()
         return [
             FinanceAccountRead(
                 id=row.FinanceAccount.public_id,
@@ -149,7 +156,7 @@ class FinanceRepository:
             return None
         return self._account_with_balance(db, account)
 
-    def create_account(self, db: Session, tenant_id: int, payload: FinanceAccountCreate) -> FinanceAccountRead:
+    def create_account(self, db: Session, tenant_id: int, book_id: int, payload: FinanceAccountCreate) -> FinanceAccountRead:
         # Die Währung gilt für den ganzen Verein (tenant.finance_currency, Mandanten-Einstellungen)
         # FOR SHARE: eine gleichzeitige Währungsänderung (finance_settings.py, sperrt dieselbe Zeile)
         # wird abgewartet bzw. wartet bis nach diesem Commit - sonst bliebe das neue Konto auf der
@@ -157,6 +164,7 @@ class FinanceRepository:
         currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id).with_for_update(read=True)) or "CHF"
         account = FinanceAccount(
             tenant_id=tenant_id,
+            book_id=book_id,  # Finanzbuch (FB, 1730): das Geldkonto gehört zum aktiven Buch
             name=payload.name,
             # Fremdwährungskonto (1.13): eigene Währung, läuft in der Auswertung separat (keine Umrechnung)
             currency_label=payload.currency_label or currency,
@@ -270,11 +278,11 @@ class FinanceRepository:
             if value is not None
         ]
         income, expenses = Decimal(row.income), Decimal(row.expenses)
-        tenant_id = db.scalar(select(FinanceAccount.tenant_id).where(FinanceAccount.id == account_id))
+        book_id = self._book_of_account(db, account_id)
         fiscal_years = db.execute(
             select(FiscalYear.public_id, FiscalYear.label, FiscalYear.start_date, FiscalYear.end_date, FiscalYear.status)
             .where(
-                FiscalYear.tenant_id == tenant_id,
+                FiscalYear.book_id == book_id,
                 select(FinanceTransaction.id).where(
                     FinanceTransaction.account_id == account_id,
                     FinanceTransaction.transaction_date >= FiscalYear.start_date,
@@ -282,7 +290,7 @@ class FinanceRepository:
                 ).exists(),
             )
             .order_by(FiscalYear.start_date.desc())
-        ).all() if tenant_id is not None else []
+        ).all() if book_id is not None else []
         return {
             "fiscal_years": [
                 {"id": fy.public_id, "label": fy.label, "start_date": fy.start_date, "end_date": fy.end_date, "status": fy.status}
@@ -409,13 +417,14 @@ class FinanceRepository:
         if not ids:
             return {}
         locks: dict[int, tuple[str, str | None]] = {}
-        # Abgeschlossenes Geschäftsjahr zuerst: dort hilft nur noch ein Storno
-        tenant_id = db.scalar(select(FinanceAccount.tenant_id).where(FinanceAccount.id == transactions[0].account_id))
-        until = fiscal_year_service.closed_until(db, tenant_id) if tenant_id is not None else None
+        # Abgeschlossenes Geschäftsjahr zuerst: dort hilft nur noch ein Storno. Die Buchungen gehören
+        # alle zu einem Konto (list_transactions/einzelne tx) → dessen Buch bestimmt die Jahressperre.
+        book_id = self._book_of_account(db, transactions[0].account_id)
+        until = fiscal_year_service.closed_until(db, book_id) if book_id is not None else None
         if until is not None:
             for tx in transactions:
                 if tx.transaction_date <= until:
-                    locks[tx.id] = (LOCK_FISCAL_YEAR, fiscal_year_service.closed_label_for(db, tenant_id, tx.transaction_date, until))
+                    locks[tx.id] = (LOCK_FISCAL_YEAR, fiscal_year_service.closed_label_for(db, book_id, tx.transaction_date, until))
         protocol_ids = {tx.protocol_id for tx in transactions if tx.protocol_id is not None}
         if protocol_ids:
             finalized = {
@@ -543,7 +552,9 @@ class FinanceRepository:
                     code=LOCK_PROTOCOL,
                 )
             protocol_id = protocol.id
-        self._ensure_year_open(db, tenant_id, payload.transaction_date)
+        book_id = self._book_of_account(db, account_id)
+        if book_id is not None:
+            self._ensure_year_open(db, book_id, payload.transaction_date)
         tx = FinanceTransaction(
             account_id=account_id,
             amount=payload.amount,
@@ -574,8 +585,8 @@ class FinanceRepository:
             )
         self._ensure_editable(db, tx)
         if payload.transaction_date is not None:
-            # Auch das Zieldatum darf nicht in einem abgeschlossenen Geschäftsjahr liegen
-            self._ensure_year_open(db, tenant_id, payload.transaction_date)
+            # Auch das Zieldatum darf nicht in einem abgeschlossenen Geschäftsjahr des Buchs liegen
+            self._ensure_year_open(db, tx.book_id, payload.transaction_date)
         if payload.amount is not None:
             tx.amount = payload.amount
         if payload.description is not None:
@@ -615,8 +626,8 @@ class FinanceRepository:
             raise FinanceConflictError(
                 "Diese Buchung gehört zu einer Busse. Bitte die Busse wiedereröffnen oder zurückerstatten.", code=lock[0]
             )
-        on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, today)
-        self._ensure_year_open(db, tenant_id, on)
+        on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, tx.book_id, today)
+        self._ensure_year_open(db, tx.book_id, on)
         reversal = FinanceTransaction(
             account_id=tx.account_id,
             amount=-Decimal(tx.amount),
@@ -653,8 +664,8 @@ class FinanceRepository:
                 return reason, name
         return None
 
-    def _ensure_year_open(self, db: Session, tenant_id: int, on: date) -> None:
-        label = fiscal_year_service.closed_year_for(db, tenant_id, on)
+    def _ensure_year_open(self, db: Session, book_id: int, on: date) -> None:
+        label = fiscal_year_service.closed_year_for(db, book_id, on)
         if label is not None:
             raise FinanceConflictError(
                 f"Das Geschäftsjahr {label} ist abgeschlossen; Korrekturen nur noch per Storno.", code=LOCK_FISCAL_YEAR

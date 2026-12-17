@@ -31,7 +31,7 @@ from app.schemas.finance import (
     FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import finance_event_service, finance_receipt_service, ledger_service, public_id_service
+from app.services import finance_book_service, finance_event_service, finance_receipt_service, ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
@@ -48,13 +48,20 @@ def _conflict(exc: FinanceConflictError) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": exc.code, "message": str(exc)})
 
 
-def _category_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
-    """Kategorie aus dem Body im eigenen Mandanten auflösen; fremd/unbekannt = 422 wie ein
-    ungültiger Wert (kein Existenz-Orakel)."""
+def _category_id(db: Session, user: CurrentUser, book_id: int, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
+    """Kategorie aus dem Body im eigenen Mandanten und im Buch der Buchung auflösen; fremd/unbekannt =
+    422 wie ein ungültiger Wert (kein Existenz-Orakel)."""
     try:
-        return ledger_service.resolve_category_id(db, user.current_tenant_id, public_id, current_id=current_id)
+        return ledger_service.resolve_category_id(db, user.current_tenant_id, book_id, public_id, current_id=current_id)
     except ledger_service.LedgerError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+
+
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
 
 
 def _event_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
@@ -91,22 +98,26 @@ def _fiscal_period(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID | N
 
 @router.get("/finance/accounts", response_model=list[FinanceAccountRead])
 def list_accounts(
+    book: uuid.UUID | None = Query(default=None),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_READ)
-    return repo.list_accounts(db, user.current_tenant_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    return repo.list_accounts(db, user.current_tenant_id, book_id)
 
 
 @router.post("/finance/accounts", response_model=FinanceAccountRead, status_code=status.HTTP_201_CREATED)
 def create_account(
     payload: FinanceAccountCreate,
+    book: uuid.UUID | None = Query(default=None),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
     try:
-        created = repo.create_account(db, user.current_tenant_id, payload)
+        created = repo.create_account(db, user.current_tenant_id, book_id, payload)
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Account could not be created") from exc
@@ -336,7 +347,8 @@ def create_transaction(
         protocol_internal_id = public_id_service.resolve_internal_id(db, Protocol, payload.protocol_id, tenant_id=user.current_tenant_id)
         if protocol_internal_id is None or not AccessService().can_read_protocol(db, user, protocol_internal_id):
             raise HTTPException(status_code=404, detail="Protocol not found")
-    category_id = _category_id(db, user, payload.category_id)
+    book_id = repo._book_of_account(db, internal_id)
+    category_id = _category_id(db, user, book_id, payload.category_id)
     event_internal_id = _event_id(db, user, payload.event_id)
     try:
         created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id)
@@ -377,7 +389,7 @@ def update_transaction(
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
     category_id = (
-        _category_id(db, user, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
+        _category_id(db, user, existing.book_id, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
     )
     event_internal_id = (
         _event_id(db, user, payload.event_id, current_id=existing.event_id) if "event_id" in payload.model_fields_set else None
