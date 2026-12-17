@@ -187,16 +187,16 @@ def _counterparty(detail, sign: int) -> tuple[str | None, str | None]:
     return (name[:140] if name else None), (iban.replace(" ", "")[:34] if iban else None)
 
 
-def _acct_svcr_ref(entry, detail) -> str | None:
-    for node in (detail, entry):
-        if node is None:
-            continue
-        ref = _text(_path(node, "Refs"), "AcctSvcrRef") or _text(node, "AcctSvcrRef")
-        if ref:
-            return ref[:140]
-        e2e = _text(_path(node, "Refs"), "EndToEndId")
-        if e2e and e2e.upper() != "NOTPROVIDED":
-            return e2e[:140]
+def _ref_of(node) -> str | None:
+    """AcctSvcrRef bzw. EndToEndId eines Knotens (Ntry oder TxDtls), ohne Rückgriff auf andere Knoten."""
+    if node is None:
+        return None
+    ref = _text(_path(node, "Refs"), "AcctSvcrRef") or _text(node, "AcctSvcrRef")
+    if ref:
+        return ref[:140]
+    e2e = _text(_path(node, "Refs"), "EndToEndId")
+    if e2e and e2e.upper() != "NOTPROVIDED":
+        return e2e[:140]
     return None
 
 
@@ -254,13 +254,19 @@ def parse(data: bytes, *, max_entries: int, seccomp_program: str = "") -> dict:
             for ntry_dtls in _children(entry, "NtryDtls"):
                 tx_details.extend(_children(ntry_dtls, "TxDtls"))
 
+            entry_ref = _ref_of(entry)
             if tx_details:
                 # Sammelbuchung (Batch) in Einzeltransaktionen auflösen.
-                for detail in tx_details:
+                multi = len(tx_details) > 1
+                for index, detail in enumerate(tx_details):
                     amount, currency = _amount_rappen(detail)
                     sign = _sign(_text(detail, "CdtDbtInd") or entry_cd)
                     name, iban_cp = _counterparty(detail, sign)
-                    svcr = _acct_svcr_ref(entry, detail)
+                    # Zeilen-Schlüssel: eigene Detail-Referenz; sonst (im Batch) der Ntry-Schlüssel plus
+                    # stabilem Detail-Index, damit mehrere Sub-Buchungen mit geteiltem AcctSvcrRef NICHT
+                    # kollidieren (B2); bei Einzelbuchung der Ntry-Schlüssel wie bisher. Sonst Hash (Dienst).
+                    detail_ref = _ref_of(detail)
+                    svcr = detail_ref or (f"{entry_ref}#{index}" if (entry_ref and multi) else entry_ref)
                     lines.append({
                         "amount_rappen": sign * abs(amount),
                         "currency": currency,

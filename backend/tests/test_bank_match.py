@@ -12,10 +12,10 @@ from tests.bank_setup import make_open_invoice, setup_book
 pytestmark = pytest.mark.serial
 
 
-def _line(tenant_id, book_id, account_id, *, amount, reference=None, name=None, remittance=None):
+def _line(tenant_id, book_id, account_id, *, amount, reference=None, name=None, remittance=None, currency="CHF"):
     return BankStatementLine(
         tenant_id=tenant_id, book_id=book_id, finance_account_id=account_id, bank_ref="x",
-        amount_rappen=amount, currency="CHF", reference=reference, counterparty_name=name, remittance=remittance,
+        amount_rappen=amount, currency=currency, reference=reference, counterparty_name=name, remittance=remittance,
     )
 
 
@@ -119,6 +119,15 @@ def test_cross_book_reference_match(db):
     line = _line(tenant.id, book_a.id, bank_a.id, amount=4995, reference=inv_b.reference)
     s = bank_match.match_line(db, line, has_invoicing=True)
     assert s["confidence"] == "exact" and s["cross_book"] is True
+
+
+def test_eur_reference_not_matched_to_chf_invoice(db):
+    # M2: Fremdwährung wird nie 1:1 gegen eine CHF-Rechnung als Treffer gewertet.
+    tenant, bank, book, admin = setup_book(db, "Match EUR")
+    inv = make_open_invoice(db, book, admin, amount_rappen=4995)
+    line = _line(tenant.id, book.id, bank.id, amount=4995, reference=inv.reference, currency="EUR")
+    s = bank_match.match_line(db, line, has_invoicing=True)
+    assert s["type"] == "simple_booking"
 
 
 def test_no_invoicing_feature_only_simple(db):

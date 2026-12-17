@@ -164,7 +164,14 @@ def get_settings(book: Annotated[uuid.UUID | None, Query()] = None,
                  db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.ACCOUNTING, write=False)
-    book_obj = _book_or_404(db, user.current_tenant_id, book)
+    # Leseweg: kein Standard-Buch anlegen (kein Schreiben auf GET, SECURITY-RULES 3.1). Ohne Buch die
+    # Werkseinstellungen zurückgeben.
+    try:
+        book_obj = finance_book_service.resolve_book(db, user.current_tenant_id, book, create_default=False)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
+    if book_obj is None:
+        return sch.BankSettingsRead(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[10, 30])
     return sch.BankSettingsRead(
         bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
         reminder_after_days=list(book_obj.reminder_after_days or [10, 30]),

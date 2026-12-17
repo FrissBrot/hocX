@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -42,6 +43,28 @@ class BankStatementError(ValueError):
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _rappen_to_decimal(rappen: int) -> Decimal:
+    """Rappen-Integer -> CHF-Decimal (nie float; Rappen-Disziplin, finance-zero-error)."""
+    return Decimal(rappen) / Decimal(100)
+
+
+def _max_tx_id(db: Session) -> int:
+    return int(db.scalar(select(func.coalesce(func.max(FinanceTransaction.id), 0))) or 0)
+
+
+def _new_tx_ids_since(db: Session, max_before: int, account_ids: set[int]) -> list[int]:
+    """Alle seit ``max_before`` auf den betroffenen Geldkonten neu erzeugten (nicht-Storno) Buchungen -
+    die Zahlung inkl. Kassenbuch-Splits und der Überzahlungs-Rest. Mandanten-gescoped über RLS."""
+    rows = db.scalars(
+        select(FinanceTransaction.id).where(
+            FinanceTransaction.id > max_before,
+            FinanceTransaction.account_id.in_(account_ids),
+            FinanceTransaction.reversal_of_id.is_(None),
+        )
+    )
+    return sorted(int(r) for r in rows)
 
 
 # ── Import ────────────────────────────────────────────────────────────────────────────────────
@@ -216,6 +239,9 @@ def _book_invoice_payment(
         raise BankStatementError("Nur Gutschriften lassen sich einer Rechnung zuordnen.", code="not_a_credit")
     if invoice.status not in ("issued", "partially_paid"):
         raise BankStatementError("Die Rechnung ist nicht offen.", code="invoice_not_open")
+    # Fremdwährung wird nie 1:1 gegen eine Rechnung gebucht (Release 1.18: nur CHF).
+    if line.currency != invoice.currency:
+        raise BankStatementError("Währung der Zahlung passt nicht zur Rechnung.", code="currency_mismatch")
 
     open_rappen = _open_rappen(db, invoice)
     if open_rappen <= 0:
@@ -238,6 +264,7 @@ def _book_invoice_payment(
         note = None
 
     paid_on = line.value_date or line.booking_date or swiss_today()
+    max_before = _max_tx_id(db)
     payment = invoice_service.add_payment(
         db, invoice, actor_user_id=actor_user_id or 0, amount_rappen=pay_amount, paid_on=paid_on,
         finance_account_public_id=account.public_id, source="bank", auto=auto, note=note,
@@ -248,6 +275,10 @@ def _book_invoice_payment(
     remainder = line.amount_rappen - pay_amount
     if remainder > 0:
         _book_overpayment_remainder(db, line, invoice, remainder, actor_user_id=actor_user_id)
+    db.flush()
+    # Alle neu erzeugten Buchungen (Zahlung inkl. Kassenbuch-Splits + Überzahlungs-Rest) merken, damit
+    # «Rückgängig» sie vollständig storniert (B1/M3): Konto der Zahlung (ggf. Rechnungs-Buch) + Zeilenkonto.
+    line.booked_transaction_ids = _new_tx_ids_since(db, max_before, {account.id, line.finance_account_id})
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
     db.flush()
 
@@ -262,7 +293,7 @@ def _book_overpayment_remainder(
     tx = FinanceTransaction(
         account_id=line.finance_account_id,
         book_id=line.book_id,
-        amount=(remainder / 100),
+        amount=_rappen_to_decimal(remainder),
         description=f"Überzahlung Rechnung {invoice.number}",
         transaction_date=line.value_date or line.booking_date or swiss_today(),
         category_id=category_id,
@@ -277,7 +308,7 @@ def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | Non
     tx = FinanceTransaction(
         account_id=line.finance_account_id,
         book_id=line.book_id,
-        amount=(line.amount_rappen / 100),
+        amount=_rappen_to_decimal(line.amount_rappen),
         description=description,
         transaction_date=line.value_date or line.booking_date or swiss_today(),
         category_id=category_id,
@@ -285,6 +316,7 @@ def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | Non
     db.add(tx)
     db.flush()
     line.finance_transaction_id = tx.id
+    line.booked_transaction_ids = [tx.id]
     _mark_booked(line, auto=False, actor_user_id=actor_user_id)
     db.flush()
 
@@ -377,6 +409,9 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
         invoice = public_id_service.get_by_public_id(db, Invoice, uuid.UUID(inv_pub), tenant_id=record.tenant_id) if inv_pub else None
         if invoice is None or invoice.status not in ("issued", "partially_paid"):
             continue
+        # Zeilensperre auf der Rechnung: zwei gleichzeitige Importe desselben Zahlungseingangs können
+        # nicht beide buchen (der zweite sieht den geänderten offenen Betrag unter der Sperre).
+        db.execute(select(Invoice.id).where(Invoice.id == invoice.id).with_for_update())
         if _open_rappen(db, invoice) != line.amount_rappen:
             continue  # zwischenzeitlich verändert: nicht mehr sicher
         _book_invoice_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id)
@@ -401,27 +436,33 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
         raise BankStatementError("Nur gebuchte Zeilen lassen sich rückgängig machen.", code="not_booked")
     today = today or swiss_today()
 
-    tx = db.get(FinanceTransaction, line.finance_transaction_id) if line.finance_transaction_id else None
-    booking_date = tx.transaction_date if tx is not None else (line.value_date or line.booking_date or today)
-    closed = fiscal_year_service.closed_year_for(db, line.book_id, booking_date)
-    if closed is not None:
-        raise BankStatementError("Das Geschäftsjahr der Buchung ist abgeschlossen; Rückgängig nicht möglich.", code="year_closed")
-    reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, line.book_id, today)
+    tx_ids = list(line.booked_transaction_ids or [])
+    if not tx_ids and line.finance_transaction_id:
+        tx_ids = [line.finance_transaction_id]
+    txs = [tx for tid in tx_ids if (tx := db.get(FinanceTransaction, tid)) is not None]
 
+    # Rückgängig nur, wenn KEINE der zugehörigen Buchungen in einem abgeschlossenen Jahr liegt
+    # (je Buch geprüft; die Zahlung kann buchübergreifend in einem anderen Buch liegen).
+    for tx in txs:
+        if fiscal_year_service.closed_year_for(db, tx.book_id, tx.transaction_date) is not None:
+            raise BankStatementError("Das Geschäftsjahr der Buchung ist abgeschlossen; Rückgängig nicht möglich.", code="year_closed")
+
+    # Gegen-Zahlung (die Rechnung wird wieder offen) ...
     payment = db.get(InvoicePayment, line.invoice_payment_id) if line.invoice_payment_id else None
     if payment is not None:
         invoice = db.get(Invoice, payment.invoice_id)
-        _reverse_payment(db, payment, invoice, reverse_on=reverse_on, actor_user_id=actor_user_id)
-    elif tx is not None:
-        _reverse_transaction(db, tx, reverse_on=reverse_on)
+        _reverse_payment(db, payment, invoice, reverse_on=today, actor_user_id=actor_user_id)
 
-    # Überzahlungs-Rest-Buchung (einfache Buchung derselben Zeile) ebenfalls stornieren, falls vorhanden.
-    if payment is not None and tx is not None and tx.id != payment.finance_transaction_id:
+    # ... und Storno ALLER beim Bestätigen erzeugten Buchungen (Zahlung, Kassenbuch-Splits, Rest),
+    # jede im offenen Jahr ihres eigenen Buchs.
+    for tx in txs:
+        reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, tx.book_id, today)
         _reverse_transaction(db, tx, reverse_on=reverse_on)
 
     line.status = "suggested"
     line.invoice_payment_id = None
     line.finance_transaction_id = None
+    line.booked_transaction_ids = None
     line.auto = False
     line.undone_at = _now()
     line.undone_by = actor_user_id
@@ -433,12 +474,9 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
 
 
 def _reverse_payment(db: Session, payment: InvoicePayment, invoice: Invoice | None, *, reverse_on: date, actor_user_id: int) -> None:
-    """Storno einer Bank-Zahlung: Gegen-Zahlung (negativ) + Storno der zugehörigen Buchung; die
-    Rechnung wird wieder offen."""
-    if payment.finance_transaction_id:
-        tx = db.get(FinanceTransaction, payment.finance_transaction_id)
-        if tx is not None and not _is_reversed(db, tx.id):
-            _reverse_transaction(db, tx, reverse_on=reverse_on)
+    """Storno einer Bank-Zahlung: Gegen-Zahlung (negativ), damit die Rechnung wieder offen wird. Die
+    zugehörigen Buchungen storniert ``undo_line`` über ``booked_transaction_ids`` (hier NICHT, sonst
+    doppelt)."""
     reversal = InvoicePayment(
         tenant_id=payment.tenant_id, invoice_id=payment.invoice_id, amount_rappen=-payment.amount_rappen,
         paid_on=reverse_on, source=payment.source, auto=False, reversed_payment_id=payment.id,

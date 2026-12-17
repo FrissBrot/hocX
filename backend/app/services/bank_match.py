@@ -134,9 +134,12 @@ def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> 
     tenant_id = line.tenant_id
     book_id = line.book_id
     amount = line.amount_rappen
+    # Rechnungsabgleich nur in Franken (Release 1.18 nur CHF): eine Fremdwährung wird nie 1:1 gegen
+    # eine CHF-Rechnung als Treffer gewertet, sondern läuft über die einfache Buchung (Regel 5).
+    can_match_invoice = has_invoicing and amount > 0 and line.currency == "CHF"
 
     # Nur Gutschriften und nur mit Rechnungsmodul gegen Rechnungen abgleichen.
-    if has_invoicing and amount > 0 and line.reference:
+    if can_match_invoice and line.reference:
         invoice = _invoice_by_reference(db, tenant_id, line.reference)
         if invoice is not None:
             cross_book = invoice.book_id != book_id
@@ -154,7 +157,7 @@ def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> 
             # draft/cancelled mit dieser Referenz: wie keine Rechnung -> weiter.
 
     # Regel 4: ohne (passende) Referenz, Betrag + Name eindeutig.
-    if has_invoicing and amount > 0 and line.counterparty_name:
+    if can_match_invoice and line.counterparty_name:
         matches = _name_amount_match(db, tenant_id, book_id, line.counterparty_name, amount)
         if len(matches) == 1:
             invoice = matches[0]

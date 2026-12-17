@@ -193,6 +193,7 @@ def _bank_statement_line() -> None:
             suggestion jsonb,
             invoice_payment_id bigint REFERENCES invoice_payment(id) ON DELETE SET NULL,
             finance_transaction_id bigint REFERENCES finance_transaction(id) ON DELETE SET NULL,
+            booked_transaction_ids bigint[],
             decided_by bigint REFERENCES app_user(id) ON DELETE SET NULL,
             decided_at timestamptz,
             auto boolean NOT NULL DEFAULT false,

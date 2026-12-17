@@ -196,6 +196,51 @@ def test_undo_blocked_in_closed_year(db):
     assert exc.value.code == "year_closed"
 
 
+def test_overpayment_undo_restores_balance(db):
+    # B1-Regression: Überzahlung bucht offenen Betrag + Rest; Rückgängig muss BEIDE stornieren.
+    tenant, bank, book, admin = setup_book(db, "OverUndo")
+    inv = make_open_invoice(db, book, admin, amount_rappen=4000)
+    rec = svc.import_statement(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id,
+                               data=_camt(("50.00", inv.reference)), has_invoicing=True)
+    db.flush()
+    line = _lines(db, rec)[0]
+    svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
+    db.flush(); db.refresh(inv)
+    assert inv.status == "paid" and _money_balance(db, bank.id) == 5000
+    assert len(line.booked_transaction_ids or []) == 2   # Zahlung + Überzahlungs-Rest
+    svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+    db.flush(); db.refresh(inv)
+    assert inv.status == "issued"
+    assert _money_balance(db, bank.id) == 0              # Rest-Buchung ebenfalls storniert -> Saldo 0
+
+
+def test_batch_import_keeps_all_lines(db):
+    # B2-Regression: Sammelbuchung (eine Ntry, zwei TxDtls, geteilter AcctSvcrRef) -> zwei Zeilen.
+    tenant, bank, book, admin = setup_book(db, "Batch")
+    inv1 = make_open_invoice(db, book, admin, amount_rappen=4995, name="Eins")
+    inv2 = make_open_invoice(db, book, admin, amount_rappen=6000, name="Zwei")
+    data = build_camt053([Entry(acct_svcr_ref="SAMMEL-1", booking_date=_BOOK_DAY, value_date=_BOOK_DAY, txs=[
+        Tx(amount="49.95", reference=inv1.reference), Tx(amount="60.00", reference=inv2.reference)])])
+    rec = svc.import_statement(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id, data=data, has_invoicing=True)
+    db.flush()
+    lines = _lines(db, rec)
+    assert rec.line_count == 2 and len(lines) == 2        # keine Zeile als «Duplikat» verworfen
+    assert all(l.suggestion["confidence"] == "exact" for l in lines)
+
+
+def test_eur_line_not_booked_against_chf_invoice(db):
+    # M2-Regression: EUR-Gutschrift trifft eine CHF-Rechnung nicht als Treffer.
+    tenant, bank, book, admin = setup_book(db, "EurGuard")
+    inv = make_open_invoice(db, book, admin, amount_rappen=4995)
+    data = build_camt053([Entry(acct_svcr_ref="EUR-X", booking_date=_BOOK_DAY, value_date=_BOOK_DAY, txs=[
+        Tx(amount="49.95", reference=inv.reference, currency="EUR")])])
+    rec = svc.import_statement(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id, data=data, has_invoicing=True)
+    db.flush()
+    line = _lines(db, rec)[0]
+    assert line.currency == "EUR"
+    assert line.suggestion["type"] == "simple_booking"    # nie 1:1 gegen die CHF-Rechnung
+
+
 def test_simple_booking_for_unmatched_debit(db):
     tenant, bank, book, admin = setup_book(db, "Simple A")
     # Belastung mit Bankspesen-Text -> Vorschlag einfache Buchung; bestätigen mit Kategorie.

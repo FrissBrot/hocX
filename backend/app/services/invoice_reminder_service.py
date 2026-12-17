@@ -45,7 +45,8 @@ class ReminderError(ValueError):
 
 
 def _stages(book: FinanceBook) -> list[int]:
-    days = [int(d) for d in (book.reminder_after_days or []) if d]
+    # Aufsteigend sortiert (Stufe 1 = früher): eine absteigende Eingabe darf Stufe 1 nicht überspringen.
+    days = sorted({int(d) for d in (book.reminder_after_days or []) if d})
     return days[:2]
 
 

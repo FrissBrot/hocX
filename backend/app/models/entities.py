@@ -3156,6 +3156,9 @@ class BankStatementLine(Base):
     suggestion: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     invoice_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_payment.id", ondelete="SET NULL"))
     finance_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
+    # Alle beim Bestätigen erzeugten Buchungen (Zahlung inkl. Kassenbuch-Splits + Überzahlungs-Rest);
+    # «Rückgängig» storniert genau diese (F6, 1770).
+    booked_transaction_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
