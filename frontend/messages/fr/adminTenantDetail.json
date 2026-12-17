@@ -36,7 +36,8 @@
     "export": "Exporter",
     "cleanup": "Nettoyer",
     "delete": "Supprimer",
-    "id": "ID du client"
+    "id": "ID du client",
+    "financeArchive": "Archive financière"
   },
   "overview": {
     "users": "Utilisateurs",

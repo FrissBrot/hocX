@@ -20,10 +20,12 @@ export type RetentionPolicy = {
   unlinked_gallery_years: number | null;
   /** Verlauf alter Kontaktwerte (1.17): Monate, null = unbegrenzt (ab Werk) */
   contact_history_months: number | null;
+  /** Aufbewahrung Finanzen (FX, 1.18): Pflichtfrist in Jahren, immer aktiv, nie unter 10 */
+  finance_years: number;
   auto_apply: boolean;
 };
 
-export type ProposalKind = "submission_upload" | "gallery_image";
+export type ProposalKind = "submission_upload" | "gallery_image" | "finance_year";
 
 export type RetentionProposal = {
   id: string;
@@ -35,13 +37,14 @@ export type RetentionProposal = {
 
 type DecisionResult = { applied: number; dismissed: number; failed: number; missing: number };
 
-const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply">; unit: "months" | "years"; max: number; initial: number }[] = [
+// finance_years ist eine Pflichtfrist (immer aktiv, >= 10), kein ein-/ausschaltbarer Regel-Eintrag.
+const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply" | "finance_years">; unit: "months" | "years"; max: number; initial: number }[] = [
   { key: "submissions_months", unit: "months", max: 240, initial: 12 },
   { key: "unlinked_gallery_years", unit: "years", max: 50, initial: 5 },
   // Aus = Verlauf unbegrenzt (Entscheid R5); eingeschaltet löscht der Job contact_history_purge ältere Zeilen
   { key: "contact_history_months", unit: "months", max: 600, initial: 24 },
 ];
-const KINDS: ProposalKind[] = ["submission_upload", "gallery_image"];
+const KINDS: ProposalKind[] = ["submission_upload", "gallery_image", "finance_year"];
 const PAGE_SIZE = 25;
 
 type RuleKey = (typeof RULES)[number]["key"];
@@ -121,6 +124,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
     all: proposals.length,
     submission_upload: proposals.filter((item) => item.kind === "submission_upload").length,
     gallery_image: proposals.filter((item) => item.kind === "gallery_image").length,
+    finance_year: proposals.filter((item) => item.kind === "finance_year").length,
   }), [proposals]);
   const shown = filter === "all" ? proposals : proposals.filter((item) => item.kind === filter);
   const page = shown.slice(offset, offset + PAGE_SIZE);
@@ -334,7 +338,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                   />
                 </td>
                 <td>{label}</td>
-                <td><Badge variant={item.kind === "submission_upload" ? "warning" : "neutral"}>{t(`kindLabel.${item.kind}`)}</Badge></td>
+                <td><Badge variant={item.kind === "submission_upload" ? "warning" : item.kind === "finance_year" ? "info" : "neutral"}>{t(`kindLabel.${item.kind}`)}</Badge></td>
                 <td className="muted num">{item.reference_date ? formatDate(item.reference_date) : "–"}</td>
               </tr>
             );

@@ -494,6 +494,13 @@
     "deletionCancel": "Annuler la suppression",
     "deletionCancelled": "Suppression annulée, organisation débloquée",
     "deletionCancelFailed": "La suppression n’a pas pu être annulée",
-    "deletionPendingBanner": "Programmée pour suppression : l’organisation est bloquée et sera supprimée définitivement à partir du {date}. D’ici là, la suppression peut être annulée."
+    "deletionPendingBanner": "Programmée pour suppression : l’organisation est bloquée et sera supprimée définitivement à partir du {date}. D’ici là, la suppression peut être annulée.",
+    "financeArchiveTitle": "Télécharger l'archive financière",
+    "financeArchiveTitleNamed": "Archive financière de « {name} »",
+    "financeArchiveDescription": "Comptabilité, comptes annuels, factures et justificatifs de tous les livres dans un ZIP chiffré - pour la conservation légale (10 ans) avant la suppression de l'organisation.",
+    "financeArchivePasswordLabel": "Mot de passe",
+    "financeArchivePasswordHelp": "Protège l'archive (AES-256). Sans ce mot de passe, elle ne pourra pas être ouverte.",
+    "financeArchiveDownload": "Télécharger",
+    "financeArchiveFailed": "L'archive financière n'a pas pu être créée"
   }
 }

@@ -11,7 +11,7 @@ import type { DpaState } from "./dpa-section";
 import type { RetentionProposal } from "./retention-settings";
 
 const initialState = { statistics_per_person_public: false, privacy_notice_url: null };
-const policy = { submissions_months: 12, unlinked_gallery_years: null, contact_history_months: null, auto_apply: false };
+const policy = { submissions_months: 12, unlinked_gallery_years: null, contact_history_months: null, finance_years: 10, auto_apply: false };
 const proposal = (id: string, kind: RetentionProposal["kind"] = "submission_upload"): RetentionProposal => ({
   id, kind, label: `Eintrag ${id}`, reference_date: "2025-08-31", created_at: "2026-11-30T03:00:00Z",
 });

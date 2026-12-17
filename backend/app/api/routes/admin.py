@@ -1344,6 +1344,52 @@ def export_tenant(
     ))
 
 
+class FinanceArchiveRequest(BaseModel):
+    password: str = Field(min_length=12, max_length=256)
+
+
+@router.post("/tenants/{tenant_id}/finance-archive", dependencies=[Depends(require_step_up("tenant-delete"))])
+def export_finance_archive(
+    tenant_id: uuid.UUID,
+    payload: FinanceArchiveRequest,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """Finanzarchiv vor der Organisations-Löschung (FX, 1.18): Buchhaltung, Rechnungen und Belege
+    aller Bücher als AES-ZIP, zur gesetzlichen Aufbewahrung (10 Jahre, OR 958f). Nach dem Vormerken
+    zur Löschung ist kein Login mehr möglich, darum erzeugt es der Plattform-Admin hier - vor oder
+    nach dem Vormerken. POST, damit das Passwort nie in einer URL steht; AES-ZIP (§4.4)."""
+    from app.services.data_export import finance_archive
+    from app.services.data_export.archive import safe_name as safe_export_name, validate_password
+
+    internal_tenant_id = _resolve_tenant_id(db, tenant_id)
+    tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == internal_tenant_id))
+    if tenant_name is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    try:
+        password = validate_password(payload.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        path, stats = finance_archive.build_now(db, internal_tenant_id, tenant_name, password=password, language="de")
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Finance archive could not be built") from exc
+    audit.log(
+        db, action="admin.finance_archive_exported", actor_email=current_admin.email, tenant_id=internal_tenant_id,
+        entity_type="tenant", entity_id=internal_tenant_id,
+        # Nur Zähler, nie Inhalte oder Namen (Rechnungen/Belege enthalten Personendaten)
+        details={"books": stats["books"], "years": stats["years"], "invoices": stats["invoices"]},
+    )
+    filename = f"Finanzarchiv-{safe_export_name(tenant_name, 'Organisation')}-{datetime.now(timezone.utc):%Y%m%d}.zip"
+    return release_for_stream(db, FileResponse(
+        path,
+        filename=filename,
+        media_type="application/zip",
+        background=BackgroundTask(lambda: path.unlink(missing_ok=True)),
+    ))
+
+
 
 # Generous (tenant exports can legitimately be large - full history, abgabebox files) but
 # finite, so a single request can't buffer an unbounded amount into memory before any check

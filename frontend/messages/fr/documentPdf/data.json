@@ -229,7 +229,10 @@
       "event_attendance": "Présences aux rendez-vous",
       "contact": "Coordonnées",
       "contact_history": "Coordonnées – historique",
-      "assistant_history": "Assistant IA – historique"
+      "assistant_history": "Assistant IA – historique",
+      "invoices": "Factures",
+      "invoice_payments": "Paiements",
+      "invoice_reminders": "Rappels de paiement"
     },
     "col": {
       "first_name": "Prénom",
@@ -357,7 +360,14 @@
       "question": "Question",
       "answer_kind": "Type de réponse",
       "answer": "Réponse",
-      "confidential": "Confidentiel"
+      "confidential": "Confidentiel",
+      "number": "Numéro",
+      "issue_date": "Date de facture",
+      "paid": "Payé",
+      "reference": "Référence",
+      "paid_on": "Payé le",
+      "level": "Niveau",
+      "book": "Livre"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -423,6 +433,18 @@
       "protocolsWithoutPdf": "Procès-verbaux clôturés sans PDF enregistré (à ouvrir dans hocX et exporter en PDF) :",
       "missingFiles": "Non inclus car introuvables dans le stockage : {count} fichier(s)."
     },
-    "tenantReadme": "Export de l’organisation {tenant}, créé le {date}.\n\nTableaux (Excel) : membres, rendez-vous, présences (personne × séance), amendes, finances (une feuille par compte), tâches et, dans le dossier Listes, un fichier par liste. Noms au lieu de numéros internes, dates au format JJ.MM.AAAA, montants en nombres.\nProcès-verbaux : le dernier PDF généré de chaque procès-verbal clôturé.\n{files}\n\nLes identifiants (mots de passe, clés à deux facteurs, liens) ne sont pas inclus. À conserver en lieu sûr : le fichier contient des données personnelles."
+    "tenantReadme": "Export de l’organisation {tenant}, créé le {date}.\n\nTableaux (Excel) : membres, rendez-vous, présences (personne × séance), amendes, finances (une feuille par compte), tâches et, dans le dossier Listes, un fichier par liste. Noms au lieu de numéros internes, dates au format JJ.MM.AAAA, montants en nombres.\nProcès-verbaux : le dernier PDF généré de chaque procès-verbal clôturé.\n{files}\n\nLes identifiants (mots de passe, clés à deux facteurs, liens) ne sont pas inclus. À conserver en lieu sûr : le fichier contient des données personnelles.",
+    "finance": {
+      "folderJournal": "Journal",
+      "folderAnnual": "Comptes annuels",
+      "folderInvoices": "Factures",
+      "balanceSheet": "Bilan",
+      "incomeStatement": "Compte de résultat",
+      "invoices": "Factures",
+      "recipient": "Destinataire",
+      "total": "Total",
+      "result": "Résultat de l'exercice",
+      "readme": "Archive financière de l'organisation {tenant}, créée le {date}.\\n\\nCette archive contient la comptabilité (journal), les comptes annuels, toutes les factures (liste et PDF) et les justificatifs de tous les livres - pour la conservation légale de dix ans. À conserver en lieu sûr."
+    }
   }
 }

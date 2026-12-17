@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
 from app.models import RetentionProposal, StoredFile, SubmissionUpload, TenantRetentionPolicy
+from app.services import finance_retention_service
 
 _logger = logging.getLogger(__name__)
 
@@ -34,7 +35,8 @@ _MAX_PER_RULE = 2000
 
 def get_policy(db: Session, tenant_id: int) -> TenantRetentionPolicy:
     policy = db.get(TenantRetentionPolicy, tenant_id)
-    return policy if policy is not None else TenantRetentionPolicy(tenant_id=tenant_id, auto_apply=False)
+    # Finanz-Aufbewahrung ist Pflicht (>= 10 Jahre), auch ohne gespeicherte Zeile.
+    return policy if policy is not None else TenantRetentionPolicy(tenant_id=tenant_id, auto_apply=False, finance_years=10)
 
 
 def save_policy(db: Session, tenant_id: int, values: dict[str, Any]) -> TenantRetentionPolicy:
@@ -45,7 +47,7 @@ def save_policy(db: Session, tenant_id: int, values: dict[str, Any]) -> TenantRe
     policy = db.scalar(
         select(TenantRetentionPolicy).where(TenantRetentionPolicy.tenant_id == tenant_id).with_for_update().execution_options(populate_existing=True)
     )
-    for key in ("submissions_months", "unlinked_gallery_years", "contact_history_months", "auto_apply"):
+    for key in ("submissions_months", "unlinked_gallery_years", "contact_history_months", "finance_years", "auto_apply"):
         if key in values:
             setattr(policy, key, values[key])
     policy.updated_at = datetime.now(UTC)
@@ -92,6 +94,11 @@ def _candidates(db: Session, policy: TenantRetentionPolicy, *, only: tuple[str, 
             ORDER BY s.created_at, s.id LIMIT :limit
         """), {**params, "years": policy.unlinked_gallery_years}).mappings().all()
         found += [{"kind": "gallery_image", "subject_id": r["id"], "label": r["original_name"], "reference_date": r["ref"]} for r in rows]
+    # Finanzdaten abgeschlossener Geschäftsjahre (FX, 1790), über ALLE Bücher des Mandanten. Immer
+    # aktiv (Pflichtfrist >= 10 Jahre); nie auto_apply (nicht in AUTO_KINDS).
+    if policy.finance_years and kind in (None, finance_retention_service.KIND):
+        only_subject = subject if kind == finance_retention_service.KIND else None
+        found += finance_retention_service.due_fiscal_years(db, policy.tenant_id, policy.finance_years, only=only_subject)
     return found
 
 
@@ -234,6 +241,11 @@ def _apply(db: Session, tenant_id: int, kind: str, subject_id: int) -> None:
         if stored is not None:
             # Galerie-Verweise lösen, dann FileEraser (journalisiert); anderswo verwendete Dateien bleiben.
             erasure_journal.erase_gallery_file(db, stored)
+        return
+    if kind == finance_retention_service.KIND:
+        # Finanzdaten des Geschäftsjahres (Rechnungen, Zahlungen, Kontoauszugzeilen, Belege) löschen;
+        # das Journal bleibt. Mandanten- und buchscharf, idempotent.
+        finance_retention_service.delete_fiscal_year_data(db, tenant_id, subject_id)
         return
     raise ValueError(f"Unbekannte Art: {kind}")
 

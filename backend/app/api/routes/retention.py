@@ -26,6 +26,8 @@ class RetentionPolicyRead(BaseModel):
     unlinked_gallery_years: int | None = None
     # Verlauf der Kontaktdaten (1.17): Monate, None = unbegrenzt (ab Werk)
     contact_history_months: int | None = None
+    # Aufbewahrung Finanzen (FX, 1.18): Jahre, Pflichtfrist >= 10, nicht abschaltbar
+    finance_years: int = 10
     auto_apply: bool = False
 
 
@@ -36,12 +38,14 @@ class RetentionPolicyUpdate(BaseModel):
     unlinked_gallery_years: int | None = Field(default=None, ge=1, le=50)
     # Nur wenn mitgeschickt (ältere Oberflächen setzen die Frist so nicht still auf «unbegrenzt» zurück)
     contact_history_months: int | None = Field(default=None, ge=1, le=600)
+    # Finanz-Aufbewahrung lässt sich verlängern, aber nie unter die gesetzlichen 10 Jahre senken.
+    finance_years: int | None = Field(default=None, ge=10, le=100)
     auto_apply: bool = False
 
 
 class RetentionProposalRead(BaseModel):
     id: uuid.UUID
-    kind: Literal["submission_upload", "gallery_image"]
+    kind: Literal["submission_upload", "gallery_image", "finance_year"]
     label: str | None = None
     reference_date: date | None = None
     created_at: datetime
@@ -65,6 +69,7 @@ def _policy_read(policy) -> RetentionPolicyRead:
     return RetentionPolicyRead(
         submissions_months=policy.submissions_months,
         unlinked_gallery_years=policy.unlinked_gallery_years, contact_history_months=policy.contact_history_months,
+        finance_years=policy.finance_years if policy.finance_years is not None else 10,
         auto_apply=bool(policy.auto_apply),
     )
 
@@ -81,6 +86,10 @@ def update_retention_policy(payload: RetentionPolicyUpdate, db: Session = Depend
     values = payload.model_dump()
     if "contact_history_months" not in payload.model_fields_set:
         values.pop("contact_history_months")
+    # finance_years nur setzen, wenn mitgeschickt (NOT NULL in der DB, >= 10): ältere Oberflächen
+    # dürfen die Pflichtfrist nicht auf NULL zurückschreiben.
+    if "finance_years" not in payload.model_fields_set:
+        values.pop("finance_years")
     policy = retention.save_policy(db, user.current_tenant_id, values)
     AuditService().log(db, action="retention.policy_updated", actor=user, entity_type="tenant", entity_id=user.current_tenant_id, details=values)
     return _policy_read(policy)

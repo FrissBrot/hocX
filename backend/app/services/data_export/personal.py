@@ -212,6 +212,39 @@ def collect(
         ORDER BY f.completed_on, f.id
     """, params)]
 
+    # Rechnungen und Zahlungen (F4/F6, 1.18): eigene Rechnungen (Empfängerin/Empfänger = diese
+    # Person), ihre Zahlungen und Erinnerungen. Beträge aus Rappen in Franken. Ausnahme §4.4: eine
+    # Rechnung per Mail an die betroffene Person selbst ist kein Export - hier steht sie, wie ihr
+    # zusteht, in der eigenen Auskunft. Entwürfe (noch nicht ausgestellt) gehören nicht hinein.
+    data["invoices"] = [
+        {"number": r["number"], "issue_date": r["issue_date"], "due_date": r["due_date"],
+         "total": float(r["total_rappen"]) / 100 if r["total_rappen"] is not None else None,
+         "paid": float(r["paid_rappen"]) / 100 if r["paid_rappen"] is not None else None,
+         "currency": r["currency"], "status": r["status"], "reference": r["reference"]}
+        for r in _rows(db, """
+            SELECT number, issue_date, due_date, total_rappen, paid_rappen, currency, status, reference
+            FROM invoice WHERE tenant_id = :tenant_id AND recipient_user_id = :pid AND status <> 'draft'
+            ORDER BY issue_date NULLS LAST, id
+        """, params)
+    ]
+    data["invoice_payments"] = [
+        {"number": r["number"], "paid_on": r["paid_on"],
+         "amount": float(r["amount_rappen"]) / 100 if r["amount_rappen"] is not None else None,
+         "currency": r["currency"], "source": r["source"]}
+        for r in _rows(db, """
+            SELECT i.number, p.paid_on, p.amount_rappen, i.currency, p.source
+            FROM invoice_payment p JOIN invoice i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id
+            WHERE i.tenant_id = :tenant_id AND i.recipient_user_id = :pid AND i.status <> 'draft'
+            ORDER BY p.paid_on, p.id
+        """, params)
+    ]
+    data["invoice_reminders"] = [dict(row) for row in _rows(db, """
+        SELECT i.number, rem.level, rem.status, rem.created_at, rem.sent_at
+        FROM invoice_reminder rem JOIN invoice i ON i.id = rem.invoice_id AND i.tenant_id = rem.tenant_id
+        WHERE i.tenant_id = :tenant_id AND i.recipient_user_id = :pid AND i.status <> 'draft'
+        ORDER BY i.id, rem.level
+    """, params)]
+
     # Versandprotokoll der Benachrichtigungen (Migration 0170, 90 Tage aufbewahrt)
     data["notifications"] = [dict(row) for row in _rows(db, """
         SELECT n.kind, n.status, n.created_at, n.sent_at
@@ -699,6 +732,9 @@ _SECTIONS: dict[str, list[str]] = {
     "membership_changes": ["protocol", "type", "date"],
     "fines": ["protocol", "date", "type", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
+    "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],
+    "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
+    "invoice_reminders": ["number", "level", "status", "created_at", "sent_at"],
     "todos": ["task", "due_date", "status", "completed_at", "protocol", "notes"],
     "notifications": ["kind", "status", "created_at", "sent_at"],
     "inbox": ["kind", "title", "created_at", "read_at", "resolved_at"],

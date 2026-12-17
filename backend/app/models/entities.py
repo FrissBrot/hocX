@@ -4549,6 +4549,7 @@ class TenantRetentionPolicy(Base):
         CheckConstraint(
             "contact_history_months IS NULL OR contact_history_months BETWEEN 1 AND 600", name="ck_tenant_retention_contact_history",
         ),
+        CheckConstraint("finance_years >= 10", name="ck_tenant_retention_finance_years"),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
@@ -4556,17 +4557,19 @@ class TenantRetentionPolicy(Base):
     unlinked_gallery_years: Mapped[int | None] = mapped_column(SmallInteger)
     # Verlauf der Kontaktdaten (1.17, Migration 1500): Monate; NULL = unbegrenzt (ab Werk)
     contact_history_months: Mapped[int | None] = mapped_column(SmallInteger)
+    # Aufbewahrung Finanzen (FX, 1790): Pflichtfrist in Jahren, immer aktiv, nie unter 10 (OR 958f).
+    finance_years: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("10"), default=10)
     auto_apply: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
 class RetentionProposal(Base):
     """Vorschlag des Jobs retention_proposals (Migration 0146). subject_id: submission_upload.id,
-    app_user.id bzw. stored_file.id je nach kind."""
+    stored_file.id bzw. (FX, 1790) fiscal_year.id je nach kind."""
 
     __tablename__ = "retention_proposal"
     __table_args__ = (
-        CheckConstraint("kind IN ('submission_upload', 'gallery_image')", name="ck_retention_proposal_kind"),
+        CheckConstraint("kind IN ('submission_upload', 'gallery_image', 'finance_year')", name="ck_retention_proposal_kind"),
         CheckConstraint("status IN ('open', 'applied', 'dismissed')", name="ck_retention_proposal_status"),
         UniqueConstraint("tenant_id", "kind", "subject_id", name="uq_retention_proposal_subject"),
         Index("idx_retention_proposal_open", "tenant_id", "status"),

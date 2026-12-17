@@ -1257,6 +1257,13 @@
       "platform": true,
       "admin_level": "W"
     },
+    "POST /api/admin/tenants/{tenant_id}/finance-archive": {
+      "handler": "admin.export_finance_archive",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-delete",
+      "serves_files": true
+    },
     "GET /api/admin/tenants/{tenant_id}/identity-verification": {
       "handler": "admin_identity_verification.get_tenant_identity_verification",
       "platform": true,

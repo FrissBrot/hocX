@@ -114,7 +114,7 @@
     },
     {
       "id": "beitraege-qr",
-      "column": "later",
+      "column": "now",
       "area": "finanzen",
       "icon": "cash",
       "title": {
@@ -128,11 +128,13 @@
         "en": "Set fees, create invoices with a Swiss QR code and keep track of open items.",
         "fr": "Définir les cotisations, créer des factures avec QR-code suisse et suivre les postes ouverts.",
         "it": "Definire le quote, creare fatture con codice QR svizzero e tenere d’occhio le voci aperte."
-      }
+      },
+      "target_version": "1.18",
+      "progress": "testing"
     },
     {
       "id": "bankauszug",
-      "column": "later",
+      "column": "now",
       "area": "finanzen",
       "icon": "download",
       "title": {
@@ -146,7 +148,9 @@
         "en": "Take payments from the bank statement instead of typing them in.",
         "fr": "Reprendre les paiements du relevé bancaire au lieu de les saisir.",
         "it": "Riprendere i pagamenti dall’estratto conto invece di digitarli."
-      }
+      },
+      "target_version": "1.18",
+      "progress": "testing"
     },
     {
       "id": "beschlussregister",

@@ -255,11 +255,13 @@
     "filter": {
       "all": "Alle",
       "submission_upload": "Einreichungen",
-      "gallery_image": "Galeriebilder"
+      "gallery_image": "Galeriebilder",
+      "finance_year": "Finanzen"
     },
     "kindLabel": {
       "submission_upload": "Einreichung",
-      "gallery_image": "Galeriebild"
+      "gallery_image": "Galeriebild",
+      "finance_year": "Finanzdaten"
     },
     "columns": {
       "select": "Auswahl",

@@ -2014,11 +2014,20 @@
    "anchor": "aufbewahrung",
    "page_title": "Einstellungen und Domains",
    "heading": "Aufbewahrung",
-   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine\nRegel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.",
+   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine\nRegel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.\nFinanzdaten (Pflicht, zehn Jahre): Rechnungen, Zahlungen, Kontoauszüge und Belege eines\nabgeschlossenen Geschäftsjahres müssen gesetzlich zehn Jahre aufbewahrt werden. Diese Regel ist\nimmer aktiv und lässt sich nicht unter zehn Jahre stellen (nur verlängern). Zehn Jahre nach dem\nJahresende schlägt hocX die Finanzdaten des Jahres zum Löschen vor – über alle Bücher, immer als\nVorschlag, den du bestätigen musst; das Journal und der Jahresabschluss bleiben. Soll eine\nOrganisation gelöscht werden, lässt sich vorher ein verschlüsseltes Finanzarchiv mit\nBuc",
    "part": 0
   },
   {
-   "id": "einstellungen#aktivitaet#26",
+   "id": "einstellungen#aufbewahrung#26",
+   "page": "benutzer/einstellungen/",
+   "anchor": "aufbewahrung",
+   "page_title": "Einstellungen und Domains",
+   "heading": "Aufbewahrung",
+   "text": "hhaltung, Jahresrechnungen, Rechnungen und Belegen herunterladen.",
+   "part": 1
+  },
+  {
+   "id": "einstellungen#aktivitaet#27",
    "page": "benutzer/einstellungen/",
    "anchor": "aktivitaet",
    "page_title": "Einstellungen und Domains",

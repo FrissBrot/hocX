@@ -36,7 +36,8 @@
     "export": "Exportieren",
     "cleanup": "Aufräumen",
     "delete": "Löschen",
-    "id": "Mandanten-ID"
+    "id": "Mandanten-ID",
+    "financeArchive": "Finanzarchiv"
   },
   "overview": {
     "users": "Benutzer",
