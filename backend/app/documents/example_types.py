@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 # Reihenfolge wie im Katalog (doc_types.DOCUMENT_TYPES ohne Protokoll)
 DOCUMENT_TYPES: tuple[str, ...] = (
     "invitation", "agenda", "attendance", "attendance_sheet", "members", "todos", "events", "calendar",
-    "finance", "transactions", "fines", "statistics", "list", "form", "custom",
+    "finance", "transactions", "fines", "annual_accounts", "statistics", "list", "form", "custom",
 )
 # Designs mit Dokumenttypen-Datei; Alpin hat keine (die Jungwacht-Datei gehört zu Kreide)
 DESIGNS: tuple[str, ...] = ("kreide", "signal", "fokus", "siegel", "atlas")
@@ -373,6 +373,13 @@ def _body(style: Style, doc_type: str) -> tuple[list[Node], dict[str, Any]]:
             data("fines", "fines", title=txt(key("label.openFines")), params={"status": "open", "group_by_person": True}),
             data("fines-chart", "chart", params={"chart_type": "fines_by_participant", **_YEAR}, keep_together=True),
             node("rich_text", "note", markdown="", style={"margin_top": 4}),
+        ]
+    elif doc_type == "annual_accounts":
+        nodes = [
+            *head(_kind(doc_type), _DOC_TITLE, _AS_OF),
+            data("balance", "balance_sheet", title=txt(key("blockType.balance_sheet"))),
+            data("income", "income_statement", title=txt(key("blockType.income_statement"))),
+            _signatures(),
         ]
     elif doc_type == "statistics":
         nodes = [

@@ -45,7 +45,8 @@
     "street": "Rue",
     "zip": "NPA",
     "town": "Localité",
-    "birthdate": "Date de naissance"
+    "birthdate": "Date de naissance",
+    "priorYear": "Année précédente"
   },
   "label": {
     "nextSession": "Prochaine séance",
@@ -71,7 +72,16 @@
     "byMonth": "Par mois",
     "openFines": "Amendes ouvertes",
     "agenda": "Ordre du jour",
-    "asOfPrefix": "État au"
+    "asOfPrefix": "État au",
+    "assets": "Actifs",
+    "liabilities": "Passifs",
+    "income": "Produits",
+    "expense": "Charges",
+    "result": "Résultat",
+    "annualResult": "Résultat de l'exercice",
+    "carryforward": "Report de résultat",
+    "clearingOpen": "Transferts ouverts",
+    "balanceCheck": "Écart actifs/passifs"
   },
   "month": {
     "1": "janvier",

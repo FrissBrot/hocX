@@ -486,6 +486,42 @@
    }
   },
   {
+   "id": "finances.reports",
+   "kind": "page",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Berichte",
+    "en": "Reports",
+    "fr": "Rapports",
+    "it": "Rapporti"
+   },
+   "hint": {
+    "de": "Bilanz, Erfolgsrechnung, Gruppen und Gesamtsicht über mehrere Bücher.",
+    "en": "Balance sheet, income statement, groups and an overview across books.",
+    "fr": "Bilan, compte de résultat, groupes et vue d’ensemble sur plusieurs livres.",
+    "it": "Bilancio, conto economico, gruppi e vista d’insieme su più libri."
+   },
+   "keywords": {
+    "de": "bilanz erfolgsrechnung jahresrechnung konsolidierung liquidität banana export gruppe lager",
+    "en": "balance sheet income statement annual accounts consolidation liquidity banana export group",
+    "fr": "bilan compte de résultat comptes annuels consolidation liquidités banana export groupe",
+    "it": "bilancio conto economico rendiconto consolidamento liquidità banana export gruppo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.from_receipt",
    "kind": "action",
    "route": "/finances",

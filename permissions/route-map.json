@@ -3662,6 +3662,16 @@
         "finances.read"
       ]
     },
+    "POST /api/finance/export/banana": {
+      "handler": "finance_reports.export_banana",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "requires": [
@@ -3692,6 +3702,24 @@
       "requires_if": [
         "finances.close",
         "finances.manage"
+      ]
+    },
+    "POST /api/finance/import/chart": {
+      "handler": "finance_reports.import_chart_preview",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/import/chart/apply": {
+      "handler": "finance_reports.import_chart_apply",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
       ]
     },
     "GET /api/finance/journal": {
@@ -3857,6 +3885,60 @@
         "finances.read"
       ],
       "serves_files": true
+    },
+    "GET /api/finance/reports/balance-sheet": {
+      "handler": "finance_reports.balance_sheet",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/balance-sheet": {
+      "handler": "finance_reports.consolidated_balance_sheet",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/income-statement": {
+      "handler": "finance_reports.consolidated_income_statement",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/group/{account_id}": {
+      "handler": "finance_reports.group_report",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/income-statement": {
+      "handler": "finance_reports.income_statement",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/liquidity": {
+      "handler": "finance_reports.liquidity",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
     },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",

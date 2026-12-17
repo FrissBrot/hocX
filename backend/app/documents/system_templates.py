@@ -463,6 +463,19 @@ def _transactions_list() -> dict[str, Any]:
     return content([*doc_heading(), data("transactions", "finance_transactions", params={"relative": "current_year", "subtotals": "month"})])
 
 
+def _annual_accounts() -> dict[str, Any]:
+    """Jahresrechnung (F3, 1.18): Titelblatt, Bilanz, Erfolgsrechnung, Unterschriftsfeld Revision."""
+    return content(
+        [
+            *doc_heading(),
+            data("balance", "balance_sheet", title=txt(key("blockType.balance_sheet"))),
+            data("income", "income_statement", title=txt(key("blockType.income_statement"))),
+            node("section", "signatures", title=txt(key("label.signature")), keep_together=True, style={"margin_top": 10}, children=[data("signature-fields", "signature_fields")]),
+        ],
+        title_page=cover_title_page(subtitle_key="docType.annual_accounts"),
+    )
+
+
 def _fines_overview() -> dict[str, Any]:
     return content(
         [
@@ -559,6 +572,7 @@ SYSTEM_TEMPLATES: tuple[SystemTemplate, ...] = (
     SystemTemplate("calendar_month", "calendar", "month", _calendar_month, platform_default=True),
     SystemTemplate("finance_report", "finance", "report", _finance_report, platform_default=True),
     SystemTemplate("transactions_list", "transactions", "standard", _transactions_list, platform_default=True),
+    SystemTemplate("annual_accounts_standard", "annual_accounts", "standard", _annual_accounts, platform_default=True),
     SystemTemplate("fines_overview", "fines", "standard", _fines_overview, platform_default=True),
     SystemTemplate("statistics_report", "statistics", "report", _statistics_report, platform_default=True, sort_index=1),
     SystemTemplate("statistics_charts", "statistics", "charts", _statistics_charts, sort_index=2),

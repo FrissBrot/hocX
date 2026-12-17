@@ -24,7 +24,9 @@
     "signature_fields": "Campi firma",
     "stat_table": "Tabella statistica",
     "todo_table": "Attività",
-    "member_directory": "Elenco per funzione"
+    "member_directory": "Elenco per funzione",
+    "balance_sheet": "Bilancio",
+    "income_statement": "Conto economico"
   },
   "componentHelp": {
     "attendance": "Presenti, giustificati e assenti della seduta.",
@@ -51,7 +53,9 @@
     "signature_fields": "Linee per firme con luogo e data.",
     "stat_table": "Statistiche come tabella.",
     "todo_table": "Attività con responsabili e scadenze.",
-    "member_directory": "Membri raggruppati per funzione (elenco delle funzioni, data selezionabile)."
+    "member_directory": "Membri raggruppati per funzione (elenco delle funzioni, data selezionabile).",
+    "balance_sheet": "Attivi e passivi di un libro a una data.",
+    "income_statement": "Ricavi e costi di un libro per esercizio."
   },
   "components": {
     "actions": "Azioni",
@@ -375,7 +379,9 @@
     "filter_option_id": "Filtro: opzione",
     "filter_bool": "Filtro: sì/no",
     "show_totals": "Mostra totale",
-    "at": "Data di riferimento"
+    "at": "Data di riferimento",
+    "book_id": "Libro",
+    "fiscal_year_id": "Esercizio"
   },
   "catalog": {
     "open": "Sfoglia il catalogo",

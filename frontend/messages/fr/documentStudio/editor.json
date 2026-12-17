@@ -369,6 +369,10 @@
     "members_functions": {
       "description": "Membres regroupés par fonction.",
       "name": "Fonctions"
+    },
+    "annual_accounts_standard": {
+      "name": "Comptes annuels",
+      "description": "Page de titre, bilan, compte de résultat et champ de signature pour la révision."
     }
   },
   "toolbar": {

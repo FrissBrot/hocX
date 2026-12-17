@@ -35,6 +35,8 @@ DOCUMENT_TYPES: dict[str, DocumentType] = {
         DocumentType("finance", "finance", formats=("csv", "xlsx")),
         DocumentType("transactions", "finance", formats=("csv", "xlsx")),
         DocumentType("fines", "finance", formats=("csv", "xlsx")),
+        # Jahresrechnung (F3, 1.18): Bilanz + Erfolgsrechnung eines Buchs, mit Unterschriftsfeld Revision
+        DocumentType("annual_accounts", "finance", formats=("csv", "xlsx")),
         DocumentType("statistics", "statistics", formats=("csv", "xlsx")),
         DocumentType("list", "lists", formats=("csv", "xlsx")),
         DocumentType("form", "forms"),

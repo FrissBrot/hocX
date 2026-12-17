@@ -45,7 +45,8 @@
     "street": "Strasse",
     "zip": "PLZ",
     "town": "Ort",
-    "birthdate": "Geburtsdatum"
+    "birthdate": "Geburtsdatum",
+    "priorYear": "Vorjahr"
   },
   "label": {
     "nextSession": "Nächste Sitzung",
@@ -71,7 +72,16 @@
     "byMonth": "Nach Monat",
     "openFines": "Offene Bussen",
     "agenda": "Traktanden",
-    "asOfPrefix": "Stand"
+    "asOfPrefix": "Stand",
+    "assets": "Aktiven",
+    "liabilities": "Passiven",
+    "income": "Ertrag",
+    "expense": "Aufwand",
+    "result": "Ergebnis",
+    "annualResult": "Jahresergebnis",
+    "carryforward": "Gewinn-/Verlustvortrag",
+    "clearingOpen": "Offene Umbuchungen",
+    "balanceCheck": "Differenz Aktiven/Passiven"
   },
   "month": {
     "1": "Januar",

@@ -338,6 +338,30 @@
       }
     },
     {
+      "id": "finances.reports",
+      "kind": "page",
+      "route": "/finances/reports",
+      "title_key": "nav.financeReports",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "berichte"
+      },
+      "hint": {
+        "de": "Bilanz, Erfolgsrechnung, Gruppen und Gesamtsicht über mehrere Bücher.",
+        "en": "Balance sheet, income statement, groups and an overview across books.",
+        "fr": "Bilan, compte de résultat, groupes et vue d’ensemble sur plusieurs livres.",
+        "it": "Bilancio, conto economico, gruppi e vista d’insieme su più libri."
+      },
+      "keywords": {
+        "de": "bilanz erfolgsrechnung jahresrechnung konsolidierung liquidität banana export gruppe lager",
+        "en": "balance sheet income statement annual accounts consolidation liquidity banana export group",
+        "fr": "bilan compte de résultat comptes annuels consolidation liquidités banana export groupe",
+        "it": "bilancio conto economico rendiconto consolidamento liquidità banana export gruppo"
+      }
+    },
+    {
       "id": "finances.from_receipt",
       "kind": "action",
       "route": "/finances",

@@ -891,5 +891,38 @@
       "default_missing": "The default book could not be created.",
       "generic": "The action failed."
     }
+  },
+  "reports": {
+    "lead": "Balance sheet, income statement and overview.",
+    "tabBalance": "Balance sheet",
+    "tabIncome": "Income statement",
+    "tabGroups": "Groups / camps",
+    "tabOverview": "Overview",
+    "asOf": "As of",
+    "empty": "No data yet.",
+    "unbalanced": "Assets and liabilities do not match. Difference:",
+    "closedYear": "Closed year: names from the closing.",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "result": "Result",
+    "assetsTotal": "Total assets",
+    "liabilitiesTotal": "Total liabilities",
+    "fiscalYear": "Fiscal year",
+    "income": "Income",
+    "expense": "Expenses",
+    "incomeTotal": "Total income",
+    "expenseTotal": "Total expenses",
+    "group": "Group",
+    "noGroups": "No groups available.",
+    "account": "Account",
+    "virtualResult": "Result for the year",
+    "virtualCarryforward": "Profit/loss carried forward",
+    "virtualClearing": "Open transfers",
+    "notAudited": "Consolidated – not an audited statement.",
+    "liquidity": "Total liquidity",
+    "liquidityTotal": "Total",
+    "book": "Book",
+    "consolidated": "Consolidated balance sheet",
+    "cashbooksBeside": "Cash books (income/expenses)"
   }
 }

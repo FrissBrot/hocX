@@ -26,6 +26,8 @@ def test_block_registry_is_complete():
         "signature_fields", "attendance_sheet", "todo_table", "event_table",
         "event_calendar_month", "event_agenda", "list_table", "finance_balance",
         "finance_transactions", "fines", "kpi_tiles", "chart", "stat_table",
+        # Buchhaltungs-Berichte (F3, 1.18)
+        "balance_sheet", "income_statement",
     }
     assert set(BLOCK_MODELS) == expected
 

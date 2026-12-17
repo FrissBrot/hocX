@@ -431,6 +431,11 @@
       "css_gzip_kb": 47,
       "css_raw_kb": 284
     },
+    "/finances/reports": {
+      "js_gzip_kb": 293,
+      "css_gzip_kb": 47,
+      "css_raw_kb": 283
+    },
     "/finances/years": {
       "js_gzip_kb": 294,
       "css_gzip_kb": 47,
@@ -472,7 +477,7 @@
       "css_raw_kb": 279
     },
     "/my-tasks": {
-      "js_gzip_kb": 312,
+      "js_gzip_kb": 313,
       "css_gzip_kb": 47,
       "css_raw_kb": 282
     },
@@ -687,7 +692,7 @@
       "css_raw_kb": 377
     },
     "/tenant-settings/people": {
-      "js_gzip_kb": 274,
+      "js_gzip_kb": 275,
       "css_gzip_kb": 58,
       "css_raw_kb": 346
     },
@@ -727,7 +732,7 @@
       "css_raw_kb": 261
     },
     "/todos": {
-      "js_gzip_kb": 312,
+      "js_gzip_kb": 313,
       "css_gzip_kb": 47,
       "css_raw_kb": 282
     },

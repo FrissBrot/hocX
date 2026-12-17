@@ -9,12 +9,14 @@ import { RouteTabs } from "@/components/ui/route-tabs";
 import { financeTabs } from "@/components/ui/section-tabs";
 import { DocsLink } from "@/components/ui/help-popover";
 import { resolveActiveBook } from "@/lib/finances/book";
+import { useAccountingEnabled } from "@/lib/accounting";
 import { useFinesEnabled } from "@/lib/fines";
 import type { FinanceBook } from "@/types/api";
 
 type Props = {
-  /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13). */
-  active: "/finances" | "/fines" | "/finances/years";
+  /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13),
+   * /finances/reports = «Berichte» (F3, 1.18). */
+  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports";
   /** Reiter «Konten» nur mit finances.read (die Route /finances prüft es selbst). */
   showAccountsTab: boolean;
   /** Zähler am Reiter «Bussen»: Anzahl offener Bussen (null = unbekannt, kein Abzeichen). */
@@ -37,10 +39,10 @@ export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExt
   const t = useTranslations("finances");
   const tNav = useTranslations("nav");
   const searchParams = useSearchParams() ?? new URLSearchParams();
-  // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15)
-  const tabs = financeTabs(tNav, useFinesEnabled())
+  // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15); «Berichte» nur mit Buchhaltung (F3)
+  const tabs = financeTabs(tNav, useFinesEnabled(), useAccountingEnabled())
     // Konten und Jahre brauchen finances.read (die Routen prüfen es selbst)
-    .filter((tab) => showAccountsTab || (tab.href !== "/finances" && tab.href !== "/finances/years"))
+    .filter((tab) => showAccountsTab || (tab.href !== "/finances" && tab.href !== "/finances/years" && tab.href !== "/finances/reports"))
     .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));
   // Buch-Umschalter und Buchname erst ab dem zweiten (nicht archivierten) Buch (FB, 1.18)
   const activeBooks = (books ?? []).filter((book) => !book.is_archived);

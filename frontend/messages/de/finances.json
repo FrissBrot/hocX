@@ -891,5 +891,38 @@
       "default_missing": "Standard-Buch konnte nicht angelegt werden.",
       "generic": "Die Aktion ist fehlgeschlagen."
     }
+  },
+  "reports": {
+    "lead": "Bilanz, Erfolgsrechnung und Gesamtsicht.",
+    "tabBalance": "Bilanz",
+    "tabIncome": "Erfolgsrechnung",
+    "tabGroups": "Gruppen/Lager",
+    "tabOverview": "Gesamtsicht",
+    "asOf": "Stichtag",
+    "empty": "Noch keine Daten.",
+    "unbalanced": "Aktiven und Passiven stimmen nicht überein. Differenz:",
+    "closedYear": "Abgeschlossenes Jahr: Namen aus dem Abschluss.",
+    "assets": "Aktiven",
+    "liabilities": "Passiven",
+    "result": "Ergebnis",
+    "assetsTotal": "Total Aktiven",
+    "liabilitiesTotal": "Total Passiven",
+    "fiscalYear": "Geschäftsjahr",
+    "income": "Ertrag",
+    "expense": "Aufwand",
+    "incomeTotal": "Total Ertrag",
+    "expenseTotal": "Total Aufwand",
+    "group": "Gruppe",
+    "noGroups": "Keine Gruppen vorhanden.",
+    "account": "Konto",
+    "virtualResult": "Jahresergebnis",
+    "virtualCarryforward": "Gewinn-/Verlustvortrag",
+    "virtualClearing": "Offene Umbuchungen",
+    "notAudited": "Konsolidiert – keine testierte Rechnung.",
+    "liquidity": "Liquidität gesamt",
+    "liquidityTotal": "Total",
+    "book": "Buch",
+    "consolidated": "Konsolidierte Bilanz",
+    "cashbooksBeside": "Kassenbücher (Einnahmen/Ausgaben)"
   }
 }

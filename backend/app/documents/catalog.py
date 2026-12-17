@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.documents.model import BLOCK_MODELS
 
 BlockGroup = Literal["protocol", "people", "tasks", "events", "lists", "finance", "statistics", "forms"]
-Access = Literal["reader", "writer", "finance"]
+Access = Literal["reader", "writer", "finance", "accounting"]
 
 
 def _source(name: str) -> dict:
@@ -342,6 +342,20 @@ class FinanceTransactionsParams(_Params):
     event_id: uuid.UUID | None = Field(None, json_schema_extra=_source("events"))
 
 
+class BalanceSheetParams(_Params):
+    """Bilanz eines Buchs zum Stichtag (F3, 1.18). Ohne Buch das Standard-Buch, ohne Stichtag heute."""
+
+    book_id: uuid.UUID | None = None
+    as_of: date | None = None
+
+
+class IncomeStatementParams(_Params):
+    """Erfolgsrechnung eines Buchs je Geschäftsjahr (F3, 1.18). Ohne Jahr das laufende."""
+
+    book_id: uuid.UUID | None = None
+    fiscal_year_id: uuid.UUID | None = None
+
+
 class FinesParams(ProtocolRefParams):
     status: Literal["all", "open"] = "all"
     relative: RelativePeriod = ""
@@ -424,6 +438,9 @@ CATALOG: dict[str, CatalogEntry] = {
         CatalogEntry("list_table", "lists", ListTableParams, access="writer"),
         CatalogEntry("finance_balance", "finance", FinanceBalanceParams, access="finance"),
         CatalogEntry("finance_transactions", "finance", FinanceTransactionsParams, access="finance"),
+        # Jahresrechnung (F3): braucht zusätzlich das Feature «accounting» (double-Buchhaltung)
+        CatalogEntry("balance_sheet", "finance", BalanceSheetParams, access="accounting"),
+        CatalogEntry("income_statement", "finance", IncomeStatementParams, access="accounting"),
         CatalogEntry("fines", "finance", FinesParams, access="finance"),
         CatalogEntry("kpi_tiles", "statistics", KpiTilesParams),
         CatalogEntry("chart", "statistics", ChartParams),
@@ -446,7 +463,7 @@ def validate_spec(spec: BlockSpec) -> _Params:
 
 # Elementarten (brand.APPEARANCE_VARIANTS), deren Darstellung ein Block dieser Komponente im
 # Designer übersteuern kann. Traktanden enthalten alle Blockarten eines Protokolls.
-_TABLE_COMPONENTS = ("matrix", "attendance_matrix", "member_list", "member_directory", "attendance_sheet", "todo_table", "event_table", "list_table", "finance_transactions", "fines", "stat_table")
+_TABLE_COMPONENTS = ("matrix", "attendance_matrix", "member_list", "member_directory", "attendance_sheet", "todo_table", "event_table", "list_table", "finance_transactions", "balance_sheet", "income_statement", "fines", "stat_table")
 APPEARANCE_KINDS: dict[str, tuple[str, ...]] = {
     **{name: ("table",) for name in _TABLE_COMPONENTS},
     "matrix": ("matrix", "table"),

@@ -564,6 +564,22 @@ class FinanceTransactionsBlock(BlockBase):
         return self.table.row_count() == 0
 
 
+class BalanceSheetBlock(BlockBase):
+    type: Literal["balance_sheet"] = "balance_sheet"
+    table: TableData
+
+    def is_empty(self) -> bool:
+        return self.table.row_count() == 0
+
+
+class IncomeStatementBlock(BlockBase):
+    type: Literal["income_statement"] = "income_statement"
+    table: TableData
+
+    def is_empty(self) -> bool:
+        return self.table.row_count() == 0
+
+
 class FinesBlock(BlockBase):
     type: Literal["fines"] = "fines"
     table: TableData
@@ -657,6 +673,8 @@ Block = Annotated[
         ListTableBlock,
         FinanceBalanceBlock,
         FinanceTransactionsBlock,
+        BalanceSheetBlock,
+        IncomeStatementBlock,
         FinesBlock,
         KpiTilesBlock,
         ChartBlock,

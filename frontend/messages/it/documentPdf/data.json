@@ -45,7 +45,8 @@
     "street": "Via",
     "zip": "NAP",
     "town": "Località",
-    "birthdate": "Data di nascita"
+    "birthdate": "Data di nascita",
+    "priorYear": "Anno precedente"
   },
   "label": {
     "nextSession": "Prossima seduta",
@@ -71,7 +72,16 @@
     "byMonth": "Per mese",
     "openFines": "Multe aperte",
     "agenda": "Ordine del giorno",
-    "asOfPrefix": "Stato al"
+    "asOfPrefix": "Stato al",
+    "assets": "Attivi",
+    "liabilities": "Passivi",
+    "income": "Ricavi",
+    "expense": "Costi",
+    "result": "Risultato",
+    "annualResult": "Risultato d'esercizio",
+    "carryforward": "Utili/perdite riportati",
+    "clearingOpen": "Giroconti aperti",
+    "balanceCheck": "Differenza attivi/passivi"
   },
   "month": {
     "1": "gennaio",

@@ -891,5 +891,38 @@
       "default_missing": "Impossibile creare il libro predefinito.",
       "generic": "Azione non riuscita."
     }
+  },
+  "reports": {
+    "lead": "Bilancio, conto economico e vista d’insieme.",
+    "tabBalance": "Bilancio",
+    "tabIncome": "Conto economico",
+    "tabGroups": "Gruppi / campi",
+    "tabOverview": "Vista d’insieme",
+    "asOf": "Data di riferimento",
+    "empty": "Nessun dato ancora.",
+    "unbalanced": "Attivi e passivi non corrispondono. Differenza:",
+    "closedYear": "Esercizio chiuso: nomi dalla chiusura.",
+    "assets": "Attivi",
+    "liabilities": "Passivi",
+    "result": "Risultato",
+    "assetsTotal": "Totale attivi",
+    "liabilitiesTotal": "Totale passivi",
+    "fiscalYear": "Esercizio",
+    "income": "Ricavi",
+    "expense": "Costi",
+    "incomeTotal": "Totale ricavi",
+    "expenseTotal": "Totale costi",
+    "group": "Gruppo",
+    "noGroups": "Nessun gruppo disponibile.",
+    "account": "Conto",
+    "virtualResult": "Risultato dell’esercizio",
+    "virtualCarryforward": "Utili/perdite riportati",
+    "virtualClearing": "Giroconti aperti",
+    "notAudited": "Consolidato – non è un rendiconto certificato.",
+    "liquidity": "Liquidità totale",
+    "liquidityTotal": "Totale",
+    "book": "Libro",
+    "consolidated": "Bilancio consolidato",
+    "cashbooksBeside": "Libri cassa (entrate/uscite)"
   }
 }

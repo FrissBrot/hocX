@@ -31,10 +31,12 @@ from app.documents.model import (
     EntryExitItem,
     EventAgendaBlock,
     EventCalendarMonthBlock,
+    BalanceSheetBlock,
     EventTableBlock,
     FinanceBalanceBlock,
     FinanceTransactionsBlock,
     FinesBlock,
+    IncomeStatementBlock,
     FormBlock,
     FormRow,
     ImageBlock,
@@ -242,6 +244,28 @@ def _finance_transactions(spec, params, strings):
     return [FinanceTransactionsBlock(**_fields(spec), table=_amount_table(strings, subtotal=True))]
 
 
+def _statement_group(label_key: str, entries: list[tuple[str, float]], total: float) -> TableGroup:
+    rows = [TableRow(cells=[_text(name), Cell(k="amount", v=format_amount(value))]) for name, value in entries]
+    subtotal = [Cell(k="text", v="", note_key="label.subtotal"), Cell(k="amount", v=format_amount(total))]
+    return TableGroup(label_key=label_key, rows=rows, subtotal=subtotal)
+
+
+def _balance_sheet(spec, params, strings):
+    columns = [TableColumn(key="account", label_key="col.account", width="fill"), TableColumn(key="amount", label_key="col.amount", align="right")]
+    assets = _statement_group("label.assets", [("111 " + _t(strings, "account1"), 4360.0), ("112 " + _t(strings, "account2"), 7)], 4367.0)
+    liabilities = _statement_group("label.liabilities", [("221 " + _t(strings, "account1"), 1000.0), ("", 3367.0)], 4367.0)
+    totals = [Cell(k="text", v="", note_key="label.balanceCheck"), Cell(k="amount", v=format_amount(0))]
+    return [BalanceSheetBlock(**_fields(spec), table=TableData(columns=columns, groups=[assets, liabilities], totals=totals))]
+
+
+def _income_statement(spec, params, strings):
+    columns = [TableColumn(key="account", label_key="col.account", width="fill"), TableColumn(key="amount", label_key="col.amount", align="right")]
+    income = _statement_group("label.income", [("410 " + _t(strings, "account1"), 1800.0)], 1800.0)
+    expense = _statement_group("label.expense", [("310 " + _t(strings, "account2"), 933.0)], 933.0)
+    totals = [Cell(k="text", v="", note_key="label.result"), Cell(k="amount", v=format_amount(867.0))]
+    return [IncomeStatementBlock(**_fields(spec), table=TableData(columns=columns, groups=[income, expense], totals=totals))]
+
+
 def _fines(spec, params, strings):
     columns = [TableColumn(key="person", label_key="col.person", width="fill"), TableColumn(key="status", label_key="col.status"), TableColumn(key="amount", label_key="col.amount", align="right")]
     rows = [TableRow(cells=[_text(_t(strings, f"person{index}")), Cell(k="status", status="fineStatus.open" if index % 2 else "fineStatus.collected"), Cell(k="amount", v=format_amount(5 * index))]) for index in range(1, 4)]
@@ -289,6 +313,8 @@ SAMPLES: dict[str, SampleFn] = {
     "list_table": _list_table,
     "finance_balance": _finance_balance,
     "finance_transactions": _finance_transactions,
+    "balance_sheet": _balance_sheet,
+    "income_statement": _income_statement,
     "fines": _fines,
     "kpi_tiles": _kpis,
     "chart": _chart,

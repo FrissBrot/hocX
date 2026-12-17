@@ -16,6 +16,7 @@ export const HELP_TARGETS = {
   "todos.remind": { kind: "action", route: "/todos" },
   "submissions": { kind: "page", route: "/submission-assignments" },
   "finances": { kind: "page", route: "/finances" },
+  "finances.reports": { kind: "page", route: "/finances/reports" },
   "finances.from_receipt": { kind: "action", route: "/finances" },
   "fines": { kind: "page", route: "/fines" },
   "participants": { kind: "page", route: "/participants" },
