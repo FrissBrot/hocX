@@ -160,10 +160,16 @@
     "columns": {
       "login": "Accesso",
       "roles": "Ruoli",
-      "tariff": "Tariffa"
+      "tariff": "Tariffa",
+      "dues": "Stato contributi"
     },
     "footerHint": "Fai clic su una riga per aprire la pagina della persona",
-    "tariffDefault": "Standard"
+    "tariffDefault": "Standard",
+    "duesStatus": {
+      "open": "Aperto",
+      "paid": "Pagato",
+      "overdue": "Scaduto"
+    }
   },
   "person": {
     "back": "← Membri",

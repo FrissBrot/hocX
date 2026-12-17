@@ -160,10 +160,16 @@
     "columns": {
       "login": "Login",
       "roles": "Rollen",
-      "tariff": "Tarif"
+      "tariff": "Tarif",
+      "dues": "Beitragsstatus"
     },
     "footerHint": "Zeile anklicken öffnet die Personenseite",
-    "tariffDefault": "Standard"
+    "tariffDefault": "Standard",
+    "duesStatus": {
+      "open": "Offen",
+      "paid": "Bezahlt",
+      "overdue": "Überfällig"
+    }
   },
   "person": {
     "back": "← Mitglieder",

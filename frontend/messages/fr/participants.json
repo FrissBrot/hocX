@@ -160,10 +160,16 @@
     "columns": {
       "login": "Connexion",
       "roles": "Rôles",
-      "tariff": "Tarif"
+      "tariff": "Tarif",
+      "dues": "Statut des cotisations"
     },
     "footerHint": "Cliquez sur une ligne pour ouvrir la page de la personne",
-    "tariffDefault": "Standard"
+    "tariffDefault": "Standard",
+    "duesStatus": {
+      "open": "Ouvert",
+      "paid": "Payé",
+      "overdue": "En retard"
+    }
   },
   "person": {
     "back": "← Membres",

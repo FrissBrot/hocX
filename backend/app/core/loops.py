@@ -341,6 +341,14 @@ async def finance_invoice_dispatch_loop() -> None:
     await run_advisory_locked_loop(name="finance_invoice_dispatch", interval_seconds=60, task=invoice_dispatch.run)
 
 
+async def finance_dues_issue_loop() -> None:
+    """Stellt Beitragsläufe im Status 'issuing' aus: je Lauf unter Advisory-Lock in 50er-Portionen,
+    idempotent je Zeile; Abbruch/Fortsetzen ohne Doppelrechnung (services/dues_service.py)."""
+    from app.services import dues_service
+
+    await run_advisory_locked_loop(name="finance_dues_issue", interval_seconds=15, task=dues_service.run_issue_job)
+
+
 async def todo_reminders_loop() -> None:
     """Legt einmal täglich ab 07:00 die Erinnerungen «fällig in 3 Tagen» und «überfällig» an."""
     from app.notifications import todos as todo_notifications
@@ -788,6 +796,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     tenant_data_export_loop,
     notification_dispatch_loop,
     finance_invoice_dispatch_loop,
+    finance_dues_issue_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,

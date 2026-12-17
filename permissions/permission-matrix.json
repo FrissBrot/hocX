@@ -2012,6 +2012,98 @@
         "kassier"
       ]
     },
+    "GET /api/finance/dues/member-status": {
+      "handler": "finance_dues.member_status",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/runs": {
+      "handler": "finance_dues.list_dues_runs",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/runs": {
+      "handler": "finance_dues.create_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.delete_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.get_dues_run",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/issue": {
+      "handler": "finance_dues.issue_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/dues/runs/{run_id}/items/{item_id}": {
+      "handler": "finance_dues.patch_dues_run_item",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/recompute": {
+      "handler": "finance_dues.recompute_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/types": {
+      "handler": "finance_dues.list_dues_types",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/types": {
+      "handler": "finance_dues.create_dues_type",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/dues/types/{type_id}": {
+      "handler": "finance_dues.update_dues_type",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/types/{type_id}/archive": {
+      "handler": "finance_dues.archive_dues_type",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/event-options": {
       "handler": "finance.list_event_options",
       "allowed": [

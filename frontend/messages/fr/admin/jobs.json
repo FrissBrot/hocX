@@ -439,6 +439,10 @@
       "close_check_rule_review": {
         "title": "Contrôle de clôture : ajuster les règles",
         "description": "Vérifie chaque jour combien de fois les indications du contrôle de clôture sont reprises ou ignorées (compteurs uniquement, sans contenu). Une règle ignorée à plus de 60 % sur au moins 30 cas devient plus discrète, la deuxième fois elle est désactivée."
+      },
+      "finance_dues_issue": {
+        "title": "Émission de la série de cotisations",
+        "description": "Émet les séries de cotisations comme factures en arrière-plan (par lots de 50, sans double facturation)."
       }
     },
     "kpis": {

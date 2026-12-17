@@ -47,6 +47,10 @@ export const HELP_TARGETS = {
   "finances.invoices": { kind: "page", route: "/finances/invoices" },
   "finances.invoices.new": { kind: "action", route: "/finances/invoices" },
   "finances.invoices.settings": { kind: "action", route: "/finances/invoices" },
+  "finances.dues": { kind: "page", route: "/finances/dues" },
+  "finances.dues.new_type": { kind: "action", route: "/finances/dues" },
+  "finances.dues.new_run": { kind: "action", route: "/finances/dues" },
+  "finances.dues.print": { kind: "action", route: "/finances/dues" },
   "my_invoices": { kind: "page", route: "/my-invoices" },
 } as const;
 

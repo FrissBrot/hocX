@@ -439,6 +439,10 @@
       "close_check_rule_review": {
         "title": "Controllo di chiusura: adeguare le regole",
         "description": "Verifica ogni giorno quante volte i suggerimenti del controllo di chiusura vengono applicati o ignorati (solo contatori, nessun contenuto). Una regola ignorata oltre il 60 % su almeno 30 casi diventa più discreta, la seconda volta viene disattivata."
+      },
+      "finance_dues_issue": {
+        "title": "Emissione serie di contributi",
+        "description": "Emette le serie di contributi come fatture in background (a lotti di 50, senza doppia fatturazione)."
       }
     },
     "kpis": {

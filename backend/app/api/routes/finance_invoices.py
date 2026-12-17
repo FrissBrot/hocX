@@ -502,17 +502,35 @@ def print_invoices(payload: sch.PrintRequest, book: Annotated[uuid.UUID | None, 
         raise HTTPException(status_code=403, detail={"code": "mfa_required", "message": "Zweiter Faktor nötig"})
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book)
-    ids = [public_id_service.resolve_internal_id(db, Invoice, pid, tenant_id=tenant_id) for pid in payload.invoice_ids]
-    invoices = list(
-        db.scalars(
-            select(Invoice).where(
-                Invoice.tenant_id == tenant_id, Invoice.book_id == book_id,
-                Invoice.id.in_([i for i in ids if i is not None]), Invoice.status != "draft",
-            ).order_by(Invoice.id)
-        )
+    # Rechnungs-IDs: ausdrücklich übergeben ODER alle (ausgestellten) Rechnungen eines Beitragslaufs (F5).
+    internal_ids: list[int] = [i for i in (
+        public_id_service.resolve_internal_id(db, Invoice, pid, tenant_id=tenant_id) for pid in payload.invoice_ids
+    ) if i is not None]
+    if payload.run_id is not None:
+        from app.models.entities import DuesRun, DuesRunItem
+        run = public_id_service.get_by_public_id(db, DuesRun, payload.run_id, tenant_id=tenant_id)
+        if run is None or run.book_id != book_id:
+            raise HTTPException(status_code=404, detail="Dues run not found")
+        internal_ids += [
+            int(x) for x in db.scalars(
+                select(DuesRunItem.invoice_id).where(DuesRunItem.run_id == run.id, DuesRunItem.invoice_id.is_not(None))
+            )
+        ]
+    query = select(Invoice).where(
+        Invoice.tenant_id == tenant_id, Invoice.book_id == book_id,
+        Invoice.id.in_(set(internal_ids)), Invoice.status != "draft",
     )
+    if payload.only_without_email:
+        # Nur Rechnungen ohne E-Mail-Adresse im Empfänger-Snapshot (der Rest ist per Mail versandt).
+        query = query.where(
+            func.coalesce(Invoice.recipient_snapshot["email"].astext, "") == ""
+        )
+    # 500er-Grenze auf der TATSÄCHLICH zu druckenden (gefilterten) Menge, nicht auf der Eingabe-ID-Liste.
+    invoices = list(db.scalars(query.order_by(Invoice.id).limit(501)))
     if not invoices:
         raise HTTPException(status_code=422, detail={"code": "no_invoices", "message": "Keine druckbaren Rechnungen"})
+    if len(invoices) > 500:
+        raise HTTPException(status_code=422, detail={"code": "too_many", "message": "Höchstens 500 Rechnungen je Datei"})
     # Enthält der Stapel eine an ein Mitglied adressierte Rechnung, braucht der Druck das
     # Kontaktdaten-Recht (das Sammel-PDF zeigt die Mitgliederadressen).
     for invoice in invoices:

@@ -439,6 +439,10 @@
       "close_check_rule_review": {
         "title": "Abschluss-Check: Regeln nachführen",
         "description": "Prüft täglich, wie oft Hinweise des Abschluss-Checks übernommen oder ignoriert werden (nur Zähler, kein Inhalt). Eine Regel mit mehr als 60 % ignoriert über mindestens 30 Fälle wird leiser, beim zweiten Mal ausgeschaltet."
+      },
+      "finance_dues_issue": {
+        "title": "Beitragslauf ausstellen",
+        "description": "Stellt Beitragsläufe im Hintergrund als Rechnungen aus (Portionen zu 50, ohne Doppelrechnung)."
       }
     },
     "kpis": {
