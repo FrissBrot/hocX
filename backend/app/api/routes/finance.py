@@ -98,7 +98,7 @@ def _fiscal_period(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID | N
 
 @router.get("/finance/accounts", response_model=list[FinanceAccountRead])
 def list_accounts(
-    book: Annotated[uuid.UUID | None, Query(default=None)] = None,
+    book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -110,7 +110,7 @@ def list_accounts(
 @router.post("/finance/accounts", response_model=FinanceAccountRead, status_code=status.HTTP_201_CREATED)
 def create_account(
     payload: FinanceAccountCreate,
-    book: Annotated[uuid.UUID | None, Query(default=None)] = None,
+    book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
