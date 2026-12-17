@@ -128,7 +128,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
             {"a": acc_a, "on": date(year, 3, 1), "c": conn.execute(text(
                 "SELECT id FROM ledger_account WHERE book_id = :bk AND template_key = 'donations'"), {"bk": book_a}).scalar_one()}).scalar_one()
         new_lines = conn.execute(text(
-            "SELECT book_id, debit_rappen, credit_rappen FROM ledger_line l JOIN ledger_entry e ON e.id = l.entry_id "
+            "SELECT l.book_id, l.debit_rappen, l.credit_rappen FROM ledger_line l JOIN ledger_entry e ON e.id = l.entry_id "
             "WHERE e.finance_transaction_id = :tx"), {"tx": tx}).all()
         assert len(new_lines) == 2 and all(row[0] == book_a for row in new_lines)
         assert sum(row[1] - row[2] for row in new_lines) == 0

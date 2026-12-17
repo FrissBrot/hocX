@@ -8,6 +8,7 @@ Geschäftsjahres verlangt zusätzlich ``history.edit`` und eine Begründung (Aud
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -71,7 +72,7 @@ def _category_read(account, usage_count: int = 0) -> LedgerCategoryRead:
 
 @router.get("/finance/categories", response_model=list[LedgerCategoryRead])
 def list_categories(
-    book: uuid.UUID | None = Query(default=None), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+    book: Annotated[uuid.UUID | None, Query(default=None)] = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
 ):
     require_permission(user, P.FINANCES_READ)
     book_id = _resolve_book_id(db, user.current_tenant_id, book)
@@ -90,7 +91,7 @@ def list_categories(
 
 @router.post("/finance/categories", response_model=LedgerCategoryRead, status_code=status.HTTP_201_CREATED)
 def create_category(
-    payload: LedgerCategoryCreate, book: uuid.UUID | None = Query(default=None),
+    payload: LedgerCategoryCreate, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
@@ -113,7 +114,7 @@ def create_category(
 
 @router.patch("/finance/categories/{category_id}", response_model=LedgerCategoryRead)
 def update_category(
-    category_id: uuid.UUID, payload: LedgerCategoryUpdate, book: uuid.UUID | None = Query(default=None),
+    category_id: uuid.UUID, payload: LedgerCategoryUpdate, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
@@ -141,7 +142,7 @@ def update_category(
 
 @router.delete("/finance/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_category(
-    category_id: uuid.UUID, book: uuid.UUID | None = Query(default=None),
+    category_id: uuid.UUID, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
@@ -164,7 +165,7 @@ def delete_category(
 
 @router.post("/finance/categories/apply-template", response_model=list[LedgerCategoryRead])
 def apply_category_template(
-    payload: LedgerTemplateApply, book: uuid.UUID | None = Query(default=None),
+    payload: LedgerTemplateApply, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     """Ergänzt die Kategorien einer Vorlage, die noch fehlen (bestehende bleiben unverändert)."""
@@ -223,7 +224,7 @@ def _year_reads(years: list[FiscalYear]) -> list[FiscalYearRead]:
 
 @router.get("/finance/fiscal-years", response_model=list[FiscalYearRead])
 def list_fiscal_years(
-    book: uuid.UUID | None = Query(default=None), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+    book: Annotated[uuid.UUID | None, Query(default=None)] = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
 ):
     """Geschäftsjahre eines Buchs (neueste zuerst). Für Personen mit finances.manage werden fehlende
     Jahre bis heute und zurück bis zur ältesten Buchung als feste Einträge angelegt (idempotent, mit
@@ -362,7 +363,7 @@ def update_fiscal_year_range(
 @router.get("/finance/ledger/balances", response_model=LedgerBalances)
 def ledger_balances(
     fiscal_year_id: uuid.UUID | None = Query(default=None),
-    book: uuid.UUID | None = Query(default=None),
+    book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):

@@ -236,7 +236,8 @@ def test_chart_tree_groups_numbers_and_depth(db):
         routes.create_account(AccountCreate(kind="expense", name="Untergruppe", parent_id=camp.id, is_group=True), db=db, user=user)
     assert exc.value.detail["code"] == "group_depth"
     with _rejected(db) as exc:
-        db.execute(text("INSERT INTO ledger_account (tenant_id, kind, name, is_group, parent_id) VALUES (:t, 'expense', 'Tief', true, "
+        db.execute(text("INSERT INTO ledger_account (tenant_id, book_id, kind, name, is_group, parent_id) VALUES (:t, "
+                        "(SELECT book_id FROM ledger_account WHERE public_id = :p), 'expense', 'Tief', true, "
                         "(SELECT id FROM ledger_account WHERE public_id = :p))"), {"t": tenant.id, "p": camp.id})
     assert "ledger_group_depth" in str(exc.value)
     # Falsche Kontoart-Familie, keine Gruppe, Nummer doppelt, Format

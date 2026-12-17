@@ -637,12 +637,12 @@
       "css_raw_kb": 381
     },
     "/tenant-settings": {
-      "js_gzip_kb": 309,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 63,
       "css_raw_kb": 377
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 309,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 63,
       "css_raw_kb": 377
     },

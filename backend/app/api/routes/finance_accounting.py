@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -201,7 +202,7 @@ def _single(db: Session, book_id: int, account_id: int) -> AccountRead:
 def list_accounts(
     fiscal_year_id: uuid.UUID | None = Query(default=None),
     include_archived: bool = Query(default=False),
-    book: uuid.UUID | None = Query(default=None),
+    book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -257,7 +258,7 @@ def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, cre
 
 @router.post("/finance/ledger-accounts", response_model=AccountRead, status_code=status.HTTP_201_CREATED)
 def create_account(
-    payload: AccountCreate, book: uuid.UUID | None = Query(default=None),
+    payload: AccountCreate, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     _manage(user, db)
@@ -290,7 +291,7 @@ def _account_or_404(db: Session, user: CurrentUser, book_id: int, account_id: uu
 
 @router.patch("/finance/ledger-accounts/{account_id}", response_model=AccountRead)
 def update_account(
-    account_id: uuid.UUID, payload: AccountUpdate, book: uuid.UUID | None = Query(default=None),
+    account_id: uuid.UUID, payload: AccountUpdate, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     _manage(user, db)
@@ -318,7 +319,7 @@ def update_account(
 
 @router.delete("/finance/ledger-accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(
-    account_id: uuid.UUID, book: uuid.UUID | None = Query(default=None),
+    account_id: uuid.UUID, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     _manage(user, db)
@@ -339,7 +340,7 @@ def delete_account(
 
 @router.post("/finance/ledger-accounts/apply-template", response_model=AccountChartRead)
 def apply_account_template(
-    payload: AccountTemplateApply, book: uuid.UUID | None = Query(default=None),
+    payload: AccountTemplateApply, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     """Ergänzt die Konten einer Kontenrahmen-Vorlage, die noch fehlen (bestehende bleiben unverändert)."""

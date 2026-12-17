@@ -235,7 +235,10 @@ def _add_state_for_downgrade(engine, ids) -> None:
         conn.execute(text("INSERT INTO tenant_role_permission (role_id, permission_key) VALUES (:r, 'history.edit')"), {"r": role})
         # offenes Geschäftsjahr (0860): fällt beim Rückbau mit der Tabelle weg
         conn.execute(
-            text("INSERT INTO fiscal_year (tenant_id, start_date, end_date, label) VALUES (:t, '2026-01-01', '2026-12-31', '2026')"),
+            text(
+                "INSERT INTO fiscal_year (tenant_id, book_id, start_date, end_date, label) "
+                "VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), '2026-01-01', '2026-12-31', '2026')"
+            ),
             {"t": ids["tenant"]},
         )
 

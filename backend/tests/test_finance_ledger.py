@@ -193,7 +193,8 @@ def test_ledger_line_cannot_point_to_foreign_tenant_account(db):
     db.execute(text("SAVEPOINT foreign_line"))
     with pytest.raises(DBAPIError) as exc_info:
         db.execute(
-            text("INSERT INTO ledger_line (tenant_id, entry_id, ledger_account_id, debit_rappen) VALUES (:t, :e, :a, 1)"),
+            text("INSERT INTO ledger_line (tenant_id, book_id, entry_id, ledger_account_id, debit_rappen) VALUES "
+                 "(:t, (SELECT book_id FROM ledger_entry WHERE id = :e), :e, :a, 1)"),
             {"t": tenant_a.id, "e": entry.id, "a": foreign.id},
         )
     assert "ledger_line_tenant_mismatch" in str(exc_info.value)

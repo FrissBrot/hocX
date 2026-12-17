@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from typing import Annotated
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
@@ -180,7 +181,7 @@ def list_journal(
     text: str | None = Query(default=None, max_length=200),
     offset: int = Query(default=0, ge=0, le=100000),
     limit: int = Query(default=100, ge=1, le=100),
-    book: uuid.UUID | None = Query(default=None),
+    book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -213,7 +214,7 @@ def list_journal(
 
 @router.post("/finance/journal", response_model=JournalEntryRead, status_code=status.HTTP_201_CREATED)
 def create_journal(
-    payload: JournalCreate, book: uuid.UUID | None = Query(default=None),
+    payload: JournalCreate, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
@@ -298,7 +299,7 @@ def _template_read(db: Session, tenant_id: int, template) -> JournalTemplateRead
 
 @router.get("/finance/journal-templates", response_model=list[JournalTemplateRead])
 def list_templates(
-    book: uuid.UUID | None = Query(default=None), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+    book: Annotated[uuid.UUID | None, Query(default=None)] = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
 ):
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.ACCOUNTING, write=False)
@@ -308,7 +309,7 @@ def list_templates(
 
 @router.post("/finance/journal-templates", response_model=JournalTemplateRead, status_code=status.HTTP_201_CREATED)
 def create_template(
-    payload: JournalTemplateWrite, book: uuid.UUID | None = Query(default=None),
+    payload: JournalTemplateWrite, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
@@ -333,7 +334,7 @@ def create_template(
 
 @router.patch("/finance/journal-templates/{template_id}", response_model=JournalTemplateRead)
 def update_template(
-    template_id: uuid.UUID, payload: JournalTemplateWrite, book: uuid.UUID | None = Query(default=None),
+    template_id: uuid.UUID, payload: JournalTemplateWrite, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
@@ -359,7 +360,7 @@ def update_template(
 
 @router.delete("/finance/journal-templates/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_template(
-    template_id: uuid.UUID, book: uuid.UUID | None = Query(default=None),
+    template_id: uuid.UUID, book: Annotated[uuid.UUID | None, Query(default=None)] = None,
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)

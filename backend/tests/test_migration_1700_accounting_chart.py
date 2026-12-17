@@ -130,7 +130,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
             "HAVING sum(debit_rappen) <> sum(credit_rappen)) x"), {"t": tenant}).scalar() == 0
         with pytest.raises(Exception):
             with conn.begin_nested():
-                conn.execute(text("INSERT INTO ledger_account (tenant_id, kind, number, name) VALUES (:t, 'income', '410', 'Doppelt')"),
+                conn.execute(text("INSERT INTO ledger_account (tenant_id, book_id, kind, number, name) VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), 'income', '410', 'Doppelt')"),
                              {"t": tenant})
         # Neue Spalten mit Standard; abgeschlossenes Jahr behält seinen Schnappschuss
         assert conn.execute(text("SELECT count(*) FROM ledger_account WHERE tenant_id = :t AND (is_group OR parent_id IS NOT NULL)"),
@@ -138,7 +138,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert conn.execute(text("SELECT jsonb_array_length(account_snapshot) FROM fiscal_year WHERE id = :y"), {"y": ids["fiscal"]}).scalar() > 0
         # Spiegel-Trigger: Bilanzkonto (Aktiven ohne Geldkonto) als Gegenkonto erlaubt
         receivable = conn.execute(text(
-            "INSERT INTO ledger_account (tenant_id, kind, name) VALUES (:t, 'asset', 'Debitoren Test') RETURNING id"), {"t": tenant}).scalar_one()
+            "INSERT INTO ledger_account (tenant_id, book_id, kind, name) VALUES (:t, (SELECT id FROM finance_book WHERE tenant_id = :t AND is_default), 'asset', 'Debitoren Test') RETURNING id"), {"t": tenant}).scalar_one()
         tx = conn.execute(text(
             "INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id) "
             "VALUES (:a, 30, 'Zahlung Debitor', :on, :c) RETURNING id"), {"a": account, "on": date(ids["year"], 2, 1), "c": receivable}).scalar_one()
