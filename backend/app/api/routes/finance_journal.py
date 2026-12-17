@@ -48,9 +48,9 @@ router = APIRouter()
 audit = AuditService()
 
 
-def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None) -> int:
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
     try:
-        return finance_book_service.resolve_book_id(db, tenant_id, book)
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
     except finance_book_service.BookError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
 
@@ -218,7 +218,7 @@ def create_journal(
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         entry = journal_service.create_journal(
             db, user.current_tenant_id, book_id, actor_user_id=user.user_id, entry_date=payload.entry_date,
@@ -313,7 +313,7 @@ def create_template(
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         template = journal_service.create_template(
             db, user.current_tenant_id, book_id, actor_user_id=user.user_id, name=payload.name, lines=payload.lines

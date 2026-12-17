@@ -96,19 +96,31 @@ def default_book_id(db: Session, tenant_id: int) -> int:
     return ensure_default(db, tenant_id).id
 
 
-def resolve_book(db: Session, tenant_id: int, public_id: uuid.UUID | str | None) -> FinanceBook:
+def resolve_book(
+    db: Session, tenant_id: int, public_id: uuid.UUID | str | None, *, create_default: bool = False
+) -> FinanceBook | None:
     """Aktives Buch einer Anfrage: ausdrückliches Buch (public_id) oder das Standard-Buch. Ein fremdes
-    oder unbekanntes Buch ergibt ``None`` wie eine fehlende ID (die Route antwortet 404)."""
+    oder unbekanntes Buch ergibt eine ``BookError`` (die Route antwortet 404). Ohne ``public_id`` und
+    ohne vorhandenes Standard-Buch: ``None`` auf Lesewegen; Schreibwege setzen ``create_default`` und
+    legen das Standard-Buch bei Bedarf lazy an (kein Schreiben auf GET, SECURITY-RULES 3.1)."""
     if public_id is None:
-        return ensure_default(db, tenant_id)
+        book = get_default(db, tenant_id)
+        if book is None and create_default:
+            book = ensure_default(db, tenant_id)
+        return book
     book = public_id_service.get_by_public_id(db, FinanceBook, public_id, tenant_id=tenant_id)
     if book is None:
         raise BookError("Buch nicht gefunden.", code="not_found")
     return book
 
 
-def resolve_book_id(db: Session, tenant_id: int, public_id: uuid.UUID | str | None) -> int:
-    return resolve_book(db, tenant_id, public_id).id
+def resolve_book_id(
+    db: Session, tenant_id: int, public_id: uuid.UUID | str | None, *, create_default: bool = False
+) -> int:
+    """Interne ID des aktiven Buchs; auf Lesewegen ohne vorhandenes Standard-Buch ``0`` (passt zu keiner
+    Zeile → leere, korrekte Antwort für eine Organisation ohne Finanzdaten)."""
+    book = resolve_book(db, tenant_id, public_id, create_default=create_default)
+    return book.id if book is not None else 0
 
 
 # ── Verwaltung ──────────────────────────────────────────────────────────────────

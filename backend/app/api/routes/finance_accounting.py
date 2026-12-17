@@ -82,7 +82,8 @@ def _db_error(exc: SQLAlchemyError, fallback: str) -> HTTPException:
 
 def _settings_read(db: Session, tenant_id: int, preview_chart: str | None = None) -> AccountingSettingsRead:
     settings = accounting_service.get_settings(db, tenant_id)
-    book_id = finance_book_service.default_book_id(db, tenant_id)
+    # Leseweg: Standard-Buch NICHT lazy anlegen (kein Schreiben auf GET); 0 → leere Vorschau.
+    book_id = finance_book_service.resolve_book_id(db, tenant_id, None)
     chart = settings.accounting_chart if settings else None
     preview = preview_chart or chart or ACCOUNTING_CHARTS[0]
     plan = ledger_service.template_plan(db, book_id, preview)
@@ -247,9 +248,9 @@ def _manage(user: CurrentUser, db: Session) -> None:
     accounting_service.get_settings(db, user.current_tenant_id, lock=True)
 
 
-def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None) -> int:
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
     try:
-        return finance_book_service.resolve_book_id(db, tenant_id, book)
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
     except finance_book_service.BookError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
 
@@ -260,7 +261,7 @@ def create_account(
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     _manage(user, db)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         account = accounting_service.create_account(
             db, user.current_tenant_id, book_id, kind=payload.kind, name=payload.name, number=payload.number,
@@ -343,7 +344,7 @@ def apply_account_template(
 ):
     """Ergänzt die Konten einer Kontenrahmen-Vorlage, die noch fehlen (bestehende bleiben unverändert)."""
     _manage(user, db)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         added = ledger_service.apply_template(db, book_id, payload.template)
     except LedgerError as exc:

@@ -43,9 +43,9 @@ router = APIRouter()
 audit = AuditService()
 
 
-def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None) -> int:
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
     try:
-        return finance_book_service.resolve_book_id(db, tenant_id, book)
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
     except finance_book_service.BookError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
 
@@ -75,11 +75,13 @@ def list_categories(
 ):
     require_permission(user, P.FINANCES_READ)
     book_id = _resolve_book_id(db, user.current_tenant_id, book)
-    rows = ledger_service.list_categories(db, book_id)
+    rows = ledger_service.list_categories(db, book_id) if book_id else []
     if not rows:
         # Organisation ohne Buchungen: Vorlage «minimal» ist trotzdem sofort da (kein Schreiben im
-        # GET für Nur-Leser: die Liste entsteht beim ersten Schreibzugriff ohnehin)
+        # GET für Nur-Leser: die Liste entsteht beim ersten Schreibzugriff ohnehin). Nur hier (Person
+        # mit finances.manage + vollem Feature) legen wir das Standard-Buch bei Bedarf lazy an.
         if user.can(P.FINANCES_MANAGE) and user.has_feature(F.FINANCE, write=True):
+            book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
             ledger_service.ensure_chart(db, book_id)
             db.commit()
             rows = ledger_service.list_categories(db, book_id)
@@ -92,7 +94,7 @@ def create_category(
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         account = ledger_service.create_category(db, user.current_tenant_id, book_id, name=payload.name, kind=payload.kind, number=payload.number)
         db.commit()
@@ -167,7 +169,7 @@ def apply_category_template(
 ):
     """Ergänzt die Kategorien einer Vorlage, die noch fehlen (bestehende bleiben unverändert)."""
     require_permission(user, P.FINANCES_MANAGE)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         added = ledger_service.apply_template(db, book_id, payload.template)
         db.commit()
@@ -232,7 +234,9 @@ def list_fiscal_years(
     if not (user.can(P.FINANCES_MANAGE) and user.has_feature(F.FINANCE, write=True)):
         # Lesende (auch im Nur-Lesen-Abo) sehen die bestehenden Einträge; angelegt werden fehlende
         # Jahre nur für Personen, die die Finanzen ohnehin ändern dürfen (kein Schreiben für Leser).
-        return _year_reads(fiscal_year_service.list_years(db, book_id))
+        return _year_reads(fiscal_year_service.list_years(db, book_id)) if book_id else []
+    # Schreibberechtigte: Standard-Buch bei Bedarf lazy anlegen, dann fehlende Jahre ergänzen.
+    book_id = _resolve_book_id(db, tenant_id, book, create=True)
     try:
         created = fiscal_year_service.ensure_years(
             db, tenant_id, book_id, upto=swiss_today(), since=fiscal_year_service.earliest_booking_date(db, book_id)

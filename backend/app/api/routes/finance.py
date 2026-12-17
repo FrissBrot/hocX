@@ -57,9 +57,9 @@ def _category_id(db: Session, user: CurrentUser, book_id: int, public_id: uuid.U
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
 
 
-def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None) -> int:
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
     try:
-        return finance_book_service.resolve_book_id(db, tenant_id, book)
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
     except finance_book_service.BookError as exc:
         raise HTTPException(status_code=404, detail="Book not found") from exc
 
@@ -115,7 +115,7 @@ def create_account(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
-    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
         created = repo.create_account(db, user.current_tenant_id, book_id, payload)
     except SQLAlchemyError as exc:
