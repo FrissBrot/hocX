@@ -810,6 +810,11 @@
       "js_gzip_kb": 310,
       "css_gzip_kb": 49,
       "css_raw_kb": 290
+    },
+    "/finances/bank": {
+      "js_gzip_kb": 356,
+      "css_gzip_kb": 53,
+      "css_raw_kb": 310
     }
   }
 }

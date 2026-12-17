@@ -443,7 +443,8 @@
       "finance_dues_issue": {
         "title": "Issue dues run",
         "description": "Issues dues runs as invoices in the background (batches of 50, no double billing)."
-      }
+      },
+      "finance_reminders": "Invoice reminders"
     },
     "kpis": {
       "title": "Job figures",
@@ -529,5 +530,6 @@
       }
     },
     "groupsLoadFailed": "The groups could not be loaded."
-  }
+  },
+  "jobNames": null
 }

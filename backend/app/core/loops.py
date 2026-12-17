@@ -356,6 +356,14 @@ async def todo_reminders_loop() -> None:
     await run_advisory_locked_loop(name="todo_reminders", interval_seconds=30 * 60, task=todo_notifications.scan_reminders)
 
 
+async def finance_reminders_loop() -> None:
+    """Legt täglich ab 06:00 für überfällige Rechnungen je Stufe eine Zahlungserinnerung an; im
+    Auto-Modus sofort über finance_invoice_dispatch versandfertig (services/invoice_reminder_service.py)."""
+    from app.services import invoice_reminder_service
+
+    await run_advisory_locked_loop(name="finance_reminders", interval_seconds=30 * 60, task=invoice_reminder_service.scan)
+
+
 async def file_trash_purge_loop() -> None:
     """Papierkorb: Dateien nach Ablauf der Frist (TRASH_RETENTION) endgültig löschen
     (services/file_trash_service.py). Fehler einzelner Dateien landen im Fehlerprotokoll."""
@@ -797,6 +805,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     notification_dispatch_loop,
     finance_invoice_dispatch_loop,
     finance_dues_issue_loop,
+    finance_reminders_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,

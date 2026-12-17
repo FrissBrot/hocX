@@ -95,6 +95,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
     _loop("finance_invoice_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
     _loop("finance_dues_issue", "maintenance", 0.25, max_silence_seconds=30 * 60, service="job-worker"),
+    # Rechnungs-Erinnerungen (1.18 F6): tickt alle 30 min, legt aber erst ab 06:00 Ortszeit an (idempotent).
+    _loop("finance_reminders", "maintenance", 30, max_silence_seconds=26 * 60 * 60, service="job-worker"),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
     # Läuft nur im konfigurierten Zeitfenster und bei niedriger Host-Last (should_run) - ein
     # Tag ohne Lauf ist darum noch kein Fehler.

@@ -1931,6 +1931,107 @@
         "kassier"
       ]
     },
+    "GET /api/finance/bank/accounts": {
+      "handler": "finance_bank.list_money_accounts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/imports": {
+      "handler": "finance_bank.list_imports",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/imports": {
+      "handler": "finance_bank.import_statement",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/imports/{import_id}": {
+      "handler": "finance_bank.get_import",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/imports/{import_id}/confirm-clear": {
+      "handler": "finance_bank.confirm_clear",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/invoice-candidates": {
+      "handler": "finance_bank.invoice_candidates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/confirm": {
+      "handler": "finance_bank.confirm_lines",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/assign-invoice": {
+      "handler": "finance_bank.assign_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/book": {
+      "handler": "finance_bank.book_simple",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/ignore": {
+      "handler": "finance_bank.ignore_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/undo": {
+      "handler": "finance_bank.undo_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/settings": {
+      "handler": "finance_bank.get_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/bank/settings": {
+      "handler": "finance_bank.put_settings",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/books": {
       "handler": "finance_book.list_books",
       "allowed": [
@@ -2201,6 +2302,29 @@
         "kassier"
       ],
       "serves_files": true
+    },
+    "GET /api/finance/invoices/reminders": {
+      "handler": "finance_bank.list_reminders",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/reminders/send": {
+      "handler": "finance_bank.send_reminders",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/reminders/{reminder_id}/cancel": {
+      "handler": "finance_bank.cancel_reminder",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
     },
     "GET /api/finance/invoices/settings": {
       "handler": "finance_invoices.get_invoice_settings",

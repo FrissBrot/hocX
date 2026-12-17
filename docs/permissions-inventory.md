@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1160 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 745
+- Routen gesamt: 1176 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 761
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 47
@@ -553,6 +553,19 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/accounts/{account_id}/summary` | finances.read |
 | `GET /api/finance/accounts/{account_id}/transactions` | finances.read |
 | `POST /api/finance/accounts/{account_id}/transactions` | finances.manage |
+| `GET /api/finance/bank/accounts` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/bank/imports` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/bank/imports` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/imports/{import_id}` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/bank/imports/{import_id}/confirm-clear` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/invoice-candidates` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/bank/lines/confirm` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/assign-invoice` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/book` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/ignore` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/undo` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/settings` | finances.read · Feature accounting (lesen) |
+| `PUT /api/finance/bank/settings` | finances.manage · je nach Fall: settings.manage · Feature accounting |
 | `GET /api/finance/books` | finances.read |
 | `POST /api/finance/books` | finances.manage · Feature finance |
 | `PATCH /api/finance/books/{book_id}` | finances.manage · Feature finance |
@@ -589,6 +602,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/invoices` | finances.read · Feature invoicing (lesen) |
 | `POST /api/finance/invoices` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/reminders` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/reminders/send` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/reminders/{reminder_id}/cancel` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
 | `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/{invoice_id}` | finances.read · Feature invoicing (lesen) |

@@ -112,5 +112,6 @@
   "peopleSettings": "Personen",
   "financeReports": "Berichte",
   "financeInvoices": "Rechnungen",
-  "financeDues": "Beiträge"
+  "financeDues": "Beiträge",
+  "financeBank": "Bankabgleich"
 }

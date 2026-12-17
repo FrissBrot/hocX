@@ -112,5 +112,6 @@
   "peopleSettings": "Persone",
   "financeReports": "Rapporti",
   "financeInvoices": "Fatture",
-  "financeDues": "Contributi"
+  "financeDues": "Contributi",
+  "financeBank": "Riconciliazione"
 }
