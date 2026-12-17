@@ -280,6 +280,37 @@
    }
   },
   {
+   "id": "events.attendance.rsvp",
+   "kind": "action",
+   "route": "/",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Anmeldung",
+    "en": "Registration",
+    "fr": "Inscription",
+    "it": "Iscrizione"
+   },
+   "hint": {
+    "de": "In der Übersicht unter «Anmeldung» zu einem Termin «Ich komme» oder «Ich komme nicht» melden; nach dem Anmeldeschluss nur noch über die Leitung.",
+    "en": "Respond to an event with “I'll come” or “I won't come” under “Registration” on the overview; after the registration deadline only via the leaders.",
+    "fr": "Répondre à un rendez-vous par « Je viens » ou « Je ne viens pas » sous « Inscription » sur l'aperçu ; après le délai, uniquement via les responsables.",
+    "it": "Rispondere a un appuntamento con «Vengo» o «Non vengo» sotto «Iscrizione» nella panoramica; dopo il termine solo tramite le persone responsabili."
+   },
+   "keywords": {
+    "de": "anmelden abmelden anmeldung zusage absage ich komme termin anmeldeschluss aufgabe",
+    "en": "register cancel rsvp accept decline attend event deadline task",
+    "fr": "inscription désinscription réponse rendez-vous délai tâche",
+    "it": "iscrizione disdetta risposta appuntamento termine attività"
+   },
+   "docs": {
+    "page": "benutzer/uebersicht/",
+    "anchor": "anmeldung",
+    "title": "Übersicht (Startseite)"
+   }
+  },
+  {
    "id": "agenda",
    "kind": "page",
    "route": "/agenda",

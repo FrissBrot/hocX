@@ -4372,7 +4372,7 @@
    "anchor": "anwesenheit",
    "page_title": "Termine",
    "heading": "Anwesenheit am Termin",
-   "text": "im Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …).\n- Die Zahlen zeigen vor dem Termin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit ab Beginn des Termins direkt in der Liste: je Person\n vier Knöpfe Anwesend, Verspätet, Entschuldigt, Unentschuldigt (auf dem Handy als Kürzel). Mit der\n Tastatur ist jede Zeile ein Halt; die Pfeiltasten wandern zwischen den Knöpfen, Leertaste oder\n Enter setzt den Status, ein erneuter Druck auf den gewählten Knopf setzt ihn wieder auf offen.\n Ab",
+   "text": "im Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …); sie entscheidet nur,\n ob eine Abmeldung als «verspätet» gilt, und sperrt die Rückmeldung nicht.\n- Anmeldeschluss (optional, Datum und Uhrzeit) sperrt das An- und Abmelden für die Eingeladenen:\n Nach dem Schluss können nur noch Leitungspersonen nachtragen. Ohne Uhrzeit gilt der Schluss bis\n zum Tagesende; ohne Datum gibt es keinen Schluss (Standard). In der Übersicht steht der Schluss\n wie eine Frist unter dem Termin, ab drei Tagen davor orange.\n- An-/Abmeldungen sichtbar steuert, ob alle Eingeladenen sehen, wer zu- oder abgesagt hat. Ist\n der Schalter aus, sieht nur die Leitung die ganze Liste; die Eingeladenen sehen dann nur ihre\n eigene Antwort. Ohne Einstellung am Termin gilt die Vorgabe der Organisation.\n- Die Zahlen zeigen vor dem T",
    "part": 1
   },
   {
@@ -4381,11 +4381,20 @@
    "anchor": "anwesenheit",
    "page_title": "Termine",
    "heading": "Anwesenheit am Termin",
-   "text": "gemeldete sind nicht automatisch entschuldigt. Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik («Die Liste ändert sich nicht mehr und zählt\n in der Statistik.»). Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst («Die Anwesenheit wird im\n Protokoll erfasst», mit Link); der Reiter zeigt dann nur die Rückmeldungen. Der Abschluss des\n Protokolls schliesst auch die Anwesenheit des Termins ab.",
+   "text": "ermin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit ab Beginn des Termins direkt in der Liste: je Person\n vier Knöpfe Anwesend, Verspätet, Entschuldigt, Unentschuldigt (auf dem Handy als Kürzel). Mit der\n Tastatur ist jede Zeile ein Halt; die Pfeiltasten wandern zwischen den Knöpfen, Leertaste oder\n Enter setzt den Status, ein erneuter Druck auf den gewählten Knopf setzt ihn wieder auf offen.\n Abgemeldete sind nicht automatisch entschuldigt. Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik («Die Liste ändert sich nicht mehr und zählt\n in der Statistik.»). Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst («Die Anwesenheit wird im\n Protokoll erfasst», mit Link); der Reiter zeigt dann nur die Rückmeldungen. Der Abschluss des\n Protokoll",
    "part": 2
   },
   {
-   "id": "termine#abmelden#17",
+   "id": "termine#anwesenheit#17",
+   "page": "benutzer/termine/",
+   "anchor": "anwesenheit",
+   "page_title": "Termine",
+   "heading": "Anwesenheit am Termin",
+   "text": "s schliesst auch die Anwesenheit des Termins ab.",
+   "part": 3
+  },
+  {
+   "id": "termine#abmelden#18",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4394,7 +4403,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#18",
+   "id": "termine#abmelden#19",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4403,7 +4412,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#19",
+   "id": "termine#ferien-feiertage#20",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -4412,7 +4421,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#20",
+   "id": "termine#mobil#21",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",
@@ -4651,7 +4660,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "Welche Widgets erscheinen, hängt nur von deinen Rechten und vom Abo deiner Organisation ab – nicht\nvom Namen deiner Rolle. Ein Widget, das du nicht nutzen darfst, siehst du nicht, auch nicht beim\nAnpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der Knopf.\n · Widget · Was es zeigt · Direkt im Widget · \n · Nächste Sitzung · Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung · Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) · \n · Meine Pendenzen · deine offenen Pendenzen, überfällige markiert · abhaken · \n · Termine & Fristen · Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen · – · \n · Protokolle in Arbeit / Zur Freigabe · «In Arbeit»: Protokolle in Vorbereitung, Sitzung oder Nachbearbeitung; «Zur Freigabe»: Protokolle in der Nachbearbeitung, die noch freigegeben werden müssen · Neues Protokoll · \n · Kasse · Kontostände · Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) · \n · Offene Bussen · offene Bussen aller Personen · einkassieren · \n · Meine Bussen · deine eigenen offenen B",
+   "text": "Welche Widgets erscheinen, hängt nur von deinen Rechten und vom Abo deiner Organisation ab – nicht\nvom Namen deiner Rolle. Ein Widget, das du nicht nutzen darfst, siehst du nicht, auch nicht beim\nAnpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der Knopf.\n · Widget · Was es zeigt · Direkt im Widget · \n · Nächste Sitzung · Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung · Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) · \n · Meine Pendenzen · deine offenen Pendenzen, überfällige markiert; zuoberst die Gruppe Anmeldung für Termine, zu denen eine Rückmeldung aussteht · abhaken; an- oder abmelden · \n · Termine & Fristen · Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen; bei Terminen mit Anmeldung dein eigener Antwortstatus (Antwort offen, angemeldet, abgemeldet, geschlossen) · – · \n · Protokolle in Arbeit / Zur Freigabe · «In Arbeit»: Protokolle in Vorbereitung, Sitzung oder Nachbearbeitung; «Zur Freigabe»: Protokolle in der Nachbearbeitung, die noch freigegeben werden müssen · Neues Protokoll · \n ",
    "part": 0
   },
   {
@@ -4660,7 +4669,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "ussen (sobald Finanzen gebucht sind) · – · \n · Letzte Buchungen, Einnahmen und Ausgaben · neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle · – · \n · Abgaben / Abgaben prüfen · offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten · Abgabe anfordern · \n · Dateien, Aufgabenpakete, Anwesenheit · zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr · Hochladen · \n · Organisation · offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags · Einrichtung fortsetzen · \n · Mitglieder & Zugriff, Sicherheit · Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage · Einladen · \nFreigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe\nfolgt dem Vier-Augen-Prinzip und gehört zum Protokoll.\nSteht das Widget Organisation auf deiner Übersicht, zeigt es den Stand der Einrichtung; die\nKarte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder\nsiehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.\nHast d",
+   "text": "· Kasse · Kontostände · Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) · \n · Offene Bussen · offene Bussen aller Personen · einkassieren · \n · Meine Bussen · deine eigenen offenen Bussen (sobald Finanzen gebucht sind) · – · \n · Letzte Buchungen, Einnahmen und Ausgaben · neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle · – · \n · Abgaben / Abgaben prüfen · offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten · Abgabe anfordern · \n · Dateien, Aufgabenpakete, Anwesenheit · zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr · Hochladen · \n · Organisation · offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags · Einrichtung fortsetzen · \n · Mitglieder & Zugriff, Sicherheit · Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage · Einladen · \nFreigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe\nfolgt dem Vier-Augen-Prinzip und gehört zum Protokoll.\nSteht das Widget Organisation auf deiner Übersicht, zeigt es den",
    "part": 1
   },
   {
@@ -4669,11 +4678,20 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "u nur Leserechte für die Finanzen, stehen Kasse, Letzte Buchungen und Einnahmen\nund Ausgaben im Schwerpunkt Mitglied hinten, nach den Widgets für deine eigene Arbeit.\nDie Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,\nwenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur\ndieses Widget einen Hinweis mit Erneut laden; die übrigen bleiben nutzbar.\n Eine Benachrichtigung meldet ein Ereignis (neu, fällig), ein Widget\n zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder\n eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.",
+   "text": " Stand der Einrichtung; die\nKarte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder\nsiehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.\nHast du nur Leserechte für die Finanzen, stehen Kasse, Letzte Buchungen und Einnahmen\nund Ausgaben im Schwerpunkt Mitglied hinten, nach den Widgets für deine eigene Arbeit.\nDie Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,\nwenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur\ndieses Widget einen Hinweis mit Erneut laden; die übrigen bleiben nutzbar.\n Eine Benachrichtigung meldet ein Ereignis (neu, fällig), ein Widget\n zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder\n eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.",
    "part": 2
   },
   {
-   "id": "uebersicht#schwerpunkt#4",
+   "id": "uebersicht#anmeldung#4",
+   "page": "benutzer/uebersicht/",
+   "anchor": "anmeldung",
+   "page_title": "Übersicht (Startseite)",
+   "heading": "Anmeldung zu Terminen",
+   "text": "Bist du zu einem Termin mit Anmeldung erforderlich eingeladen und hast noch nicht geantwortet,\nerscheint er zuoberst in Meine Pendenzen unter Anmeldung – ein eigenes Menü «Meine Termine»\ngibt es nicht mehr. Du meldest dich mit Ich komme oder Ich komme nicht zurück; beim Abmelden\nkannst du freiwillig einen kurzen Grund angeben. Nach der Antwort verschwindet die Aufgabe und lässt\nsich gleich wieder rückgängig machen, wie beim Abhaken einer Pendenz.\nHat der Termin einen Anmeldeschluss, steht er wie eine Frist unter dem Titel (ab drei Tagen\ndavor orange). Danach ist das An- und Abmelden gesperrt; die Zeile zeigt Anmeldung geschlossen\nmit der Ansprechperson (Leitung). Wer den Termin verwaltet, kann weiterhin nachtragen.",
+   "part": 0
+  },
+  {
+   "id": "uebersicht#schwerpunkt#5",
    "page": "benutzer/uebersicht/",
    "anchor": "schwerpunkt",
    "page_title": "Übersicht (Startseite)",
@@ -4682,7 +4700,7 @@
    "part": 0
   },
   {
-   "id": "uebersicht#anpassen#5",
+   "id": "uebersicht#anpassen#6",
    "page": "benutzer/uebersicht/",
    "anchor": "anpassen",
    "page_title": "Übersicht (Startseite)",
@@ -4691,7 +4709,7 @@
    "part": 0
   },
   {
-   "id": "uebersicht#smartphone#6",
+   "id": "uebersicht#smartphone#7",
    "page": "benutzer/uebersicht/",
    "anchor": "smartphone",
    "page_title": "Übersicht (Startseite)",

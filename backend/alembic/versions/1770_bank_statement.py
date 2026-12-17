@@ -1,7 +1,7 @@
 """F6 Kontoauszug (camt) mit Abgleich und Erinnerungen (buch-fähig)
 
 Revision ID: 1770_bank_statement
-Revises: 1750_dues
+Revises: 1760_anmeldeschluss_sichtbarkeit
 Create Date: 2026-12-17
 
 Legt den Bankabgleich (camt.053/054) und die Rechnungs-Erinnerungen an, buch-fähig (FB, 1730):
@@ -28,7 +28,7 @@ Rechnungsabgleich nutzt zusätzlich ``invoicing`` (F4), wo vorhanden.
 from alembic import op  # noqa: F401
 
 revision = "1770_bank_statement"
-down_revision = "1750_dues"
+down_revision = "1760_anmeldeschluss_sichtbarkeit"
 branch_labels = None
 depends_on = None
 
