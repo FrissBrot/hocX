@@ -51,12 +51,18 @@ from app.claude_access.rights import cut_user
 from app.core.permissions import P
 from app.core.security import CurrentUser
 
-# Leserechte des Assistenten: wie der Connector, aber ohne Fotos und Abgaben (Plan A2 1.4). Nie
-# finances.*, fines.*, participants.*, meetings.read_drafts, settings.*, data.export. ``meetings.edit``
-# (Listen) gilt nur als Lesenachweis (``read_proofs``, Paket W), nie im gekürzten Benutzer.
-ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset({P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value})
-# Bereiche, die der Kanal überhaupt kennt
-ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files")
+# Leserechte des Assistenten: wie der Connector, aber ohne Fotos und Abgaben (Plan A2 1.4). Seit 1.18
+# (Paket FK) zusätzlich ``finances.read`` - ausschliesslich, damit das Werkzeug ``finance_numbers``
+# angeboten wird, wenn die Organisation «Fragen zu Finanzzahlen» eingeschaltet und die Person Leserecht
+# Finanzen hat; das Werkzeug liefert nur Aggregate (keine Buchungen/Personen/IBAN) und liest nur die
+# beiden Sichten der Rolle ``hocx_assistant`` (1780), nie die Finanz-Basistabellen. Nie fines.*,
+# participants.*, meetings.read_drafts, settings.*, data.export. ``meetings.edit`` (Listen) gilt nur als
+# Lesenachweis (``read_proofs``, Paket W), nie im gekürzten Benutzer.
+ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset(
+    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value}
+)
+# Bereiche, die der Kanal überhaupt kennt (1.18: «finance», nur Aggregat-Zahlen, eigener Org-Schalter)
+ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
 # Stufe L («Gründlicher», Plan 2.2): Listen bis 30 Zeilen; die Zeichen wachsen mit, sonst kürzte ``emit``
 # eine Liste mit 30 Zeilen wieder ab (Deckel der Eingabe-Tokens von L: 150'000)

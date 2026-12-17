@@ -334,11 +334,18 @@ def data_access(db: Session, user: CurrentUser, settings: Platform | None = None
         return DataAccess(reason="permission_missing")
     from app.claude_access.constants import AREA_PERMISSION
 
-    areas = frozenset(area for area in (row.data_areas or []) if area in DATA_AREAS and user.can(AREA_PERMISSION[area]))
+    areas = set(area for area in (row.data_areas or []) if area in DATA_AREAS and user.can(AREA_PERMISSION[area]))
+    # Finanzzahlen (1.18, Paket FK): eigener Org-Schalter (``data_finance``, #519), kein Eintrag in
+    # ``data_areas``. ``finance`` bleibt der Org-Entscheid (nur mit «vertraulich»). Der Assistenten-Bereich
+    # «finance» (Werkzeug ``finance_numbers``) kommt zusätzlich nur dazu, wenn die Person Leserecht Finanzen
+    # hat und das Finanzmodul gebucht ist; er darf allein stehen (auch ohne andere Datenbereiche).
+    finance_on = bool(row.data_finance and row.data_confidential)
+    if finance_on and user.can(P.FINANCES_READ) and user.has_feature(F.FINANCE):
+        areas.add("finance")
     if not areas:
         return DataAccess(reason="area_none")
-    return DataAccess(reason=None, areas=areas, confidential=bool(row.data_confidential),
-                      finance=bool(row.data_finance and row.data_confidential))
+    return DataAccess(reason=None, areas=frozenset(areas), confidential=bool(row.data_confidential),
+                      finance=finance_on)
 
 
 def credits(stage: StageModel, tokens_in: int, tokens_out: int) -> int:

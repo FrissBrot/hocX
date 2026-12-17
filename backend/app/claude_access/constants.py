@@ -9,8 +9,13 @@ Area = Literal["protocols", "photos", "files", "submissions", "todos", "events"]
 # Alle Bereiche des Datenmodells (Spalten area_* in claude_access_tenant) ...
 ALL_AREAS: tuple[str, ...] = ("protocols", "photos", "files", "submissions", "todos", "events")
 # ... davon gebaut (Plan Abschnitt 9; 1.8: Protokolle und Fotos, 1.10: Pendenzen, Termine, Dateien,
-# Abgaben). Die Oberfläche zeigt nur diese.
+# Abgaben). Die Oberfläche zeigt nur diese. Dies sind die Bereiche des **Connectors** (Spalten
+# ``area_*`` der Verbindung); «finance» gehört bewusst NICHT dazu (der Connector kennt keine Finanzen).
 AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos", "todos", "events", "files", "submissions")
+# Bereiche, unter denen ein Werkzeug registriert werden darf (``registry.tool``): die Connector-Bereiche
+# plus reine Assistenten-Bereiche. «finance» (1.18, Paket FK) ist nur für den Kanal assistant, hat keine
+# ``area_*``-Spalte und erscheint nie in der Connector-Oberfläche.
+TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance")
 
 # Lese-Allowlist (Plan 4.1, Schritt 7): alles andere fällt immer weg - insbesondere manage/edit,
 # finances.*, fines.*, reports.personal, participants.*, settings.*, access.*, data.export und
@@ -29,6 +34,9 @@ AREA_PERMISSION: dict[str, P] = {
     "submissions": P.SUBMISSIONS_READ,
     "todos": P.MEETINGS_READ,
     "events": P.MEETINGS_READ,
+    # Finanzzahlen (1.18, Paket FK): nur mit Leserecht Finanzen. Gilt nur im Kanal assistant
+    # (der Connector hat «finance» nicht in seinen Bereichen), nie für den Connector.
+    "finance": P.FINANCES_READ,
 }
 
 # Fotoquellen, die über den Connector wählbar sind (Bilder). submission_upload stammt von

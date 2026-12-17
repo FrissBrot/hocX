@@ -2266,6 +2266,45 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-FINANCE",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Finanzzahlen beantwortet der KI-Assistent nur, wenn die Organisation es eigens einschaltet (Standard aus). Dann gehen ausschliesslich von hocX gerechnete Summen und Anzahlen hinaus, jeder Geldbetrag als Platzhalter – nie Einzelbuchungen, Personen, Rechnungsnummern oder IBAN. Der Assistent liest dafür nur zwei Aggregat-Sichten, nie die Finanztabellen",
+        "en": "The AI assistant answers questions about financial figures only if the organisation turns this on separately (off by default). Then only totals and counts computed by hocX leave the system, every amount of money as a placeholder – never individual entries, people, invoice numbers or IBANs. For this the assistant reads only two aggregate views, never the finance tables",
+        "fr": "L’assistant IA ne répond aux questions sur les chiffres financiers que si l’organisation l’active expressément (désactivé par défaut). Seuls des totaux et des nombres calculés par hocX sortent alors, chaque montant sous forme d’espace réservé – jamais d’écritures individuelles, de personnes, de numéros de facture ou d’IBAN. Pour cela, l’assistant ne lit que deux vues agrégées, jamais les tables financières",
+        "it": "L’assistente IA risponde a domande sui dati finanziari solo se l’organizzazione lo attiva espressamente (disattivato di default). Allora escono solo totali e conteggi calcolati da hocX, ogni importo come segnaposto – mai singole registrazioni, persone, numeri di fattura o IBAN. A tale scopo l’assistente legge solo due viste aggregate, mai le tabelle finanziarie"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/tools/finance.py",
+          "label": "def finance_numbers"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "label": "def amount"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1780_assistant_finance.py",
+          "label": "v_assistant_finance_open"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_finance_numbers_sends_no_amount_or_iban"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "label": "test_tool_role_reads_only_finance_views_not_base_tables"
+        }
+      ]
+    },
+    {
       "id": "MT-D-CLOSE-CHECK",
       "section": "mandanten",
       "slot": "detail",
