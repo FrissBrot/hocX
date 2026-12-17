@@ -8,10 +8,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ActionIcon } from "@/components/ui/action-icons";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DataTable } from "@/components/ui/data-table";
-import { DuesStatusBadge } from "@/components/finances/dues-status";
 import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
@@ -127,6 +126,9 @@ function emptyNewMember(roles: RoleRead[]): NewMemberForm {
 
 export function ParticipantManager({ initialParticipants, templates, tenantId, roles, tariffs, permissions, initialTariffFilter = null }: ParticipantManagerProps) {
   const t = useTranslations("participants");
+  // Beitragsstatus-Spalte (F5): im Bereich «participants» werden die Beschriftungen aus dem
+  // participants-Namensraum gelesen (kein Einziehen des finances-Bündels in diese Route).
+  const duesVariant: Record<DuesMemberStatus, BadgeVariant> = { paid: "success", open: "info", overdue: "danger" };
   const sourceName = useHitobitoSourceName();
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
@@ -598,7 +600,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
                 <td>{participant.tariff_id ? tariffName.get(participant.tariff_id) ?? "–" : <span className="muted">{t("list.tariffDefault")}</span>}</td>
               ) : null}
               {permissions.duesRead ? (
-                <td>{duesStatus[participant.id] ? <DuesStatusBadge status={duesStatus[participant.id]} /> : <span className="muted">–</span>}</td>
+                <td>{duesStatus[participant.id] ? <Badge variant={duesVariant[duesStatus[participant.id]]} dot>{t(`list.duesStatus.${duesStatus[participant.id]}`)}</Badge> : <span className="muted">–</span>}</td>
               ) : null}
             </tr>
           );
