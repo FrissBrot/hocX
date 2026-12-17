@@ -471,11 +471,6 @@
       "css_gzip_kb": 44,
       "css_raw_kb": 266
     },
-    "/my-events": {
-      "js_gzip_kb": 285,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 279
-    },
     "/my-tasks": {
       "js_gzip_kb": 313,
       "css_gzip_kb": 47,

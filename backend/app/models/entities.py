@@ -760,6 +760,15 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     attendance_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     invitation_circle_id: Mapped[int | None] = mapped_column(BigInteger)
     rsvp_deadline_hours: Mapped[int | None] = mapped_column(Integer)
+    # Anmeldeschluss (1.18, Entscheid 17.12., Migration 1760): optionaler fester Zeitpunkt (NULL =
+    # kein Schluss, Standard). Nach Ablauf sperrt der Server An-/Abmelden für normale Eingeladene
+    # (set_my_rsvp); die Leitung trägt weiter nach. Anders als rsvp_deadline_hours (Abmeldefrist, nur
+    # «verspätet abgemeldet») schliesst der Anmeldeschluss die Rückmeldung.
+    rsvp_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Sichtbarkeit der An-/Abmeldeliste pro Termin (1.18): NULL = Vorgabe der Organisation
+    # (tenant.attendance_list_visible_to_invited, «wie bisher»), True/False überschreibt sie. Server
+    # erzwingt es in routes/event_attendance._read (list_visible_effective).
+    attendance_list_visible: Mapped[bool | None] = mapped_column(Boolean)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attendance_closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Herkunft (1.17, Migration 1410): Protokoll, in dem der Termin über «Termin verknüpfen › Neuen

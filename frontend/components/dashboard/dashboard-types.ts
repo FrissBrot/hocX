@@ -3,6 +3,7 @@
 // Frontend kennt keine Berechtigungsschlüssel der Widgets.
 
 import type { DashboardFocusId, DashboardQuickAction, DashboardWidgetId, DashboardWidgetSize } from "@/lib/dashboard-catalog.generated";
+import type { AttendanceTaskStatus, MyEventItem } from "@/lib/attendance/api";
 import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction, NextSessionInfo, OpenFinesSummary, TodoListItem } from "@/types/api";
 
 export type { DashboardFocusId, DashboardQuickAction, DashboardWidgetId, DashboardWidgetSize };
@@ -36,6 +37,8 @@ export type DashboardLayoutResponse = Pick<DashboardData, "layout_version" | "fo
 export type SessionData = { sessions: NextSessionInfo[] };
 export type TodosData = {
   items: TodoListItem[];
+  /** Offene Anmelde-Aufgaben (Design 1.18): eigene Gruppe «Anmeldung» zuoberst, zählt bei «offen» mit */
+  attendance?: MyEventItem[];
   open: number;
   overdue: number;
   /** Ohne meetings.read: keine Pendenzen lesbar (Hinweis statt «Gut gemacht», A-9) */
@@ -62,6 +65,8 @@ export type AgendaItem = {
   /** Fristen: Fortschritt der Abgabe */
   submitted?: number;
   total?: number;
+  /** Eigener Antwortstatus der Anmeldung (Design 1.18), nur bei Terminen mit «Anmeldung erforderlich» */
+  attendance?: AttendanceTaskStatus | null;
 };
 export type AgendaData = { items: AgendaItem[]; days?: number };
 export type CurrencyTotal = { currency_label: string; amount: number };

@@ -1003,7 +1003,7 @@ def render_event(
         _rows(rows),
     ]
     plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" if row.sub else f"- {row.title}" for row in rows], ""]
-    path = "/events" if declined else "/my-events"
+    path = "/events" if declined else "/"
     if base_url and can_login:
         button = text(lang, "email.events.openButton" if declined else "email.events.respondButton")
         html_parts.append(_button(button, f"{base_url}{path}"))
