@@ -661,10 +661,14 @@ class TenantCloneService:
         db.commit()
 
     def _clone_finance_accounts(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> dict[int, int]:
+        from app.services import finance_book_service
+
         rows = db.scalars(select(FinanceAccount).where(FinanceAccount.tenant_id == source_tenant_id)).all()
+        # FB (1730): die Kopie bekommt genau ein Standard-Buch; alle Konten liegen darin.
+        book_id = finance_book_service.ensure_default(db, new_tenant_id).id
         id_map: dict[int, int] = {}
         for row in rows:
-            new_row = _copy_row(row, {"tenant_id": new_tenant_id})
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id, "book_id": book_id})
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
@@ -1339,10 +1343,14 @@ class TenantCloneService:
     ) -> dict[int, int]:
         if not finance_account_map:
             return {}
-        # Kategorien (Hauptbuch 1.13) gehören dem Mandanten: in die Kopie übernehmen und umschlüsseln.
+        from app.services import finance_book_service
+
+        # Kategorien (Hauptbuch 1.13) gehören dem Buch: in die Kopie übernehmen und umschlüsseln.
         # Das Hauptbuch der Kopie entsteht per Trigger aus den kopierten Buchungen; Geschäftsjahre
-        # legt die Kopie bei Bedarf neu (offen) an.
-        category_map = ledger_service.category_map_for_copy(db, source_tenant_id, new_tenant_id)
+        # legt die Kopie bei Bedarf neu (offen) an. FB (1730): alles ins Standard-Buch der Kopie.
+        source_book_id = finance_book_service.ensure_default(db, source_tenant_id).id
+        target_book_id = finance_book_service.ensure_default(db, new_tenant_id).id
+        category_map = ledger_service.category_map_for_copy(db, source_book_id, target_book_id)
         rows = db.scalars(
             select(FinanceTransaction).where(FinanceTransaction.account_id.in_(finance_account_map.keys())).order_by(FinanceTransaction.id)
         ).all()
@@ -1353,6 +1361,7 @@ class TenantCloneService:
                 continue
             new_row = _copy_row(row, {
                 "account_id": new_account_id,
+                "book_id": target_book_id,
                 "protocol_id": protocol_map.get(row.protocol_id) if row.protocol_id else None,
                 "category_id": category_map.get(row.category_id) if row.category_id else None,
                 "reversal_of_id": id_map.get(row.reversal_of_id) if row.reversal_of_id else None,

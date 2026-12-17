@@ -823,3 +823,8 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 .finance-receipt-count-has { color: var(--accent); }
 .finance-receipt-count-number { margin-left: 2px; font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
 .finance-settlement-receipts { width: 1%; white-space: nowrap; }
+
+/* Buch-Umschalter (FB, 1.18) im Kassen-Kopf */
+.book-switcher {
+  min-width: 12rem;
+}

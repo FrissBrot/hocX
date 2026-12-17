@@ -2476,10 +2476,22 @@ class GalleryImage(Base, TimestampMixin):
 
 # ── Finance ───────────────────────────────────────────────────────────────────
 
-class FinanceAccount(Base, TimestampMixin, UpdatedAtMixin):
-    __tablename__ = "finance_account"
+class FinanceBook(Base):
+    """Finanzbuch einer Organisation (FB, 1730): ein Verein führt beliebig viele unabhängige Bücher
+    (Kassen), jedes mit eigener Methode (``cashbook`` = Milchbüchlein oder ``double`` = doppelte
+    Buchhaltung), eigenem Kontenrahmen/Kategorienliste, eigenem Geschäftsjahr-Zyklus und eigenem
+    Bericht. Genau ein Standard-Buch «Hauptbuch» je Verein (``is_default``, Teilindex
+    ``uq_finance_book_default``). Das Buch ist ein fachlicher Filter, **keine** Sicherheitsgrenze
+    (RLS bleibt ``tenant_isolation``). Rechte mandantenweit (keine Buch-Mitgliedschaft)."""
+
+    __tablename__ = "finance_book"
     __table_args__ = (
-        Index("idx_finance_account_tenant", "tenant_id"),
+        Index("idx_finance_book_tenant", "tenant_id", "sort_index", "id"),
+        Index("idx_finance_book_cycle", "cycle_config_id", postgresql_where=text("cycle_config_id IS NOT NULL")),
+        Index("uq_finance_book_default", "tenant_id", unique=True, postgresql_where=text("is_default")),
+        CheckConstraint("method IN ('cashbook', 'double')", name="ck_finance_book_method"),
+        CheckConstraint("chart IS NULL OR chart IN ('jugendverein', 'verein')", name="ck_finance_book_chart"),
+        CheckConstraint("method <> 'double' OR chart IS NOT NULL", name="ck_finance_book_double_chart"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2487,6 +2499,37 @@ class FinanceAccount(Base, TimestampMixin, UpdatedAtMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Methode je Buch: cashbook (einfaches Kassenbuch) oder double (doppelte Buchhaltung).
+    method: Mapped[str] = mapped_column(Text, nullable=False)
+    # Kontenrahmen-Vorlage nur bei method=double (jugendverein | verein).
+    chart: Mapped[str | None] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"))
+    # Eigener Geschäftsjahr-Zyklus je Buch (ohne Kaskade); Standardzyklus löst der Dienst auf.
+    cycle_config_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("cycle_config.id"))
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class FinanceAccount(Base, TimestampMixin, UpdatedAtMixin):
+    __tablename__ = "finance_account"
+    __table_args__ = (
+        Index("idx_finance_account_tenant", "tenant_id"),
+        Index("idx_finance_account_book", "book_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): das Geldkonto gehört zu genau einem Buch.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     currency_label: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"))
     description: Mapped[str | None] = mapped_column(Text)
@@ -2497,6 +2540,7 @@ class FinanceTransaction(Base, TimestampMixin):
     __table_args__ = (
         Index("idx_finance_transaction_account", "account_id", "transaction_date"),
         Index("idx_finance_transaction_event", "event_id", "transaction_date", postgresql_where=text("event_id IS NOT NULL")),
+        Index("idx_finance_transaction_book", "book_id", "transaction_date"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2504,6 +2548,9 @@ class FinanceTransaction(Base, TimestampMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): denormalisiert (finance_transaction hat kein eigenes tenant_id). Der Trigger
+    # hocx_finance_tx_book füllt es aus dem Konto bzw. prüft Gleichheit (HX003).
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     amount: Mapped[float] = mapped_column(Numeric(15, 2), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -2560,13 +2607,14 @@ class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "ledger_account"
     __table_args__ = (
         Index("idx_ledger_account_tenant", "tenant_id", "kind"),
-        Index("uq_ledger_account_template", "tenant_id", "template_key", unique=True, postgresql_where=text("template_key IS NOT NULL")),
+        Index("idx_ledger_account_book", "book_id", "kind"),
+        Index("uq_ledger_account_template", "book_id", "template_key", unique=True, postgresql_where=text("template_key IS NOT NULL")),
         UniqueConstraint("finance_account_id", name="uq_ledger_account_finance_account"),
         CheckConstraint(
             "kind IN ('asset', 'liability', 'equity', 'income', 'expense', 'clearing')", name="ck_ledger_account_kind"
         ),
         Index(
-            "uq_ledger_account_number", "tenant_id", "number", unique=True,
+            "uq_ledger_account_number", "book_id", "number", unique=True,
             postgresql_where=text("number IS NOT NULL AND NOT is_archived"),
         ),
         Index("idx_ledger_account_parent", "parent_id", postgresql_where=text("parent_id IS NOT NULL")),
@@ -2577,6 +2625,8 @@ class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): Kontenplan/Kategorien gehören zu genau einem Buch.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     number: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(Text)
@@ -2617,6 +2667,7 @@ class LedgerEntry(Base, TimestampMixin):
     __tablename__ = "ledger_entry"
     __table_args__ = (
         Index("idx_ledger_entry_tenant_date", "tenant_id", "entry_date"),
+        Index("idx_ledger_entry_book", "book_id", "entry_date"),
         UniqueConstraint("finance_transaction_id", name="uq_ledger_entry_transaction"),
     )
 
@@ -2625,6 +2676,8 @@ class LedgerEntry(Base, TimestampMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): die Buchung gehört zu genau einem Buch (laufende Nummer je Buch).
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     entry_date: Mapped[date] = mapped_column(Date, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'simple'"))
@@ -2647,10 +2700,13 @@ class LedgerLine(Base):
         Index("idx_ledger_line_entry", "entry_id"),
         Index("idx_ledger_line_account", "ledger_account_id"),
         Index("idx_ledger_line_tenant", "tenant_id"),
+        Index("idx_ledger_line_book", "book_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): denormalisiert wie tenant_id; der Guard füllt/prüft es aus der Buchung.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     entry_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="CASCADE"), nullable=False)
     ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
     debit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
@@ -2668,8 +2724,9 @@ class FiscalYear(Base):
 
     __tablename__ = "fiscal_year"
     __table_args__ = (
-        UniqueConstraint("tenant_id", "start_date", name="uq_fiscal_year_start"),
+        UniqueConstraint("book_id", "start_date", name="uq_fiscal_year_start"),
         Index("idx_fiscal_year_tenant_range", "tenant_id", "start_date", "end_date"),
+        Index("idx_fiscal_year_book", "book_id", "start_date", "end_date"),
         CheckConstraint("status IN ('open', 'closed')", name="ck_fiscal_year_status"),
         CheckConstraint("status = 'closed' OR account_snapshot IS NULL", name="ck_fiscal_year_snapshot"),
     )
@@ -2679,6 +2736,8 @@ class FiscalYear(Base):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): Geschäftsjahre sind je Buch (eigener Abschlusszyklus).
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     cycle_config_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("cycle_config.id"))
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -2705,6 +2764,7 @@ class LedgerEntryTemplate(Base, TimestampMixin):
     __tablename__ = "ledger_entry_template"
     __table_args__ = (
         Index("idx_ledger_entry_template_tenant", "tenant_id", "sort_index", "id"),
+        Index("idx_ledger_entry_template_book", "book_id", "sort_index", "id"),
         Index("idx_ledger_entry_template_created_by", "created_by", postgresql_where=text("created_by IS NOT NULL")),
     )
 
@@ -2713,6 +2773,8 @@ class LedgerEntryTemplate(Base, TimestampMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): Buchungsvorlagen gehören zum Journal eines Buchs.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     lines: Mapped[list] = mapped_column(JSONB(none_as_null=True), nullable=False, server_default=text("'[]'::jsonb"))
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)

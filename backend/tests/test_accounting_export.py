@@ -9,6 +9,7 @@ from app.api.routes import finance_accounting as routes
 from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount, LedgerEntry, LedgerLine, TenantFinanceSettings
 from app.schemas.accounting import AccountCreate, AccountingSettingsWrite, AccountUpdate
 from app.services import ledger_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import DEFAULT_TEST_FEATURES, GRANDFATHERED_FEATURES, make_current_user, make_finance_account, make_tenant
 from tests.test_tenant_export_import import _export_import
@@ -31,7 +32,7 @@ def test_export_import_keeps_the_whole_chart_and_switch(db):
     tenant = make_tenant(db, "Export Kontenrahmen", features=GRANDFATHERED_FEATURES + ("finance", "accounting"))
     admin = make_current_user(tenant.id, role="admin", features=frozenset(DEFAULT_TEST_FEATURES | {"accounting"}))
     cash = make_finance_account(db, tenant.id, "Kasse")
-    ledger_service.money_account_id(db, cash.id, tenant.id)
+    ledger_service.money_account_id(db, cash.id, finance_book_service.ensure_default(db, tenant.id).id)
     proposal = routes.get_accounting_settings(chart="jugendverein", db=db, user=admin)
     routes.put_accounting_settings(AccountingSettingsWrite(
         enabled=True, chart="jugendverein", money_account_numbers={item.account_id: item.suggested_number for item in proposal.money_accounts},

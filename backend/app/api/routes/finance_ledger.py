@@ -8,6 +8,7 @@ Geschäftsjahres verlangt zusätzlich ``history.edit`` und eine Begründung (Aud
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -33,7 +34,7 @@ from app.schemas.finance import (
     LedgerCategoryUpdate,
     LedgerTemplateApply,
 )
-from app.services import fiscal_year_service, ledger_service, public_id_service
+from app.services import finance_book_service, fiscal_year_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.event_service import swiss_today
 
@@ -41,6 +42,13 @@ SWISS_TZ = ZoneInfo("Europe/Zurich")
 
 router = APIRouter()
 audit = AuditService()
+
+
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
 
 
 def _ledger_error(exc: ledger_service.LedgerError, status_code: int = 409) -> HTTPException:
@@ -63,24 +71,33 @@ def _category_read(account, usage_count: int = 0) -> LedgerCategoryRead:
 
 
 @router.get("/finance/categories", response_model=list[LedgerCategoryRead])
-def list_categories(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def list_categories(
+    book: Annotated[uuid.UUID | None, Query()] = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+):
     require_permission(user, P.FINANCES_READ)
-    rows = ledger_service.list_categories(db, user.current_tenant_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    rows = ledger_service.list_categories(db, book_id) if book_id else []
     if not rows:
         # Organisation ohne Buchungen: Vorlage «minimal» ist trotzdem sofort da (kein Schreiben im
-        # GET für Nur-Leser: die Liste entsteht beim ersten Schreibzugriff ohnehin)
+        # GET für Nur-Leser: die Liste entsteht beim ersten Schreibzugriff ohnehin). Nur hier (Person
+        # mit finances.manage + vollem Feature) legen wir das Standard-Buch bei Bedarf lazy an.
         if user.can(P.FINANCES_MANAGE) and user.has_feature(F.FINANCE, write=True):
-            ledger_service.ensure_chart(db, user.current_tenant_id)
+            book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
+            ledger_service.ensure_chart(db, book_id)
             db.commit()
-            rows = ledger_service.list_categories(db, user.current_tenant_id)
+            rows = ledger_service.list_categories(db, book_id)
     return [_category_read(row.account, row.usage_count) for row in rows]
 
 
 @router.post("/finance/categories", response_model=LedgerCategoryRead, status_code=status.HTTP_201_CREATED)
-def create_category(payload: LedgerCategoryCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def create_category(
+    payload: LedgerCategoryCreate, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     require_permission(user, P.FINANCES_MANAGE)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
-        account = ledger_service.create_category(db, user.current_tenant_id, name=payload.name, kind=payload.kind, number=payload.number)
+        account = ledger_service.create_category(db, user.current_tenant_id, book_id, name=payload.name, kind=payload.kind, number=payload.number)
         db.commit()
     except ledger_service.LedgerError as exc:
         # Kuratiert und vor jeder Änderung geprüft: nichts zurückzurollen (Session endet ohne Commit)
@@ -97,10 +114,12 @@ def create_category(payload: LedgerCategoryCreate, db: Session = Depends(get_db)
 
 @router.patch("/finance/categories/{category_id}", response_model=LedgerCategoryRead)
 def update_category(
-    category_id: uuid.UUID, payload: LedgerCategoryUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+    category_id: uuid.UUID, payload: LedgerCategoryUpdate, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
-    account = ledger_service.get_category(db, user.current_tenant_id, category_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    account = ledger_service.get_category(db, user.current_tenant_id, book_id, category_id)
     if account is None:
         raise HTTPException(status_code=404, detail="Category not found")
     try:
@@ -122,9 +141,13 @@ def update_category(
 
 
 @router.delete("/finance/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_category(category_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def delete_category(
+    category_id: uuid.UUID, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     require_permission(user, P.FINANCES_MANAGE)
-    account = ledger_service.get_category(db, user.current_tenant_id, category_id)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    account = ledger_service.get_category(db, user.current_tenant_id, book_id, category_id)
     if account is None:
         raise HTTPException(status_code=404, detail="Category not found")
     account_id = account.id
@@ -141,11 +164,15 @@ def delete_category(category_id: uuid.UUID, db: Session = Depends(get_db), user:
 
 
 @router.post("/finance/categories/apply-template", response_model=list[LedgerCategoryRead])
-def apply_category_template(payload: LedgerTemplateApply, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def apply_category_template(
+    payload: LedgerTemplateApply, book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     """Ergänzt die Kategorien einer Vorlage, die noch fehlen (bestehende bleiben unverändert)."""
     require_permission(user, P.FINANCES_MANAGE)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
-        added = ledger_service.apply_template(db, user.current_tenant_id, payload.template)
+        added = ledger_service.apply_template(db, book_id, payload.template)
         db.commit()
     except ledger_service.LedgerError as exc:
         # Kuratiert und vor jeder Änderung geprüft: nichts zurückzurollen (Session endet ohne Commit)
@@ -157,7 +184,7 @@ def apply_category_template(payload: LedgerTemplateApply, db: Session = Depends(
         db, action="finance_category.template_applied", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
         details={"template": payload.template, "added": added},
     )
-    return [_category_read(row.account, row.usage_count) for row in ledger_service.list_categories(db, user.current_tenant_id)]
+    return [_category_read(row.account, row.usage_count) for row in ledger_service.list_categories(db, book_id)]
 
 
 # ── Geschäftsjahre ────────────────────────────────────────────────────────────
@@ -196,26 +223,31 @@ def _year_reads(years: list[FiscalYear]) -> list[FiscalYearRead]:
 
 
 @router.get("/finance/fiscal-years", response_model=list[FiscalYearRead])
-def list_fiscal_years(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Geschäftsjahre (neueste zuerst). Für Personen mit finances.manage werden fehlende Jahre bis
-    heute und zurück bis zur ältesten Buchung als feste Einträge angelegt (idempotent, mit dem
-    aktuellen Stichtag; Bestandsführung wie die Kategorien-Vorlage, kein fachlicher Schreibvorgang)."""
+def list_fiscal_years(
+    book: Annotated[uuid.UUID | None, Query()] = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+):
+    """Geschäftsjahre eines Buchs (neueste zuerst). Für Personen mit finances.manage werden fehlende
+    Jahre bis heute und zurück bis zur ältesten Buchung als feste Einträge angelegt (idempotent, mit
+    dem aktuellen Stichtag; Bestandsführung wie die Kategorien-Vorlage, kein fachlicher Schreibvorgang)."""
     require_permission(user, P.FINANCES_READ)
     tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
     if not (user.can(P.FINANCES_MANAGE) and user.has_feature(F.FINANCE, write=True)):
         # Lesende (auch im Nur-Lesen-Abo) sehen die bestehenden Einträge; angelegt werden fehlende
         # Jahre nur für Personen, die die Finanzen ohnehin ändern dürfen (kein Schreiben für Leser).
-        return _year_reads(fiscal_year_service.list_years(db, tenant_id))
+        return _year_reads(fiscal_year_service.list_years(db, book_id)) if book_id else []
+    # Schreibberechtigte: Standard-Buch bei Bedarf lazy anlegen, dann fehlende Jahre ergänzen.
+    book_id = _resolve_book_id(db, tenant_id, book, create=True)
     try:
         created = fiscal_year_service.ensure_years(
-            db, tenant_id, upto=swiss_today(), since=fiscal_year_service.earliest_booking_date(db, tenant_id)
+            db, tenant_id, book_id, upto=swiss_today(), since=fiscal_year_service.earliest_booking_date(db, book_id)
         )
         if created:
             db.commit()
     except fiscal_year_service.FiscalYearError as exc:
         # Kuratiert und vor jeder Änderung geprüft: nichts zurückzurollen (Session endet ohne Commit)
         raise _fiscal_error(exc) from exc
-    return _year_reads(fiscal_year_service.list_years(db, tenant_id))
+    return _year_reads(fiscal_year_service.list_years(db, book_id))
 
 
 def _require_close(user: CurrentUser) -> None:
@@ -242,8 +274,9 @@ def close_fiscal_year(fiscal_year_id: uuid.UUID, db: Session = Depends(get_db), 
     (finances.close, MFA), sonst wie bisher finances.manage."""
     _require_close(user)
     year = _year_or_404(db, user, fiscal_year_id)
+    book_id = year.book_id
     try:
-        closed = fiscal_year_service.close_year(db, user.current_tenant_id, year.public_id, actor_user_id=user.user_id, today=swiss_today())
+        closed = fiscal_year_service.close_year(db, user.current_tenant_id, book_id, year.public_id, actor_user_id=user.user_id, today=swiss_today())
         db.commit()
     except fiscal_year_service.FiscalYearError as exc:
         # Kuratiert und vor jeder Änderung geprüft: nichts zurückzurollen (Session endet ohne Commit)
@@ -260,7 +293,7 @@ def close_fiscal_year(fiscal_year_id: uuid.UUID, db: Session = Depends(get_db), 
             "early": closed.end_date >= swiss_today(), "accounts_frozen": len(closed.account_snapshot or []),
         },
     )
-    return next(read for read in _year_reads(fiscal_year_service.list_years(db, user.current_tenant_id)) if read.id == closed.public_id)
+    return next(read for read in _year_reads(fiscal_year_service.list_years(db, book_id)) if read.id == closed.public_id)
 
 
 @router.post("/finance/fiscal-years/{fiscal_year_id}/reopen", response_model=FiscalYearRead)
@@ -273,9 +306,10 @@ def reopen_fiscal_year(
     require_permission(user, P.HISTORY_EDIT)
     finance_confirm.require_confirmation(user, "finance.fiscal_year_reopen")
     year = _year_or_404(db, user, fiscal_year_id)
+    book_id = year.book_id
     try:
         reopened = fiscal_year_service.reopen_year(
-            db, user.current_tenant_id, year.public_id, actor_user_id=user.user_id, reason=payload.reason
+            db, user.current_tenant_id, book_id, year.public_id, actor_user_id=user.user_id, reason=payload.reason
         )
         db.commit()
     except fiscal_year_service.FiscalYearError as exc:
@@ -290,7 +324,7 @@ def reopen_fiscal_year(
         db, action="fiscal_year.reopened", actor=user, entity_type="fiscal_year", entity_id=reopened.id,
         details={"label": reopened.label, "reason": payload.reason},
     )
-    return next(read for read in _year_reads(fiscal_year_service.list_years(db, user.current_tenant_id)) if read.id == reopened.public_id)
+    return next(read for read in _year_reads(fiscal_year_service.list_years(db, book_id)) if read.id == reopened.public_id)
 
 
 @router.patch("/finance/fiscal-years/{fiscal_year_id}", response_model=FiscalYearRead)
@@ -301,9 +335,10 @@ def update_fiscal_year_range(
     Nachbarjahre ziehen mit. Abgeschlossene Jahre bleiben unberührt (finances.manage, Audit)."""
     require_permission(user, P.FINANCES_MANAGE)
     year = _year_or_404(db, user, fiscal_year_id)
+    book_id = year.book_id
     try:
         result = fiscal_year_service.update_year_range(
-            db, user.current_tenant_id, year.public_id, start=payload.start_date, end=payload.end_date
+            db, user.current_tenant_id, book_id, year.public_id, start=payload.start_date, end=payload.end_date
         )
         db.commit()
     except fiscal_year_service.FiscalYearError as exc:
@@ -319,7 +354,7 @@ def update_fiscal_year_range(
         db, action="fiscal_year.range_updated", actor=user, entity_type="fiscal_year", entity_id=updated.id,
         details={"label": updated.label, "before": before, "start_date": updated.start_date.isoformat(), "end_date": updated.end_date.isoformat()},
     )
-    return next(read for read in _year_reads(fiscal_year_service.list_years(db, user.current_tenant_id)) if read.id == updated.public_id)
+    return next(read for read in _year_reads(fiscal_year_service.list_years(db, book_id)) if read.id == updated.public_id)
 
 
 # ── Salden ────────────────────────────────────────────────────────────────────
@@ -328,6 +363,7 @@ def update_fiscal_year_range(
 @router.get("/finance/ledger/balances", response_model=LedgerBalances)
 def ledger_balances(
     fiscal_year_id: uuid.UUID | None = Query(default=None),
+    book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -337,16 +373,19 @@ def ledger_balances(
     Abgeschlossene Jahre zeigen Nummer und Name aus dem Abschluss-Schnappschuss."""
     require_permission(user, P.FINANCES_READ)
     tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
     start = end = None
     year_public_id = None
     frozen: dict[int, dict] = {}
     if fiscal_year_id is not None:
         year = _year_or_404(db, user, fiscal_year_id)
+        if year.book_id != book_id:
+            raise HTTPException(status_code=404, detail="Fiscal year not found")
         start, end, year_public_id = year.start_date, year.end_date, year.public_id
         if year.status == "closed" and year.account_snapshot:
             frozen = {int(item["account_id"]): item for item in year.account_snapshot if isinstance(item, dict) and "account_id" in item}
     org_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id)) or "CHF"
-    rows = ledger_service.balances(db, tenant_id, start=start, end=end)
+    rows = ledger_service.balances(db, book_id, start=start, end=end)
 
     def to_read(row: ledger_service.BalanceRow) -> LedgerBalanceRow:
         snap = frozen.get(row.account.id)

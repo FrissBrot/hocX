@@ -1,12 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { BookSwitcher } from "@/components/finances/book-switcher";
 import { RouteTabs } from "@/components/ui/route-tabs";
 import { financeTabs } from "@/components/ui/section-tabs";
 import { DocsLink } from "@/components/ui/help-popover";
+import { resolveActiveBook } from "@/lib/finances/book";
 import { useFinesEnabled } from "@/lib/fines";
+import type { FinanceBook } from "@/types/api";
 
 type Props = {
   /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13). */
@@ -20,6 +24,8 @@ type Props = {
   titleExtra?: ReactNode;
   /** Aktionen rechts im Kopf, z. B. «+ Busse». */
   actions?: ReactNode;
+  /** Finanzbücher der Organisation (FB, 1.18): Umschalter + Buchname ab dem zweiten Buch. */
+  books?: FinanceBook[];
 };
 
 /**
@@ -27,24 +33,38 @@ type Props = {
  * Link zur Hilfe und die Reiter «Konten» / «Bussen». Die Reiter sind weiterhin eigene Routen
  * (RouteTabs), damit bestehende Links, Suche, Seitenleiste und Rechteprüfung unverändert bleiben.
  */
-export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExtra, actions }: Props) {
+export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExtra, actions, books }: Props) {
   const t = useTranslations("finances");
   const tNav = useTranslations("nav");
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15)
   const tabs = financeTabs(tNav, useFinesEnabled())
     // Konten und Jahre brauchen finances.read (die Routen prüfen es selbst)
     .filter((tab) => showAccountsTab || (tab.href !== "/finances" && tab.href !== "/finances/years"))
     .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));
+  // Buch-Umschalter und Buchname erst ab dem zweiten (nicht archivierten) Buch (FB, 1.18)
+  const activeBooks = (books ?? []).filter((book) => !book.is_archived);
+  const hasSwitcher = activeBooks.length > 1;
+  const currentBook = hasSwitcher ? resolveActiveBook(activeBooks, searchParams.get("book")) : null;
   return (
     <div className="kasse-head">
       <div className="page-header">
         <div>
-          <h1 className="page-title">{t("kasse.title")}{titleExtra ? <> {titleExtra}</> : null}</h1>
+          <h1 className="page-title">
+            {t("kasse.title")}
+            {currentBook ? <span className="muted"> · {currentBook.name}</span> : null}
+            {titleExtra ? <> {titleExtra}</> : null}
+          </h1>
           <p className="muted kasse-lead">
             {lead} <DocsLink page="finanzen">{t("kasse.helpLink")}</DocsLink>
           </p>
         </div>
-        {actions ? <div className="kasse-head-actions">{actions}</div> : null}
+        {hasSwitcher || actions ? (
+          <div className="kasse-head-actions">
+            {hasSwitcher ? <BookSwitcher books={activeBooks} /> : null}
+            {actions}
+          </div>
+        ) : null}
       </div>
       <RouteTabs tabs={tabs} activeHref={active} />
     </div>

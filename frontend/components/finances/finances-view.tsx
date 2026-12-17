@@ -4,6 +4,7 @@ import { parseAmountInput } from "@/lib/utils/amount";
 import { useEffect, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { DateInput } from "@/components/ui/date-input";
@@ -16,8 +17,9 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
-import { FinanceAccount, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
+import { FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
+import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
@@ -41,6 +43,8 @@ type Props = {
   readOnly?: boolean;
   /** Anzahl offener Bussen für den Zähler am Reiter «Bussen» (null = unbekannt). */
   openFineCount?: number | null;
+  /** Finanzbücher der Organisation (FB, 1.18): Umschalter im Kopf ab dem zweiten Buch. */
+  books?: FinanceBook[];
 };
 
 const ALL_YEARS = "all";
@@ -50,9 +54,12 @@ const FISCAL_PREFIX = "fy:";
 /** Wie lange eine neu erfasste Buchung hervorgehoben bleibt. */
 const HIGHLIGHT_MS = 2400;
 
-export function FinancesView({ initialAccounts, currency: tenantCurrency, canWrite, readOnly = false, openFineCount = null }: Props) {
+export function FinancesView({ initialAccounts, currency: tenantCurrency, canWrite, readOnly = false, openFineCount = null, books = [] }: Props) {
   const t = useTranslations("finances");
   const tCommon = useTranslations("common");
+  // Aktives Buch (FB, 1.18): aus ?book= (sonst Standard); scoped alle Finanz-Abrufe dieser Ansicht.
+  const bookQ = useSearchParams()?.get("book") ?? null;
+  const bk = (path: string) => withBook(path, bookQ);
   const locale = useLocale();
   const confirm = useConfirm();
   const showToast = useToast();
@@ -106,7 +113,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Wie im Design ist immer ein Konto offen: beim Laden das erste wählen.
   useEffect(() => {
     if (initialAccounts.length > 0) void openAccount(initialAccounts[0]);
-    browserApiFetch<LedgerCategory[]>("/api/finance/categories")
+    browserApiFetch<LedgerCategory[]>(bk("/api/finance/categories"))
       .then((data) => setCategories(data ?? []))
       .catch(() => setCategories([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,8 +157,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     const summaryParams = filterParams(forYear, forEvent);
     try {
       const [data, period] = await Promise.all([
-        browserApiFetch<FinanceTransaction[]>(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear, forEvent)}`),
-        browserApiFetch<FinancePeriodSummary>(`/api/finance/accounts/${accountId}/summary${summaryParams.length ? `?${summaryParams.join("&")}` : ""}`),
+        browserApiFetch<FinanceTransaction[]>(bk(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear, forEvent)}`)),
+        browserApiFetch<FinancePeriodSummary>(bk(`/api/finance/accounts/${accountId}/summary${summaryParams.length ? `?${summaryParams.join("&")}` : ""}`)),
       ]);
       if (requestId !== requestRef.current) return;
       setTransactions(data ?? []);
@@ -185,7 +192,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setIsLoadingMoreTx(true);
     try {
       const next = await browserApiFetch<FinanceTransaction[]>(
-        `/api/finance/accounts/${selected.id}/transactions?skip=${transactions.length}&limit=${PAGE_SIZE}${yearQuery(year)}`
+        bk(`/api/finance/accounts/${selected.id}/transactions?skip=${transactions.length}&limit=${PAGE_SIZE}${yearQuery(year)}`)
       );
       if (requestId !== requestRef.current) return;
       setTransactions((current) => [...current, ...next]);
@@ -207,7 +214,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // aggregate query (list_accounts) — refetch it instead of resumming the currently
   // loaded transaction page, which since pagination only ever holds a partial view.
   async function refreshAccounts(accountId: string) {
-    const data = await browserApiFetch<FinanceAccount[]>("/api/finance/accounts").catch(() => null);
+    const data = await browserApiFetch<FinanceAccount[]>(bk("/api/finance/accounts")).catch(() => null);
     if (!data) return;
     setAccounts(data);
     const updated = data.find((a) => a.id === accountId);
@@ -246,7 +253,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
           if (selected?.id === updated.id) setSelected((prev) => prev ? { ...prev, ...updated } : prev);
         }
       } else {
-        const created = await browserApiFetch<FinanceAccount>("/api/finance/accounts", {
+        const created = await browserApiFetch<FinanceAccount>(bk("/api/finance/accounts"), {
           method: "POST",
           body: JSON.stringify({
             name: accountDraft.name,
@@ -482,7 +489,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   );
 
 
-  const header = <KasseHeader active="/finances" showAccountsTab openCount={openFineCount} lead={t(showsFines ? "kasse.leadAccounts" : "kasse.leadAccountsNoFines")} />;
+  const header = <KasseHeader active="/finances" showAccountsTab openCount={openFineCount} lead={t(showsFines ? "kasse.leadAccounts" : "kasse.leadAccountsNoFines")} books={books} />;
 
   if (accounts.length === 0) {
     return (

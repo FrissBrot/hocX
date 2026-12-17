@@ -5,6 +5,7 @@ Stufe) mit derselben 404 wie unbekannt, Filter «Termin» der Kasse, Abrechnung 
 Währung), Löschen des Termins (SET NULL), Versionsprüfung und das Hauptbuch (unverändert)."""
 from __future__ import annotations
 
+from app.services import finance_book_service
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -42,7 +43,10 @@ def test_create_with_event_returns_label_and_settlement_sums(db):
     _create(db, kassier, account, "-120.50", event=camp, description="Einkauf")
     _create(db, kassier, account, "-30.00", event=other)
     _create(db, kassier, account, "15.00")
-    foreign = FinanceAccount(tenant_id=tenant.id, name="Euro-Kasse", currency_label="EUR")
+    foreign = FinanceAccount(
+        tenant_id=tenant.id, book_id=finance_book_service.ensure_default(db, tenant.id).id,
+        name="Euro-Kasse", currency_label="EUR",
+    )
     db.add(foreign)
     db.flush()
     _create(db, kassier, foreign, "-40.00", event=camp, description="Maut")

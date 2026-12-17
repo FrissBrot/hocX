@@ -10,7 +10,7 @@ const confirmMock = vi.fn();
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/finances", useSearchParams: () => new URLSearchParams() }));
 
 const collected: TodoFineListItem = {
   id: "tf-1", status: "collected", todo_id: "t-1", task: "Protokoll schreiben", participant_id: "p-1", participant_name: "Anna",

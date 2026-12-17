@@ -9,7 +9,7 @@ vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => fe
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/finances", useSearchParams: () => new URLSearchParams() }));
 
 // Busse aus einem abgeschlossenen Jahr: nicht mehr wieder zu öffnen, nur zurückzuerstatten
 const collected: TodoFineListItem = {

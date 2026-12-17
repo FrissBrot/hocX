@@ -486,7 +486,13 @@ class TenantImportService:
         list_entry_map = self._import_list_entries(list_definition_map, participant_map, event_map)
         self._import_circle_sources(new_tenant.id, list_definition_map, list_entry_map)
         self._import_list_assignments(new_tenant.id, list_definition_map, list_entry_map)
-        finance_account_map = self._import_simple(FinanceAccount, self._t("finance_account"), "finance_account", {"tenant_id": new_tenant.id})
+        # FB (1730): genau ein Standard-Buch je Organisation; alle Konten/Buchungen liegen darin.
+        from app.services import finance_book_service
+        self._default_book_id = finance_book_service.ensure_default(self.db, new_tenant.id).id
+        finance_account_map = self._import_simple(
+            FinanceAccount, self._t("finance_account"), "finance_account",
+            {"tenant_id": new_tenant.id, "book_id": self._default_book_id},
+        )
         self._align_finance_currency(new_tenant)
         self._import_fine_tariff(new_tenant.id, finance_account_map)
         element_definition_map = self._import_element_definitions(
@@ -2187,6 +2193,7 @@ class TenantImportService:
             reversal_of = id_map.get(row["reversal_of_id"]) if row.get("reversal_of_id") else None
             new_row = self._build(FinanceTransaction, row, {
                 "account_id": new_account_id,
+                "book_id": getattr(self, "_default_book_id", None),  # = Buch des Kontos (Trigger füllt/prüft)
                 "protocol_id": protocol_map.get(row["protocol_id"]) if row.get("protocol_id") else None,
                 # Hauptbuch 1.13 (ältere Archive ohne diese Felder: None)
                 "category_id": category_map.get(row["category_id"]) if row.get("category_id") else None,
@@ -2209,15 +2216,16 @@ class TenantImportService:
         Buchhaltungs-Schalter. Liefert alte → neue ID aller Konten (auch Bilanzkonten als Gegenkonto
         einfacher Buchungen: nichts fällt still auf «Übrige Einnahmen/Ausgaben»)."""
         from app.models import LedgerAccount, TenantFinanceSettings
-        from app.services import ledger_service
+        from app.services import finance_book_service, ledger_service
         from app.services.ledger_templates import ACCOUNT_KINDS
 
-        ledger_service.ensure_chart(self.db, new_tenant_id)
+        book_id = getattr(self, "_default_book_id", None) or finance_book_service.ensure_default(self.db, new_tenant_id).id
+        ledger_service.ensure_chart(self.db, book_id)
         target_by_key = {
             row.template_key: row.id
             for row in self.db.execute(
                 select(LedgerAccount.template_key, LedgerAccount.id).where(
-                    LedgerAccount.tenant_id == new_tenant_id, LedgerAccount.template_key.is_not(None)
+                    LedgerAccount.book_id == book_id, LedgerAccount.template_key.is_not(None)
                 )
             )
         }
@@ -2236,11 +2244,11 @@ class TenantImportService:
                 new_finance = finance_account_map.get(row["finance_account_id"])
                 if new_finance is None:
                     continue
-                money_id = ledger_service.money_account_id(self.db, new_finance, new_tenant_id)
+                money_id = ledger_service.money_account_id(self.db, new_finance, book_id)
                 money = self.db.get(LedgerAccount, money_id)
                 number = row.get("number")
                 if isinstance(number, str) and ledger_service.NUMBER_PATTERN.fullmatch(number) and not ledger_service.number_taken(
-                    self.db, new_tenant_id, number, exclude_id=money_id
+                    self.db, book_id, number, exclude_id=money_id
                 ):
                     money.number = number
                 if isinstance(row.get("description"), str):
@@ -2249,7 +2257,7 @@ class TenantImportService:
                 mapping[row["id"]] = money_id
                 continue
             name = row.get("name")
-            mapping[row["id"]] = ledger_service.copy_category(self.db, new_tenant_id, target_by_key, {
+            mapping[row["id"]] = ledger_service.copy_category(self.db, book_id, target_by_key, {
                 "kind": row.get("kind"),
                 "number": str(row["number"])[:12] if row.get("number") else None,
                 "name": str(name)[:120] if name else None,
@@ -2281,6 +2289,12 @@ class TenantImportService:
             self.db.add(self._build(TenantFinanceSettings, data, {
                 "tenant_id": new_tenant_id, "accounting_enabled": enabled, "accounting_chart": chart, "updated_by": None,
             }))
+            # FB (1730): die Methode/der Kontenrahmen ist die Wahrheit im Standard-Buch.
+            if enabled:
+                book = self.db.get(finance_book_service.FinanceBook, book_id)
+                if book is not None:
+                    book.method = "double"
+                    book.chart = chart
         self.db.flush()
         return mapping
 
@@ -2296,8 +2310,8 @@ class TenantImportService:
                 return None
             if new_finance_account_id not in money_map:
                 money_map[new_finance_account_id] = self.db.scalar(
-                    text("SELECT public.hocx_ledger_money_account(:account, :tenant)"),
-                    {"account": new_finance_account_id, "tenant": new_tenant_id},
+                    text("SELECT public.hocx_ledger_money_account(:account, :book)"),
+                    {"account": new_finance_account_id, "book": getattr(self, "_default_book_id", None)},
                 )
             return money_map[new_finance_account_id]
 
@@ -2335,9 +2349,12 @@ class TenantImportService:
                 })
             return items
 
+        from app.services import finance_book_service
+        book_id = getattr(self, "_default_book_id", None) or finance_book_service.ensure_default(self.db, new_tenant_id).id
         for row in self._t("fiscal_year"):
             year = self._build(FiscalYear, row, {
                 "tenant_id": new_tenant_id,
+                "book_id": book_id,  # FB (1730): Geschäftsjahre je Buch (hier das Standard-Buch der Kopie)
                 "cycle_config_id": cycle_config_map.get(row["cycle_config_id"]) if row.get("cycle_config_id") else None,
                 "closed_by": None,
                 "reopened_by": None,

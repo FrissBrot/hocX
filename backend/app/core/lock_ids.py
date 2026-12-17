@@ -36,8 +36,9 @@ FINE_TARIFF_LOCK_NAMESPACE = 909100024  # Bussentarife je Mandant (fine_tariff_s
 REGENERATE_LOCK_NAMESPACE = 909100030  # Traefik-Konfiguration neu erzeugen (traefik_config_service)
 CAPS_LOCK_NAMESPACE = 909100031  # Obergrenzen Claude-Zugriff (claude_access/settings_service)
 AUTO_ALBUM_LOCK_NAMESPACE = 909100040  # Auto-Alben je Mandant (photo_album_service)
-# Geschäftsjahre je Mandant anlegen/abschliessen (fiscal_year_service); die SQL-Funktion
-# hocx_fiscal_year_closed (Migration 0860) nimmt dieselbe Sperre geteilt, der Wert steht dort als Literal.
+# Geschäftsjahre anlegen/abschliessen (fiscal_year_service). Ab FB (1.18, Migration 1730) ist der
+# zweite Schlüssel die BUCH-ID (vorher die Mandanten-ID): die SQL-Funktion hocx_fiscal_year_closed
+# (0860, umgeschrieben in 1730) nimmt dieselbe Sperre geteilt je Buch, der Wert steht dort als Literal.
 FISCAL_YEAR_LOCK_NAMESPACE = 909100074
 TODO_REMINDER_LOCK_NAMESPACE = 909100075  # Tagesgrenze manueller Erinnerungen je Mandant (todo_reminder_service, 1.16)
 # Kontenplan je Mandant (1.18 F1): der Trigger hocx_ledger_account_guard (Migration 1700) nimmt sie bei
