@@ -133,6 +133,91 @@ def test_invited_without_meetings_read_sees_only_with_org_setting(db):
     assert {row.name for row in view.rows} == {"Anna Muster", "Beat Keller"}
 
 
+def test_registration_deadline_blocks_invited_not_leader(db):
+    """Entscheid 1 (1.18): nach dem Anmeldeschluss ist An-/Abmelden für normale Eingeladene gesperrt
+    (Server erzwingt es, 409); wer den Termin verwaltet (Leitung/Recht) trägt weiter nach."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    event.rsvp_deadline_at = svc._now() - timedelta(hours=1)  # Schluss vorbei, Termin aber erst in 10 Tagen
+    db.flush()
+    with pytest.raises(HTTPException) as exc:
+        routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
+    assert exc.value.status_code == 409 and exc.value.detail["code"] == "attendance_deadline_passed"
+    # Beat hat «Anwesenheit erfassen» (writer) und darf nachtragen
+    item = routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(beat, "writer"))
+    assert item.rsvp == "accepted"
+
+
+def test_registration_deadline_reflected_in_my_item(db):
+    """Der Anmeldeschluss erscheint als Frist (deadline_at) und steuert can_respond/contact (Design 1.18)."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    event.leadership_ids = [beat.id]
+    event.rsvp_deadline_at = svc._now() + timedelta(days=1)
+    db.flush()
+    pairs = svc.my_upcoming(db, _user(anna, "reader"), today=date.today())
+    item = next(routes._my_item(db, ev, row) for ev, row in pairs if ev.id == event.id)
+    assert item.deadline_at == event.rsvp_deadline_at and item.can_respond is True and item.contact is None
+    # Schluss vorbei: kein Antworten mehr, Ansprechperson sichtbar
+    event.rsvp_deadline_at = svc._now() - timedelta(minutes=1)
+    db.flush()
+    closed = routes._my_item(db, event, svc.own_view(db, event, anna.id))
+    assert closed.can_respond is False and closed.contact == "Beat Keller"
+    # Leitung darf trotz Schluss noch antworten
+    leader = routes._my_item(db, event, svc.own_view(db, event, beat.id), can_manage=True)
+    assert leader.can_respond is True
+
+
+def test_per_event_visibility_overrides_org_default(db):
+    """Entscheid 3 (1.18): die Sichtbarkeit der Liste ist pro Termin wählbar und wird serverseitig
+    durchgesetzt (keine fremde Zeile, kein Existenz-Orakel)."""
+    tenant, circle, event, anna, beat, carla = _org(db, visible=True)
+    invited = make_current_user(tenant.id, permissions=frozenset(), user_id=anna.id)
+    # Eine fremde Zusage liegt vor (würde sonst in rows/counts auftauchen)
+    rows = {row.participant_id: row for row in svc.sync_rows(db, event)}
+    svc.set_rsvp(db, event, rows[beat.id], "accepted", actor_id=beat.id, channel="leitung")
+    db.flush()
+    # Trotz Organisations-Vorgabe «sichtbar»: am Termin ausgeschaltet -> nur die eigene Zeile, keine
+    # Gesamtzahlen (Entscheid 3: «nur den EIGENEN Status»)
+    event.attendance_list_visible = False
+    db.flush()
+    view = routes.get_event_attendance(event.public_id, db=db, user=invited)
+    assert view.list_visible is False and view.rows == [] and view.me is not None
+    assert view.counts.accepted == 0 and view.counts.invited == 0  # keine Aggregat-Leckage
+    assert view.attendance_list_visible is False and view.attendance_list_visible_effective is False
+    # Die Leitung (writer, «Anwesenheit erfassen») sieht Liste und Zahlen unverändert
+    manager_view = routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer"))
+    assert manager_view.list_visible is True and manager_view.counts.accepted == 1
+    # Am Termin eingeschaltet, obwohl die Organisation es sonst verbirgt
+    event.attendance_list_visible = True
+    tenant.attendance_list_visible_to_invited = False
+    db.flush()
+    view = routes.get_event_attendance(event.public_id, db=db, user=invited)
+    assert {row.name for row in view.rows} == {"Anna Muster", "Beat Keller"}
+    assert view.attendance_list_visible_effective is True
+
+
+def test_settings_route_writes_deadline_and_visibility(db):
+    """Die Einstellungen am Termin schreiben Anmeldeschluss (lokal -> Europe/Zurich) und Sichtbarkeit."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    naive = datetime(2027, 1, 20, 17, 30)
+    result = routes.put_attendance_settings(
+        event.public_id,
+        AttendanceSettingsUpdate(rsvp_deadline_at=naive, attendance_list_visible=False),
+        db=db, user=_user(beat, "writer"),
+    )
+    db.refresh(event)
+    assert event.rsvp_deadline_at == svc.localize_deadline(naive)
+    assert event.rsvp_deadline_at.tzinfo is not None
+    assert event.attendance_list_visible is False
+    assert result.rsvp_deadline_at == event.rsvp_deadline_at and result.attendance_list_visible is False
+    # Zurücksetzen auf die Vorgabe der Organisation
+    routes.put_attendance_settings(
+        event.public_id, AttendanceSettingsUpdate(rsvp_deadline_at=None, attendance_list_visible=None),
+        db=db, user=_user(beat, "writer"),
+    )
+    db.refresh(event)
+    assert event.rsvp_deadline_at is None and event.attendance_list_visible is None
+
+
 def test_not_invited_without_read_and_foreign_tenant_are_rejected(db):
     tenant, circle, event, anna, beat, carla = _org(db)
     outsider = make_current_user(tenant.id, permissions=frozenset(), user_id=carla.id)
@@ -297,6 +382,31 @@ def test_my_events_lists_only_own_invitations(db):
     assert items[0].can_respond is True
     assert routes.list_my_events(db=db, user=_user(carla, "kassier")) == []
     assert isinstance(items[0].deadline_at, datetime | type(None))
+
+
+def test_my_upcoming_include_closed_and_contact(db):
+    """Design 1.18: geschlossene Anmeldungen bleiben über ``include_closed`` sichtbar und tragen die
+    Ansprechperson (Leitung); solange offen, keine Ansprechperson."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    svc.sync_rows(db, event)
+    event.leadership_ids = [beat.id]
+    db.flush()
+    assert svc.leader_names(db, event) == "Beat Keller"
+
+    user = _user(anna, "reader")
+    # Offen: Aufgabe erscheint, ohne Ansprechperson
+    open_items = routes.list_my_events(db=db, user=user)
+    assert [item.event_id for item in open_items] == [event.public_id]
+    assert open_items[0].can_respond is True and open_items[0].contact is None
+
+    # Abgeschlossen: ohne include_closed verschwindet der Termin, mit include_closed bleibt er
+    svc.close(db, event, actor_id=beat.id)
+    db.flush()
+    assert routes.list_my_events(db=db, user=user) == []
+    pairs = svc.my_upcoming(db, user, today=date.today(), include_closed=True)
+    assert [event.public_id] == [ev.public_id for ev, _row in pairs]
+    item = routes._my_item(db, event, pairs[0][1])
+    assert item.can_respond is False and item.contact == "Beat Keller"
 
 
 def test_reason_never_leaves_attendance_views(db):

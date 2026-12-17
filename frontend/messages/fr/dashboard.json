@@ -332,6 +332,24 @@
       "3": "Événement responsables",
       "5": "Vacances"
     },
-    "deadlineElementTitle": "Dépôt : {title} · {element}"
+    "deadlineElementTitle": "Dépôt : {title} · {element}",
+    "registration": {
+      "group": "Inscription",
+      "registerBy": "S'inscrire jusqu'au {date}",
+      "closed": "Inscription fermée",
+      "closedContact": "Inscription fermée · Questions à {name}",
+      "reasonPlaceholder": "Motif (facultatif), p. ex. camp de ski",
+      "acceptedUndo": "Inscrit : {title}, {date}",
+      "declinedUndo": "Désinscrit : {title}",
+      "declinedUndoReason": "Désinscrit : {title} ({reason})",
+      "undo": "Annuler",
+      "undoAria": "Annuler l'inscription pour « {title} »",
+      "status": {
+        "open": "Réponse en attente",
+        "accepted": "inscrit",
+        "declined": "désinscrit",
+        "closed": "fermée"
+      }
+    }
   }
 }

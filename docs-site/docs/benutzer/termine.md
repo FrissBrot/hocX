@@ -221,7 +221,15 @@ Balken, deine eigene Rückmeldung und die Liste mit Filter und **Person suchen**
   dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,
   Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht
   mehr eingeladen» stehen.
-- **Abmelden bis** legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …).
+- **Abmelden bis** legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …); sie entscheidet nur,
+  ob eine Abmeldung als «verspätet» gilt, und sperrt die Rückmeldung nicht.
+- **Anmeldeschluss** (optional, Datum und Uhrzeit) sperrt das An- und Abmelden für die Eingeladenen:
+  Nach dem Schluss können nur noch Leitungspersonen nachtragen. Ohne Uhrzeit gilt der Schluss bis
+  zum Tagesende; ohne Datum gibt es keinen Schluss (Standard). In der Übersicht steht der Schluss
+  wie eine Frist unter dem Termin, ab drei Tagen davor orange.
+- **An-/Abmeldungen sichtbar** steuert, ob alle Eingeladenen sehen, wer zu- oder abgesagt hat. Ist
+  der Schalter aus, sieht nur die Leitung die ganze Liste; die Eingeladenen sehen dann nur ihre
+  eigene Antwort. Ohne Einstellung am Termin gilt die Vorgabe der Organisation.
 - Die Zahlen zeigen vor dem Termin `12 zugesagt · 3 abgemeldet · 5 offen`, nach dem Abschluss
   `15/20 anwesend`. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine
   eigene Rückmeldung.

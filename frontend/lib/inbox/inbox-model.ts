@@ -92,8 +92,9 @@ export function inboxHref(item: InboxItem): string | null {
     case "integration":
       return "/tenant-settings/external-sources";
     case "event":
-      // Anwesenheit pro Termin (1.16): verschoben -> eigene Rückmeldung, Abmeldungen -> Termin
-      return item.kind === "event.declined" ? `/events?event=${ref}` : "/my-events";
+      // Anwesenheit pro Termin (1.16): Abmeldungen -> Termin; eigene Rückmeldung ist seit Design 1.18
+      // in der Übersicht («Meine Pendenzen»/«Termine & Fristen»), kein eigenes Menü mehr.
+      return item.kind === "event.declined" ? `/events?event=${ref}` : "/";
     case "circle":
       return `/users/reading-circles?circle=${ref}`;
     case "protocol":

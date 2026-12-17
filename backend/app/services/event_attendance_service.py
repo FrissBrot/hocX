@@ -416,6 +416,22 @@ def is_event_leader(user: CurrentUser, event: Event) -> bool:
     return user.user_id in (event.leadership_ids or [])
 
 
+def leader_names(db: Session, event: Event) -> str | None:
+    """Namen der Leitung des Termins als Ansprechperson(en) («Fragen an …», Design 1.18). Nur Namen,
+    im Mandanten des Termins aufgelöst; keine Kontaktdaten."""
+    ids = [pid for pid in (event.leadership_ids or []) if pid is not None]
+    if not ids:
+        return None
+    rows = db.execute(
+        select(Participant.id, Participant.display_name).where(
+            Participant.id.in_(ids), Participant.tenant_id == event.tenant_id,
+        )
+    ).all()
+    by_id = {row.id: row.display_name for row in rows}
+    names = [by_id[pid] for pid in ids if pid in by_id and by_id[pid]]
+    return ", ".join(names) if names else None
+
+
 def can_manage(user: CurrentUser, event: Event) -> bool:
     """Anwesenheit erfassen und stellvertretend an-/abmelden: Recht «Anwesenheit erfassen» oder als
     Leitung am Termin eingetragen (Q5)."""
@@ -430,6 +446,30 @@ def own_row(db: Session, event: Event, user_id: int) -> EventAttendance | None:
 
 def list_visible_to_invited(db: Session, tenant_id: int) -> bool:
     return bool(db.scalar(select(Tenant.attendance_list_visible_to_invited).where(Tenant.id == tenant_id)))
+
+
+def list_visible_effective(db: Session, event: Event) -> bool:
+    """Ob Eingeladene die An-/Abmeldeliste sehen (Entscheid 3, 1.18): Einstellung am Termin, sonst die
+    Vorgabe der Organisation. Serverseitig durchgesetzt in routes/event_attendance._read."""
+    if event.attendance_list_visible is not None:
+        return event.attendance_list_visible
+    return list_visible_to_invited(db, event.tenant_id)
+
+
+def registration_closed(event: Event, now: datetime | None = None) -> bool:
+    """Anmeldeschluss überschritten (Entscheid 1, 1.18): nach diesem Zeitpunkt ist An-/Abmelden für
+    normale Eingeladene gesperrt. NULL = kein Schluss. Die Leitung trägt weiter nach (can_manage)."""
+    if event.rsvp_deadline_at is None:
+        return False
+    return (now or _now()) > event.rsvp_deadline_at
+
+
+def localize_deadline(value: datetime | None) -> datetime | None:
+    """Anmeldeschluss immer zeitzonenbehaftet in Europe/Zurich speichern (Entscheid 1, 1.18): die
+    Oberfläche schickt eine lokale Wanduhrzeit; so vergleicht ``registration_closed`` aware mit aware."""
+    if value is None:
+        return None
+    return value.replace(tzinfo=TZ) if value.tzinfo is None else value.astimezone(TZ)
 
 
 # ── Rückmeldung ────────────────────────────────────────────────────────────────────────────
@@ -690,16 +730,23 @@ def my_rows(db: Session, tenant_id: int, user_id: int, event_ids: Iterable[int])
     ))}
 
 
-def my_upcoming(db: Session, user: CurrentUser, *, today: date, limit: int = 50) -> list[tuple[Event, RowView]]:
+def my_upcoming(
+    db: Session, user: CurrentUser, *, today: date, limit: int = 50, include_closed: bool = False,
+) -> list[tuple[Event, RowView]]:
     """Termine, zu denen die Person eingeladen ist (ab heute, nicht abgesagt) - nur lesend: eine noch
-    nicht angelegte Einladung erscheint virtuell (Zeile entsteht beim Zu-/Absagen bzw. im Job)."""
+    nicht angelegte Einladung erscheint virtuell (Zeile entsteht beim Zu-/Absagen bzw. im Job).
+    ``include_closed`` nimmt zusätzlich bereits abgeschlossene Anmeldungen am/ab heute mit (Design 1.18:
+    die Zeile «Anmeldung geschlossen» bleibt bis zum Terminende sichtbar)."""
+    conditions = [
+        # Mandant und Stufe: EventReadScope (K6) - vertrauliche Termine nur mit Clearance
+        event_read_scope(user).clause(), Event.attendance_enabled.is_(True),
+        Event.is_cancelled.is_(False), or_(Event.event_end_date >= today, Event.event_date >= today),
+        Event.event_date <= today + timedelta(days=MY_EVENTS_DAYS),
+    ]
+    if not include_closed:
+        conditions.append(Event.attendance_closed_at.is_(None))
     upcoming = list(db.scalars(
-        select(Event).where(
-            # Mandant und Stufe: EventReadScope (K6) - vertrauliche Termine nur mit Clearance
-            event_read_scope(user).clause(), Event.attendance_enabled.is_(True), Event.attendance_closed_at.is_(None),
-            Event.is_cancelled.is_(False), or_(Event.event_end_date >= today, Event.event_date >= today),
-            Event.event_date <= today + timedelta(days=MY_EVENTS_DAYS),
-        ).order_by(Event.event_date, Event.start_time.nulls_first(), Event.id).limit(200)
+        select(Event).where(*conditions).order_by(Event.event_date, Event.start_time.nulls_first(), Event.id).limit(200)
     ))
     result: list[tuple[Event, RowView]] = []
     for event in upcoming:

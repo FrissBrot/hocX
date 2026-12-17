@@ -9,12 +9,14 @@ import { DeclineDialog, RsvpControls } from "@/components/attendance/rsvp-contro
 import { eventStartsAt } from "@/components/events/event-attendance-data";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { LoadState } from "@/components/ui/load-state";
 import { SearchInput } from "@/components/ui/search-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { TimeInput } from "@/components/ui/time-input";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { rovingKeyDown } from "@/lib/a11y/roving";
@@ -114,6 +116,13 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
 
   const quiet = (promise: Promise<void>) => void promise.catch(() => undefined);
   const saveSettings = (body: Record<string, unknown>) => quiet(call(`${base}/settings`, { method: "PUT", body }));
+
+  // Anmeldeschluss (Entscheid 1, 1.18): Datum + Uhrzeit; ohne Uhrzeit bis Tagesende (23:59), ohne
+  // Datum kein Schluss. Der Server speichert ihn in Europe/Zurich (localize_deadline).
+  const deadlineAtDate = data.rsvp_deadline_at ? data.rsvp_deadline_at.slice(0, 10) : "";
+  const deadlineAtTime = data.rsvp_deadline_at ? data.rsvp_deadline_at.slice(11, 16) : "";
+  const saveDeadlineAt = (date: string, time: string) =>
+    saveSettings({ rsvp_deadline_at: date ? `${date}T${time || "23:59"}:00` : null });
 
   const deadlineLabel = (hours: number | null) =>
     hours === null ? t("deadlineNone") : hours === 0 ? t("deadlineStart") : t("deadlineHours", { count: hours });
@@ -288,7 +297,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
             {ownRsvp}
           </section>
         ) : null}
-        {countsCard}
+        {data.list_visible ? countsCard : null}
         {data.list_visible ? renderList() : <p className="field-help">{t("listHidden")}</p>}
       </div>
     );
@@ -475,6 +484,49 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
               {data.deadline_at ? <span className="field-help">{t("deadlineAt", { at: formatDateTime(data.deadline_at, locale) })}</span> : null}
             </label>
           </div>
+          <div className="two-col">
+            <div className="field-stack">
+              <span className="field-label" id="event-attendance-deadline-at-label">{t("deadlineAtLabel")}</span>
+              <div className="event-att-deadline-at">
+                <DateInput
+                  value={deadlineAtDate}
+                  onChange={(value) => saveDeadlineAt(value, deadlineAtTime)}
+                  disabled={busy}
+                  aria-labelledby="event-attendance-deadline-at-label"
+                />
+                <TimeInput
+                  value={deadlineAtTime}
+                  onChange={(value) => saveDeadlineAt(deadlineAtDate, value)}
+                  disabled={busy || !deadlineAtDate}
+                  aria-label={t("deadlineAtTime")}
+                />
+                {deadlineAtDate ? (
+                  <button type="button" className="event-dialog-link" disabled={busy} onClick={() => saveDeadlineAt("", "")}>
+                    {t("deadlineAtClear")}
+                  </button>
+                ) : null}
+              </div>
+              <span className="field-help">{t("deadlineAtHelp")}</span>
+            </div>
+            <div className="field-stack">
+              <span className="field-label" id="event-attendance-visible-label">{t("listVisibleLabel")}</span>
+              <div className="event-att-toggle">
+                <span>
+                  <small>{data.attendance_list_visible_effective ? t("listVisibleOn") : t("listVisibleOff")}</small>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  className={`event-att-switch${data.attendance_list_visible_effective ? " event-att-switch-on" : ""}`}
+                  aria-checked={data.attendance_list_visible_effective}
+                  aria-labelledby="event-attendance-visible-label"
+                  disabled={busy}
+                  onClick={() => saveSettings({ attendance_list_visible: !data.attendance_list_visible_effective })}
+                />
+              </div>
+              <span className="field-help">{data.attendance_list_visible === null ? t("listVisibleDefault") : t("listVisibleHelp")}</span>
+            </div>
+          </div>
           <div className="event-att-setfoot">
             <span>{t("onlyThisEvent")}</span>
             {tagDefaultButton}
@@ -494,6 +546,12 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
               ? t("summaryDeadline", { deadline: deadlineLabel(deadlineHours), at: formatDateTime(data.deadline_at, locale) })
               : deadlineLabel(deadlineHours)}
           </span>
+          {data.rsvp_deadline_at ? (
+            <span className="event-att-summary-item">
+              <small>{t("deadlineAtLabel")}</small>
+              {formatDateTime(data.rsvp_deadline_at, locale)}
+            </span>
+          ) : null}
           <span className="event-att-summary-item">
             <small>{t("summaryDefault")}</small>
             {defaultShort}
@@ -505,7 +563,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
       )}
 
       <div className={data.me ? "event-att-top" : undefined}>
-        {countsCard}
+        {data.list_visible ? countsCard : null}
         {data.me ? (
           <section className="event-att-me" aria-label={t("meLabel")}>
             <small className="event-att-eyebrow">{t("meLabel")}</small>

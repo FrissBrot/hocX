@@ -24,6 +24,7 @@ import { formatDate, toIntlLocale } from "@/lib/utils/format";
 import type { NextSessionAttendanceEntry, NextSessionInfo, TodoListItem } from "@/types/api";
 
 import type { AgendaData, AttendData, CountsData, DashboardWidget, DashboardWidgetSize, PackagesData, ProtocolListData, SessionData, TodosData } from "./dashboard-types";
+import { AttendanceChip, AttendanceTaskRow, AttendanceUndo, useAttendanceTasks } from "./attendance-tasks";
 import { useSessionAttendance } from "./use-session-attendance";
 import { WidgetEmpty } from "./widget-frame";
 import { AGENDA_ROWS, TODO_ROWS, agendaDay, groupRows, shortDayMonth, todoDue, weekOffset, type DueText } from "./widget-timeline";
@@ -261,6 +262,8 @@ export function TodosWidgetBody({ widget, size = "M" }: { widget: DashboardWidge
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   // Zuletzt abgehakte Pendenz: Hinweis mit «Rückgängig» unter der Liste statt Toast
   const [lastDone, setLastDone] = useState<TodoListItem | null>(null);
+  // Offene Anmelde-Aufgaben als eigene Gruppe «Anmeldung» zuoberst (Design 1.18)
+  const attend = useAttendanceTasks(data.attendance ?? []);
   const today = todayIso();
   const intlLocale = toIntlLocale(locale);
 
@@ -289,17 +292,26 @@ export function TodosWidgetBody({ widget, size = "M" }: { widget: DashboardWidge
   // Ohne «Sitzungen ansehen»: eigene Pendenzen ohne Protokoll, dazu der Hinweis auf das Recht
   // (Nutzerentscheid 1.12.2)
   const restrictedNote = data.restricted ? <p className="muted dash-widget-empty">{t("widgets.todos.noPermission")}</p> : null;
-  if (data.items.length === 0) {
+  if (data.items.length === 0 && attend.visible.length === 0) {
     if (restrictedNote) return restrictedNote;
     return data.drafts_hidden ? <p className="muted dash-widget-empty">{t("widgets.todos.emptyAfterClose")}</p> : <WidgetEmpty id="todos" icon="task" />;
   }
   const shown = data.items.slice(0, TODO_ROWS[size]);
-  const more = data.open - shown.length;
+  // «open» zählt seit Design 1.18 auch die Anmelde-Aufgaben; «+ weitere» meint nur Pendenzen
+  const more = data.open - (data.attendance?.length ?? 0) - shown.length;
   const rows = shown.map((todo) => ({ todo, due: todoDue(todo.resolved_due_date, today) }));
   return (
     <>
       {restrictedNote}
       <ul className="dash-timeline">
+        {attend.visible.length > 0 ? (
+          <Fragment key="attendance">
+            <li className="dash-group" data-help-id="events.attendance.rsvp">{tl("registration.group")}</li>
+            {attend.visible.map((item) => (
+              <AttendanceTaskRow key={item.event_id} item={item} busy={!!attend.busy[item.event_id]} onSubmit={(payload) => attend.submit(item, payload)} />
+            ))}
+          </Fragment>
+        ) : null}
         {groupRows(rows, (row) => row.due.group).map((group) => (
           <Fragment key={group.key}>
             <li className={`dash-group${group.key === "overdue" ? " dash-group-bad" : ""}`}>
@@ -342,6 +354,16 @@ export function TodosWidgetBody({ widget, size = "M" }: { widget: DashboardWidge
         ))}
       </ul>
       {more > 0 ? <p className="dash-more">{t("moreCount", { count: more })}</p> : null}
+      {attend.last ? (
+        <AttendanceUndo
+          last={attend.last}
+          busy={!!attend.busy[attend.last.id]}
+          onUndo={() => {
+            const item = (data.attendance ?? []).find((task) => task.event_id === attend.last!.id);
+            if (item) void attend.submit(item, { rsvp: null });
+          }}
+        />
+      ) : null}
       {lastDone ? (
         <div className="dash-undo" role="status">
           <span>{tl("done", { task: lastDone.task })}</span>
@@ -444,6 +466,7 @@ export function AgendaWidgetBody({ widget, size = "M" }: { widget: DashboardWidg
                   ) : null}
                 </Link>
                 {isDeadline ? <Badge variant="warning">{t("kind.deadline")}</Badge> : null}
+                {!isDeadline && item.attendance ? <AttendanceChip status={item.attendance} /> : null}
               </li>
             );
           })}

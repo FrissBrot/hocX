@@ -332,6 +332,24 @@
       "3": "Leader event",
       "5": "Holidays"
     },
-    "deadlineElementTitle": "Submission: {title} · {element}"
+    "deadlineElementTitle": "Submission: {title} · {element}",
+    "registration": {
+      "group": "Registration",
+      "registerBy": "Register by {date}",
+      "closed": "Registration closed",
+      "closedContact": "Registration closed · Questions to {name}",
+      "reasonPlaceholder": "Reason (optional), e.g. ski camp",
+      "acceptedUndo": "Registered: {title}, {date}",
+      "declinedUndo": "Declined: {title}",
+      "declinedUndoReason": "Declined: {title} ({reason})",
+      "undo": "Undo",
+      "undoAria": "Undo registration for “{title}”",
+      "status": {
+        "open": "Response pending",
+        "accepted": "attending",
+        "declined": "declined",
+        "closed": "closed"
+      }
+    }
   }
 }

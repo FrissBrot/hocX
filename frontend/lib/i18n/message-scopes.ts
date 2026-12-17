@@ -141,8 +141,6 @@ export const AREA_NAMESPACES = {
   todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
-  // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage (Texte unter events.attendance)
-  myEvents: ["events"],
   // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
   myInvoices: ["finances"],
   website: ["website"],

@@ -51,9 +51,9 @@ MANIFEST_RE = re.compile(r"=\s*(\{.*\})\s*;?\s*$", re.S)
 # Immer sichtbare Einträge der Seitenleiste (components/ui/app-shell-nav.ts, Gruppe ohne Titel): Next.js
 # lädt sie auf jeder Seite vor. Bei dynamischen Routen reicht das Vorladen bis zur ersten loading.tsx;
 # deren Layouts (und ihr CSS) kommen mit, die Seite selbst nicht. Ohne loading.tsx lädt Next.js nichts
-# vor (/my-events). Ändert sich die Navigation, hier nachführen; css-page-weight.spec.ts misst echt.
+# vor. Ändert sich die Navigation, hier nachführen; css-page-weight.spec.ts misst echt.
 # Nicht erfasst: Links, die nur mit Daten erscheinen (z. B. Protokolle auf der Startseite).
-PREFETCH_ROUTES = ("/", "/my-tasks", "/my-events")
+PREFETCH_ROUTES = ("/", "/my-tasks")
 APP_SRC = ROOT / "frontend" / "app"
 
 

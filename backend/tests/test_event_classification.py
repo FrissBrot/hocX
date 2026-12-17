@@ -189,7 +189,8 @@ def test_attendance_mails_and_inbox_hide_confidential_content(db):
         recipient_name="Anna", tenant_name="Org", base_url="https://hocx.example", can_login=True,
     )
     body = f"{rendered.subject} {rendered.html} {rendered.text}"
-    assert secret.title not in body and "Büro" not in body and "/my-events" in body
+    # «Meine Termine» ist in die Übersicht integriert: der Antwort-Knopf führt zur Startseite.
+    assert secret.title not in body and "Büro" not in body and "https://hocx.example/" in body
     subject = inbox._event_subject(db, tenant.id, secret.id, {"late": True})
     assert subject.title == "" and subject.params == {"confidential": "yes", "late": "yes"}
     assert notification.kind == "event.declined"
