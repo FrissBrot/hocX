@@ -111,5 +111,6 @@
   "peopleSettings": "People",
   "financeReports": "Reports",
   "financeInvoices": "Invoices",
-  "financeDues": "Dues"
+  "financeDues": "Dues",
+  "financeBank": "Bank matching"
 }

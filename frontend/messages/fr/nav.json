@@ -111,5 +111,6 @@
   "peopleSettings": "Personnes",
   "financeReports": "Rapports",
   "financeInvoices": "Factures",
-  "financeDues": "Cotisations"
+  "financeDues": "Cotisations",
+  "financeBank": "Rapprochement"
 }

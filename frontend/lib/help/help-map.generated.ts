@@ -53,6 +53,10 @@ export const HELP_TARGETS = {
   "finances.dues.new_run": { kind: "action", route: "/finances/dues" },
   "finances.dues.print": { kind: "action", route: "/finances/dues" },
   "my_invoices": { kind: "page", route: "/my-invoices" },
+  "finances.bank": { kind: "page", route: "/finances/bank" },
+  "finances.bank.import": { kind: "action", route: "/finances/bank" },
+  "finances.bank.settings": { kind: "setting", route: "/finances/bank" },
+  "finances.reminders.send_all": { kind: "action", route: "/finances/invoices" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

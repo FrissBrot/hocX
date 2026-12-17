@@ -1,0 +1,216 @@
+"""Zahlungserinnerungen für überfällige Rechnungen (F6, 1.18), buch-fähig, **ohne Gebühren**.
+
+Der Job ``finance_reminders`` (täglich ab 06:00 Europe/Zurich) legt je überfällige Rechnung und je
+Stufe einen Vorschlag (``invoice_reminder``) an. Die Stufen und ihre Tage kommen aus dem Buch
+(``finance_book.reminder_after_days``, höchstens zwei). ``reminder_mode``:
+
+* ``suggest`` (Standard): Vorschlag (``mode='manual'``). Die Kasse sieht «n Erinnerungen bereit» und
+  sendet sie gesammelt mit einem Klick.
+* ``auto``: Vorschlag (``mode='auto'``) und sofort versandfertig über ``finance_invoice_dispatch``
+  (Rechnungs-PDF per E-Mail).
+
+Keine Erinnerung, wenn in den letzten 5 Tagen eine Bank-Zahlung zur Rechnung importiert wurde oder
+ein offener (noch unentschiedener) Kontoauszugsposten mit der Referenz der Rechnung besteht.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models.entities import (
+    BankStatementLine,
+    FinanceBook,
+    Invoice,
+    InvoiceDelivery,
+    InvoicePayment,
+    InvoiceReminder,
+)
+from app.services import public_id_service
+
+TZ = ZoneInfo("Europe/Zurich")
+REMINDER_HOUR = 6
+FRESH_PAYMENT_DAYS = 5
+_OPEN_STATUS = ("issued", "partially_paid")
+
+
+class ReminderError(ValueError):
+    def __init__(self, message: str, *, code: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def _stages(book: FinanceBook) -> list[int]:
+    # Aufsteigend sortiert (Stufe 1 = früher): eine absteigende Eingabe darf Stufe 1 nicht überspringen.
+    days = sorted({int(d) for d in (book.reminder_after_days or []) if d})
+    return days[:2]
+
+
+def _has_reminder(db: Session, invoice_id: int, level: int) -> bool:
+    return db.scalar(
+        select(InvoiceReminder.id).where(
+            InvoiceReminder.invoice_id == invoice_id,
+            InvoiceReminder.level == level,
+            InvoiceReminder.status != "cancelled",
+        )
+    ) is not None
+
+
+def _suppressed(db: Session, invoice: Invoice, now: datetime) -> bool:
+    """Keine Erinnerung nach frischer Bank-Zahlung oder bei offenem Kontoauszugsposten zur Referenz."""
+    since = now - timedelta(days=FRESH_PAYMENT_DAYS)
+    fresh_payment = db.scalar(
+        select(InvoicePayment.id).where(
+            InvoicePayment.invoice_id == invoice.id,
+            InvoicePayment.source == "bank",
+            InvoicePayment.amount_rappen > 0,
+            InvoicePayment.created_at >= since,
+        )
+    )
+    if fresh_payment is not None:
+        return True
+    if invoice.reference:
+        open_line = db.scalar(
+            select(BankStatementLine.id).where(
+                BankStatementLine.tenant_id == invoice.tenant_id,
+                BankStatementLine.reference == invoice.reference,
+                BankStatementLine.status.in_(("new", "suggested")),
+            )
+        )
+        if open_line is not None:
+            return True
+    return False
+
+
+def _enqueue_delivery(db: Session, invoice: Invoice) -> InvoiceDelivery | None:
+    """Versand der Rechnung (als Erinnerung) über finance_invoice_dispatch. Nur an die Adresse des
+    Empfängers aus dem Snapshot (nie an eine frei wählbare)."""
+    to_address = ((invoice.recipient_snapshot or {}).get("email") or "").strip()
+    if not to_address:
+        return None
+    delivery = InvoiceDelivery(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, channel="email", to_address=to_address, status="queued",
+    )
+    db.add(delivery)
+    db.flush()
+    return delivery
+
+
+def scan(db: Session, *, now: datetime | None = None) -> dict[str, int]:
+    """Ein Durchlauf des Jobs ``finance_reminders``: überfällige Rechnungen je Stufe erinnern.
+    Läuft im Systemkontext (mandantenübergreifend wie finance_invoice_dispatch)."""
+    now = now or datetime.now(TZ)
+    counts = {"proposed": 0, "auto_sent": 0, "suppressed": 0}
+    if now.hour < REMINDER_HOUR:
+        return counts
+    today = now.date()
+
+    invoices = db.scalars(
+        select(Invoice).where(
+            Invoice.status.in_(_OPEN_STATUS),
+            Invoice.due_date.is_not(None),
+            Invoice.due_date < today,
+        )
+    )
+    for invoice in invoices:
+        book = db.get(FinanceBook, invoice.book_id)
+        if book is None:
+            continue
+        stages = _stages(book)
+        if not stages:
+            continue
+        overdue_days = (today - invoice.due_date).days
+        # Niedrigste fällige Stufe ohne bestehende Erinnerung (eine Stufe je Lauf: natürliche Eskalation).
+        target_level: int | None = None
+        for level, after in enumerate(stages, start=1):
+            if overdue_days >= after and not _has_reminder(db, invoice.id, level):
+                target_level = level
+                break
+        if target_level is None:
+            continue
+        if _suppressed(db, invoice, now):
+            counts["suppressed"] += 1
+            continue
+
+        mode = "auto" if book.reminder_mode == "auto" else "manual"
+        reminder = InvoiceReminder(
+            tenant_id=invoice.tenant_id, invoice_id=invoice.id, level=target_level, status="proposed", mode=mode,
+        )
+        db.add(reminder)
+        db.flush()
+        if mode == "auto":
+            delivery = _enqueue_delivery(db, invoice)
+            if delivery is not None:
+                reminder.delivery_id = delivery.id
+                reminder.status = "sent"
+                reminder.sent_at = now
+                counts["auto_sent"] += 1
+            else:
+                counts["proposed"] += 1  # keine E-Mail-Adresse: bleibt Vorschlag (Kasse druckt)
+        else:
+            counts["proposed"] += 1
+    db.commit()
+    return counts
+
+
+# ── Für die UI (Reiter «Erinnerungen» in /finances/invoices) ────────────────────────────────────
+
+
+def pending_count(db: Session, tenant_id: int, book_id: int | None = None) -> int:
+    query = select(func.count()).select_from(InvoiceReminder).join(Invoice, Invoice.id == InvoiceReminder.invoice_id).where(
+        InvoiceReminder.tenant_id == tenant_id,
+        InvoiceReminder.status == "proposed",
+        InvoiceReminder.mode == "manual",
+    )
+    if book_id:
+        query = query.where(Invoice.book_id == book_id)
+    return int(db.scalar(query) or 0)
+
+
+def list_proposed(db: Session, tenant_id: int, book_id: int | None = None) -> list[tuple[InvoiceReminder, Invoice]]:
+    query = select(InvoiceReminder, Invoice).join(Invoice, Invoice.id == InvoiceReminder.invoice_id).where(
+        InvoiceReminder.tenant_id == tenant_id,
+        InvoiceReminder.status == "proposed",
+    )
+    if book_id:
+        query = query.where(Invoice.book_id == book_id)
+    return [(row[0], row[1]) for row in db.execute(query.order_by(InvoiceReminder.level, InvoiceReminder.id))]
+
+
+def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid.UUID], actor_user_id: int) -> dict[str, int]:
+    """Gesammelter Versand ausgewählter Vorschläge (Kasse, ``suggest``-Modus): reiht die Rechnung
+    je Erinnerung als E-Mail ein und markiert die Erinnerung als versendet."""
+    result = {"sent": 0, "skipped": 0}
+    for public_id in reminder_public_ids:
+        reminder = public_id_service.get_by_public_id(db, InvoiceReminder, public_id, tenant_id=tenant_id)
+        if reminder is None or reminder.status != "proposed":
+            result["skipped"] += 1
+            continue
+        invoice = db.get(Invoice, reminder.invoice_id)
+        if invoice is None or invoice.status not in _OPEN_STATUS:
+            reminder.status = "cancelled"
+            result["skipped"] += 1
+            continue
+        delivery = _enqueue_delivery(db, invoice)
+        if delivery is None:
+            result["skipped"] += 1
+            continue
+        reminder.delivery_id = delivery.id
+        reminder.status = "sent"
+        reminder.sent_at = datetime.now(TZ)
+        reminder.created_by = reminder.created_by or actor_user_id
+        result["sent"] += 1
+    db.flush()
+    return result
+
+
+def cancel_proposed(db: Session, *, tenant_id: int, reminder_public_id: uuid.UUID) -> None:
+    reminder = public_id_service.get_by_public_id(db, InvoiceReminder, reminder_public_id, tenant_id=tenant_id)
+    if reminder is None or reminder.status != "proposed":
+        raise ReminderError("Erinnerung nicht gefunden oder bereits versendet.", code="not_found")
+    reminder.status = "cancelled"
+    db.flush()

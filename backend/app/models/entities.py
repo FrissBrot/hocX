@@ -2524,6 +2524,13 @@ class FinanceBook(Base):
     qr_iban: Mapped[str | None] = mapped_column(Text)
     invoice_prefix: Mapped[str | None] = mapped_column(Text)
     payment_terms_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("30"), default=30)
+    # Bankabgleich/Erinnerungen je Buch (F6, 1770): Abgleich- und Erinnerungs-Modus (suggest|auto)
+    # sowie die Erinnerungsstufen in Tagen nach Fälligkeit (höchstens zwei, keine Gebühren).
+    bank_match_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'suggest'"), default="suggest")
+    reminder_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'suggest'"), default="suggest")
+    reminder_after_days: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, server_default=text("'{10,30}'"), default=lambda: [10, 30]
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -2547,6 +2554,8 @@ class FinanceAccount(Base, TimestampMixin, UpdatedAtMixin):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     currency_label: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"))
     description: Mapped[str | None] = mapped_column(Text)
+    # Gemerkte CSV-Spaltenzuordnung des Bankabgleichs (F6, 1770): Zielfeld -> Spaltenkopf.
+    bank_csv_map: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class FinanceTransaction(Base, TimestampMixin):
@@ -3078,6 +3087,126 @@ class DuesRunItem(Base):
     invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="SET NULL"))
     delivery: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class BankStatementImport(Base):
+    """Ein importierter Kontoauszug (F6, 1770), buch-fähig. Die Rohdatei wird NIE gespeichert - nur
+    ihr ``file_sha256`` (UNIQUE je Mandant, erkennt den Doppelimport) und die geparsten Zeilen. Das
+    Buch leitet sich aus dem Geldkonto ab (Trigger ``hocx_bank_statement_book``). Status: parsed
+    (geparst, noch nichts gebucht) -> matched (Vorschläge da) -> done (alle Zeilen entschieden)."""
+
+    __tablename__ = "bank_statement_import"
+    __table_args__ = (
+        Index("idx_bank_statement_import_account", "finance_account_id", "imported_at"),
+        Index("idx_bank_statement_import_book", "book_id", "imported_at"),
+        Index("idx_bank_statement_import_tenant", "tenant_id", "imported_at"),
+        UniqueConstraint("tenant_id", "file_sha256", name="uq_bank_statement_import_sha"),
+        CheckConstraint("format IN ('camt053','camt054','csv')", name="ck_bank_statement_import_format"),
+        CheckConstraint("status IN ('parsed','matched','done')", name="ck_bank_statement_import_status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    finance_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="CASCADE"), nullable=False)
+    format: Mapped[str] = mapped_column(Text, nullable=False)
+    file_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    message_id: Mapped[str | None] = mapped_column(Text)
+    period_from: Mapped[date | None] = mapped_column(Date)
+    period_to: Mapped[date | None] = mapped_column(Date)
+    line_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    auto_booked_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'parsed'"), default="parsed")
+    imported_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class BankStatementLine(Base):
+    """Eine Buchung eines Kontoauszugs (F6, 1770). UNIQUE ``(finance_account_id, bank_ref)`` verhindert,
+    dass zwei überlappende Auszüge dieselbe Buchung doppelt anlegen. ``amount_rappen`` ist vorzeichen-
+    behaftet (Gutschrift +, Lastschrift -). Gegenpartei-Name/IBAN sind mandanten-vertraulich (RLS).
+    ``suggestion`` hält den Abgleichsvorschlag (Typ, Rechnung, Konfidenz, Grund). ``status``:
+    new -> suggested -> matched -> booked / ignored."""
+
+    __tablename__ = "bank_statement_line"
+    __table_args__ = (
+        Index("idx_bank_statement_line_import", "import_id", "id"),
+        Index("idx_bank_statement_line_account", "finance_account_id", "status"),
+        Index("idx_bank_statement_line_book", "book_id", "status"),
+        Index("idx_bank_statement_line_tenant", "tenant_id", "status"),
+        Index("idx_bank_statement_line_payment", "invoice_payment_id", postgresql_where=text("invoice_payment_id IS NOT NULL")),
+        UniqueConstraint("finance_account_id", "bank_ref", name="uq_bank_statement_line_ref"),
+        CheckConstraint("status IN ('new','suggested','matched','booked','ignored')", name="ck_bank_statement_line_status"),
+        CheckConstraint("remittance IS NULL OR char_length(remittance) <= 140", name="ck_bank_statement_line_remittance_len"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    import_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("bank_statement_import.id", ondelete="CASCADE"), nullable=False)
+    finance_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="CASCADE"), nullable=False)
+    bank_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    booking_date: Mapped[date | None] = mapped_column(Date)
+    value_date: Mapped[date | None] = mapped_column(Date)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"))
+    reference: Mapped[str | None] = mapped_column(Text)
+    remittance: Mapped[str | None] = mapped_column(Text)
+    counterparty_name: Mapped[str | None] = mapped_column(Text)
+    counterparty_iban: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'new'"), default="new")
+    suggestion: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    invoice_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_payment.id", ondelete="SET NULL"))
+    finance_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
+    # Alle beim Bestätigen erzeugten Buchungen (Zahlung inkl. Kassenbuch-Splits + Überzahlungs-Rest);
+    # «Rückgängig» storniert genau diese (F6, 1770).
+    booked_transaction_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    undone_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class InvoiceReminder(Base):
+    """Zahlungserinnerung je Rechnung und Stufe (F6, 1770). ``level`` 1 oder 2 (höchstens zwei Stufen,
+    keine Gebühren). ``mode``: manual (Kasse sendet mit Klick) / auto (Job versendet). ``status``:
+    proposed -> sent / cancelled. ``delivery_id`` verweist auf die ausgelöste ``invoice_delivery``."""
+
+    __tablename__ = "invoice_reminder"
+    __table_args__ = (
+        Index("idx_invoice_reminder_invoice", "invoice_id", "level"),
+        Index("idx_invoice_reminder_tenant", "tenant_id", "status"),
+        Index(
+            "uq_invoice_reminder_level", "invoice_id", "level", unique=True,
+            postgresql_where=text("status <> 'cancelled'"),
+        ),
+        CheckConstraint("status IN ('proposed','sent','cancelled')", name="ck_invoice_reminder_status"),
+        CheckConstraint("mode IN ('manual','auto')", name="ck_invoice_reminder_mode"),
+        CheckConstraint("level BETWEEN 1 AND 2", name="ck_invoice_reminder_level"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    invoice_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="CASCADE"), nullable=False)
+    level: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'proposed'"), default="proposed")
+    mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'manual'"), default="manual")
+    delivery_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_delivery.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class UserProtocolTemplatePreference(Base):

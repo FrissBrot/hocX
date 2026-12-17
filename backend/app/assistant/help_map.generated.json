@@ -1796,6 +1796,150 @@
     "anchor": null,
     "title": "Finanzen & Bussen"
    }
+  },
+  {
+   "id": "finances.bank",
+   "kind": "page",
+   "route": "/finances/bank",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Bankabgleich",
+    "en": "Bank matching",
+    "fr": "Rapprochement",
+    "it": "Riconciliazione"
+   },
+   "hint": {
+    "de": "Kontoauszüge (camt) importieren und Zahlungen den Rechnungen zuordnen.",
+    "en": "Import bank statements (camt) and match payments to invoices.",
+    "fr": "Importer des relevés (camt) et rapprocher les paiements des factures.",
+    "it": "Importare estratti conto (camt) e abbinare i pagamenti alle fatture."
+   },
+   "keywords": {
+    "de": "bank kontoauszug camt abgleich zahlung erinnerung mahnung iso20022",
+    "en": "bank statement camt reconciliation payment reminder iso20022",
+    "fr": "banque relevé camt rapprochement paiement rappel iso20022",
+    "it": "banca estratto camt riconciliazione pagamento sollecito iso20022"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "bankabgleich",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.bank.import",
+   "kind": "action",
+   "route": "/finances/bank",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Importieren",
+    "en": "Import",
+    "fr": "Importer",
+    "it": "Importa"
+   },
+   "hint": {
+    "de": "Eine camt.053/054-Datei der Bank hochladen und abgleichen.",
+    "en": "Upload and match a bank camt.053/054 file.",
+    "fr": "Téléverser et rapprocher un fichier camt.053/054 de la banque.",
+    "it": "Caricare e riconciliare un file camt.053/054 della banca."
+   },
+   "keywords": {
+    "de": "import hochladen kontoauszug camt",
+    "en": "import upload statement camt",
+    "fr": "import téléverser relevé camt",
+    "it": "importa carica estratto camt"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "bankabgleich",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.bank.settings",
+   "kind": "setting",
+   "route": "/finances/bank",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Einstellungen",
+    "en": "Settings",
+    "fr": "Réglages",
+    "it": "Impostazioni"
+   },
+   "hint": {
+    "de": "Vollautomatik und Erinnerungen je Buch einstellen.",
+    "en": "Configure automatic booking and reminders per book.",
+    "fr": "Configurer l'automatisation et les rappels par livre.",
+    "it": "Configurare l'automazione e i solleciti per libro."
+   },
+   "keywords": {
+    "de": "einstellung automatik erinnerung mahnung schalter",
+    "en": "settings automatic reminder toggle",
+    "fr": "réglages automatique rappel",
+    "it": "impostazioni automatico sollecito"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "bankabgleich",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reminders.send_all",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Erinnerungen",
+    "en": "Reminders",
+    "fr": "Rappels",
+    "it": "Solleciti"
+   },
+   "hint": {
+    "de": "Vorgeschlagene Zahlungserinnerungen gesammelt senden.",
+    "en": "Send proposed payment reminders in bulk.",
+    "fr": "Envoyer en bloc les rappels de paiement proposés.",
+    "it": "Inviare in blocco i solleciti di pagamento proposti."
+   },
+   "keywords": {
+    "de": "erinnerung mahnung senden überfällig",
+    "en": "reminder send overdue",
+    "fr": "rappel envoyer en retard",
+    "it": "sollecito inviare scaduto"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "erinnerungen",
+    "title": "Finanzen & Bussen"
+   }
   }
  ]
 }

@@ -443,7 +443,8 @@
       "finance_dues_issue": {
         "title": "Beitragslauf ausstellen",
         "description": "Stellt Beitragsläufe im Hintergrund als Rechnungen aus (Portionen zu 50, ohne Doppelrechnung)."
-      }
+      },
+      "finance_reminders": "Rechnungs-Erinnerungen"
     },
     "kpis": {
       "title": "Kennzahlen der Jobs",
@@ -529,5 +530,6 @@
       }
     },
     "groupsLoadFailed": "Die Gruppen konnten nicht geladen werden."
-  }
+  },
+  "jobNames": null
 }

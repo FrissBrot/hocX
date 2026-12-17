@@ -11,6 +11,7 @@ import { InvoiceEditor } from "@/components/finances/invoice-editor";
 import { InvoiceDetail } from "@/components/finances/invoice-detail";
 import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-modal";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
+import { RemindersPanel } from "@/components/finances/reminders-panel";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -53,6 +54,7 @@ export function InvoicesView({
   const [view, setView] = useState<View>({ kind: "list" });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"invoices" | "reminders">("invoices");
 
   async function reload(next: Filter = filter) {
     setLoading(true);
@@ -143,6 +145,21 @@ export function InvoicesView({
         }
       />
 
+      <FilterTabs<"invoices" | "reminders">
+        options={[
+          { value: "invoices", label: t("invoices.title") },
+          { value: "reminders", label: t("reminders.tab") },
+        ]}
+        value={mode}
+        onChange={setMode}
+        variant="chips"
+        ariaLabel={t("reminders.tabsAria")}
+      />
+
+      {mode === "reminders" ? (
+        <RemindersPanel bk={bk} money={money} canWrite={canWrite} />
+      ) : (
+      <>
       <section className="finance-invoices-tiles" aria-label={t("invoices.summaryAria")}>
         <StatTile label={t("invoices.open")} value={money(summary.open_rappen)} hint={t("invoices.countInvoices", { count: summary.open_count })} />
         <StatTile label={t("invoices.overdue")} value={money(summary.overdue_rappen)} hint={t("invoices.countInvoices", { count: summary.overdue_count })} />
@@ -204,6 +221,8 @@ export function InvoicesView({
           ))}
         </DataTable>
       </section>
+      </>
+      )}
 
       <InvoiceSettingsModal bk={bk} open={settingsOpen} canWrite={canWrite} onClose={() => setSettingsOpen(false)} />
     </div>

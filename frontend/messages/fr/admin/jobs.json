@@ -443,7 +443,8 @@
       "finance_dues_issue": {
         "title": "Émission de la série de cotisations",
         "description": "Émet les séries de cotisations comme factures en arrière-plan (par lots de 50, sans double facturation)."
-      }
+      },
+      "finance_reminders": "Rappels de factures"
     },
     "kpis": {
       "title": "Chiffres des tâches",
@@ -529,5 +530,6 @@
       }
     },
     "groupsLoadFailed": "Les groupes n’ont pas pu être chargés."
-  }
+  },
+  "jobNames": null
 }

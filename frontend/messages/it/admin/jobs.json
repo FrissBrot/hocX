@@ -443,7 +443,8 @@
       "finance_dues_issue": {
         "title": "Emissione serie di contributi",
         "description": "Emette le serie di contributi come fatture in background (a lotti di 50, senza doppia fatturazione)."
-      }
+      },
+      "finance_reminders": "Solleciti fatture"
     },
     "kpis": {
       "title": "Cifre dei job",
@@ -529,5 +530,6 @@
       }
     },
     "groupsLoadFailed": "I gruppi non hanno potuto essere caricati."
-  }
+  },
+  "jobNames": null
 }

@@ -2639,6 +2639,24 @@
    "part": 1
   },
   {
+   "id": "finanzen#bankabgleich#29",
+   "page": "benutzer/finanzen/",
+   "anchor": "bankabgleich",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Bankabgleich",
+   "text": "Unter Kasse › Bankabgleich gleicht hocX die Zahlungen auf eurem Bankkonto mit den Rechnungen ab.\n1. Ladet den Kontoauszug eurer Bank als Datei im Format camt.053 oder camt.054 herunter (im E-Banking, oft unter «Export» oder «Dokumente»).\n2. Wählt bei Geldkonto das passende Konto, wählt die Datei (camt.053/054) und klickt Importieren. Die Datei wird nicht gespeichert, nur ausgewertet.\n3. hocX zeigt die Buchungen in drei Spalten: Eindeutig (Referenz passt, Betrag stimmt), Zu prüfen (Vorschlag, aber nicht sicher) und Ohne Zuordnung.\n4. Pro Zeile wählt ihr Bestätigen (Vorschlag übernehmen), Andere Rechnung (eine andere offene Rechnung zuordnen), Als Buchung (ohne Rechnung, mit Kategorie) oder Ignorieren. Mit Alle n eindeutigen bestätigen bucht ihr alle sicheren Treffer auf einmal.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
+   "part": 0
+  },
+  {
+   "id": "finanzen#erinnerungen#30",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten keine Gebühren. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.",
+   "part": 0
+  },
+  {
    "id": "fotos##0",
    "page": "benutzer/fotos/",
    "anchor": null,

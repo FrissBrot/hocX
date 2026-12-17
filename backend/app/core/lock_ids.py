@@ -224,6 +224,10 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # verhindert, dass zwei Worker denselben Lauf gleichzeitig ausstellen (kein Doppelbon).
     # 202601750 nach der Migrationsnummer.
     "finance_dues_issue": 202601750,
+    # Rechnungs-Erinnerungen (1.18 F6, Migration 1770, services/invoice_reminder_service.py): täglich
+    # ab 06:00 Europe/Zurich je überfällige Rechnung und Stufe einen Vorschlag anlegen; im Auto-Modus
+    # sofort über finance_invoice_dispatch versenden. 202601770 nach der Migrationsnummer.
+    "finance_reminders": 202601770,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

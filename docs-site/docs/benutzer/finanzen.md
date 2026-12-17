@@ -334,3 +334,20 @@ Je Geschäftsjahr und Beitragsart erhält eine Person **höchstens eine** Rechnu
 **Sammeldruck.** Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in **ein PDF**. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.
 
 **Beitragsstatus.** In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»).
+
+## Bankabgleich {#bankabgleich}
+
+Unter **Kasse › Bankabgleich** gleicht hocX die Zahlungen auf eurem Bankkonto mit den Rechnungen ab.
+
+1. Ladet den Kontoauszug eurer Bank als Datei im Format **camt.053** oder **camt.054** herunter (im E-Banking, oft unter «Export» oder «Dokumente»).
+2. Wählt bei **Geldkonto** das passende Konto, wählt die **Datei (camt.053/054)** und klickt **Importieren**. Die Datei wird nicht gespeichert, nur ausgewertet.
+3. hocX zeigt die Buchungen in drei Spalten: **Eindeutig** (Referenz passt, Betrag stimmt), **Zu prüfen** (Vorschlag, aber nicht sicher) und **Ohne Zuordnung**.
+4. Pro Zeile wählt ihr **Bestätigen** (Vorschlag übernehmen), **Andere Rechnung** (eine andere offene Rechnung zuordnen), **Als Buchung** (ohne Rechnung, mit Kategorie) oder **Ignorieren**. Mit **Alle n eindeutigen bestätigen** bucht ihr alle sicheren Treffer auf einmal.
+
+Unter **Einstellungen** schaltet ihr je Buch die **Vollautomatik** ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit **Rückgängig** wieder stornieren (nur im offenen Geschäftsjahr).
+
+## Erinnerungen {#erinnerungen}
+
+Im Reiter **Erinnerungen** unter **Kasse › Rechnungen** schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit **Ausgewählte senden** oder alle mit **Alle senden**; mit **Verwerfen** entfernt ihr einen Vorschlag.
+
+In den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten **keine Gebühren**. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.

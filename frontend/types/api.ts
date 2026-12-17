@@ -5003,3 +5003,100 @@ export type DuesRunListItem = {
 };
 
 export type DuesRunListResponse = { runs: DuesRunListItem[] };
+
+// ── Bankabgleich (camt) und Erinnerungen (F6, 1.18) ──────────────────────────────
+
+export type BankMatchMode = "suggest" | "auto";
+export type BankLineStatus = "new" | "suggested" | "matched" | "booked" | "ignored";
+export type BankBucket = "clear" | "review" | "unassigned" | "booked" | "ignored";
+
+export type BankSettings = {
+  bank_match_mode: BankMatchMode;
+  reminder_mode: BankMatchMode;
+  reminder_after_days: number[];
+};
+
+export type BankMoneyAccount = { id: string; name: string; open_lines: number };
+export type BankMoneyAccountList = { accounts: BankMoneyAccount[] };
+
+export type BankBucketCounts = {
+  clear: number;
+  review: number;
+  unassigned: number;
+  booked: number;
+  ignored: number;
+};
+
+export type BankImport = {
+  id: string;
+  format: string;
+  message_id: string | null;
+  period_from: string | null;
+  period_to: string | null;
+  line_count: number;
+  auto_booked_count: number;
+  status: string;
+  imported_at: string;
+  account_id: string | null;
+  account_name: string | null;
+  buckets: BankBucketCounts;
+};
+
+export type BankImportList = { imports: BankImport[] };
+
+export type BankLineSuggestion = {
+  type: "invoice_payment" | "simple_booking" | string;
+  confidence: "exact" | "probable" | "unclear" | string;
+  reason: string;
+  cross_book: boolean;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  open_rappen: number | null;
+  category_id: string | null;
+  category_name: string | null;
+};
+
+export type BankLine = {
+  id: string;
+  booking_date: string | null;
+  value_date: string | null;
+  amount_rappen: number;
+  currency: string;
+  reference: string | null;
+  remittance: string | null;
+  counterparty_name: string | null;
+  counterparty_iban: string | null;
+  status: BankLineStatus;
+  bucket: BankBucket;
+  auto: boolean;
+  suggestion: BankLineSuggestion | null;
+};
+
+export type BankImportDetail = { import: BankImport; lines: BankLine[] };
+
+export type BankActionResult = { booked: number; skipped: number; failed: number };
+
+export type BankInvoiceCandidate = {
+  id: string;
+  number: string | null;
+  recipient_name: string;
+  open_rappen: number;
+  book_id: string | null;
+};
+export type BankInvoiceCandidateList = { candidates: BankInvoiceCandidate[] };
+
+export type InvoiceReminder = {
+  id: string;
+  invoice_id: string;
+  invoice_number: string | null;
+  recipient_name: string;
+  amount_rappen: number;
+  open_rappen: number;
+  due_date: string | null;
+  level: number;
+  status: "proposed" | "sent" | "cancelled" | string;
+  mode: "manual" | "auto" | string;
+  created_at: string;
+};
+export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
+export type SendRemindersResult = { sent: number; skipped: number };

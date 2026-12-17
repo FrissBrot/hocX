@@ -21,6 +21,20 @@
         "fr": "Avant la clôture, hocX affiche une ligne discrète «n remarques» : tâche sans échéance, présences non saisies, rendez-vous dans le texte sans rendez-vous au calendrier. Création directe depuis la carte, remarques ignorables (avec annulation). Simples recommandations, jamais bloquantes ; aussi dans l'éditeur sous «⋯ › Vérifier le procès-verbal». Tout en local, sans IA.",
         "it": "Prima di concludere, hocX mostra una riga discreta «n avvisi»: compito senza scadenza, presenze non registrate, appuntamento nel testo senza appuntamento nel calendario. Creazione diretta dalla scheda, avvisi ignorabili (con annulla). Solo raccomandazioni, mai bloccanti; anche nell'editor sotto «⋯ › Controlla il verbale». Tutto in locale, senza IA."
       }
+    },
+    {
+      "title": {
+        "de": "Bankabgleich und Zahlungserinnerungen",
+        "en": "Bank matching and payment reminders",
+        "fr": "Rapprochement bancaire et rappels de paiement",
+        "it": "Riconciliazione bancaria e solleciti di pagamento"
+      },
+      "text": {
+        "de": "Importieren Sie den Kontoauszug Ihrer Bank (camt.053/054); hocX ordnet die Zahlungen den offenen Rechnungen zu. Sichere Treffer bucht hocX auf Wunsch automatisch, der Rest kommt übersichtlich zur Kasse. Für überfällige Rechnungen schlägt hocX Zahlungserinnerungen vor – ohne Gebühren.",
+        "en": "Import your bank statement (camt.053/054); hocX matches the payments to open invoices. Clear matches can be booked automatically, the rest is presented clearly to the treasurer. For overdue invoices hocX proposes payment reminders – without fees.",
+        "fr": "Importez le relevé de votre banque (camt.053/054) ; hocX rapproche les paiements des factures ouvertes. Les correspondances sûres peuvent être comptabilisées automatiquement, le reste est présenté clairement à la caisse. Pour les factures en retard, hocX propose des rappels de paiement – sans frais.",
+        "it": "Importi l'estratto conto della sua banca (camt.053/054); hocX abbina i pagamenti alle fatture aperte. Le corrispondenze sicure possono essere contabilizzate automaticamente, il resto viene presentato chiaramente alla cassa. Per le fatture scadute hocX propone solleciti di pagamento – senza spese."
+      }
     }
   ]
 }
