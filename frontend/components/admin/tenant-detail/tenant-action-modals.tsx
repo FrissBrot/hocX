@@ -214,6 +214,89 @@ export function TenantExportModal({ tenant, onClose }: { tenant: AdminTenantSumm
   );
 }
 
+/** Finanzarchiv vor der Löschung (FX, 1.18): verschlüsseltes AES-ZIP mit Buchhaltung, Rechnungen und
+ *  Belegen aller Bücher. Passwort ist Pflicht (§4.4). Download als Blob, Passkey-Bestätigung wie beim
+ *  Löschen (gleiche Step-up-Aktion), damit es sich auch nach dem Vormerken erzeugen lässt. */
+export function TenantFinanceArchiveModal({ tenant, onClose }: { tenant: AdminTenantSummary | null; onClose: () => void }) {
+  const t = useTranslations("admin.tenants");
+  const showToast = useToast();
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+
+  useEffect(() => {
+    if (!tenant) return;
+    setPassword("");
+    setPasswordConfirm("");
+  }, [tenant]);
+
+  const tooShort = password !== "" && password.length < EXPORT_PASSWORD_MIN_LENGTH;
+  const mismatch = passwordConfirm !== "" && password !== passwordConfirm;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!tenant) return;
+    try {
+      const { browserApiBaseUrl } = await import("@/lib/api/client");
+      const path = `/api/admin/tenants/${tenant.id}/finance-archive`;
+      const body = JSON.stringify({ password });
+      const confirmHeaders = await stepUpHeaders("tenant-delete", "POST", path, body);
+      const res = await fetch(`${browserApiBaseUrl}${path}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...confirmHeaders },
+        body,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") ?? "";
+      const filenameMatch = /filename="?([^";]+)"?/i.exec(disposition);
+      const filename = filenameMatch?.[1] ?? `Finanzarchiv-${tenant.name}.zip`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("financeArchiveFailed"), "error");
+      return;
+    }
+    onClose();
+  }
+
+  return (
+    <Modal
+      open={tenant !== null}
+      onClose={onClose}
+      title={tenant ? t("financeArchiveTitleNamed", { name: tenant.name }) : t("financeArchiveTitle")}
+      description={t("financeArchiveDescription")}
+    >
+      <form className="grid" onSubmit={submit}>
+        <label className="field-stack">
+          <span className="field-label">{t("financeArchivePasswordLabel")}</span>
+          <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          <span className="field-help">
+            {tooShort ? t("exportPasswordTooShort", { min: EXPORT_PASSWORD_MIN_LENGTH }) : t("financeArchivePasswordHelp")}
+          </span>
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("exportPasswordConfirmLabel")}</span>
+          <input type="password" autoComplete="new-password" value={passwordConfirm} onChange={(event) => setPasswordConfirm(event.target.value)} />
+          {mismatch ? <span className="field-help">{t("exportPasswordMismatch")}</span> : null}
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={onClose}>
+            {t("cancel")}
+          </button>
+          <button type="submit" className="button-primary" disabled={password.length < EXPORT_PASSWORD_MIN_LENGTH || mismatch}>
+            {t("financeArchiveDownload")}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 /** Löschen mit Rückfrage und Passkey-Bestätigung (1.13: nur noch vormerken - die Organisation ist
  *  sofort gesperrt, endgültig gelöscht wird nach der Frist). Liefert true, wenn vorgemerkt. */
 export function useTenantDelete(): (tenant: AdminTenantSummary) => Promise<boolean> {

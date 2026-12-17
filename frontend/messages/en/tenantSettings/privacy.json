@@ -255,11 +255,13 @@
     "filter": {
       "all": "All",
       "submission_upload": "Submissions",
-      "gallery_image": "Gallery images"
+      "gallery_image": "Gallery images",
+      "finance_year": "Finance"
     },
     "kindLabel": {
       "submission_upload": "Submission",
-      "gallery_image": "Gallery image"
+      "gallery_image": "Gallery image",
+      "finance_year": "Financial data"
     },
     "columns": {
       "select": "Selection",

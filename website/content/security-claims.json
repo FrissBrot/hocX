@@ -5364,6 +5364,83 @@
           "symbol": "I-04"
         }
       ]
+    },
+    {
+      "id": "DAT-FINANCE-RETENTION",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Finanzdaten (Rechnungen, Zahlungen, Kontoauszüge, Belege) bewahrt hocX zehn Jahre auf und schlägt sie erst danach zum Löschen vor - immer als Vorschlag, nie automatisch.",
+        "en": "hocX keeps financial data (invoices, payments, bank statements, receipts) for ten years and only then proposes it for deletion - always as a suggestion, never automatically.",
+        "fr": "hocX conserve les données financières (factures, paiements, relevés bancaires, justificatifs) pendant dix ans et ne les propose à la suppression qu'ensuite - toujours comme proposition, jamais automatiquement.",
+        "it": "hocX conserva i dati finanziari (fatture, pagamenti, estratti conto, giustificativi) per dieci anni e solo dopo ne propone la cancellazione - sempre come proposta, mai in automatico."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1790_finance_retention.py",
+          "symbol": "finance_years >= 10"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/finance_retention_service.py",
+          "symbol": "delete_fiscal_year_data"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_retention.py",
+          "test": "test_finance_retention_due_years"
+        }
+      ]
+    },
+    {
+      "id": "DAT-FINANCE-ARCHIVE",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Vor dem Löschen einer Organisation lässt sich ein verschlüsseltes Finanzarchiv mit Buchhaltung, Rechnungen und Belegen herunterladen.",
+        "en": "Before an organisation is deleted, an encrypted finance archive with the bookkeeping, invoices and receipts can be downloaded.",
+        "fr": "Avant la suppression d'une organisation, une archive financière chiffrée contenant la comptabilité, les factures et les justificatifs peut être téléchargée.",
+        "it": "Prima dell'eliminazione di un'organizzazione è possibile scaricare un archivio finanziario cifrato con contabilità, fatture e giustificativi."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/data_export/finance_archive.py",
+          "symbol": "build_now"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_archive.py",
+          "test": "test_finance_archive_only_own_tenant"
+        }
+      ]
+    },
+    {
+      "id": "DAT-INVOICE-SELF",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Rechnung per E-Mail an die betroffene Person selbst ist keine Weitergabe an Dritte; die eigenen Rechnungen und Zahlungen stehen zudem in der persönlichen Datenauskunft.",
+        "en": "An invoice e-mailed to the person it concerns is not a disclosure to third parties; your own invoices and payments are also included in your personal data report.",
+        "fr": "Une facture envoyée par e-mail à la personne concernée n'est pas une communication à des tiers; vos propres factures et paiements figurent aussi dans votre rapport de données personnelles.",
+        "it": "Una fattura inviata via e-mail alla persona interessata non è una comunicazione a terzi; le proprie fatture e i pagamenti figurano anche nel rapporto dati personale."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/data_export/personal.py",
+          "symbol": "invoice_payments"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_retention.py",
+          "test": "test_personal_export_includes_own_invoices"
+        }
+      ]
     }
   ]
 }

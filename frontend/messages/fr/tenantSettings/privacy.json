@@ -255,11 +255,13 @@
     "filter": {
       "all": "Toutes",
       "submission_upload": "Dépôts",
-      "gallery_image": "Images de la galerie"
+      "gallery_image": "Images de la galerie",
+      "finance_year": "Finances"
     },
     "kindLabel": {
       "submission_upload": "Dépôt",
-      "gallery_image": "Image de la galerie"
+      "gallery_image": "Image de la galerie",
+      "finance_year": "Données financières"
     },
     "columns": {
       "select": "Sélection",

@@ -494,6 +494,13 @@
     "deletionCancel": "Löschung abbrechen",
     "deletionCancelled": "Löschung abgebrochen, Organisation wieder freigegeben",
     "deletionCancelFailed": "Löschung konnte nicht abgebrochen werden",
-    "deletionPendingBanner": "Zur Löschung vorgemerkt: Die Organisation ist gesperrt und wird ab {date} endgültig gelöscht. Bis dahin kann die Löschung abgebrochen werden."
+    "deletionPendingBanner": "Zur Löschung vorgemerkt: Die Organisation ist gesperrt und wird ab {date} endgültig gelöscht. Bis dahin kann die Löschung abgebrochen werden.",
+    "financeArchiveTitle": "Finanzarchiv herunterladen",
+    "financeArchiveTitleNamed": "Finanzarchiv von «{name}»",
+    "financeArchiveDescription": "Buchhaltung, Jahresrechnungen, Rechnungen und Belege aller Bücher als verschlüsseltes ZIP - zur gesetzlichen Aufbewahrung (10 Jahre), bevor die Organisation gelöscht wird.",
+    "financeArchivePasswordLabel": "Passwort",
+    "financeArchivePasswordHelp": "Schützt das Archiv (AES-256). Ohne dieses Passwort lässt es sich später nicht öffnen.",
+    "financeArchiveDownload": "Herunterladen",
+    "financeArchiveFailed": "Finanzarchiv konnte nicht erstellt werden"
   }
 }

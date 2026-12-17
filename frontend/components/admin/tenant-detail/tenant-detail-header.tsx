@@ -12,6 +12,7 @@ import { AdminAvatar, PlanBadge } from "@/components/admin/admin-plan-utils";
 import {
   TenantCloneModal,
   TenantExportModal,
+  TenantFinanceArchiveModal,
   useTenantDelete,
   useTenantDeletionCancel,
 } from "@/components/admin/tenant-detail/tenant-action-modals";
@@ -54,6 +55,7 @@ export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSum
   const deletionPending = Boolean(tenant.deletion_due_at);
   const [cloneTenant, setCloneTenant] = useState<AdminTenantSummary | null>(null);
   const [exportTenant, setExportTenant] = useState<AdminTenantSummary | null>(null);
+  const [financeArchiveTenant, setFinanceArchiveTenant] = useState<AdminTenantSummary | null>(null);
 
   const tabs = TENANT_DETAIL_TABS.filter((tab) => isOwner || !tab.owner).map((tab) => ({
     href: tenantDetailHref(tenant.id, tab.segment),
@@ -97,6 +99,9 @@ export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSum
               items={[
                 { label: t("header.clone"), onClick: () => setCloneTenant(tenant) },
                 { label: t("header.export"), onClick: () => setExportTenant(tenant) },
+                // Finanzarchiv (FX, 1.18): vor dem Löschen herunterladen - nach dem Vormerken ist kein
+                // Login der Organisation mehr möglich, der Plattform-Admin erzeugt es hier.
+                { label: t("header.financeArchive"), onClick: () => setFinanceArchiveTenant(tenant) },
                 { label: t("header.cleanup"), onClick: () => router.push(tenantDetailHref(tenant.id, "technical") as Route) },
                 // Vorgemerkt: kein zweites Vormerken, Abbrechen steht als eigener Button daneben
                 ...(deletionPending
@@ -131,6 +136,7 @@ export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSum
         onCloned={(clone) => router.push(tenantDetailHref(clone.id) as Route)}
       />
       <TenantExportModal tenant={exportTenant} onClose={() => setExportTenant(null)} />
+      <TenantFinanceArchiveModal tenant={financeArchiveTenant} onClose={() => setFinanceArchiveTenant(null)} />
     </>
   );
 }

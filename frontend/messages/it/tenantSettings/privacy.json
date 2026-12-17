@@ -255,11 +255,13 @@
     "filter": {
       "all": "Tutte",
       "submission_upload": "Consegne",
-      "gallery_image": "Immagini della galleria"
+      "gallery_image": "Immagini della galleria",
+      "finance_year": "Finanze"
     },
     "kindLabel": {
       "submission_upload": "Consegna",
-      "gallery_image": "Immagine della galleria"
+      "gallery_image": "Immagine della galleria",
+      "finance_year": "Dati finanziari"
     },
     "columns": {
       "select": "Selezione",

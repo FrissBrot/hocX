@@ -286,6 +286,14 @@ Geburtsdaten unbegrenzt im Verlauf der [Kontaktdaten](mitglieder.md#kontaktdaten
 gibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand
 bleibt.
 
+**Finanzdaten (Pflicht, zehn Jahre)**: Rechnungen, Zahlungen, Kontoauszüge und Belege eines
+abgeschlossenen Geschäftsjahres müssen gesetzlich zehn Jahre aufbewahrt werden. Diese Regel ist
+immer aktiv und lässt sich nicht unter zehn Jahre stellen (nur verlängern). Zehn Jahre nach dem
+Jahresende schlägt hocX die Finanzdaten des Jahres zum Löschen vor – über alle Bücher, immer als
+Vorschlag, den du bestätigen musst; das Journal und der Jahresabschluss bleiben. Soll eine
+Organisation gelöscht werden, lässt sich vorher ein verschlüsseltes **Finanzarchiv** mit
+Buchhaltung, Jahresrechnungen, Rechnungen und Belegen herunterladen.
+
 ## Verlauf {#aktivitaet}
 
 Der Tab **Verlauf** zeigt Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten eurer

@@ -169,6 +169,8 @@ STEP_UP = {
     # 1.13: Löschen nur noch vormerken - Abbrechen ebenfalls mit Passkey
     ("POST", "/api/admin/tenants/{tenant_id}/deletion/cancel"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/cleanup"): "tenant-delete",
+    # FX (1.18): Finanzarchiv vor der Löschung - gleiche Bestätigung wie das Vormerken/Löschen
+    ("POST", "/api/admin/tenants/{tenant_id}/finance-archive"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/export"): "tenant-export",
     ("POST", "/api/admin/tenants/{tenant_id}/clone"): "tenant-export",
     ("PUT", "/api/admin/features/{code}"): "catalog-change",

@@ -494,6 +494,13 @@
     "deletionCancel": "Cancel deletion",
     "deletionCancelled": "Deletion cancelled, organisation unlocked",
     "deletionCancelFailed": "Deletion could not be cancelled",
-    "deletionPendingBanner": "Scheduled for deletion: the organisation is locked and will be deleted for good from {date}. Until then, the deletion can be cancelled."
+    "deletionPendingBanner": "Scheduled for deletion: the organisation is locked and will be deleted for good from {date}. Until then, the deletion can be cancelled.",
+    "financeArchiveTitle": "Download finance archive",
+    "financeArchiveTitleNamed": "Finance archive of “{name}”",
+    "financeArchiveDescription": "Bookkeeping, annual accounts, invoices and receipts of every book as an encrypted ZIP - for the statutory retention period (10 years) before the organisation is deleted.",
+    "financeArchivePasswordLabel": "Password",
+    "financeArchivePasswordHelp": "Protects the archive (AES-256). Without this password it cannot be opened later.",
+    "financeArchiveDownload": "Download",
+    "financeArchiveFailed": "Finance archive could not be created"
   }
 }
