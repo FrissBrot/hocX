@@ -236,7 +236,8 @@
     "todo_fines": "Task fines",
     "claude_access": "Claude access",
     "assistant": "AI assistant",
-    "accounting": "Accounting"
+    "accounting": "Accounting",
+    "invoicing": "Invoices"
   },
   "featureDescriptions": {
     "finance": "Cash book and fines",
@@ -251,7 +252,8 @@
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
     "claude_access": "Members can connect selected organisation data, read-only, to their own Claude",
     "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation.",
-    "accounting": "Double-entry accounting with chart of accounts, journal and annual accounts"
+    "accounting": "Double-entry accounting with chart of accounts, journal and annual accounts",
+    "invoicing": "Create and send invoices with a Swiss QR payment slip and record payments"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",

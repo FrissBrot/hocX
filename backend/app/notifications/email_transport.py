@@ -97,6 +97,18 @@ class EmailConfig:
 
 
 @dataclass(frozen=True)
+class Attachment:
+    """Anhang einer Mail (1.18 F4): nur PDF, höchstens 2 MB. Für die QR-Rechnung per Mail."""
+
+    filename: str
+    content: bytes
+    content_type: str = "application/pdf"
+
+
+MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024
+
+
+@dataclass(frozen=True)
 class OutgoingEmail:
     to: str
     subject: str
@@ -105,6 +117,8 @@ class OutgoingEmail:
     # Organisation, in deren Namen die Mail geht: Absendername «<Organisation> via <from_name>» (1.15).
     # None für Mails der Plattform selbst. Keine eingebetteten Bilder mehr (Logo per Link, mail_logo.py).
     organisation: str | None = None
+    # Anhänge (1.18 F4): nur application/pdf, je ≤ 2 MB. Bestehende Aufrufer bleiben unverändert (().
+    attachments: tuple[Attachment, ...] = ()
 
 
 Transport = Callable[[EmailConfig, OutgoingEmail], None]
@@ -194,6 +208,14 @@ def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
         message["Reply-To"] = config.reply_to
     message.set_content(email.text)
     message.add_alternative(email.html, subtype="html")
+    for attachment in email.attachments:
+        if attachment.content_type != "application/pdf":
+            raise ValueError("Nur PDF-Anhänge sind erlaubt")
+        if len(attachment.content) > MAX_ATTACHMENT_BYTES:
+            raise ValueError("Anhang überschreitet 2 MB")
+        message.add_attachment(
+            attachment.content, maintype="application", subtype="pdf", filename=attachment.filename
+        )
     return message
 
 

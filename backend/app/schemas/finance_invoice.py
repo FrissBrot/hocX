@@ -1,0 +1,228 @@
+"""Pydantic-Schemas der Rechnungen (F4, 1.18). Beträge als Rappen-Integer (Grundsatz F0).
+
+Lesemodelle werden in der Route manuell zusammengebaut (``_read``); Schreibmodelle verbieten
+zusätzliche Felder und prüfen Querbezüge im Validator (kuratierte ``ValueError``-Codes).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+InvoiceStatus = Literal["draft", "issued", "partially_paid", "paid", "cancelled", "credited"]
+ReferenceType = Literal["QRR", "SCOR", "NON"]
+Currency = Literal["CHF", "EUR"]
+
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Country = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=2)]
+Message = Annotated[str, StringConstraints(max_length=140)]
+
+
+class ThirdPartyRecipient(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: ShortText
+    street: Annotated[str, StringConstraints(strip_whitespace=True, max_length=70)] = ""
+    building_number: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] = ""
+    postal_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)]
+    town: Annotated[str, StringConstraints(strip_whitespace=True, max_length=35)]
+    country: Country = "CH"
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    language: Literal["de", "en", "fr", "it"] = "de"
+
+
+class InvoiceLineWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    description: ShortText
+    quantity: Annotated[float, Field(gt=0, le=1_000_000)] = 1
+    unit_rappen: Annotated[int, Field(ge=0, le=99_999_999_99)]
+    income_account_id: uuid.UUID
+    event_id: uuid.UUID | None = None
+
+
+class InvoiceCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    recipient_user_id: uuid.UUID | None = None
+    third_party: ThirdPartyRecipient | None = None
+    currency: Currency = "CHF"
+    message: Message | None = None
+    event_id: uuid.UUID | None = None
+    lines: list[InvoiceLineWrite] = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _one_recipient(self):
+        if (self.recipient_user_id is None) == (self.third_party is None):
+            raise ValueError("recipient_required")  # genau eines von recipient_user_id / third_party
+        return self
+
+
+class InvoiceUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    recipient_user_id: uuid.UUID | None = None
+    third_party: ThirdPartyRecipient | None = None
+    currency: Currency | None = None
+    message: Message | None = None
+    event_id: uuid.UUID | None = None
+    clear_event: bool = False
+    lines: list[InvoiceLineWrite] | None = None
+
+
+class IssueRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    issue_date: date | None = None
+
+
+class SendRequest(BaseModel):
+    # Ziel ist immer die Empfängeradresse aus dem Snapshot; keine frei wählbare Adresse (Security).
+    model_config = ConfigDict(extra="forbid")
+
+
+class PaymentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount_rappen: Annotated[int, Field(gt=0, le=99_999_999_99)]
+    paid_on: date
+    finance_account_id: uuid.UUID
+    note: Annotated[str, StringConstraints(max_length=200)] | None = None
+
+
+class CreditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount_rappen: Annotated[int, Field(gt=0, le=99_999_999_99)]
+    reason: ShortText
+    credit_date: date | None = None
+
+
+class CancelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: ShortText
+
+
+class PrintRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    invoice_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+    only_without_email: bool = False
+
+
+# --- Lesemodelle (in der Route zusammengebaut) -------------------------------------------------
+
+class AddressRead(BaseModel):
+    name: str
+    street: str = ""
+    building_number: str = ""
+    postal_code: str = ""
+    town: str = ""
+    country: str = "CH"
+
+
+class InvoiceLineRead(BaseModel):
+    id: uuid.UUID
+    position: int
+    description: str
+    quantity: float
+    unit_rappen: int
+    amount_rappen: int
+    income_account_id: uuid.UUID | None
+    event_id: uuid.UUID | None
+
+
+class InvoicePaymentRead(BaseModel):
+    id: uuid.UUID
+    amount_rappen: int
+    paid_on: date
+    source: str
+    auto: bool
+    note: str | None
+    created_at: datetime
+
+
+class InvoiceDeliveryRead(BaseModel):
+    id: uuid.UUID
+    channel: str
+    status: str
+    to_address: str
+    attempts: int
+    sent_at: datetime | None
+    error_code: str | None
+    created_at: datetime
+
+
+class InvoiceRead(BaseModel):
+    id: uuid.UUID
+    book_id: uuid.UUID
+    number: str | None
+    status: InvoiceStatus
+    recipient: AddressRead
+    recipient_address_visible: bool
+    recipient_has_address: bool
+    creditor: AddressRead
+    account: str
+    account_type: str
+    currency: str
+    total_rappen: int
+    paid_rappen: int
+    open_rappen: int
+    issue_date: date | None
+    due_date: date | None
+    reference: str | None
+    reference_type: ReferenceType
+    message: str | None
+    event_id: uuid.UUID | None
+    reminder_level: int
+    lines: list[InvoiceLineRead]
+    payments: list[InvoicePaymentRead]
+    deliveries: list[InvoiceDeliveryRead]
+
+
+class InvoiceListItem(BaseModel):
+    id: uuid.UUID
+    number: str | None
+    status: InvoiceStatus
+    recipient_name: str
+    currency: str
+    total_rappen: int
+    open_rappen: int
+    issue_date: date | None
+    due_date: date | None
+    overdue: bool
+
+
+class InvoiceSummary(BaseModel):
+    open_count: int
+    open_rappen: int
+    overdue_count: int
+    overdue_rappen: int
+    paid_count: int
+    paid_rappen: int
+
+
+class InvoiceListRead(BaseModel):
+    invoices: list[InvoiceListItem]
+    summary: InvoiceSummary
+
+
+class InvoiceSettingsRead(BaseModel):
+    qr_iban: str | None
+    qr_iban_type: Literal["qr_iban", "iban", "none"]
+    invoice_prefix: str | None
+    payment_terms_days: int
+
+
+class InvoiceSettingsWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    qr_iban: Annotated[str, StringConstraints(strip_whitespace=True, max_length=34)] | None = None
+    invoice_prefix: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] | None = None
+    payment_terms_days: Annotated[int, Field(ge=0, le=365)] = 30
+
+
+class MyInvoiceRead(BaseModel):
+    id: uuid.UUID
+    number: str | None
+    status: InvoiceStatus
+    currency: str
+    total_rappen: int
+    open_rappen: int
+    issue_date: date | None
+    due_date: date | None
+    paid_on: date | None

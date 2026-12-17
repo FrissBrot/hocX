@@ -2086,6 +2086,107 @@
         "kassier"
       ]
     },
+    "GET /api/finance/invoices": {
+      "handler": "finance_invoices.list_invoices",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices": {
+      "handler": "finance_invoices.create_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/print": {
+      "handler": "finance_invoices.print_invoices",
+      "allowed": [
+        "admin",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/invoices/settings": {
+      "handler": "finance_invoices.get_invoice_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/invoices/settings": {
+      "handler": "finance_invoices.put_invoice_settings",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.get_invoice",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.update_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/cancel": {
+      "handler": "finance_invoices.cancel_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/credit": {
+      "handler": "finance_invoices.credit_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/issue": {
+      "handler": "finance_invoices.issue_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/payments": {
+      "handler": "finance_invoices.add_payment",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/pdf": {
+      "handler": "finance_invoices.invoice_pdf_route",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "POST /api/finance/invoices/{invoice_id}/send": {
+      "handler": "finance_invoices.send_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/journal": {
       "handler": "finance_journal.list_journal",
       "allowed": [

@@ -3722,6 +3722,155 @@
         "accounting"
       ]
     },
+    "GET /api/finance/invoices": {
+      "handler": "finance_invoices.list_invoices",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/invoices": {
+      "handler": "finance_invoices.create_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/print": {
+      "handler": "finance_invoices.print_invoices",
+      "requires": [
+        "finances.manage"
+      ],
+      "requires_if": [
+        "participants.contact_details"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/invoices/settings": {
+      "handler": "finance_invoices.get_invoice_settings",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "PUT /api/finance/invoices/settings": {
+      "handler": "finance_invoices.put_invoice_settings",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.get_invoice",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "PATCH /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.update_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/cancel": {
+      "handler": "finance_invoices.cancel_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/credit": {
+      "handler": "finance_invoices.credit_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/issue": {
+      "handler": "finance_invoices.issue_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/payments": {
+      "handler": "finance_invoices.add_payment",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/pdf": {
+      "handler": "finance_invoices.invoice_pdf_route",
+      "requires": [
+        "finances.read"
+      ],
+      "requires_if": [
+        "participants.contact_details"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "serves_files": true
+    },
+    "POST /api/finance/invoices/{invoice_id}/send": {
+      "handler": "finance_invoices.send_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
     "GET /api/finance/journal": {
       "handler": "finance_journal.list_journal",
       "requires": [

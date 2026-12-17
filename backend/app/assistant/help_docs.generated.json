@@ -2603,6 +2603,24 @@
    "part": 1
   },
   {
+   "id": "finanzen#rechnungen#25",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du den Empfänger (eine Person der Organisation oder eine frei erfasste Adresse), erfasst Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto) und eine Mitteilung. Rechts siehst du die Vorschau mit dem Total. Der Entwurf lässt sich beliebig ändern.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das ",
+   "part": 0
+  },
+  {
+   "id": "finanzen#rechnungen#26",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.",
+   "part": 1
+  },
+  {
    "id": "fotos##0",
    "page": "benutzer/fotos/",
    "anchor": null,

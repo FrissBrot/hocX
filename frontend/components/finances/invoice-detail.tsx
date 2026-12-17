@@ -1,0 +1,408 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import { DataTable } from "@/components/ui/data-table";
+import { DateInput } from "@/components/ui/date-input";
+import { Modal } from "@/components/ui/modal";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatTile } from "@/components/ui/stat-tile";
+import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
+import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { browserApiFetch } from "@/lib/api/client";
+import { getAndDownload } from "@/lib/download";
+import { useConfirm } from "@/contexts/confirm-context";
+import { useToast } from "@/contexts/toast-context";
+import { parseAmountInput } from "@/lib/utils/amount";
+import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
+import type { FinanceAccount, InvoiceRead } from "@/types/api";
+
+type ActionModal = "none" | "pay" | "credit" | "cancel";
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Detailansicht einer Rechnung (F4, 1.18): Kopf mit Status und Summen, Empfänger/Gläubiger,
+ * Positionen, Verlauf (Ausstellung, Zustellungen, Zahlungen) und die Aktionen Ausstellen, Senden,
+ * «Als bezahlt», Gutschrift und Storno. Zahlung/Gutschrift/Storno fragen im Dialog nach.
+ */
+export function InvoiceDetail({
+  bk,
+  currency,
+  invoice,
+  canWrite,
+  onBack,
+  onEdit,
+  onChanged,
+}: {
+  bk: (path: string) => string;
+  currency: string;
+  invoice: InvoiceRead;
+  canWrite: boolean;
+  onBack: () => void;
+  onEdit: (invoice: InvoiceRead) => void;
+  onChanged: (invoice: InvoiceRead) => void;
+}) {
+  const t = useTranslations("finances");
+  const locale = useLocale();
+  const showToast = useToast();
+  const confirm = useConfirm();
+  const money = (rp: number | null | undefined) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
+
+  const [busy, setBusy] = useState(false);
+  const [modal, setModal] = useState<ActionModal>("none");
+  const [moneyAccounts, setMoneyAccounts] = useState<FinanceAccount[]>([]);
+
+  // Zahlungsdialog
+  const [payAmount, setPayAmount] = useState("");
+  const [payDate, setPayDate] = useState(todayIso());
+  const [payAccount, setPayAccount] = useState<string | null>(null);
+  const [payNote, setPayNote] = useState("");
+  // Gutschrift
+  const [creditAmount, setCreditAmount] = useState("");
+  const [creditReason, setCreditReason] = useState("");
+  const [creditDate, setCreditDate] = useState(todayIso());
+  // Storno
+  const [cancelReason, setCancelReason] = useState("");
+
+  const status = invoice.status;
+  const canEdit = status === "draft";
+  const canIssue = status === "draft";
+  const canSend = status !== "draft" && status !== "cancelled";
+  const canPay = status === "issued" || status === "partially_paid";
+  const canCredit = status === "issued" || status === "partially_paid";
+  const canCancel = status === "issued";
+  const canPdf = status !== "draft";
+  const openPositive = invoice.open_rappen > 0;
+  const pastDue = invoice.due_date ? invoice.due_date < todayIso() : false;
+  const overdue = !!invoice.due_date && openPositive && (status === "issued" || status === "partially_paid") && pastDue;
+
+  useEffect(() => {
+    if (modal === "pay" && moneyAccounts.length === 0) {
+      browserApiFetch<FinanceAccount[]>(bk("/api/finance/accounts"))
+        .then((data) => setMoneyAccounts(data ?? []))
+        .catch(() => setMoneyAccounts([]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modal]);
+
+  function openPay() {
+    setPayAmount((invoice.open_rappen / 100).toFixed(2));
+    setPayDate(todayIso());
+    setPayNote("");
+    setModal("pay");
+  }
+  function openCredit() {
+    setCreditAmount((invoice.open_rappen / 100).toFixed(2));
+    setCreditReason("");
+    setCreditDate(todayIso());
+    setModal("credit");
+  }
+
+  async function run(action: () => Promise<InvoiceRead>, successKey: string) {
+    setBusy(true);
+    try {
+      const updated = await action();
+      showToast(t(successKey), "success");
+      setModal("none");
+      onChanged(updated);
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "invoices.actionFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function issue() {
+    const ok = await confirm({ message: t("invoices.confirmIssue"), confirmLabel: t("invoices.issue") });
+    if (!ok) return;
+    void run(() => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/issue`, { method: "POST", body: JSON.stringify({}) }), "invoices.issued");
+  }
+
+  async function send() {
+    const ok = await confirm({ message: t("invoices.confirmSend"), confirmLabel: t("invoices.send") });
+    if (!ok) return;
+    void run(() => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/send`, { method: "POST", body: JSON.stringify({}) }), "invoices.sent");
+  }
+
+  function submitPayment() {
+    const amount = parseAmountInput(payAmount);
+    if (amount === null || !payAccount || !payDate) return;
+    void run(
+      () =>
+        browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/payments`, {
+          method: "POST",
+          body: JSON.stringify({ amount_rappen: Math.round(amount * 100), paid_on: payDate, finance_account_id: payAccount, note: payNote.trim() || null }),
+        }),
+      "invoices.paymentAdded"
+    );
+  }
+
+  function submitCredit() {
+    const amount = parseAmountInput(creditAmount);
+    if (amount === null || creditReason.trim() === "") return;
+    void run(
+      () =>
+        browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/credit`, {
+          method: "POST",
+          body: JSON.stringify({ amount_rappen: Math.round(amount * 100), reason: creditReason.trim(), credit_date: creditDate || null }),
+        }),
+      "invoices.credited"
+    );
+  }
+
+  function submitCancel() {
+    if (cancelReason.trim() === "") return;
+    void run(
+      () => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/cancel`, { method: "POST", body: JSON.stringify({ reason: cancelReason.trim() }) }),
+      "invoices.cancelled"
+    );
+  }
+
+  async function downloadPdf() {
+    try {
+      await getAndDownload(`/api/finance/invoices/${invoice.id}/pdf`, `${invoice.number ?? "Rechnung"}.pdf`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("invoices.pdfFailed"), "error");
+    }
+  }
+
+  const address = invoice.recipient;
+
+  return (
+    <div className="invoice-detail">
+      <div className="invoice-detail-topbar">
+        <button type="button" className="button-ghost" onClick={onBack}>
+          {t("invoices.back")}
+        </button>
+        <div className="invoice-detail-actions">
+          {canPdf ? (
+            <button type="button" className="button-secondary" onClick={downloadPdf}>
+              {t("invoices.downloadPdf")}
+            </button>
+          ) : null}
+          {canWrite && canEdit ? (
+            <button type="button" className="button-secondary" onClick={() => onEdit(invoice)}>
+              {t("invoices.edit")}
+            </button>
+          ) : null}
+          {canWrite && canSend ? (
+            <button type="button" className="button-secondary" onClick={send} disabled={busy} data-help-id="finances.invoices.send">
+              {t("invoices.send")}
+            </button>
+          ) : null}
+          {canWrite && canCredit ? (
+            <button type="button" className="button-secondary" onClick={openCredit} disabled={busy}>
+              {t("invoices.credit")}
+            </button>
+          ) : null}
+          {canWrite && canCancel ? (
+            <button type="button" className="button-danger" onClick={() => setModal("cancel")} disabled={busy}>
+              {t("invoices.cancelInvoice")}
+            </button>
+          ) : null}
+          {canWrite && canPay ? (
+            <button type="button" className="button-secondary" onClick={openPay} disabled={busy} data-help-id="finances.invoices.pay">
+              {t("invoices.markPaid")}
+            </button>
+          ) : null}
+          {canWrite && canIssue ? (
+            <button type="button" className="button-primary" onClick={issue} disabled={busy} data-help-id="finances.invoices.issue">
+              {t("invoices.issue")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <section className="panel">
+        <div className="invoice-detail-head">
+          <div>
+            <h2 className="section-title">{invoice.number ?? t("invoices.draftLabel")}</h2>
+            <InvoiceStatusBadge status={status} overdue={overdue} />
+          </div>
+          <div className="invoice-detail-tiles">
+            <StatTile label={t("invoices.total")} value={money(invoice.total_rappen)} />
+            <StatTile label={t("invoices.paid")} value={money(invoice.paid_rappen)} />
+            <StatTile label={t("invoices.open")} value={money(invoice.open_rappen)} />
+          </div>
+        </div>
+
+        <div className="invoice-detail-grid">
+          <div>
+            <h3 className="invoice-detail-subtitle">{t("invoices.recipient")}</h3>
+            {invoice.recipient_address_visible ? (
+              <address className="invoice-address-block">
+                {address.name}
+                {address.street || address.town ? (
+                  <>
+                    <br />
+                    {[address.street, address.building_number].filter(Boolean).join(" ")}
+                    <br />
+                    {[address.postal_code, address.town].filter(Boolean).join(" ")}
+                    {address.country && address.country !== "CH" ? `, ${address.country}` : ""}
+                  </>
+                ) : null}
+              </address>
+            ) : (
+              <p className="muted">{address.name || t("invoices.addressHidden")}</p>
+            )}
+          </div>
+          <div>
+            <h3 className="invoice-detail-subtitle">{t("invoices.details")}</h3>
+            <dl className="invoice-detail-meta">
+              <div>
+                <dt>{t("invoices.issueDate")}</dt>
+                <dd className="num">{invoice.issue_date ? formatDate(invoice.issue_date) : "–"}</dd>
+              </div>
+              <div>
+                <dt>{t("invoices.dueDate")}</dt>
+                <dd className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</dd>
+              </div>
+              <div>
+                <dt>{t("invoices.reference")}</dt>
+                <dd className="num">{invoice.reference ?? "–"}</dd>
+              </div>
+              <div>
+                <dt>{t("invoices.creditorAccount")}</dt>
+                <dd className="num">{invoice.account || "–"}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        {invoice.message ? <p className="invoice-detail-message">{invoice.message}</p> : null}
+
+        <h3 className="invoice-detail-subtitle">{t("invoices.positions")}</h3>
+        <DataTable
+          columns={[
+            t("invoices.lineDescription"),
+            { key: "qty", label: t("invoices.colQuantity"), numeric: true },
+            { key: "unit", label: t("invoices.colUnitPrice"), numeric: true },
+            { key: "amount", label: t("invoices.colAmount"), numeric: true },
+          ]}
+          emptyMessage={t("invoices.noLines")}
+        >
+          {invoice.lines.map((line) => (
+            <tr key={line.id}>
+              <td>{line.description}</td>
+              <td className="num num-end">{line.quantity}</td>
+              <td className="num num-end">{money(line.unit_rappen)}</td>
+              <td className="num num-end">{money(line.amount_rappen)}</td>
+            </tr>
+          ))}
+          <tr className="finance-report-total">
+            <td colSpan={3}>{t("invoices.total")}</td>
+            <td className="num num-end">{money(invoice.total_rappen)}</td>
+          </tr>
+        </DataTable>
+
+        <h3 className="invoice-detail-subtitle">{t("invoices.history")}</h3>
+        {invoice.payments.length === 0 && invoice.deliveries.length === 0 ? (
+          <p className="muted">{t("invoices.noHistory")}</p>
+        ) : (
+          <ul className="invoice-history">
+            {invoice.deliveries.map((delivery) => (
+              <li key={`d-${delivery.id}`} className="invoice-history-item">
+                <span className="invoice-history-when num">{formatDateTime(delivery.created_at, locale)}</span>
+                <span>
+                  {t(`invoices.channel.${delivery.channel}`, { address: delivery.to_address })} · {t(`invoices.deliveryStatus.${delivery.status}`)}
+                  {delivery.error_code ? ` (${delivery.error_code})` : ""}
+                </span>
+              </li>
+            ))}
+            {invoice.payments.map((payment) => (
+              <li key={`p-${payment.id}`} className="invoice-history-item">
+                <span className="invoice-history-when num">{formatDate(payment.paid_on)}</span>
+                <span>
+                  {payment.source === "credit" ? t("invoices.historyCredit", { amount: money(payment.amount_rappen) }) : t("invoices.historyPayment", { amount: money(payment.amount_rappen) })}
+                  {payment.note ? ` – ${payment.note}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Modal open={modal === "pay"} title={t("invoices.markPaid")} onClose={() => setModal("none")}>
+        <div className="field-stack-group">
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.paymentAmount", { currency })}</span>
+            <input inputMode="decimal" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="0.00" />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.paymentDate")}</span>
+            <DateInput value={payDate} onChange={setPayDate} max={todayIso()} />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.paymentAccount")}</span>
+            <SearchableSelect
+              options={moneyAccounts}
+              getId={(account) => account.id}
+              getLabel={(account) => account.name}
+              value={payAccount}
+              onChange={(account) => setPayAccount(account?.id ?? null)}
+              placeholder={t("invoices.paymentAccountPlaceholder")}
+            />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.paymentNote")}</span>
+            <input value={payNote} onChange={(e) => setPayNote(e.target.value)} maxLength={200} />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={() => setModal("none")}>
+            {t("invoices.cancel")}
+          </button>
+          <button type="button" className="button-primary" onClick={submitPayment} disabled={busy || parseAmountInput(payAmount) === null || !payAccount}>
+            {t("invoices.savePayment")}
+          </button>
+        </div>
+      </Modal>
+
+      <Modal open={modal === "credit"} title={t("invoices.credit")} onClose={() => setModal("none")}>
+        <div className="field-stack-group">
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.creditAmount", { currency })}</span>
+            <input inputMode="decimal" value={creditAmount} onChange={(e) => setCreditAmount(e.target.value)} placeholder="0.00" />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.creditDate")}</span>
+            <DateInput value={creditDate} onChange={setCreditDate} max={todayIso()} />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.reason")}</span>
+            <input value={creditReason} onChange={(e) => setCreditReason(e.target.value)} maxLength={200} />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={() => setModal("none")}>
+            {t("invoices.cancel")}
+          </button>
+          <button type="button" className="button-primary" onClick={submitCredit} disabled={busy || parseAmountInput(creditAmount) === null || creditReason.trim() === ""}>
+            {t("invoices.saveCredit")}
+          </button>
+        </div>
+      </Modal>
+
+      <Modal open={modal === "cancel"} title={t("invoices.cancelInvoice")} onClose={() => setModal("none")}>
+        <div className="field-stack-group">
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.reason")}</span>
+            <input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={200} />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={() => setModal("none")}>
+            {t("invoices.cancel")}
+          </button>
+          <button type="button" className="button-danger" onClick={submitCancel} disabled={busy || cancelReason.trim() === ""}>
+            {t("invoices.confirmCancel")}
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

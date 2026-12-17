@@ -44,6 +44,10 @@ export const HELP_TARGETS = {
   "security": { kind: "setting", route: "/tenant-settings/security" },
   "profile": { kind: "page", route: "/profile" },
   "profile.contact": { kind: "action", route: "/profile" },
+  "finances.invoices": { kind: "page", route: "/finances/invoices" },
+  "finances.invoices.new": { kind: "action", route: "/finances/invoices" },
+  "finances.invoices.settings": { kind: "action", route: "/finances/invoices" },
+  "my_invoices": { kind: "page", route: "/my-invoices" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

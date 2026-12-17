@@ -264,6 +264,10 @@
         "title": "E-Mail-Benachrichtigungen",
         "description": "Versendet fällige Benachrichtigungen gebündelt per E-Mail (neue Aufgaben, Erinnerungen)."
       },
+      "finance_invoice_dispatch": {
+        "title": "Rechnungsversand (QR-Rechnung)",
+        "description": "Versendet ausstehende QR-Rechnungen per E-Mail mit PDF-Anhang, begrenzt je Organisation."
+      },
       "todo_reminders": {
         "title": "Aufgaben-Erinnerungen",
         "description": "Legt täglich ab 07:00 Erinnerungen für Aufgaben an, die in 3 Tagen fällig oder seit gestern überfällig sind."

@@ -143,6 +143,8 @@ export const AREA_NAMESPACES = {
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage (Texte unter events.attendance)
   myEvents: ["events"],
+  // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
+  myInvoices: ["finances"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,
   // app/website/terms, app/website/subprocessors)

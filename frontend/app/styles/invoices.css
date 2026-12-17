@@ -1,0 +1,353 @@
+/* Rechnungen mit QR (F4, 1.18): Kasse › Rechnungen (Liste, Editor, Detail, Einstellungen) und
+   «Meine Rechnungen». Nur Tokens aus design/tokens.css. */
+
+.finance-invoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Kennzahlen offen / überfällig / bezahlt */
+.finance-invoices-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .finance-invoices-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Status-Abzeichen (ein oder zwei) in Liste und Detail */
+.invoice-status-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* Gruppe gestapelter Felder in Dialogen */
+.field-stack-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---- Editor -------------------------------------------------------------- */
+
+.invoice-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.invoice-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 901px) {
+  .invoice-editor-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  }
+}
+
+.invoice-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.invoice-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invoice-fieldset > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.invoice-field-spaced {
+  margin-top: var(--space-2);
+}
+
+.invoice-address-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.invoice-address-full {
+  grid-column: 1 / -1;
+}
+
+.invoice-address-street {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 641px) {
+  .invoice-address-street {
+    grid-column: span 1;
+  }
+}
+
+.invoice-address-town {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 641px) {
+  .invoice-address-town {
+    grid-column: span 1;
+  }
+}
+
+/* ---- Positionen ---------------------------------------------------------- */
+
+.invoice-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invoice-line {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.invoice-line-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.invoice-line-index {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.invoice-line-description,
+.invoice-line-account,
+.invoice-line-event {
+  grid-column: 1 / -1;
+}
+
+.invoice-line-amount {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+/* ---- Vorschau ------------------------------------------------------------ */
+
+.invoice-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invoice-preview-meta {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invoice-preview-meta dt {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.invoice-preview-meta dd {
+  margin: 0;
+}
+
+.invoice-preview-table {
+  width: 100%;
+}
+
+.invoice-preview-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 700;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.invoice-preview-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- Detail -------------------------------------------------------------- */
+
+.invoice-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.invoice-detail-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.invoice-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.invoice-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.invoice-detail-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: var(--space-3);
+}
+
+.invoice-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .invoice-detail-grid,
+  .invoice-detail-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.invoice-detail-subtitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.invoice-address-block {
+  font-style: normal;
+  line-height: var(--leading-snug);
+}
+
+.invoice-detail-meta {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invoice-detail-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.invoice-detail-meta dt {
+  color: var(--muted);
+}
+
+.invoice-detail-meta dd {
+  margin: 0;
+}
+
+.invoice-detail-message {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  background: var(--panel);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+
+.invoice-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invoice-history-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  font-size: var(--text-sm);
+}
+
+.invoice-history-when {
+  color: var(--muted);
+  flex: 0 0 auto;
+  min-width: 9ch;
+}
+
+/* ---- Meine Rechnungen (Smartphone-Karten) -------------------------------- */
+
+.my-invoices-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.my-invoice-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.my-invoice-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.my-invoice-card-meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.my-invoice-card-meta dt {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.my-invoice-card-meta dd {
+  margin: 0;
+}

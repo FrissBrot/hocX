@@ -264,6 +264,10 @@
         "title": "Email notifications",
         "description": "Sends due notifications by email, bundled per person (new tasks, reminders)."
       },
+      "finance_invoice_dispatch": {
+        "title": "Invoice dispatch (QR-bill)",
+        "description": "Sends pending QR invoices by e-mail with a PDF attachment, rate-limited per organisation."
+      },
       "todo_reminders": {
         "title": "Task reminders",
         "description": "Creates reminders daily from 07:00 for tasks due in 3 days or overdue since yesterday."

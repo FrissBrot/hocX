@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1135 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 720
+- Routen gesamt: 1148 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 733
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
-- Routen, die Dateiinhalt ausliefern: 45
+- Routen, die Dateiinhalt ausliefern: 47
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -61,6 +61,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/invoices/print` | finance_invoices.print_invoices | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
@@ -572,6 +574,19 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
 | `POST /api/finance/import/chart` | finances.manage · Feature accounting |
 | `POST /api/finance/import/chart/apply` | finances.manage · Feature accounting |
+| `GET /api/finance/invoices` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
+| `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/{invoice_id}` | finances.read · Feature invoicing (lesen) |
+| `PATCH /api/finance/invoices/{invoice_id}` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/cancel` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/credit` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/issue` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/payments` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/{invoice_id}/pdf` | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/{invoice_id}/send` | finances.manage · Feature invoicing |
 | `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/journal` | finances.manage · Feature accounting |
 | `GET /api/finance/journal-templates` | finances.read · Feature accounting (lesen) |

@@ -3001,6 +3001,164 @@ export type FinanceBook = {
   created_at: string;
 };
 
+// Rechnungen mit QR (F4, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
+export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "cancelled" | "credited";
+export type InvoiceReferenceType = "QRR" | "SCOR" | "NON";
+
+export type InvoiceAddress = {
+  name: string;
+  street: string;
+  building_number: string;
+  postal_code: string;
+  town: string;
+  country: string;
+};
+
+export type InvoiceListItem = {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  recipient_name: string;
+  currency: string;
+  total_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  overdue: boolean;
+};
+
+export type InvoiceSummary = {
+  open_count: number;
+  open_rappen: number;
+  overdue_count: number;
+  overdue_rappen: number;
+  paid_count: number;
+  paid_rappen: number;
+};
+
+export type InvoiceListResponse = {
+  invoices: InvoiceListItem[];
+  summary: InvoiceSummary;
+};
+
+export type InvoiceLine = {
+  id: string;
+  position: number;
+  description: string;
+  quantity: number;
+  unit_rappen: number;
+  amount_rappen: number;
+  income_account_id: string | null;
+  event_id: string | null;
+};
+
+export type InvoicePayment = {
+  id: string;
+  amount_rappen: number;
+  paid_on: string;
+  source: string;
+  auto: boolean;
+  note: string | null;
+  created_at: string;
+};
+
+export type InvoiceDelivery = {
+  id: string;
+  channel: string;
+  status: string;
+  to_address: string;
+  attempts: number;
+  sent_at: string | null;
+  error_code: string | null;
+  created_at: string;
+};
+
+export type InvoiceRead = {
+  id: string;
+  book_id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  recipient: InvoiceAddress;
+  recipient_address_visible: boolean;
+  recipient_has_address: boolean;
+  creditor: InvoiceAddress;
+  account: string;
+  account_type: string;
+  currency: string;
+  total_rappen: number;
+  paid_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  reference: string | null;
+  reference_type: InvoiceReferenceType;
+  message: string | null;
+  event_id: string | null;
+  reminder_level: number;
+  lines: InvoiceLine[];
+  payments: InvoicePayment[];
+  deliveries: InvoiceDelivery[];
+};
+
+/** Eingabe einer Rechnungsposition (POST/PATCH). Betrag als Ganzzahl in Rappen. */
+export type InvoiceLineInput = {
+  description: string;
+  quantity: number;
+  unit_rappen: number;
+  income_account_id: string;
+  event_id?: string | null;
+};
+
+/** Dritt-Adresse (Empfänger ohne Konto) für POST/PATCH. */
+export type InvoiceThirdParty = {
+  name: string;
+  street?: string;
+  building_number?: string;
+  postal_code: string;
+  town: string;
+  country?: string;
+  email?: string | null;
+  language?: "de" | "en" | "fr" | "it";
+};
+
+export type InvoiceSettings = {
+  qr_iban: string | null;
+  qr_iban_type: "qr_iban" | "iban" | "none";
+  invoice_prefix: string | null;
+  payment_terms_days: number;
+};
+
+export type MyInvoice = {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  currency: string;
+  total_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  paid_on: string | null;
+};
+
+/** Kontenplan-Knoten (Buchhaltung F1, GET /api/finance/ledger-accounts): Ertragskonto an einer
+ * Rechnungsposition (kind "income"). Das Geldkonto einer Zahlung kommt aus /api/finance/accounts. */
+export type LedgerAccountNode = {
+  id: string;
+  parent_id: string | null;
+  kind: AccountKind;
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  is_group: boolean;
+  is_archived: boolean;
+  is_money_account: boolean;
+  finance_account_name: string | null;
+};
+
+export type LedgerAccountChart = {
+  accounts: LedgerAccountNode[];
+};
+
 // Buchhaltungs-Berichte (F3, 1.18): Bilanz, Erfolgsrechnung, Gruppe, Konsolidierung, Liquidität.
 export type AccountKind = "asset" | "liability" | "equity" | "income" | "expense" | "clearing";
 

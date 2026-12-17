@@ -1,0 +1,134 @@
+"use client";
+
+import "@/app/styles/invoices.css";
+
+import { useLocale, useTranslations } from "next-intl";
+
+import { DataTable } from "@/components/ui/data-table";
+import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
+import { getAndDownload } from "@/lib/download";
+import { useToast } from "@/contexts/toast-context";
+import { formatDate, formatMoney } from "@/lib/utils/format";
+import type { MyInvoice } from "@/types/api";
+
+function isOverdue(invoice: MyInvoice): boolean {
+  if (!invoice.due_date || invoice.open_rappen <= 0) return false;
+  if (invoice.status !== "issued" && invoice.status !== "partially_paid") return false;
+  return invoice.due_date < new Date().toISOString().slice(0, 10);
+}
+
+function useMoney() {
+  const locale = useLocale();
+  return (rp: number | null | undefined, currency: string) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
+}
+
+function useDownload() {
+  const t = useTranslations("finances");
+  const showToast = useToast();
+  return async (invoice: MyInvoice) => {
+    try {
+      await getAndDownload(`/api/me/invoices/${invoice.id}/pdf`, `${invoice.number ?? "Rechnung"}.pdf`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("invoices.pdfFailed"), "error");
+    }
+  };
+}
+
+/** «Meine Rechnungen» als Tabelle (Desktop): eigene Rechnungen mit Status, Betrag, Fälligkeit und
+ * QR-Rechnung als PDF. */
+export function MyInvoicesTable({ invoices }: { invoices: MyInvoice[] }) {
+  const t = useTranslations("finances");
+  const money = useMoney();
+  const download = useDownload();
+  return (
+    <div className="grid">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">{t("myInvoices.title")}</h1>
+          <p className="muted">{t("myInvoices.lead")}</p>
+        </div>
+      </div>
+      <DataTable
+        columns={[
+          t("invoices.colNumber"),
+          t("invoices.colStatus"),
+          { key: "total", label: t("invoices.colTotal"), numeric: true },
+          { key: "open", label: t("invoices.colOpen"), numeric: true },
+          t("invoices.colDue"),
+          t("myInvoices.colPaidOn"),
+          t("myInvoices.colPdf"),
+        ]}
+        emptyMessage={t("myInvoices.empty")}
+      >
+        {invoices.map((invoice) => (
+          <tr key={invoice.id}>
+            <td>{invoice.number ?? "–"}</td>
+            <td>
+              <InvoiceStatusBadge status={invoice.status} overdue={isOverdue(invoice)} />
+            </td>
+            <td className="num num-end">{money(invoice.total_rappen, invoice.currency)}</td>
+            <td className="num num-end">{money(invoice.open_rappen, invoice.currency)}</td>
+            <td className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</td>
+            <td className="num">{invoice.paid_on ? formatDate(invoice.paid_on) : "–"}</td>
+            <td>
+              <button type="button" className="button-secondary button-ghost" onClick={() => download(invoice)}>
+                {t("myInvoices.downloadPdf")}
+              </button>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
+    </div>
+  );
+}
+
+/** «Meine Rechnungen» als Karten (Smartphone). */
+export function MyInvoicesCards({ invoices }: { invoices: MyInvoice[] }) {
+  const t = useTranslations("finances");
+  const money = useMoney();
+  const download = useDownload();
+  return (
+    <div className="grid">
+      <div className="page-header">
+        <h1 className="page-title">{t("myInvoices.title")}</h1>
+      </div>
+      {invoices.length === 0 ? (
+        <p className="muted">{t("myInvoices.empty")}</p>
+      ) : (
+        <ul className="my-invoices-cards">
+          {invoices.map((invoice) => (
+            <li key={invoice.id} className="card my-invoice-card">
+              <div className="my-invoice-card-head">
+                <span className="num">{invoice.number ?? "–"}</span>
+                <InvoiceStatusBadge status={invoice.status} overdue={isOverdue(invoice)} />
+              </div>
+              <dl className="my-invoice-card-meta">
+                <div>
+                  <dt>{t("invoices.colTotal")}</dt>
+                  <dd className="num">{money(invoice.total_rappen, invoice.currency)}</dd>
+                </div>
+                <div>
+                  <dt>{t("invoices.colOpen")}</dt>
+                  <dd className="num">{money(invoice.open_rappen, invoice.currency)}</dd>
+                </div>
+                <div>
+                  <dt>{t("invoices.colDue")}</dt>
+                  <dd className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</dd>
+                </div>
+                {invoice.paid_on ? (
+                  <div>
+                    <dt>{t("myInvoices.colPaidOn")}</dt>
+                    <dd className="num">{formatDate(invoice.paid_on)}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              <button type="button" className="button-secondary" onClick={() => download(invoice)}>
+                {t("myInvoices.downloadPdf")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

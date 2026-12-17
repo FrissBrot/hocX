@@ -334,6 +334,13 @@ async def notification_dispatch_loop() -> None:
     await run_advisory_locked_loop(name="notification_dispatch", interval_seconds=60, task=dispatch.run)
 
 
+async def finance_invoice_dispatch_loop() -> None:
+    """Versendet ausstehende QR-Rechnungen per E-Mail mit PDF-Anhang (app/notifications/invoice_dispatch.py)."""
+    from app.notifications import invoice_dispatch
+
+    await run_advisory_locked_loop(name="finance_invoice_dispatch", interval_seconds=60, task=invoice_dispatch.run)
+
+
 async def todo_reminders_loop() -> None:
     """Legt einmal täglich ab 07:00 die Erinnerungen «fällig in 3 Tagen» und «überfällig» an."""
     from app.notifications import todos as todo_notifications
@@ -780,6 +787,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     hitobito_events_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
+    finance_invoice_dispatch_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,
