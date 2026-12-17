@@ -448,6 +448,7 @@
   },
   "docType": {
     "agenda": "Ordine del giorno",
+    "annual_accounts": "Rendiconto annuale",
     "attendance": "Elenco presenze",
     "attendance_sheet": "Foglio presenze",
     "calendar": "Calendario",

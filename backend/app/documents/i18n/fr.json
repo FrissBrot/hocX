@@ -448,6 +448,7 @@
   },
   "docType": {
     "agenda": "Ordre du jour",
+    "annual_accounts": "Comptes annuels",
     "attendance": "Liste de présence",
     "attendance_sheet": "Liste de présence",
     "calendar": "Calendrier",

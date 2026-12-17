@@ -448,6 +448,7 @@
   },
   "docType": {
     "agenda": "Agenda",
+    "annual_accounts": "Annual accounts",
     "attendance": "Attendance list",
     "attendance_sheet": "Attendance sheet",
     "calendar": "Calendar",

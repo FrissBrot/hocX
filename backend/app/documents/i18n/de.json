@@ -448,6 +448,7 @@
   },
   "docType": {
     "agenda": "Traktandenliste",
+    "annual_accounts": "Jahresrechnung",
     "attendance": "Anwesenheitsliste",
     "attendance_sheet": "Präsenzliste",
     "calendar": "Kalender",
