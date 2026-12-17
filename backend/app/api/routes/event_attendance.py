@@ -157,7 +157,7 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
     protocols_ok = len(readable) == len(protocols)
     list_visible = user.can(P.ATTENDANCE_MANAGE) or (protocols_ok and (
         manage or user.can(P.MEETINGS_READ)
-        or (mine is not None and not mine.no_longer_invited and svc.list_visible_to_invited(db, event.tenant_id))
+        or (mine is not None and not mine.no_longer_invited and svc.list_visible_effective(db, event))
     ))
     # Abmeldegrund nur mit «Anwesenheit erfassen» (nicht allein über die Leitung am Termin, die sich
     # mit «Sitzungen bearbeiten» selbst eintragen liesse)
@@ -178,7 +178,10 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         effective_circle=_circle_ref(db, event.tenant_id, svc.effective_circle_id(db, event, defaults)),
         default_source=defaults.source, default_label=defaults.label,
         rsvp_deadline_hours=event.rsvp_deadline_hours, effective_deadline_hours=effective_deadline,
-        deadline_at=svc.deadline_at(event, effective_deadline), can_manage=manage, list_visible=list_visible,
+        deadline_at=svc.deadline_at(event, effective_deadline), rsvp_deadline_at=event.rsvp_deadline_at,
+        can_manage=manage, list_visible=list_visible,
+        attendance_list_visible=event.attendance_list_visible,
+        attendance_list_visible_effective=svc.list_visible_effective(db, event),
         counts=_counts(svc.summary_of(rows) if _session_counts_allowed(user, protocols, visible) else None),
         # Grund nur für die Leitung bzw. wer erfasst; Eingeladene sehen nur Zu-/Absagen (Q6)
         rows=[_row(row, public, reasons.get(row.id) if show_reasons else None) for row in rows] if list_visible else [],
@@ -258,6 +261,16 @@ def put_attendance_settings(
     if "rsvp_deadline_hours" in fields and payload.rsvp_deadline_hours != event.rsvp_deadline_hours:
         event.rsvp_deadline_hours = payload.rsvp_deadline_hours
         changes["rsvp_deadline_hours"] = payload.rsvp_deadline_hours
+    if "rsvp_deadline_at" in fields:
+        # Anmeldeschluss (Entscheid 1, 1.18): fester Zeitpunkt (lokal -> Europe/Zurich), None = kein Schluss.
+        deadline = svc.localize_deadline(payload.rsvp_deadline_at)
+        if deadline != event.rsvp_deadline_at:
+            event.rsvp_deadline_at = deadline
+            changes["rsvp_deadline_at"] = deadline.isoformat() if deadline else None
+    if "attendance_list_visible" in fields and payload.attendance_list_visible != event.attendance_list_visible:
+        # Sichtbarkeit der Liste pro Termin (Entscheid 3, 1.18): None = Vorgabe der Organisation.
+        event.attendance_list_visible = payload.attendance_list_visible
+        changes["attendance_list_visible"] = payload.attendance_list_visible
     if changes:
         if event.attendance_closed_at is not None and set(changes) - {"attendance_enabled"}:
             raise svc._closed()
@@ -393,10 +406,15 @@ def _refresh_protocols(db: Session, event) -> None:
 # ── Meine Termine (eigene Rückmeldung, Ressourcenregel «eigene Daten») ───────────────────
 
 
-def _my_item(db: Session, event: Event, row) -> MyEventItem:
-    deadline = svc.deadline_at(event, svc.effective_deadline_hours(db, event))
+def _my_item(db: Session, event: Event, row, *, can_manage: bool = False) -> MyEventItem:
+    # Anmeldeschluss (Entscheid 1, 1.18): als Frist angezeigt; NULL = kein Schluss.
+    deadline = event.rsvp_deadline_at
     reason = db.get(EventAttendanceReason, row.id) if row.rsvp == "declined" and row.id is not None else None
-    can_respond = event.attendance_closed_at is None and svc._now() < svc.starts_at(event)
+    # Antworten bis zum Beginn; nach dem Anmeldeschluss nur noch die Leitung (can_manage).
+    can_respond = (
+        event.attendance_closed_at is None and svc._now() < svc.starts_at(event)
+        and (can_manage or not svc.registration_closed(event))
+    )
     return MyEventItem(
         event_id=event.public_id, title=event.title, event_date=event.event_date, event_end_date=event.event_end_date,
         start_time=event.start_time, end_time=event.end_time, location=event.location, rsvp=row.rsvp, rsvp_late=row.rsvp_late,
@@ -411,25 +429,29 @@ def _my_item(db: Session, event: Event, row) -> MyEventItem:
 def list_my_events(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Termine, zu denen ich eingeladen bin (ab heute). Nur Eckdaten des Termins, keine Liste."""
     items = svc.my_upcoming(db, user, today=swiss_today())  # nur lesend, auch für neu Eingeladene
-    return [_my_item(db, event, row) for event, row in items]
+    return [_my_item(db, event, row, can_manage=svc.can_manage(user, event)) for event, row in items]
 
 
 @router.post("/my/events/{event_id}/rsvp", response_model=MyEventItem)
 def set_my_rsvp(event_id: uuid.UUID, payload: RsvpUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """«Ich komme» / «Ich komme nicht» für die eigene Person - bis zum Beginn des Termins."""
+    """«Ich komme» / «Ich komme nicht» für die eigene Person - bis zum Beginn des Termins bzw. bis zum
+    Anmeldeschluss. Nach dem Anmeldeschluss trägt nur die Leitung nach (Server erzwingt die Sperre)."""
     event = _event_or_404(db, user, event_id)
     event = svc.lock_event(db, event)
     svc.sync_rows(db, event)
     row = svc.own_row(db, event, user.user_id)
     if row is None or row.no_longer_invited:
         raise svc._not_invited()
+    can_manage = svc.can_manage(user, event)
     if svc._now() >= svc.starts_at(event):
         raise HTTPException(status_code=409, detail={"code": "attendance_started", "message": "Der Termin hat schon begonnen."})
+    if svc.registration_closed(event) and not can_manage:
+        raise HTTPException(status_code=409, detail={"code": "attendance_deadline_passed", "message": "Der Anmeldeschluss ist vorbei."})
     svc.set_rsvp(db, event, row, payload.rsvp, actor_id=user.user_id, channel="app",
                  reason_category=payload.reason_category, reason_note=payload.reason_note)
     _refresh_protocols(db, event)
     db.commit()
-    return _my_item(db, event, svc.own_row(db, event, user.user_id))
+    return _my_item(db, event, svc.own_row(db, event, user.user_id), can_manage=can_manage)
 
 
 # ── Vorgaben der Sitzungsvorlage ─────────────────────────────────────────────────────────

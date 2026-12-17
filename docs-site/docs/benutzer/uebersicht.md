@@ -13,8 +13,8 @@ Anpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der 
 | Widget | Was es zeigt | Direkt im Widget |
 |---|---|---|
 | **Nächste Sitzung** | Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung | Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) |
-| **Meine Pendenzen** | deine offenen Pendenzen, überfällige markiert | abhaken |
-| **Termine & Fristen** | Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen | – |
+| **Meine Pendenzen** | deine offenen Pendenzen, überfällige markiert; zuoberst die Gruppe **[Anmeldung](#anmeldung)** für Termine, zu denen eine Rückmeldung aussteht | abhaken; an- oder abmelden |
+| **Termine & Fristen** | Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen; bei Terminen mit Anmeldung dein eigener Antwortstatus (Antwort offen, angemeldet, abgemeldet, geschlossen) | – |
 | **Protokolle in Arbeit** / **Zur Freigabe** | «In Arbeit»: Protokolle in Vorbereitung, Sitzung oder Nachbearbeitung; «Zur Freigabe»: Protokolle in der Nachbearbeitung, die noch freigegeben werden müssen | Neues Protokoll |
 | **Kasse** | Kontostände | Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) |
 | **Offene Bussen** | offene Bussen aller Personen | einkassieren |
@@ -43,6 +43,18 @@ dieses Widget einen Hinweis mit **Erneut laden**; die übrigen bleiben nutzbar.
     Eine [Benachrichtigung](benachrichtigungen.md) meldet ein Ereignis (neu, fällig), ein Widget
     zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder
     eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.
+
+## Anmeldung zu Terminen {#anmeldung}
+
+Bist du zu einem Termin mit **Anmeldung erforderlich** eingeladen und hast noch nicht geantwortet,
+erscheint er zuoberst in **Meine Pendenzen** unter **Anmeldung** – ein eigenes Menü «Meine Termine»
+gibt es nicht mehr. Du meldest dich mit **Ich komme** oder **Ich komme nicht** zurück; beim Abmelden
+kannst du freiwillig einen kurzen Grund angeben. Nach der Antwort verschwindet die Aufgabe und lässt
+sich gleich wieder **rückgängig** machen, wie beim Abhaken einer Pendenz.
+
+Hat der Termin einen **Anmeldeschluss**, steht er wie eine Frist unter dem Titel (ab drei Tagen
+davor orange). Danach ist das An- und Abmelden gesperrt; die Zeile zeigt **Anmeldung geschlossen**
+mit der Ansprechperson (Leitung). Wer den Termin verwaltet, kann weiterhin nachtragen.
 
 ## Schwerpunkt {#schwerpunkt}
 

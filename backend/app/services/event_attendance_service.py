@@ -448,6 +448,30 @@ def list_visible_to_invited(db: Session, tenant_id: int) -> bool:
     return bool(db.scalar(select(Tenant.attendance_list_visible_to_invited).where(Tenant.id == tenant_id)))
 
 
+def list_visible_effective(db: Session, event: Event) -> bool:
+    """Ob Eingeladene die An-/Abmeldeliste sehen (Entscheid 3, 1.18): Einstellung am Termin, sonst die
+    Vorgabe der Organisation. Serverseitig durchgesetzt in routes/event_attendance._read."""
+    if event.attendance_list_visible is not None:
+        return event.attendance_list_visible
+    return list_visible_to_invited(db, event.tenant_id)
+
+
+def registration_closed(event: Event, now: datetime | None = None) -> bool:
+    """Anmeldeschluss überschritten (Entscheid 1, 1.18): nach diesem Zeitpunkt ist An-/Abmelden für
+    normale Eingeladene gesperrt. NULL = kein Schluss. Die Leitung trägt weiter nach (can_manage)."""
+    if event.rsvp_deadline_at is None:
+        return False
+    return (now or _now()) > event.rsvp_deadline_at
+
+
+def localize_deadline(value: datetime | None) -> datetime | None:
+    """Anmeldeschluss immer zeitzonenbehaftet in Europe/Zurich speichern (Entscheid 1, 1.18): die
+    Oberfläche schickt eine lokale Wanduhrzeit; so vergleicht ``registration_closed`` aware mit aware."""
+    if value is None:
+        return None
+    return value.replace(tzinfo=TZ) if value.tzinfo is None else value.astimezone(TZ)
+
+
 # ── Rückmeldung ────────────────────────────────────────────────────────────────────────────
 
 

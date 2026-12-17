@@ -306,7 +306,7 @@ export function TodosWidgetBody({ widget, size = "M" }: { widget: DashboardWidge
       <ul className="dash-timeline">
         {attend.visible.length > 0 ? (
           <Fragment key="attendance">
-            <li className="dash-group">{tl("registration.group")}</li>
+            <li className="dash-group" data-help-id="events.attendance.rsvp">{tl("registration.group")}</li>
             {attend.visible.map((item) => (
               <AttendanceTaskRow key={item.event_id} item={item} busy={!!attend.busy[item.event_id]} onSubmit={(payload) => attend.submit(item, payload)} />
             ))}

@@ -1048,6 +1048,14 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   gap: var(--space-2);
 }
 
+/* Anmeldeschluss (1.18): Datum + Uhrzeit + «Kein Schluss» in einer Zeile, bricht auf kleinen Breiten um */
+.event-att-deadline-at {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 /* Hinweise: im Protokoll erfasst, abgeschlossen */
 .event-att-note {
   display: flex;

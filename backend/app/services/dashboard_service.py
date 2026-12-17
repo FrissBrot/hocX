@@ -334,7 +334,7 @@ def _attendance_tasks(db: Session, user: CurrentUser) -> list[dict[str, Any]]:
     from app.services import event_attendance_service as attendance_svc
 
     pairs = attendance_svc.my_upcoming(db, user, today=swiss_today(), include_closed=True)
-    items = [_my_item(db, event, row) for event, row in pairs if row.rsvp is None]
+    items = [_my_item(db, event, row, can_manage=attendance_svc.can_manage(user, event)) for event, row in pairs if row.rsvp is None]
     return _dump(list[MyEventItem], items)
 
 
@@ -356,7 +356,8 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
     until = today + timedelta(days=AGENDA_DAYS)
     rows = db.execute(
         select(Event.id, Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location,
-               Event.tag, Event.event_category_id, Event.attendance_enabled, Event.attendance_closed_at)
+               Event.tag, Event.event_category_id, Event.attendance_enabled, Event.attendance_closed_at,
+               Event.rsvp_deadline_at)
         .where(
             event_read_scope(user).clause(), Event.is_cancelled.is_(False),  # K6: Mandant + Stufe
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
@@ -421,9 +422,11 @@ def _agenda_attendance_status(db: Session, user: CurrentUser, rows: list[Any]) -
         elif attendance_row.rsvp == "declined":
             result[event_id] = "declined"
         else:
-            # starts_at liest nur event_date/start_time - die Select-Zeile trägt beide
+            # starts_at liest nur event_date/start_time - die Select-Zeile trägt beide; der
+            # Anmeldeschluss (rsvp_deadline_at, 1.18) schliesst die offene Antwort ebenfalls.
             started = attendance_svc.starts_at(row) <= now
-            result[event_id] = "closed" if (row.attendance_closed_at is not None or started) else "open"
+            closed = row.attendance_closed_at is not None or started or attendance_svc.registration_closed(row, now)
+            result[event_id] = "closed" if closed else "open"
     return result
 
 

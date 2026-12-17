@@ -331,7 +331,7 @@ MAIL_LINKS: dict[str, tuple[str, str | None]] = {
     "fine.upcoming": ("/todos", "todo"),
     "fine.issued": ("/fines", "fine"),
     "submission.withdrawn": ("/submission-assignments", None),
-    "event.rescheduled": ("/my-events", None),
+    "event.rescheduled": ("/", None),
     "event.declined": ("/events", None),
 }
 
