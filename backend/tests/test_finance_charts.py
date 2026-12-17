@@ -17,7 +17,7 @@ from decimal import Decimal
 
 from sqlalchemy import select, text
 
-from app.models.entities import FinanceAccount, Invoice, LedgerAccount, LedgerEntry, LedgerLine
+from app.models.entities import FinanceAccount, Invoice, InvoicePayment, LedgerAccount, LedgerEntry, LedgerLine
 from app.services import finance_book_service, finance_charts, fiscal_year_service, ledger_service
 import pytest
 from fastapi import HTTPException
@@ -145,30 +145,63 @@ def test_project_helper_bounds():
 # ── Offene/überfällige Posten ────────────────────────────────────────────────────
 
 
-def _make_invoice(db, tenant_id, book_id, *, total, paid, due, status="issued", number="RB-1", seq=1):
-    db.add(Invoice(
-        tenant_id=tenant_id, book_id=book_id, status=status, number=number, number_year=due.year, number_seq=seq,
+def _make_invoice(db, tenant_id, book_id, *, total, due, status="issued", number="RB-1", seq=1, issue=None, payments=()):
+    """Rechnung + echte Zahlungszeilen (invoice_payment). ``payments`` = Liste (amount_rappen, paid_on).
+    Freeze der offenen Posten rechnet aus diesen Zeilen, nicht aus paid_rappen."""
+    issue_date = issue if issue is not None else due - timedelta(days=30)
+    paid = sum(amount for amount, _on in payments)
+    invoice = Invoice(
+        tenant_id=tenant_id, book_id=book_id, status=status, number=number, number_year=issue_date.year, number_seq=seq,
         recipient_snapshot={"name": "Hans Muster"}, creditor_snapshot={"name": "Verein"}, currency="CHF",
-        total_rappen=total, paid_rappen=paid, issue_date=due - timedelta(days=30), due_date=due, reference_type="NON",
-    ))
+        total_rappen=total, paid_rappen=paid, issue_date=issue_date, due_date=due, reference_type="NON",
+    )
+    db.add(invoice)
     db.flush()
+    for amount, paid_on in payments:
+        db.add(InvoicePayment(tenant_id=tenant_id, invoice_id=invoice.id, amount_rappen=amount, paid_on=paid_on, source="manual"))
+    db.flush()
+    return invoice
 
 
 def test_open_items_overdue_and_open(db):
     _tenant, _admin, book, _year, _accounts, _loan = _setup_jungwacht(db)
     overdue_due = TODAY - timedelta(days=40)
     future_due = TODAY + timedelta(days=40)
-    _make_invoice(db, book.tenant_id, book.id, total=10000, paid=4000, due=overdue_due, status="partially_paid", number="RB-1", seq=1)
-    _make_invoice(db, book.tenant_id, book.id, total=5000, paid=0, due=future_due, number="RB-2", seq=2)
-    _make_invoice(db, book.tenant_id, book.id, total=9999, paid=9999, due=overdue_due, status="paid", number="RB-3", seq=3)
+    # Überfällig, Teilzahlung 4000 vor dem Stichtag -> offen 6000.
+    _make_invoice(db, book.tenant_id, book.id, total=10000, due=overdue_due, status="partially_paid", number="RB-1", seq=1,
+                  payments=[(4000, overdue_due - timedelta(days=5))])
+    # Noch nicht fällig (vor dem Stichtag ausgestellt), unbezahlt -> offen 5000.
+    _make_invoice(db, book.tenant_id, book.id, total=5000, due=future_due, number="RB-2", seq=2, issue=TODAY - timedelta(days=5))
+    # Vollständig vor dem Stichtag bezahlt -> zählt nicht.
+    _make_invoice(db, book.tenant_id, book.id, total=9999, due=overdue_due, status="paid", number="RB-3", seq=3,
+                  payments=[(9999, overdue_due)])
     data = _compute(db, book.tenant_id, book)
     overdue_month = f"{overdue_due.year:04d}-{overdue_due.month:02d}"
     future_month = f"{future_due.year:04d}-{future_due.month:02d}"
     by_month = {p.month: p for p in data.open_items}
     assert by_month[overdue_month].overdue_rappen == 6_000 and by_month[overdue_month].open_rappen == 0
     assert by_month[future_month].open_rappen == 5_000 and by_month[future_month].overdue_rappen == 0
-    # Bezahlte Rechnung (status paid) zählt nicht.
     assert sum(p.overdue_rappen + p.open_rappen for p in data.open_items) == 11_000
+
+
+def test_open_items_frozen_against_future(db):
+    """Freeze: weder eine nach dem Stichtag AUSGESTELLTE Rechnung noch eine nach dem Stichtag
+    EINGEGANGENE Zahlung verändert den eingefrorenen Stand (as_of = TODAY)."""
+    _tenant, _admin, book, _year, _accounts, _loan = _setup_jungwacht(db)
+    due = TODAY - timedelta(days=10)
+    inv = _make_invoice(db, book.tenant_id, book.id, total=8000, due=due, status="partially_paid", number="RB-F1", seq=1,
+                        payments=[(3000, TODAY - timedelta(days=2))])
+    # Zukünftige Rechnung (erst nach dem Stichtag ausgestellt) darf nicht auftauchen.
+    _make_invoice(db, book.tenant_id, book.id, total=1234, due=TODAY + timedelta(days=20), number="RB-F2", seq=2, issue=TODAY + timedelta(days=5))
+    before = _compute(db, book.tenant_id, book, today=TODAY)
+    month = f"{due.year:04d}-{due.month:02d}"
+    assert {p.month: p.overdue_rappen for p in before.open_items}.get(month) == 5_000  # 8000 − 3000
+    assert sum(p.overdue_rappen + p.open_rappen for p in before.open_items) == 5_000  # Zukunfts-Rechnung fehlt
+    # Spätere Zahlung (nach dem Stichtag) darf den eingefrorenen Stand nicht senken.
+    db.add(InvoicePayment(tenant_id=book.tenant_id, invoice_id=inv.id, amount_rappen=5000, paid_on=TODAY + timedelta(days=3), source="manual"))
+    db.flush()
+    after = _compute(db, book.tenant_id, book, today=TODAY)
+    assert {p.month: p.overdue_rappen for p in after.open_items} == {p.month: p.overdue_rappen for p in before.open_items}
 
 
 # ── Mandanten-Isolation und Buch-Scoping ─────────────────────────────────────────
@@ -230,8 +263,12 @@ def test_freeze_is_snapshot(db):
     db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
     db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
     after = _compute(db, book.tenant_id, book, today=TODAY)  # gleiches Bezugsdatum
+    # Alle vom Ledger abhängigen Datensätze bleiben eingefroren (Saldo, Gruppen, Monatsverlauf, Hochrechnung).
     assert {p.account_name: p.balance_rappen for p in after.account_balances} == {p.account_name: p.balance_rappen for p in before.account_balances}
     assert sum(p.current_rappen for p in after.group_year.income) == sum(p.current_rappen for p in before.group_year.income)
+    assert sum(p.current_net_rappen for p in after.month_trend) == sum(p.current_net_rappen for p in before.month_trend)
+    assert after.projection.income_to_date_rappen == before.projection.income_to_date_rappen
+    assert after.projection.result_projected_rappen == before.projection.result_projected_rappen
 
 
 # ── Keine Personendaten in Datenpunkten ──────────────────────────────────────────
@@ -239,7 +276,7 @@ def test_freeze_is_snapshot(db):
 
 def test_no_person_data_in_points(db):
     _tenant, _admin, book, _year, _accounts, _loan = _setup_jungwacht(db)
-    _make_invoice(db, book.tenant_id, book.id, total=10000, paid=0, due=TODAY - timedelta(days=5), number="RB-9", seq=9)
+    _make_invoice(db, book.tenant_id, book.id, total=10000, due=TODAY - timedelta(days=5), number="RB-9", seq=9)
     data = _compute(db, book.tenant_id, book)
     labels: list[str] = []
     for p in data.group_year.income + data.group_year.expense:

@@ -36,6 +36,7 @@ from app.models.entities import (
     FinanceBook,
     FiscalYear,
     Invoice,
+    InvoicePayment,
     LedgerAccount,
     LedgerEntry,
     LedgerLine,
@@ -339,26 +340,50 @@ def _projection(db: Session, book: FinanceBook, *, current: FiscalYear | None, a
 
 
 def _open_items(db: Session, tenant_id: int, book_ids: list[int], *, as_of: date, currency: str) -> list[OpenItemsPoint]:
-    """Ausstehender Betrag (``total − bezahlt``, Rappen) offener Rechnungen je Fälligkeits-Monat,
-    getrennt in überfällig (``due_date < as_of``) und noch offen. Keine Personendaten, keine Nummern."""
+    """Ausstehender Betrag (Rappen) offener Rechnungen je Fälligkeits-Monat, getrennt in überfällig
+    (``due_date < as_of``) und noch offen (``due_date >= as_of``).
+
+    **Eingefroren zum Stichtag (as_of):** gezählt werden nur Rechnungen, die bis ``as_of`` ausgestellt
+    sind (``issue_date <= as_of``), und der ausstehende Betrag ist ``total − bis as_of eingegangene
+    Zahlungen`` (``invoice_payment.paid_on <= as_of``), nicht das veränderliche ``paid_rappen``/der
+    aktuelle Status. So ändert eine spätere Ausstellung oder Zahlung den eingefrorenen Stand nicht
+    (Freeze = Snapshot). Entwürfe und stornierte Rechnungen zählen nie. Keine Personendaten, keine
+    Nummern - nur Monat und Summen."""
     if not book_ids:
         return []
-    month = func.to_char(Invoice.due_date, "YYYY-MM")
-    overdue = func.sum(Invoice.total_rappen - Invoice.paid_rappen).filter(Invoice.due_date < as_of)
-    open_future = func.sum(Invoice.total_rappen - Invoice.paid_rappen).filter(Invoice.due_date >= as_of)
-    rows = db.execute(
+    paid_as_of = (
         select(
-            month,
-            func.coalesce(overdue, 0),
-            func.coalesce(open_future, 0),
+            InvoicePayment.invoice_id.label("invoice_id"),
+            func.coalesce(func.sum(InvoicePayment.amount_rappen), 0).label("paid"),
         )
+        .where(InvoicePayment.tenant_id == tenant_id, InvoicePayment.paid_on <= as_of)
+        .group_by(InvoicePayment.invoice_id)
+        .subquery()
+    )
+    outstanding = (Invoice.total_rappen - func.coalesce(paid_as_of.c.paid, 0)).label("outstanding")
+    inner = (
+        select(Invoice.due_date.label("due"), outstanding)
+        .select_from(Invoice)
+        .outerjoin(paid_as_of, paid_as_of.c.invoice_id == Invoice.id)
         .where(
             Invoice.tenant_id == tenant_id,
             Invoice.book_id.in_(book_ids),
             Invoice.currency == currency,
-            Invoice.status.in_(("issued", "partially_paid")),
+            Invoice.status.notin_(("draft", "cancelled")),
+            Invoice.issue_date.is_not(None),
+            Invoice.issue_date <= as_of,
             Invoice.due_date.is_not(None),
         )
+        .subquery()
+    )
+    month = func.to_char(inner.c.due, "YYYY-MM")  # sql-ok: festes Formatliteral
+    rows = db.execute(
+        select(
+            month,
+            func.coalesce(func.sum(case((inner.c.due < as_of, inner.c.outstanding), else_=0)), 0),
+            func.coalesce(func.sum(case((inner.c.due >= as_of, inner.c.outstanding), else_=0)), 0),
+        )
+        .where(inner.c.outstanding > 0)
         .group_by(month)
         .order_by(month)
     ).all()
