@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -27,10 +28,15 @@ import { HitobitoConnectDialog } from "./hitobito/hitobito-connect-dialog";
 import { HitobitoConflictsDialog, HitobitoDeleteDialog, HitobitoEditDialog } from "./hitobito/hitobito-dialogs";
 import { HitobitoEventsDialog } from "./hitobito/hitobito-events-dialog";
 import { HitobitoPeopleDialog } from "./hitobito/hitobito-people-dialog";
-import { HitobitoPeopleFieldsDialog } from "./hitobito/hitobito-people-fields-dialog";
 import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
 export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
+
+// Nur beim Öffnen geladen (P6): hält den «Übernahme einstellen»-Dialog aus dem First-Load-Bundle der
+// Route /tenant-settings/external-sources (Bundle-Budget). Kein Kleinteil, sondern ein ganzer Dialog.
+const HitobitoPeopleFieldsDialog = dynamic(
+  () => import("./hitobito/hitobito-people-fields-dialog").then((module) => module.HitobitoPeopleFieldsDialog),
+);
 
 // Vereinseinstellungen › «Externe Quellen» (hocX 1.7, Design 2026-11-30; backend
 // routes/external_sources.py, routes/holiday_sources.py). Verbindungen stehen je nach dem, was sie

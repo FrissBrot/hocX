@@ -186,10 +186,10 @@ def managed_contact_fields(db: Session, person) -> set[str]:
     return enabled_contact_fields(found[1]) if found is not None else set()
 
 
-def managed_contact_fields_for(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, list[str]]:
-    """Gebündelt (ohne N+1): je verknüpftem Konto die eingeschalteten Kontaktfelder seiner führenden
-    Verbindung. Leere Einträge fehlen. Für die Personenliste/-seite (Kennzeichnung der Kontaktkarte)."""
-    managed = managed_for(db, tenant_id, user_ids)
+def managed_contact_fields_for(db: Session, tenant_id: int, managed: dict[int, "Managed"]) -> dict[int, list[str]]:
+    """Gebündelt (eine Abfrage): je verknüpftem Konto die eingeschalteten Kontaktfelder seiner
+    führenden Verbindung. ``managed`` ist das bereits geladene Ergebnis von ``managed_for`` (nicht
+    erneut abfragen - das Abfragebudget der Personenliste). Leere Einträge fehlen."""
     if not managed:
         return {}
     connection_ids = {entry.connection_id for entry in managed.values()}

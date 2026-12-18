@@ -111,11 +111,8 @@ class UserService:
         from app.services.connections.hitobito import ownership
 
         managed: dict[int, ownership.Managed] = {}
-        contact_managed: dict[int, list[str]] = {}
         for tenant_id in {user.tenant_id for user in users}:
-            ids = [user.id for user in users if user.tenant_id == tenant_id]
-            managed.update(ownership.managed_for(db, tenant_id, ids))
-            contact_managed.update(ownership.managed_contact_fields_for(db, tenant_id, ids))
+            managed.update(ownership.managed_for(db, tenant_id, [user.id for user in users if user.tenant_id == tenant_id]))
         result = []
         for user in users:
             owner = managed.get(user.id)
@@ -146,7 +143,7 @@ class UserService:
                     updated_at=user.updated_at,
                     external_source=owner.instance if owner else None,
                     external_source_name=owner.source_name if owner else None,
-                    external_managed_fields=(list(ownership.MANAGED_FIELDS) + contact_managed.get(user.id, [])) if owner else [],
+                    external_managed_fields=list(ownership.MANAGED_FIELDS) if owner else [],
                     external_url=owner.url if owner else None,
                     external_pending_email=bool(owner and pending_new and owner.email_requested == (pending_new or "").strip().lower()),
                     external_email_suggestion=owner.email_suggested if owner and user.login_enabled else None,

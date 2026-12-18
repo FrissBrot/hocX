@@ -135,7 +135,8 @@ def _last_logins(db: Session, user: CurrentUser, user_ids: list[int]) -> dict[in
     }
 
 
-def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant], *, with_last_login: bool = False) -> list[ParticipantOverviewRead]:
+def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant], *, with_last_login: bool = False,
+                    with_ownership_contact: bool = False) -> list[ParticipantOverviewRead]:
     """Mitgliederliste/Personenseite: Login-Status, Rollen und - nur mit finances.read - Tarif; die letzte
     Anmeldung (access.manage) nur auf Verlangen (Personenseite), nicht in der Liste (Abfragebudget)."""
     ids = [participant.id for participant in participants]
@@ -159,9 +160,10 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
 
     external = sources_for_people(db, user.current_tenant_id, ids)
     managed = ownership.managed_for(db, user.current_tenant_id, ids)
-    # P6: zusätzlich die eingeschalteten Kontaktfelder der führenden Verbindung (für die Kennzeichnung
-    # der Kontaktkarte); gebündelt, ohne N+1.
-    contact_managed = ownership.managed_contact_fields_for(db, user.current_tenant_id, ids)
+    # P6: die eingeschalteten Kontaktfelder der führenden Verbindung (Kennzeichnung der Kontaktkarte)
+    # nur auf der Personenseite (``with_ownership_contact``); die Liste zeigt keine Kontaktkarte und
+    # bleibt so im Abfragebudget. Wiederverwendung von ``managed`` (keine zweite Abfrage).
+    contact_managed = ownership.managed_contact_fields_for(db, user.current_tenant_id, managed) if with_ownership_contact else {}
     result = []
     for participant in participants:
         read = ParticipantOverviewRead.model_validate(participant)
@@ -1032,4 +1034,4 @@ def get_participant(
     """Personenseite /participants/[id]."""
     require_permission(user, P.PARTICIPANTS_READ)
     participant = _get_participant_or_404(db, participant_id, user)
-    return _overview_reads(db, user, [participant], with_last_login=True)[0]
+    return _overview_reads(db, user, [participant], with_last_login=True, with_ownership_contact=True)[0]
