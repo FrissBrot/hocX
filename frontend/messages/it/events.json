@@ -406,6 +406,7 @@
     "deadlineAtClear": "Nessun termine",
     "deadlineAtHelp": "Dopo il termine solo le persone responsabili possono iscriversi o disdire. Senza data non c'è alcun termine.",
     "listVisibleLabel": "Risposte visibili",
+    "listVisibleOverridden": "sostituito",
     "listVisibleOn": "Tutte le persone invitate vedono chi ha accettato o rifiutato.",
     "listVisibleOff": "Solo le persone responsabili vedono l'elenco completo; le persone invitate vedono solo la propria risposta.",
     "listVisibleDefault": "Valore predefinito dell'organizzazione. Modificabile per questo appuntamento.",
