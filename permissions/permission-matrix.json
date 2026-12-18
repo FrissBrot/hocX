@@ -2580,6 +2580,38 @@
         "kassier"
       ]
     },
+    "GET /api/finance/project-budget": {
+      "handler": "finance_project_budget.read_overview",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/project-budget/events/{event}": {
+      "handler": "finance_project_budget.read_event_budget",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.delete_project_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.set_project_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "DELETE /api/finance/receipts/{receipt_id}": {
       "handler": "finance_receipts.delete_receipt",
       "allowed": [

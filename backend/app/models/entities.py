@@ -2968,6 +2968,81 @@ class FinanceDecision(Base):
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
 
+class ProjectBudget(Base):
+    """Projekt-/Lagerbudget je Termin (Anlass) als Kostenstelle (Paket 3, 1880). Während der
+    Budget-Kern (1850) das Budget je Buch und Geschäftsjahr führt, budgetiert dieses eine je
+    **Termin** (``event_id``, z. B. ein J+S-Lager). Genau ein Projekt-/Lagerbudget je Buch,
+    Geschäftsjahr und Termin (``uq_project_budget_book_year_event``). Die Werte stehen in
+    ``project_budget_line`` je Ertrags-/Aufwandkonto oder -Gruppe (beide Ebenen wie der Kern). Das
+    **Ist** rechnet der Dienst unabhängig aus den Hauptbuch-Zeilen dieses Anlasses
+    (``ledger_line.event_id``, 1710) desselben Buchs und Jahres, nie aus diesen Tabellen. Der Guard
+    ``hocx_project_budget_guard`` erzwingt Termin im selben Mandanten (HX020, keine Cross-Tenant-
+    Termine) und Geschäftsjahr im selben Buch (HX021). RLS ``tenant_isolation``."""
+
+    __tablename__ = "project_budget"
+    __table_args__ = (
+        UniqueConstraint("book_id", "fiscal_year_id", "event_id", name="uq_project_budget_book_year_event"),
+        Index("idx_project_budget_tenant", "tenant_id"),
+        Index("idx_project_budget_book", "book_id"),
+        Index("idx_project_budget_fiscal_year", "fiscal_year_id"),
+        Index("idx_project_budget_event", "event_id"),
+        CheckConstraint("note IS NULL OR char_length(note) <= 2000", name="ck_project_budget_note"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730), Geschäftsjahr (0860) und Termin (Anlass, Kostenstelle): je Buch/Jahr/Termin.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    fiscal_year_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fiscal_year.id", ondelete="CASCADE"), nullable=False)
+    event_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="CASCADE"), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class ProjectBudgetLine(Base):
+    """Budgetwert eines Ertrags-/Aufwandkontos oder einer -Gruppe in einem Projekt-/Lagerbudget
+    (Paket 3, 1880). ``amount_rappen`` ist der geplante Betrag in Rappen (Ganzzahl, nie Float, ≥ 0) in
+    der natürlichen Richtung der Kontoart; je Konto höchstens eine Zeile je Projekt-Budget
+    (``uq_project_budget_line_account``). Der Guard ``hocx_project_budget_line_guard`` füllt/prüft
+    ``tenant_id``/``book_id`` aus dem Projekt-Budget, erzwingt dasselbe Buch wie das Konto (HX010) und
+    nur Ertrags-/Aufwandkonten (HX011). Das Ist rechnet der Dienst unabhängig aus den Hauptbuch-Zeilen
+    dieses Anlasses, Buchs und Jahres."""
+
+    __tablename__ = "project_budget_line"
+    __table_args__ = (
+        UniqueConstraint("project_budget_id", "ledger_account_id", name="uq_project_budget_line_account"),
+        Index("idx_project_budget_line_tenant", "tenant_id"),
+        Index("idx_project_budget_line_budget", "project_budget_id"),
+        Index("idx_project_budget_line_account", "ledger_account_id"),
+        CheckConstraint("amount_rappen >= 0", name="ck_project_budget_line_amount"),
+        CheckConstraint("note IS NULL OR char_length(note) <= 2000", name="ck_project_budget_line_note"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): denormalisiert wie bei ledger_line; der Guard füllt/prüft es aus dem Budget.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    project_budget_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("project_budget.id", ondelete="CASCADE"), nullable=False)
+    ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id", ondelete="CASCADE"), nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
 class Invoice(Base):
     """Rechnung mit QR-Zahlteil (F4, 1740), buch-fähig. Empfänger- und Gläubiger-Adresse sowie IBAN
     liegen als Snapshot (jsonb) auf der Rechnung, damit spätere Änderungen an Stammdaten die

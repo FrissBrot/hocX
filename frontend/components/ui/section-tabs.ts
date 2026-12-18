@@ -39,6 +39,8 @@ export function financeTabs(
     ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
     // Jahresbudget mit Ist-Abgleich (Budget-Kern, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/budget", label: t("financeBudget") }] : []),
+    // Projekt-/Lagerbudget je Termin mit Ist-Abgleich (Paket 3, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/project-budget", label: t("financeProjectBudget") }] : []),
   ];
 }
 

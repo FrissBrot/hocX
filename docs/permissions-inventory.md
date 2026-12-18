@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1198 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 782
+- Routen gesamt: 1202 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 786
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 49
@@ -640,6 +640,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
+| `GET /api/finance/project-budget` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/project-budget/events/{event}` | finances.read · Feature accounting (lesen) |
+| `DELETE /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
+| `PUT /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
 | `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |
 | `GET /api/finance/receipts/{receipt_id}/content` | finances.read |
