@@ -255,6 +255,10 @@ for (const file of fs.readdirSync(stylesDir).filter((name) => name.endsWith(".cs
   const css = fs.readFileSync(path.join(stylesDir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/url\([^)]*\)/g, "");
   for (const block of css.matchAll(/([^{}]+)\{/g)) for (const match of block[1].matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) scopedClasses.add(match[1]);
 }
+// `modal-default` setzt das Modal (components/ui/modal.tsx, `modal-${size}`) immer, hat aber keine
+// globale Regel; nur Bereichs-CSS nutzt es in Verbundselektoren (`.protocol-create.modal-default`).
+// Als Bereichsklasse gezählt, meldete der Crawl jeden Dialog auf Routen ohne dieses CSS als ungestylt (Fehlalarm r123).
+scopedClasses.delete("modal-default");
 // Einzige Quelle der Sprachen ist i18n/locales.json (CLAUDE.md, i18n Regel 8).
 const localeConfig = JSON.parse(fs.readFileSync(path.join(REPO, "i18n/locales.json"), "utf8"));
 const locales = Object.keys(localeConfig.locales);
