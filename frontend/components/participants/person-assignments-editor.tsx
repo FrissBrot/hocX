@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Select } from "@/components/ui/select";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -214,14 +214,12 @@ function HistoryDialog({ personId, busy, setBusy, onClose, onDone }: {
       }}>
         <label className="field-stack">
           <span className="field-label">{t("edit.list")}</span>
-          <SearchableSelect
-            options={lists ?? []}
-            getId={(definition) => definition.id}
-            getLabel={(definition) => definition.name}
-            value={listId || null}
-            onChange={(definition) => setListId(definition?.id ?? "")}
-            placeholder={t("edit.listPlaceholder")}
-          />
+          <Select value={listId} aria-label={t("edit.list")} onChange={(event) => setListId(event.target.value)}>
+            <option value="">{t("edit.listPlaceholder")}</option>
+            {(lists ?? []).map((definition) => (
+              <option key={definition.id} value={definition.id}>{definition.name}</option>
+            ))}
+          </Select>
         </label>
         <label className="field-stack">
           <span className="field-label">{t("edit.label")}</span>
