@@ -64,7 +64,7 @@ def test_export_xlsx_default_produces_zip(db):
 
 def test_export_dues_column_localizes_status(db):
     # P3-Nachschliff: Beitragsspalte exportiert den Status als Klartext (hier «überfällig»).
-    from app.models import Invoice
+    from app.models.entities import Invoice
     from app.services import finance_book_service
 
     tenant = make_tenant(db)
