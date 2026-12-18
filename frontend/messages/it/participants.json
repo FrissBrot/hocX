@@ -382,6 +382,10 @@
       "joinedAtInvalid": "Data di entrata sconosciuta (GG.MM.AAAA)",
       "unknown": "Errore",
       "valueInvalid": "Valore non valido"
+    },
+    "errorCsv": {
+      "download": "Scarica le righe rifiutate",
+      "reason": "Motivo"
     }
   },
   "importButton": "Importa (CSV/Excel)",
@@ -413,7 +417,8 @@
       "joined_at": "Entrata",
       "left_at": "Uscita",
       "roles": "Ruoli",
-      "tariff": "Gruppo tariffario"
+      "tariff": "Gruppo tariffario",
+      "dues": "Quota"
     },
     "chooseColumns": "Colonne",
     "chooseColumnsHint": "Scegli le colonne che appaiono nella tabella.",
@@ -431,7 +436,12 @@
     "loading": "Caricamento …",
     "loadFailed": "Impossibile caricare la tabella.",
     "truncated": "Vengono mostrate solo le prime voci. Restringi la selezione.",
-    "done": "Fatto"
+    "done": "Fatto",
+    "dues": {
+      "paid": "pagato",
+      "open": "aperto",
+      "overdue": "scaduto"
+    }
   },
   "viewToggle": {
     "label": "Vista",

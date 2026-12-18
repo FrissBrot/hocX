@@ -147,7 +147,9 @@
       "saveFailed": "Could not be saved.",
       "deleted": "Deleted.",
       "deleteConfirm": "Remove “{value}” from the history?"
-    }
+    },
+    "originManaged": "Member database",
+    "managedNotice": "Functions from the member database are locked here. Change them there; hocX applies them at the next sync."
   },
   "age": "{years, plural, one {# year} other {# years}}"
 }

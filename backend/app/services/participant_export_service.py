@@ -33,6 +33,13 @@ _COLUMN_LABELS: dict[str, dict[str, str]] = {
     "left_at": {"de": "Austritt", "fr": "Sortie", "it": "Uscita", "en": "Left"},
     "roles": {"de": "Rollen", "fr": "Rôles", "it": "Ruoli", "en": "Roles"},
     "tariff": {"de": "Tarifgruppe", "fr": "Groupe tarifaire", "it": "Gruppo tariffario", "en": "Tariff group"},
+    "dues": {"de": "Beitrag", "fr": "Cotisation", "it": "Quota", "en": "Dues"},
+}
+# Beitragsstatus (F5) als Klartext im Export; «none»/fehlend bleibt leer.
+_DUES_LABELS: dict[str, dict[str, str]] = {
+    "paid": {"de": "bezahlt", "fr": "payé", "it": "pagato", "en": "paid"},
+    "open": {"de": "offen", "fr": "ouvert", "it": "aperto", "en": "open"},
+    "overdue": {"de": "überfällig", "fr": "en retard", "it": "scaduto", "en": "overdue"},
 }
 _SHEET_TITLE = {"de": "Mitglieder", "fr": "Membres", "it": "Membri", "en": "Members"}
 _MARK = {
@@ -76,14 +83,17 @@ def _cell_text(value: Any) -> Any:
     return value
 
 
-def _rows(table, columns: list[TableColumnInfo]) -> list[list[Any]]:
+def _rows(table, columns: list[TableColumnInfo], lang: str) -> list[list[Any]]:
     result = []
     for row in table.rows:
         line: list[Any] = [row.display_name]
         for column in columns:
             if column.key == "display_name":
                 continue
-            line.append(_cell_text(row.cells.get(column.key)))
+            value = row.cells.get(column.key)
+            if column.key == "dues":
+                value = _DUES_LABELS.get(value, {}).get(lang) if value else None
+            line.append(_cell_text(value))
         result.append(line)
     return result
 
@@ -100,7 +110,7 @@ def build_export(db: Session, user: CurrentUser, query: TableQuery, *, fmt: str,
     name_col = TableColumnInfo(key="display_name", type=ColumnType.TEXT)
     ordered = [name_col, *[c for c in table.columns if c.key != "display_name"]]
     headers = [_label(col, lang) for col in ordered]
-    data_rows = _rows(table, ordered)
+    data_rows = _rows(table, ordered, lang)
     mark_label = _MARK[_mark(table.columns)][lang]
     readme = _README[lang].format(mark=mark_label)
 

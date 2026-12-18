@@ -25,7 +25,12 @@ export type MappingTarget<F extends string> = { field: F; label: string; require
 
 export type ColumnMap<F extends string> = Partial<Record<F, string>>; // i18n-ok: Typdefinition, kein UI-Text
 
-export type MappingPreview = { detected_columns: string[]; resolved_map: Record<string, string> };
+export type MappingPreview = {
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  /** Spaltenkopf -> Beispielwert aus der Datei (optional; zeigt der Dialog unter der Zuordnung). */
+  samples?: Record<string, string>;
+};
 
 type Props<F extends string, P extends MappingPreview> = {
   open: boolean;
@@ -221,6 +226,9 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
                       onChange={(column) => updateMapping(target.field, column ?? "")}
                       nullLabel={t("doNotMap")}
                     />
+                    {columnMap[target.field] && preview.samples?.[columnMap[target.field] as string] ? (
+                      <small className="muted csv-import-sample">{t("sampleValue", { value: preview.samples[columnMap[target.field] as string] })}</small>
+                    ) : null}
                   </label>
                 ))}
               </div>

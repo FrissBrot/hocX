@@ -25,7 +25,9 @@ class ProfileAssignmentRead(BaseModel):
     current: bool
     # ``sync`` = abgeglichen, ``manual`` = von Hand nachgetragen (nur diese sind löschbar).
     origin: str = "sync"
-    # Darf die betrachtende Person diese Zeile pflegen (Recht ``meetings.edit``)?
+    # Eintrag kommt aus der Mitgliederdatenbank (hitobito, P6): in hocX nur lesend, Badge «Verwaltet über …».
+    managed: bool = False
+    # Darf die betrachtende Person diese Zeile pflegen (Recht ``meetings.edit`` und nicht fremdverwaltet)?
     can_edit: bool = False
 
 

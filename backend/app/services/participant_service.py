@@ -73,6 +73,26 @@ def _parse_joined_at(value: str) -> date | None:
     return parsed
 
 
+_SAMPLE_MAX_CHARS = 40
+
+
+def _column_samples(table: TabularData) -> dict[str, str]:
+    """Je erkanntem Spaltenkopf der erste nicht-leere Wert aus den Datenzeilen (gekürzt), als
+    Orientierungshilfe im Zuordnungsschritt. Keine Personendaten-Verarbeitung über die Vorschau hinaus."""
+    samples: dict[str, str] = {}
+    unique_headers = len(set(table.headers))
+    for cells in table.rows:
+        for i, header in enumerate(table.headers):
+            if header in samples:
+                continue
+            text = (cells[i].strip() if i < len(cells) else "")
+            if text:
+                samples[header] = text[:_SAMPLE_MAX_CHARS]
+        if len(samples) == unique_headers:
+            break
+    return samples
+
+
 def _plan_import_row(
     table: TabularData,
     index: int,
@@ -404,6 +424,7 @@ class ParticipantService:
         return ParticipantImportPreview(
             format=table.format,
             detected_columns=table.headers,
+            samples=_column_samples(table),
             resolved_map={field: headers[0] for field, headers in columns.items()},
             rows=rows,
             new_count=sum(1 for row in rows if row.status == "new"),

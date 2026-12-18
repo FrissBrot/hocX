@@ -382,6 +382,10 @@
       "joinedAtInvalid": "Eintrittsdatum unbekannt (TT.MM.JJJJ)",
       "unknown": "Fehler",
       "valueInvalid": "Ungültiger Wert"
+    },
+    "errorCsv": {
+      "download": "Fehlerzeilen herunterladen",
+      "reason": "Grund"
     }
   },
   "importButton": "Import (CSV/Excel)",
@@ -413,7 +417,8 @@
       "joined_at": "Eintritt",
       "left_at": "Austritt",
       "roles": "Rollen",
-      "tariff": "Tarifgruppe"
+      "tariff": "Tarifgruppe",
+      "dues": "Beitrag"
     },
     "chooseColumns": "Spalten",
     "chooseColumnsHint": "Wähle die Spalten, die in der Tabelle erscheinen.",
@@ -431,7 +436,12 @@
     "loading": "Wird geladen …",
     "loadFailed": "Die Tabelle konnte nicht geladen werden.",
     "truncated": "Es werden nur die ersten Einträge angezeigt. Grenze die Auswahl weiter ein.",
-    "done": "Fertig"
+    "done": "Fertig",
+    "dues": {
+      "paid": "bezahlt",
+      "open": "offen",
+      "overdue": "überfällig"
+    }
   },
   "viewToggle": {
     "label": "Ansicht",

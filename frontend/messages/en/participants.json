@@ -382,6 +382,10 @@
       "joinedAtInvalid": "Unknown entry date (DD.MM.YYYY)",
       "unknown": "Error",
       "valueInvalid": "Invalid value"
+    },
+    "errorCsv": {
+      "download": "Download rejected rows",
+      "reason": "Reason"
     }
   },
   "importButton": "Import (CSV/Excel)",
@@ -413,7 +417,8 @@
       "joined_at": "Joined",
       "left_at": "Left",
       "roles": "Roles",
-      "tariff": "Tariff group"
+      "tariff": "Tariff group",
+      "dues": "Dues"
     },
     "chooseColumns": "Columns",
     "chooseColumnsHint": "Choose which columns appear in the table.",
@@ -431,7 +436,12 @@
     "loading": "Loading …",
     "loadFailed": "The table could not be loaded.",
     "truncated": "Only the first entries are shown. Narrow the selection.",
-    "done": "Done"
+    "done": "Done",
+    "dues": {
+      "paid": "paid",
+      "open": "open",
+      "overdue": "overdue"
+    }
   },
   "viewToggle": {
     "label": "View",

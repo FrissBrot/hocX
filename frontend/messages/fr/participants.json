@@ -382,6 +382,10 @@
       "joinedAtInvalid": "Date d'entrée inconnue (JJ.MM.AAAA)",
       "unknown": "Erreur",
       "valueInvalid": "Valeur invalide"
+    },
+    "errorCsv": {
+      "download": "Télécharger les lignes rejetées",
+      "reason": "Motif"
     }
   },
   "importButton": "Importer (CSV/Excel)",
@@ -413,7 +417,8 @@
       "joined_at": "Entrée",
       "left_at": "Sortie",
       "roles": "Rôles",
-      "tariff": "Groupe tarifaire"
+      "tariff": "Groupe tarifaire",
+      "dues": "Cotisation"
     },
     "chooseColumns": "Colonnes",
     "chooseColumnsHint": "Choisissez les colonnes qui apparaissent dans le tableau.",
@@ -431,7 +436,12 @@
     "loading": "Chargement …",
     "loadFailed": "Le tableau n'a pas pu être chargé.",
     "truncated": "Seules les premières entrées sont affichées. Affinez la sélection.",
-    "done": "Terminé"
+    "done": "Terminé",
+    "dues": {
+      "paid": "payé",
+      "open": "ouvert",
+      "overdue": "en retard"
+    }
   },
   "viewToggle": {
     "label": "Affichage",

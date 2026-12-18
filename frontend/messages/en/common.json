@@ -448,7 +448,8 @@
     "requiredMissing": "Map all required fields (*) to a column first.",
     "noRows": "No data rows found.",
     "cancel": "Cancel",
-    "importing": "Importing…"
+    "importing": "Importing…",
+    "sampleValue": "Example: {value}"
   },
   "cycleFilterOnly": "Only annual cycle “{name}”",
   "hitobitoManaged": {

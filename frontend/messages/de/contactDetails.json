@@ -147,7 +147,9 @@
       "saveFailed": "Konnte nicht gespeichert werden.",
       "deleted": "Gelöscht.",
       "deleteConfirm": "«{value}» aus dem Verlauf löschen?"
-    }
+    },
+    "originManaged": "Mitgliederdatenbank",
+    "managedNotice": "Funktionen aus der Mitgliederdatenbank sind hier gesperrt. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich."
   },
   "age": "{years, plural, one {# Jahr} other {# Jahre}}"
 }
