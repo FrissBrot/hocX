@@ -14,11 +14,11 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.entities import Budget, BudgetLine, FinanceBook, FiscalYear, LedgerAccount
+from app.models.entities import Budget, BudgetLine, FinanceBook, FinanceDecision, FiscalYear, LedgerAccount
 from app.services import accounting_math, budget_math, ledger_service, public_id_service
 
 
@@ -123,54 +123,13 @@ def remove_line(db: Session, budget: Budget, account_public_id: uuid.UUID, *, ac
     return True
 
 
-def set_decision_line(
-    db: Session, budget: Budget, account: LedgerAccount, *, amount_rappen: int, decision_id: int, note: str | None,
-    actor_user_id: int | None,
-) -> BudgetLine:
-    """Budgetzeile aus einem Finanzbeschluss setzen/abgleichen (1860). Wie ``set_line``, aber die Zeile
-    trägt ``decision_id`` (``source = decision``); nur der Beschluss-Dienst ruft das auf. ``account``
-    ist bereits aufgelöst und geprüft (Ertrag/Aufwand, gleiches Buch) - der Guard ``hocx_budget_line_guard``
-    erzwingt zusätzlich HX010/HX011/HX012."""
-    if type(amount_rappen) is not int or amount_rappen < 0:
-        raise BudgetError("Betrag nur als Ganzzahl in Rappen, nicht negativ.", code="invalid_amount")
-    clean_note = (note or "").strip() or None
-    line = db.scalar(
-        select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id)
-    )
-    if line is not None and line.decision_id is None:
-        # Für dieses Konto besteht bereits ein manuell erfasstes Budget: ein Beschluss überschreibt es
-        # nicht still (Finanz-Null-Fehler); das manuelle Budget zuerst entfernen.
-        raise BudgetError("Für dieses Konto besteht bereits ein manuelles Budget.", code="account_has_manual_budget")
-    if line is not None and line.decision_id != decision_id:
-        # Für dieses Konto gibt es im selben Jahr bereits einen anderen Finanzbeschluss.
-        raise BudgetError("Für dieses Konto besteht bereits ein anderer Finanzbeschluss.", code="account_has_decision")
-    if line is None:
-        line = BudgetLine(
-            tenant_id=budget.tenant_id, book_id=budget.book_id, budget_id=budget.id,
-            ledger_account_id=account.id, amount_rappen=amount_rappen, note=clean_note,
-            decision_id=decision_id, created_by=actor_user_id, updated_by=actor_user_id,
-        )
-        db.add(line)
-    else:
-        line.amount_rappen = amount_rappen
-        line.note = clean_note
-        line.decision_id = decision_id
-        line.updated_by = actor_user_id
-        line.lock_version += 1
-    budget.updated_by = actor_user_id
-    budget.lock_version += 1
-    db.flush()
-    return line
-
-
-def remove_decision_line(db: Session, budget_id: int, decision_id: int) -> None:
-    """Die aus einem Beschluss abgeleitete Budgetzeile entfernen (beim Löschen des Beschlusses)."""
-    line = db.scalar(
-        select(BudgetLine).where(BudgetLine.budget_id == budget_id, BudgetLine.decision_id == decision_id)
-    )
-    if line is not None:
-        db.delete(line)
-        db.flush()
+# Die aus Finanzbeschlüssen abgeleitete Budgetzeile (``source = decision``) pflegt ab Paket 2b (1870)
+# **die Datenbank selbst**: der Trigger ``trg_finance_decision_budget_sync`` auf ``finance_decision``
+# hält ``budget_line.amount_rappen`` = Summe aller Beschlüsse des Kontos und ``decision_id`` = kleinste
+# Beschluss-Id (Nachtragskredit). Darum gibt es hier bewusst keine ``set_decision_line``/
+# ``remove_decision_line`` mehr - der Beschluss-Dienst stellt nur das Budget sicher (``ensure_budget``)
+# und schreibt die ``finance_decision``-Zeilen; die Summenzeile entsteht/vergeht über den Trigger (ein
+# Schreibweg, keine doppelte Quelle - Qualitätsregel Finanzen).
 
 
 @dataclass
@@ -297,6 +256,11 @@ class BudgetLineResult:
     lock_version: int
     # Zeile stammt aus einem Finanzbeschluss (1860): im manuellen Budget gesperrt, Badge «aus Beschluss».
     from_decision: bool = False
+    # Anzahl Finanzbeschlüsse, die in diese Zeile summiert sind (Nachtragskredit, 1870): 0 = manuell,
+    # 1 = ein Beschluss, > 1 = mit Nachträgen. ``replaced_manual_budget`` = ein Beschluss hat hier ein
+    # ehemals manuelles Budget übernommen (Hinweis «manuelles Budget durch Beschluss ersetzt»).
+    decision_count: int = 0
+    replaced_manual_budget: bool = False
 
 
 @dataclass
@@ -324,6 +288,19 @@ def comparison(db: Session, book: FinanceBook, year: FiscalYear) -> BudgetCompar
     if budget is None:
         return result
     actual = account_actuals(db, book, year)
+    # Anzahl Beschlüsse je Konto (Nachtragskredit) und ob ein manuelles Budget übernommen wurde. Die
+    # Summe selbst steckt bereits in ``budget_line.amount_rappen`` (Trigger); hier nur die Herkunft.
+    decision_stats: dict[int, tuple[int, bool]] = {}
+    for account_id, count, replaced in db.execute(
+        select(
+            FinanceDecision.ledger_account_id,
+            func.count(FinanceDecision.id),
+            func.bool_or(FinanceDecision.replaced_manual_budget),
+        )
+        .where(FinanceDecision.book_id == book.id, FinanceDecision.fiscal_year_id == year.id)
+        .group_by(FinanceDecision.ledger_account_id)
+    ).all():
+        decision_stats[int(account_id)] = (int(count), bool(replaced))
     rows = db.execute(
         select(BudgetLine, LedgerAccount)
         .join(LedgerAccount, LedgerAccount.id == BudgetLine.ledger_account_id)
@@ -361,6 +338,8 @@ def comparison(db: Session, book: FinanceBook, year: FiscalYear) -> BudgetCompar
             over_budget=over, usage_permille=budget_math.usage_permille(int(line.amount_rappen), actual_rappen),
             subsumed=subsumed, note=line.note, line_public_id=line.public_id, lock_version=int(line.lock_version),
             from_decision=line.decision_id is not None,
+            decision_count=decision_stats.get(account.id, (0, False))[0],
+            replaced_manual_budget=decision_stats.get(account.id, (0, False))[1],
         ))
         # over_count zählt JEDE überschrittene Aufwandzeile (auch subsumierte, feine Vorgaben) - eine
         # überschrittene Fein-Vorgabe soll warnen, auch wenn ihre Gruppe im Rahmen bleibt. Die Summen

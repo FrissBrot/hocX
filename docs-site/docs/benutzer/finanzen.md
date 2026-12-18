@@ -330,9 +330,13 @@ Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); Budgetwer
 
 Ein **Finanzbeschluss** hält im Protokoll fest, dass die Organisation für einen Zweck ein Budget beschliesst – und legt genau dieses Budget an. Du fügst in einem Protokoll den Block **Finanzbeschluss** hinzu und gibst einen Titel, ein Ertrags- oder Aufwandkonto (oder eine Gruppe) und den beschlossenen Betrag ein. hocX legt daraus die Budgetzeile für das Konto im gewählten Buch und Geschäftsjahr an; in der Budget-Ansicht ist sie als **aus Beschluss** gekennzeichnet und wird nur über den Beschluss geändert, nicht im manuellen Budget.
 
-**Ist gegen Beschluss.** Der Block zeigt neben dem beschlossenen Betrag das **Ist** aus den gebuchten Beträgen des Kontos – dieselbe Zahl wie im Budget und in der Erfolgsrechnung.
+**Nachträge summieren.** Für dasselbe Konto und Geschäftsjahr sind mehrere Finanzbeschlüsse möglich (Nachtragskredit). Das beschlossene Budget des Kontos ist dann die **Summe aller Beschlüsse**. Der Block zeigt die einzelnen Nachträge und die Gesamtsumme; in der Budget-Ansicht steht beim Konto, aus wie vielen Beschlüssen die Summe stammt.
 
-**Abschluss.** Mit dem Abschliessen des Protokolls friert der Finanzbeschluss ein, wie die übrigen Blöcke. Danach ist er unveränderlich; ein neuer Beschluss ändert das Budget über ein neues Protokoll.
+**Bestehendes manuelles Budget.** Hat das Konto schon ein von Hand erfasstes Budget, übernimmt der Beschluss es: Die Zeile wird zu **aus Beschluss**, und hocX zeigt den deutlichen Hinweis **«manuelles Budget durch Beschluss ersetzt»**. Es ändert sich nichts still.
+
+**Ist gegen Beschluss.** Der Block zeigt neben dem beschlossenen Betrag (Gesamtsumme) das **Ist** aus den gebuchten Beträgen des Kontos – dieselbe Zahl wie im Budget und in der Erfolgsrechnung.
+
+**Abschluss.** Mit dem Abschliessen des Protokolls friert der Finanzbeschluss ein, wie die übrigen Blöcke. Danach ist er unveränderlich; ein weiterer Beschluss in einem neuen Protokoll erhöht das Budget als Nachtrag.
 
 **Ausgaben auf den Beschluss buchen.** Beim Erfassen einer Ausgabe kannst du einen Bezug zum Finanzbeschluss setzen. Übersteigt eine Ausgabe das beschlossene Budget ihres Aufwandkontos, zeigt hocX beim Buchen einen **Hinweis** mit dem Vermerk, dass ein Beschluss bzw. eine Erhöhung nötig ist. Die Buchung bleibt möglich – hocX blockiert nichts.
 

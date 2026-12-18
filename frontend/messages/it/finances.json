@@ -1014,7 +1014,9 @@
       "generic": "Impossibile salvare.",
       "decision_managed": "Questa riga di budget proviene da una decisione finanziaria e si modifica lì."
     },
-    "fromDecision": "da decisione"
+    "fromDecision": "da decisione",
+    "fromDecisionCount": "da {count} decisioni",
+    "replacedManual": "budget manuale sostituito"
   },
   "reports": {
     "lead": "Bilancio, conto economico e vista d’insieme.",
@@ -1571,6 +1573,14 @@
     "tileDecided": "Deciso",
     "tileActual": "Effettivo",
     "tileRemaining": "Rimanente",
+    "tileDecidedTotal": "Deciso (totale)",
+    "ownShare": "di cui questa decisione: {amount}",
+    "supplementsTitle": "Decisioni e crediti aggiuntivi",
+    "colTitle": "Titolo",
+    "colAmount": "Importo",
+    "colStatus": "Stato",
+    "supplementCurrent": "questa decisione",
+    "replacedManual": "Il budget manuale precedente di questo conto è stato sostituito dalla decisione.",
     "usage": "{percent}% utilizzato",
     "overWarning": "L’effettivo supera l’importo deciso – è necessaria una nuova decisione o un aumento.",
     "bookingWarning": "Questa spesa supera il budget per {account} di {amount} – è necessaria una decisione o un aumento.",
@@ -1587,7 +1597,6 @@
       "decided_frozen": "La decisione finanziaria è chiusa con il verbale.",
       "stale_version": "La decisione finanziaria è stata modificata nel frattempo. Ricarica.",
       "decision_exists": "Questo elemento ha già una decisione finanziaria.",
-      "account_has_decision": "Questo conto ha già un’altra decisione finanziaria.",
       "year_book_mismatch": "L’esercizio e il libro non corrispondono."
     }
   }

@@ -192,7 +192,12 @@ export function BudgetView({ books, initialYears, initialBudget, chart, canManag
                   <td>
                     {accountName(line)}
                     {line.is_group ? <> <Badge variant="neutral">{t("budget.group")}</Badge></> : null}
-                    {line.from_decision ? <> <Badge variant="info">{t("budget.fromDecision")}</Badge></> : null}
+                    {line.from_decision ? (
+                      <> <Badge variant="info">
+                        {(line.decision_count ?? 0) > 1 ? t("budget.fromDecisionCount", { count: line.decision_count ?? 0 }) : t("budget.fromDecision")}
+                      </Badge></>
+                    ) : null}
+                    {line.replaced_manual_budget ? <> <Badge variant="neutral">{t("budget.replacedManual")}</Badge></> : null}
                   </td>
                   <td>{t(line.kind === "income" ? "budget.kindIncome" : "budget.kindExpense")}</td>
                   <td className="num num-end">{money(line.budget_rappen)}</td>

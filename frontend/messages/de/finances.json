@@ -1014,7 +1014,9 @@
       "generic": "Konnte nicht gespeichert werden.",
       "decision_managed": "Diese Budgetzeile stammt aus einem Finanzbeschluss und wird dort geändert."
     },
-    "fromDecision": "aus Beschluss"
+    "fromDecision": "aus Beschluss",
+    "fromDecisionCount": "aus {count} Beschlüssen",
+    "replacedManual": "manuelles Budget ersetzt"
   },
   "reports": {
     "lead": "Bilanz, Erfolgsrechnung und Gesamtsicht.",
@@ -1571,6 +1573,14 @@
     "tileDecided": "Beschlossen",
     "tileActual": "Ist",
     "tileRemaining": "Rest",
+    "tileDecidedTotal": "Beschlossen (gesamt)",
+    "ownShare": "davon dieser Beschluss: {amount}",
+    "supplementsTitle": "Beschlüsse und Nachträge",
+    "colTitle": "Titel",
+    "colAmount": "Betrag",
+    "colStatus": "Status",
+    "supplementCurrent": "dieser Beschluss",
+    "replacedManual": "Das bisherige manuelle Budget dieses Kontos wurde durch den Beschluss ersetzt.",
     "usage": "{percent}% genutzt",
     "overWarning": "Das Ist übersteigt den beschlossenen Betrag – ein neuer Beschluss oder eine Erhöhung ist nötig.",
     "bookingWarning": "Diese Ausgabe übersteigt das Budget für {account} um {amount} – ein Beschluss oder eine Erhöhung ist nötig.",
@@ -1587,7 +1597,6 @@
       "decided_frozen": "Der Finanzbeschluss ist mit dem Protokoll abgeschlossen.",
       "stale_version": "Der Finanzbeschluss wurde inzwischen geändert. Bitte neu laden.",
       "decision_exists": "Für dieses Element besteht bereits ein Finanzbeschluss.",
-      "account_has_decision": "Für dieses Konto besteht bereits ein anderer Finanzbeschluss.",
       "year_book_mismatch": "Geschäftsjahr und Buch passen nicht zusammen."
     }
   }

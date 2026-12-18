@@ -1,10 +1,18 @@
 """Finanzbeschluss → Budget → Ausgaben (hocX 1.18, Finanz-Grossausbau Paket 2).
 
 Ein **Finanzbeschluss** (``finance_decision``) gehört zu genau einem Protokoll-Element (Element-Typ
-``finance_decision``) und **schafft ein Budget**: er budgetiert ein Ertrags-/Aufwandkonto oder eine
--Gruppe im Buch und Geschäftsjahr mit einem Betrag in Rappen. Beim Speichern legt dieser Dienst die
-Budgetzeile mit Rückverweis ``decision_id`` an bzw. gleicht sie ab (``budget_service.set_decision_line``);
-die Budget-/Berichtsansicht zeigt dann das Ist gegen den beschlossenen Betrag.
+``finance_decision``) und **schafft bzw. erhöht ein Budget**: er budgetiert ein Ertrags-/Aufwandkonto
+oder eine -Gruppe im Buch und Geschäftsjahr mit einem Betrag in Rappen.
+
+Nachtragskredit (Paket 2b, 1870): Je Konto/Jahr sind **mehrere** Beschlüsse erlaubt; das beschlossene
+Budget des Kontos ist die **Summe aller seiner Beschlüsse**. Die eine Budgetzeile je Konto trägt diese
+Summe als Projektion - gepflegt vom DB-Trigger ``trg_finance_decision_budget_sync``, nicht von diesem
+Dienst (ein Schreibweg, keine doppelte Quelle). Dieser Dienst stellt nur das Budget sicher
+(``budget_service.ensure_budget``) und schreibt die ``finance_decision``-Zeilen; die Summenzeile
+entsteht/vergeht über den Trigger (auch über das Protokoll-Element oder beim Löschen des Protokolls).
+Legt der **erste** Beschluss ein bestehendes **manuelles** Budget desselben Kontos auf
+``source = decision`` um, hält ``replaced_manual_budget`` das für die Oberfläche fest (deutlicher
+Hinweis, keine stille Datenänderung).
 
 Lebenszyklus: solange das Protokoll offen ist, ist der Beschluss ein Entwurf (``draft``) und
 änderbar. Mit dem Abschluss des Protokolls friert ``freeze_for_protocol`` den Beschluss ein
@@ -20,10 +28,12 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import (
+    Budget,
+    BudgetLine,
     FinanceBook,
     FinanceDecision,
     FiscalYear,
@@ -109,40 +119,42 @@ def list_for_protocol(db: Session, tenant_id: int, protocol_id: int) -> list[Fin
 # ── Anlegen / Ändern / Löschen ─────────────────────────────────────────────────
 
 
-def _sync_budget_line(db: Session, decision: FinanceDecision, account: LedgerAccount, *, actor_user_id: int | None) -> None:
-    """Budget je Buch/Jahr sicherstellen und die Budgetzeile des Beschlusses abgleichen. Ablehnungen aus
-    dem Budget-Dienst (z. B. Konto hat bereits ein manuelles Budget) als ``DecisionError`` weiterreichen,
-    damit die Route sie als 409/422 statt als 500 beantwortet."""
-    budget = budget_service.ensure_budget(
-        db, decision.tenant_id, decision.book_id, decision.fiscal_year_id, actor_user_id=actor_user_id
-    )
-    try:
-        budget_service.set_decision_line(
-            db, budget, account, amount_rappen=decision.amount_rappen, decision_id=decision.id,
-            note=None, actor_user_id=actor_user_id,
+def _has_manual_budget_line(db: Session, budget: Budget, account_id: int) -> bool:
+    """Besteht für dieses Konto bereits eine **manuelle** Budgetzeile (``decision_id IS NULL``)? Dann
+    übernimmt der erste Beschluss sie (``source = decision``) und wir vermerken das als Hinweis."""
+    return db.scalar(
+        select(BudgetLine.id).where(
+            BudgetLine.budget_id == budget.id,
+            BudgetLine.ledger_account_id == account_id,
+            BudgetLine.decision_id.is_(None),
         )
-    except budget_service.BudgetError as exc:
-        raise DecisionError(str(exc), code=exc.code) from exc
+    ) is not None
 
 
 def create_decision(
     db: Session, tenant_id: int, element: ProtocolElement, book: FinanceBook, year: FiscalYear, *,
     account_public_id: uuid.UUID, title: str, amount_rappen: int, note: str | None, actor_user_id: int | None,
 ) -> FinanceDecision:
-    """Finanzbeschluss für ein Protokoll-Element anlegen (genau einer je Element) und das Budget schaffen."""
+    """Finanzbeschluss für ein Protokoll-Element anlegen (genau einer je Element) und das Budget
+    schaffen/erhöhen. Die summierte Budgetzeile pflegt der DB-Trigger; hier nur Budget sicherstellen,
+    den Hinweis «manuelles Budget übernommen» festhalten und die Beschluss-Zeile schreiben."""
     if year.book_id != book.id:
         raise DecisionError("Geschäftsjahr gehört zu einem anderen Buch.", code="year_book_mismatch")
     if decision_for_element(db, tenant_id, element) is not None:
         raise DecisionError("Für dieses Element besteht bereits ein Finanzbeschluss.", code="decision_exists")
     account = _budgetable_account(db, tenant_id, book.id, account_public_id)
+    budget = budget_service.ensure_budget(db, tenant_id, book.id, year.id, actor_user_id=actor_user_id)
+    # Übernimmt dieser Beschluss ein bestehendes manuelles Budget? Vor dem Einfügen prüfen (danach hat
+    # der Trigger die Zeile bereits auf ``source = decision`` umgestellt).
+    replaced_manual = _has_manual_budget_line(db, budget, account.id)
     decision = FinanceDecision(
         tenant_id=tenant_id, book_id=book.id, fiscal_year_id=year.id, protocol_element_id=element.id,
         ledger_account_id=account.id, title=_clean_title(title), amount_rappen=_check_amount(amount_rappen),
-        status="draft", note=_clean_note(note), created_by=actor_user_id, updated_by=actor_user_id,
+        status="draft", note=_clean_note(note), replaced_manual_budget=replaced_manual,
+        created_by=actor_user_id, updated_by=actor_user_id,
     )
     db.add(decision)
-    db.flush()
-    _sync_budget_line(db, decision, account, actor_user_id=actor_user_id)
+    db.flush()  # Trigger trg_finance_decision_budget_sync: Summenzeile anlegen/umstellen.
     return decision
 
 
@@ -161,13 +173,10 @@ def update_decision(
     _ensure_editable(decision)
     if expected_lock_version is not None and expected_lock_version != decision.lock_version:
         raise DecisionError("Der Finanzbeschluss wurde inzwischen geändert.", code="stale_version")
-    account: LedgerAccount | None = None
     if account_public_id is not None:
         account = _budgetable_account(db, decision.tenant_id, decision.book_id, account_public_id)
-        if account.id != decision.ledger_account_id:
-            # Konto gewechselt: alte Budgetzeile des Beschlusses lösen, neue setzen.
-            budget_service.remove_decision_line(db, _budget_id(db, decision), decision.id)
-            decision.ledger_account_id = account.id
+        # Konto gewechselt: der Trigger rechnet beim Flush altes und neues Konto neu (Summe je Konto).
+        decision.ledger_account_id = account.id
     if title is not None:
         decision.title = _clean_title(title)
     if amount_rappen is not None:
@@ -176,23 +185,14 @@ def update_decision(
         decision.note = _clean_note(note)
     decision.updated_by = actor_user_id
     decision.lock_version += 1
-    db.flush()
-    resolved = account or db.get(LedgerAccount, decision.ledger_account_id)
-    _sync_budget_line(db, decision, resolved, actor_user_id=actor_user_id)
+    db.flush()  # Trigger gleicht die Summenzeile(n) ab.
     return decision
 
 
-def _budget_id(db: Session, decision: FinanceDecision) -> int:
-    budget = budget_service.get_budget(db, decision.book_id, decision.fiscal_year_id)
-    return budget.id if budget is not None else 0
-
-
 def delete_decision(db: Session, decision: FinanceDecision, *, actor_user_id: int | None) -> None:
-    """Entwurf löschen und die abgeleitete Budgetzeile entfernen (abgeschlossene bleiben)."""
+    """Entwurf löschen; der Trigger rechnet die summierte Budgetzeile neu bzw. entfernt sie beim letzten
+    Beschluss des Kontos (abgeschlossene bleiben)."""
     _ensure_editable(decision)
-    budget = budget_service.get_budget(db, decision.book_id, decision.fiscal_year_id)
-    if budget is not None:
-        budget_service.remove_decision_line(db, budget.id, decision.id)
     db.delete(decision)
     db.flush()
 
@@ -223,6 +223,19 @@ def freeze_for_protocol(db: Session, protocol: Protocol) -> int:
 
 
 @dataclass
+class DecisionSupplement:
+    """Ein einzelner Beschluss in der Nachtrags-Liste eines Kontos (Verlauf)."""
+
+    public_id: uuid.UUID
+    title: str
+    amount_rappen: int
+    status: str
+    decided_at: datetime | None
+    created_at: datetime | None
+    is_current: bool
+
+
+@dataclass
 class DecisionComparison:
     decision: FinanceDecision
     account_public_id: uuid.UUID
@@ -233,28 +246,66 @@ class DecisionComparison:
     currency: str
     fiscal_year_label: str | None
     fiscal_year_closed: bool
+    # Eigener Betrag dieses Beschlusses und die beschlossene Gesamtsumme des Kontos (Nachtragskredit).
+    decision_amount_rappen: int
     budget_rappen: int
     actual_rappen: int
     remaining_rappen: int
     over_budget: bool
     usage_permille: int | None
+    replaced_manual_budget: bool
+    supplements: list[DecisionSupplement]
+
+
+def _supplements(db: Session, decision: FinanceDecision) -> list[DecisionSupplement]:
+    """Alle Beschlüsse desselben Kontos im selben Buch/Jahr (Nachträge), in Anlagereihenfolge. Rein
+    lesend, auf den Mandanten des Beschlusses gescoped (RLS trägt zusätzlich)."""
+    rows = db.scalars(
+        select(FinanceDecision)
+        .where(
+            FinanceDecision.tenant_id == decision.tenant_id,
+            FinanceDecision.book_id == decision.book_id,
+            FinanceDecision.fiscal_year_id == decision.fiscal_year_id,
+            FinanceDecision.ledger_account_id == decision.ledger_account_id,
+        )
+        .order_by(FinanceDecision.id)
+    ).all()
+    return [
+        DecisionSupplement(
+            public_id=row.public_id, title=row.title, amount_rappen=int(row.amount_rappen),
+            status=row.status, decided_at=row.decided_at, created_at=row.created_at,
+            is_current=row.id == decision.id,
+        )
+        for row in rows
+    ]
 
 
 def comparison(db: Session, decision: FinanceDecision) -> DecisionComparison:
-    """Beschlossener Betrag gegen das Ist des budgetierten Kontos im Geschäftsjahr. Das Ist kommt aus
-    ``budget_service.account_actuals`` (unabhängig aus den Hauptbuch-Zeilen), dieselbe Quelle wie die
-    Erfolgsrechnung und die Budget-Ansicht - so stimmen Beschluss, Budget und Bericht überein."""
+    """Beschlossenes Budget gegen das Ist des budgetierten Kontos im Geschäftsjahr. Das beschlossene
+    Budget ist die **Summe aller Beschlüsse** des Kontos (Nachtragskredit), unabhängig hier aus den
+    ``finance_decision``-Zeilen aufsummiert (dieselbe Summe, die der Trigger in die Budgetzeile schreibt).
+    Das Ist kommt aus ``budget_service.account_actuals`` (unabhängig aus den Hauptbuch-Zeilen), dieselbe
+    Quelle wie die Erfolgsrechnung und die Budget-Ansicht - so stimmen Beschluss, Budget und Bericht
+    überein."""
     book = db.get(FinanceBook, decision.book_id)
     year = db.get(FiscalYear, decision.fiscal_year_id)
     account = db.get(LedgerAccount, decision.ledger_account_id)
     actual = int(budget_service.account_actuals(db, book, year).get(account.id, 0))
-    budget_rappen = int(decision.amount_rappen)
+    budget_rappen = int(db.scalar(
+        select(func.coalesce(func.sum(FinanceDecision.amount_rappen), 0)).where(
+            FinanceDecision.book_id == decision.book_id,
+            FinanceDecision.fiscal_year_id == decision.fiscal_year_id,
+            FinanceDecision.ledger_account_id == account.id,
+        )
+    ) or 0)
     return DecisionComparison(
         decision=decision, account_public_id=account.public_id, account_number=account.number,
         account_name=account.name, account_kind=account.kind, account_is_group=account.is_group,
         currency=book.currency, fiscal_year_label=year.label, fiscal_year_closed=year.status == "closed",
-        budget_rappen=budget_rappen, actual_rappen=actual,
+        decision_amount_rappen=int(decision.amount_rappen), budget_rappen=budget_rappen, actual_rappen=actual,
         remaining_rappen=budget_math.remaining_rappen(budget_rappen, actual),
         over_budget=budget_math.is_over_budget(account.kind, budget_rappen, actual),
         usage_permille=budget_math.usage_permille(budget_rappen, actual),
+        replaced_manual_budget=bool(decision.replaced_manual_budget),
+        supplements=_supplements(db, decision),
     )

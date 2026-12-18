@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -172,6 +173,7 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
   if (state === "loading") return <div className="muted">{t("decision.loading")}</div>;
 
   const canEdit = canManage && editable;
+  const hasSupplements = (decision?.supplements?.length ?? 0) > 1;
 
   return (
     <div className="finance-decision-block">
@@ -187,8 +189,15 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
             {`${decision.account_number ? `${decision.account_number} ` : ""}${decision.account_name ?? ""}`.trim() || "—"}
             {decision.fiscal_year_label ? ` · ${decision.fiscal_year_label}` : ""}
           </p>
+          {decision.replaced_manual_budget ? (
+            <StatusBanner tone="info" message={t("decision.replacedManual")} />
+          ) : null}
           <div className="finance-decision-tiles">
-            <StatTile label={t("decision.tileDecided")} value={money(decision.amount_rappen, decision.currency)} />
+            <StatTile
+              label={hasSupplements ? t("decision.tileDecidedTotal") : t("decision.tileDecided")}
+              value={money(decision.budget_total_rappen, decision.currency)}
+              hint={hasSupplements ? t("decision.ownShare", { amount: money(decision.amount_rappen, decision.currency) }) : undefined}
+            />
             <StatTile label={t("decision.tileActual")} value={money(decision.actual_rappen, decision.currency)} />
             <StatTile
               label={t("decision.tileRemaining")}
@@ -198,6 +207,29 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
           </div>
           {decision.over_budget ? (
             <StatusBanner tone="warning" message={t("decision.overWarning")} />
+          ) : null}
+          {hasSupplements ? (
+            <div className="finance-decision-supplements">
+              <p className="field-label">{t("decision.supplementsTitle")}</p>
+              <DataTable
+                columns={[
+                  { key: "title", label: t("decision.colTitle") },
+                  { key: "amount", label: t("decision.colAmount"), numeric: true },
+                  { key: "status", label: t("decision.colStatus") },
+                ]}
+              >
+                {decision.supplements.map((s) => (
+                  <tr key={s.id} className={s.is_current ? "finance-decision-supplement-current" : undefined}>
+                    <td>
+                      {s.title}
+                      {s.is_current ? <> <Badge variant="info">{t("decision.supplementCurrent")}</Badge></> : null}
+                    </td>
+                    <td className="num num-end">{money(s.amount_rappen, decision.currency)}</td>
+                    <td>{t(s.status === "decided" ? "decision.statusDecided" : "decision.statusDraft")}</td>
+                  </tr>
+                ))}
+              </DataTable>
+            </div>
           ) : null}
           {decision.note ? <p className="finance-decision-note">{decision.note}</p> : null}
           {canEdit && decision.editable ? (

@@ -14,7 +14,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
 from app.api.routes import finance_accounting as acc_routes
@@ -254,6 +254,29 @@ def test_update_decision_syncs_budget_line_and_amount(db):
     assert int(line.amount_rappen) == 25_000
 
 
+def test_update_decision_account_change_moves_budget_line(db):
+    """Konto eines Beschlusses wechseln: die Summenzeile des alten Kontos verschwindet (verwaist), die des
+    neuen entsteht - der Trigger rechnet beide Seiten neu."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    old_acc = accounts["material"]
+    new_acc = accounts["pfila_food"]
+    decision = finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=old_acc.public_id,
+        title="Kredit", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    finance_decision_service.update_decision(
+        db, decision, account_public_id=new_acc.public_id, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    db.expire_all()
+    budget = budget_service.get_budget(db, book.id, year.id)
+    old_line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == old_acc.id))
+    new_line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == new_acc.id))
+    assert old_line is None
+    assert new_line is not None and int(new_line.amount_rappen) == 10_000 and new_line.decision_id == decision.id
+
+
 def test_freeze_on_close_then_immutable(db):
     tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
     account = accounts["material"]
@@ -293,21 +316,127 @@ def test_delete_decision_removes_budget_line(db):
 # ── DB-Guards / Validierung ─────────────────────────────────────────────────────
 
 
-def test_decision_rejects_account_with_manual_budget(db):
+def test_decision_takes_over_manual_budget_with_hint(db):
+    """Paket 2b (iii): statt Ablehnung übernimmt der erste Beschluss ein bestehendes manuelles Budget
+    desselben Kontos - die Zeile wird auf ``source = decision`` umgestellt und mit dem Beschluss
+    verknüpft; der Beschluss merkt sich den Hinweis ``replaced_manual_budget``."""
     tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
     account = accounts["material"]
     # Manuelles Budget zuerst setzen.
     budget = budget_service.ensure_budget(db, tenant.id, book.id, year.id, actor_user_id=admin.user_id)
-    budget_service.set_line(db, budget, account.public_id, amount_rappen=5_000, note=None, actor_user_id=admin.user_id)
+    manual = budget_service.set_line(db, budget, account.public_id, amount_rappen=5_000, note="manuell", actor_user_id=admin.user_id)
     db.flush()
-    # Ein Beschluss auf dasselbe Konto überschreibt das manuelle Budget nicht still -> klare Ablehnung
-    # (als DecisionError, nicht als 500).
-    with pytest.raises(DecisionError) as exc:
-        finance_decision_service.create_decision(
-            db, tenant.id, element, book, year, account_public_id=account.public_id,
-            title="Material", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
-        )
-    assert exc.value.code == "account_has_manual_budget"
+    assert manual.decision_id is None
+    decision = finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=account.public_id,
+        title="Material", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    db.expire_all()
+    line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id))
+    # Dieselbe (ehemals manuelle) Zeile, jetzt auf den Beschluss umgestellt und auf dessen Betrag.
+    assert line is not None and line.decision_id == decision.id
+    assert int(line.amount_rappen) == 10_000
+    assert decision.replaced_manual_budget is True
+    # Zweiter Beschluss auf demselben Konto übernimmt kein manuelles Budget mehr.
+    e2 = make_protocol_element(db, protocol.id, sort_index=1)
+    second = finance_decision_service.create_decision(
+        db, tenant.id, e2, book, year, account_public_id=account.public_id,
+        title="Nachtrag", amount_rappen=3_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    assert second.replaced_manual_budget is False
+
+
+def test_multiple_decisions_sum_into_budget_line(db):
+    """Paket 2b (ii): mehrere Beschlüsse je Konto/Jahr summieren sich (Nachtragskredit). Unabhängige
+    Nachrechnung: die summierte Budgetzeile = Summe der ``finance_decision``-Beträge."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    account = accounts["material"]
+    amounts = [10_000, 3_500, 1_250, 90]
+    decisions = []
+    for i, amount in enumerate(amounts):
+        el = element if i == 0 else make_protocol_element(db, protocol.id, sort_index=i)
+        decisions.append(finance_decision_service.create_decision(
+            db, tenant.id, el, book, year, account_public_id=account.public_id,
+            title=f"Beschluss {i}", amount_rappen=amount, note=None, actor_user_id=admin.user_id,
+        ))
+        db.flush()
+    db.expire_all()
+    budget = budget_service.get_budget(db, book.id, year.id)
+    line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id))
+    # Unabhängige Nachrechnung direkt aus den Beschluss-Zeilen.
+    ref = db.scalar(select(func.coalesce(func.sum(FinanceDecision.amount_rappen), 0)).where(
+        FinanceDecision.book_id == book.id, FinanceDecision.fiscal_year_id == year.id,
+        FinanceDecision.ledger_account_id == account.id,
+    ))
+    assert int(line.amount_rappen) == int(ref) == sum(amounts)
+    # Genau eine Zeile je Konto (uq_budget_line_account bleibt), decision_id = kleinste Beschluss-Id.
+    assert line.decision_id == min(d.id for d in decisions)
+    # comparison() zeigt die Gesamtsumme und den eigenen Betrag je Beschluss, plus den Verlauf.
+    comp = finance_decision_service.comparison(db, decisions[1])
+    assert comp.budget_rappen == sum(amounts)
+    assert comp.decision_amount_rappen == amounts[1]
+    assert [s.amount_rappen for s in comp.supplements] == amounts
+    assert sum(1 for s in comp.supplements if s.is_current) == 1
+
+
+def test_delete_one_supplement_keeps_remaining_sum(db):
+    """Einen Nachtrag löschen reduziert die Summe; die Zeile bleibt, solange ein Beschluss bleibt.
+    Erst der letzte entfernt sie (SET NULL + Trigger, nicht CASCADE)."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    account = accounts["material"]
+    e2 = make_protocol_element(db, protocol.id, sort_index=1)
+    d1 = finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=account.public_id,
+        title="Kredit", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    d2 = finance_decision_service.create_decision(
+        db, tenant.id, e2, book, year, account_public_id=account.public_id,
+        title="Nachtrag", amount_rappen=4_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    budget = budget_service.get_budget(db, book.id, year.id)
+
+    def _line():
+        db.expire_all()
+        return db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id))
+
+    assert int(_line().amount_rappen) == 14_000
+    # d1 (die kleinste, als decision_id eingetragene) löschen: Zeile bleibt, Summe = d2.
+    finance_decision_service.delete_decision(db, d1, actor_user_id=admin.user_id)
+    db.flush()
+    line = _line()
+    assert line is not None and int(line.amount_rappen) == 4_000 and line.decision_id == d2.id
+    # letzten löschen: Zeile verschwindet.
+    finance_decision_service.delete_decision(db, d2, actor_user_id=admin.user_id)
+    db.flush()
+    assert _line() is None
+
+
+def test_element_delete_recomputes_sum(db):
+    """Löschen des Protokoll-Elements (FK-CASCADE auf finance_decision) rechnet die Summe über den
+    Trigger neu - auch ohne den Dienst."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    account = accounts["material"]
+    e2 = make_protocol_element(db, protocol.id, sort_index=1)
+    finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=account.public_id,
+        title="Kredit", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    finance_decision_service.create_decision(
+        db, tenant.id, e2, book, year, account_public_id=account.public_id,
+        title="Nachtrag", amount_rappen=4_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    budget = budget_service.get_budget(db, book.id, year.id)
+    db.delete(element)  # ein Element -> ein Beschluss weg
+    db.flush()
+    db.expire_all()
+    line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id))
+    assert line is not None and int(line.amount_rappen) == 4_000
 
 
 def test_element_delete_cascades_budget_line(db):

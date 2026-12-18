@@ -1014,7 +1014,9 @@
       "generic": "Impossible d’enregistrer.",
       "decision_managed": "Cette ligne de budget provient d’une décision financière et se modifie là-bas."
     },
-    "fromDecision": "issu d’une décision"
+    "fromDecision": "issu d’une décision",
+    "fromDecisionCount": "de {count} décisions",
+    "replacedManual": "budget manuel remplacé"
   },
   "reports": {
     "lead": "Bilan, compte de résultat et vue d’ensemble.",
@@ -1571,6 +1573,14 @@
     "tileDecided": "Décidé",
     "tileActual": "Réel",
     "tileRemaining": "Reste",
+    "tileDecidedTotal": "Décidé (total)",
+    "ownShare": "dont cette décision : {amount}",
+    "supplementsTitle": "Décisions et crédits supplémentaires",
+    "colTitle": "Titre",
+    "colAmount": "Montant",
+    "colStatus": "Statut",
+    "supplementCurrent": "cette décision",
+    "replacedManual": "Le budget manuel précédent de ce compte a été remplacé par la décision.",
     "usage": "{percent}% utilisé",
     "overWarning": "Le réel dépasse le montant décidé – une nouvelle décision ou une augmentation est nécessaire.",
     "bookingWarning": "Cette dépense dépasse le budget de {account} de {amount} – une décision ou une augmentation est nécessaire.",
@@ -1587,7 +1597,6 @@
       "decided_frozen": "La décision financière est clôturée avec le procès-verbal.",
       "stale_version": "La décision financière a été modifiée entre-temps. Veuillez recharger.",
       "decision_exists": "Cet élément a déjà une décision financière.",
-      "account_has_decision": "Ce compte a déjà une autre décision financière.",
       "year_book_mismatch": "L’exercice et le livre ne correspondent pas."
     }
   }

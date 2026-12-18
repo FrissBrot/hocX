@@ -1014,7 +1014,9 @@
       "generic": "Could not be saved.",
       "decision_managed": "This budget line comes from a financial decision and is changed there."
     },
-    "fromDecision": "from decision"
+    "fromDecision": "from decision",
+    "fromDecisionCount": "from {count} decisions",
+    "replacedManual": "manual budget replaced"
   },
   "reports": {
     "lead": "Balance sheet, income statement and overview.",
@@ -1571,6 +1573,14 @@
     "tileDecided": "Decided",
     "tileActual": "Actual",
     "tileRemaining": "Remaining",
+    "tileDecidedTotal": "Decided (total)",
+    "ownShare": "of which this decision: {amount}",
+    "supplementsTitle": "Decisions and supplements",
+    "colTitle": "Title",
+    "colAmount": "Amount",
+    "colStatus": "Status",
+    "supplementCurrent": "this decision",
+    "replacedManual": "This account's previous manual budget was replaced by the decision.",
     "usage": "{percent}% used",
     "overWarning": "The actual exceeds the decided amount – a new decision or an increase is required.",
     "bookingWarning": "This expense exceeds the budget for {account} by {amount} – a decision or an increase is required.",
@@ -1587,7 +1597,6 @@
       "decided_frozen": "The financial decision is finalized with the minutes.",
       "stale_version": "The financial decision has changed in the meantime. Please reload.",
       "decision_exists": "This element already has a financial decision.",
-      "account_has_decision": "This account already has another financial decision.",
       "year_book_mismatch": "The financial year and book do not match."
     }
   }
