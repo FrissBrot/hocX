@@ -291,6 +291,18 @@ Erlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist ke
 **Warum wähle ich ein Konto für eine Busse nicht?**
 Bussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.
 
+## Buchhaltung einschalten {#buchhaltung-einschalten}
+
+Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision. Unter **Einstellungen › Finanzen › Buchhaltung** schaltest du die doppelte Buchhaltung ein. Der zweistufige Dialog fragt zuerst nach einem Kontenrahmen (Jugendorganisation oder Organisation allgemein) und danach nach den Kontonummern für deine Geldkonten aus dem Kassenbuch. Danach erscheinen unter **Kasse** die Reiter **Kontenplan**, **Journal** und **Berichte**. Das Kassenbuch bleibt unverändert; ausgeschaltet ändert sich nichts. Rechnungen werden mit Buchhaltung beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.
+
+## Kontenplan {#kontenplan}
+
+Der Kontenplan (**Kasse › Kontenplan**) zeigt alle Konten der Buchhaltung nach Nummer, gegliedert in Gruppen (zum Beispiel 100 Aktiven, 300 Aufwand, 400 Ertrag). Jede Gruppe lässt sich auf- und zuklappen und zeigt ihre Summe. Mit «Konto hinzufügen» legst du ein Konto an (Nummer, Name, Art, Gruppe), mit «Gruppe hinzufügen» eine Gruppe, mit «Vorlage anwenden» ergänzt du einen fertigen Kontenrahmen. Die Kontonummer ist 1 bis 6 Ziffern lang und je Organisation eindeutig. Systemkonten (Debitoren, Kreditoren, Eigenkapital, Eröffnung, Umbuchung) kannst du nicht löschen; ein Konto mit Buchungen lässt sich nur archivieren. Im Kassenbuch wählst du weiter eine Kategorie – dafür musst du nichts ändern.
+
+## Journal {#journal}
+
+Das Journal (**Kasse › Journal**) listet alle Buchungen mit Nummer, Datum, Text, Soll- und Haben-Konto und Betrag. Sammelbuchungen mit mehr als zwei Zeilen kannst du aufklappen. Mit «Neue Buchung» öffnest du die Buchungsmaske: Jede Zeile hat ein Konto und einen Betrag auf der Soll- oder der Haben-Seite. **Soll** steht links (wohin das Geld fliesst), **Haben** rechts (woher es kommt). Die Summe Soll muss gleich der Summe Haben sein; erst dann lässt sich buchen. Vorlagen füllen häufige Buchungen vor, und du kannst Belege anhängen. Gebuchtes korrigierst du nur über einen **Storno mit Begründung** – Bearbeiten und Löschen gibt es nicht. In einem abgeschlossenen Geschäftsjahr sind alle Buchungen gesperrt.
+
 ## Berichte {#berichte}
 
 Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte** mit vier Ansichten:

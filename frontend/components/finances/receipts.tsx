@@ -45,12 +45,14 @@ export function rejectionMessages(rejected: FinanceReceiptUploadResult["rejected
  * Lädt Belege einzeln hoch (je Anfrage eine Datei: das Grössenlimit gilt je Datei, nicht je Stapel).
  * Wirft beim ersten Netzwerk-/Rechtefehler; abgelehnte Dateien kommen in `rejected` zurück.
  */
-export async function uploadReceipts(transactionId: string, files: File[]): Promise<FinanceReceiptUploadResult> {
+export async function uploadReceipts(
+  transactionId: string, files: File[], basePath = "/api/finance/transactions",
+): Promise<FinanceReceiptUploadResult> {
   const result: FinanceReceiptUploadResult = { created: [], rejected: [] };
   for (const file of files) {
     const body = new FormData();
     body.append("files", file, file.name);
-    const part = await browserApiFetch<FinanceReceiptUploadResult>(`/api/finance/transactions/${transactionId}/receipts`, {
+    const part = await browserApiFetch<FinanceReceiptUploadResult>(`${basePath}/${transactionId}/receipts`, {
       method: "POST",
       body,
       timeoutMs: LONG_RUNNING_TIMEOUT_MS,
@@ -124,10 +126,12 @@ type ListProps = {
   canWrite: boolean;
   /** Neue Anzahl nach Upload/Löschen (für die Zeile in der Kasse). */
   onCountChange?: (count: number) => void;
+  /** Basis-Pfad der Belege: Standard Kassenbuch-Buchung, für Journalbuchungen `/api/finance/journal`. */
+  basePath?: string;
 };
 
 /** Belege einer gespeicherten Buchung: Liste mit Vorschau, Download, Löschen und Hochladen. */
-export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProps) {
+export function ReceiptList({ transactionId, canWrite, onCountChange, basePath = "/api/finance/transactions" }: ListProps) {
   const t = useTranslations("finances");
   const locale = useLocale();
   const confirm = useConfirm();
@@ -142,13 +146,13 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      const list = await browserApiFetch<FinanceReceipt[]>(`/api/finance/transactions/${transactionId}/receipts`);
+      const list = await browserApiFetch<FinanceReceipt[]>(`${basePath}/${transactionId}/receipts`);
       setReceipts(list ?? []);
       countRef.current?.((list ?? []).length);
     } catch {
       setFailed(true);
     }
-  }, [transactionId]);
+  }, [transactionId, basePath]);
 
   useEffect(() => {
     void load();
@@ -157,7 +161,7 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
   async function add(files: File[]) {
     setBusy(true);
     try {
-      const result = await uploadReceipts(transactionId, files);
+      const result = await uploadReceipts(transactionId, files, basePath);
       if (result.created.length > 0) showToast(t("receipts.uploaded", { count: result.created.length }), "success");
       for (const message of rejectionMessages(result.rejected, t)) showToast(message, "error");
     } catch (error) {
@@ -296,11 +300,12 @@ export function ReceiptsDialog({
   canWrite,
   onClose,
   onCountChange,
+  basePath,
 }: ListProps & { description: string; onClose: () => void }) {
   const t = useTranslations("finances");
   return (
     <Modal open title={t("receipts.dialogTitle")} description={description} onClose={onClose}>
-      <ReceiptList transactionId={transactionId} canWrite={canWrite} onCountChange={onCountChange} />
+      <ReceiptList transactionId={transactionId} canWrite={canWrite} onCountChange={onCountChange} basePath={basePath} />
     </Modal>
   );
 }

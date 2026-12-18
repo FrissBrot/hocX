@@ -2630,7 +2630,34 @@
    "part": 0
   },
   {
-   "id": "finanzen#berichte#23",
+   "id": "finanzen#buchhaltung-einschalten#23",
+   "page": "benutzer/finanzen/",
+   "anchor": "buchhaltung-einschalten",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Buchhaltung einschalten",
+   "text": "Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision. Unter Einstellungen › Finanzen › Buchhaltung schaltest du die doppelte Buchhaltung ein. Der zweistufige Dialog fragt zuerst nach einem Kontenrahmen (Jugendorganisation oder Organisation allgemein) und danach nach den Kontonummern für deine Geldkonten aus dem Kassenbuch. Danach erscheinen unter Kasse die Reiter Kontenplan, Journal und Berichte. Das Kassenbuch bleibt unverändert; ausgeschaltet ändert sich nichts. Rechnungen werden mit Buchhaltung beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#kontenplan#24",
+   "page": "benutzer/finanzen/",
+   "anchor": "kontenplan",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Kontenplan",
+   "text": "Der Kontenplan (Kasse › Kontenplan) zeigt alle Konten der Buchhaltung nach Nummer, gegliedert in Gruppen (zum Beispiel 100 Aktiven, 300 Aufwand, 400 Ertrag). Jede Gruppe lässt sich auf- und zuklappen und zeigt ihre Summe. Mit «Konto hinzufügen» legst du ein Konto an (Nummer, Name, Art, Gruppe), mit «Gruppe hinzufügen» eine Gruppe, mit «Vorlage anwenden» ergänzt du einen fertigen Kontenrahmen. Die Kontonummer ist 1 bis 6 Ziffern lang und je Organisation eindeutig. Systemkonten (Debitoren, Kreditoren, Eigenkapital, Eröffnung, Umbuchung) kannst du nicht löschen; ein Konto mit Buchungen lässt sich nur archivieren. Im Kassenbuch wählst du weiter eine Kategorie – dafür musst du nichts ändern.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#journal#25",
+   "page": "benutzer/finanzen/",
+   "anchor": "journal",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Journal",
+   "text": "Das Journal (Kasse › Journal) listet alle Buchungen mit Nummer, Datum, Text, Soll- und Haben-Konto und Betrag. Sammelbuchungen mit mehr als zwei Zeilen kannst du aufklappen. Mit «Neue Buchung» öffnest du die Buchungsmaske: Jede Zeile hat ein Konto und einen Betrag auf der Soll- oder der Haben-Seite. Soll steht links (wohin das Geld fliesst), Haben rechts (woher es kommt). Die Summe Soll muss gleich der Summe Haben sein; erst dann lässt sich buchen. Vorlagen füllen häufige Buchungen vor, und du kannst Belege anhängen. Gebuchtes korrigierst du nur über einen Storno mit Begründung – Bearbeiten und Löschen gibt es nicht. In einem abgeschlossenen Geschäftsjahr sind alle Buchungen gesperrt.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#berichte#26",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2639,7 +2666,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#berichte#24",
+   "id": "finanzen#berichte#27",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2648,7 +2675,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#25",
+   "id": "finanzen#rechnungen#28",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2657,7 +2684,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#26",
+   "id": "finanzen#rechnungen#29",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2666,7 +2693,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#27",
+   "id": "finanzen#beitraege#30",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2675,7 +2702,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#28",
+   "id": "finanzen#beitraege#31",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2684,7 +2711,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#29",
+   "id": "finanzen#bankabgleich#32",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2693,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#30",
+   "id": "finanzen#erinnerungen#33",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",

@@ -17,7 +17,7 @@ import type { FinanceBook } from "@/types/api";
 type Props = {
   /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13),
    * /finances/reports = «Berichte» (F3, 1.18), /finances/invoices = «Rechnungen» (F4, 1.18). */
-  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports" | "/finances/invoices" | "/finances/dues" | "/finances/bank";
+  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports" | "/finances/invoices" | "/finances/dues" | "/finances/bank" | "/finances/accounts" | "/finances/journal";
   /** Reiter «Konten» nur mit finances.read (die Route /finances prüft es selbst). */
   showAccountsTab: boolean;
   /** Zähler am Reiter «Bussen»: Anzahl offener Bussen (null = unbekannt, kein Abzeichen). */
@@ -40,16 +40,23 @@ export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExt
   const t = useTranslations("finances");
   const tNav = useTranslations("nav");
   const searchParams = useSearchParams() ?? new URLSearchParams();
-  // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15); «Berichte» nur mit Buchhaltung (F3);
-  // «Rechnungen» nur mit Feature «invoicing» (F4)
-  const tabs = financeTabs(tNav, useFinesEnabled(), useAccountingEnabled(), useInvoicingEnabled(), useAccountingEnabled())
-    // Konten, Jahre, Berichte, Rechnungen und Bankabgleich brauchen finances.read (die Routen prüfen es selbst)
-    .filter((tab) => showAccountsTab || (tab.href !== "/finances" && tab.href !== "/finances/years" && tab.href !== "/finances/reports" && tab.href !== "/finances/invoices" && tab.href !== "/finances/dues" && tab.href !== "/finances/bank"))
-    .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));
-  // Buch-Umschalter und Buchname erst ab dem zweiten (nicht archivierten) Buch (FB, 1.18)
+  // Buch-Umschalter und Buchname erst ab dem zweiten (nicht archivierten) Buch (FB, 1.18); das aktive
+  // Buch (auch beim einzigen) steuert die doppischen Reiter.
   const activeBooks = (books ?? []).filter((book) => !book.is_archived);
   const hasSwitcher = activeBooks.length > 1;
-  const currentBook = hasSwitcher ? resolveActiveBook(activeBooks, searchParams.get("book")) : null;
+  const activeBook = resolveActiveBook(activeBooks, searchParams.get("book"));
+  const currentBook = hasSwitcher ? activeBook : null;
+  const accountingEnabled = useAccountingEnabled();
+  // Doppische Reiter (Kontenplan, Journal, Berichte) nur mit eingeschalteter Buchhaltung UND aktivem
+  // Buch «method=double» (F-Journal, 1.18). Ohne Buch-Angabe (Seiten, die keine Bücher laden) genügt
+  // der Buchhaltungs-Schalter wie bisher.
+  const showDouble = accountingEnabled && (activeBook ? activeBook.method === "double" : true);
+  // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15); «Rechnungen» nur mit Feature
+  // «invoicing» (F4); Bankabgleich (F6) mit Buchhaltung.
+  const tabs = financeTabs(tNav, useFinesEnabled(), showDouble, useInvoicingEnabled(), accountingEnabled)
+    // Alle Reiter ausser «Bussen» brauchen finances.read (die Routen prüfen es selbst)
+    .filter((tab) => showAccountsTab || tab.href === "/fines")
+    .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));
   return (
     <div className="kasse-head">
       <div className="page-header">

@@ -1536,6 +1536,54 @@
         "fr": "hitobito rôles fonction liste compter exclure fusionner cercle de lecture",
         "it": "hitobito ruoli funzione lista contare escludere unire circolo di lettura"
       }
+    },
+    {
+      "id": "finances.accounts",
+      "kind": "page",
+      "route": "/finances/accounts",
+      "title_key": "nav.financeChart",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "kontenplan"
+      },
+      "hint": {
+        "de": "Konten der doppelten Buchhaltung nach Nummer, mit Gruppen und Saldo.",
+        "en": "Accounts of the double-entry accounting by number, with groups and balance.",
+        "fr": "Comptes de la comptabilité en partie double par numéro, avec groupes et solde.",
+        "it": "Conti della contabilità in partita doppia per numero, con gruppi e saldo."
+      },
+      "keywords": {
+        "de": "kontenplan konto nummer gruppe aktiven passiven aufwand ertrag kontenrahmen",
+        "en": "chart of accounts account number group assets liabilities expense income",
+        "fr": "plan comptable compte numéro groupe actif passif charge produit",
+        "it": "piano dei conti conto numero gruppo attivo passivo costo ricavo"
+      }
+    },
+    {
+      "id": "finances.journal",
+      "kind": "page",
+      "route": "/finances/journal",
+      "title_key": "nav.financeJournal",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "journal"
+      },
+      "hint": {
+        "de": "Alle Soll/Haben-Buchungen ansehen, filtern, stornieren und neu erfassen.",
+        "en": "View, filter, reverse and create all debit/credit entries.",
+        "fr": "Consulter, filtrer, extourner et créer toutes les écritures débit/crédit.",
+        "it": "Visualizzare, filtrare, stornare e creare tutte le registrazioni dare/avere."
+      },
+      "keywords": {
+        "de": "journal buchung soll haben storno sammelbuchung beleg buchungsmaske",
+        "en": "journal entry debit credit reversal compound receipt",
+        "fr": "journal écriture débit crédit extourne composée justificatif",
+        "it": "giornale registrazione dare avere storno composta giustificativo"
+      }
     }
   ]
 }

@@ -112,5 +112,7 @@
   "financeReports": "Rapporti",
   "financeInvoices": "Fatture",
   "financeDues": "Contributi",
-  "financeBank": "Riconciliazione"
+  "financeBank": "Riconciliazione",
+  "financeChart": "Piano dei conti",
+  "financeJournal": "Giornale"
 }

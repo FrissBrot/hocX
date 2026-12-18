@@ -112,5 +112,7 @@
   "financeReports": "Reports",
   "financeInvoices": "Invoices",
   "financeDues": "Dues",
-  "financeBank": "Bank matching"
+  "financeBank": "Bank matching",
+  "financeChart": "Chart of accounts",
+  "financeJournal": "Journal"
 }

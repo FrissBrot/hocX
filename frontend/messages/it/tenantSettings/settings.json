@@ -125,7 +125,44 @@
     "finesSaveFailed": "Non è stato possibile salvare l'impostazione.",
     "finesOffConfirmTitle": "Disattivare le multe?",
     "finesOffConfirmMessage": "Le multe spariscono da hocX per tutte le persone dell'organizzazione e non vengono create nuove multe. Multe, tariffe e regole esistenti restano salvate; le entrate registrate restano nella cassa.",
-    "finesOffConfirmLabel": "Disattiva"
+    "finesOffConfirmLabel": "Disattiva",
+    "accountingTitle": "Contabilità",
+    "accountingDescription": "Per organizzazioni che necessitano di bilancio e conto economico, ad esempio per la revisione.",
+    "accountingConsequences": "Contabilità in partita doppia con bilancio e conto economico. In «Cassa» si aggiungono piano dei conti, giornale e rapporti. Il libro cassa resta invariato. Le fatture sono registrate all’emissione, non solo al pagamento. L’attivazione è registrata nel log di audit.",
+    "accountingReadOnly": "La contabilità non è più inclusa pienamente nell’abbonamento. L’attivazione sarà di nuovo possibile una volta sottoscritta.",
+    "accountingEnabledLabel": "Contabilità attivata",
+    "accountingSince": "dal {date}",
+    "accountingEnabledHelp": "Piano dei conti, giornale e rapporti sono disponibili in «Cassa».",
+    "accountingTurnOn": "Attiva contabilità",
+    "accountingTurnOff": "Disattiva contabilità",
+    "accountingOn": "Contabilità attivata",
+    "accountingOff": "Contabilità disattivata",
+    "accountingSaveFailed": "Impossibile salvare l’impostazione.",
+    "accountingNumberTaken": "Un numero di conto è già in uso o riservato al modello.",
+    "accountingOffConfirmTitle": "Disattivare la contabilità?",
+    "accountingOffConfirmMessage": "Piano dei conti, giornale e rapporti scompaiono. I dati restano e tornano dopo la riattivazione. Il libro cassa continua invariato.",
+    "accountingOffConfirmLabel": "Disattiva",
+    "accountingWizardTitle": "Attiva contabilità",
+    "accountingStep": "Passo {step} di {total}",
+    "accountingBack": "Indietro",
+    "accountingCancel": "Annulla",
+    "accountingNext": "Avanti",
+    "accountingSaving": "Attivazione …",
+    "accountingChartIntro": "Scegli un piano dei conti di base. Il modello aggiunge solo i conti mancanti.",
+    "accountingChartLabel": "Scegli un modello",
+    "accountingChartNote": "Non cambia nulla nel libro cassa. Puoi modificare i conti in seguito.",
+    "accountingMoneyIntro": "I tuoi conti di liquidità dal libro cassa ricevono un numero. Puoi modificare i suggerimenti.",
+    "accountingNoMoney": "Nessun conto di liquidità trovato nel libro cassa.",
+    "accountingMoneyNumberAria": "Numero di conto per {name}",
+    "accountingMoneyNote": "I conti di liquidità restano invariati nel libro cassa.",
+    "accountingChart": {
+      "jugendverein": "Organizzazione giovanile (100–500)",
+      "verein": "Organizzazione generale"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Piano sul modello della Jungwacht, con gruppi campo.",
+      "verein": "Piano snello per organizzazioni senza campi."
+    }
   },
   "financeSettingsPage": {
     "description": "Impostazioni per i conti e le multe dell'organizzazione."

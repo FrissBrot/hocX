@@ -1583,3 +1583,34 @@
   justify-content: flex-end;
   margin-bottom: var(--space-3);
 }
+
+/* Buchhaltung einschalten (F-Journal, 1.18) ───────────────────────────────── */
+/* Buchhaltung einschalten (Mockup Nr. 27) */
+.finance-accounting-switch { display: grid; gap: var(--space-3); }
+.finance-accounting-state { margin: 0; }
+.finance-accounting-wizard { display: grid; gap: var(--space-3); }
+.finance-accounting-charts { display: grid; gap: var(--space-3); }
+.finance-accounting-chart-card {
+  display: grid;
+  gap: var(--space-1);
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+.finance-accounting-chart-card-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.finance-accounting-chart-name { font-weight: 600; }
+.finance-accounting-chart-desc { font-size: var(--text-sm); }
+.finance-accounting-money { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.finance-accounting-money-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.finance-accounting-money-number { width: 120px; text-align: right; }

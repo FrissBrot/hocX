@@ -125,7 +125,44 @@
     "finesSaveFailed": "The setting could not be saved.",
     "finesOffConfirmTitle": "Turn off fines?",
     "finesOffConfirmMessage": "Fines disappear from hocX for everyone in the organisation, and no new fines are created. Existing fines, rates and rules stay stored; booked income stays in the cash book.",
-    "finesOffConfirmLabel": "Turn off"
+    "finesOffConfirmLabel": "Turn off",
+    "accountingTitle": "Accounting",
+    "accountingDescription": "For organisations that need a balance sheet and an income statement, for example for the audit.",
+    "accountingConsequences": "Double-entry accounting with balance sheet and income statement. “Cash” gains a chart of accounts, a journal and reports. The cash book stays as it is. Invoices are posted when issued, not only when paid. Turning it on is recorded in the audit log.",
+    "accountingReadOnly": "Accounting is no longer fully included in the plan. Turning it on is possible again once it is booked.",
+    "accountingEnabledLabel": "Accounting enabled",
+    "accountingSince": "since {date}",
+    "accountingEnabledHelp": "Chart of accounts, journal and reports are available under “Cash”.",
+    "accountingTurnOn": "Enable accounting",
+    "accountingTurnOff": "Disable accounting",
+    "accountingOn": "Accounting enabled",
+    "accountingOff": "Accounting disabled",
+    "accountingSaveFailed": "The setting could not be saved.",
+    "accountingNumberTaken": "An account number is already in use or reserved for the template.",
+    "accountingOffConfirmTitle": "Disable accounting?",
+    "accountingOffConfirmMessage": "The chart of accounts, journal and reports disappear. The data is kept and returns once enabled again. The cash book keeps running unchanged.",
+    "accountingOffConfirmLabel": "Disable",
+    "accountingWizardTitle": "Enable accounting",
+    "accountingStep": "Step {step} of {total}",
+    "accountingBack": "Back",
+    "accountingCancel": "Cancel",
+    "accountingNext": "Next",
+    "accountingSaving": "Enabling …",
+    "accountingChartIntro": "Choose a chart of accounts as a basis. The template only adds accounts that are still missing.",
+    "accountingChartLabel": "Choose a template",
+    "accountingChartNote": "Changes nothing in the cash book. You can change accounts later at any time.",
+    "accountingMoneyIntro": "Your cash accounts from the cash book get an account number. You can change the suggestions.",
+    "accountingNoMoney": "No cash accounts found in the cash book.",
+    "accountingMoneyNumberAria": "Account number for {name}",
+    "accountingMoneyNote": "The cash accounts stay in the cash book as they are.",
+    "accountingChart": {
+      "jugendverein": "Youth organisation (100–500)",
+      "verein": "General organisation"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Chart modelled on the Jungwacht, with camp groups.",
+      "verein": "Lean chart for organisations without camps."
+    }
   },
   "financeSettingsPage": {
     "description": "Settings for the organisation's accounts and fines."
