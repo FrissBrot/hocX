@@ -2293,11 +2293,38 @@
    "anchor": "hitobito-abgleich",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
    "heading": "Was beim Abgleich passiert",
-   "text": "u zuordnen (beim nächsten\n Abgleich wie eine neue Person).\n- Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.\n- Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.\n- Trennen beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.\n Lösche den Schlüssel auch in MiData, jubla.db oder cevi.db.",
+   "text": "u zuordnen (beim nächsten\n Abgleich wie eine neue Person).\n- Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.\n- Übername, Adresse, Telefon und Geburtsdatum übernimmt hocX nur, wenn du sie ausdrücklich zuschaltest\n (siehe «Kontaktangaben übernehmen»); ab Werk sind alle vier aus. J+S- und AHV-Nummer übernimmt hocX nie.\n- Trennen beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.\n Lösche den Schlüssel auch in MiData, jubla.db oder cevi.db.",
    "part": 2
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse#15",
+   "id": "externe-quellen#hitobito-kontaktangaben#15",
+   "page": "benutzer/externe-quellen/",
+   "anchor": "hitobito-kontaktangaben",
+   "page_title": "Externe Quellen und Aktivitäten (eCamp)",
+   "heading": "Kontaktangaben übernehmen",
+   "text": "Unter Einstellungen › Externe Quellen › (Verbindung) › Übernahme einstellen legst du fest, welche\nKontaktangaben hocX aus der Mitgliederdatenbank übernimmt – je Feld einzeln und ab Werk alle aus:\n- Übername, Adresse (Strasse, Hausnummer, PLZ, Ort, Land), Telefon (Mobile in «Mobil», die\n erste andere Nummer in «Weitere») und Geburtsdatum.\nEingeschaltete Felder gehören danach der Mitgliederdatenbank: Sie sind in hocX gesperrt, mit «Verwaltet\nüber MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet und werden beim nächsten Abgleich übernommen.\nEin leeres Feld in der Mitgliederdatenbank überschreibt nie einen Wert in hocX. Ausschalten gibt\ndas Feld wieder frei und lässt den zuletzt übernommenen Wert stehen. Möchtest du einen gesperrten Wert\nentfernen, kannst du ihn als Löschwunsch leeren – der nächste Abgleich übernimmt ihn jedoch neu, solange\ndas Feld eingeschaltet ist. Die vier Felder brauchen das Recht «Externe Quellen verwalten» und «Personen\nverwalten»; die Änderung verlangt eine frische Anmeldung.",
+   "part": 0
+  },
+  {
+   "id": "externe-quellen#hitobito-rollen-funktion#16",
+   "page": "benutzer/externe-quellen/",
+   "anchor": "hitobito-rollen-funktion",
+   "page_title": "Externe Quellen und Aktivitäten (eCamp)",
+   "heading": "Rollen als Funktion",
+   "text": "Ebenfalls unter Übernahme einstellen kannst du Rollen aus der Mitgliederdatenbank als Einträge der Funktions-Liste\nführen (ab Werk aus). Dann entsteht je gezähltem Rollentyp ein Eintrag mit den Personen, die diese Rolle\naktuell haben, und dem Beginn («Seit») aus der Mitgliederdatenbank. Beendete Rollen fallen aus dem Eintrag;\nder Verlauf bleibt im Journal (mit «bis»-Datum). In der Tabelle der Rollentypen wählst du je Typ, ob er\nzählt, ausgeschlossen ist oder mit einem anderen Typ zusammengelegt wird. Solche Einträge sind\nin hocX gesperrt (Hinweis «Verwaltet über …»); ändern lässt sich die Besetzung nur in der\nMitgliederdatenbank. Beim Ausschalten verlieren die Einträge ihre Herkunft und bleiben als gewöhnliche\nEinträge stehen – wer sie loswerden will, löscht sie in der Liste.\nIst die Funktions-Liste an einen Lesekreis gebunden, folgt der Kreis dann der Mitgliederdatenbank:\nDas Einschalten verlangt das Recht «Lesekreise verwalten» und die ausdrückliche Bestätigung, dass die\nLeserechte dann der Datenbank folgen. Bringt ein einzelner Abgleich sehr viele neue Mitglieder in einen\nKreis, hält hocX den Abgleich für diesen Kreis zurück und meldet ihn der Kreis-Verwaltung; gleicht eine\nPers",
+   "part": 0
+  },
+  {
+   "id": "externe-quellen#hitobito-rollen-funktion#17",
+   "page": "benutzer/externe-quellen/",
+   "anchor": "hitobito-rollen-funktion",
+   "page_title": "Externe Quellen und Aktivitäten (eCamp)",
+   "heading": "Rollen als Funktion",
+   "text": "on mit dem Recht «Lesekreise verwalten» selbst ab, wird er übernommen.",
+   "part": 1
+  },
+  {
+   "id": "externe-quellen#hitobito-anlaesse#18",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2306,7 +2333,7 @@
    "part": 0
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-zuordnung#16",
+   "id": "externe-quellen#hitobito-anlaesse-zuordnung#19",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-zuordnung",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2315,7 +2342,7 @@
    "part": 0
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-zuordnung#17",
+   "id": "externe-quellen#hitobito-anlaesse-zuordnung#20",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-zuordnung",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2324,7 +2351,7 @@
    "part": 1
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-sperre#18",
+   "id": "externe-quellen#hitobito-anlaesse-sperre#21",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-sperre",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2333,7 +2360,7 @@
    "part": 0
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-vorlage#19",
+   "id": "externe-quellen#hitobito-anlaesse-vorlage#22",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-vorlage",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -3337,7 +3364,7 @@
    "anchor": "kontaktdaten",
    "page_title": "Mitglieder & Logins",
    "heading": "Kontaktdaten",
-   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt). Dort lässt\nsich auch eine Löschfrist für ausgetretene Personen einschalten: Adresse, Telefon und\nGeburtsdatum werden dann eine gewählte Zahl von Monaten nach dem Austritt samt Verlauf gelöscht,\nwährend Übername, Name und E-Mail bleiben (ab Werk aus).",
+   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nIst ein Feld über eine Verbindung zur Mitgliederdatenbank eingeschaltet,\nführt die Mitgliederdatenbank es: Es ist in der Karte gesperrt und mit «Verwaltet über …» gekennzeichnet.\n«Wert samt Verlauf entfernen» bleibt als Löschwunsch möglich, der nächste Abgleich übernimmt ihn aber neu.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt). Dort lässt\nsich auch eine Löschfrist für ausgetretene Personen einschalten: Adresse, Telefon und\nGeburtsdatum werden dann eine gewählte Zahl von Monaten nach dem Austritt samt Verlauf gelöscht,\nwährend Übername, Name und E-Mail bleiben (ab Werk aus).",
    "part": 1
   },
   {
@@ -3355,11 +3382,20 @@
    "anchor": "hitobito",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitglieder aus MiData, jubla.db oder cevi.db",
-   "text": "Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet (Externe Quellen),\ntragen die Personen das Abzeichen «aus MiData», «aus jubla.db» bzw. «aus cevi.db». Vorname, Nachname,\nAnzeigename, E-Mail sowie Ein- und Austritt führt dann die Mitgliederdatenbank: auf der Personenseite, auf dem\nSmartphone und unter «Mein Konto» sind sie nur lesbar und mit «Verwaltet über MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet,\nmit Link zur Person dort. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich. Eine abweichende\nE-Mail aus der Mitgliederdatenbank ist bei Konten mit Login nur ein Vorschlag («Übernehmen» oder «Ignorieren»); sie\ngilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse. Mit «Verknüpfung mit\nMiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder\nin hocX bearbeitbar (Details).",
+   "text": "Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet (Externe Quellen),\ntragen die Personen das Abzeichen «aus MiData», «aus jubla.db» bzw. «aus cevi.db». Vorname, Nachname,\nAnzeigename, E-Mail sowie Ein- und Austritt führt dann die Mitgliederdatenbank: auf der Personenseite, auf dem\nSmartphone und unter «Mein Konto» sind sie nur lesbar und mit «Verwaltet über MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet,\nmit Link zur Person dort. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich. Eine abweichende\nE-Mail aus der Mitgliederdatenbank ist bei Konten mit Login nur ein Vorschlag («Übernehmen» oder «Ignorieren»); sie\ngilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse. Mit «Verknüpfung mit\nMiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder\nin hocX bearbeitbar (Details).\nZusätzlich kann die Verbindung – je Feld zuschaltbar und ab Werk aus – Übername, Adresse, Telefon und\nGeburtsdatum übernehmen; dann tragen diese Karten-Felder ebenfalls «Verwaltet über …» und werden in\nhocX nur angezeigt. Ebenso lassen sich Rollen aus der Mitgliederdatenbank als Einträge de",
    "part": 0
   },
   {
-   "id": "mitglieder#funktionen#8",
+   "id": "mitglieder#hitobito#8",
+   "page": "benutzer/mitglieder/",
+   "anchor": "hitobito",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Mitglieder aus MiData, jubla.db oder cevi.db",
+   "text": "r Funktions-Liste führen. Beides\nstellst du unter Externe Quellen › Übernahme einstellen ein.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#funktionen#9",
    "page": "benutzer/mitglieder/",
    "anchor": "funktionen",
    "page_title": "Mitglieder & Logins",
@@ -3368,16 +3404,16 @@
    "part": 0
   },
   {
-   "id": "mitglieder#funktionen-verlauf#9",
+   "id": "mitglieder#funktionen-verlauf#10",
    "page": "benutzer/mitglieder/",
    "anchor": "funktionen-verlauf",
    "page_title": "Mitglieder & Logins",
    "heading": "Verlauf pflegen",
-   "text": "Mit dem Recht «Sitzungen bearbeiten» stehen auf der Karte Pflege-Aktionen bereit:\n- Datum korrigieren (im Menü einer Zeile): Bei einer laufenden Zuweisung lässt sich nur das\n Von korrigieren; es hat in «seit» Vorrang vor dem abgeglichenen Datum. Bei einer beendeten\n Zuweisung lassen sich Von und Bis setzen. Dazu gehört eine optionale Notiz.\n- Frühere Funktion nachtragen: eine Besetzung, die ganz in der Vergangenheit liegt. Liste wählen,\n eine Bezeichnung eingeben (falls kein Eintrag passt), Von und Bis angeben (beide Pflicht).\n- Löschen erscheint im Zeilen-Menü nur bei von Hand nachgetragenen Zeilen; abgeglichene Zeilen\n ändern sich nur über die Liste selbst.\nEine Person kann sich im selben Eintrag nicht überschneiden. Den Wechsel von einer Person zur\nnächsten erfasst man in der Liste mit Nachfolge (Listen).",
+   "text": "Mit dem Recht «Sitzungen bearbeiten» stehen auf der Karte Pflege-Aktionen bereit:\n- Datum korrigieren (im Menü einer Zeile): Bei einer laufenden Zuweisung lässt sich nur das\n Von korrigieren; es hat in «seit» Vorrang vor dem abgeglichenen Datum. Bei einer beendeten\n Zuweisung lassen sich Von und Bis setzen. Dazu gehört eine optionale Notiz.\n- Frühere Funktion nachtragen: eine Besetzung, die ganz in der Vergangenheit liegt. Liste wählen,\n eine Bezeichnung eingeben (falls kein Eintrag passt), Von und Bis angeben (beide Pflicht).\n- Löschen erscheint im Zeilen-Menü nur bei von Hand nachgetragenen Zeilen; abgeglichene Zeilen\n ändern sich nur über die Liste selbst.\n- Einträge, die aus einer Verbindung zur Mitgliederdatenbank stammen,\n sind gesperrt («Verwaltet über …») und lassen sich hier nicht von Hand pflegen – Besetzung und «Seit»\n führt die Mitgliederdatenbank.\nEine Person kann sich im selben Eintrag nicht überschneiden. Den Wechsel von einer Person zur\nnächsten erfasst man in der Liste mit Nachfolge (Listen).",
    "part": 0
   },
   {
-   "id": "mitglieder#funktions-liste#10",
+   "id": "mitglieder#funktions-liste#11",
    "page": "benutzer/mitglieder/",
    "anchor": "funktions-liste",
    "page_title": "Mitglieder & Logins",
@@ -3386,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login#11",
+   "id": "mitglieder#login#12",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3395,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#12",
+   "id": "mitglieder#einladung#13",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3404,7 +3440,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#13",
+   "id": "mitglieder#login-entziehen#14",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3413,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#14",
+   "id": "mitglieder#import#15",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
@@ -3422,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#15",
+   "id": "mitglieder#loeschen#16",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3431,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#16",
+   "id": "mitglieder#datenauskunft#17",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",

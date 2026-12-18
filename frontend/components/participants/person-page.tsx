@@ -751,7 +751,7 @@ export function PersonPage({
           </PersonCard>
 
           {permissions.contactDetails && ContactSection ? (
-            <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
+            <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} ownership={person} />
           ) : null}
 
           {assignmentsSection}

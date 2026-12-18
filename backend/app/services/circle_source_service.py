@@ -764,6 +764,75 @@ def after_list_change(db: Session, actor: CurrentUser | None, definition: ListDe
         record_system_error(db, exc=exc, tenant_id=definition.tenant_id)
 
 
+def _audit_held(db: Session, source: CircleSource, diff: _Diff, reason: str) -> None:
+    audit.log(
+        db, action="circle.sync_held", tenant_id=source.tenant_id, entity_type="circle",
+        entity_id=diff.circle.id if diff.circle is not None else None,
+        details={"source": source.id, "list": source.list_definition_id, "reason": reason, "added": len(diff.added), "held": True},
+        commit=False,
+    )
+
+
+def _recently_held(db: Session, tenant_id: int, circle_id: int) -> bool:
+    """Wurde dieser Kreis in den letzten ~20 h schon als zurückgehalten gemeldet? (gegen
+    Benachrichtigungs-Flut, wenn ein über der Grenze liegender Kreis Abgleich für Abgleich hält)."""
+    from sqlalchemy import text as _sql
+
+    return db.scalar(
+        _sql(
+            "SELECT 1 FROM audit_log WHERE tenant_id = :t AND action = 'circle.sync_held'"
+            " AND entity_type = 'circle' AND entity_id = :c AND created_at > now() - interval '20 hours' LIMIT 1"
+        ),
+        {"t": tenant_id, "c": circle_id},
+    ) is not None
+
+
+def _notify_held(db: Session, tenant_id: int, diff: _Diff) -> None:
+    from app.notifications import publish
+
+    if diff.circle is None:
+        return
+    recipients = circle_managers(db, tenant_id)
+    if not recipients:
+        return
+    publish(
+        db, kind="circle.sync_held", tenant_id=tenant_id, recipient_ids=recipients, subject_id=diff.circle.id,
+        payload={"circle_id": str(diff.circle.public_id), "added": len(diff.added)},
+    )
+
+
+def sync_bound_list_held(db: Session, definition: ListDefinition, *, actor: CurrentUser | None = None, reason: str) -> int:
+    """P6 (Rollen → Funktion): gebundene Kreise einer Liste aus dem hitobito-Abgleich nachführen.
+    Bringt ein einzelner Lauf ohne Kreis-Recht mehr als ``MASS_LIMIT`` neue Mitglieder in einen Kreis,
+    wird dieser Kreis **zurückgehalten** (Audit ``circle.sync_held``, Meldung an die Kreis-Verwaltung)
+    statt angewendet; die übrigen Kreise laufen normal. Gleicht eine kreisberechtigte Person selbst ab
+    (``actor`` mit ``reading_circles.manage``), wird übernommen – das ist zugleich die Übernahme eines
+    zurückgehaltenen Abgleichs (Muster #438). Gibt die Zahl zurückgehaltener Kreise zurück. Ohne Commit."""
+    sources = sources_of_list(db, definition.tenant_id, definition.id)
+    if not sources:
+        return 0
+    has_right = actor is not None and actor.can(P.READING_CIRCLES_MANAGE)
+    held = 0
+    for source in sources:
+        if source.kind in MATRIX_KINDS or source.list_definition_id is None:
+            continue
+        db.execute(select(CircleSource.id).where(CircleSource.id == source.id).with_for_update())
+        diffs = _diffs(db, source, definition, _entries(db, definition.id))
+        over_limit = [diff for diff in diffs if diff.changed and len(diff.added) > MASS_LIMIT]
+        if over_limit and not has_right:
+            held_ids = {id(diff) for diff in over_limit}
+            for diff in over_limit:
+                # Nur beim Eintritt in den gehaltenen Zustand melden/auditieren, nicht bei jedem Lauf.
+                if diff.circle is not None and not _recently_held(db, source.tenant_id, diff.circle.id):
+                    _audit_held(db, source, diff, reason)
+                    _notify_held(db, source.tenant_id, diff)
+            write_diffs(db, source, [diff for diff in diffs if id(diff) not in held_ids], actor=actor, reason=reason)
+            held += len(over_limit)
+        else:
+            write_diffs(db, source, diffs, actor=actor, reason=reason)
+    return held
+
+
 def archive_entry_circles(db: Session, actor: CurrentUser | None, entry: ListEntry, definition: ListDefinition) -> None:
     """Vor dem Löschen eines Eintrags einer Gruppenliste: seine Kreise archivieren (Mitglieder
     bleiben; der Fremdschlüssel setzt danach source_entry_id auf NULL). Ohne Commit."""

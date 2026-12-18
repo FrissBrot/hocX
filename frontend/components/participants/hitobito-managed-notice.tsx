@@ -10,6 +10,17 @@ import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 export const HITOBITO_MANAGED_FIELDS = ["first_name", "last_name", "display_name", "email", "joined_at", "left_at"] as const;
 export type HitobitoManagedField = (typeof HITOBITO_MANAGED_FIELDS)[number];
 
+/** Kontaktfelder, die eine hitobito-Verbindung je nach Einstellung führt (P6, 1.18). Welche davon
+ *  tatsächlich gesperrt sind, sagt das Backend je Person über ``external_managed_fields``. */
+export const HITOBITO_MANAGED_CONTACT_FIELDS = ["nickname", "phone_mobile", "phone_other", "address_extra", "street", "zip", "town", "country", "birthdate"] as const;
+
+/** Führt die Verbindung bei dieser Person mindestens ein Kontaktfeld (P6)? Nur Benutzerführung -
+ *  das Backend lehnt Änderungen ohnehin mit 409 «hitobito_managed» ab. */
+export function hitobitoManagedContact(person: ExternalOwnership | null | undefined): boolean {
+  const managed = person?.external_managed_fields ?? [];
+  return HITOBITO_MANAGED_CONTACT_FIELDS.some((field) => managed.includes(field));
+}
+
 /** Ist dieses Feld bei der Person von hitobito geführt (in hocX nur lesend)? Nur Benutzerführung -
  * das Backend lehnt Änderungen ohnehin mit 409 «hitobito_managed» ab. */
 export function isHitobitoManaged(person: ExternalOwnership | null | undefined, field: HitobitoManagedField): boolean {

@@ -1416,6 +1416,54 @@
         "fr": "historique entrée affectation période liste",
         "it": "storico voce assegnazione periodo elenco"
       }
+    },
+    {
+      "id": "hitobito_people_fields",
+      "kind": "action",
+      "route": "/tenant-settings/external-sources",
+      "title_key": "tenantSettings.externalSources.hitobito.fieldsDialog.fields.title",
+      "permission": "integrations.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/externe-quellen/",
+        "anchor": "hitobito-kontaktangaben"
+      },
+      "hint": {
+        "de": "Festlegen, welche Kontaktangaben (Übername, Adresse, Telefon, Geburtsdatum) hocX aus hitobito übernimmt.",
+        "en": "Choose which contact details (nickname, address, phone, date of birth) hocX takes from hitobito.",
+        "fr": "Définir quelles coordonnées (surnom, adresse, téléphone, date de naissance) hocX reprend de hitobito.",
+        "it": "Stabilire quali recapiti (soprannome, indirizzo, telefono, data di nascita) hocX riprende da hitobito."
+      },
+      "keywords": {
+        "de": "hitobito kontaktfelder übername adresse telefon geburtsdatum übernehmen externe quellen",
+        "en": "hitobito contact fields nickname address phone birthdate import external sources",
+        "fr": "hitobito coordonnées surnom adresse téléphone date de naissance sources externes",
+        "it": "hitobito recapiti soprannome indirizzo telefono data di nascita fonti esterne"
+      }
+    },
+    {
+      "id": "hitobito_roles_to_function",
+      "kind": "action",
+      "route": "/tenant-settings/external-sources",
+      "title_key": "tenantSettings.externalSources.hitobito.fieldsDialog.roles.title",
+      "permission": "integrations.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/externe-quellen/",
+        "anchor": "hitobito-rollen-funktion"
+      },
+      "hint": {
+        "de": "Hitobito-Rollen als Einträge der Funktions-Liste führen (zählen, ausschliessen, zusammenlegen).",
+        "en": "Keep hitobito roles as entries in the function list (count, exclude, merge).",
+        "fr": "Gérer les rôles hitobito comme entrées de la liste des fonctions (compter, exclure, fusionner).",
+        "it": "Gestire i ruoli hitobito come voci della lista delle funzioni (contare, escludere, unire)."
+      },
+      "keywords": {
+        "de": "hitobito rollen funktion funktionsliste zählen ausschliessen zusammenlegen lesekreis",
+        "en": "hitobito roles function list count exclude merge reading circle",
+        "fr": "hitobito rôles fonction liste compter exclure fusionner cercle de lecture",
+        "it": "hitobito ruoli funzione lista contare escludere unire circolo di lettura"
+      }
     }
   ]
 }

@@ -483,7 +483,9 @@
       "acceptedToast": "Link di conferma inviato a {email}. Fino alla conferma vale l’indirizzo di accesso attuale.",
       "ignoredToast": "Indicazione nascosta. L’indirizzo si può ancora riprendere.",
       "failed": "Non è stato possibile eseguire l’azione."
-    }
+    },
+    "contactText": "Soprannome, indirizzo, telefono o data di nascita provengono da {source}, se attivati lì, e possono essere modificati solo lì. hocX applica le modifiche alla prossima sincronizzazione.",
+    "eraseHint": "Verrà ripreso alla prossima sincronizzazione – modificalo in {source}."
   },
   "backgroundUpload": {
     "indicatorTitle": "Caricamento immagini",

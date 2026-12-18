@@ -734,6 +734,10 @@ class ListService:
         entry = self.repository.get_entry_for_update(db, list_entry_id)
         if entry is None:
             return None
+        # P6: ein aus hitobito übernommener Eintrag (Rollen → Funktion) ist auch hier gesperrt.
+        from app.services import list_profile_service
+
+        list_profile_service.ensure_entry_not_managed(entry)
         definition = self.repository.get_definition(db, entry.list_definition_id)
         if definition is None:
             raise ValueError("Liste nicht gefunden")
@@ -757,6 +761,9 @@ class ListService:
         current = self.repository.get_entry(db, list_entry_id)
         if current is None:
             return False
+        from app.services import list_profile_service
+
+        list_profile_service.ensure_entry_not_managed(current)
         definition = self.repository.get_definition(db, current.list_definition_id)
         if definition is not None and circle_source_service.is_list_bound(db, definition.tenant_id, definition.id):
             circle_source_service.guard_list_change(db, actor, definition, entry_id=current.id, delete=True)

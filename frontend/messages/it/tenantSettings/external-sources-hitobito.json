@@ -549,7 +549,57 @@
         "lastSeenOn": "vista l’ultima volta il {date}"
       },
       "syncResult": "Ultima sincronizzazione: {created} nuove, {updated} modificate, {deleted} uscite{kept, plural, =0 {} one {, # in sospeso} other {, # in sospeso}}.",
-      "syncedToast": "Sincronizzazione completata: {created} nuove, {updated} modificate, {deleted} uscite."
+      "syncedToast": "Sincronizzazione completata: {created} nuove, {updated} modificate, {deleted} uscite.",
+      "fieldsDialog": {
+        "title": "Configura l'importazione – {name}",
+        "description": "Quali dati hocX riprende da {source} e se i ruoli diventano voci di funzione.",
+        "close": "Chiudi",
+        "working": "Salvataggio …",
+        "saveError": "Salvataggio non riuscito.",
+        "drawerTitle": "Importazione da {source}",
+        "drawerText": "{fields, plural, =0 {Nessun campo di contatto} one {Un campo di contatto} other {# campi di contatto}} · {roles}",
+        "drawerButton": "Configura l'importazione",
+        "rolesOn": "Ruoli come funzione: attivo",
+        "rolesOff": "Ruoli come funzione: disattivato",
+        "fields": {
+          "title": "Riprendi i dati personali",
+          "help": "I dati attivati provengono da {source} e possono quindi essere modificati solo lì. Di fabbrica è tutto disattivato.",
+          "labels": {
+            "nickname": "Soprannome",
+            "address": "Indirizzo",
+            "phone": "Telefono",
+            "birthdate": "Data di nascita"
+          },
+          "hints": {
+            "nickname": "Riprende il soprannome.",
+            "address": "Riprende via, CAP, località e paese.",
+            "phone": "Riprende il numero di cellulare e fisso.",
+            "birthdate": "Riprende la data di nascita."
+          },
+          "never": "Mai ripreso: complemento d'indirizzo ({source} non lo fornisce). Nome, e-mail e date di entrata e uscita sono gestiti come dati anagrafici.",
+          "save": "Salva i dati personali",
+          "saved": "Dati personali salvati."
+        },
+        "roles": {
+          "title": "Ruoli come funzione",
+          "toggle": "Riprendi i ruoli come funzione",
+          "toggleHelp": "Ogni tipo di ruolo contato diventa una voce nella lista delle funzioni con le persone da {source}.",
+          "circleInfo": "La lista delle funzioni controlla i circoli di lettura. Chi viene aggiunto tramite i ruoli ottiene i diritti di lettura del circolo.",
+          "circleConfirm": "I diritti di lettura seguono allora {source}",
+          "noTypes": "Per questa connessione non è selezionato alcun tipo di ruolo.",
+          "columns": {
+            "type": "Tipo di ruolo",
+            "count": "Conta",
+            "merge": "Unisci con"
+          },
+          "countFor": "Conta {role}",
+          "mergeFor": "Unisci {role} con",
+          "mergeNone": "Non unire",
+          "help": "I tipi di ruolo non contati vengono esclusi. Alla disattivazione le voci restano e perdono solo la loro origine.",
+          "save": "Salva i ruoli",
+          "saved": "Ruoli come funzione salvati."
+        }
+      }
     }
   }
 }

@@ -130,6 +130,14 @@ class SourceRead(BaseModel):
     last_ends_at: str | None = None
 
 
+class RolesToFunctionRead(BaseModel):
+    """P6 (1.18): Rollen → Funktion je Verbindung (ab Werk aus)."""
+
+    enabled: bool = False
+    include: list[str] = Field(default_factory=list)
+    merge: dict[str, str] = Field(default_factory=dict)
+
+
 class PeopleStatusRead(BaseModel):
     """Nur hitobito: Instanz, Ebene, Auswahl (IDs/Rollentypen) und Zähler - keine Personendaten."""
 
@@ -146,6 +154,11 @@ class PeopleStatusRead(BaseModel):
     # noch nicht übernommen
     exited: int = 0
     missing: int = 0
+    # P6 (1.18): Kontaktfelder übernehmen (4 Schalter) und Rollen → Funktion; ab Werk alles aus.
+    person_fields: dict[str, bool] = Field(default_factory=dict)
+    roles_to_function: RolesToFunctionRead = Field(default_factory=RolesToFunctionRead)
+    # Ist die Funktions-Liste an einen Lesekreis gebunden? (Einschalten dann nur mit Kreis-Recht)
+    function_circle_bound: bool = False
 
 
 class ConnectionRead(BaseModel):

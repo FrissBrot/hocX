@@ -1086,6 +1086,10 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "list_entry"
     __table_args__ = (
         Index("idx_list_entry_definition_sort", "list_definition_id", "sort_index"),
+        CheckConstraint("source IS NULL OR source IN ('hitobito')", name="ck_list_entry_source"),
+        # P6 (1.18): je Verbindung und Rollentyp genau ein Eintrag je Liste (Rollen → Funktion).
+        Index("uq_list_entry_source_key", "list_definition_id", "source_key", unique=True,
+              postgresql_where=text("source_key IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1101,6 +1105,11 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
     values_json: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
     )
+    # P6 (1.18): Herkunft des Eintrags. NULL = in hocX gepflegt; 'hitobito' = aus einer Verbindung
+    # (Rollen → Funktion) übernommen und darum in hocX gesperrt (entry_is_managed, 409 hitobito_managed).
+    source: Mapped[str | None] = mapped_column(Text)
+    # Stabiler Schlüssel der Quelle, z. B. "<connection_id>:<role_type>" (eindeutig je Liste).
+    source_key: Mapped[str | None] = mapped_column(Text)
 
 
 class ListAssignment(Base):

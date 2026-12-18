@@ -167,9 +167,43 @@ Angaben (Rollen, Login, Präsenzlisten, Tarif …) bearbeitest du weiterhin in h
   einem anderen Mitglied – die Felder sind dann wieder gesperrt) oder **neu zuordnen** (beim nächsten
   Abgleich wie eine neue Person).
 - Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.
-- Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.
+- Übername, Adresse, Telefon und Geburtsdatum übernimmt hocX nur, wenn du sie ausdrücklich zuschaltest
+  (siehe «Kontaktangaben übernehmen»); ab Werk sind alle vier aus. J+S- und AHV-Nummer übernimmt hocX nie.
 - **Trennen** beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.
   Lösche den Schlüssel auch in MiData, jubla.db oder cevi.db.
+
+### Kontaktangaben übernehmen {#hitobito-kontaktangaben}
+
+Unter **Einstellungen › Externe Quellen › (Verbindung) › Übernahme einstellen** legst du fest, welche
+Kontaktangaben hocX aus der Mitgliederdatenbank übernimmt – je Feld einzeln und **ab Werk alle aus**:
+
+- **Übername**, **Adresse** (Strasse, Hausnummer, PLZ, Ort, Land), **Telefon** (Mobile in «Mobil», die
+  erste andere Nummer in «Weitere») und **Geburtsdatum**.
+
+Eingeschaltete Felder gehören danach der Mitgliederdatenbank: Sie sind in hocX gesperrt, mit «Verwaltet
+über MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet und werden beim nächsten Abgleich übernommen.
+Ein leeres Feld in der Mitgliederdatenbank überschreibt nie einen Wert in hocX. **Ausschalten** gibt
+das Feld wieder frei und lässt den zuletzt übernommenen Wert stehen. Möchtest du einen gesperrten Wert
+entfernen, kannst du ihn als Löschwunsch leeren – der nächste Abgleich übernimmt ihn jedoch neu, solange
+das Feld eingeschaltet ist. Die vier Felder brauchen das Recht «Externe Quellen verwalten» und «Personen
+verwalten»; die Änderung verlangt eine frische Anmeldung.
+
+### Rollen als Funktion {#hitobito-rollen-funktion}
+
+Ebenfalls unter **Übernahme einstellen** kannst du Rollen aus der Mitgliederdatenbank als Einträge der **Funktions-Liste**
+führen (ab Werk aus). Dann entsteht je gezähltem Rollentyp ein Eintrag mit den Personen, die diese Rolle
+aktuell haben, und dem Beginn («Seit») aus der Mitgliederdatenbank. Beendete Rollen fallen aus dem Eintrag;
+der Verlauf bleibt im Journal (mit «bis»-Datum). In der Tabelle der Rollentypen wählst du je Typ, ob er
+**zählt**, **ausgeschlossen** ist oder mit einem anderen Typ **zusammengelegt** wird. Solche Einträge sind
+in hocX gesperrt (Hinweis «Verwaltet über …»); ändern lässt sich die Besetzung nur in der
+Mitgliederdatenbank. Beim **Ausschalten** verlieren die Einträge ihre Herkunft und bleiben als gewöhnliche
+Einträge stehen – wer sie loswerden will, löscht sie in der Liste.
+
+Ist die Funktions-Liste an einen **Lesekreis** gebunden, folgt der Kreis dann der Mitgliederdatenbank:
+Das Einschalten verlangt das Recht «Lesekreise verwalten» und die ausdrückliche Bestätigung, dass die
+Leserechte dann der Datenbank folgen. Bringt ein einzelner Abgleich sehr viele neue Mitglieder in einen
+Kreis, hält hocX den Abgleich für diesen Kreis zurück und meldet ihn der Kreis-Verwaltung; gleicht eine
+Person mit dem Recht «Lesekreise verwalten» selbst ab, wird er übernommen.
 
 ## Anlässe und Lager aus MiData, jubla.db oder cevi.db {#hitobito-anlaesse}
 

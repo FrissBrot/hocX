@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1183 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 767
+- Routen gesamt: 1185 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 769
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 48
@@ -687,6 +687,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/integrations/hitobito/connections/{connection_id}/people` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink` | integrations.manage, participants.manage · je nach Fall: access.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink` | integrations.manage, participants.manage |
+| `PUT /api/integrations/hitobito/connections/{connection_id}/person-fields` | integrations.manage, participants.manage |
+| `PUT /api/integrations/hitobito/connections/{connection_id}/roles-to-function` | integrations.manage, participants.manage · je nach Fall: reading_circles.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/people/{participant_id}/unlink` | integrations.manage, participants.manage |
