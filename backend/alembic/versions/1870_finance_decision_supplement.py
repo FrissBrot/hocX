@@ -137,6 +137,11 @@ def upgrade() -> None:
     # 2. Summen-Trigger: einzige Quelle der Invariante (budget_line = Summe der Beschluesse). Die
     #    FK-Aktion von budget_line.decision_id bleibt CASCADE (1860).
     op.execute(RECOMPUTE_FUNCTION)
+    # recompute_line ist SECURITY DEFINER und direkt aufrufbar (RETURNS void): EXECUTE von PUBLIC
+    # entziehen, damit keine mandantenfremde Rolle (z. B. hocx_geo, Test test_geo_import_role_has_no_
+    # access_to_tenant_data) sie aufrufen und darueber Budgetzeilen schreiben kann. Der Trigger
+    # hocx_finance_decision_budget_sync (SECURITY DEFINER) laeuft als Eigentuemer und behaelt EXECUTE.
+    op.execute("REVOKE EXECUTE ON FUNCTION public.hocx_finance_decision_recompute_line(bigint, bigint, bigint, bigint) FROM PUBLIC")
     op.execute(SYNC_FUNCTION)
     op.execute(
         "CREATE TRIGGER trg_finance_decision_budget_sync "

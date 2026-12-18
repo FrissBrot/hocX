@@ -47,12 +47,24 @@ def _has_function(engine, name: str) -> bool:
         ), {"n": name}).first())
 
 
+def _public_can_execute_recompute(engine) -> bool:
+    """PUBLIC darf die direkt aufrufbare SECURITY-DEFINER-Funktion recompute_line NICHT ausführen
+    (sonst Mandanten-Isolationsleck wie bei hocx_geo)."""
+    with engine.connect() as conn:
+        return bool(conn.execute(text(
+            "SELECT has_function_privilege('public', p.oid, 'EXECUTE') FROM pg_proc p "
+            "JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public' "
+            "WHERE p.proname = 'hocx_finance_decision_recompute_line'"
+        )).scalar())
+
+
 def _present(engine) -> bool:
     return (
         _has_column(engine, "finance_decision", "replaced_manual_budget")
         and _has_trigger(engine, "trg_finance_decision_budget_sync")
         and _has_function(engine, "hocx_finance_decision_budget_sync")
         and _has_function(engine, "hocx_finance_decision_recompute_line")
+        and not _public_can_execute_recompute(engine)
     )
 
 
