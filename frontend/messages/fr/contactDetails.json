@@ -147,7 +147,9 @@
       "saveFailed": "Impossible d’enregistrer.",
       "deleted": "Supprimé.",
       "deleteConfirm": "Supprimer « {value} » de l’historique ?"
-    }
+    },
+    "originManaged": "Base de membres",
+    "managedNotice": "Les fonctions de la base de membres sont verrouillées ici. Modifie-les là-bas ; hocX les reprend lors de la prochaine synchronisation."
   },
   "age": "{years, plural, one {# an} other {# ans}}"
 }

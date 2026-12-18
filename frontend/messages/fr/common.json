@@ -448,7 +448,8 @@
     "requiredMissing": "Associe d'abord tous les champs obligatoires (*) à une colonne.",
     "noRows": "Aucune ligne de données trouvée.",
     "cancel": "Annuler",
-    "importing": "Importation…"
+    "importing": "Importation…",
+    "sampleValue": "Exemple : {value}"
   },
   "cycleFilterOnly": "Uniquement le cycle annuel « {name} »",
   "hitobitoManaged": {

@@ -39,12 +39,24 @@ function buildFilters(available: TableColumnInfo[], state: FilterState): TableFi
   return specs;
 }
 
-function renderCell(column: TableColumnInfo, row: TableRow): React.ReactNode {
+type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
+
+const DUES_BADGE: Record<string, "success" | "warning" | "danger"> = {
+  paid: "success",
+  open: "warning",
+  overdue: "danger",
+};
+
+function renderCell(column: TableColumnInfo, row: TableRow, t: TFunc): React.ReactNode {
   const value = row.cells[column.key];
   if (value === null || value === undefined || value === "") return <span className="muted">—</span>;
   if (column.type === "list") return Array.isArray(value) ? (value as string[]).join(", ") : String(value);
   if (column.type === "roles") return Array.isArray(value) ? (value as { name?: string }[]).map((role) => role.name).filter(Boolean).join(", ") : "";
   if (column.type === "date") return formatDate(String(value));
+  if (column.type === "dues") {
+    const status = String(value);
+    return <Badge variant={DUES_BADGE[status] ?? "neutral"}>{t(`table.dues.${status}`)}</Badge>;
+  }
   return String(value);
 }
 
@@ -141,7 +153,7 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
         }}
       >
         <td><strong>{row.display_name}</strong>{row.is_active ? null : <> <Badge variant="neutral">{t("statusInactive")}</Badge></>}</td>
-        {chosenColumns.map((column) => <td key={column.key}>{renderCell(column, row)}</td>)}
+        {chosenColumns.map((column) => <td key={column.key}>{renderCell(column, row, t)}</td>)}
       </tr>
     );
   }

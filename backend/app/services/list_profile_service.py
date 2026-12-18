@@ -555,11 +555,21 @@ def visible_rows(db: Session, viewer, person: Participant, *, history: bool) -> 
     from app.core.permissions import P
 
     may_edit = viewer.can(P.MEETINGS_EDIT)
+    # Welche der zugrunde liegenden Einträge sind fremdverwaltet (hitobito, P6)? Diese Zeilen pflegt
+    # der hitobito-Abgleich; in hocX sind sie gesperrt (Read-API sagt es, Frontend zeigt «Verwaltet
+    # über …»; die Schreib-Endpunkte lehnen sie ohnehin mit 409 ``entry_managed`` ab).
+    entry_ids = {row.list_entry_id for row in rows if row.list_entry_id is not None}
+    managed_entry_ids: set[int] = set()
+    if entry_ids:
+        managed_entry_ids = set(db.scalars(
+            select(ListEntry.id).where(ListEntry.id.in_(entry_ids), ListEntry.source == "hitobito")
+        ))
     result = []
     for row in rows:
         definition = lists[row.list_definition_id]
         # «Seit»: korrigierter Beginn (``manual_valid_from``) hat Vorrang vor dem abgeglichenen ``valid_from`` (P10).
         effective_from = row.manual_valid_from or row.valid_from
+        managed = row.list_entry_id is not None and row.list_entry_id in managed_entry_ids
         result.append({
             "assignment_id": row.public_id if may_edit else None,
             "list_id": definition.public_id if may_edit else None,
@@ -572,9 +582,10 @@ def visible_rows(db: Session, viewer, person: Participant, *, history: bool) -> 
             "valid_to": row.valid_to,
             "current": row.valid_to is None,
             "origin": row.origin,
-            # Pflegbar mit Bearbeitungsrecht; fremdverwaltete Einträge (hitobito, P6) sperren die
-            # Pflege erst an den Schreib-Endpunkten (entry_is_managed), nicht je Zeile hier.
-            "can_edit": may_edit,
+            # Herkunft aus der Mitgliederdatenbank (hitobito): Zeile ist gesperrt, auch mit Recht.
+            "managed": managed,
+            # Pflegbar nur mit Bearbeitungsrecht UND wenn der Eintrag nicht fremdverwaltet ist.
+            "can_edit": may_edit and not managed,
         })
     result.sort(key=lambda r: (not r["current"], not r["is_function"], r["label"].casefold(), r["value"].casefold(),
                                -(r["valid_to"] or date.max).toordinal()))

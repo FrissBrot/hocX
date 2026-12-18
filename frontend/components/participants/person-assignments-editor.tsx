@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
@@ -33,6 +34,7 @@ export function PersonAssignmentsEditor({ personId, rows }: { personId: string; 
 
   const current = rows.filter((row) => row.current);
   const past = rows.filter((row) => !row.current);
+  const anyManaged = rows.some((row) => row.managed);
 
   const period = (row: ProfileAssignment) => {
     if (row.current) return row.valid_from ? t("since", { date: formatDate(row.valid_from) }) : "";
@@ -60,7 +62,7 @@ export function PersonAssignmentsEditor({ personId, rows }: { personId: string; 
         <li key={`${row.assignment_id ?? row.list_name}-${index}`} className="person-assignment-row">
           <span className="person-assignment-main">
             <strong className="person-assignment-value">{value(row) || t("noLabel")}</strong>
-            <Badge variant="neutral">{row.origin === "manual" ? t("originManual") : t("originAuto")}</Badge>
+            <Badge variant="neutral">{row.managed ? t("originManaged") : row.origin === "manual" ? t("originManual") : t("originAuto")}</Badge>
             <small className="person-assignment-label muted">{row.label}</small>
           </span>
           <span className="person-assignment-period muted num">{period(row)}</span>
@@ -90,6 +92,12 @@ export function PersonAssignmentsEditor({ personId, rows }: { personId: string; 
           {t("edit.addHistory")}
         </button>
       </div>
+      {anyManaged ? (
+        <div className="hitobito-managed" role="note">
+          <ActionIcon name="lock" className="hitobito-managed-icon" width={14} height={14} />
+          <p className="hitobito-managed-text">{t("managedNotice")}</p>
+        </div>
+      ) : null}
       {current.length ? list(current) : <span className="muted">{t("empty")}</span>}
       {past.length ? (
         <details className="person-assignment-history" open>

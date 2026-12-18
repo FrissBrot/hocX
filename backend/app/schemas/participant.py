@@ -125,6 +125,9 @@ class ParticipantImportPreviewRow(BaseModel):
 class ParticipantImportPreview(BaseModel):
     format: Literal["csv", "xlsx"]
     detected_columns: list[str]
+    # Spaltenkopf -> erster nicht-leerer Beispielwert aus der Datei (Zuordnungsschritt). Nur zur
+    # Orientierung; gekürzt. Leer, wenn die Spalte in allen Zeilen leer ist.
+    samples: dict[str, str] = Field(default_factory=dict)
     # Zielfeld -> Spaltenkopf (Vorschlag oder die übergebene Zuordnung)
     resolved_map: dict[str, str]
     rows: list[ParticipantImportPreviewRow]

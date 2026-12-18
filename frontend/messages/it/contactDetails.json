@@ -147,7 +147,9 @@
       "saveFailed": "Impossibile salvare.",
       "deleted": "Eliminato.",
       "deleteConfirm": "Rimuovere «{value}» dallo storico?"
-    }
+    },
+    "originManaged": "Banca dati membri",
+    "managedNotice": "Le funzioni dalla banca dati membri sono bloccate qui. Modificale là; hocX le riprende alla prossima sincronizzazione."
   },
   "age": "{years, plural, one {# anno} other {# anni}}"
 }

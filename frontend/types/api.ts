@@ -2383,6 +2383,8 @@ export type ParticipantImportPreviewRow = {
 export type ParticipantImportPreview = {
   format: "csv" | "xlsx";
   detected_columns: string[];
+  /** Spaltenkopf -> erster Beispielwert aus der Datei (Zuordnungsschritt). */
+  samples: Record<string, string>;
   resolved_map: Record<string, string>;
   rows: ParticipantImportPreviewRow[];
   new_count: number;
@@ -2393,7 +2395,7 @@ export type ParticipantImportPreview = {
 
 // ── Mitgliederliste, Server-seitig (1.18, P8) ──────────────────────────────────────────────
 
-export type TableColumnType = "text" | "date" | "age" | "roles" | "tariff" | "list";
+export type TableColumnType = "text" | "date" | "age" | "roles" | "tariff" | "list" | "dues";
 
 export type TableColumnInfo = {
   key: string;
@@ -2530,6 +2532,8 @@ export type ProfileAssignment = {
   current: boolean;
   /** `sync` = abgeglichen, `manual` = von Hand nachgetragen (nur diese löschbar). */
   origin: "sync" | "manual";
+  /** Eintrag aus der Mitgliederdatenbank (hitobito): in hocX gesperrt. */
+  managed: boolean;
   can_edit: boolean;
 };
 

@@ -3,7 +3,7 @@ immer passwortgeschütztes ZIP, Audit mit Spaltennamen ohne Werte."""
 import dataclasses
 import io
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pyzipper
 import pytest
@@ -60,6 +60,29 @@ def test_export_xlsx_default_produces_zip(db):
         names = archive.namelist()
         assert any(name.endswith(".xlsx") for name in names)
         assert "LIESMICH.txt" in names
+
+
+def test_export_dues_column_localizes_status(db):
+    # P3-Nachschliff: Beitragsspalte exportiert den Status als Klartext (hier «überfällig»).
+    from app.models import Invoice
+    from app.services import finance_book_service
+
+    tenant = make_tenant(db)
+    person = make_participant(db, tenant.id, "Rita")
+    book = finance_book_service.ensure_default(db, tenant.id)
+    db.add(Invoice(
+        tenant_id=tenant.id, book_id=book.id, status="issued", number="RB-1", number_year=2026, number_seq=1,
+        recipient_user_id=person.id, recipient_snapshot={"name": "Rita"}, creditor_snapshot={"name": "Org"},
+        currency="CHF", total_rappen=5000, paid_rappen=0, issue_date=date(2026, 1, 1),
+        due_date=date(2026, 1, 31), reference_type="NON",
+    ))
+    db.flush()
+    user = make_current_user(tenant.id, role="admin", features=frozenset({"finance", "invoicing"}))
+    response = _export(db, user, columns=["dues"], format="csv")
+    with pyzipper.AESZipFile(io.BytesIO(response.body)) as archive:
+        archive.setpassword(_PW.encode())
+        csv_text = archive.read(next(n for n in archive.namelist() if n.endswith(".csv"))).decode("utf-8-sig")
+    assert "Beitrag" in csv_text and "überfällig" in csv_text
 
 
 def test_export_requires_export_permission(db):

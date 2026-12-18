@@ -118,6 +118,13 @@ def _may_see_tariff(user: CurrentUser) -> bool:
     return user.can(P.FINANCES_READ) and user.has_feature(F.FINES, write=False)
 
 
+def _may_see_dues(user: CurrentUser) -> bool:
+    # Beitragsstatus (F5): wie die Route /finance/dues/member-status – finances.read UND Rechnungs-Feature.
+    from app.core.features_generated import F
+
+    return user.can(P.FINANCES_READ) and user.has_feature(F.INVOICING, write=False)
+
+
 def _base_column_allowed(user: CurrentUser, key: str) -> bool:
     if key == "email":
         return _may_see_contacts(user)
@@ -127,6 +134,8 @@ def _base_column_allowed(user: CurrentUser, key: str) -> bool:
         return _may_see_roles(user)
     if key == "tariff":
         return _may_see_tariff(user)
+    if key == "dues":
+        return _may_see_dues(user)
     # nickname, joined_at, left_at: participants.read (die Route prüft es)
     return key in BASE_COLUMNS
 
@@ -138,6 +147,8 @@ def _column_type(key: str) -> str:
         return ColumnType.ROLES
     if key == "tariff":
         return ColumnType.TARIFF
+    if key == "dues":
+        return ColumnType.DUES
     if key == "age":
         return ColumnType.AGE
     if key in _DATE_COLUMNS:
@@ -166,6 +177,8 @@ def available_columns(db: Session, user: CurrentUser) -> list[TableColumnInfo]:
         result.append(TableColumnInfo(key="roles", type=ColumnType.ROLES))
     if _may_see_tariff(user):
         result.append(TableColumnInfo(key="tariff", type=ColumnType.TARIFF))
+    if _may_see_dues(user):
+        result.append(TableColumnInfo(key="dues", type=ColumnType.DUES))
     for public_id, definition in sorted(_visible_lists(db, user).items(), key=lambda item: item[1].name.casefold()):
         result.append(TableColumnInfo(key=f"{LIST_PREFIX}{public_id}", type=ColumnType.LIST, label=definition.name))
     return result
@@ -355,6 +368,7 @@ def build_table(db: Session, user: CurrentUser, query: TableQuery) -> Participan
 
     wants_roles = any(c.key == "roles" for c in columns)
     wants_tariff = any(c.key == "tariff" for c in columns)
+    wants_dues = any(c.key == "dues" for c in columns)
     wants_contact = any(c.key in _CONTACT_DETAIL_COLUMNS for c in columns)
     list_columns = [c for c in columns if c.type == ColumnType.LIST]
     list_internal_ids = {visible[uuid.UUID(c.key[len(LIST_PREFIX):])].id: c.key for c in list_columns}
@@ -363,13 +377,14 @@ def build_table(db: Session, user: CurrentUser, query: TableQuery) -> Participan
 
     roles_by_user = _roles_for(db, ids) if wants_roles else {}
     tariff_names = _tariff_names(db, user.current_tenant_id) if wants_tariff else {}
+    dues_status = _dues_for(db, user.current_tenant_id, ids) if wants_dues else {}
     contacts = _contacts_for(db, user.current_tenant_id, ids) if wants_contact else {}
     # Journal zum Stichtag: eine Abfrage über (tenant_id, list_definition_id) für alle Listenspalten
     # UND das Gruppieren (Spez «Journal per Stichtag in EINER Abfrage»).
     assignments = _assignments_for(db, user.current_tenant_id, ids, list(list_internal_ids), query.at) if list_internal_ids else {}
 
     rows = [
-        _row(user, participant, columns, roles_by_user, tariff_names, contacts, assignments, visible, query.at)
+        _row(user, participant, columns, roles_by_user, tariff_names, dues_status, contacts, assignments, visible, query.at)
         for participant in page
     ]
     groups = None
@@ -396,6 +411,16 @@ def _tariff_names(db: Session, tenant_id: int) -> dict[int, str]:
     return dict(db.execute(
         select(FineTariffGroup.id, FineTariffGroup.name).where(FineTariffGroup.tenant_id == tenant_id)
     ).all())
+
+
+def _dues_for(db: Session, tenant_id: int, ids: list[int]) -> dict[int, str]:
+    """Beitragsstatus je Person (F5), reine Ableitung aus ``invoice`` – keine Beträge. Sichtbarkeit
+    (finances.read + Rechnungs-Feature) ist bei der Spaltenprüfung schon durchgesetzt."""
+    if not ids:
+        return {}
+    from app.services import dues_service
+
+    return dues_service.member_status(db, tenant_id, ids)
 
 
 def _contacts_for(db: Session, tenant_id: int, ids: list[int]) -> dict[int, PersonContact]:
@@ -442,7 +467,7 @@ def _address_block(contact: PersonContact | None) -> str | None:
 
 
 def _row(user: CurrentUser, participant: Participant, columns: list[TableColumnInfo], roles_by_user, tariff_names,
-         contacts, assignments, visible, at: date) -> TableRow:
+         dues_status, contacts, assignments, visible, at: date) -> TableRow:
     from app.services import role_service
 
     contact = contacts.get(participant.id)
@@ -474,6 +499,9 @@ def _row(user: CurrentUser, participant: Participant, columns: list[TableColumnI
             cells[key] = [role_service.role_ref(role).model_dump(mode="json") for role in roles_by_user.get(participant.id, [])]
         elif key == "tariff":
             cells[key] = tariff_names.get(participant.fine_tariff_group_id) if participant.fine_tariff_group_id else None
+        elif key == "dues":
+            # Rohschlüssel (paid/open/overdue); «none»/fehlend = keine Rechnung → leer. Das Frontend übersetzt.
+            cells[key] = dues_status.get(participant.id)
     return TableRow(
         participant_id=participant.public_id, display_name=participant.display_name,
         is_active=participant.is_active, left_at=participant.left_at, cells=cells,

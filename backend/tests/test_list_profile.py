@@ -507,6 +507,20 @@ def test_reader_sees_no_assignment_id(db, org):
     assert view and all(r["assignment_id"] is None and r["can_edit"] is False for r in view)
 
 
+def test_hitobito_managed_entry_marks_row_and_locks_edit(db, org):
+    # P6/P10: ist der zugrunde liegende Eintrag aus hitobito, zeigt die Read-API ``managed`` und
+    # sperrt die Pflege je Zeile, auch mit meetings.edit (Schreibwege lehnen ohnehin mit 409 ab).
+    _enable(db, org)
+    normal = profile_routes.get_participant_assignments(participant_id=org.anna.public_id, history=False, db=db, user=org.editor)
+    row = next(r for r in normal if r["value"] == "Finanzen")
+    assert row["managed"] is False and row["can_edit"] is True and row["origin"] == "sync"
+    org.finance.source = "hitobito"
+    db.commit()
+    managed = profile_routes.get_participant_assignments(participant_id=org.anna.public_id, history=False, db=db, user=org.editor)
+    row = next(r for r in managed if r["value"] == "Finanzen")
+    assert row["managed"] is True and row["can_edit"] is False and row["origin"] == "sync"
+
+
 def test_add_history_past_occupancy_as_manual(db, org):
     _enable(db, org)
     out = profile_routes.add_assignment_history(
