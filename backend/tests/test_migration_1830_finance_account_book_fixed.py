@@ -36,8 +36,11 @@ def _mirror_updates_book_tenant(engine) -> bool:
 def test_deploy_upgrade_from_prev_downgrade_and_upgrade_again():
     with deploy_db("m1830") as (url, engine):
         head = version(engine)
-        assert head == REVISION
-        # Nach upgrade head: Guard-Trigger vorhanden, Spiegel frischt book_id/tenant_id auf.
+        # 1830 ist nach spaeteren Migrationen (z.B. 1840) nicht mehr globaler Head;
+        # exakt auf 1830 downgraden, um dessen Deploy-Zustand zu pruefen.
+        ok(alembic(url, "downgrade", REVISION))
+        assert version(engine) == REVISION
+        # Guard-Trigger vorhanden, Spiegel frischt book_id/tenant_id auf.
         assert _has_trigger(engine)
         assert _mirror_updates_book_tenant(engine)
 

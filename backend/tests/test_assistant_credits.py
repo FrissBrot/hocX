@@ -435,6 +435,34 @@ def test_tenant_view_reads_without_writing(db, fake_provider):
     assert usage["used"] == 1 and usage["remaining"] == 299 and usage["questions"]["help"] == 1
 
 
+def test_history_keeps_snapshot_quota_per_month(db):
+    """«Letzte Monate» zeigt je Monat das damals geltende Kontingent (Snapshot, 1840), nicht das
+    aktuelle. Monate ohne Snapshot (vor Einführung oder ohne Nutzung) fallen auf das aktuelle
+    Kontingent zurück."""
+    tenant, _ = _ready(db, quota=100)
+    assert credits.quota(db, tenant.id) == 100
+    current = credits.month_of()
+    past = (current - timedelta(days=40)).replace(day=1)  # innerhalb der letzten Monate
+    # Nutzung im Vormonat schreibt den damals geltenden Wert (100) als Snapshot
+    credits.record_usage(db, tenant.id, kind="data", free=False,
+                         measured=credits.Measured(credits=5), quota_value=100, month=past)
+    db.commit()
+    # Kontingent steigt danach auf 500 (Abo geändert)
+    db.execute(text("UPDATE plan SET included_assistant_credits = 500 WHERE code = :c"), {"c": tenant.plan_code})
+    db.commit()
+    assert credits.quota(db, tenant.id) == 500
+    history = {row["month"]: row for row in credits.tenant_usage(db, tenant.id)["history"]}
+    # Vormonat behält 100, der laufende Monat ohne Nutzung fällt auf das aktuelle Kontingent (500) zurück
+    assert history[past.isoformat()]["quota"] == 100
+    assert history[current.isoformat()]["quota"] == 500
+    # Nutzung im laufenden Monat hält den aktuellen Wert fest, überschreibt den alten Snapshot nicht
+    credits.record_usage(db, tenant.id, kind="data", free=False,
+                         measured=credits.Measured(credits=5), quota_value=500, month=current)
+    db.commit()
+    history = {row["month"]: row for row in credits.tenant_usage(db, tenant.id)["history"]}
+    assert history[current.isoformat()]["quota"] == 500 and history[past.isoformat()]["quota"] == 100
+
+
 def test_admin_overview_shows_budget_and_usage(db, fake_provider):
     tenant, person = _ready(db, quota=10, name="Konsole Org")
     _platform(db, monthly_budget_chf=50)

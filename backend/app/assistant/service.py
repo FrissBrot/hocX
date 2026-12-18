@@ -255,7 +255,9 @@ class _Account:
         counted = (self.kind if self.kind != "help" else kind) if charge else "none"
         credits.record_usage(db, self.tenant_id, kind=counted, free=charge and not booked,
                              measured=credits.Measured(tokens_in=usage.tokens_in, tokens_out=usage.tokens_out,
-                                                       credits=usage.measured, cost_uchf=usage.cost_uchf))
+                                                       credits=usage.measured, cost_uchf=usage.cost_uchf),
+                             # Snapshot des bei dieser Frage geltenden Kontingents (1840), für «Letzte Monate»
+                             quota_value=self.quota)
 
 
 def _busy() -> HTTPException:

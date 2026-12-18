@@ -186,6 +186,10 @@ class AssistantUsageMonth(Base):
     questions_free: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     tokens_in: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
     tokens_out: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    # Snapshot des in diesem Monat geltenden Kontingents (Abo + gebuchte Pakete, «Fragen»), 1840.
+    # NULL = Monat vor Einführung (18.12.): die Anzeige «Letzte Monate» fällt dann auf das aktuelle
+    # Kontingent zurück. Ab jetzt schreibt credits.record_usage bei jeder gezählten Frage den Wert.
+    quota: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
