@@ -14,6 +14,14 @@ class BookRefRead(BaseModel):
     is_default: bool
 
 
+class GroupRefRead(BaseModel):
+    id: uuid.UUID
+    number: str | None = None
+    name: str
+    kind: str
+    depth: int
+
+
 class GroupPointRead(BaseModel):
     name: str
     number: str | None = None
@@ -69,3 +77,7 @@ class FinanceChartsRead(BaseModel):
     projection: ProjectionRead | None = None
     open_items: list[OpenItemsPointRead] = []
     account_balances: list[AccountBalancePointRead] = []
+    # Filter (nur Einzelbuch): verfügbare Gruppen, aktive Gruppe/Zeitraum.
+    groups: list[GroupRefRead] = []
+    group_id: uuid.UUID | None = None
+    period: str = "full"

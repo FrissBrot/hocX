@@ -26,14 +26,15 @@ from app.schemas.finance_charts import (
     BookRefRead,
     FinanceChartsRead,
     GroupPointRead,
+    GroupRefRead,
     GroupYearRead,
     MonthTrendPointRead,
     OpenItemsPointRead,
     ProjectionRead,
 )
-from app.services import finance_book_service, finance_charts
+from app.services import finance_book_service, finance_charts, public_id_service
 from app.services.event_service import swiss_today
-from app.models.entities import Tenant
+from app.models.entities import LedgerAccount, Tenant
 from sqlalchemy import select
 
 router = APIRouter()
@@ -77,6 +78,9 @@ def _to_read(data: finance_charts.FinanceChartData) -> FinanceChartsRead:
             AccountBalancePointRead(account_name=p.account_name, book_name=p.book_name, balance_rappen=p.balance_rappen)
             for p in data.account_balances
         ],
+        groups=[GroupRefRead(id=g.public_id, number=g.number, name=g.name, kind=g.kind, depth=g.depth) for g in data.groups],
+        group_id=data.group_id,
+        period=data.period,
     )
 
 
@@ -84,6 +88,9 @@ def _to_read(data: finance_charts.FinanceChartData) -> FinanceChartsRead:
 def get_finance_charts(
     book: Annotated[uuid.UUID | None, Query()] = None,
     consolidated: Annotated[bool, Query()] = False,
+    # Gruppen-/Zeitraum-Filter (nur im Einzelbuch, siehe services/finance_charts.compute).
+    group: Annotated[uuid.UUID | None, Query()] = None,
+    period: Annotated[str, Query(pattern="^(full|q[1-4])$")] = "full",
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -95,6 +102,10 @@ def get_finance_charts(
     all_books = finance_book_service.list_books(db, tenant_id)
 
     if consolidated:
+        # In der Übersicht ist «Quartal/Gruppe» über Bücher mit verschiedenen Geschäftsjahren nicht
+        # eindeutig definiert; das Frontend blendet die Filter dort aus.
+        if group is not None or period != "full":
+            raise HTTPException(status_code=400, detail="Filter not supported in consolidated view")
         target = [b for b in all_books if b.method == "double" and b.currency == currency]
     else:
         try:
@@ -109,7 +120,20 @@ def get_finance_charts(
         currency = book_obj.currency
         target = [book_obj]
 
+    group_account = None
+    if group is not None and not consolidated:
+        # Tenant- und buch-gescoped auflösen; fremde/unbekannte Gruppe ⇒ 404 (kein Existenz-Orakel).
+        group_account = public_id_service.get_by_public_id(db, LedgerAccount, group, tenant_id=tenant_id)
+        if (
+            group_account is None
+            or group_account.book_id != target[0].id
+            or group_account.kind not in ("income", "expense")
+            or not group_account.is_group
+        ):
+            raise HTTPException(status_code=404, detail="Group not found")
+
     data = finance_charts.compute(
-        db, tenant_id, books=target, consolidated=consolidated, all_books=all_books, currency=currency, today=today
+        db, tenant_id, books=target, consolidated=consolidated, all_books=all_books, currency=currency,
+        today=today, group=group_account, period=period,
     )
     return _to_read(data)

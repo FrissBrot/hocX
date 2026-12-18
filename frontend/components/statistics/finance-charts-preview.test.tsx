@@ -32,6 +32,9 @@ const data: FinanceCharts = {
   projection: null,
   open_items: [],
   account_balances: [],
+  groups: [],
+  group_id: null,
+  period: "full",
 };
 
 it("zeigt die Werte erst nach dem Aufklappen der Tabelle", () => {

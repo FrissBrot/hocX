@@ -3773,6 +3773,7 @@ export type FinanceProjection = {
 };
 export type FinanceOpenItemsPoint = { month: string; overdue_rappen: number; open_rappen: number };
 export type FinanceAccountBalance = { account_name: string; book_name?: string | null; balance_rappen: number };
+export type FinanceChartsGroup = { id: string; number?: string | null; name: string; kind: string; depth: number };
 
 export type FinanceCharts = {
   currency: string;
@@ -3785,6 +3786,10 @@ export type FinanceCharts = {
   projection?: FinanceProjection | null;
   open_items: FinanceOpenItemsPoint[];
   account_balances: FinanceAccountBalance[];
+  // Filter (nur Einzelbuch): verfügbare Gruppen, aktive Gruppe/Zeitraum.
+  groups: FinanceChartsGroup[];
+  group_id?: string | null;
+  period: string;
 };
 
 // ── Aufgabenpakete ───────────────────────────────────────────────────────
