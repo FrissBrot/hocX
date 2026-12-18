@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 
 import { AccountsView } from "@/components/finances/accounts-view";
@@ -18,7 +19,7 @@ export default async function FinanceAccountsPage({ searchParams }: { searchPara
   const books = (await backendFetchWithSession<FinanceBook[]>("/api/finance/books")) ?? [];
   const activeBook = resolveActiveBook(books, (await searchParams).book);
   // Kein doppisches Buch aktiv: die Seite gehört zum Kassenbuch nicht; zurück zu den Konten
-  if (!activeBook || activeBook.method !== "double") redirect(withBook("/finances", activeBook?.is_default ? null : activeBook?.id));
+  if (!activeBook || activeBook.method !== "double") redirect(withBook("/finances", activeBook?.is_default ? null : activeBook?.id) as Route);
   const activeBookId = activeBook.id;
   const [chart, years] = await Promise.all([
     backendFetchWithSession<LedgerAccountChart>(withBook("/api/finance/ledger-accounts", activeBookId)),

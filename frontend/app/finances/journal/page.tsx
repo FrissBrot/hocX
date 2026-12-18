@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 
 import { JournalView } from "@/components/finances/journal-view";
@@ -17,7 +18,7 @@ export default async function FinanceJournalPage({ searchParams }: { searchParam
   const params = await searchParams;
   const books = (await backendFetchWithSession<FinanceBook[]>("/api/finance/books")) ?? [];
   const activeBook = resolveActiveBook(books, params.book);
-  if (!activeBook || activeBook.method !== "double") redirect(withBook("/finances", activeBook?.is_default ? null : activeBook?.id));
+  if (!activeBook || activeBook.method !== "double") redirect(withBook("/finances", activeBook?.is_default ? null : activeBook?.id) as Route);
   const activeBookId = activeBook.id;
   const query = new URLSearchParams({ limit: "100" });
   if (activeBookId && !activeBook.is_default) query.set("book", activeBookId);
