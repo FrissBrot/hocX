@@ -175,7 +175,7 @@ def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, p
         counted(and_(is_open, rows.c.due < today)).label("ueberfaellig"),
         counted(and_(is_open, rows.c.due.is_(None))).label("ohne_faelligkeit"),
         counted(and_(rows.c.status_code == "done", rows.c.completed_at.is_not(None),
-                     cast(rows.c.completed_at, Date) >= today - timedelta(days=30))).label("erledigt_letzte_30_tage"),
+                     cast(func.timezone("Europe/Zurich", rows.c.completed_at), Date) >= today - timedelta(days=30))).label("erledigt_letzte_30_tage"),
     ] + [counted(and_(is_open, rows.c.due >= today, rows.c.due <= today + timedelta(days=days))).label(f"faellig_{days}_tage")
          for days in STATS_WINDOWS]
     result = {key: int(value or 0) for key, value in db.execute(select(*selects).select_from(rows)).one()._mapping.items()}

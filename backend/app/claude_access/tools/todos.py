@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.swiss_date import swiss_today
+from app.core.swiss_date import swiss_date, swiss_today
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.sources import todos as source
@@ -52,7 +52,7 @@ def _assignee_id(db, principal: ToolContext, masked: bool, value: str) -> int:
 
 def _created_on(todo) -> date | None:
     created = getattr(todo, "created_at", None)
-    return created.date() if created else None
+    return swiss_date(created) if created else None
 
 
 def _item(row, masker, words: list[str] | None = None) -> dict:
@@ -68,7 +68,7 @@ def _item(row, masker, words: list[str] | None = None) -> dict:
         "status": _STATUS_TEXT.get(row.todo_status_code or "", row.todo_status_code),
         "faellig": due.isoformat() if due else None,
         "faellig_text": text(row.resolved_due_label) if not due else None,
-        "erledigt_am": todo.completed_at.date().isoformat() if todo.completed_at else None,
+        "erledigt_am": swiss_date(todo.completed_at).isoformat() if todo.completed_at else None,
         "tags": [text(str(tag)) for tag in (todo.tags or [])],
         "protokoll": {"nummer": row.protocol_number, "datum": row.protocol_date.isoformat() if row.protocol_date else None}
         if row.protocol_number else None,
