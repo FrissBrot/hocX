@@ -383,7 +383,7 @@ def test_multiple_decisions_sum_into_budget_line(db):
 
 def test_delete_one_supplement_keeps_remaining_sum(db):
     """Einen Nachtrag löschen reduziert die Summe; die Zeile bleibt, solange ein Beschluss bleibt.
-    Erst der letzte entfernt sie (SET NULL + Trigger, nicht CASCADE)."""
+    Erst der letzte entfernt sie (FK-CASCADE räumt ab, der Trigger legt sie aus dem Rest neu an)."""
     tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
     account = accounts["material"]
     e2 = make_protocol_element(db, protocol.id, sort_index=1)
@@ -437,6 +437,78 @@ def test_element_delete_recomputes_sum(db):
     db.expire_all()
     line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id))
     assert line is not None and int(line.amount_rappen) == 4_000
+
+
+def test_delete_non_representative_supplement_lowers_sum(db):
+    """Einen Nachtrag löschen, der NICHT der eingetragene (kleinste) Beschluss ist: die Summe sinkt, die
+    Zeile und ihr decision_id (= kleinste Id) bleiben. Deckt den UPDATE-nach-unten-Zweig des Triggers ab."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    account = accounts["material"]
+    e2 = make_protocol_element(db, protocol.id, sort_index=1)
+    d1 = finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=account.public_id,
+        title="Kredit", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    d2 = finance_decision_service.create_decision(
+        db, tenant.id, e2, book, year, account_public_id=account.public_id,
+        title="Nachtrag", amount_rappen=4_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    budget = budget_service.get_budget(db, book.id, year.id)
+    # d2 (NICHT die kleinste) löschen -> Summe = d1, decision_id bleibt d1.
+    finance_decision_service.delete_decision(db, d2, actor_user_id=admin.user_id)
+    db.flush()
+    db.expire_all()
+    line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id))
+    assert line is not None and int(line.amount_rappen) == 10_000 and line.decision_id == d1.id
+
+
+def test_whole_protocol_delete_recomputes_multi_row_cascade(db):
+    """Ganzes Protokoll löschen (Mehrfach-CASCADE in EINER Anweisung) mit zwei Beschlüssen auf demselben
+    Konto: die summierte Zeile verschwindet (Reihenfolge-Unabhängigkeit des Triggers)."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    account = accounts["material"]
+    e2 = make_protocol_element(db, protocol.id, sort_index=1)
+    finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=account.public_id,
+        title="Kredit", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    finance_decision_service.create_decision(
+        db, tenant.id, e2, book, year, account_public_id=account.public_id,
+        title="Nachtrag", amount_rappen=4_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    budget = budget_service.get_budget(db, book.id, year.id)
+    # Beide Elemente in EINER Anweisung löschen -> zwei finance_decision-Zeilen per CASCADE weg (Mehrfach).
+    db.execute(text("DELETE FROM protocol_element WHERE protocol_id = :p"), {"p": protocol.id})
+    db.flush()
+    db.expire_all()
+    assert db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id)) is None
+    assert db.scalar(select(func.count(FinanceDecision.id)).where(FinanceDecision.book_id == book.id)) == 0
+
+
+def test_update_account_change_onto_manual_budget_sets_hint(db):
+    """Ein Entwurf wird auf ein Konto umgehängt, das bereits ein manuelles Budget hat: der Beschluss
+    übernimmt es und setzt den Hinweis replaced_manual_budget (keine stille Datenänderung)."""
+    tenant, admin, book, year, accounts, protocol, element, bank = _setup(db)
+    acc_a = accounts["material"]
+    acc_b = accounts["pfila_food"]
+    budget = budget_service.ensure_budget(db, tenant.id, book.id, year.id, actor_user_id=admin.user_id)
+    budget_service.set_line(db, budget, acc_b.public_id, amount_rappen=7_000, note=None, actor_user_id=admin.user_id)
+    db.flush()
+    decision = finance_decision_service.create_decision(
+        db, tenant.id, element, book, year, account_public_id=acc_a.public_id,
+        title="Kredit", amount_rappen=10_000, note=None, actor_user_id=admin.user_id,
+    )
+    db.flush()
+    assert decision.replaced_manual_budget is False
+    finance_decision_service.update_decision(db, decision, account_public_id=acc_b.public_id, actor_user_id=admin.user_id)
+    db.flush()
+    db.expire_all()
+    assert decision.replaced_manual_budget is True
+    line = db.scalar(select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == acc_b.id))
+    assert line is not None and line.decision_id == decision.id and int(line.amount_rappen) == 10_000
 
 
 def test_element_delete_cascades_budget_line(db):

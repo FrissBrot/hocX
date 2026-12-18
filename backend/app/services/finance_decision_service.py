@@ -175,8 +175,13 @@ def update_decision(
         raise DecisionError("Der Finanzbeschluss wurde inzwischen geändert.", code="stale_version")
     if account_public_id is not None:
         account = _budgetable_account(db, decision.tenant_id, decision.book_id, account_public_id)
-        # Konto gewechselt: der Trigger rechnet beim Flush altes und neues Konto neu (Summe je Konto).
-        decision.ledger_account_id = account.id
+        if account.id != decision.ledger_account_id:
+            # Konto gewechselt: der Trigger rechnet beim Flush altes und neues Konto neu (Summe je Konto).
+            # Übernimmt der Beschluss auf dem neuen Konto ein manuelles Budget, den Hinweis setzen - sonst
+            # löschen (keine stille Datenänderung, aber auch kein falscher Hinweis auf dem neuen Konto).
+            budget = budget_service.get_budget(db, decision.book_id, decision.fiscal_year_id)
+            decision.replaced_manual_budget = budget is not None and _has_manual_budget_line(db, budget, account.id)
+            decision.ledger_account_id = account.id
     if title is not None:
         decision.title = _clean_title(title)
     if amount_rappen is not None:
