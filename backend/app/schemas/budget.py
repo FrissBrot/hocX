@@ -33,6 +33,8 @@ class BudgetLineRead(BaseModel):
     subsumed: bool
     note: str | None
     lock_version: int
+    # True, wenn die Zeile aus einem Finanzbeschluss stammt (1860): im manuellen Budget gesperrt.
+    from_decision: bool = False
 
 
 class BudgetRead(BaseModel):

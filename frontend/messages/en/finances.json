@@ -1011,8 +1011,10 @@
     "noteLabel": "Note (optional)",
     "errors": {
       "invalid_amount": "Please enter a valid amount.",
-      "generic": "Could not be saved."
-    }
+      "generic": "Could not be saved.",
+      "decision_managed": "This budget line comes from a financial decision and is changed there."
+    },
+    "fromDecision": "from decision"
   },
   "reports": {
     "lead": "Balance sheet, income statement and overview.",
@@ -1542,6 +1544,51 @@
       "account_not_found": "A selected account does not exist.",
       "too_few_lines": "An entry needs at least two lines.",
       "already_reversed": "This entry has already been reversed."
+    }
+  },
+  "decision": {
+    "loading": "Loading financial decision …",
+    "statusDraft": "Draft",
+    "statusDecided": "Decided",
+    "create": "Add financial decision",
+    "createTitle": "Add financial decision",
+    "editTitle": "Edit financial decision",
+    "edit": "Edit",
+    "remove": "Delete",
+    "removeTitle": "Delete financial decision",
+    "removeConfirm": "Really delete the financial decision “{title}”? The related budget will be removed.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Financial decision saved.",
+    "removed": "Financial decision deleted.",
+    "none": "No financial decision yet.",
+    "accountLabel": "Account or group",
+    "accountPlaceholder": "Choose an income or expense account",
+    "titleLabel": "Decision title",
+    "amountLabel": "Decided amount",
+    "amountPlaceholder": "0.00",
+    "noteLabel": "Note (optional)",
+    "tileDecided": "Decided",
+    "tileActual": "Actual",
+    "tileRemaining": "Remaining",
+    "usage": "{percent}% used",
+    "overWarning": "The actual exceeds the decided amount – a new decision or an increase is required.",
+    "bookingWarning": "This expense exceeds the budget for {account} by {amount} – a decision or an increase is required.",
+    "bookingWarningNoDecision": "This expense exceeds the budget for {account} by {amount}.",
+    "errors": {
+      "generic": "Could not be saved.",
+      "invalid_amount": "Please enter a valid amount.",
+      "title_required": "Please enter a title.",
+      "title_too_long": "The title is too long.",
+      "note_too_long": "The note is too long.",
+      "account_not_found": "Account not found.",
+      "account_archived": "The account is archived.",
+      "account_kind": "Only income and expense accounts are allowed.",
+      "decided_frozen": "The financial decision is finalized with the minutes.",
+      "stale_version": "The financial decision has changed in the meantime. Please reload.",
+      "decision_exists": "This element already has a financial decision.",
+      "account_has_decision": "This account already has another financial decision.",
+      "year_book_mismatch": "The financial year and book do not match."
     }
   }
 }

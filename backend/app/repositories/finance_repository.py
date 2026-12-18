@@ -12,6 +12,7 @@ from app.models.entities import (
     AttendanceFine,
     Event,
     FinanceAccount,
+    FinanceDecision,
     FinanceTransaction,
     FiscalYear,
     LedgerAccount,
@@ -518,7 +519,7 @@ class FinanceRepository:
 
     def create_transaction(
         self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate, *, category_id: int | None = None,
-        event_id: int | None = None,
+        event_id: int | None = None, decision_id: int | None = None,
     ) -> FinanceTransactionRead | None:
         """``event_id``: intern, von der Route aufgelöst (sichtbarer Termin des Mandanten).
         Returns None if protocol_id is set but doesn't belong to tenant_id - the caller
@@ -563,6 +564,7 @@ class FinanceRepository:
             protocol_id=protocol_id,
             category_id=category_id,
             event_id=event_id,
+            decision_id=decision_id,
         )
         db.add(tx)
         db.commit()
@@ -571,7 +573,7 @@ class FinanceRepository:
 
     def update_transaction(
         self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate, *, category_id: int | None = None,
-        event_id: int | None = None,
+        event_id: int | None = None, decision_id: int | None = None, decision_set: bool = False,
     ) -> FinanceTransactionRead | None:
         """``category_id`` bzw. ``event_id`` (intern, von der Route aufgelöst) zählen nur, wenn
         ``payload.category_id`` bzw. ``payload.event_id`` gesendet wurde (null = entfernen)."""
@@ -597,6 +599,8 @@ class FinanceRepository:
             tx.category_id = category_id
         if "event_id" in payload.model_fields_set:
             tx.event_id = event_id
+        if decision_set:
+            tx.decision_id = decision_id
         tx.lock_version = (tx.lock_version or 1) + 1
         db.commit()
         db.refresh(tx)
@@ -732,6 +736,9 @@ class FinanceRepository:
         event_public_id = None
         if tx.event_id is not None:
             event_public_id = (event_public_ids or {}).get(tx.event_id) or public_id_service.resolve_public_id(db, Event, tx.event_id)
+        decision_public_id = None
+        if tx.decision_id is not None:
+            decision_public_id = public_id_service.resolve_public_id(db, FinanceDecision, tx.decision_id)
         return FinanceTransactionRead(
             id=tx.public_id,
             account_id=account_public_id,
@@ -751,4 +758,5 @@ class FinanceRepository:
             fiscal_year_closed=bool(lock and lock[0] == LOCK_FISCAL_YEAR),
             lock_version=tx.lock_version or 1,
             event_id=event_public_id,
+            decision_id=decision_public_id,
         )

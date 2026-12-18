@@ -1011,8 +1011,10 @@
     "noteLabel": "Notiz (optional)",
     "errors": {
       "invalid_amount": "Bitte einen gültigen Betrag eingeben.",
-      "generic": "Konnte nicht gespeichert werden."
-    }
+      "generic": "Konnte nicht gespeichert werden.",
+      "decision_managed": "Diese Budgetzeile stammt aus einem Finanzbeschluss und wird dort geändert."
+    },
+    "fromDecision": "aus Beschluss"
   },
   "reports": {
     "lead": "Bilanz, Erfolgsrechnung und Gesamtsicht.",
@@ -1542,6 +1544,51 @@
       "account_not_found": "Ein gewähltes Konto gibt es nicht.",
       "too_few_lines": "Eine Buchung braucht mindestens zwei Zeilen.",
       "already_reversed": "Diese Buchung ist bereits storniert."
+    }
+  },
+  "decision": {
+    "loading": "Finanzbeschluss wird geladen …",
+    "statusDraft": "Entwurf",
+    "statusDecided": "Beschlossen",
+    "create": "Finanzbeschluss anlegen",
+    "createTitle": "Finanzbeschluss anlegen",
+    "editTitle": "Finanzbeschluss bearbeiten",
+    "edit": "Bearbeiten",
+    "remove": "Löschen",
+    "removeTitle": "Finanzbeschluss löschen",
+    "removeConfirm": "Finanzbeschluss «{title}» wirklich löschen? Das zugehörige Budget wird entfernt.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "saved": "Finanzbeschluss gespeichert.",
+    "removed": "Finanzbeschluss gelöscht.",
+    "none": "Noch kein Finanzbeschluss erfasst.",
+    "accountLabel": "Konto oder Gruppe",
+    "accountPlaceholder": "Ertrags- oder Aufwandkonto wählen",
+    "titleLabel": "Titel des Beschlusses",
+    "amountLabel": "Beschlossener Betrag",
+    "amountPlaceholder": "0.00",
+    "noteLabel": "Notiz (optional)",
+    "tileDecided": "Beschlossen",
+    "tileActual": "Ist",
+    "tileRemaining": "Rest",
+    "usage": "{percent}% genutzt",
+    "overWarning": "Das Ist übersteigt den beschlossenen Betrag – ein neuer Beschluss oder eine Erhöhung ist nötig.",
+    "bookingWarning": "Diese Ausgabe übersteigt das Budget für {account} um {amount} – ein Beschluss oder eine Erhöhung ist nötig.",
+    "bookingWarningNoDecision": "Diese Ausgabe übersteigt das Budget für {account} um {amount}.",
+    "errors": {
+      "generic": "Konnte nicht gespeichert werden.",
+      "invalid_amount": "Bitte einen gültigen Betrag eingeben.",
+      "title_required": "Bitte einen Titel eingeben.",
+      "title_too_long": "Der Titel ist zu lang.",
+      "note_too_long": "Die Notiz ist zu lang.",
+      "account_not_found": "Konto nicht gefunden.",
+      "account_archived": "Das Konto ist archiviert.",
+      "account_kind": "Nur Ertrags- und Aufwandkonten sind möglich.",
+      "decided_frozen": "Der Finanzbeschluss ist mit dem Protokoll abgeschlossen.",
+      "stale_version": "Der Finanzbeschluss wurde inzwischen geändert. Bitte neu laden.",
+      "decision_exists": "Für dieses Element besteht bereits ein Finanzbeschluss.",
+      "account_has_decision": "Für dieses Konto besteht bereits ein anderer Finanzbeschluss.",
+      "year_book_mismatch": "Geschäftsjahr und Buch passen nicht zusammen."
     }
   }
 }

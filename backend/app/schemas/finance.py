@@ -87,6 +87,8 @@ class FinanceTransactionCreate(BaseModel):
     category_id: uuid.UUID | None = None
     # Termin (1.16): nur ein Termin, den die Person sieht (sonst 404 wie unbekannt)
     event_id: uuid.UUID | None = None
+    # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (nur im selben Buch, sonst 404)
+    decision_id: uuid.UUID | None = None
 
 
 class FinanceTransactionUpdate(BaseModel):
@@ -97,6 +99,8 @@ class FinanceTransactionUpdate(BaseModel):
     category_id: uuid.UUID | None = None
     # Termin (1.16): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
     event_id: uuid.UUID | None = None
+    # Finanzbeschluss (1860): gesendet null = Bezug lösen; nicht gesendet = unverändert
+    decision_id: uuid.UUID | None = None
     # Stand, von dem die Oberfläche ausging (Entscheid E12): weicht er ab, hat inzwischen jemand
     # anderes die Buchung geändert -> 409 «stale_version». Ohne Angabe wie bisher.
     lock_version: int | None = Field(default=None, ge=1)
@@ -138,6 +142,28 @@ class FinanceTransactionRead(BaseModel):
     event_date: date | None = None
     # Belege (1.16): Anzahl der für die Person sichtbaren Belege (finance_receipt_service)
     receipt_count: int = 0
+    # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (öffentliche ID)
+    decision_id: uuid.UUID | None = None
+    # Budget-Warnung (1860, Entscheid 18.12.: warnen, nie blockieren): nur gesetzt, wenn die soeben
+    # erfasste/änderte Buchung das (Beschluss-)Budget ihres Aufwandkontos übersteigt.
+    budget_warning: BudgetWarning | None = None
+
+
+class BudgetWarning(BaseModel):
+    """Hinweis beim Buchen, dass ein Aufwandkonto sein beschlossenes/budgetiertes Jahresbudget
+    übersteigt. Die Buchung bleibt gültig; die Oberfläche zeigt einen Warnhinweis mit dem Vermerk,
+    dass ein Beschluss bzw. eine Erhöhung nötig ist. Beträge in Rappen."""
+
+    account_id: uuid.UUID
+    account_number: str | None = None
+    account_name: str | None = None
+    currency: str
+    budget_rappen: int
+    actual_rappen: int
+    # Rest zum Budget (negativ = Überschreitung).
+    remaining_rappen: int
+    # True, wenn das Budget aus einem Finanzbeschluss stammt (Hinweis «Beschluss/Erhöhung nötig»).
+    from_decision: bool
 
 
 class FinancePeriodSummary(BaseModel):

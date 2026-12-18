@@ -15,9 +15,10 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.services import finance_confirm
-from app.models.entities import FinanceAccount, FiscalYear, Protocol, ProtocolElement, ProtocolElementBlock
+from app.models.entities import FinanceAccount, FinanceBook, FinanceDecision, FiscalYear, LedgerAccount, Protocol, ProtocolElement, ProtocolElementBlock
 from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
+    BudgetWarning,
     EventSettlement,
     EventSettlementAccount,
     EventSettlementTotal,
@@ -31,7 +32,7 @@ from app.schemas.finance import (
     FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import finance_book_service, finance_event_service, finance_receipt_service, ledger_service, public_id_service
+from app.services import budget_service, finance_book_service, finance_event_service, finance_receipt_service, ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
@@ -329,6 +330,48 @@ def get_balance_as_of(
     return {"balance": repo.balance_as_of(db, internal_id, as_of)}
 
 
+def _decision_internal_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, book_id: int | None) -> int | None:
+    """Finanzbeschluss (1860) der Buchung auflösen: eigener Mandant, selbes Buch (sonst 404 wie
+    unbekannt). Der DB-Trigger ``hocx_finance_tx_decision`` erzwingt dasselbe Buch zusätzlich (HX013)."""
+    if public_id is None:
+        return None
+    decision = public_id_service.get_by_public_id(db, FinanceDecision, public_id, tenant_id=user.current_tenant_id)
+    if decision is None or (book_id is not None and decision.book_id != book_id):
+        raise HTTPException(status_code=404, detail="Decision not found")
+    return decision.id
+
+
+def _budget_warning(db: Session, book_id: int | None, category_internal_id: int | None, on_date: date) -> BudgetWarning | None:
+    """Warnung beim Buchen (1860, Entscheid 18.12.: warnen, nie blockieren): Übersteigt das Ist des
+    gebuchten Aufwandkontos im Geschäftsjahr das (Beschluss-)Budget, einen Hinweis liefern. Nach dem
+    Commit aufgerufen, sodass das Ist die neue Buchung schon enthält. Kein Budget auf dem Konto bzw.
+    kein Geschäftsjahr: keine Warnung."""
+    if book_id is None or category_internal_id is None:
+        return None
+    book = db.get(FinanceBook, book_id)
+    if book is None:
+        return None
+    year = db.scalar(
+        select(FiscalYear)
+        .where(FiscalYear.book_id == book_id, FiscalYear.start_date <= on_date, FiscalYear.end_date >= on_date)
+        .order_by(FiscalYear.start_date.desc())
+        .limit(1)
+    )
+    if year is None:
+        return None
+    signal = budget_service.account_signal(db, book, year, category_internal_id)
+    if signal is None or not signal.over_budget:
+        return None
+    # Die Warnung nennt genau die budgetierte Ebene, zu der die Zahlen gehören (das gebuchte Konto oder
+    # eine budgetierte Gruppe darüber) - sonst stünden fremde Zahlen am Blattkonto.
+    account = db.get(LedgerAccount, signal.account_id)
+    return BudgetWarning(
+        account_id=account.public_id, account_number=account.number, account_name=account.name,
+        currency=book.currency, budget_rappen=signal.budget_rappen, actual_rappen=signal.actual_rappen,
+        remaining_rappen=signal.remaining_rappen, from_decision=signal.from_decision,
+    )
+
+
 @router.post("/finance/accounts/{account_id}/transactions", response_model=FinanceTransactionRead, status_code=status.HTTP_201_CREATED)
 def create_transaction(
     account_id: uuid.UUID,
@@ -350,8 +393,12 @@ def create_transaction(
     book_id = repo._book_of_account(db, internal_id)
     category_id = _category_id(db, user, book_id, payload.category_id)
     event_internal_id = _event_id(db, user, payload.event_id)
+    decision_internal_id = _decision_internal_id(db, user, payload.decision_id, book_id)
     try:
-        created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id)
+        created = repo.create_transaction(
+            db, internal_id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id,
+            decision_id=decision_internal_id,
+        )
     except FinanceAccountGoneError as exc:
         # Gleichzeitig gelöscht: dieselbe 404 wie bei einer unbekannten ID.
         db.rollback()
@@ -373,7 +420,10 @@ def create_transaction(
             "event_id": str(created.event_id) if created.event_id else None,
         },
     )
-    return finance_event_service.label_transactions(db, user, [created])[0]
+    read = finance_event_service.label_transactions(db, user, [created])[0]
+    # Budget-Warnung (nach dem Commit, sodass das Ist die neue Buchung schon enthält).
+    read.budget_warning = _budget_warning(db, book_id, category_id, payload.transaction_date)
+    return read
 
 
 @router.patch("/finance/transactions/{tx_id}", response_model=FinanceTransactionRead)
@@ -388,14 +438,21 @@ def update_transaction(
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    # Vor dem Update festhalten (danach kann das Objekt veraltet sein) - für die Budget-Warnung.
+    prev_book_id, prev_category_id, prev_date = existing.book_id, existing.category_id, existing.transaction_date
     category_id = (
         _category_id(db, user, existing.book_id, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
     )
     event_internal_id = (
         _event_id(db, user, payload.event_id, current_id=existing.event_id) if "event_id" in payload.model_fields_set else None
     )
+    decision_set = "decision_id" in payload.model_fields_set
+    decision_internal_id = _decision_internal_id(db, user, payload.decision_id, existing.book_id) if decision_set else None
     try:
-        result = repo.update_transaction(db, existing.id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id)
+        result = repo.update_transaction(
+            db, existing.id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id,
+            decision_id=decision_internal_id, decision_set=decision_set,
+        )
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
     except SQLAlchemyError as exc:
@@ -411,7 +468,11 @@ def update_transaction(
             **({"event_id": str(result.event_id) if result.event_id else None} if "event_id" in payload.model_fields_set else {}),
         },
     )
-    return finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [result]))[0]
+    read = finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [result]))[0]
+    effective_category = category_id if "category_id" in payload.model_fields_set else prev_category_id
+    effective_date = payload.transaction_date if payload.transaction_date is not None else prev_date
+    read.budget_warning = _budget_warning(db, prev_book_id, effective_category, effective_date)
+    return read
 
 
 @router.delete("/finance/transactions/{tx_id}", response_model=dict[str, str])

@@ -3797,6 +3797,51 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/decisions": {
+      "handler": "finance_decision.list_decisions",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/decisions": {
+      "handler": "finance_decision.create_decision",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.delete_decision",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.read_decision",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "PUT /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.update_decision",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "GET /api/finance/dues/member-status": {
       "handler": "finance_dues.member_status",
       "requires": [

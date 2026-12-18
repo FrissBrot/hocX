@@ -1410,5 +1410,6 @@
   "editListLive": "Changes apply to the list itself – in all minutes and under «Lists».",
   "candidateFilter": "Show",
   "candidateFilterAll": "All {count}",
-  "candidateFilterChecked": "Selected {count}"
+  "candidateFilterChecked": "Selected {count}",
+  "blockTypeFinanceDecision": "Financial decision"
 }

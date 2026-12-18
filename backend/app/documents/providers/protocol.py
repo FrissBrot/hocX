@@ -379,6 +379,31 @@ def _finance_balance_block(ctx: BuildContext, protocol: Protocol, config: dict, 
     return FinanceBalanceBlock(**fields, balances=[finance_provider.balance_line(ctx, account, as_of)])
 
 
+def _finance_decision_block(ctx: BuildContext, protocol: Protocol, block, fields: dict):
+    """Finanzbeschluss (1860) im Protokoll/PDF: der beschlossene Betrag und das Konto, eingefroren mit
+    dem Abschluss (die Werte stehen auf dem Beschluss selbst). Wie die übrigen Finanzblöcke nur mit
+    finances.read bzw. im abgeschlossenen Protokoll für alle Leser (``_finance_hidden``)."""
+    from app.models.entities import FinanceDecision, LedgerAccount
+
+    hidden = _finance_hidden(ctx, protocol)
+    if hidden is not None:
+        return RichTextBlock(**fields, content=plain_to_rich(hidden))
+    decision = ctx.db.scalar(
+        select(FinanceDecision).where(
+            FinanceDecision.protocol_element_id == block.protocol_element_id,
+            FinanceDecision.tenant_id == protocol.tenant_id,
+        )
+    )
+    if decision is None:
+        return RichTextBlock(**fields, content=plain_to_rich(""))
+    account = ctx.db.get(LedgerAccount, decision.ledger_account_id)
+    whole, frac = divmod(int(decision.amount_rappen), 100)
+    amount = f"{whole}.{frac:02d}"
+    label = (f"{account.number} " if account and account.number else "") + (account.name if account and account.name else "")
+    lines = [f"**{decision.title}**", f"{amount}{(' ' + label) if label.strip() else ''}"]
+    return RichTextBlock(**fields, content=markdown_to_rich("\n\n".join(lines)))
+
+
 def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: dict, fields: dict) -> FinanceTransactionsBlock:
     from app.services.protocol_period_service import protocol_period, transaction_matches
 
@@ -494,6 +519,8 @@ def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBloc
         return _finance_balance_block(ctx, protocol, config, fields)
     if code == "finance_transactions":
         return _finance_transactions_block(ctx, protocol, config, fields)
+    if code == "finance_decision":
+        return _finance_decision_block(ctx, protocol, block, fields)
     if code == "fine_list":
         # Bussen sind Personendaten: ohne reports.personal nur die eigenen (wie GET /api/fines,
         # /protocols/{id}/fines und der Baustein «Bussen»), die übrigen als Platzhalter

@@ -1410,5 +1410,6 @@
   "editListLive": "Änderungen gelten für die Liste selbst – in allen Protokollen und unter «Listen».",
   "candidateFilter": "Anzeigen",
   "candidateFilterAll": "Alle {count}",
-  "candidateFilterChecked": "Gewählt {count}"
+  "candidateFilterChecked": "Gewählt {count}",
+  "blockTypeFinanceDecision": "Finanzbeschluss"
 }

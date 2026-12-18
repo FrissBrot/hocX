@@ -1011,8 +1011,10 @@
     "noteLabel": "Note (facultatif)",
     "errors": {
       "invalid_amount": "Veuillez saisir un montant valide.",
-      "generic": "Impossible d’enregistrer."
-    }
+      "generic": "Impossible d’enregistrer.",
+      "decision_managed": "Cette ligne de budget provient d’une décision financière et se modifie là-bas."
+    },
+    "fromDecision": "issu d’une décision"
   },
   "reports": {
     "lead": "Bilan, compte de résultat et vue d’ensemble.",
@@ -1542,6 +1544,51 @@
       "account_not_found": "Un compte choisi n’existe pas.",
       "too_few_lines": "Une écriture a besoin d’au moins deux lignes.",
       "already_reversed": "Cette écriture est déjà extournée."
+    }
+  },
+  "decision": {
+    "loading": "Chargement de la décision financière …",
+    "statusDraft": "Brouillon",
+    "statusDecided": "Décidé",
+    "create": "Ajouter une décision financière",
+    "createTitle": "Ajouter une décision financière",
+    "editTitle": "Modifier la décision financière",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "removeTitle": "Supprimer la décision financière",
+    "removeConfirm": "Supprimer vraiment la décision financière « {title} » ? Le budget associé sera supprimé.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saved": "Décision financière enregistrée.",
+    "removed": "Décision financière supprimée.",
+    "none": "Aucune décision financière pour l’instant.",
+    "accountLabel": "Compte ou groupe",
+    "accountPlaceholder": "Choisir un compte de produits ou de charges",
+    "titleLabel": "Titre de la décision",
+    "amountLabel": "Montant décidé",
+    "amountPlaceholder": "0.00",
+    "noteLabel": "Note (facultatif)",
+    "tileDecided": "Décidé",
+    "tileActual": "Réel",
+    "tileRemaining": "Reste",
+    "usage": "{percent}% utilisé",
+    "overWarning": "Le réel dépasse le montant décidé – une nouvelle décision ou une augmentation est nécessaire.",
+    "bookingWarning": "Cette dépense dépasse le budget de {account} de {amount} – une décision ou une augmentation est nécessaire.",
+    "bookingWarningNoDecision": "Cette dépense dépasse le budget de {account} de {amount}.",
+    "errors": {
+      "generic": "Impossible d’enregistrer.",
+      "invalid_amount": "Veuillez saisir un montant valide.",
+      "title_required": "Veuillez saisir un titre.",
+      "title_too_long": "Le titre est trop long.",
+      "note_too_long": "La note est trop longue.",
+      "account_not_found": "Compte introuvable.",
+      "account_archived": "Le compte est archivé.",
+      "account_kind": "Seuls les comptes de produits et de charges sont possibles.",
+      "decided_frozen": "La décision financière est clôturée avec le procès-verbal.",
+      "stale_version": "La décision financière a été modifiée entre-temps. Veuillez recharger.",
+      "decision_exists": "Cet élément a déjà une décision financière.",
+      "account_has_decision": "Ce compte a déjà une autre décision financière.",
+      "year_book_mismatch": "L’exercice et le livre ne correspondent pas."
     }
   }
 }
