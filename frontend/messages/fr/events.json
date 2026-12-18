@@ -406,6 +406,7 @@
     "deadlineAtClear": "Aucun délai",
     "deadlineAtHelp": "Après le délai, seules les personnes responsables peuvent s'inscrire ou se désinscrire. Sans date, il n'y a pas de délai.",
     "listVisibleLabel": "Réponses visibles",
+    "listVisibleOverridden": "remplacé",
     "listVisibleOn": "Toutes les personnes invitées voient qui a accepté ou refusé.",
     "listVisibleOff": "Seules les personnes responsables voient la liste complète ; les personnes invitées ne voient que leur propre réponse.",
     "listVisibleDefault": "Valeur par défaut de l'organisation. Modifiable pour ce rendez-vous.",

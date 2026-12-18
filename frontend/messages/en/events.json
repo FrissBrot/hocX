@@ -406,6 +406,7 @@
     "deadlineAtClear": "No deadline",
     "deadlineAtHelp": "After the deadline only leaders can register or cancel. Without a date there is no deadline.",
     "listVisibleLabel": "Responses visible",
+    "listVisibleOverridden": "overridden",
     "listVisibleOn": "All invitees can see who accepted or declined.",
     "listVisibleOff": "Only leaders see the full list; invitees see only their own response.",
     "listVisibleDefault": "Organisation default. Can be overridden for this event.",

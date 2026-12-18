@@ -961,6 +961,31 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   left: 21px;
 }
 
+/* An-/Abmeldungen sichtbar (1.18): Markierung «überschrieben» neben dem Label */
+.event-att-vis-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-att-vis-label .badge {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Der Schalter steht als umrandetes Feld neben dem Anmeldeschluss */
+.event-att-toggle-vis {
+  min-height: var(--button-height);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.event-att-toggle-vis small {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
 .event-att-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

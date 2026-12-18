@@ -406,6 +406,7 @@
     "deadlineAtClear": "Kein Schluss",
     "deadlineAtHelp": "Nach dem Anmeldeschluss können sich nur noch Leitungspersonen an- oder abmelden. Ohne Datum gibt es keinen Schluss.",
     "listVisibleLabel": "An-/Abmeldungen sichtbar",
+    "listVisibleOverridden": "überschrieben",
     "listVisibleOn": "Alle Eingeladenen sehen, wer zu- oder abgesagt hat.",
     "listVisibleOff": "Nur die Leitung sieht die ganze Liste; Eingeladene sehen nur die eigene Antwort.",
     "listVisibleDefault": "Vorgabe der Organisation. Hier für diesen Termin überschreibbar.",

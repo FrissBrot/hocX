@@ -509,8 +509,11 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
               <span className="field-help">{t("deadlineAtHelp")}</span>
             </div>
             <div className="field-stack">
-              <span className="field-label" id="event-attendance-visible-label">{t("listVisibleLabel")}</span>
-              <div className="event-att-toggle">
+              <span className="field-label event-att-vis-label" id="event-attendance-visible-label">
+                <span>{t("listVisibleLabel")}</span>
+                {data.attendance_list_visible !== null ? <Badge variant="warning">{t("listVisibleOverridden")}</Badge> : null}
+              </span>
+              <div className="event-att-toggle event-att-toggle-vis">
                 <span>
                   <small>{data.attendance_list_visible_effective ? t("listVisibleOn") : t("listVisibleOff")}</small>
                 </span>
