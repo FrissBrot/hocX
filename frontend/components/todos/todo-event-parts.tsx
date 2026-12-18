@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { TodoCollectiveProgress } from "@/components/todos/todo-collective-parts";
 import { bundleProgress, type TodoEventBundle } from "@/components/todos/todo-event-group";
 import { dueInfo, dueMainLabel, dueSubLabel } from "@/components/todos/todo-overview-utils";
@@ -50,7 +51,7 @@ export function TodoEventBundleRow({
           <span className={`todo-v2-task${bundle.event.visible ? "" : " todo-event-head-neutral"}`}>{title}</span>
         </div>
         <div className="todo-v2-source">
-          <span className="todo-collective-source">{t("eventGroup.sourceLine")}</span>
+          <span className="todo-event-source"><MobileIcon name="calendar" size={13} />{t("eventGroup.sourceLine")}</span>
           {bundle.event.visible && bundle.event.event_date ? <> · {formatDate(bundle.event.event_date)}</> : null}
           {" · "}
           {t("eventGroup.count", { count: total })}
