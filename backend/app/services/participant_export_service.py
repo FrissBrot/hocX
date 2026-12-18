@@ -113,7 +113,7 @@ def build_export(db: Session, user: CurrentUser, query: TableQuery, *, fmt: str,
         payload = buffer.getvalue().encode("utf-8-sig")
         data_name = "mitglieder.csv"
     else:
-        sheet = workbook.Sheet(title=_SHEET_TITLE[0][lang], headers=headers, rows=data_rows)
+        sheet = workbook.Sheet(title=_SHEET_TITLE[lang], headers=headers, rows=data_rows)
         payload = workbook.build([sheet])
         data_name = "mitglieder.xlsx"
 

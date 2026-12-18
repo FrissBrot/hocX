@@ -46,6 +46,22 @@ def test_export_produces_password_protected_zip(db):
     assert "Alice" in csv_text and "alice@example.org" in csv_text
 
 
+def test_export_xlsx_default_produces_zip(db):
+    # Standardformat ist XLSX (ParticipantExportRequest.format = "xlsx"): der Normalpfad darf nicht abstürzen.
+    tenant = make_tenant(db)
+    person = make_participant(db, tenant.id, "Elvira")
+    person.email = "elvira@example.org"
+    db.flush()
+    user = make_current_user(tenant.id, role="admin")
+    response = _export(db, user)  # ohne format -> xlsx
+    assert response.media_type == "application/zip"
+    with pyzipper.AESZipFile(io.BytesIO(response.body)) as archive:
+        archive.setpassword(_PW.encode())
+        names = archive.namelist()
+        assert any(name.endswith(".xlsx") for name in names)
+        assert "LIESMICH.txt" in names
+
+
 def test_export_requires_export_permission(db):
     tenant = make_tenant(db)
     make_participant(db, tenant.id, "Bob")
