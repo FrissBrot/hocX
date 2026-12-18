@@ -108,6 +108,17 @@ class PersonRecord:
     first_name: str | None
     last_name: str | None
     email: str | None
+    # P6 (1.18): nur gefüllt, wenn das Feld an der Verbindung eingeschaltet ist (sparse fieldsets).
+    # Rohwerte aus hitobito; normalisiert wird erst beim Anwenden (person_contact_service, P1).
+    nickname: str | None = None
+    birthday: str | None = None
+    street: str | None = None
+    housenumber: str | None = None
+    zip_code: str | None = None
+    town: str | None = None
+    country: str | None = None
+    phone_mobile: str | None = None
+    phone_other: str | None = None
 
     def __repr__(self) -> str:  # keine Personendaten in Tracebacks/Logs
         return f"PersonRecord(external_id={self.external_id!r})"
@@ -311,6 +322,18 @@ def _relation_id(item: dict, name: str) -> str | None:
     return str(value) if value is not None else None
 
 
+def _relation_ids(item: dict, name: str) -> list[str]:
+    """IDs einer has_many-Beziehung (z. B. ``phone_numbers`` einer Person), in Reihenfolge."""
+    relationships = item.get("relationships")
+    if not isinstance(relationships, dict):
+        return []
+    rel = relationships.get(name)
+    data = rel.get("data") if isinstance(rel, dict) else None
+    if not isinstance(data, list):
+        return []
+    return [str(entry.get("id")) for entry in data if isinstance(entry, dict) and entry.get("id") is not None]
+
+
 def _id(value: Any) -> str | None:
     text = str(value).strip() if value is not None else ""
     return text if ID_RE.match(text) else None
@@ -436,6 +459,7 @@ def groups(client: SafeHttpClient, host: str, token: str, layer_group_id: str) -
 def people(
     client: SafeHttpClient, host: str, token: str, *, group_ids: list[str], role_types: list[str],
     active_on: date | None = None, person_ids: list[str] | None = None, reference: date | None = None,
+    person_fields: set[str] | None = None,
 ) -> PeopleSnapshot:
     """Gezählte Rollen in den gewählten Gruppen samt Person (nur Vorname, Nachname, E-Mail).
 
@@ -453,13 +477,30 @@ def people(
     types_wanted = {kind for kind in role_types if TYPE_RE.match(kind)}
     if not groups_wanted or not types_wanted:
         raise InvalidSourceData("nothing_selected")
+    # Datenminimierung: Grundfelder plus die an der Verbindung eingeschalteten Kontaktfelder (P6).
+    # Sparse Fieldsets fragen nur Eingeschaltetes ab; der Parser verwirft trotzdem jedes andere
+    # Attribut. Telefon kommt über die has_many-Beziehung ``phone_numbers`` (nested include).
+    # [Annahme 13.7 e: ``include=person.phone_numbers`` + ``fields[phone_numbers]=number,label``; vor
+    # dem ersten echten Einsatz an einer Instanz bestätigen, bis dahin konservativ, Test über den Fake.]
+    want = person_fields or set()
+    people_fields = ["first_name", "last_name", "email"]
+    includes = ["person"]
+    if "nickname" in want:
+        people_fields.append("nickname")
+    if "address" in want:
+        people_fields += ["street", "housenumber", "zip_code", "town", "country"]
+    if "birthdate" in want:
+        people_fields.append("birthday")
     params = {
         "filter[group_id][eq]": ",".join(sorted(groups_wanted)),
         "filter[type][eq]": ",".join(sorted(types_wanted)),
-        "include": "person",
         "fields[roles]": "person_id,group_id,type,start_on,end_on,created_at",
-        "fields[people]": "first_name,last_name,email",
+        "fields[people]": ",".join(people_fields),
     }
+    if "phone" in want:
+        includes.append("person.phone_numbers")
+        params["fields[phone_numbers]"] = "number,label"
+    params["include"] = ",".join(includes)
     if active_on is not None:
         params["filter[active][eq]"] = active_on.isoformat()
     if person_ids is not None:
@@ -487,6 +528,15 @@ def people(
     wanted_people = {role.person_id for role in snapshot.roles}
     if len(wanted_people) > MAX_PEOPLE:
         raise InvalidSourceData("too_many_people")
+    # Telefonnummern vorab sammeln (nur wenn eingeschaltet); je ID (Nummer, Label).
+    phone_by_id: dict[str, tuple[str | None, str | None]] = {}
+    if "phone" in want:
+        for item in included:
+            if item.get("type") != "phone_numbers":
+                continue
+            number_id = str(item.get("id"))
+            attributes = _attributes(item)
+            phone_by_id[number_id] = (_text(attributes.get("number"), 60), _text(attributes.get("label"), 40))
     for item in included:
         if item.get("type") != "people":
             continue
@@ -494,14 +544,44 @@ def people(
         if person_id is None or person_id not in wanted_people:
             continue
         attributes = _attributes(item)
-        # Nur diese drei Felder; alles andere (Geburtsdatum, Adresse, J+S-Nummer …) wird verworfen
-        snapshot.people[person_id] = PersonRecord(
+        # Grundfelder plus die eingeschalteten Kontaktfelder; jedes andere Attribut (Geschlecht,
+        # J+S-Nummer …) wird hier verworfen, auch wenn die Instanz die Fieldsets ignoriert.
+        record = PersonRecord(
             external_id=person_id, first_name=_text(attributes.get("first_name")), last_name=_text(attributes.get("last_name")),
             email=_email(attributes.get("email")),
         )
+        if "nickname" in want:
+            record.nickname = _text(attributes.get("nickname"))
+        if "birthdate" in want:
+            record.birthday = _text(attributes.get("birthday"), 40)
+        if "address" in want:
+            record.street = _text(attributes.get("street"))
+            record.housenumber = _text(attributes.get("housenumber"), 40)
+            record.zip_code = _text(attributes.get("zip_code"), 20)
+            record.town = _text(attributes.get("town"))
+            record.country = _text(attributes.get("country"), 60)
+        if "phone" in want:
+            record.phone_mobile, record.phone_other = _pick_phones(_relation_ids(item, "phone_numbers"), phone_by_id)
+        snapshot.people[person_id] = record
     # Rollen ohne mitgelieferte Person zählen nicht (Person für den Token unsichtbar, z. B. minimiert)
     snapshot.roles = [role for role in snapshot.roles if role.person_id in snapshot.people]
     return snapshot
+
+
+def _pick_phones(ids: list[str], phone_by_id: dict[str, tuple[str | None, str | None]]) -> tuple[str | None, str | None]:
+    """Mobile-Nummer → ``phone_mobile``, die erste andere → ``phone_other`` (P6). Label «mobil*»
+    (case-insensitive) gilt als Mobile; Reihenfolge wie geliefert."""
+    mobile: str | None = None
+    other: str | None = None
+    for number_id in ids:
+        number, label = phone_by_id.get(number_id, (None, None))
+        if not number:
+            continue
+        if label and "mobil" in label.lower():
+            mobile = mobile or number
+        else:
+            other = other or number
+    return mobile, other
 
 
 def today() -> date:

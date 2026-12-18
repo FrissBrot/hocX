@@ -483,7 +483,9 @@
       "acceptedToast": "Lien de confirmation envoyé à {email}. Jusqu’à la confirmation, l’adresse de connexion actuelle reste valable.",
       "ignoredToast": "Indication masquée. L’adresse peut toujours être reprise.",
       "failed": "L’action n’a pas pu être exécutée."
-    }
+    },
+    "contactText": "Surnom, adresse, téléphone ou date de naissance proviennent de {source} lorsqu'ils y sont activés et ne peuvent être modifiés que là-bas. hocX reprend les modifications lors de la prochaine synchronisation.",
+    "eraseHint": "Sera repris lors de la prochaine synchronisation – à modifier dans {source}."
   },
   "backgroundUpload": {
     "indicatorTitle": "Envoi des images",

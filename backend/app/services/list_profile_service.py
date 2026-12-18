@@ -384,11 +384,16 @@ def sync_definition(db: Session, definition: ListDefinition, *, today: date | No
     since = since_column(definition)
     multiple = len(columns) > 1
     entries = db.execute(
-        select(ListEntry.id, ListEntry.values_json).where(ListEntry.list_definition_id == definition.id)
+        select(ListEntry.id, ListEntry.values_json, ListEntry.source).where(ListEntry.list_definition_id == definition.id)
     ).all()
+    # P6 (1.18): Einträge mit Herkunft hitobito pflegt der hitobito-Abgleich selbst (Journal mit dem
+    # «Seit» je Person aus ``start_on``); der allgemeine Abgleich fasst sie nicht an.
+    managed_entry_ids = {entry_id for entry_id, _values, source in entries if source == "hitobito"}
     wanted: dict[tuple[int, str, int], dict[str, Any]] = {}
     people: set[int] = set()
-    for entry_id, values in entries:
+    for entry_id, values, source in entries:
+        if source == "hitobito":
+            continue
         values = values or {}
         label_text = _clip(list_columns.text_of(values.get(label.key), label), LABEL_TEXT_MAX) if label is not None else None
         since_value = field_values.date_of(values.get(since.key)) if since is not None else None
@@ -412,6 +417,9 @@ def sync_definition(db: Session, definition: ListDefinition, *, today: date | No
     ).all()
     seen: set[tuple[int, str, int]] = set()
     for row in running:
+        # Laufende Zeilen eines hitobito-Eintrags gehören dem hitobito-Abgleich; hier nicht schliessen.
+        if row.list_entry_id is not None and row.list_entry_id in managed_entry_ids:
+            continue
         key = (row.list_entry_id, row.column_key, row.user_id) if row.list_entry_id is not None else None
         want = wanted.get(key) if key is not None else None
         if want is None or key in seen:
@@ -692,10 +700,11 @@ def single_system_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def entry_is_managed(entry: ListEntry | None) -> bool:
-    """Platzhalter für P6 (noch nicht gebaut): ein Eintrag einer Funktions-Liste mit hitobito-
-    Herkunft ist fremdverwaltet und darf im Verlauf nicht von Hand geändert werden. P6 befüllt diese
-    Prüfung; bis dahin ist kein Eintrag fremdverwaltet (liefert immer ``False``)."""
-    return False
+    """Ein Eintrag mit Herkunft hitobito (Rollen → Funktion, P6) ist fremdverwaltet: er lässt sich in
+    hocX nicht von Hand pflegen (Route, Import, Umwandlung, Verlauf). Geändert wird in hitobito, der
+    nächste Abgleich übernimmt den Stand. Wird die Verbindung ausgeschaltet, verliert der Eintrag die
+    Herkunft (``source`` NULL) und ist wieder frei pflegbar (P6, Spez «Ausschalten»)."""
+    return entry is not None and entry.source == "hitobito"
 
 
 def _resolve_assignment(db: Session, tenant_id: int, assignment_id: uuid.UUID, *, lock: bool = True) -> ListAssignment:
@@ -742,6 +751,12 @@ def _ensure_not_managed(entry: ListEntry | None) -> None:
     if entry_is_managed(entry):
         raise _error(status.HTTP_409_CONFLICT, "entry_managed",
                      "Dieser Eintrag kommt aus hitobito und lässt sich hier nicht von Hand pflegen.")
+
+
+def ensure_entry_not_managed(entry: ListEntry | None) -> None:
+    """Öffentlich (P6): ein hitobito-Eintrag ist auch über die Listen-Routen (bearbeiten/löschen)
+    gesperrt, nicht nur im Verlauf. 409 ``entry_managed``."""
+    _ensure_not_managed(entry)
 
 
 def _managed_guard_for_row(db: Session, row: ListAssignment) -> None:

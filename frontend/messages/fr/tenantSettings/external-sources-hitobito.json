@@ -549,7 +549,57 @@
         "lastSeenOn": "vue pour la dernière fois le {date}"
       },
       "syncResult": "Dernière synchronisation : {created} nouvelles, {updated} modifiées, {deleted} sorties{kept, plural, =0 {} one {, # en attente} other {, # en attente}}.",
-      "syncedToast": "Synchronisation terminée : {created} nouvelles, {updated} modifiées, {deleted} sorties."
+      "syncedToast": "Synchronisation terminée : {created} nouvelles, {updated} modifiées, {deleted} sorties.",
+      "fieldsDialog": {
+        "title": "Configurer la reprise – {name}",
+        "description": "Quelles données hocX reprend de {source}, et si les rôles deviennent des entrées de fonction.",
+        "close": "Fermer",
+        "working": "Enregistrement …",
+        "saveError": "Échec de l'enregistrement.",
+        "drawerTitle": "Reprise depuis {source}",
+        "drawerText": "{fields, plural, =0 {Aucun champ de contact} one {Un champ de contact} other {# champs de contact}} · {roles}",
+        "drawerButton": "Configurer la reprise",
+        "rolesOn": "Rôles comme fonction : activé",
+        "rolesOff": "Rôles comme fonction : désactivé",
+        "fields": {
+          "title": "Reprendre les coordonnées",
+          "help": "Les données activées proviennent de {source} et ne peuvent alors être modifiées que là-bas. Tout est désactivé par défaut.",
+          "labels": {
+            "nickname": "Surnom",
+            "address": "Adresse",
+            "phone": "Téléphone",
+            "birthdate": "Date de naissance"
+          },
+          "hints": {
+            "nickname": "Reprend le surnom.",
+            "address": "Reprend rue, code postal, localité et pays.",
+            "phone": "Reprend le numéro mobile et fixe.",
+            "birthdate": "Reprend la date de naissance."
+          },
+          "never": "Jamais repris : complément d'adresse ({source} ne le fournit pas). Nom, e-mail ainsi que dates d'entrée et de sortie sont gérés comme données de base.",
+          "save": "Enregistrer les coordonnées",
+          "saved": "Coordonnées enregistrées."
+        },
+        "roles": {
+          "title": "Rôles comme fonction",
+          "toggle": "Reprendre les rôles comme fonction",
+          "toggleHelp": "Chaque type de rôle compté devient une entrée dans la liste des fonctions avec les personnes de {source}.",
+          "circleInfo": "La liste des fonctions pilote les cercles de lecture. Qui est ajouté via les rôles obtient les droits de lecture du cercle.",
+          "circleConfirm": "Les droits de lecture suivent alors {source}",
+          "noTypes": "Aucun type de rôle n'est sélectionné pour cette connexion.",
+          "columns": {
+            "type": "Type de rôle",
+            "count": "Compter",
+            "merge": "Fusionner avec"
+          },
+          "countFor": "Compter {role}",
+          "mergeFor": "Fusionner {role} avec",
+          "mergeNone": "Ne pas fusionner",
+          "help": "Les types de rôle non comptés sont exclus. À la désactivation, les entrées restent et perdent seulement leur origine.",
+          "save": "Enregistrer les rôles",
+          "saved": "Rôles comme fonction enregistrés."
+        }
+      }
     }
   }
 }

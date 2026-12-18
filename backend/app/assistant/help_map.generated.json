@@ -2084,6 +2084,78 @@
     "anchor": "nachfolge-verlauf",
     "title": "Listen"
    }
+  },
+  {
+   "id": "hitobito_people_fields",
+   "kind": "action",
+   "route": "/tenant-settings/external-sources",
+   "permission": "integrations.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Externe Quellen verwalten",
+    "en": "Manage external sources",
+    "fr": "Gérer les sources externes",
+    "it": "Gestire le fonti esterne"
+   },
+   "title": {
+    "de": "Personenangaben übernehmen",
+    "en": "Take over personal details",
+    "fr": "Reprendre les coordonnées",
+    "it": "Riprendi i dati personali"
+   },
+   "hint": {
+    "de": "Festlegen, welche Kontaktangaben (Übername, Adresse, Telefon, Geburtsdatum) hocX aus hitobito übernimmt.",
+    "en": "Choose which contact details (nickname, address, phone, date of birth) hocX takes from hitobito.",
+    "fr": "Définir quelles coordonnées (surnom, adresse, téléphone, date de naissance) hocX reprend de hitobito.",
+    "it": "Stabilire quali recapiti (soprannome, indirizzo, telefono, data di nascita) hocX riprende da hitobito."
+   },
+   "keywords": {
+    "de": "hitobito kontaktfelder übername adresse telefon geburtsdatum übernehmen externe quellen",
+    "en": "hitobito contact fields nickname address phone birthdate import external sources",
+    "fr": "hitobito coordonnées surnom adresse téléphone date de naissance sources externes",
+    "it": "hitobito recapiti soprannome indirizzo telefono data di nascita fonti esterne"
+   },
+   "docs": {
+    "page": "benutzer/externe-quellen/",
+    "anchor": "hitobito-kontaktangaben",
+    "title": "Externe Quellen und Aktivitäten (eCamp)"
+   }
+  },
+  {
+   "id": "hitobito_roles_to_function",
+   "kind": "action",
+   "route": "/tenant-settings/external-sources",
+   "permission": "integrations.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Externe Quellen verwalten",
+    "en": "Manage external sources",
+    "fr": "Gérer les sources externes",
+    "it": "Gestire le fonti esterne"
+   },
+   "title": {
+    "de": "Rollen als Funktion",
+    "en": "Roles as function",
+    "fr": "Rôles comme fonction",
+    "it": "Ruoli come funzione"
+   },
+   "hint": {
+    "de": "Hitobito-Rollen als Einträge der Funktions-Liste führen (zählen, ausschliessen, zusammenlegen).",
+    "en": "Keep hitobito roles as entries in the function list (count, exclude, merge).",
+    "fr": "Gérer les rôles hitobito comme entrées de la liste des fonctions (compter, exclure, fusionner).",
+    "it": "Gestire i ruoli hitobito come voci della lista delle funzioni (contare, escludere, unire)."
+   },
+   "keywords": {
+    "de": "hitobito rollen funktion funktionsliste zählen ausschliessen zusammenlegen lesekreis",
+    "en": "hitobito roles function list count exclude merge reading circle",
+    "fr": "hitobito rôles fonction liste compter exclure fusionner cercle de lecture",
+    "it": "hitobito ruoli funzione lista contare escludere unire circolo di lettura"
+   },
+   "docs": {
+    "page": "benutzer/externe-quellen/",
+    "anchor": "hitobito-rollen-funktion",
+    "title": "Externe Quellen und Aktivitäten (eCamp)"
+   }
   }
  ]
 }

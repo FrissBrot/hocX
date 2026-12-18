@@ -549,7 +549,57 @@
         "lastSeenOn": "zuletzt gesehen am {date}"
       },
       "syncResult": "Letzter Abgleich: {created} neu, {updated} geändert, {deleted} ausgetreten{kept, plural, =0 {} one {, # offen} other {, # offen}}.",
-      "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten."
+      "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten.",
+      "fieldsDialog": {
+        "title": "Übernahme einstellen – {name}",
+        "description": "Welche Angaben hocX aus {source} übernimmt und ob Rollen zu Funktions-Einträgen werden.",
+        "close": "Schliessen",
+        "working": "Wird gespeichert …",
+        "saveError": "Speichern fehlgeschlagen.",
+        "drawerTitle": "Übernahme aus {source}",
+        "drawerText": "{fields, plural, =0 {Keine Kontaktfelder} one {Ein Kontaktfeld} other {# Kontaktfelder}} · {roles}",
+        "drawerButton": "Übernahme einstellen",
+        "rolesOn": "Rollen als Funktion: ein",
+        "rolesOff": "Rollen als Funktion: aus",
+        "fields": {
+          "title": "Personenangaben übernehmen",
+          "help": "Eingeschaltete Angaben kommen aus {source} und lassen sich dann nur dort ändern. Ab Werk ist alles aus.",
+          "labels": {
+            "nickname": "Übername",
+            "address": "Adresse",
+            "phone": "Telefon",
+            "birthdate": "Geburtsdatum"
+          },
+          "hints": {
+            "nickname": "Übernimmt den Übernamen.",
+            "address": "Übernimmt Strasse, PLZ, Ort und Land.",
+            "phone": "Übernimmt Mobil- und Festnetznummer.",
+            "birthdate": "Übernimmt das Geburtsdatum."
+          },
+          "never": "Wird nie übernommen: Adresszusatz ({source} liefert ihn nicht). Name, E-Mail sowie Ein- und Austritt werden als Stammdaten geführt.",
+          "save": "Personenangaben speichern",
+          "saved": "Personenangaben gespeichert."
+        },
+        "roles": {
+          "title": "Rollen als Funktion",
+          "toggle": "Rollen als Funktion übernehmen",
+          "toggleHelp": "Je gezähltem Rollentyp entsteht ein Eintrag in der Funktions-Liste mit den Personen aus {source}.",
+          "circleInfo": "Die Funktions-Liste steuert Lesekreise. Wer über die Rollen dazukommt, erhält die Leserechte des Kreises.",
+          "circleConfirm": "Leserechte folgen dann {source}",
+          "noTypes": "Für diese Verbindung sind keine Rollentypen gewählt.",
+          "columns": {
+            "type": "Rollentyp",
+            "count": "Zählen",
+            "merge": "Zusammenlegen mit"
+          },
+          "countFor": "{role} zählen",
+          "mergeFor": "{role} zusammenlegen mit",
+          "mergeNone": "Nicht zusammenlegen",
+          "help": "Nicht gezählte Rollentypen werden ausgeschlossen. Beim Ausschalten bleiben die Einträge stehen und verlieren nur ihre Herkunft.",
+          "save": "Rollen speichern",
+          "saved": "Rollen als Funktion gespeichert."
+        }
+      }
     }
   }
 }

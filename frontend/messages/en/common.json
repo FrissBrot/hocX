@@ -483,7 +483,9 @@
       "acceptedToast": "Confirmation link sent to {email}. Until it is confirmed, the current login email stays valid.",
       "ignoredToast": "Notice hidden. You can still use the address.",
       "failed": "The action could not be completed."
-    }
+    },
+    "contactText": "Nickname, address, phone or date of birth come from {source} where enabled there and can only be changed there. hocX applies changes at the next sync.",
+    "eraseHint": "Will be taken over again at the next sync – change it in {source}."
   },
   "backgroundUpload": {
     "indicatorTitle": "Uploading images",

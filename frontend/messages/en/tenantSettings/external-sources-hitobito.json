@@ -549,7 +549,57 @@
         "lastSeenOn": "last seen on {date}"
       },
       "syncResult": "Last sync: {created} new, {updated} changed, {deleted} left{kept, plural, =0 {} one {, # open} other {, # open}}.",
-      "syncedToast": "Sync finished: {created} new, {updated} changed, {deleted} left."
+      "syncedToast": "Sync finished: {created} new, {updated} changed, {deleted} left.",
+      "fieldsDialog": {
+        "title": "Set up import – {name}",
+        "description": "Which details hocX takes from {source}, and whether roles become function entries.",
+        "close": "Close",
+        "working": "Saving …",
+        "saveError": "Could not save.",
+        "drawerTitle": "Import from {source}",
+        "drawerText": "{fields, plural, =0 {No contact fields} one {One contact field} other {# contact fields}} · {roles}",
+        "drawerButton": "Set up import",
+        "rolesOn": "Roles as function: on",
+        "rolesOff": "Roles as function: off",
+        "fields": {
+          "title": "Take over personal details",
+          "help": "Enabled details come from {source} and can then only be changed there. Everything is off by default.",
+          "labels": {
+            "nickname": "Nickname",
+            "address": "Address",
+            "phone": "Phone",
+            "birthdate": "Date of birth"
+          },
+          "hints": {
+            "nickname": "Takes over the nickname.",
+            "address": "Takes over street, postcode, town and country.",
+            "phone": "Takes over mobile and landline number.",
+            "birthdate": "Takes over the date of birth."
+          },
+          "never": "Never taken over: address addition ({source} does not provide it). Name, email and join/leave dates are kept as master data.",
+          "save": "Save personal details",
+          "saved": "Personal details saved."
+        },
+        "roles": {
+          "title": "Roles as function",
+          "toggle": "Take over roles as function",
+          "toggleHelp": "Each counted role type becomes an entry in the function list with the people from {source}.",
+          "circleInfo": "The function list drives reading circles. Whoever is added via the roles gets the circle's reading rights.",
+          "circleConfirm": "Reading rights then follow {source}",
+          "noTypes": "No role types are selected for this connection.",
+          "columns": {
+            "type": "Role type",
+            "count": "Count",
+            "merge": "Merge with"
+          },
+          "countFor": "Count {role}",
+          "mergeFor": "Merge {role} with",
+          "mergeNone": "Do not merge",
+          "help": "Role types that are not counted are excluded. When switched off the entries remain and only lose their origin.",
+          "save": "Save roles",
+          "saved": "Roles as function saved."
+        }
+      }
     }
   }
 }

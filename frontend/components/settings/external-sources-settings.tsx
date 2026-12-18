@@ -27,6 +27,7 @@ import { HitobitoConnectDialog } from "./hitobito/hitobito-connect-dialog";
 import { HitobitoConflictsDialog, HitobitoDeleteDialog, HitobitoEditDialog } from "./hitobito/hitobito-dialogs";
 import { HitobitoEventsDialog } from "./hitobito/hitobito-events-dialog";
 import { HitobitoPeopleDialog } from "./hitobito/hitobito-people-dialog";
+import { HitobitoPeopleFieldsDialog } from "./hitobito/hitobito-people-fields-dialog";
 import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
 export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
@@ -44,6 +45,7 @@ type Dialog =
   | { kind: "conflicts"; id: string }
   | { kind: "events"; id: string }
   | { kind: "people"; id: string }
+  | { kind: "fields"; id: string }
   | { kind: "detail"; id: string }
   | { kind: "sync"; connection: ExternalConnection }
   | { kind: "upload"; connection: ExternalConnection }
@@ -265,6 +267,10 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         const target = connections.find((entry) => entry.id === dialog.id);
         return target ? <HitobitoPeopleDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
       })() : null}
+      {dialog?.kind === "fields" ? (() => {
+        const target = connections.find((entry) => entry.id === dialog.id && entry.provider === HITOBITO_PROVIDER);
+        return target ? <HitobitoPeopleFieldsDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
+      })() : null}
       {detail ? (
         <ConnectionDrawer
           connection={detail}
@@ -280,6 +286,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onConflicts={() => setDialog({ kind: "conflicts", id: detail.id })}
           onEvents={detail.provider === HITOBITO_PROVIDER ? () => setDialog({ kind: "events", id: detail.id }) : undefined}
           onPeople={detail.provider === HITOBITO_PROVIDER ? () => setDialog({ kind: "people", id: detail.id }) : undefined}
+          onFields={detail.provider === HITOBITO_PROVIDER ? () => setDialog({ kind: "fields", id: detail.id }) : undefined}
           onToggle={(source, enabled) => void toggleSource(source, enabled)}
         />
       ) : null}

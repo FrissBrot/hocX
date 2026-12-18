@@ -2861,6 +2861,18 @@
         "admin"
       ]
     },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/person-fields": {
+      "handler": "hitobito_sources.update_hitobito_person_fields",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/roles-to-function": {
+      "handler": "hitobito_sources.update_hitobito_roles_to_function",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "allowed": [

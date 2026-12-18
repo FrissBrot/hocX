@@ -40,6 +40,7 @@ from app.schemas.hitobito import (
     HitobitoLinkActionResult,
     HitobitoOptions,
     HitobitoOptionsRequest,
+    HitobitoPersonFieldsUpdate,
     HitobitoPersonLinkPage,
     HitobitoPersonLinkRead,
     HitobitoPersonRef,
@@ -48,6 +49,7 @@ from app.schemas.hitobito import (
     HitobitoRelinkRequest,
     HitobitoResolveRequest,
     HitobitoResolveResult,
+    HitobitoRolesToFunctionUpdate,
     HitobitoRoleTypeRead,
     HitobitoSelectionIn,
     HitobitoSyncResult,
@@ -484,6 +486,97 @@ def resolve_hitobito_conflicts(
     _audit(db, user, "integration.conflicts_resolved", connection.id, resolve_action=payload.action, resolved=resolved, failed=failed)
     db.commit()
     return HitobitoResolveResult(resolved=resolved, failed=failed, codes=sorted(set(codes))[:20], connection=_read(db, connection, user))
+
+
+def _settings_step_up(user: CurrentUser) -> None:
+    # Verbindungseinstellungen, die Datenhoheit/Lesekreise steuern: frische starke Anmeldung.
+    from app.auth_security.step_up import ADMIN, require_recent_auth
+
+    require_recent_auth(user, kind=ADMIN, action="integration.settings")
+
+
+@router.put("/integrations/hitobito/connections/{connection_id}/person-fields", response_model=ConnectionRead)
+def update_hitobito_person_fields(
+    connection_id: uuid.UUID, payload: HitobitoPersonFieldsUpdate, db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """P6 (1.18): welche Kontaktfelder die Verbindung übernimmt (ab Werk alle aus). Eingeschaltete
+    Felder gehören danach hitobito (in hocX gesperrt); Ausschalten gibt sie frei, lässt die Werte
+    stehen. Beim nächsten Abgleich werden eingeschaltete Felder übernommen."""
+    tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    _settings_step_up(user)
+    config = dict(connection.config or {})
+    config["person_fields"] = {
+        "nickname": payload.nickname, "address": payload.address, "phone": payload.phone, "birthdate": payload.birthdate,
+    }
+    connection.config = config
+    if connection.status == "active" and connection.secret_encrypted is not None and any(config["person_fields"].values()):
+        connection.next_sync_at = hitobito._now()
+    connection.updated_at = hitobito._now()
+    _audit(db, user, "integration.person_fields_set", connection.id,
+           fields=sorted(field for field, on in config["person_fields"].items() if on))
+    db.commit()
+    db.refresh(connection)
+    return _read(db, connection, user)
+
+
+@router.put("/integrations/hitobito/connections/{connection_id}/roles-to-function", response_model=ConnectionRead)
+def update_hitobito_roles_to_function(
+    connection_id: uuid.UUID, payload: HitobitoRolesToFunctionUpdate, db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """P6 (1.18): Rollen → Funktion ein-/ausschalten, Rollentypen zählen/ausschliessen/zusammenlegen.
+    Ist die Funktions-Liste kreisgebunden, verlangt das Einschalten ``reading_circles.manage`` und die
+    Bestätigung «Leserechte folgen dann hitobito». Ausschalten gibt die Einträge frei (Herkunft NULL),
+    lässt sie aber stehen (kein stilles Löschen)."""
+    import re
+
+    from app.services import circle_source_service, list_columns, list_profile_service
+    from app.services.connections.hitobito import roles_to_function
+
+    type_re = re.compile(r"^[A-Z][A-Za-z0-9]*(::[A-Z][A-Za-z0-9]*){1,4}$")
+
+    def _valid_type(value: object) -> bool:
+        return isinstance(value, str) and len(value) <= 120 and bool(type_re.match(value))
+
+    tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    _settings_step_up(user)
+    was_enabled = roles_to_function.is_enabled(connection)
+    function_list = list_profile_service.function_list(db, tenant_id)
+    if payload.enabled:
+        # Rollen → Funktion braucht die Funktions-Liste mit einer Mehrpersonen-Spalte (Bezeichnung +
+        # Verantwortliche). Eine ungeeignete (z. B. Ein-Personen-)Liste nicht stillschweigend zulassen.
+        if function_list is None:
+            function_list = list_profile_service.ensure_function_list(db, tenant_id)
+        responsible = list_columns.responsible_column(function_list)
+        if responsible is None or responsible.value_type != "participants" or list_columns.label_column(function_list) is None:
+            raise _fail("function_list_unsuitable", status.HTTP_409_CONFLICT)
+        if circle_source_service.is_list_bound(db, tenant_id, function_list.id):
+            require_permission(user, P.READING_CIRCLES_MANAGE)
+            if not payload.confirm_circle:
+                raise _fail("circle_confirmation_required", status.HTTP_409_CONFLICT)
+            circle_source_service.require_bound_list_proof(db, user, function_list)
+    # include UND merge (Quell- und Zieltyp) sind Rollentypen; beide gegen das Muster prüfen und begrenzen.
+    include = [role_type for role_type in payload.include if _valid_type(role_type)]
+    merge = {key: value for key, value in payload.merge.items() if _valid_type(key) and _valid_type(value)}
+    config = dict(connection.config or {})
+    config["roles_to_function"] = {"enabled": payload.enabled, "include": include[:200], "merge": dict(list(merge.items())[:200])}
+    connection.config = config
+    freed = 0
+    if was_enabled and not payload.enabled and function_list is not None:
+        freed = roles_to_function.release_entries(db, connection, function_list)
+    elif payload.enabled and connection.status == "active" and connection.secret_encrypted is not None:
+        connection.next_sync_at = hitobito._now()
+    connection.updated_at = hitobito._now()
+    _audit(db, user, "integration.roles_to_function_set", connection.id,
+           enabled=payload.enabled, include=len(include), merge=len(merge), freed=freed)
+    db.commit()
+    db.refresh(connection)
+    return _read(db, connection, user)
 
 
 @router.post("/integrations/hitobito/connections/{connection_id}/ignored/reset", response_model=ConnectionRead)

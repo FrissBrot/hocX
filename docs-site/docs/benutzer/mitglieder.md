@@ -69,6 +69,10 @@ steht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).
   bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werden gelöscht; das lässt
   sich nicht rückgängig machen.
 
+Ist ein Feld über eine [Verbindung zur Mitgliederdatenbank](externe-quellen.md#hitobito-kontaktangaben) eingeschaltet,
+führt die Mitgliederdatenbank es: Es ist in der Karte gesperrt und mit «Verwaltet über …» gekennzeichnet.
+«Wert samt Verlauf entfernen» bleibt als Löschwunsch möglich, der nächste Abgleich übernimmt ihn aber neu.
+
 Jede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe [Mein Profil](konto.md#kontaktdaten).
 Wie lange alte Werte im Verlauf bleiben, legt die Organisation unter
 [Einstellungen › Aufbewahrung](einstellungen.md#aufbewahrung) fest (ab Werk unbegrenzt). Dort lässt
@@ -99,6 +103,11 @@ gilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse
 MiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder
 in hocX bearbeitbar ([Details](externe-quellen.md#hitobito-abgleich)).
 
+Zusätzlich kann die Verbindung – je Feld zuschaltbar und ab Werk aus – **Übername, Adresse, Telefon und
+Geburtsdatum** übernehmen; dann tragen diese Karten-Felder ebenfalls «Verwaltet über …» und werden in
+hocX nur angezeigt. Ebenso lassen sich Rollen aus der Mitgliederdatenbank als Einträge der Funktions-Liste führen. Beides
+stellst du unter [Externe Quellen › Übernahme einstellen](externe-quellen.md#hitobito-kontaktangaben) ein.
+
 ## Funktionen und Zuweisungen {#funktionen}
 
 Auf der Personenseite steht die Karte **Funktionen und Zuweisungen**. Er zeigt, welchem Eintrag
@@ -127,6 +136,9 @@ Mit dem Recht «Sitzungen bearbeiten» stehen auf der Karte Pflege-Aktionen bere
   eine **Bezeichnung** eingeben (falls kein Eintrag passt), **Von** und **Bis** angeben (beide Pflicht).
 - **Löschen** erscheint im Zeilen-Menü nur bei von Hand nachgetragenen Zeilen; abgeglichene Zeilen
   ändern sich nur über die Liste selbst.
+- Einträge, die aus einer [Verbindung zur Mitgliederdatenbank](externe-quellen.md#hitobito-rollen-funktion) stammen,
+  sind gesperrt («Verwaltet über …») und lassen sich hier nicht von Hand pflegen – Besetzung und «Seit»
+  führt die Mitgliederdatenbank.
 
 Eine Person kann sich im selben Eintrag nicht überschneiden. Den Wechsel von einer Person zur
 nächsten erfasst man in der Liste mit **Nachfolge** ([Listen](listen.md#nachfolge-verlauf)).

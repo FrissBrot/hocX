@@ -4708,6 +4708,23 @@
         "participants.manage"
       ]
     },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/person-fields": {
+      "handler": "hitobito_sources.update_hitobito_person_fields",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/roles-to-function": {
+      "handler": "hitobito_sources.update_hitobito_roles_to_function",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "reading_circles.manage"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "requires": [

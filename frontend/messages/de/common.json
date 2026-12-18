@@ -483,7 +483,9 @@
       "acceptedToast": "Bestätigungslink an {email} verschickt. Bis zur Bestätigung gilt die bisherige Login-Adresse.",
       "ignoredToast": "Hinweis ausgeblendet. Die Adresse lässt sich weiterhin übernehmen.",
       "failed": "Die Aktion konnte nicht ausgeführt werden."
-    }
+    },
+    "contactText": "Übername, Adresse, Telefon oder Geburtsdatum kommen aus {source}, soweit dort eingeschaltet, und lassen sich nur dort ändern. hocX übernimmt Änderungen beim nächsten Abgleich.",
+    "eraseHint": "Wird beim nächsten Abgleich neu übernommen – in {source} ändern."
   },
   "backgroundUpload": {
     "indicatorTitle": "Bilder werden hochgeladen",

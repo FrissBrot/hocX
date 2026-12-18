@@ -71,7 +71,7 @@ from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError
 from app.services.connections import providers, secrets
 from app.services.connections import sync as base_sync
-from app.services.connections.hitobito import api, instances
+from app.services.connections.hitobito import api, instances, ownership, roles_to_function
 from app.services.connections.providers.base import InvalidSourceData
 
 PROVIDER_KEY = "hitobito"
@@ -411,6 +411,11 @@ class PeopleResult:
     email_requests: int = 0
     # 1.12: aufgelöste Übersteuerungen/Feldkonflikte aus der Zeit vor der Datenhoheit
     ownership_resolved: int = 0
+    # P6 (1.18): Personen, bei denen Kontaktfelder aus hitobito übernommen wurden
+    contact_updated: int = 0
+    # P6 (1.18): Rollen → Funktion (Einträge der Funktions-Liste und zurückgehaltene Kreis-Abgleiche)
+    role_entries: int = 0
+    circle_held: int = 0
 
     def history_counts(self) -> dict[str, int]:
         """Zähler für den Verlauf (integration_sync_run): neu, geändert, ausgetreten, unverändert,
@@ -846,9 +851,70 @@ def _exit_dates(client, host: str, token: str, selection: Selection, absent: lis
     return found
 
 
+def _record_contact_values(record: api.PersonRecord, fields: set[str]) -> dict[str, Any]:
+    """Rohwerte aus hitobito auf die ``person_contact``-Felder abbilden; nur eingeschaltete und nicht
+    leere Felder (ein leerer Wert überschreibt in hocX nie). ``street`` fasst Strasse und Hausnummer
+    zusammen; ``address_extra`` liefert hitobito nicht."""
+    street = " ".join(part for part in (record.street, record.housenumber) if part).strip() or None
+    raw = {
+        "nickname": record.nickname, "street": street, "zip": record.zip_code, "town": record.town,
+        "country": record.country, "phone_mobile": record.phone_mobile, "phone_other": record.phone_other,
+        "birthdate": record.birthday,
+    }
+    return {field_name: value for field_name, value in raw.items() if field_name in fields and value}
+
+
+def _drop_invalid_contact(values: dict[str, Any]) -> dict[str, Any]:
+    """Felder, die sich einzeln normalisieren lassen (eine krumme hitobito-Nummer wirft nicht den
+    ganzen Abgleich); der Rest fällt still weg."""
+    from app.services import person_contact_service as pcs
+
+    clean: dict[str, Any] = {}
+    for field_name, value in values.items():
+        try:
+            pcs.normalize({field_name: value})
+        except pcs.ContactValueError:
+            continue
+        clean[field_name] = value
+    return clean
+
+
+def _apply_contact_fields(db: Session, connection: IntegrationConnection, snapshot: api.PeopleSnapshot, result: PeopleResult) -> None:
+    """Zweiter Durchgang: eingeschaltete Kontaktfelder (P6) der verknüpften Personen übernehmen.
+    Quelle ``hitobito`` (Hoheit greift, Verlauf je Feld, Audit nur Zähler). Läuft ohne Commit."""
+    fields = ownership.enabled_contact_fields(connection)
+    if not fields:
+        return
+    from app.services import person_contact_service as pcs
+
+    links = db.scalars(select(IntegrationPersonLink).where(
+        IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+        IntegrationPersonLink.state == "linked",
+    )).all()
+    for link in links:
+        record = snapshot.people.get(link.external_id)
+        if record is None or link.app_user_id is None:
+            continue
+        values = _drop_invalid_contact(_record_contact_values(record, fields))
+        if not values:
+            continue
+        try:
+            with savepoint(db):
+                changed = pcs.update(
+                    db, tenant_id=connection.tenant_id, user_id=link.app_user_id, values=values,
+                    actor=None, source="hitobito", commit=False,
+                )
+        except (ValueError, HTTPException, LookupError):
+            result.errors += 1
+            continue
+        if changed:
+            result.contact_updated += 1
+
+
 def apply_snapshot(
     db: Session, connection: IntegrationConnection, snapshot: api.PeopleSnapshot, *, selection: Selection, today: date,
     decisions: dict[str, Decision] | None = None, exit_dates: dict[str, date] | None = None,
+    role_labels: dict[str, str] | None = None, actor=None,
 ) -> PeopleResult:
     """Schreibt einen vollständigen Abruf (ohne Commit)."""
     result = PeopleResult()
@@ -964,6 +1030,10 @@ def apply_snapshot(
         )
         _apply_linked(db, link, person, desired, result, today=today)
     db.flush()
+    # P6 (1.18): Kontaktfelder und Rollen → Funktion nach dem Verknüpfen (beide ohne Commit).
+    _apply_contact_fields(db, connection, snapshot, result)
+    roles_to_function.reconcile(db, connection, snapshot, result, today=today, role_labels=role_labels, actor=actor)
+    db.flush()
     result.conflicts = int(db.scalar(select(func.count()).select_from(IntegrationConflict).where(
         IntegrationConflict.tenant_id == tenant_id, IntegrationConflict.connection_id == connection.id, IntegrationConflict.kind != "match",
     )) or 0)
@@ -1018,7 +1088,11 @@ def run(
     host = connection.instance_host
     try:
         client = api.client_for(host)
-        snapshot = api.people(client, host, token, group_ids=selection.group_ids, role_types=selection.role_types, reference=day)
+        want_fields = {key for key, on in ownership.person_fields_config(connection).items() if on}
+        snapshot = api.people(
+            client, host, token, group_ids=selection.group_ids, role_types=selection.role_types, reference=day,
+            person_fields=want_fields,
+        )
         absent = [
             link for link in db.scalars(select(IntegrationPersonLink).where(
                 IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
@@ -1027,6 +1101,14 @@ def run(
             if link.external_id not in snapshot.people
         ]
         exit_dates = _exit_dates(client, host, token, selection, absent, day) if absent else {}
+        # Bezeichnungen der Rollentypen für die Funktions-Einträge (P6), öffentlich und zwischengespeichert.
+        # Best effort: fehlt der Endpunkt (ältere Instanz), wird der Typname als Bezeichnung genutzt.
+        role_labels: dict[str, str] | None = None
+        if roles_to_function.is_enabled(connection):
+            try:
+                role_labels = {name: rt.label for name, rt in api.role_types(client, host).items()}
+            except (ProviderError, InvalidSourceData):
+                role_labels = None
     except api.TokenRejected:
         base_sync.pause_for_auth(db, connection, reason="token_rejected", actor=actor)
         raise base_sync.SyncFailure("token_rejected_paused", 409) from None
@@ -1037,7 +1119,8 @@ def run(
     except InvalidSourceData as exc:
         _record_failure(db, connection, exc.code)
         raise base_sync.SyncFailure(exc.code, 422) from None
-    result = apply_snapshot(db, connection, snapshot, selection=selection, today=day, decisions=decisions, exit_dates=exit_dates)
+    result = apply_snapshot(db, connection, snapshot, selection=selection, today=day, decisions=decisions, exit_dates=exit_dates,
+                            role_labels=role_labels, actor=actor)
     source = _source(db, connection, selection)
     now = _now()
     source.marker_count = linked_count(db, connection)

@@ -35,6 +35,20 @@
         "fr": "Importez le relevé de votre banque (camt.053/054) ; hocX rapproche les paiements des factures ouvertes. Les correspondances sûres peuvent être comptabilisées automatiquement, le reste est présenté clairement à la caisse. Pour les factures en retard, hocX propose des rappels de paiement – sans frais.",
         "it": "Importi l'estratto conto della sua banca (camt.053/054); hocX abbina i pagamenti alle fatture aperte. Le corrispondenze sicure possono essere contabilizzate automaticamente, il resto viene presentato chiaramente alla cassa. Per le fatture scadute hocX propone solleciti di pagamento – senza spese."
       }
+    },
+    {
+      "title": {
+        "de": "Mitgliederdatenbank: Kontaktangaben und Funktionen übernehmen",
+        "en": "Membership database: take over contact details and functions",
+        "fr": "Base des membres : reprendre coordonnées et fonctions",
+        "it": "Banca dati dei membri: riprendere recapiti e funzioni"
+      },
+      "text": {
+        "de": "Eine Verbindung zu MiData, jubla.db oder cevi.db kann jetzt – je Feld zuschaltbar und ab Werk aus – Übername, Adresse, Telefon und Geburtsdatum der Mitglieder übernehmen; diese Angaben werden dann in der Mitgliederdatenbank gepflegt. Zusätzlich lassen sich Rollen als Einträge der Funktions-Liste führen, mit den aktuellen Personen und dem Beginn aus der Datenbank.",
+        "en": "A connection to MiData, jubla.db or cevi.db can now take over members' nickname, address, phone and date of birth – switchable per field and off by default; these details are then maintained in the membership database. Roles can also appear as entries of the functions list, with the current people and the start date from the database.",
+        "fr": "Une connexion à MiData, jubla.db ou cevi.db peut désormais reprendre le surnom, l'adresse, le téléphone et la date de naissance des membres – activable par champ et désactivé par défaut ; ces données sont alors gérées dans la base des membres. Les rôles peuvent aussi figurer comme entrées de la liste des fonctions, avec les personnes actuelles et la date de début issue de la base.",
+        "it": "Una connessione a MiData, jubla.db o cevi.db può ora riprendere soprannome, indirizzo, telefono e data di nascita dei membri – attivabile per campo e di default disattivato; questi dati sono poi gestiti nella banca dati dei membri. I ruoli possono inoltre comparire come voci della lista delle funzioni, con le persone attuali e la data d'inizio dalla banca dati."
+      }
     }
   ]
 }

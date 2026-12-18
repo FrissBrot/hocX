@@ -2791,16 +2791,26 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Adresse, Telefon und Geburtsdatum der Mitglieder liegen getrennt von den übrigen Personendaten. Andere Personen sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen Angaben selbst. Jede Änderung steht mit dem alten Wert im Verlauf; Änderungen und das Ansehen fremder Angaben stehen im Audit-Log (wer, wessen, wann, ohne Werte). Die Claude-Verbindung und die Abgabebox haben keinen Zugriff darauf, und erfasste Übernamen werden bei der Namensmaskierung ersetzt",
-        "en": "Members' address, phone and date of birth are stored separately from other personal data. Other people see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; every person sees and changes their own details themselves. Every change is kept with the old value in the history; changes and views of other people’s details are logged in the audit log (who, whose, when, no values). The Claude connection and the submission box have no access to them, and recorded nicknames are replaced when names are masked",
-        "fr": "Adresse, téléphone et date de naissance des membres sont stockés à part des autres données personnelles. Les autres ne les voient qu’avec une autorisation propre exigeant le deuxième facteur, par défaut réservée à l’administration ; chacun voit et modifie ses propres données. Chaque modification garde l’ancienne valeur dans l’historique ; modifications et consultations des données d’autrui figurent au journal d’audit (qui, de qui, quand, sans valeurs). La connexion Claude et la boîte de dépôt n’y ont pas accès ; les surnoms sont remplacés lors du masquage des noms",
-        "it": "Indirizzo, telefono e data di nascita dei membri sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione propria che richiede il secondo fattore e che di default ha solo l’amministrazione; ogni persona vede e modifica da sé i propri dati. Ogni modifica resta con il valore precedente nello storico; modifiche e consultazioni dei dati altrui sono nel registro di audit (chi, di chi, quando, senza valori). La connessione Claude e la casella di consegna non vi hanno accesso, e i soprannomi registrati vengono sostituiti nel mascheramento dei nomi"
+        "de": "Adresse, Telefon und Geburtsdatum liegen getrennt von den übrigen Personendaten. Andere sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen selbst. Jede Änderung steht mit altem Wert im Verlauf; Ändern und Ansehen fremder Angaben stehen im Audit-Log (ohne Werte). Claude-Verbindung und Abgabebox haben keinen Zugriff. Optional übernimmt eine verbundene Mitgliederdatenbank diese Felder und den Übernamen – je Feld zuschaltbar, ab Werk aus, dann in hocX gesperrt",
+        "en": "Address, phone and date of birth are stored separately from other personal data. Others see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; everyone sees and changes their own. Every change keeps the old value in the history; changing and viewing others' details are in the audit log (no values). The Claude connection and submission box have no access. Optionally a connected membership database takes over these fields and the nickname – per field, off by default, then read-only in hocX",
+        "fr": "Adresse, téléphone et date de naissance sont stockés à part des autres données personnelles. Les autres ne les voient qu’avec une autorisation propre exigeant le deuxième facteur, par défaut réservée à l’administration ; chacun voit et modifie les siennes. Chaque modification garde l’ancienne valeur dans l’historique ; modifier et consulter les données d’autrui sont au journal d’audit (sans valeurs). La connexion Claude et la boîte de dépôt n’y accèdent pas. En option, une base des membres connectée reprend ces champs et le surnom – par champ, désactivé par défaut, puis en lecture seule",
+        "it": "Indirizzo, telefono e data di nascita sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione che richiede il secondo fattore e che di default ha solo l’amministrazione; ognuno vede e modifica i propri. Ogni modifica tiene il valore precedente nello storico; modificare e consultare i dati altrui sono nel registro di audit (senza valori). Connessione Claude e casella di consegna non vi accedono. Facoltativo: una banca dati dei membri collegata riprende questi campi e il soprannome – per campo, di default disattivato, poi di sola lettura"
       },
       "evidence": [
         {
           "type": "code",
           "path": "backend/app/services/person_contact_service.py",
           "symbol": "def require_contact_details"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/connections/hitobito/ownership.py",
+          "symbol": "def ensure_contact_editable"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_hitobito_person_fields.py",
+          "test": "test_managed_contact_field_blocks_hocx_write"
         },
         {
           "type": "code",

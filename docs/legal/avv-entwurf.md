@@ -63,6 +63,10 @@ einreichen, auf Fotos und in Dokumenten abgebildete oder genannte Dritte.
 - Dateien, Fotos und deren Metadaten (Aufnahmezeit, Standort, Gerät), eingereichte Unterlagen
 - Nutzungs- und Protokolldaten (Audit-Log, Zeitpunkte von Änderungen)
 
+Stamm- und Kontaktdaten (Übername, Adresse, Telefon, Geburtsdatum) sowie Funktionen können – wenn der
+Verantwortliche eine hitobito-Instanz (MiData, jubla.db, cevi.db) verbindet und die Übernahme je Feld
+ausdrücklich einschaltet (ab Werk aus) – aus dieser Mitgliederdatenbank des Verbands übernommen werden.
+
 3.3 Besonders schützenswerte Personendaten bzw. besondere Kategorien (z. B. Gesundheitsangaben in
 Lageranmeldungen) können enthalten sein, wenn der Verantwortliche sie in hocX erfasst oder
 einreichen lässt. Der Verantwortliche entscheidet darüber und sorgt für die Rechtsgrundlage.

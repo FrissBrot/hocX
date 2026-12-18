@@ -159,6 +159,9 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
 
     external = sources_for_people(db, user.current_tenant_id, ids)
     managed = ownership.managed_for(db, user.current_tenant_id, ids)
+    # P6: zusätzlich die eingeschalteten Kontaktfelder der führenden Verbindung (für die Kennzeichnung
+    # der Kontaktkarte); gebündelt, ohne N+1.
+    contact_managed = ownership.managed_contact_fields_for(db, user.current_tenant_id, ids)
     result = []
     for participant in participants:
         read = ParticipantOverviewRead.model_validate(participant)
@@ -187,7 +190,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
             read.external_source, read.external_source_name = source
         owner = managed.get(participant.id)
         if owner is not None:
-            read.external_managed_fields = list(ownership.MANAGED_FIELDS)
+            read.external_managed_fields = list(ownership.MANAGED_FIELDS) + contact_managed.get(participant.id, [])
             read.external_url = owner.url
             read.external_pending_email = bool(
                 read.pending_email and owner.email_requested and read.pending_email.strip().lower() == owner.email_requested

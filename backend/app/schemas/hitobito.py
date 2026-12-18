@@ -235,3 +235,23 @@ class HitobitoRelinkRequest(BaseModel):
 class HitobitoLinkActionResult(BaseModel):
     result: str
     connection: ConnectionRead | None = None
+
+
+class HitobitoPersonFieldsUpdate(BaseModel):
+    """P6 (1.18): welche Kontaktfelder die Verbindung übernimmt (ab Werk alle aus)."""
+
+    nickname: bool = False
+    address: bool = False
+    phone: bool = False
+    birthdate: bool = False
+
+
+class HitobitoRolesToFunctionUpdate(BaseModel):
+    """P6 (1.18): Rollen → Funktion. ``include`` = gezählte Rollentypen (leer = alle gewählten),
+    ``merge`` = Rollentyp → Ziel (zusammenlegen). ``confirm_circle`` bestätigt «Leserechte folgen dann
+    hitobito», falls die Funktions-Liste kreisgebunden ist."""
+
+    enabled: bool = False
+    include: list[str] = Field(default_factory=list, max_length=200)
+    merge: dict[str, str] = Field(default_factory=dict)
+    confirm_circle: bool = False

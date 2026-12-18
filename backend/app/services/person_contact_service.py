@@ -284,9 +284,11 @@ def audit_view(db: Session, *, viewer: CurrentUser, user_id: int, view: str) -> 
 
 def update(
     db: Session, *, tenant_id: int, user_id: int, values: dict[str, Any], actor: CurrentUser | None, source: str,
+    commit: bool = True,
 ) -> list[str]:
     """Felder setzen (nur die übergebenen; leer = entfernen). Gibt die geänderten Felder zurück.
-    Verlauf je Feld, Audit nur mit Feldnamen. Committet."""
+    Verlauf je Feld, Audit nur mit Feldnamen. Committet (``commit=False`` für den hitobito-Abgleich,
+    der je Person in einer gemeinsamen Transaktion schreibt und selbst committet)."""
     if source not in SOURCES:
         raise ValueError(f"unbekannte Quelle {source!r}")
     clean = normalize(values)
@@ -306,6 +308,13 @@ def update(
     changed = [field for field in ALL_FIELDS if field in clean and clean[field] != current[field]]
     if not changed:
         return []
+    # Hoheit hitobito (P6): ein über die Verbindung geführtes Kontaktfeld lässt sich in hocX nicht
+    # von Hand (self/manual/import) ändern - geändert wird in hitobito. Der Abgleich selbst
+    # (source='hitobito') und der Löschlauf (source='retention') sind die Schreibwege der Quelle.
+    if source in ("self", "manual", "import"):
+        from app.services.connections.hitobito import ownership
+
+        ownership.ensure_contact_editable(db, person, changed)
     actor_id = actor.user_id if actor is not None else None
     now = datetime.now(UTC)
     for field in changed:
@@ -329,7 +338,8 @@ def update(
         db, action="participant.contact_updated", actor=actor, tenant_id=tenant_id, entity_type="participant", entity_id=user_id,
         details={"fields": changed, "count": len(changed), "source": source}, commit=False,
     )
-    db.commit()
+    if commit:
+        db.commit()
     return changed
 
 

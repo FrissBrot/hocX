@@ -118,15 +118,31 @@ def _people_fields(db: Session, connection: IntegrationConnection) -> dict:
     """hitobito: Ebene, Auswahl und Zähler (verknüpft, ignoriert, wartend, Konflikte)."""
     if connection.provider != "hitobito":
         return {}
-    from app.schemas.connections import PeopleStatusRead
-    from app.services.connections.hitobito import instances
+    from app.schemas.connections import PeopleStatusRead, RolesToFunctionRead
+    from app.services import list_profile_service
+    from app.services.connections.hitobito import instances, ownership, roles_to_function
     from app.services.connections.hitobito import people as hitobito_people
 
     config = connection.config or {}
+    rtf = roles_to_function.config_of(connection)
+    function_list = list_profile_service.function_list(db, connection.tenant_id)
+    bound = False
+    if function_list is not None:
+        from app.services import circle_source_service
+
+        bound = circle_source_service.is_list_bound(db, connection.tenant_id, function_list.id)
     return {"people": PeopleStatusRead(
         instance=instances.instance_key(connection.instance_host), layer_group_id=config.get("layer_group_id"),
         layer_name=config.get("layer_name"), group_ids=[str(item) for item in config.get("group_ids") or []],
-        role_types=[str(item) for item in config.get("role_types") or []], **hitobito_people.counts(db, connection),
+        role_types=[str(item) for item in config.get("role_types") or []],
+        person_fields=ownership.person_fields_config(connection),
+        roles_to_function=RolesToFunctionRead(
+            enabled=bool(rtf.get("enabled")),
+            include=[str(item) for item in rtf.get("include") or [] if isinstance(item, str)],
+            merge={str(k): str(v) for k, v in (rtf.get("merge") or {}).items() if isinstance(k, str) and isinstance(v, str)},
+        ),
+        function_circle_bound=bound,
+        **hitobito_people.counts(db, connection),
     )}
 
 
