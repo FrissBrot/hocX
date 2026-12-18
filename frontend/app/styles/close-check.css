@@ -122,6 +122,25 @@
 .close-check-muted-title { margin: 0; }
 .close-check-ignored-list > .close-check-ignored-note { display: block; }
 
+/* Bestätigung «Auch vertrauliche Blöcke prüfen?» (Nr. 23): gleiche Optik wie die Assistent-Karte (Nr. 13),
+   abgesetzter Rahmen mit Schloss, nichts ist rot. */
+.close-check-confidential {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.close-check-confidential p { margin: 0; }
+.close-check-confidential-head { display: flex; gap: var(--space-2); align-items: center; color: var(--accent-strong); }
+.close-check-confidential-privacy,
+.close-check-confidential-expired { color: var(--muted); font-size: var(--text-xs); }
+.close-check-confidential-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.close-check-confidential-done { display: inline-flex; gap: var(--space-2); align-items: center; margin: 0; color: var(--muted); font-size: var(--text-xs); }
+
 /* Seitenbereich «Protokoll prüfen» */
 .close-check-panel .side-panel-title small { font-size: var(--text-xs); }
 .close-check-panel-body { display: grid; gap: var(--space-3); }
@@ -130,4 +149,5 @@
   .close-check-card-actions > button { flex: 1 1 100%; }
   .close-check-card-actions .action-menu-wrap { margin-inline-start: auto; }
   .close-check-ignored-list > li { flex-direction: column; align-items: stretch; }
+  .close-check-confidential-actions > button { flex: 1 1 100%; }
 }

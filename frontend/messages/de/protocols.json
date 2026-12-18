@@ -822,6 +822,15 @@
         "both": "auch von der KI gefunden",
         "suggested": "von der KI vorgeschlagen"
       },
+      "confidential": {
+        "title": "Auch vertrauliche Blöcke prüfen?",
+        "intro": "{count, plural, one {# Block ist vertraulich und wurde nicht an die KI geschickt} other {# Blöcke sind vertraulich und wurden nicht an die KI geschickt}}.",
+        "privacy": "Prüfst du mit, gehen Auszüge daraus anonymisiert an den KI-Anbieter – protokolliert und zählt wie 2 Fragen.",
+        "confirm": "Mit vertraulichen Blöcken prüfen",
+        "decline": "Nicht prüfen",
+        "expired": "Die Bestätigung ist abgelaufen. Bitte prüfe noch einmal.",
+        "done": "{count, plural, one {Geprüft inkl. # vertraulichem Block} other {Geprüft inkl. # vertraulicher Blöcke}}"
+      },
       "toast": {
         "ignored": "Hinweis ignoriert.",
         "muted": "Diese Art wird dir nicht mehr vorgeschlagen.",

@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { CloseCheckCard, type CloseCheckHost } from "@/components/protocol/close-check/close-check-card";
+import { CloseCheckConfidential } from "@/components/protocol/close-check/close-check-confidential";
 import type { CloseCheckController } from "@/components/protocol/close-check/use-close-check";
 import { Skeleton } from "@/components/ui/skeleton";
 import { limitFindings, type CloseCheckDecided, type CloseCheckFinding } from "@/lib/close-check/api";
@@ -37,6 +38,8 @@ export function CloseCheckList({ check, host }: Props) {
 
   return (
     <div className="close-check-list">
+      <CloseCheckConfidential check={check} />
+
       {clean && ignored.length === 0 && check.muted.length === 0 ? (
         <div className="close-check-clean" role="status">
           <strong>{t("clean.title")}</strong>

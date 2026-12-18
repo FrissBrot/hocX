@@ -822,6 +822,15 @@
         "both": "aussi trouvé par l’IA",
         "suggested": "suggéré par l’IA"
       },
+      "confidential": {
+        "title": "Vérifier aussi les blocs confidentiels ?",
+        "intro": "{count, plural, one {# bloc est confidentiel et n’a pas été envoyé à l’IA} other {# blocs sont confidentiels et n’ont pas été envoyés à l’IA}}.",
+        "privacy": "Si tu les inclus, des extraits sont envoyés anonymisés au fournisseur d’IA – journalisé et compte comme 2 questions.",
+        "confirm": "Vérifier avec les blocs confidentiels",
+        "decline": "Ne pas vérifier",
+        "expired": "La confirmation a expiré. Merci de relancer la vérification.",
+        "done": "{count, plural, one {Vérifié avec # bloc confidentiel} other {Vérifié avec # blocs confidentiels}}"
+      },
       "toast": {
         "ignored": "Remarque ignorée.",
         "muted": "Ce type ne vous sera plus suggéré.",

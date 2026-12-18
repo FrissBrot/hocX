@@ -39,6 +39,24 @@ export type CloseCheckDecided = {
   content_hash: string;
 };
 
+/**
+ * KI-Stufe (D3) eines Laufs. Solange die KI-Stufe nichts liefert, fehlt dieses Feld; die Oberfläche
+ * zeigt dann weder die Ladezeile noch die Bestätigung «Vertrauliche Blöcke mitprüfen?» (Design Nr. 23).
+ * Vertrauliche Blöcke gehen nach dem Grundsatz nie ungefragt an die KI (Konzept §3/§9): sie werden
+ * standardmässig übersprungen und nur mit Bestätigung je Prüfung anonymisiert mitgeprüft.
+ */
+export type CloseCheckAi = {
+  status?: "running" | "done" | "unavailable" | "error";
+  /** Vertrauliche Blöcke, die der KI-Lauf betrifft und standardmässig nicht an die KI gingen. */
+  confidential_blocks?: number;
+  /** Die Person darf die Mitprüfung bestätigen (Recht «assistant.data», Freigabe «vertraulich», 2. Faktor). */
+  can_include_confidential?: boolean;
+  /** Vertrauliche Blöcke wurden bei diesem Lauf mitgeprüft. */
+  confidential_included?: boolean;
+  /** Eine frühere Bestätigung ist abgelaufen und muss erneut gegeben werden. */
+  confidential_expired?: boolean;
+};
+
 export type CloseCheckResult = {
   protocol_id: string;
   checked_at: string;
@@ -46,6 +64,8 @@ export type CloseCheckResult = {
   decided: CloseCheckDecided[];
   ignored_count: number;
   counts: { incomplete: number; suggestion: number };
+  /** KI-Stufe (D3); fehlt, solange keine KI-Prüfung läuft. */
+  ai?: CloseCheckAi;
 };
 
 /** Höchstens so viele Karten sind offen sichtbar (Konzept §8), der Rest steht hinter «weitere n anzeigen». */
@@ -53,8 +73,12 @@ export const MAX_VISIBLE_CARDS = 5;
 
 const base = (protocolId: string) => `/api/protocols/${protocolId}/close-check`;
 
-export async function runCloseCheck(protocolId: string): Promise<CloseCheckResult> {
-  const result = await browserApiFetch<CloseCheckResult>(base(protocolId), { method: "POST" });
+export async function runCloseCheck(protocolId: string, opts?: { includeConfidential?: boolean }): Promise<CloseCheckResult> {
+  // Die Bestätigung «Vertrauliche Blöcke mitprüfen?» (Nr. 23) läuft als Frontend-Fluss vor dem KI-Lauf:
+  // sie setzt für genau diese Prüfung ``include_confidential``. Ohne Bestätigung bleibt der Aufruf wie bisher
+  // ohne Rumpf, damit sich der Normalfall nicht ändert; die KI-Stufe (D3) wertet das Feld später aus.
+  const init: RequestInit = opts?.includeConfidential ? { method: "POST", body: JSON.stringify({ include_confidential: true }) } : { method: "POST" };
+  const result = await browserApiFetch<CloseCheckResult>(base(protocolId), init);
   // Unerwartete Antwort wie ein Fehler behandeln: der Check blockiert nie und fehlt dann einfach
   if (!result || !Array.isArray(result.findings) || !Array.isArray(result.decided)) throw new Error("invalid close-check response"); // i18n-ok: interner Abbruch
   return result;
