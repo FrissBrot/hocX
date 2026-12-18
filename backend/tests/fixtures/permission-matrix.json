@@ -2076,6 +2076,29 @@
         "kassier"
       ]
     },
+    "GET /api/finance/budget": {
+      "handler": "finance_budget.read_budget",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.delete_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.set_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/categories": {
       "handler": "finance_ledger.list_categories",
       "allowed": [

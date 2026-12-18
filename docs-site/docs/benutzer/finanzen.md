@@ -314,6 +314,18 @@ Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **
 
 Die **Jahresrechnung** lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo) und die Buchungen eines Jahres für **Banana Buchhaltung** exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.
 
+## Budget {#budget}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Budget**. Dort planst du je Geschäftsjahr, wie viel du bei den Ertrags- und Aufwandkonten erwartest, und siehst daneben das **Ist** aus den gebuchten Beträgen. Das Budget gehört zum aktiven Buch und zum gewählten Geschäftsjahr.
+
+**Budgetwert erfassen.** Mit **Budgetwert erfassen** wählst du ein Konto oder eine Gruppe und gibst den geplanten Betrag ein. Du kannst grob eine Gruppe (zum Beispiel «300 Aufwand») budgetieren und zusätzlich einzelne Konten darunter feiner planen. Ist eine Gruppe und ein Konto darunter budgetiert, zählt in den Summen nur die Gruppe, damit nichts doppelt gerechnet wird.
+
+**Ist und Rest.** Je Zeile zeigt hocX Budget, Ist, den Rest (Budget minus Ist) und die Ausnutzung in Prozent. Das Ist ist dieselbe Zahl wie in der Erfolgsrechnung, je Buch und Geschäftsjahr.
+
+**Überschreitung.** Gibt eine Organisation bei einem Aufwand mehr aus als budgetiert, markiert hocX die Zeile mit **über Budget** und zeigt oben einen Hinweis. Die Buchungen bleiben trotzdem möglich – hocX blockiert nichts. Für eine höhere Ausgabe braucht es einen Beschluss oder eine Erhöhung des Budgets.
+
+Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); Budgetwerte erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).
+
 ## Rechnungen {#rechnungen}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.

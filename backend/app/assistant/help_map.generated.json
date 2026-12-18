@@ -553,6 +553,42 @@
    }
   },
   {
+   "id": "finances.budget",
+   "kind": "page",
+   "route": "/finances/budget",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Budget",
+    "en": "Budget",
+    "fr": "Budget",
+    "it": "Budget"
+   },
+   "hint": {
+    "de": "Jahresbudget je Konto und Gruppe mit Ist-Abgleich und Warnung bei Überschreitung.",
+    "en": "Annual budget per account and group with actuals and a warning when exceeded.",
+    "fr": "Budget annuel par compte et groupe avec le réel et une alerte en cas de dépassement.",
+    "it": "Budget annuale per conto e gruppo con il consuntivo e un avviso in caso di superamento."
+   },
+   "keywords": {
+    "de": "budget voranschlag ist soll ist-abgleich überschreitung plan jahresbudget konto gruppe",
+    "en": "budget plan actual variance overspend forecast account group annual",
+    "fr": "budget prévision réel écart dépassement compte groupe annuel",
+    "it": "budget preventivo consuntivo scostamento superamento conto gruppo annuale"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "budget",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "statistics.finance_charts",
    "kind": "action",
    "route": "/statistics",

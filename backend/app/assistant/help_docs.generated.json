@@ -2675,7 +2675,25 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#28",
+   "id": "finanzen#budget#28",
+   "page": "benutzer/finanzen/",
+   "anchor": "budget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Budget",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Budget. Dort planst du je Geschäftsjahr, wie viel du bei den Ertrags- und Aufwandkonten erwartest, und siehst daneben das Ist aus den gebuchten Beträgen. Das Budget gehört zum aktiven Buch und zum gewählten Geschäftsjahr.\nBudgetwert erfassen. Mit Budgetwert erfassen wählst du ein Konto oder eine Gruppe und gibst den geplanten Betrag ein. Du kannst grob eine Gruppe (zum Beispiel «300 Aufwand») budgetieren und zusätzlich einzelne Konten darunter feiner planen. Ist eine Gruppe und ein Konto darunter budgetiert, zählt in den Summen nur die Gruppe, damit nichts doppelt gerechnet wird.\nIst und Rest. Je Zeile zeigt hocX Budget, Ist, den Rest (Budget minus Ist) und die Ausnutzung in Prozent. Das Ist ist dieselbe Zahl wie in der Erfolgsrechnung, je Buch und Geschäftsjahr.\nÜberschreitung. Gibt eine Organisation bei einem Aufwand mehr aus als budgetiert, markiert hocX die Zeile mit über Budget und zeigt oben einen Hinweis. Die Buchungen bleiben trotzdem möglich – hocX blockiert nichts. Für eine höhere Ausgabe braucht es einen Beschluss oder eine Erhöhung des Budgets.\nBudget lesen darf, wer Finanzen sehen darf (Recht",
+   "part": 0
+  },
+  {
+   "id": "finanzen#budget#29",
+   "page": "benutzer/finanzen/",
+   "anchor": "budget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Budget",
+   "text": " «Finanzen lesen»); Budgetwerte erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#30",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2684,7 +2702,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#29",
+   "id": "finanzen#rechnungen#31",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2693,7 +2711,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#30",
+   "id": "finanzen#beitraege#32",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2702,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#31",
+   "id": "finanzen#beitraege#33",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2711,7 +2729,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#32",
+   "id": "finanzen#bankabgleich#34",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2720,7 +2738,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#33",
+   "id": "finanzen#erinnerungen#35",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",

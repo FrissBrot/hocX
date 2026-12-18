@@ -18,6 +18,7 @@ export const HELP_TARGETS = {
   "submissions": { kind: "page", route: "/submission-assignments" },
   "finances": { kind: "page", route: "/finances" },
   "finances.reports": { kind: "page", route: "/finances/reports" },
+  "finances.budget": { kind: "page", route: "/finances/budget" },
   "statistics.finance_charts": { kind: "action", route: "/statistics" },
   "finances.from_receipt": { kind: "action", route: "/finances" },
   "fines": { kind: "page", route: "/fines" },
