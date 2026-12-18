@@ -134,7 +134,9 @@ def account_actuals(db: Session, book: FinanceBook, year: FiscalYear) -> dict[in
         kinds[account.id] = account.kind
         if account.is_group or account.kind not in budget_math.BUDGET_KINDS:
             continue
-        if row.currency and row.currency != cur:
+        # Nur die Buchwährung summieren (wie die Erfolgsrechnung F3, accounting_reports._ordered_rows):
+        # Fremdwährungszeilen fliessen nicht ins Ist. Leere Platzhalter-Währung (Null-Betrag) zählt 0.
+        if (row.currency or "") != cur:
             continue
         debit, credit = leaf_dc.get(account.id, (0, 0))
         leaf_dc[account.id] = (debit + int(row.debit_rappen), credit + int(row.credit_rappen))
@@ -232,6 +234,9 @@ def comparison(db: Session, book: FinanceBook, year: FiscalYear) -> BudgetCompar
             over_budget=over, usage_permille=budget_math.usage_permille(int(line.amount_rappen), actual_rappen),
             subsumed=subsumed, note=line.note, line_public_id=line.public_id, lock_version=int(line.lock_version),
         ))
+        # over_count zählt JEDE überschrittene Aufwandzeile (auch subsumierte, feine Vorgaben) - eine
+        # überschrittene Fein-Vorgabe soll warnen, auch wenn ihre Gruppe im Rahmen bleibt. Die Summen
+        # unten schliessen subsumierte Zeilen dagegen aus (keine Doppelzählung) - bewusst verschieden.
         if over:
             result.over_count += 1
         # Summen ohne Doppelzählung: nur Zeilen, deren Budget nicht schon in einer übergeordneten,

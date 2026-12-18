@@ -84,9 +84,9 @@ def _setup(db, name="Budget"):
 # ── Unabhängige Referenz direkt auf ledger_line ────────────────────────────────
 
 
-def _ref_actual(db, book_id, account_id, year):
+def _ref_actual(db, book_id, account_id, year, currency="CHF"):
     """Signiertes Ist eines Kontos (oder einer Gruppe = Summe der Konten darunter) im Jahr, direkt
-    aus den Rohzeilen - bewusst ohne Produktcode."""
+    aus den Rohzeilen - bewusst ohne Produktcode. Nur Zeilen der Buchwährung (wie das Produkt)."""
     # Alle Nachkommen (inkl. sich selbst), falls Gruppe.
     accounts = {a.id: a for a in db.scalars(select(LedgerAccount).where(LedgerAccount.book_id == book_id)).all()}
     members = {account_id}
@@ -105,6 +105,7 @@ def _ref_actual(db, book_id, account_id, year):
         .where(
             LedgerLine.book_id == book_id,
             LedgerLine.ledger_account_id.in_(members),
+            LedgerLine.currency == currency,
             LedgerAccount.is_group.is_(False),
             LedgerEntry.entry_date >= year.start_date,
             LedgerEntry.entry_date <= year.end_date,
@@ -169,6 +170,42 @@ def test_subsumed_totals_no_double_count(db):
     assert by_number["310"].subsumed is False
     # Summe Aufwand-Budget ohne Doppelzählung: Gruppe 1000.00 + Material 100.00 = 1100.00.
     assert comp.expense_budget_rappen == 110_000
+
+
+def test_foreign_currency_excluded(db):
+    """Fremdwährungszeilen fliessen nicht ins Ist der Buchwährung (wie die Erfolgsrechnung)."""
+    _tenant, admin, book, year, accounts = _setup(db)
+    eur = make_finance_account(db, book.tenant_id, "EUR-Kasse", book_id=book.id, currency_label="EUR")
+    # Aufwand in EUR auf dasselbe Material-Konto wie die CHF-Buchung aus _setup (−120.50).
+    _book_tx(db, eur, "-200.00", accounts["material"].id)
+    _flush_triggers(db)
+    db.flush()
+    budget = budget_service.ensure_budget(db, book.tenant_id, book.id, year.id, actor_user_id=admin.user_id)
+    budget_service.set_line(db, budget, accounts["material"].public_id, amount_rappen=10_000, note=None, actor_user_id=admin.user_id)
+    db.flush()
+    material = {line.number: line for line in budget_service.comparison(db, book, year).lines}["310"]
+    # Nur die CHF-Buchung (120.50) zählt; die EUR-Buchung bleibt aussen vor.
+    assert material.actual_rappen == 12_050
+    assert material.actual_rappen == _ref_actual(db, book.id, accounts["material"].id, year, currency=book.currency)
+
+
+def test_negative_actual_warns_not(db):
+    """Netto-negatives Ist bei einem Aufwand (Gutschrift überwiegt): Rest wächst, keine Warnung, 0 %."""
+    _tenant, admin, book, year, accounts = _setup(db)
+    cash2 = make_finance_account(db, book.tenant_id, "Kasse2", book_id=book.id)
+    # Reine Rückerstattung auf bank_fees (positiver Betrag -> Haben -> signiertes Ist negativ).
+    _book_tx(db, cash2, "80.00", accounts["bank_fees"].id)
+    _flush_triggers(db)
+    db.flush()
+    budget = budget_service.ensure_budget(db, book.tenant_id, book.id, year.id, actor_user_id=admin.user_id)
+    budget_service.set_line(db, budget, accounts["bank_fees"].public_id, amount_rappen=10_000, note=None, actor_user_id=admin.user_id)
+    db.flush()
+    fee = {line.number: line for line in budget_service.comparison(db, book, year).lines}["340"]
+    assert fee.actual_rappen == -8_000
+    assert fee.remaining_rappen == 18_000
+    assert fee.over_budget is False
+    assert fee.usage_permille == 0
+    assert fee.actual_rappen == _ref_actual(db, book.id, accounts["bank_fees"].id, year)
 
 
 # ── Verwaltung ─────────────────────────────────────────────────────────────────
