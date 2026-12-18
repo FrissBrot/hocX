@@ -49,7 +49,15 @@
     "projected": "Proiezione",
     "overdue": "Scaduto",
     "open": "Aperto",
-    "balance": "Saldo"
+    "balance": "Saldo",
+    "valuesTable": "Valori come tabella",
+    "colGroup": "Gruppo",
+    "colChange": "Variazione",
+    "colMonth": "Mese",
+    "colAccount": "Conto liquidità",
+    "changeUp": "▲ forte aumento",
+    "changeDown": "▼ forte calo",
+    "changeNew": "nuovo"
   },
   "financeDeficit": "Disavanzo",
   "financeMonthTooltip": "{month}: {value}",

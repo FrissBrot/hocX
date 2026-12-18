@@ -49,7 +49,15 @@
     "projected": "Hochrechnung",
     "overdue": "Überfällig",
     "open": "Offen",
-    "balance": "Saldo"
+    "balance": "Saldo",
+    "valuesTable": "Werte als Tabelle",
+    "colGroup": "Gruppe",
+    "colChange": "Veränderung",
+    "colMonth": "Monat",
+    "colAccount": "Geldkonto",
+    "changeUp": "▲ deutlich gestiegen",
+    "changeDown": "▼ deutlich gesunken",
+    "changeNew": "neu"
   },
   "financeDeficit": "Defizit",
   "financeMonthTooltip": "{month}: {value}",

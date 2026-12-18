@@ -49,7 +49,15 @@
     "projected": "Projection",
     "overdue": "En retard",
     "open": "Ouvert",
-    "balance": "Solde"
+    "balance": "Solde",
+    "valuesTable": "Valeurs en tableau",
+    "colGroup": "Groupe",
+    "colChange": "Variation",
+    "colMonth": "Mois",
+    "colAccount": "Compte de trésorerie",
+    "changeUp": "▲ forte hausse",
+    "changeDown": "▼ forte baisse",
+    "changeNew": "nouveau"
   },
   "financeDeficit": "Déficit",
   "financeMonthTooltip": "{month} : {value}",
