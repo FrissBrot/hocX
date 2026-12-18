@@ -380,7 +380,8 @@
       "invalidCharacters": "Ungültige Zeichen",
       "valueTooLong": "Wert zu lang",
       "joinedAtInvalid": "Eintrittsdatum unbekannt (TT.MM.JJJJ)",
-      "unknown": "Fehler"
+      "unknown": "Fehler",
+      "valueInvalid": "Ungültiger Wert"
     }
   },
   "importButton": "Import (CSV/Excel)",
@@ -389,5 +390,83 @@
     "jubla": "aus jubla.db",
     "cevi": "aus cevi.db",
     "other": "aus {source}"
+  },
+  "export": {
+    "title": "Mitgliederliste exportieren",
+    "description": "Die gewählten Spalten als XLSX oder CSV in einem passwortgeschützten ZIP.",
+    "columns": "Spalten",
+    "format": "Format",
+    "formatXlsx": "Excel (XLSX)",
+    "formatCsv": "CSV",
+    "encryptedHint": "Der Export ist immer verschlüsselt (AES-256-ZIP). Mitgliederlisten verlassen hocX nur verschlüsselt.",
+    "download": "Exportieren",
+    "button": "Exportieren"
+  },
+  "table": {
+    "columns": {
+      "nickname": "Übername",
+      "email": "E-Mail",
+      "address": "Adresse",
+      "phone": "Telefon",
+      "birthdate": "Geburtsdatum",
+      "age": "Alter",
+      "joined_at": "Eintritt",
+      "left_at": "Austritt",
+      "roles": "Rollen",
+      "tariff": "Tarifgruppe"
+    },
+    "chooseColumns": "Spalten",
+    "chooseColumnsHint": "Wähle die Spalten, die in der Tabelle erscheinen.",
+    "groupBy": "Gruppieren nach",
+    "groupNoneOption": "Keine Gruppierung",
+    "groupNone": "Ohne",
+    "asOf": "Stand",
+    "asOfToday": "Heute",
+    "asOfDate": "Per Datum",
+    "filterContains": "enthält …",
+    "filterAny": "Alle",
+    "filterHas": "Mit Eintrag",
+    "filterEmpty": "Ohne Eintrag",
+    "filterEntry": "Bezeichnung …",
+    "loading": "Wird geladen …",
+    "loadFailed": "Die Tabelle konnte nicht geladen werden.",
+    "truncated": "Es werden nur die ersten Einträge angezeigt. Grenze die Auswahl weiter ein.",
+    "done": "Fertig"
+  },
+  "viewToggle": {
+    "label": "Ansicht",
+    "list": "Liste",
+    "table": "Tabelle"
+  },
+  "updateImport": {
+    "button": "Bestehende aktualisieren",
+    "title": "Bestehende Mitglieder aktualisieren",
+    "description": "Gleicht die Datei mit bestehenden Personen ab (über E-Mail und Name) und aktualisiert sie. Leere Zellen ändern nichts.",
+    "help": "Mehrdeutige Zeilen (gleiche E-Mail bei mehreren Personen) werden nie geraten.",
+    "changesColumn": "Änderungen",
+    "unclearHint": "Gleiche E-Mail bei mehreren Personen – bitte in hocX zuordnen.",
+    "managedHint": "{count, plural, one {# Feld von der verbundenen Datenbank, übersprungen} other {# Felder von der verbundenen Datenbank, übersprungen}}",
+    "apply": "{count} übernehmen",
+    "done": "{created} angelegt, {updated} aktualisiert",
+    "status": {
+      "new": "Neu",
+      "updated": "Aktualisiert",
+      "unchanged": "Unverändert",
+      "unclear": "Unklar"
+    },
+    "summary": {
+      "new": "{count, plural, one {# neu} other {# neu}}",
+      "updated": "{count, plural, one {# aktualisiert} other {# aktualisiert}}",
+      "unchanged": "{count, plural, one {# unverändert} other {# unverändert}}",
+      "unclear": "{count, plural, one {# unklar} other {# unklar}}",
+      "errors": "{count, plural, one {# mit Fehler} other {# mit Fehler}}",
+      "managed": "{count, plural, one {# von der verbundenen Datenbank geführt} other {# von der verbundenen Datenbank geführt}}"
+    },
+    "fields": {
+      "street": "Strasse",
+      "zip": "PLZ",
+      "town": "Ort",
+      "addressExtra": "Adresszusatz"
+    }
   }
 }

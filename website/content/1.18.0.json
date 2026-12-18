@@ -49,6 +49,20 @@
         "fr": "Une connexion à MiData, jubla.db ou cevi.db peut désormais reprendre le surnom, l'adresse, le téléphone et la date de naissance des membres – activable par champ et désactivé par défaut ; ces données sont alors gérées dans la base des membres. Les rôles peuvent aussi figurer comme entrées de la liste des fonctions, avec les personnes actuelles et la date de début issue de la base.",
         "it": "Una connessione a MiData, jubla.db o cevi.db può ora riprendere soprannome, indirizzo, telefono e data di nascita dei membri – attivabile per campo e di default disattivato; questi dati sono poi gestiti nella banca dati dei membri. I ruoli possono inoltre comparire come voci della lista delle funzioni, con le persone attuali e la data d'inizio dalla banca dati."
       }
+    },
+    {
+      "title": {
+        "de": "Mitgliederliste: Spalten, Filter, Gruppen und verschlüsselter Export",
+        "en": "Member list: columns, filters, groups and encrypted export",
+        "fr": "Liste des membres : colonnes, filtres, groupes et export chiffré",
+        "it": "Elenco membri: colonne, filtri, gruppi ed esportazione cifrata"
+      },
+      "text": {
+        "de": "Die Mitgliederliste zeigt frei wählbare Spalten, filtert je Spalte, gruppiert nach Funktionen oder Listen und kann auf einen Stichtag umschalten. Die Liste lässt sich als Excel oder CSV in einem passwortgeschützten ZIP exportieren. Der Import kann bestehende Mitglieder abgleichen und aktualisieren.",
+        "en": "The member list shows freely chosen columns, filters per column, groups by functions or lists and can switch to an as-of date. The list exports as Excel or CSV in a password-protected ZIP. The import can match and update existing members.",
+        "fr": "La liste des membres affiche des colonnes au choix, filtre par colonne, regroupe par fonctions ou listes et peut basculer sur une date de référence. La liste s’exporte en Excel ou CSV dans un ZIP protégé par mot de passe. L’import peut rapprocher et mettre à jour les membres existants.",
+        "it": "L’elenco membri mostra colonne a scelta, filtra per colonna, raggruppa per funzioni o elenchi e può passare a una data di riferimento. L’elenco si esporta in Excel o CSV in uno ZIP protetto da password. L’importazione può confrontare e aggiornare i membri esistenti."
+      }
     }
   ]
 }

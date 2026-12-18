@@ -223,6 +223,54 @@ Namen werden übersprungen. Über **Vorlage herunterladen** bekommst du eine pas
   bleibt der Import gesperrt.
 - Importierte Personen sind aktiv, haben keinen Login und die Rolle «Leser».
 
+### Bestehende aktualisieren {#import-update}
+
+**Bestehende aktualisieren** (Knopf oben in der Mitgliederliste) gleicht eine Datei mit den
+bestehenden Personen ab, statt nur neue anzulegen. hocX ordnet jede Zeile zu – über die Kennung aus
+der verbundenen Mitgliederdatenbank, sonst über **E-Mail und Name**. Teilen sich mehrere Personen
+dieselbe E-Mail (z. B. Geschwister), zeigt die Vorschau «unklar» und ändert nichts – hocX rät nie.
+
+In der Vorschau steht je Zeile **neu**, **aktualisiert** (mit den betroffenen Feldern alt → neu),
+**unverändert**, **unklar** oder **Fehler**. Regeln:
+
+- **Leere Zellen ändern nichts.** Wer einen Wert löschen will, tut das in hocX.
+- Adresse, Telefon und Geburtsdatum werden nur mit der Berechtigung «Kontaktdaten» (und zweitem
+  Faktor) aktualisiert; sonst werden diese Spalten ignoriert.
+- Von der verbundenen Mitgliederdatenbank (MiData, jubla.db oder cevi.db) geführte Felder werden
+  übersprungen und gezählt; sie ändern sich nur dort.
+- Zuweisungen zu Listen und Funktionen laufen nicht über diesen Import, sondern in der jeweiligen
+  Liste.
+
+## Tabellenansicht, Filter und Gruppen {#tabelle}
+
+Über den Umschalter **Tabelle** zeigt die Mitgliederliste frei wählbare Spalten. Mit **Spalten**
+wählst du, was erscheint: Übername, E-Mail, Adresse, Telefon, Geburtsdatum/Alter, Eintritt, Austritt,
+Rollen, Tarifgruppe und je Profil-Liste eine eigene Spalte. Die Auswahl wird für dich gemerkt.
+
+- **Filter je Spalte**: Textspalten «enthält …», Datumsspalten «von–bis», Listenspalten «mit
+  Eintrag» (auch einer bestimmten Bezeichnung) oder «ohne Eintrag».
+- **Gruppieren nach** einer Profil-Liste fasst die Personen je Bezeichnung zusammen (eine Person
+  erscheint in jeder ihrer Gruppen; wer nichts hat, steht unter «Ohne»), mit Anzahl je Gruppe.
+- **Stand**: «Heute» oder ein frei gewählter Stichtag – die Listenspalten und Gruppen zeigen dann
+  den Stand an diesem Datum.
+
+Kontaktdaten (Adresse, Telefon, Geburtsdatum, Alter) erscheinen nur mit der Berechtigung
+«Kontaktdaten» und zweitem Faktor. Vertrauliche Listen, die du nicht sehen darfst, erscheinen gar
+nicht – weder als Spalte noch als Gruppe.
+
+## Mitgliederliste exportieren {#export}
+
+Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf
+**Exportieren**. Du wählst die Spalten und das Format (**Excel** oder **CSV**) und vergibst ein
+Passwort. hocX fragt vor dem Export eine frische Anmeldung ab.
+
+Die Datei liegt immer in einem **passwortgeschützten ZIP** (AES-256) – Mitgliederlisten verlassen
+hocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der
+Export wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).
+
+Ein mit «Excel» exportierter Stand lässt sich später über **Bestehende aktualisieren** wieder
+einlesen; unveränderte Zeilen erscheinen dann als «unverändert».
+
 ## Löschen {#loeschen}
 
 **Löschen** (im Aktionsmenü einer Zeile oder für mehrere markierte) entfernt die Person

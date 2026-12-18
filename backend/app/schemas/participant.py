@@ -134,6 +134,52 @@ class ParticipantImportPreview(BaseModel):
     skipped_count: int
 
 
+# ── Import «Bestehende aktualisieren» (P8, 1.18) ──────────────────────────────────────────────
+
+
+class ParticipantUpdateFieldChange(BaseModel):
+    field: str
+    old: str | None = None
+    new: str | None = None
+
+
+class ParticipantUpdatePreviewRow(BaseModel):
+    row_number: int
+    # new = neue Person, updated = n Felder ändern sich, unchanged = nichts, unclear = mehrdeutig
+    # (z. B. gleiche E-Mail bei mehreren Personen), error = Wert ungültig (error_code)
+    status: Literal["new", "updated", "unchanged", "unclear", "error"]
+    display_name: str
+    email: str | None = None
+    # Betroffene Felder bei «updated» (alt -> neu); nie Werte anderer Personen
+    changes: list[ParticipantUpdateFieldChange] = Field(default_factory=list)
+    # Von hitobito geführte Felder dieser Zeile, die übersprungen wurden (P6)
+    skipped_managed: list[str] = Field(default_factory=list)
+    error_code: str | None = None
+
+
+class ParticipantUpdatePreview(BaseModel):
+    format: Literal["csv", "xlsx"]
+    detected_columns: list[str]
+    resolved_map: dict[str, str]
+    rows: list[ParticipantUpdatePreviewRow]
+    new_count: int
+    updated_count: int
+    unchanged_count: int
+    unclear_count: int
+    error_count: int
+    # Felder, die hitobito führt und übersprungen werden (über alle Zeilen, entdublettiert)
+    managed_fields_skipped: list[str] = Field(default_factory=list)
+
+
+class ParticipantUpdateResult(BaseModel):
+    created: list[ParticipantRead] = Field(default_factory=list)
+    updated_count: int = 0
+    unchanged_count: int = 0
+    unclear: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    managed_fields_skipped: list[str] = Field(default_factory=list)
+
+
 # Obergrenze für ID-Listen ohne eigene Grenze: so viele Personen, wie GET /participants höchstens
 # liefert (limit le=2000). Ohne Grenze sprengten > 65 535 IDs die Parametergrenze von PostgreSQL
 # in resolve_internal_ids (500 statt 422, Bug-Bounty 2026-11-22).

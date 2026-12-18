@@ -3341,6 +3341,16 @@
           "type": "test",
           "path": "backend/tests/test_classification_protection.py",
           "test": "test_verify_confirms_only_authenticity_for_confidential_documents"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/participant_export_service.py",
+          "symbol": "def build_export"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_participant_export.py",
+          "test": "test_export_produces_password_protected_zip"
         }
       ]
     },
