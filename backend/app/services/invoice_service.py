@@ -430,7 +430,12 @@ def add_payment(
     source: str = "manual",
     auto: bool = False,
     note: str | None = None,
-) -> InvoicePayment:
+) -> tuple[InvoicePayment, list[int]]:
+    """Bucht eine Zahlung und gibt die Zahlung **und** die Liste der dabei erzeugten
+    ``FinanceTransaction``-IDs zurück. Im Kassenbuch erzeugt eine Zahlung je Ertragskonto der
+    Rechnung eine eigene (Split-)Buchung - der Bankabgleich braucht ALLE dieser IDs, um «Rückgängig»
+    exakt auf die eigenen Buchungen zu beschränken (F6-Race B1/M3), nicht nur ``finance_transaction_id``
+    (die erste Buchung)."""
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Zahlungen nur für ausgestellte, offene Rechnungen.", code="not_payable")
     if amount_rappen <= 0:
@@ -445,29 +450,30 @@ def add_payment(
     if account is None or account.book_id != invoice.book_id:
         raise InvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
 
-    tx_id, entry_id = _book_payment(
+    tx_ids, entry_id = _book_payment(
         db, invoice, account=account, amount_rappen=amount_rappen, paid_on=paid_on,
         double=(book.method == "double"), actor_user_id=actor_user_id,
     )
     payment = InvoicePayment(
         tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=amount_rappen, paid_on=paid_on,
-        source=source, finance_transaction_id=tx_id, ledger_entry_id=entry_id, auto=auto, note=note,
-        created_by=actor_user_id,
+        source=source, finance_transaction_id=(tx_ids[0] if tx_ids else None), ledger_entry_id=entry_id,
+        auto=auto, note=note, created_by=actor_user_id,
     )
     db.add(payment)
     db.flush()
     _recompute_status(db, invoice)
     invoice.updated_by = actor_user_id
     db.flush()
-    return payment
+    return payment, tx_ids
 
 
 def _book_payment(
     db: Session, invoice: Invoice, *, account: FinanceAccount, amount_rappen: int, paid_on: date,
     double: bool, actor_user_id: int,
-) -> tuple[int | None, int | None]:
+) -> tuple[list[int], int | None]:
     """Zahlung buchen. double: «Bank an Debitoren» (eine einfache Buchung, Kategorie receivables).
-    cashbook: «Bank an Ertragskonto der Position(en)», über die Positionen aufgeteilt."""
+    cashbook: «Bank an Ertragskonto der Position(en)», über die Positionen aufgeteilt. Gibt die IDs
+    ALLER dabei erzeugten ``FinanceTransaction`` zurück (im Kassenbuch eine je Ertragskonto)."""
     from app.models.entities import FinanceTransaction
     from app.services.invoice_math import allocate_rappen
 
@@ -480,7 +486,7 @@ def _book_payment(
         )
         db.add(tx)
         db.flush()
-        return tx.id, None
+        return [tx.id], None
 
     # cashbook: Ertragskonten der Positionen gewichten und den Zahlbetrag aufteilen.
     lines = lines_of(db, invoice.id)
@@ -492,7 +498,7 @@ def _book_payment(
         by_income[line.income_account_id] = by_income.get(line.income_account_id, 0) + line.amount_rappen
     weights = [by_income[a] for a in order]
     parts = allocate_rappen(amount_rappen, weights)
-    first_tx: int | None = None
+    tx_ids: list[int] = []
     for account_id, part in zip(order, parts):
         if part == 0:
             continue
@@ -503,9 +509,8 @@ def _book_payment(
         )
         db.add(tx)
         db.flush()
-        if first_tx is None:
-            first_tx = tx.id
-    return first_tx, None
+        tx_ids.append(tx.id)
+    return tx_ids, None
 
 
 def _settled_rappen(db: Session, invoice_id: int) -> int:
