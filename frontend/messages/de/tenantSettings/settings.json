@@ -125,7 +125,44 @@
     "finesSaveFailed": "Die Einstellung konnte nicht gespeichert werden.",
     "finesOffConfirmTitle": "Bussen ausschalten?",
     "finesOffConfirmMessage": "Bussen verschwinden für alle Personen der Organisation aus hocX, und es entstehen keine neuen Bussen. Bestehende Bussen, Tarife und Regeln bleiben gespeichert; gebuchte Einnahmen bleiben in der Kasse.",
-    "finesOffConfirmLabel": "Ausschalten"
+    "finesOffConfirmLabel": "Ausschalten",
+    "accountingTitle": "Buchhaltung",
+    "accountingDescription": "Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision.",
+    "accountingConsequences": "Doppelte Buchhaltung mit Bilanz und Erfolgsrechnung. Unter «Kasse» kommen Kontenplan, Journal und Berichte dazu. Das Kassenbuch bleibt, wie es ist. Rechnungen werden beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.",
+    "accountingReadOnly": "Die Buchhaltung ist nicht mehr voll im Abo enthalten. Einschalten geht erst wieder, wenn sie gebucht ist.",
+    "accountingEnabledLabel": "Buchhaltung eingeschaltet",
+    "accountingSince": "seit {date}",
+    "accountingEnabledHelp": "Kontenplan, Journal und Berichte stehen unter «Kasse» bereit.",
+    "accountingTurnOn": "Buchhaltung einschalten",
+    "accountingTurnOff": "Buchhaltung ausschalten",
+    "accountingOn": "Buchhaltung eingeschaltet",
+    "accountingOff": "Buchhaltung ausgeschaltet",
+    "accountingSaveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "accountingNumberTaken": "Eine Kontonummer ist schon vergeben oder für die Vorlage reserviert.",
+    "accountingOffConfirmTitle": "Buchhaltung ausschalten?",
+    "accountingOffConfirmMessage": "Kontenplan, Journal und Berichte verschwinden. Die Daten bleiben erhalten und sind nach dem Einschalten wieder da. Das Kassenbuch läuft unverändert weiter.",
+    "accountingOffConfirmLabel": "Ausschalten",
+    "accountingWizardTitle": "Buchhaltung einschalten",
+    "accountingStep": "Schritt {step} von {total}",
+    "accountingBack": "Zurück",
+    "accountingCancel": "Abbrechen",
+    "accountingNext": "Weiter",
+    "accountingSaving": "Wird eingeschaltet …",
+    "accountingChartIntro": "Wähle einen Kontenrahmen als Grundlage. Die Vorlage ergänzt nur Konten, die noch fehlen.",
+    "accountingChartLabel": "Vorlage wählen",
+    "accountingChartNote": "Ändert nichts am Kassenbuch. Du kannst später jederzeit Konten ändern.",
+    "accountingMoneyIntro": "Deine Geldkonten aus dem Kassenbuch bekommen eine Kontonummer. Die Vorschläge kannst du ändern.",
+    "accountingNoMoney": "Keine Geldkonten im Kassenbuch gefunden.",
+    "accountingMoneyNumberAria": "Kontonummer für {name}",
+    "accountingMoneyNote": "Die Geldkonten bleiben im Kassenbuch, wie sie sind.",
+    "accountingChart": {
+      "jugendverein": "Jugendorganisation (100–500)",
+      "verein": "Organisation allgemein"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Kontenrahmen nach dem Vorbild der Jungwacht, mit Lagergruppen.",
+      "verein": "Schlanker Kontenrahmen für Organisationen ohne Lager."
+    }
   },
   "financeSettingsPage": {
     "description": "Einstellungen für Konten und Bussen der Organisation."

@@ -112,5 +112,7 @@
   "financeReports": "Rapports",
   "financeInvoices": "Factures",
   "financeDues": "Cotisations",
-  "financeBank": "Rapprochement"
+  "financeBank": "Rapprochement",
+  "financeChart": "Plan comptable",
+  "financeJournal": "Journal"
 }

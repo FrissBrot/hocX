@@ -112,5 +112,7 @@
   "financeReports": "Berichte",
   "financeInvoices": "Rechnungen",
   "financeDues": "Beiträge",
-  "financeBank": "Bankabgleich"
+  "financeBank": "Bankabgleich",
+  "financeChart": "Kontenplan",
+  "financeJournal": "Journal"
 }

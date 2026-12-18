@@ -66,6 +66,8 @@ export const HELP_TARGETS = {
   "lists.assignment_history": { kind: "action", route: "/lists" },
   "hitobito_people_fields": { kind: "action", route: "/tenant-settings/external-sources" },
   "hitobito_roles_to_function": { kind: "action", route: "/tenant-settings/external-sources" },
+  "finances.accounts": { kind: "page", route: "/finances/accounts" },
+  "finances.journal": { kind: "page", route: "/finances/journal" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

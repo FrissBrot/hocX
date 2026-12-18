@@ -3,6 +3,7 @@ import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { FinanceAccountingSwitch } from "@/components/settings/finance-accounting-switch";
 import { FinanceBooksSettings } from "@/components/settings/finance-books-settings";
 import { FinanceCurrencySettings } from "@/components/settings/finance-currency-settings";
 import { FinanceFinesSwitch } from "@/components/settings/finance-fines-switch";
@@ -10,7 +11,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { FeatureNotice } from "@/components/ui/feature-notice";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can, featureAccess } from "@/lib/permissions";
-import type { FinanceBook } from "@/types/api";
+import type { AccountingSettings, FinanceBook } from "@/types/api";
 
 // Einstellungen › Finanzen (1.12): Währung der Organisation, vorher im Organisationsprofil. Nur mit
 // settings.manage und Feature finance; im Nur-Lesen-Abo nur lesend (PATCH /api/finance-settings
@@ -30,6 +31,12 @@ export default async function FinanceSettingsPage() {
   // Finanzbücher (FB, 1.18): mehrere Bücher je Organisation
   const books = (await backendFetchWithSession<FinanceBook[]>("/api/finance/books")) ?? [];
   const booksSection = <FinanceBooksSettings initialBooks={books} readOnly={readOnly} />;
+  // Buchhaltung einschalten (F-Journal, 1.18): nur für Personen mit finances.read sichtbar (Endpunkt
+  // verlangt es); ohne gebuchtes Feature accounting blendet die Komponente sich selbst aus.
+  const accountingSettings = can(session, "finances.read")
+    ? await backendFetchWithSession<AccountingSettings>("/api/finance/accounting/settings").catch(() => null)
+    : null;
+  const accountingSection = accountingSettings ? <FinanceAccountingSwitch initialSettings={accountingSettings} readOnly={readOnly} /> : null;
 
   return (
     <AppShell initialSession={session}>
@@ -40,6 +47,7 @@ export default async function FinanceSettingsPage() {
               <FeatureNotice feature="finance" access={access} />
               <FinanceCurrencySettings initialCurrency={currency} readOnly={readOnly} />
               {booksSection}
+              {accountingSection}
               {finesSwitch}
             </div>
           </MobileTenantSettings>
@@ -55,6 +63,7 @@ export default async function FinanceSettingsPage() {
             <FeatureNotice feature="finance" access={access} />
             <FinanceCurrencySettings initialCurrency={currency} readOnly={readOnly} />
             {booksSection}
+            {accountingSection}
             {finesSwitch}
           </div>
         }

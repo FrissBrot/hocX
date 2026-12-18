@@ -3237,6 +3237,13 @@ export type MyInvoice = {
 
 /** Kontenplan-Knoten (Buchhaltung F1, GET /api/finance/ledger-accounts): Ertragskonto an einer
  * Rechnungsposition (kind "income"). Das Geldkonto einer Zahlung kommt aus /api/finance/accounts. */
+export type LedgerAccountBalance = {
+  currency: string;
+  debit_rappen: number;
+  credit_rappen: number;
+  balance_rappen: number;
+};
+
 export type LedgerAccountNode = {
   id: string;
   parent_id: string | null;
@@ -3244,14 +3251,111 @@ export type LedgerAccountNode = {
   number: string | null;
   name: string | null;
   template_key: string | null;
+  description?: string | null;
   is_group: boolean;
+  /** Systemkonto (Debitoren, Kreditoren, Eigenkapital, Eröffnung, Umbuchung …): nicht löschbar. */
+  is_system?: boolean;
   is_archived: boolean;
   is_money_account: boolean;
   finance_account_name: string | null;
+  sort_index?: number;
+  /** Anzahl Buchungszeilen auf diesem Konto (Löschen nur bei 0). */
+  usage_count?: number;
+  balances?: LedgerAccountBalance[];
+};
+
+/** Konto, das beim Update auf 1.18 seine doppelte Nummer verloren hat (noch ohne neue Nummer). */
+export type LedgerNumberHint = {
+  account_id: string;
+  lost_number: string;
 };
 
 export type LedgerAccountChart = {
   accounts: LedgerAccountNode[];
+  fiscal_year_id?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  number_hints?: LedgerNumberHint[];
+};
+
+// Journal (Buchhaltung F2/F-Journal, 1.18): freie Soll/Haben-Buchungen. Beträge in Rappen (F0).
+export type JournalSource = "journal" | "opening" | "reversal" | "simple" | "invoice" | "payment" | "bank";
+
+export type JournalLine = {
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  is_group: boolean;
+  debit_rappen: number;
+  credit_rappen: number;
+  currency: string;
+  text: string | null;
+  event_id: string | null;
+  event_title: string | null;
+};
+
+export type JournalEntry = {
+  id: string;
+  entry_number: number | null;
+  entry_date: string;
+  description: string;
+  source: JournalSource;
+  currency: string;
+  total_rappen: number;
+  reversal_of_id: string | null;
+  reversal_of_number: number | null;
+  reversed_by_id: string | null;
+  reversal_reason: string | null;
+  is_reversal: boolean;
+  is_reversed: boolean;
+  fiscal_year_closed: boolean;
+  affects_cashbook: boolean;
+  created_at: string;
+  created_by_name: string | null;
+  receipt_count: number;
+  lines: JournalLine[];
+};
+
+export type JournalList = {
+  items: JournalEntry[];
+  has_more: boolean;
+};
+
+export type JournalTemplateLine = {
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  side: "debit" | "credit";
+  amount_rappen: number | null;
+  text: string | null;
+};
+
+export type JournalTemplate = {
+  id: string;
+  name: string;
+  sort_index: number;
+  lines: JournalTemplateLine[];
+};
+
+// Buchhaltung einschalten (F1, 1.18): Schalter + Vorschau für den zweistufigen Dialog.
+export type AccountingMoneyAccount = {
+  account_id: string;
+  finance_account_name: string;
+  number: string | null;
+  suggested_number: string | null;
+};
+
+export type AccountingChartKey = "jugendverein" | "verein";
+
+export type AccountingSettings = {
+  enabled: boolean;
+  chart: AccountingChartKey | null;
+  enabled_at: string | null;
+  /** Buchungsstand des Abo-Features accounting ('full', 'read_only' oder null = nicht im Abo). */
+  feature: "full" | "read_only" | null;
+  charts: AccountingChartKey[];
+  money_accounts: AccountingMoneyAccount[];
+  preview_chart: AccountingChartKey;
 };
 
 // Buchhaltungs-Berichte (F3, 1.18): Bilanz, Erfolgsrechnung, Gruppe, Konsolidierung, Liquidität.

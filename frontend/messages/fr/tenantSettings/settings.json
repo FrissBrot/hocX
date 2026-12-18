@@ -125,7 +125,44 @@
     "finesSaveFailed": "Le réglage n'a pas pu être enregistré.",
     "finesOffConfirmTitle": "Désactiver les amendes ?",
     "finesOffConfirmMessage": "Les amendes disparaissent de hocX pour toutes les personnes de l'organisation et aucune nouvelle amende n'est créée. Les amendes, tarifs et règles existants restent enregistrés ; les recettes comptabilisées restent dans la caisse.",
-    "finesOffConfirmLabel": "Désactiver"
+    "finesOffConfirmLabel": "Désactiver",
+    "accountingTitle": "Comptabilité",
+    "accountingDescription": "Pour les organisations qui ont besoin d’un bilan et d’un compte de résultat, par exemple pour la révision.",
+    "accountingConsequences": "Comptabilité en partie double avec bilan et compte de résultat. « Caisse » gagne un plan comptable, un journal et des rapports. Le livre de caisse reste inchangé. Les factures sont comptabilisées à l’émission, pas seulement au paiement. L’activation est inscrite au journal d’audit.",
+    "accountingReadOnly": "La comptabilité n’est plus entièrement incluse dans l’abonnement. L’activation sera de nouveau possible une fois réservée.",
+    "accountingEnabledLabel": "Comptabilité activée",
+    "accountingSince": "depuis {date}",
+    "accountingEnabledHelp": "Le plan comptable, le journal et les rapports sont disponibles sous « Caisse ».",
+    "accountingTurnOn": "Activer la comptabilité",
+    "accountingTurnOff": "Désactiver la comptabilité",
+    "accountingOn": "Comptabilité activée",
+    "accountingOff": "Comptabilité désactivée",
+    "accountingSaveFailed": "Le réglage n’a pas pu être enregistré.",
+    "accountingNumberTaken": "Un numéro de compte est déjà utilisé ou réservé au modèle.",
+    "accountingOffConfirmTitle": "Désactiver la comptabilité ?",
+    "accountingOffConfirmMessage": "Le plan comptable, le journal et les rapports disparaissent. Les données sont conservées et reviennent après réactivation. Le livre de caisse continue inchangé.",
+    "accountingOffConfirmLabel": "Désactiver",
+    "accountingWizardTitle": "Activer la comptabilité",
+    "accountingStep": "Étape {step} sur {total}",
+    "accountingBack": "Retour",
+    "accountingCancel": "Annuler",
+    "accountingNext": "Suivant",
+    "accountingSaving": "Activation …",
+    "accountingChartIntro": "Choisis un plan comptable de base. Le modèle ajoute seulement les comptes manquants.",
+    "accountingChartLabel": "Choisir un modèle",
+    "accountingChartNote": "Ne change rien au livre de caisse. Tu peux modifier les comptes plus tard.",
+    "accountingMoneyIntro": "Tes comptes de trésorerie du livre de caisse reçoivent un numéro. Tu peux modifier les propositions.",
+    "accountingNoMoney": "Aucun compte de trésorerie trouvé dans le livre de caisse.",
+    "accountingMoneyNumberAria": "Numéro de compte pour {name}",
+    "accountingMoneyNote": "Les comptes de trésorerie restent inchangés dans le livre de caisse.",
+    "accountingChart": {
+      "jugendverein": "Organisation de jeunesse (100–500)",
+      "verein": "Organisation générale"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Plan inspiré de la Jungwacht, avec groupes de camp.",
+      "verein": "Plan allégé pour organisations sans camp."
+    }
   },
   "financeSettingsPage": {
     "description": "Réglages des comptes et des amendes de l'organisation."

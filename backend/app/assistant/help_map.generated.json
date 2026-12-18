@@ -2264,6 +2264,78 @@
     "anchor": "hitobito-rollen-funktion",
     "title": "Externe Quellen und Aktivitäten (eCamp)"
    }
+  },
+  {
+   "id": "finances.accounts",
+   "kind": "page",
+   "route": "/finances/accounts",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Kontenplan",
+    "en": "Chart of accounts",
+    "fr": "Plan comptable",
+    "it": "Piano dei conti"
+   },
+   "hint": {
+    "de": "Konten der doppelten Buchhaltung nach Nummer, mit Gruppen und Saldo.",
+    "en": "Accounts of the double-entry accounting by number, with groups and balance.",
+    "fr": "Comptes de la comptabilité en partie double par numéro, avec groupes et solde.",
+    "it": "Conti della contabilità in partita doppia per numero, con gruppi e saldo."
+   },
+   "keywords": {
+    "de": "kontenplan konto nummer gruppe aktiven passiven aufwand ertrag kontenrahmen",
+    "en": "chart of accounts account number group assets liabilities expense income",
+    "fr": "plan comptable compte numéro groupe actif passif charge produit",
+    "it": "piano dei conti conto numero gruppo attivo passivo costo ricavo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "kontenplan",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.journal",
+   "kind": "page",
+   "route": "/finances/journal",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Journal",
+    "en": "Journal",
+    "fr": "Journal",
+    "it": "Giornale"
+   },
+   "hint": {
+    "de": "Alle Soll/Haben-Buchungen ansehen, filtern, stornieren und neu erfassen.",
+    "en": "View, filter, reverse and create all debit/credit entries.",
+    "fr": "Consulter, filtrer, extourner et créer toutes les écritures débit/crédit.",
+    "it": "Visualizzare, filtrare, stornare e creare tutte le registrazioni dare/avere."
+   },
+   "keywords": {
+    "de": "journal buchung soll haben storno sammelbuchung beleg buchungsmaske",
+    "en": "journal entry debit credit reversal compound receipt",
+    "fr": "journal écriture débit crédit extourne composée justificatif",
+    "it": "giornale registrazione dare avere storno composta giustificativo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "journal",
+    "title": "Finanzen & Bussen"
+   }
   }
  ]
 }
