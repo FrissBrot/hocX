@@ -130,7 +130,7 @@ it("legt Kreise je Spalte einer Matrix an", async () => {
   await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/reading-circle-sources/matrix", expect.objectContaining({
     method: "POST", body: JSON.stringify({ template_element_id: "te-1", block_key: "7", row_id: "r1" }),
   })));
-  expect(showToastMock).toHaveBeenCalledWith("2 Lesekreise aus der Matrix", "success");
+  expect(showToastMock).toHaveBeenCalledWith("2 Lesekreise aus der Matrix angelegt", "success");
 });
 
 it("Kreise aus Matrix: Häkchen je Spalte, gleicher Name ergibt «(2)» und ist vorab nicht angehakt, Auswahl geht als column_ids", async () => {

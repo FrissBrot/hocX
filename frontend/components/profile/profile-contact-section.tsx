@@ -53,7 +53,7 @@ export function ProfileContactSection({ variant = "card", onSaved }: { variant?:
     <div className="grid" data-testid="profile-contact-mfa">
       <StatusBanner tone="info" message={`${t("mfa.title")}. ${stepUpFailed ? t("mfa.stillMissing") : t("profile.mfaMessage")}`} />
       <div className="table-actions table-actions-start">
-        <button type="button" className="button-secondary" onClick={() => void confirmFactor()}>{t("mfa.confirm")}</button>
+        <button type="button" className="button-primary" onClick={() => void confirmFactor()}>{t("mfa.confirm")}</button>
       </div>
     </div>
   ) : (

@@ -1966,7 +1966,7 @@
   gap: var(--space-1);
 }
 
-.participant-table-toolbar .button-primary {
+.participant-table-toolbar .participant-export-button {
   margin-left: auto;
 }
 

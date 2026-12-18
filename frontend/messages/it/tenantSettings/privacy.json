@@ -233,6 +233,7 @@
       "years": "Anni"
     },
     "valueRange": "Numero intero da 1 a {max}",
+    "rangeHint": "1–{max} · suggerito {initial}",
     "autoApplyHint": "Le immagini della galleria restano sempre una proposta. Ogni azione compare nella cronologia.",
     "save": "Salva",
     "saved": "Conservazione salvata.",

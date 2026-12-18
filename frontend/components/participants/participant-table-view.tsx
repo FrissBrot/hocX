@@ -165,7 +165,7 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
           </Select>
           {asOf !== null ? <DateInput value={asOf} onChange={(value) => setAsOf(value || null)} /> : null}
         </label>
-        <button type="button" className="button-primary" data-help-id="participants.export" onClick={() => setExportOpen(true)}>{t("export.button")}</button>
+        <button type="button" className="button-secondary participant-export-button" data-help-id="participants.export" onClick={() => setExportOpen(true)}>{t("export.button")}</button>
       </div>
 
       {chosenColumns.some((column) => filterKindFor(column)) ? (

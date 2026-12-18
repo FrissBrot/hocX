@@ -233,6 +233,7 @@
       "years": "Jahre"
     },
     "valueRange": "Ganze Zahl von 1 bis {max}",
+    "rangeHint": "1–{max} · Vorschlag {initial}",
     "autoApplyHint": "Galeriebilder bleiben immer ein Vorschlag. Jede Umsetzung steht im Verlauf.",
     "save": "Speichern",
     "saved": "Aufbewahrung gespeichert.",

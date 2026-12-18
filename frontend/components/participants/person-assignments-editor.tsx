@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ActionMenu } from "@/components/ui/action-menu";
+import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
@@ -59,6 +60,7 @@ export function PersonAssignmentsEditor({ personId, rows }: { personId: string; 
         <li key={`${row.assignment_id ?? row.list_name}-${index}`} className="person-assignment-row">
           <span className="person-assignment-main">
             <strong className="person-assignment-value">{value(row) || t("noLabel")}</strong>
+            <Badge variant="neutral">{row.origin === "manual" ? t("originManual") : t("originAuto")}</Badge>
             <small className="person-assignment-label muted">{row.label}</small>
           </span>
           <span className="person-assignment-period muted num">{period(row)}</span>

@@ -506,6 +506,10 @@
     "since": "dal {date}",
     "sinceUnknown": "da data sconosciuta",
     "manualBadge": "aggiunto",
+    "autoBadge": "automatico",
+    "historyAutoNote": "La sincronizzazione notturna non modifica mai le voci aggiunte a mano.",
+    "confirmWithMfa": "Conferma con il secondo fattore",
+    "circleWarning": "Questo cambia anche il circolo di lettura gestito. Poiché l'elenco gestisce un circolo di lettura, serve il secondo fattore.",
     "deleteConfirm": "Rimuovere «{person}» dallo storico?",
     "deleted": "Eliminato."
   }

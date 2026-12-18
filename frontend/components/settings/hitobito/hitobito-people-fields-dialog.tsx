@@ -151,7 +151,7 @@ export function HitobitoPeopleFieldsDialog({ connection, onClose, onChanged }: {
           </div>
           <p className="field-help">{t("fields.never", { source })}</p>
           <div className="modal-actions">
-            <button type="button" className="button-primary" onClick={() => void saveFields()} disabled={busy !== null}>
+            <button type="button" className="button-secondary" onClick={() => void saveFields()} disabled={busy !== null}>
               {busy === "fields" ? t("working") : t("fields.save")}
             </button>
           </div>
@@ -224,7 +224,7 @@ export function HitobitoPeopleFieldsDialog({ connection, onClose, onChanged }: {
           ) : null}
           <p className="field-help">{t("roles.help")}</p>
           <div className="modal-actions">
-            <button type="button" className="button-primary" onClick={() => void saveRoles()}
+            <button type="button" className="button-secondary" onClick={() => void saveRoles()}
               disabled={busy !== null || (mustConfirm && !confirmCircle)}>
               {busy === "roles" ? t("working") : t("roles.save")}
             </button>

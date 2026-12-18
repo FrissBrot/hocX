@@ -233,6 +233,7 @@
       "years": "Years"
     },
     "valueRange": "Whole number from 1 to {max}",
+    "rangeHint": "1–{max} · suggested {initial}",
     "autoApplyHint": "Gallery images always remain a suggestion. Every action is listed in the activity log.",
     "save": "Save",
     "saved": "Retention saved.",

@@ -223,7 +223,7 @@
     "setDescription": "Several reading circles at once: each ticked column of the matrix becomes its own reading circle, with the people from the chosen row.",
     "setEmpty": "No columns with fixed identifiers. Columns need a fixed identifier from the template or a list.",
     "setSubmit": "{count, plural, one {Create # reading circle} other {Create # reading circles}}",
-    "created": "{count, plural, one {# reading circle from the matrix} other {# reading circles from the matrix}}",
+    "created": "{count, plural, one {# reading circle created from the matrix} other {# reading circles created from the matrix}}",
     "stepUp": "Bind a reading circle to a matrix",
     "setInfo": "This reading circle belongs to a matrix of the template «{template}». Name and people come from the column; change them in the minutes.",
     "fromRow": "from matrix «{template}» · {row}",

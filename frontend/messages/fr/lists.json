@@ -506,6 +506,10 @@
     "since": "depuis {date}",
     "sinceUnknown": "depuis une date inconnue",
     "manualBadge": "ajouté",
+    "autoBadge": "automatique",
+    "historyAutoNote": "La synchronisation nocturne ne modifie jamais les entrées ajoutées à la main.",
+    "confirmWithMfa": "Confirmer avec le second facteur",
+    "circleWarning": "Cela modifie aussi le cercle de lecture piloté. Comme la liste pilote un cercle de lecture, tu as besoin de ton second facteur.",
     "deleteConfirm": "Supprimer « {person} » de l’historique ?",
     "deleted": "Supprimé."
   }
