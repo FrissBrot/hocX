@@ -400,8 +400,9 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     done: t("v2.groupDone"),
   };
 
-  /** Eine Pendenzen-Zeile (samt aufgeklappter Sammelpendenz); `nested`: unter einem Termin-Kopf (1.18). */
-  function renderTodo(todo: TodoListItem, nested = false) {
+  /** Eine Pendenzen-Zeile (samt aufgeklappter Sammelpendenz); `nested`: unter einem Termin-Kopf,
+   *  `lastChild`: letzte Pendenz der Termin-Gruppe (Führungslinie endet auf halber Höhe) (1.18). */
+  function renderTodo(todo: TodoListItem, nested = false, lastChild = false) {
     const isDone = isTodoDone(todo);
     const info = dueInfo(todo, today);
     const sub = dueSubLabel(info, t);
@@ -426,7 +427,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     return (
       <Fragment key={todo.id}>
       <tr
-        className={`todo-v2-row${nested ? " todo-event-child-row" : ""}${isDone ? " table-row-done" : ""}${openable ? " table-row-clickable" : ""}${digestParent ? " todo-v2-row-digest" : ""}${collective ? " todo-v2-row-collective" : ""}${dropping ? " todo-v2-row-drop" : ""}`}
+        className={`todo-v2-row${nested ? " todo-event-child-row" : ""}${nested && lastChild ? " todo-event-child-row-last" : ""}${isDone ? " table-row-done" : ""}${openable ? " table-row-clickable" : ""}${digestParent ? " todo-v2-row-digest" : ""}${collective ? " todo-v2-row-collective" : ""}${dropping ? " todo-v2-row-drop" : ""}`}
         onClick={() => openable && setEditTodoId(openTarget.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
         {...rowUpload.rowDropProps(todo.id, canUpload)} // a11y-ok: Ziehen ist Abkürzung, Tastatur über den Knopf «Datei hochladen»
       >
@@ -728,7 +729,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                   expanded={!collapsedEvents.has(entry.bundle.key)}
                   onToggle={() => toggleEventCollapsed(entry.bundle.key)}
                 />
-                {!collapsedEvents.has(entry.bundle.key) ? entry.bundle.todos.map((todo) => renderTodo(todo, true)) : null}
+                {!collapsedEvents.has(entry.bundle.key) ? entry.bundle.todos.map((todo, index, all) => renderTodo(todo, true, index === all.length - 1)) : null}
               </Fragment>
             ))}
           </Fragment>
