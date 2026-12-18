@@ -145,7 +145,8 @@
       "compositionPackage": "Pacchetto «{name}» ({credits} domande)",
       "compositionTotal": "Contingente",
       "expires": "Scade il",
-      "tariffNote": "conta come {tariff, number}"
+      "tariffNote": "conta come {tariff, number}",
+      "tariffCount": "{count, number} × come {tariff, number}"
     },
     "data": {
       "title": "Domande sui vostri dati",

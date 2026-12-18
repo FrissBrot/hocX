@@ -145,7 +145,8 @@
       "compositionPackage": "Paket «{name}» ({credits} Fragen)",
       "compositionTotal": "Kontingent",
       "expires": "Verfällt am",
-      "tariffNote": "zählt wie {tariff, number}"
+      "tariffNote": "zählt wie {tariff, number}",
+      "tariffCount": "{count, number} × wie {tariff, number}"
     },
     "data": {
       "title": "Fragen zu euren Daten",

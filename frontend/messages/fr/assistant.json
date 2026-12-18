@@ -145,7 +145,8 @@
       "compositionPackage": "Pack « {name} » ({credits} questions)",
       "compositionTotal": "Contingent",
       "expires": "Expire le",
-      "tariffNote": "compte pour {tariff, number}"
+      "tariffNote": "compte pour {tariff, number}",
+      "tariffCount": "{count, number} × comme {tariff, number}"
     },
     "data": {
       "title": "Questions sur vos données",
