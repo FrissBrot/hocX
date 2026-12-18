@@ -91,8 +91,8 @@ export function AccountsView({ books, initialChart, initialYears, currency, canW
   const yearClosed = currentYear?.status === "closed";
   const groupOptions = accounts.filter((a) => a.is_group);
 
-  async function reload() {
-    const next = await browserApiFetch<LedgerAccountChart>(bk(`/api/finance/ledger-accounts${showArchived ? "?include_archived=true" : ""}`)).catch(() => null);
+  async function reload(archived: boolean = showArchived) {
+    const next = await browserApiFetch<LedgerAccountChart>(bk(`/api/finance/ledger-accounts${archived ? "?include_archived=true" : ""}`)).catch(() => null);
     if (next) setChart(next);
   }
 
@@ -298,7 +298,7 @@ export function AccountsView({ books, initialChart, initialYears, currency, canW
           onChange={setKindFilter}
           ariaLabel={t("accounting.filterKind")}
         />
-        <Switch checked={showArchived} onChange={(next) => { setShowArchived(next); void reload(); }} label={t("accounting.showArchived")} />
+        <Switch checked={showArchived} onChange={(next) => { setShowArchived(next); void reload(next); }} label={t("accounting.showArchived")} />
       </div>
       <DataTable
         columns={[t("accounting.colNumber"), t("accounting.colName"), t("accounting.colKind"), { key: "balance", label: t("accounting.colBalance", { year: currentYear?.label ?? "" }), numeric: true }, t("accounting.colActions")]}

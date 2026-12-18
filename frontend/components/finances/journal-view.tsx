@@ -201,9 +201,9 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
       </tr>
     );
     if (s.compound && isExpanded) {
-      for (const line of entry.lines) {
+      entry.lines.forEach((line, index) => {
         rows.push(
-          <tr key={`${entry.id}-${line.account_id}-${line.debit_rappen}-${line.credit_rappen}`} className="journal-line-detail">
+          <tr key={`${entry.id}-line-${index}`} className="journal-line-detail">
             <td />
             <td />
             <td className="journal-line-detail-text">{line.text ?? ""}{line.event_title ? <span className="muted"> · {line.event_title}</span> : null}</td>
@@ -213,7 +213,7 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
             <td colSpan={3} />
           </tr>
         );
-      }
+      });
     }
   }
 
@@ -249,6 +249,7 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
           { value: "journal", label: t("journal.sources.journal") },
           { value: "simple", label: t("journal.sources.simple") },
           { value: "opening", label: t("journal.sources.opening") },
+          { value: "reversal", label: t("journal.sources.reversal") },
           { value: "invoice", label: t("journal.sources.invoice") },
           { value: "payment", label: t("journal.sources.payment") },
           { value: "bank", label: t("journal.sources.bank") },

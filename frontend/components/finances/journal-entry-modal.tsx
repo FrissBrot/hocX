@@ -86,27 +86,34 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
     patchLine(key, { credit: value, debit: "" });
   }
 
-  const lineRappen = (line: LineDraft, side: "debit" | "credit"): number => toRappen(side === "debit" ? line.debit : line.credit) ?? 0;
-  const totalDebit = lines.reduce((sum, line) => sum + lineRappen(line, "debit"), 0);
-  const totalCredit = lines.reduce((sum, line) => sum + lineRappen(line, "credit"), 0);
+  const hasAmount = (line: LineDraft) => line.debit.trim() !== "" || line.credit.trim() !== "";
+  // Buchbare Zeilen: Konto gewählt UND ein Betrag. Die Summen rechnen NUR über diese Zeilen, damit die
+  // Differenzanzeige genau dem entspricht, was gebucht wird (sonst zählte ein Betrag ohne Konto mit,
+  // würde aber nicht gesendet → Maske zeigte «ausgeglichen», der Server lehnte ab).
+  const payloadLines = lines.filter((line) => line.account_id && hasAmount(line));
+  const totalDebit = payloadLines.reduce((sum, line) => sum + (toRappen(line.debit) ?? 0), 0);
+  const totalCredit = payloadLines.reduce((sum, line) => sum + (toRappen(line.credit) ?? 0), 0);
   const difference = totalDebit - totalCredit;
   const balanced = difference === 0 && totalDebit > 0;
 
-  const filledLines = lines.filter((line) => line.account_id && (line.debit.trim() || line.credit.trim()));
-  const everyFilledValid = filledLines.every((line) => {
+  // Jede angefangene Zeile (Konto ODER Betrag) muss vollständig sein: Konto gewählt und genau eine
+  // Seite mit gültigem Betrag. Eine Zeile mit Betrag ohne Konto (oder umgekehrt) sperrt das Buchen.
+  const startedLines = lines.filter((line) => line.account_id !== null || hasAmount(line));
+  const everyStartedValid = startedLines.every((line) => {
+    if (!line.account_id) return false;
     const hasDebit = line.debit.trim() !== "";
     const hasCredit = line.credit.trim() !== "";
     if (hasDebit === hasCredit) return false; // genau eine Seite
     return toRappen(hasDebit ? line.debit : line.credit) !== null;
   });
-  const canSubmit = !busy && description.trim().length > 0 && filledLines.length >= 2 && everyFilledValid && balanced;
+  const canSubmit = !busy && description.trim().length > 0 && payloadLines.length >= 2 && everyStartedValid && balanced;
 
   async function submit() {
     if (!canSubmit) return;
     setBusy(true);
     setError("");
     try {
-      const payloadLines = filledLines.map((line) => ({
+      const body = payloadLines.map((line) => ({
         account_id: line.account_id,
         debit_rappen: toRappen(line.debit) ?? 0,
         credit_rappen: toRappen(line.credit) ?? 0,
@@ -115,7 +122,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
       }));
       const entry = await browserApiFetch<JournalEntry>(bk("/api/finance/journal"), {
         method: "POST",
-        body: JSON.stringify({ entry_date: date, description: description.trim(), source: "journal", lines: payloadLines }),
+        body: JSON.stringify({ entry_date: date, description: description.trim(), source: "journal", lines: body }),
       });
       if (receipts.length > 0) {
         try {
