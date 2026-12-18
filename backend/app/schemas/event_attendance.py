@@ -86,6 +86,10 @@ class EventAttendanceRead(BaseModel):
     rows: list[AttendanceRow] = []
     me: AttendanceRow | None = None
     protocols: list[AttendanceProtocolRef] = []
+    # Ansprechperson(en) des Termins (Leitung) - nur gefüllt, wenn die eingeladene Person nicht mehr
+    # an-/abmelden kann («Rückmeldung nicht mehr möglich · Fragen an …», Design 1.18). Gleiche Quelle
+    # wie MyEventItem.contact (services.event_attendance_service.leader_names), kein neues Feld.
+    contact: str | None = None
 
 
 class AttendanceSummaryItem(BaseModel):

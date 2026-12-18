@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { REASON_CATEGORIES, type ReasonCategory, type Rsvp, type RsvpPayload } from "@/lib/attendance/api";
@@ -17,11 +18,16 @@ type Props = {
   onSubmit: (payload: RsvpPayload) => Promise<void>;
   /** Stellvertretend für eine andere Person (Texte «zusagen»/«abmelden» statt «Ich komme»). */
   onBehalfOf?: string;
+  /** Anmeldeschluss, wenn die Rückmeldung deswegen gesperrt ist (Design 1.18): zeigt statt des
+   * neutralen «geschlossen» die Zeile «Rückmeldung nicht mehr möglich · Anmeldeschluss war …». */
+  closedDeadlineAt?: string | null;
+  /** Ansprechperson(en) des Termins für «Fragen an …» nach dem Anmeldeschluss (Design 1.18). */
+  contact?: string | null;
 };
 
 /** «Ich komme» / «Ich komme nicht» (Konzept 6.5): nach der Antwort Status mit «Ändern». Beim
  * Abmelden fragt ein Dialog nach dem Grund (Kategorie, freiwillige Notiz ohne Gesundheitsdetails). */
-export function RsvpControls({ rsvp, rsvpLate = false, canRespond, deadlineAt = null, onSubmit, onBehalfOf }: Props) {
+export function RsvpControls({ rsvp, rsvpLate = false, canRespond, deadlineAt = null, onSubmit, onBehalfOf, closedDeadlineAt = null, contact = null }: Props) {
   const t = useTranslations("events.attendance.rsvp");
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
@@ -69,6 +75,15 @@ export function RsvpControls({ rsvp, rsvpLate = false, canRespond, deadlineAt = 
             </button>
           ) : null}
         </div>
+      ) : closedDeadlineAt ? (
+        <p className="attendance-rsvp-closed">
+          <ActionIcon name="lock" className="attendance-rsvp-closed-icon" width={16} height={16} />
+          <span>
+            {contact
+              ? t("closedDeadlineContact", { at: formatDateTime(closedDeadlineAt, locale), name: contact })
+              : t("closedDeadline", { at: formatDateTime(closedDeadlineAt, locale) })}
+          </span>
+        </p>
       ) : (
         <span className="muted">{t("closed")}</span>
       )}

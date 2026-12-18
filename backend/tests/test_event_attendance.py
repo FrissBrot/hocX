@@ -166,6 +166,25 @@ def test_registration_deadline_reflected_in_my_item(db):
     assert leader.can_respond is True
 
 
+def test_read_contact_after_deadline(db):
+    """An-/Abmelde-Ansicht (Design 1.18): nach dem Anmeldeschluss trägt EventAttendanceRead.contact die
+    Leitung («Fragen an …»), vorher nicht; die Leitung behält can_manage und sieht keine Ansprechperson."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    svc.sync_rows(db, event)
+    event.leadership_ids = [beat.id]
+    event.rsvp_deadline_at = svc._now() + timedelta(days=1)
+    db.flush()
+    invited = _user(anna, "reader")
+    # Offen: keine Ansprechperson, Rückmeldung möglich
+    assert routes.get_event_attendance(event.public_id, db=db, user=invited).contact is None
+    # Schluss vorbei: normales Mitglied kann nicht mehr antworten -> Ansprechperson sichtbar
+    event.rsvp_deadline_at = svc._now() - timedelta(minutes=1)
+    db.flush()
+    assert routes.get_event_attendance(event.public_id, db=db, user=invited).contact == "Beat Keller"
+    # Leitung trägt weiter nach: für sie keine «Fragen an …»-Zeile
+    assert routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer")).contact is None
+
+
 def test_per_event_visibility_overrides_org_default(db):
     """Entscheid 3 (1.18): die Sichtbarkeit der Liste ist pro Termin wählbar und wird serverseitig
     durchgesetzt (keine fremde Zeile, kein Existenz-Orakel)."""

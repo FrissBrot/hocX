@@ -469,6 +469,8 @@
       "declineFor": "Excuser {name}",
       "reset": "Réinitialiser",
       "closed": "Réponse plus possible",
+      "closedDeadline": "Réponse plus possible · Date limite d'inscription : {at}.",
+      "closedDeadlineContact": "Réponse plus possible · Date limite d'inscription : {at}. Questions à {name}.",
       "deadline": "Répondre jusqu'au {at}",
       "declineTitle": "S'excuser",
       "declineTitleFor": "Excuser {name}",

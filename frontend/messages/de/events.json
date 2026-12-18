@@ -469,6 +469,8 @@
       "declineFor": "{name} abmelden",
       "reset": "Zurücksetzen",
       "closed": "Rückmeldung nicht mehr möglich",
+      "closedDeadline": "Rückmeldung nicht mehr möglich · Anmeldeschluss war {at}.",
+      "closedDeadlineContact": "Rückmeldung nicht mehr möglich · Anmeldeschluss war {at}. Fragen an {name}.",
       "deadline": "Abmelden bis {at}",
       "declineTitle": "Abmelden",
       "declineTitleFor": "{name} abmelden",

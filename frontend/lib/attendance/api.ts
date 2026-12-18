@@ -66,6 +66,8 @@ export type EventAttendance = {
   rows: AttendanceRow[];
   me: AttendanceRow | null;
   protocols: { id: string; title: string | null; status: string }[];
+  /** Ansprechperson(en) des Termins; nur gesetzt, wenn nicht mehr an-/abgemeldet werden kann (Design 1.18). */
+  contact: string | null;
 };
 
 export type AttendanceSummaryItem = {

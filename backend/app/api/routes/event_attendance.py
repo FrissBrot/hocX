@@ -170,6 +170,13 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
     } if rows else {}
     reasons = _reasons(db, rows) if (show_reasons or mine is not None) else {}
     effective_deadline = svc.effective_deadline_hours(db, event, defaults)
+    # Ansprechperson(en) nur, wenn die eingeladene Person nicht mehr an-/abmelden kann (gleiche Logik
+    # und Quelle wie MyEventItem, Design 1.18): die Oberfläche zeigt dann «Rückmeldung nicht mehr
+    # möglich · Anmeldeschluss war … · Fragen an …». Die Leitung trägt weiter nach (manage).
+    member_can_respond = (
+        event.attendance_closed_at is None and svc._now() < svc.starts_at(event)
+        and (manage or not svc.registration_closed(event))
+    )
     result = EventAttendanceRead(
         event_id=event.public_id, title=event.title, event_date=event.event_date, event_end_date=event.event_end_date,
         start_time=event.start_time, location=event.location, attendance_enabled=event.attendance_enabled,
@@ -190,6 +197,7 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         rows=[_row(row, public, reasons.get(row.id) if show_reasons else None) for row in rows] if list_visible else [],
         me=_row(mine, public, reasons.get(mine.id) if mine.id is not None else None) if mine is not None else None,
         protocols=[AttendanceProtocolRef(id=p.public_id, title=p.title, status=p.status) for p in readable],
+        contact=None if member_can_respond else svc.leader_names(db, event),
     )
     if show_reasons and any(reason.note for reason in reasons.values()):
         # Zugriff auf Abmeldegründe nachvollziehbar (Konzept 5.2), ohne Inhalt - einziger Eintrag beim

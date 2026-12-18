@@ -54,6 +54,7 @@ function makeData(overrides: Partial<EventAttendance> = {}): EventAttendance {
     rows: [row("Anna", { rsvp: "accepted" }), row("Beat", { rsvp: "declined", reason: { category: "holiday", note: null } }), row("Carla")],
     me: null,
     protocols: [],
+    contact: null,
     ...overrides,
   };
 }
@@ -189,6 +190,13 @@ describe("EventAttendanceTab", () => {
     expect(screen.getByText("Kommst du an «Gesamtprobe»?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ich komme" })).toBeInTheDocument();
     expect(screen.getByText("Die Liste der Eingeladenen ist in deiner Organisation nur für die Leitung sichtbar.")).toBeInTheDocument();
+  });
+
+  it("Mitglied nach Anmeldeschluss: statt der Knöpfe die Ansprechperson, keine Rückmeldung mehr", () => {
+    renderTab(makeData({ can_manage: false, list_visible: false, rows: [], me: row("Ich"), rsvp_deadline_at: "2020-01-01T12:00:00+01:00", contact: "Anna Bucher" }));
+    expect(screen.getByText(/Rückmeldung nicht mehr möglich · Anmeldeschluss war .*\. Fragen an Anna Bucher\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ich komme" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ich komme nicht" })).toBeNull();
   });
 });
 
