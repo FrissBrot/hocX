@@ -3499,11 +3499,20 @@
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitglieder importieren (CSV)",
-   "text": "Mitglieder → CSV-Import → Datei wählen. Vor dem Import zeigt hocX eine Vorschau.\nErkannte Spalten (erste Zeile, Gross-/Kleinschreibung egal; Trennzeichen Semikolon oder Komma):\n · Inhalt · Spaltenname · \n · Vorname · Vorname (oder First name) · \n · Nachname · Nachname (oder Last name) · \n · Anzeigename · Übername oder Anzeigename (oder Display name, Name) · \n · Firma · Firmenname oder Firma · \n · E-Mail · Haupt-E-Mail oder E-Mail (oder Email, Mail) · \nDer Anzeigename ist der Übername, sonst «Vorname Nachname», sonst der Firmenname. Zeilen ohne\nNamen werden übersprungen. Über Vorlage herunterladen bekommst du eine passende Datei.\n- Duplikate: Personen mit gleichem Anzeigenamen oder gleicher E-Mail-Adresse wie ein\n bestehendes Mitglied werden nicht doppelt angelegt, sondern als «übersprungen» gemeldet.\n Du kannst dieselbe Liste deshalb gefahrlos erneut importieren.\n- Wird keine Person oder keine E-Mail-Spalte erkannt, warnt die Vorschau; ohne erkannte Person\n bleibt der Import gesperrt.\n- Importierte Personen sind aktiv, haben keinen Login und die Rolle «Leser».",
+   "text": "Mitglieder → CSV-Import → Datei wählen. Vor dem Import zeigt hocX eine Vorschau.\nErkannte Spalten (erste Zeile, Gross-/Kleinschreibung egal; Trennzeichen Semikolon oder Komma):\n · Inhalt · Spaltenname · \n · Vorname · Vorname (oder First name) · \n · Nachname · Nachname (oder Last name) · \n · Anzeigename · Übername oder Anzeigename (oder Display name, Name) · \n · Firma · Firmenname oder Firma · \n · E-Mail · Haupt-E-Mail oder E-Mail (oder Email, Mail) · \nDer Anzeigename ist der Übername, sonst «Vorname Nachname», sonst der Firmenname. Zeilen ohne\nNamen werden übersprungen. Über Vorlage herunterladen bekommst du eine passende Datei.\nIm Schritt Zuordnung steht zu jeder zugeordneten Spalte ein Beispielwert aus deiner Datei,\ndamit du die richtige Spalte triffst.\n- Duplikate: Personen mit gleichem Anzeigenamen oder gleicher E-Mail-Adresse wie ein\n bestehendes Mitglied werden nicht doppelt angelegt, sondern als «übersprungen» gemeldet.\n Du kannst dieselbe Liste deshalb gefahrlos erneut importieren.\n- Wird keine Person oder keine E-Mail-Spalte erkannt, warnt die Vorschau; ohne erkannte Person\n bleibt der Import gesperrt.\n- Fehlerzeilen herunterladen: Gibt es abgewiesene Zeilen (Fehler, übers",
    "part": 0
   },
   {
-   "id": "mitglieder#import-update#16",
+   "id": "mitglieder#import#16",
+   "page": "benutzer/mitglieder/",
+   "anchor": "import",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Mitglieder importieren (CSV)",
+   "text": "prungen oder Dublette),\n lädst du sie über Fehlerzeilen herunterladen als CSV mit dem jeweiligen Grund herunter, um sie\n in der Datei zu berichtigen und erneut zu importieren.\n- Importierte Personen sind aktiv, haben keinen Login und die Rolle «Leser».",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#import-update#17",
    "page": "benutzer/mitglieder/",
    "anchor": "import-update",
    "page_title": "Mitglieder & Logins",
@@ -3512,16 +3521,25 @@
    "part": 0
   },
   {
-   "id": "mitglieder#tabelle#17",
+   "id": "mitglieder#tabelle#18",
    "page": "benutzer/mitglieder/",
    "anchor": "tabelle",
    "page_title": "Mitglieder & Logins",
    "heading": "Tabellenansicht, Filter und Gruppen",
-   "text": "Über den Umschalter Tabelle zeigt die Mitgliederliste frei wählbare Spalten. Mit Spalten\nwählst du, was erscheint: Übername, E-Mail, Adresse, Telefon, Geburtsdatum/Alter, Eintritt, Austritt,\nRollen, Tarifgruppe und je Profil-Liste eine eigene Spalte. Die Auswahl wird für dich gemerkt.\n- Filter je Spalte: Textspalten «enthält …», Datumsspalten «von–bis», Listenspalten «mit\n Eintrag» (auch einer bestimmten Bezeichnung) oder «ohne Eintrag».\n- Gruppieren nach einer Profil-Liste fasst die Personen je Bezeichnung zusammen (eine Person\n erscheint in jeder ihrer Gruppen; wer nichts hat, steht unter «Ohne»), mit Anzahl je Gruppe.\n- Stand: «Heute» oder ein frei gewählter Stichtag – die Listenspalten und Gruppen zeigen dann\n den Stand an diesem Datum.\nKontaktdaten (Adresse, Telefon, Geburtsdatum, Alter) erscheinen nur mit der Berechtigung\n«Kontaktdaten» und zweitem Faktor. Vertrauliche Listen, die du nicht sehen darfst, erscheinen gar\nnicht – weder als Spalte noch als Gruppe.",
+   "text": "Über den Umschalter Tabelle zeigt die Mitgliederliste frei wählbare Spalten. Mit Spalten\nwählst du, was erscheint: Übername, E-Mail, Adresse, Telefon, Geburtsdatum/Alter, Eintritt, Austritt,\nRollen, Tarifgruppe und je Profil-Liste eine eigene Spalte. Die Auswahl wird für dich gemerkt.\n- Beitrag: Mit der Berechtigung «Finanzen ansehen» und dem Rechnungs-Abo lässt sich die Spalte\n Beitrag einblenden. Sie zeigt je Person aus den Rechnungen bezahlt, offen oder\n überfällig (leer, wenn keine Rechnung vorliegt); Beträge stehen nie in der Liste.\n- Filter je Spalte: Textspalten «enthält …», Datumsspalten «von–bis», Listenspalten «mit\n Eintrag» (auch einer bestimmten Bezeichnung) oder «ohne Eintrag».\n- Gruppieren nach einer Profil-Liste fasst die Personen je Bezeichnung zusammen (eine Person\n erscheint in jeder ihrer Gruppen; wer nichts hat, steht unter «Ohne»), mit Anzahl je Gruppe.\n- Stand: «Heute» oder ein frei gewählter Stichtag – die Listenspalten und Gruppen zeigen dann\n den Stand an diesem Datum.\nKontaktdaten (Adresse, Telefon, Geburtsdatum, Alter) erscheinen nur mit der Berechtigung\n«Kontaktdaten» und zweitem Faktor. Vertrauliche Listen, die du nicht sehen darfst, erscheinen gar\nnich",
    "part": 0
   },
   {
-   "id": "mitglieder#export#18",
+   "id": "mitglieder#tabelle#19",
+   "page": "benutzer/mitglieder/",
+   "anchor": "tabelle",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Tabellenansicht, Filter und Gruppen",
+   "text": "t – weder als Spalte noch als Gruppe.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#export#20",
    "page": "benutzer/mitglieder/",
    "anchor": "export",
    "page_title": "Mitglieder & Logins",
@@ -3530,7 +3548,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#19",
+   "id": "mitglieder#loeschen#21",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3539,7 +3557,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#20",
+   "id": "mitglieder#datenauskunft#22",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
