@@ -3737,6 +3737,33 @@
         "finance"
       ]
     },
+    "GET /api/finance/budget": {
+      "handler": "finance_budget.read_budget",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "DELETE /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.delete_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PUT /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.set_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "GET /api/finance/categories": {
       "handler": "finance_ledger.list_categories",
       "requires": [

@@ -37,6 +37,8 @@ export function financeTabs(
     { href: "/finances/years", label: t("financeYears") },
     // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
+    // Jahresbudget mit Ist-Abgleich (Budget-Kern, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/budget", label: t("financeBudget") }] : []),
   ];
 }
 
