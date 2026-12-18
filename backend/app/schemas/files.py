@@ -957,6 +957,15 @@ class ShareLinkCreate(BaseModel):
             value = date.fromisoformat(value.strip())
         if isinstance(value, date) and not isinstance(value, datetime):
             return datetime.combine(value, time(23, 59, 59), tzinfo=_SHARE_EXPIRY_TZ)
+        if isinstance(value, str) and "T" in value:
+            try:
+                parsed = datetime.fromisoformat(value.strip())
+            except ValueError:
+                return value  # Pydantic meldet das Format selbst
+            # Zeitpunkt ohne Zeitzone: Schweizer Zeit (sonst scheitert jeder Vergleich mit «jetzt»)
+            return parsed.replace(tzinfo=_SHARE_EXPIRY_TZ) if parsed.tzinfo is None else parsed
+        if isinstance(value, datetime) and value.tzinfo is None:
+            return value.replace(tzinfo=_SHARE_EXPIRY_TZ)
         return value
 
     @model_validator(mode="after")
