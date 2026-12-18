@@ -7,9 +7,10 @@ import { ProfileSection } from "@/components/settings/profile-section";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
-import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { useRadioGroupKeys } from "@/components/ui/segmented-control";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
@@ -20,6 +21,7 @@ type Method = "cashbook" | "double";
 type Chart = "jugendverein" | "verein";
 
 const CHARTS: Chart[] = ["jugendverein", "verein"];
+const METHODS: Method[] = ["cashbook", "double"];
 
 /**
  * Einstellungen › Finanzen › Finanzbücher (FB, 1.18): mehrere unabhängige Bücher (Kassen) je
@@ -40,6 +42,12 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
   });
   const [renameName, setRenameName] = useState("");
   const [busy, setBusy] = useState(false);
+  // Methode als Radio-Kartengruppe (Pfeiltasten, Pos1/Ende; FB-Mockup «Methode als zwei Karten»).
+  const methodItemProps = useRadioGroupKeys(
+    METHODS.length,
+    METHODS.indexOf(draft.method),
+    (index) => setDraft((d) => ({ ...d, method: METHODS[index] })),
+  );
 
   function bookError(error: unknown): string {
     const code = error instanceof ApiError && error.detail && typeof error.detail === "object" && "code" in error.detail
@@ -133,7 +141,7 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
   const canWrite = !readOnly;
 
   const createModal = canWrite ? (
-    <Modal open={showCreate} title={t("books.createTitle")} description={t("books.createDescription")} onClose={() => setShowCreate(false)}>
+    <Modal open={showCreate} title={t("books.createTitle")} onClose={() => setShowCreate(false)}>
       <ModalSaveForm className="grid" onSubmit={(event) => { event.preventDefault(); return createBook(); }}>
         <label className="field-stack">
           <span className="field-label">{t("books.nameLabel")}</span>
@@ -141,16 +149,28 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
         </label>
         <div className="field-stack">
           <span className="field-label">{t("books.methodLabel")}</span>
-          <FilterTabs<Method>
-            options={[
-              { value: "cashbook", label: t("books.methodCashbook") },
-              { value: "double", label: t("books.methodDouble") },
-            ]}
-            value={draft.method}
-            onChange={(method) => setDraft((d) => ({ ...d, method }))}
-            ariaLabel={t("books.methodLabel")}
-          />
-          <span className="field-help">{t("books.methodHelp")}</span>
+          <div className="finance-book-methods" role="radiogroup" aria-label={t("books.methodLabel")}>
+            {METHODS.map((method, index) => {
+              const { ref, ...keys } = methodItemProps(index);
+              const active = draft.method === method;
+              const isDouble = method === "double";
+              return (
+                <button
+                  key={method}
+                  ref={ref}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`finance-book-method${active ? " finance-book-method-active" : ""}`}
+                  onClick={() => setDraft((d) => ({ ...d, method }))}
+                  {...keys}
+                >
+                  <span className="finance-book-method-name">{t(isDouble ? "books.methodDouble" : "books.methodCashbook")}</span>
+                  <span className="muted finance-book-method-desc">{t(isDouble ? "books.methodDoubleDesc" : "books.methodCashbookDesc")}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         {draft.method === "double" ? (
           <div className="field-stack">
@@ -163,6 +183,7 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
               onChange={(chart) => chart && setDraft((d) => ({ ...d, chart }))}
               placeholder={t("books.chartPlaceholder")}
             />
+            <span className="field-help">{t("books.chartHelp")}</span>
           </div>
         ) : null}
         <label className="field-stack">
@@ -170,6 +191,7 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
           <input value={draft.currency} maxLength={20} onChange={(e) => setDraft((d) => ({ ...d, currency: e.target.value }))} placeholder={t("books.currencyPlaceholder")} />
           <span className="field-help">{t("books.currencyHelp")}</span>
         </label>
+        <StatusBanner tone="info" message={t("books.createDescription")} />
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={() => setShowCreate(false)}>{tCommon("cancel")}</button>
           <button data-modal-save type="submit" className="button-primary" disabled={busy || !draft.name.trim()}>
@@ -233,6 +255,7 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
           </tr>
         ))}
       </DataTable>
+      <p className="muted finance-books-help">{t("books.tableHelp")}</p>
       {createModal}
       {renameModal}
     </ProfileSection>

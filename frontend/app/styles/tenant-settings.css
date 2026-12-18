@@ -1584,6 +1584,38 @@
   margin-bottom: var(--space-3);
 }
 
+/* Finanzbücher (FB, 1.18): Methode als Radio-Kartengruppe im Dialog «Neues Buch» */
+.finance-book-methods {
+  display: grid;
+  gap: var(--space-2);
+}
+.finance-book-method {
+  display: grid;
+  gap: var(--space-1);
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+.finance-book-method-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.finance-book-method-name {
+  font-weight: 600;
+}
+.finance-book-method-desc {
+  font-size: var(--text-sm);
+}
+
+/* Finanzbücher (FB, 1.18): Hinweis unter der Bücherliste (Umschalter/Archiv) */
+.finance-books-help {
+  font-size: var(--text-sm);
+  margin-top: var(--space-3);
+}
+
 /* Buchhaltung einschalten (F-Journal, 1.18) ───────────────────────────────── */
 /* Buchhaltung einschalten (Mockup Nr. 27) */
 .finance-accounting-switch { display: grid; gap: var(--space-3); }
