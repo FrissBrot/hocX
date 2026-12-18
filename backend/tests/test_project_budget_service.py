@@ -205,6 +205,74 @@ def test_journal_line_event_counts(db):
     assert actual.get(accounts["material"].id) == _ref_actual(db, book.id, accounts["material"].id, year, camp.id)
 
 
+def test_cashbook_and_journal_same_event_additive(db):
+    """Kassenbuch- UND Journalbuchung auf DENSELBEN Termin und dasselbe Konto summieren sich, ohne
+    Doppelzählung (Beweis der gegenseitigen Ausschliesslichkeit end-to-end)."""
+    _t, admin, cash, _bank, book, year, accounts = _setup(db)
+    camp = make_event(db, book.tenant_id, "Pfingstlager", event_date=TODAY)
+    # (a) Kassenbuchung: Aufwand Material 120.50 mit Termin auf der Transaktion.
+    _book_tx(db, cash, "-120.50", accounts["material"].id, event_id=camp.id)
+    # (b) Journalbuchung: Aufwand Material 400.00 mit Termin auf der Zeile (ohne finance_transaction).
+    money = db.scalar(
+        select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.finance_account_id.is_not(None))
+    )
+    entry_id = db.execute(
+        text("INSERT INTO ledger_entry (tenant_id, book_id, entry_date, description, source) "
+             "VALUES (:t, :b, :on, 'journal', 'journal') RETURNING id"),
+        {"t": book.tenant_id, "b": book.id, "on": TODAY},
+    ).scalar()
+    db.execute(
+        text("INSERT INTO ledger_line (tenant_id, book_id, entry_id, ledger_account_id, debit_rappen, credit_rappen, currency, event_id) "
+             "VALUES (:t, :b, :e, :acc, 40000, 0, 'CHF', :ev)"),
+        {"t": book.tenant_id, "b": book.id, "e": entry_id, "acc": accounts["material"].id, "ev": camp.id},
+    )
+    db.execute(
+        text("INSERT INTO ledger_line (tenant_id, book_id, entry_id, ledger_account_id, debit_rappen, credit_rappen, currency, event_id) "
+             "VALUES (:t, :b, :e, :acc, 0, 40000, 'CHF', NULL)"),
+        {"t": book.tenant_id, "b": book.id, "e": entry_id, "acc": money.id},
+    )
+    _flush_triggers(db)
+    db.flush()
+    actual = project_budget_service.event_actuals(db, book, year, camp.id)
+    # 120.50 (Kassenbuch) + 400.00 (Journal) = 520.50, genau einmal gezählt.
+    assert actual.get(accounts["material"].id) == 52_050
+    assert actual.get(accounts["material"].id) == _ref_actual(db, book.id, accounts["material"].id, year, camp.id)
+
+
+def test_foreign_currency_excluded_for_event(db):
+    """Fremdwährungsbuchung auf den Termin fliesst nicht ins Ist der Buchwährung."""
+    _t, admin, _cash, _bank, book, year, accounts = _setup(db)
+    camp = make_event(db, book.tenant_id, "Lager", event_date=TODAY)
+    eur = make_finance_account(db, book.tenant_id, "EUR-Kasse", book_id=book.id, currency_label="EUR")
+    _book_tx(db, eur, "-200.00", accounts["material"].id, event_id=camp.id)
+    _book_tx(db, _cash, "-120.50", accounts["material"].id, event_id=camp.id)
+    _flush_triggers(db)
+    db.flush()
+    actual = project_budget_service.event_actuals(db, book, year, camp.id)
+    # Nur die CHF-Buchung (120.50) zählt; die EUR-Buchung bleibt aussen vor.
+    assert actual.get(accounts["material"].id) == 12_050
+    assert actual.get(accounts["material"].id) == _ref_actual(db, book.id, accounts["material"].id, year, camp.id, currency=book.currency)
+
+
+def test_income_over_actual_no_warning(db):
+    """Ertrag mit Ist > Budget warnt nie (mehr eingenommen ist kein Problem)."""
+    _t, admin, _cash, bank, book, year, accounts = _setup(db)
+    camp = make_event(db, book.tenant_id, "Lager", event_date=TODAY)
+    _book_tx(db, bank, "1500.00", accounts["member_fees"].id, event_id=camp.id)
+    _flush_triggers(db)
+    db.flush()
+    pb = project_budget_service.ensure_project_budget(db, book.tenant_id, book.id, year.id, camp.id, actor_user_id=admin.user_id)
+    project_budget_service.set_line(db, pb, accounts["member_fees"].public_id, amount_rappen=100_000, note=None, actor_user_id=admin.user_id)
+    db.flush()
+    income = {line.number: line for line in project_budget_service.comparison(db, book, year, camp).lines}["410"]
+    assert income.actual_rappen == 150_000 and income.budget_rappen == 100_000
+    assert income.over_budget is False and comparison_over_count(db, book, year, camp) == 0
+
+
+def comparison_over_count(db, book, year, event):
+    return project_budget_service.comparison(db, book, year, event).over_count
+
+
 def test_subsumed_totals_no_double_count(db):
     _t, admin, cash, bank, book, year, accounts = _setup(db)
     camp = make_event(db, book.tenant_id, "Pfingstlager", event_date=TODAY)
@@ -312,4 +380,22 @@ def test_db_guard_rejects_foreign_tenant_event(db):
             {"t": book1.tenant_id, "b": book1.id, "y": year1.id, "e": foreign_event.id},
         )
     assert "HX020" in str(exc.value)
+    db.rollback()
+
+
+def test_db_guard_rejects_foreign_tenant_book(db):
+    """HX022: Projekt-Budget mit eigenem Termin, aber auf ein Buch eines anderen Mandanten (dessen
+    Geschäftsjahr) wird von der DB abgelehnt (Defense-in-depth Buch→Mandant)."""
+    _t1, _admin1, _c1, _b1, book1, _year1, _a1 = _setup(db, name="PB Tenant A2")
+    own_event = make_event(db, book1.tenant_id, "Eigenes Lager", event_date=TODAY)
+    _t2, _admin2, _c2, _b2, book2, year2, _a2 = _setup(db, name="PB Tenant B2")
+    # tenant_id/event = A, book/fiscal_year = B: HX020 (Termin A) und HX021 (Jahr zu Buch B) passen,
+    # erst HX022 (Buch B gehört Mandant B, nicht A) schlägt zu.
+    with pytest.raises(DBAPIError) as exc:
+        db.execute(
+            text("INSERT INTO project_budget (tenant_id, book_id, fiscal_year_id, event_id) "
+                 "VALUES (:t, :b, :y, :e)"),
+            {"t": book1.tenant_id, "b": book2.id, "y": year2.id, "e": own_event.id},
+        )
+    assert "HX022" in str(exc.value)
     db.rollback()

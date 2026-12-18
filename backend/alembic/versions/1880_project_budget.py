@@ -12,8 +12,9 @@ Neu:
 - ``project_budget``: ein Projekt-/Lagerbudget je Buch, Geschäftsjahr und Termin
   (``uq_project_budget_book_year_event``). ``tenant_id`` NOT NULL + RLS ``tenant_isolation`` + Entzug
   der eingeschränkten Rollen. Der Guard ``hocx_project_budget_guard`` erzwingt, dass der Termin zum
-  selben Mandanten gehört (HX020, keine Cross-Tenant-Termine) und das Geschäftsjahr zum selben Buch
-  (HX021); er verlässt sich nicht auf die Angaben des Clients.
+  selben Mandanten gehört (HX020, keine Cross-Tenant-Termine), das Geschäftsjahr zum selben Buch
+  (HX021) und das Buch zum selben Mandanten (HX022, Defense-in-depth); er verlässt sich nicht auf die
+  Angaben des Clients.
 - ``project_budget_line``: Budgetwert je Ertrags-/Aufwandkonto oder -Gruppe (beide Ebenen, wie der
   Budget-Kern) innerhalb eines Projekt-/Lagerbudgets. ``tenant_id``/``book_id`` denormalisiert (wie
   ``budget_line``/``ledger_line``), Betrag in Rappen (bigint, CHECK ``amount_rappen >= 0``), je Konto
@@ -55,6 +56,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     v_event_tenant bigint;
     v_year_book bigint;
+    v_book_tenant bigint;
 BEGIN
     SELECT tenant_id INTO v_event_tenant FROM public.event WHERE id = NEW.event_id;
     IF v_event_tenant IS NULL THEN
@@ -69,6 +71,16 @@ BEGIN
     END IF;
     IF v_year_book <> NEW.book_id THEN
         RAISE EXCEPTION 'HX021: Geschäftsjahr gehört zu einem anderen Buch';
+    END IF;
+    -- Defense-in-depth: das Buch gehört zum selben Mandanten (die Route löst das Buch zwar
+    -- mandanten-scoped auf, aber auf reiner DB-Ebene soll die Invariante Buch→Mandant nicht
+    -- ungeprüft bleiben; keine Cross-Tenant-Bücher).
+    SELECT tenant_id INTO v_book_tenant FROM public.finance_book WHERE id = NEW.book_id;
+    IF v_book_tenant IS NULL THEN
+        RAISE EXCEPTION 'Buch % nicht gefunden', NEW.book_id;
+    END IF;
+    IF v_book_tenant <> NEW.tenant_id THEN
+        RAISE EXCEPTION 'HX022: Buch gehört zu einem anderen Mandanten';
     END IF;
     RETURN NEW;
 END;
