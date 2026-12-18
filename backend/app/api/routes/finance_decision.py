@@ -1,7 +1,8 @@
 """Finanzbeschluss im Protokoll (1860, Finanz-Grossausbau Paket 2).
 
-- ``POST /finance/decisions``: Finanzbeschluss für ein Protokoll-Element anlegen (schafft ein Budget:
-  Budgetzeile mit Rückverweis ``decision_id``).
+- ``POST /finance/decisions``: Finanzbeschluss für ein Protokoll-Element anlegen (schafft/erhöht das
+  Budget des Kontos; mehrere Beschlüsse je Konto/Jahr summieren sich = Nachtragskredit). Übernimmt der
+  erste Beschluss ein manuelles Budget, meldet die Antwort ``replaced_manual_budget``.
 - ``GET /finance/decisions``: Beschlüsse eines Protokolls (``protocol``) oder der Beschluss eines
   Elements (``element``), je mit Ist gegen den beschlossenen Betrag.
 - ``GET /finance/decisions/{decision}``: ein Beschluss mit Abgleich.
@@ -28,7 +29,12 @@ from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models.entities import FinanceBook, FinanceDecision, FiscalYear, Protocol, ProtocolElement
-from app.schemas.finance_decision import FinanceDecisionCreate, FinanceDecisionRead, FinanceDecisionUpdate
+from app.schemas.finance_decision import (
+    FinanceDecisionCreate,
+    FinanceDecisionRead,
+    FinanceDecisionSupplement,
+    FinanceDecisionUpdate,
+)
 from app.services import finance_book_service, finance_decision_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
@@ -122,14 +128,23 @@ def _comparison_read(db: Session, decision: FinanceDecision) -> FinanceDecisionR
         account_kind=comp.account_kind, account_is_group=comp.account_is_group,
         book_id=book.public_id if book else None,
         currency=comp.currency, fiscal_year_label=comp.fiscal_year_label, fiscal_year_closed=comp.fiscal_year_closed,
+        budget_total_rappen=comp.budget_rappen,
         actual_rappen=comp.actual_rappen, remaining_rappen=comp.remaining_rappen, over_budget=comp.over_budget,
-        usage_permille=comp.usage_permille, lock_version=int(d.lock_version),
+        usage_permille=comp.usage_permille, replaced_manual_budget=comp.replaced_manual_budget,
+        supplements=[
+            FinanceDecisionSupplement(
+                id=s.public_id, title=s.title, amount_rappen=s.amount_rappen, status=s.status,
+                decided_at=s.decided_at, is_current=s.is_current,
+            )
+            for s in comp.supplements
+        ],
+        lock_version=int(d.lock_version),
     )
 
 
 def _error(exc: DecisionError) -> HTTPException:
     status_code = 409 if exc.code in (
-        "decided_frozen", "stale_version", "decision_exists", "account_has_decision", "account_has_manual_budget"
+        "decided_frozen", "stale_version", "decision_exists"
     ) else 422
     return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
 

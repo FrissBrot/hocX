@@ -2621,6 +2621,17 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
   color: var(--muted);
 }
 
+.finance-decision-supplements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Die Zeile des gerade angezeigten Beschlusses im Nachtrags-Verlauf hervorheben. */
+.finance-decision-supplement-current {
+  background: var(--accent-soft);
+}
+
 .finance-decision-actions {
   display: flex;
   gap: var(--space-2);

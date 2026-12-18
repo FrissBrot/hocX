@@ -3445,6 +3445,10 @@ export type BudgetLine = {
   /** true, wenn die Budgetzeile aus einem Finanzbeschluss stammt (1.18, Paket 2): im manuellen
    * Budget schreibgeschützt (Änderung nur über den Beschluss). */
   from_decision?: boolean;
+  /** Anzahl Beschlüsse, die in diese Zeile summiert sind (1.18, Paket 2b): > 1 = mit Nachträgen. */
+  decision_count?: number;
+  /** Ein Beschluss hat hier ein ehemals manuelles Budget übernommen (Hinweis «ersetzt»). */
+  replaced_manual_budget?: boolean;
   note: string | null;
   lock_version: number;
 };
@@ -3606,6 +3610,17 @@ export type BudgetWarning = {
 
 /** Finanzbeschluss im Protokoll (1.18, Paket 2): schafft ein Budget und zeigt Ist gegen den
  * beschlossenen Betrag. Beträge in Rappen. */
+/** Ein Beschluss in der Nachtrags-Liste eines Kontos (Verlauf, 1.18 Paket 2b). */
+export type FinanceDecisionSupplement = {
+  id: string;
+  title: string;
+  amount_rappen: number;
+  status: "draft" | "decided";
+  decided_at: string | null;
+  /** Dieser Eintrag ist der gerade angezeigte Beschluss. */
+  is_current: boolean;
+};
+
 export type FinanceDecisionRead = {
   id: string;
   element_id: string;
@@ -3614,6 +3629,7 @@ export type FinanceDecisionRead = {
   editable: boolean;
   title: string;
   note: string | null;
+  /** Eigener Betrag dieses Beschlusses. */
   amount_rappen: number;
   account_id: string;
   account_number: string | null;
@@ -3624,10 +3640,17 @@ export type FinanceDecisionRead = {
   currency: string;
   fiscal_year_label: string | null;
   fiscal_year_closed: boolean;
+  /** Beschlossenes Gesamtbudget des Kontos = Summe aller Beschlüsse (Nachtragskredit). Ist/Rest/
+   * Ausnutzung/Überschreitung beziehen sich auf diese Gesamtsumme. */
+  budget_total_rappen: number;
   actual_rappen: number;
   remaining_rappen: number;
   over_budget: boolean;
   usage_permille: number | null;
+  /** Dieser Beschluss hat beim Anlegen ein manuelles Budget übernommen (Hinweis «ersetzt»). */
+  replaced_manual_budget: boolean;
+  /** Alle Beschlüsse desselben Kontos (Nachträge) in Anlagereihenfolge, inkl. diesem. */
+  supplements: FinanceDecisionSupplement[];
   lock_version: number;
 };
 

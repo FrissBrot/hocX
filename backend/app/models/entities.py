@@ -2896,10 +2896,14 @@ class BudgetLine(Base):
     budget_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("budget.id", ondelete="CASCADE"), nullable=False)
     ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id", ondelete="CASCADE"), nullable=False)
     amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    # Finanzbeschluss (1860, Paket 2): eine aus einem Beschluss abgeleitete Budgetzeile trägt diesen
+    # Finanzbeschluss (1860, Paket 2): eine aus Beschlüssen abgeleitete Budgetzeile trägt diesen
     # Rückverweis (``source = decision``; manuelle Zeilen bleiben NULL). Der Guard
     # ``hocx_budget_line_guard`` erzwingt, dass sie dasselbe Konto und Buch wie der Beschluss trägt
-    # (HX012). CASCADE, damit die abgeleitete Zeile mit dem Beschluss wegfällt (jeder Löschweg gleich).
+    # (HX012). Ab 1870 (Paket 2b) ist die Zeile eine **Projektion** mehrerer Beschlüsse: ``amount_rappen``
+    # = Summe aller Beschlüsse des Kontos, ``decision_id`` = kleinste Beschluss-Id; gepflegt vom Trigger
+    # ``trg_finance_decision_budget_sync``. CASCADE bleibt: fällt der eingetragene (kleinste) Beschluss
+    # weg, räumt die CASCADE die Zeile ab und der Trigger legt sie - solange Nachträge bleiben - sofort
+    # mit neuer kleinster Id und reduzierter Summe wieder an (beim letzten Beschluss bleibt sie weg).
     decision_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_decision.id", ondelete="CASCADE"))
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -2951,6 +2955,12 @@ class FinanceDecision(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str | None] = mapped_column(Text)
+    # Dieser Beschluss hat beim Anlegen ein bestehendes manuelles Budget desselben Kontos übernommen
+    # (1870, Paket 2b): die vormals manuelle Budgetzeile wurde auf ``source = decision`` umgestellt. Nur
+    # ein Hinweis für die Oberfläche (keine stille Datenänderung); setzt der Dienst beim Anlegen.
+    replaced_manual_budget: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

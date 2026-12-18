@@ -36,6 +36,17 @@ class FinanceDecisionUpdate(BaseModel):
     expected_lock_version: int | None = None
 
 
+class FinanceDecisionSupplement(BaseModel):
+    """Ein Beschluss in der Nachtrags-Liste eines Kontos (Verlauf). Betrag in Rappen (Ganzzahl)."""
+
+    id: uuid.UUID
+    title: str
+    amount_rappen: int
+    status: DecisionStatus
+    decided_at: datetime | None
+    is_current: bool
+
+
 class FinanceDecisionRead(BaseModel):
     id: uuid.UUID
     element_id: uuid.UUID
@@ -44,6 +55,7 @@ class FinanceDecisionRead(BaseModel):
     editable: bool
     title: str
     note: str | None
+    # Eigener Betrag dieses Beschlusses.
     amount_rappen: int
     # Budgetiertes Konto und sein Ist im Geschäftsjahr (unabhängig aus dem Hauptbuch gerechnet).
     account_id: uuid.UUID
@@ -55,9 +67,16 @@ class FinanceDecisionRead(BaseModel):
     currency: str
     fiscal_year_label: str | None
     fiscal_year_closed: bool
+    # Beschlossenes Gesamtbudget des Kontos = Summe aller Beschlüsse (Nachtragskredit). Ist/Rest/
+    # Ausnutzung/Überschreitung beziehen sich auf diese Gesamtsumme.
+    budget_total_rappen: int
     actual_rappen: int
     remaining_rappen: int
     over_budget: bool
     # Ausnutzung in Promille (Ist/Budget · 1000); None ohne beschlossenen Betrag > 0.
     usage_permille: int | None
+    # Dieser Beschluss hat beim Anlegen ein manuelles Budget übernommen (Hinweis «ersetzt»).
+    replaced_manual_budget: bool
+    # Alle Beschlüsse desselben Kontos (Nachträge) in Anlagereihenfolge, inkl. diesem.
+    supplements: list[FinanceDecisionSupplement]
     lock_version: int

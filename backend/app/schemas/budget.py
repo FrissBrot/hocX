@@ -35,6 +35,10 @@ class BudgetLineRead(BaseModel):
     lock_version: int
     # True, wenn die Zeile aus einem Finanzbeschluss stammt (1860): im manuellen Budget gesperrt.
     from_decision: bool = False
+    # Anzahl Beschlüsse, die in diese Zeile summiert sind (1870): > 1 = mit Nachträgen (Nachtragskredit).
+    decision_count: int = 0
+    # Ein Beschluss hat hier ein ehemals manuelles Budget übernommen (Hinweis «ersetzt»).
+    replaced_manual_budget: bool = False
 
 
 class BudgetRead(BaseModel):
