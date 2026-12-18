@@ -288,8 +288,11 @@ bearbeiten»):
 
 - **Nachfolge**: eine Person übergibt per Datum an eine andere. hocX trägt die neue Person im Eintrag
   ein und nimmt die bisherige heraus – über den normalen Weg, damit Lesekreise mitlaufen. Im Verlauf
-  endet die bisherige Zuweisung am Wechseldatum, die neue beginnt dort. Steuert die Liste Lesekreise,
-  verlangt die Nachfolge wie jede Änderung einen zweiten Faktor.
+  endet die bisherige Zuweisung am Vortag des Wechsels, die neue beginnt am Wechseldatum – so
+  überschneiden sich die beiden Besetzungen nicht. Der Dialog zeigt dazu eine Vorschau («… endet
+  am …, … beginnt am …»). Der Wechsel kann frühestens einen Tag nach dem Beginn der bisherigen
+  Besetzung liegen. Steuert die Liste Lesekreise, verlangt die Nachfolge wie jede Änderung einen
+  zweiten Faktor.
 - **Verlauf**: zeigt alle bisherigen und laufenden Besetzungen dieses Eintrags mit Zeitraum. Von Hand
   nachgetragene Zeilen lassen sich hier löschen.
 

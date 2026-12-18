@@ -500,6 +500,7 @@
     "note": "Remarque",
     "successionRequired": "Précédent, nouveau et la date sont obligatoires.",
     "successionDone": "Succession enregistrée.",
+    "successionPreview": "{from} termine le {dateBefore}, {to} commence le {date}.",
     "saveFailed": "Impossible d’enregistrer.",
     "historyTitle": "Historique de l’entrée",
     "historyEmpty": "Pas encore d’historique.",

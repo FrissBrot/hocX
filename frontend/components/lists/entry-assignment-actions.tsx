@@ -54,6 +54,18 @@ function SuccessionDialog({ listId, entryId, stepUp, onClose, onDone }: {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Vorschau «A endet am D-1, B beginnt am D» (A3): der Vorgänger endet am Vortag des Stichtags,
+  // damit die «von-bis»-Anzeige keine Ein-Tages-Doppelbesetzung zeigt. Reine Datumsarithmetik in UTC
+  // (kein Zeitzonen-Versatz), passend zur Schweizer Datums-Logik des Backends (swiss_today/D-1).
+  const fromName = current?.find((row) => row.person_id === fromUser)?.person ?? "";
+  const toName = people?.find((person) => person.id === toUser)?.display_name ?? "";
+  const dayBeforeIso = (iso: string): string => {
+    const [year, month, day] = iso.split("-").map(Number);
+    if (!year || !month || !day) return "";
+    return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+  };
+  const showPreview = Boolean(fromUser && toUser && onDate && fromName && toName);
+
   if (current === null) {
     void browserApiFetch<EntryAssignmentRow[]>(`/api/lists/${listId}/entries/${entryId}/assignments`)
       .then((rows) => setCurrent(rows.filter((row) => row.current && row.person_id)))
@@ -95,6 +107,11 @@ function SuccessionDialog({ listId, entryId, stepUp, onClose, onDone }: {
           <span className="field-label">{t("note")}</span>
           <input value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
         </label>
+        {showPreview ? (
+          <p className="field-help">
+            {t("successionPreview", { from: fromName, to: toName, dateBefore: formatDate(dayBeforeIso(onDate)), date: formatDate(onDate) })}
+          </p>
+        ) : null}
         {stepUp ? <StatusBanner tone="warning" message={t("circleWarning")} /> : null}
         <div className="table-toolbar-actions">
           <button type="button" className="button-secondary" onClick={onClose}>{tc("cancel")}</button>

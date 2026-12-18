@@ -500,6 +500,7 @@
     "note": "Nota",
     "successionRequired": "Precedente, nuovo e la data sono obbligatori.",
     "successionDone": "Successione registrata.",
+    "successionPreview": "{from} termina il {dateBefore}, {to} inizia il {date}.",
     "saveFailed": "Impossibile salvare.",
     "historyTitle": "Storico della voce",
     "historyEmpty": "Nessuno storico finora.",

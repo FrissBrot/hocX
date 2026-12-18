@@ -36,7 +36,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -921,9 +921,10 @@ def delete_assignment(db: Session, actor, assignment_id: uuid.UUID) -> None:
 
 def record_succession(db: Session, actor, list_id: uuid.UUID, entry_id: uuid.UUID, *, from_user: uuid.UUID,
                       to_user: uuid.UUID, on_date: date, column_key: str | None, note: str | None) -> dict[str, Any]:
-    """``POST /lists/{id}/entries/{entry}/succession``: Person A → Person B per Datum D über den
-    normalen Schreibweg (Kreis-Abgleich und MFA gebundener Listen gelten). Danach ``valid_to=D`` für
-    A und Beginn D für B (als ``manual_valid_from`` der laufenden ``sync``-Zeile)."""
+    """``POST /lists/{id}/entries/{entry}/succession``: Person A → Person B per Stichtag D über den
+    normalen Schreibweg (Kreis-Abgleich und MFA gebundener Listen gelten). Danach endet A am Vortag
+    (``valid_to = D-1``, A3/Entscheid 18.12.) und B beginnt an D (als ``manual_valid_from`` der
+    laufenden ``sync``-Zeile) - so entsteht keine scheinbare Ein-Tages-Doppelbesetzung an D."""
     from app.services import circle_source_service
     from app.services.list_service import ListService
 
@@ -961,6 +962,13 @@ def record_succession(db: Session, actor, list_id: uuid.UUID, entry_id: uuid.UUI
         if a_from is not None and on_date < a_from:
             raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_date_before_start",
                          "Der Wechsel liegt vor dem Beginn der bisherigen Besetzung.")
+        # A3 (Nutzer-Entscheid 18.12.): Der Vorgänger A endet am Vortag des Stichtags (D-1). Fällt der
+        # Stichtag genau auf A's Beginn, läge A's Ende vor seinem Beginn (leere Zeitspanne) - A hielte
+        # die Besetzung keinen einzigen Tag. Das lehnen wir hier vor jeder Änderung ab (sauberer als
+        # eine ungültige Zeile), damit der Aufrufer ein Datum ab Beginn + 1 Tag wählt.
+        if a_from is not None and on_date == a_from:
+            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_date_equals_start",
+                         "Der Wechsel muss nach dem Beginn der bisherigen Besetzung liegen; die bisherige Person endet am Vortag des Wechsels.")
     # Neue Besetzung der Spalte (intern): A raus, B rein
     new_ids = [pid for pid in current_ids if pid != person_a.id]
     if person_b.id not in new_ids:
@@ -975,18 +983,31 @@ def record_succession(db: Session, actor, list_id: uuid.UUID, entry_id: uuid.UUI
     circle_source_service.guard_list_change(db, actor, definition, entry_id=entry.id, new_values=new_values)
     ListService().repository.update_entry(db, entry, {"values_json": new_values})
     circle_source_service.after_list_change(db, actor, definition, reason="succession")
-    # Daten nachziehen: A auf D schliessen, B-Beginn auf D (laufende sync-Zeile behält ihr valid_from)
+    # Daten nachziehen: A schliessen, B-Beginn auf D (laufende sync-Zeile behält ihr valid_from).
+    # Der Abgleich (after_list_change) hat A soeben auf valid_to = heute (Ereignistag) beendet; wir
+    # ziehen dieses Ende auf den Vortag des Stichtags (D-1).
+    #
+    # BEWUSSTE ABWEICHUNG von der valid_to-Konvention: die «von-bis»-Anzeige liest valid_to inklusiv
+    # (letzter gehaltener Tag). Setzte die Nachfolge A's valid_to = D (wie der systemweite Abgleich,
+    # der valid_to = Ereignistag schreibt), zeigte die Oberfläche A und B beide am Stichtag D -> eine
+    # scheinbare Ein-Tages-Doppelbesetzung. Darum endet A hier am Vortag (D-1), B beginnt an D. Nur
+    # dieser manuelle Nachfolge-Pfad weicht ab; sync_definition/after_list_change bleiben unverändert.
     today = swiss_today()
+    predecessor_end = on_date - timedelta(days=1)
     counts = {"closed": 0, "opened": 0}
     closed_a = db.scalar(select(ListAssignment).where(
         ListAssignment.tenant_id == tenant_id, ListAssignment.list_entry_id == entry.id, ListAssignment.column_key == column.key,
         ListAssignment.user_id == person_a.id, ListAssignment.valid_to == today,
     ).order_by(ListAssignment.id.desc()))
-    if closed_a is not None and (closed_a.valid_from is None or on_date >= closed_a.valid_from):
-        closed_a.valid_to = on_date
-        _stamp(closed_a, actor, note)
-        counts["closed"] = 1
-        _audit_edit(db, actor, "succession", closed_a, role="predecessor")
+    if closed_a is not None:
+        a_start = _effective_from(closed_a)
+        # a_start ist dank der Randfall-Prüfung oben nie > predecessor_end; die Bedingung wehrt eine
+        # ungültige Zeile (valid_to < valid_from) dennoch defensiv ab.
+        if a_start is None or predecessor_end >= a_start:
+            closed_a.valid_to = predecessor_end
+            _stamp(closed_a, actor, note)
+            counts["closed"] = 1
+            _audit_edit(db, actor, "succession", closed_a, role="predecessor")
     opened_b = db.scalar(select(ListAssignment).where(
         ListAssignment.tenant_id == tenant_id, ListAssignment.list_entry_id == entry.id, ListAssignment.column_key == column.key,
         ListAssignment.user_id == person_b.id, ListAssignment.valid_to.is_(None), ListAssignment.origin == "sync",
