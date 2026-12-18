@@ -17,7 +17,7 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
-import { FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
+import { BudgetWarning, FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -90,6 +90,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 
   // Transaction form
   const [showTxForm, setShowTxForm] = useState(false);
+  // Budget-Warnung (1.18, Paket 2): nach dem Buchen gesetzt, wenn die Ausgabe das (Beschluss-)Budget
+  // ihres Kontos übersteigt. Nur ein Hinweis – die Buchung ist gültig (Entscheid 18.12.).
+  const [budgetWarning, setBudgetWarning] = useState<BudgetWarning | null>(null);
   const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
   const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null; event_id: string | null }>(
     { amount: "", description: "", transaction_date: today(), category_id: null, event_id: null }
@@ -294,6 +297,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     const description = receipts.length > 0 ? receipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200) : "";
     setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null });
     setTxEvent(eventFilter);
+    setBudgetWarning(null);
     setPendingReceipts(receipts);
     setShowTxForm(true);
   }
@@ -350,6 +354,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
           setHighlightTxId(created.id);
           await uploadPendingReceipts(created.id);
         }
+        setBudgetWarning(created?.budget_warning ?? null);
       }
       // A single mutated transaction can shift the running balance of every transaction
       // after it, so reload the first page fresh rather than patching state locally.
@@ -517,6 +522,15 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     <div className="grid kasse">
     {header}
     {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
+    {budgetWarning ? (
+      <StatusBanner
+        tone="warning"
+        message={t(budgetWarning.from_decision ? "decision.bookingWarning" : "decision.bookingWarningNoDecision", {
+          account: `${budgetWarning.account_number ? `${budgetWarning.account_number} ` : ""}${budgetWarning.account_name ?? ""}`.trim() || "—",
+          amount: formatMoney(Math.abs(budgetWarning.remaining_rappen) / 100, budgetWarning.currency, locale, { currencyFirst: true }),
+        })}
+      />
+    ) : null}
     <div className="finance-layout">
       {/* ── Account sidebar ── */}
       <aside className="finance-sidebar">

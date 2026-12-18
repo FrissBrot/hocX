@@ -14,7 +14,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
-import { browserApiFetch } from "@/lib/api/client";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatMoney } from "@/lib/utils/format";
@@ -98,8 +98,8 @@ export function BudgetView({ books, initialYears, initialBudget, chart, canManag
       if (next) setBudget(next);
       showToast(t("budget.saved"), "success");
       setModalOpen(false);
-    } catch {
-      showToast(t("budget.errors.generic"), "error");
+    } catch (error) {
+      showToast(budgetErrorMessage(error), "error");
     } finally {
       setBusy(false);
     }
@@ -121,12 +121,19 @@ export function BudgetView({ books, initialYears, initialBudget, chart, canManag
       );
       if (next) setBudget(next);
       showToast(t("budget.removed"), "success");
-    } catch {
-      showToast(t("budget.errors.generic"), "error");
+    } catch (error) {
+      showToast(budgetErrorMessage(error), "error");
     }
   }
 
   const accountName = (line: BudgetLine) => `${line.number ? `${line.number} ` : ""}${line.name ?? ""}`.trim() || "—";
+  const budgetErrorMessage = (error: unknown) => {
+    if (error instanceof ApiError && error.detail && typeof error.detail === "object") {
+      const code = (error.detail as { code?: unknown }).code;
+      if (code === "decision_managed") return t("budget.errors.decision_managed");
+    }
+    return t("budget.errors.generic");
+  };
   const lines = budget?.lines ?? [];
   const closed = budget?.fiscal_year_closed ?? false;
 
@@ -182,7 +189,11 @@ export function BudgetView({ books, initialYears, initialBudget, chart, canManag
             <DataTable columns={columns} emptyMessage={t("budget.empty")}>
               {lines.map((line) => (
                 <tr key={line.line_id} className={line.subsumed ? "muted" : undefined}>
-                  <td>{accountName(line)}{line.is_group ? <> <Badge variant="neutral">{t("budget.group")}</Badge></> : null}</td>
+                  <td>
+                    {accountName(line)}
+                    {line.is_group ? <> <Badge variant="neutral">{t("budget.group")}</Badge></> : null}
+                    {line.from_decision ? <> <Badge variant="info">{t("budget.fromDecision")}</Badge></> : null}
+                  </td>
                   <td>{t(line.kind === "income" ? "budget.kindIncome" : "budget.kindExpense")}</td>
                   <td className="num num-end">{money(line.budget_rappen)}</td>
                   <td className="num num-end">{money(line.actual_rappen)}</td>
@@ -193,13 +204,17 @@ export function BudgetView({ books, initialYears, initialBudget, chart, canManag
                   <td className="num num-end">{line.usage_permille === null ? "–" : `${(line.usage_permille / 10).toFixed(0)}%`}</td>
                   {canManage ? (
                     <td>
-                      <ActionMenu
-                        ariaLabel={accountName(line)}
-                        items={[
-                          { label: t("budget.edit"), onClick: () => openEdit(line) },
-                          { label: t("budget.remove"), onClick: () => void remove(line), danger: true },
-                        ]}
-                      />
+                      {line.from_decision ? (
+                        <span className="muted">{t("budget.fromDecision")}</span>
+                      ) : (
+                        <ActionMenu
+                          ariaLabel={accountName(line)}
+                          items={[
+                            { label: t("budget.edit"), onClick: () => openEdit(line) },
+                            { label: t("budget.remove"), onClick: () => void remove(line), danger: true },
+                          ]}
+                        />
+                      )}
                     </td>
                   ) : null}
                 </tr>

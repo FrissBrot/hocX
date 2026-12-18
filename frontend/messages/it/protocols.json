@@ -1410,5 +1410,6 @@
   "editListLive": "Le modifiche valgono per la lista stessa – in tutti i verbali e in «Liste».",
   "candidateFilter": "Mostra",
   "candidateFilterAll": "Tutti {count}",
-  "candidateFilterChecked": "Selezionati {count}"
+  "candidateFilterChecked": "Selezionati {count}",
+  "blockTypeFinanceDecision": "Decisione finanziaria"
 }

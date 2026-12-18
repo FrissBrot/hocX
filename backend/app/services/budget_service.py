@@ -82,6 +82,10 @@ def set_line(
     line = db.scalar(
         select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id)
     )
+    if line is not None and line.decision_id is not None:
+        # Aus einem Finanzbeschluss abgeleitete Zeile (1860): sie wird nur über den Beschluss
+        # geändert, nicht über das manuelle Budget (sonst liefen Beschluss und Budget auseinander).
+        raise BudgetError("Diese Budgetzeile stammt aus einem Finanzbeschluss.", code="decision_managed")
     if line is None:
         line = BudgetLine(
             tenant_id=budget.tenant_id, book_id=budget.book_id, budget_id=budget.id,
@@ -109,11 +113,132 @@ def remove_line(db: Session, budget: Budget, account_public_id: uuid.UUID, *, ac
     )
     if line is None:
         return False
+    if line.decision_id is not None:
+        # Aus einem Finanzbeschluss abgeleitete Zeile (1860): nur über den Beschluss entfernbar.
+        raise BudgetError("Diese Budgetzeile stammt aus einem Finanzbeschluss.", code="decision_managed")
     db.delete(line)
     budget.updated_by = actor_user_id
     budget.lock_version += 1
     db.flush()
     return True
+
+
+def set_decision_line(
+    db: Session, budget: Budget, account: LedgerAccount, *, amount_rappen: int, decision_id: int, note: str | None,
+    actor_user_id: int | None,
+) -> BudgetLine:
+    """Budgetzeile aus einem Finanzbeschluss setzen/abgleichen (1860). Wie ``set_line``, aber die Zeile
+    trägt ``decision_id`` (``source = decision``); nur der Beschluss-Dienst ruft das auf. ``account``
+    ist bereits aufgelöst und geprüft (Ertrag/Aufwand, gleiches Buch) - der Guard ``hocx_budget_line_guard``
+    erzwingt zusätzlich HX010/HX011/HX012."""
+    if type(amount_rappen) is not int or amount_rappen < 0:
+        raise BudgetError("Betrag nur als Ganzzahl in Rappen, nicht negativ.", code="invalid_amount")
+    clean_note = (note or "").strip() or None
+    line = db.scalar(
+        select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id == account.id)
+    )
+    if line is not None and line.decision_id is None:
+        # Für dieses Konto besteht bereits ein manuell erfasstes Budget: ein Beschluss überschreibt es
+        # nicht still (Finanz-Null-Fehler); das manuelle Budget zuerst entfernen.
+        raise BudgetError("Für dieses Konto besteht bereits ein manuelles Budget.", code="account_has_manual_budget")
+    if line is not None and line.decision_id != decision_id:
+        # Für dieses Konto gibt es im selben Jahr bereits einen anderen Finanzbeschluss.
+        raise BudgetError("Für dieses Konto besteht bereits ein anderer Finanzbeschluss.", code="account_has_decision")
+    if line is None:
+        line = BudgetLine(
+            tenant_id=budget.tenant_id, book_id=budget.book_id, budget_id=budget.id,
+            ledger_account_id=account.id, amount_rappen=amount_rappen, note=clean_note,
+            decision_id=decision_id, created_by=actor_user_id, updated_by=actor_user_id,
+        )
+        db.add(line)
+    else:
+        line.amount_rappen = amount_rappen
+        line.note = clean_note
+        line.decision_id = decision_id
+        line.updated_by = actor_user_id
+        line.lock_version += 1
+    budget.updated_by = actor_user_id
+    budget.lock_version += 1
+    db.flush()
+    return line
+
+
+def remove_decision_line(db: Session, budget_id: int, decision_id: int) -> None:
+    """Die aus einem Beschluss abgeleitete Budgetzeile entfernen (beim Löschen des Beschlusses)."""
+    line = db.scalar(
+        select(BudgetLine).where(BudgetLine.budget_id == budget_id, BudgetLine.decision_id == decision_id)
+    )
+    if line is not None:
+        db.delete(line)
+        db.flush()
+
+
+@dataclass
+class BudgetSignal:
+    """Budgetstand eines Kontos für die Warnung beim Buchen (1860, Entscheid 18.12.: warnen, nie
+    blockieren). ``over_budget`` nur beim Aufwand, wenn das Ist das Budget übersteigt. ``account_id``
+    ist die **budgetierte** Ebene, auf die sich die Zahlen beziehen (das gebuchte Blatt **oder** eine
+    budgetierte Vorfahren-Gruppe darüber) - die Warnung nennt genau dieses Konto, nie ein anderes."""
+
+    account_id: int
+    has_budget: bool
+    budget_rappen: int
+    actual_rappen: int
+    remaining_rappen: int
+    over_budget: bool
+    usage_permille: int | None
+    from_decision: bool
+
+
+def account_signal(db: Session, book: FinanceBook, year: FiscalYear, ledger_account_id: int) -> BudgetSignal | None:
+    """Budget/Ist für die Buchungs-Warnung des gebuchten Kontos. Prüft das Konto selbst **und** seine
+    budgetierten Vorfahren-Gruppen (eine Buchung auf ein Blatt soll auch warnen, wenn die budgetierte
+    Gruppe darüber überzogen ist); gibt die **nächstgelegene** budgetierte Ebene zurück, die über dem
+    Budget liegt, sonst die nächstgelegene budgetierte Ebene überhaupt, sonst ``None`` (keine Warnung).
+    Das Ist rechnet ``account_actuals`` unabhängig aus den Hauptbuch-Zeilen (Gruppen über Rollup)."""
+    budget = get_budget(db, book.id, year.id)
+    if budget is None:
+        return None
+    account = db.get(LedgerAccount, ledger_account_id)
+    if account is None:
+        return None
+    # Vorfahren-Kette (Konto, dann Eltern), damit das nächstgelegene budgetierte Konto zuerst kommt.
+    chain: list[int] = []
+    seen: set[int] = set()
+    current: int | None = ledger_account_id
+    while current is not None and current not in seen:
+        chain.append(current)
+        seen.add(current)
+        parent = db.get(LedgerAccount, current)
+        current = parent.parent_id if parent is not None else None
+    lines = {
+        line.ledger_account_id: line
+        for line in db.scalars(
+            select(BudgetLine).where(BudgetLine.budget_id == budget.id, BudgetLine.ledger_account_id.in_(chain))
+        ).all()
+    }
+    if not lines:
+        return None
+    actuals = account_actuals(db, book, year)
+
+    def _signal_for(account_id: int, line: BudgetLine) -> BudgetSignal:
+        acct = db.get(LedgerAccount, account_id)
+        actual = int(actuals.get(account_id, 0))
+        budget_rappen = int(line.amount_rappen)
+        return BudgetSignal(
+            account_id=account_id, has_budget=True, budget_rappen=budget_rappen, actual_rappen=actual,
+            remaining_rappen=budget_math.remaining_rappen(budget_rappen, actual),
+            over_budget=budget_math.is_over_budget(acct.kind, budget_rappen, actual),
+            usage_permille=budget_math.usage_permille(budget_rappen, actual),
+            from_decision=line.decision_id is not None,
+        )
+
+    signals = [_signal_for(account_id, lines[account_id]) for account_id in chain if account_id in lines]
+    # Zuerst die nächstgelegene überzogene Ebene (deutlich warnen), sonst die nächstgelegene budgetierte.
+    for signal in signals:
+        if signal.over_budget:
+            return signal
+    return signals[0]
 
 
 # ── Ist-Abgleich (unabhängig nachgerechnet gegen die Rohzeilen) ────────────────
@@ -170,6 +295,8 @@ class BudgetLineResult:
     note: str | None
     line_public_id: uuid.UUID
     lock_version: int
+    # Zeile stammt aus einem Finanzbeschluss (1860): im manuellen Budget gesperrt, Badge «aus Beschluss».
+    from_decision: bool = False
 
 
 @dataclass
@@ -233,6 +360,7 @@ def comparison(db: Session, book: FinanceBook, year: FiscalYear) -> BudgetCompar
             remaining_rappen=budget_math.remaining_rappen(int(line.amount_rappen), actual_rappen),
             over_budget=over, usage_permille=budget_math.usage_permille(int(line.amount_rappen), actual_rappen),
             subsumed=subsumed, note=line.note, line_public_id=line.public_id, lock_version=int(line.lock_version),
+            from_decision=line.decision_id is not None,
         ))
         # over_count zählt JEDE überschrittene Aufwandzeile (auch subsumierte, feine Vorgaben) - eine
         # überschrittene Fein-Vorgabe soll warnen, auch wenn ihre Gruppe im Rahmen bleibt. Die Summen

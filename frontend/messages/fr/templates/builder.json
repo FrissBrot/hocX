@@ -56,6 +56,10 @@
     "9": {
       "description": "Liste de présence pour tous les participants du modèle",
       "label": "Présence"
+    },
+    "18": {
+      "label": "Décision financière",
+      "description": "Décision qui crée un budget pour un compte (réel par rapport au montant décidé)"
     }
   },
   "builder": {

@@ -3442,6 +3442,9 @@ export type BudgetLine = {
   usage_permille: number | null;
   /** true, wenn ein übergeordnetes Konto ebenfalls budgetiert ist (zählt nicht in die Summen). */
   subsumed: boolean;
+  /** true, wenn die Budgetzeile aus einem Finanzbeschluss stammt (1.18, Paket 2): im manuellen
+   * Budget schreibgeschützt (Änderung nur über den Beschluss). */
+  from_decision?: boolean;
   note: string | null;
   lock_version: number;
 };
@@ -3582,6 +3585,50 @@ export type FinanceTransaction = {
   event_date?: string | null;
   /** Anzahl der für die Person sichtbaren Belege (1.16). */
   receipt_count?: number;
+  /** Finanzbeschluss (1.18, Paket 2): Bezug der Ausgabe zum Beschluss (public_id). */
+  decision_id?: string | null;
+  /** Budget-Warnung (1.18): gesetzt, wenn die soeben gebuchte Ausgabe das (Beschluss-)Budget
+   * ihres Aufwandkontos übersteigt. Nur ein Hinweis - die Buchung ist gültig. */
+  budget_warning?: BudgetWarning | null;
+};
+
+/** Budget-Warnung beim Buchen (1.18, Paket 2). Beträge in Rappen; remaining_rappen negativ = über. */
+export type BudgetWarning = {
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  currency: string;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  from_decision: boolean;
+};
+
+/** Finanzbeschluss im Protokoll (1.18, Paket 2): schafft ein Budget und zeigt Ist gegen den
+ * beschlossenen Betrag. Beträge in Rappen. */
+export type FinanceDecisionRead = {
+  id: string;
+  element_id: string;
+  status: "draft" | "decided";
+  decided_at: string | null;
+  editable: boolean;
+  title: string;
+  note: string | null;
+  amount_rappen: number;
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  account_kind: "income" | "expense";
+  account_is_group: boolean;
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  usage_permille: number | null;
+  lock_version: number;
 };
 
 /** Beleg einer Buchung (GET /api/finance/transactions/{id}/receipts, 1.16). */

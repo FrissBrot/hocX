@@ -2580,6 +2580,53 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
   padding: var(--space-3) 0;
 }
 
+/* Finanzbeschluss-Block (1.18, Paket 2) */
+.finance-decision-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.finance-decision-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.finance-decision-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.finance-decision-account {
+  font-size: var(--text-sm);
+}
+
+.finance-decision-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .finance-decision-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.finance-decision-note {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.finance-decision-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 .finance-balance-amount {
   font-size: var(--text-3xl);
   font-weight: 700;

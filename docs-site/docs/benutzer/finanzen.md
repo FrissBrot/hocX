@@ -326,6 +326,18 @@ Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **
 
 Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); Budgetwerte erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).
 
+## Finanzbeschluss {#finanzbeschluss}
+
+Ein **Finanzbeschluss** hält im Protokoll fest, dass die Organisation für einen Zweck ein Budget beschliesst – und legt genau dieses Budget an. Du fügst in einem Protokoll den Block **Finanzbeschluss** hinzu und gibst einen Titel, ein Ertrags- oder Aufwandkonto (oder eine Gruppe) und den beschlossenen Betrag ein. hocX legt daraus die Budgetzeile für das Konto im gewählten Buch und Geschäftsjahr an; in der Budget-Ansicht ist sie als **aus Beschluss** gekennzeichnet und wird nur über den Beschluss geändert, nicht im manuellen Budget.
+
+**Ist gegen Beschluss.** Der Block zeigt neben dem beschlossenen Betrag das **Ist** aus den gebuchten Beträgen des Kontos – dieselbe Zahl wie im Budget und in der Erfolgsrechnung.
+
+**Abschluss.** Mit dem Abschliessen des Protokolls friert der Finanzbeschluss ein, wie die übrigen Blöcke. Danach ist er unveränderlich; ein neuer Beschluss ändert das Budget über ein neues Protokoll.
+
+**Ausgaben auf den Beschluss buchen.** Beim Erfassen einer Ausgabe kannst du einen Bezug zum Finanzbeschluss setzen. Übersteigt eine Ausgabe das beschlossene Budget ihres Aufwandkontos, zeigt hocX beim Buchen einen **Hinweis** mit dem Vermerk, dass ein Beschluss bzw. eine Erhöhung nötig ist. Die Buchung bleibt möglich – hocX blockiert nichts.
+
+Finanzbeschlüsse lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); anlegen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten») und das Protokoll bearbeiten kann. Nur mit eingeschalteter Buchhaltung.
+
 ## Rechnungen {#rechnungen}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.

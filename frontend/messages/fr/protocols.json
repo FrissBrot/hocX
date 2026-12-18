@@ -1410,5 +1410,6 @@
   "editListLive": "Les modifications s’appliquent à la liste elle-même – dans tous les procès-verbaux et sous « Listes ».",
   "candidateFilter": "Afficher",
   "candidateFilterAll": "Tous {count}",
-  "candidateFilterChecked": "Sélectionnés {count}"
+  "candidateFilterChecked": "Sélectionnés {count}",
+  "blockTypeFinanceDecision": "Décision financière"
 }

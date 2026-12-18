@@ -178,6 +178,7 @@ export const BLOCK_TYPE_LABEL_KEYS: Record<string, string> = {
   session_date: "blockTypeSessionDate",
   finance_balance: "blockTypeFinanceBalance",
   finance_transactions: "blockTypeFinanceTransactions",
+  finance_decision: "blockTypeFinanceDecision",
   fine_list: "blockTypeFineList",
   chart: "blockTypeChart",
   entry_exit: "blockTypeEntryExit",

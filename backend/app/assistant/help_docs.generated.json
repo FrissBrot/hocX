@@ -2693,7 +2693,25 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#30",
+   "id": "finanzen#finanzbeschluss#30",
+   "page": "benutzer/finanzen/",
+   "anchor": "finanzbeschluss",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Finanzbeschluss",
+   "text": "Ein Finanzbeschluss hält im Protokoll fest, dass die Organisation für einen Zweck ein Budget beschliesst – und legt genau dieses Budget an. Du fügst in einem Protokoll den Block Finanzbeschluss hinzu und gibst einen Titel, ein Ertrags- oder Aufwandkonto (oder eine Gruppe) und den beschlossenen Betrag ein. hocX legt daraus die Budgetzeile für das Konto im gewählten Buch und Geschäftsjahr an; in der Budget-Ansicht ist sie als aus Beschluss gekennzeichnet und wird nur über den Beschluss geändert, nicht im manuellen Budget.\nIst gegen Beschluss. Der Block zeigt neben dem beschlossenen Betrag das Ist aus den gebuchten Beträgen des Kontos – dieselbe Zahl wie im Budget und in der Erfolgsrechnung.\nAbschluss. Mit dem Abschliessen des Protokolls friert der Finanzbeschluss ein, wie die übrigen Blöcke. Danach ist er unveränderlich; ein neuer Beschluss ändert das Budget über ein neues Protokoll.\nAusgaben auf den Beschluss buchen. Beim Erfassen einer Ausgabe kannst du einen Bezug zum Finanzbeschluss setzen. Übersteigt eine Ausgabe das beschlossene Budget ihres Aufwandkontos, zeigt hocX beim Buchen einen Hinweis mit dem Vermerk, dass ein Beschluss bzw. eine Erhöhung nötig ist. Die Buchung bleibt m",
+   "part": 0
+  },
+  {
+   "id": "finanzen#finanzbeschluss#31",
+   "page": "benutzer/finanzen/",
+   "anchor": "finanzbeschluss",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Finanzbeschluss",
+   "text": "öglich – hocX blockiert nichts.\nFinanzbeschlüsse lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); anlegen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten») und das Protokoll bearbeiten kann. Nur mit eingeschalteter Buchhaltung.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#32",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2702,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#31",
+   "id": "finanzen#rechnungen#33",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2711,7 +2729,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#32",
+   "id": "finanzen#beitraege#34",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2720,7 +2738,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#33",
+   "id": "finanzen#beitraege#35",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2729,7 +2747,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#34",
+   "id": "finanzen#bankabgleich#36",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2738,7 +2756,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#35",
+   "id": "finanzen#erinnerungen#37",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",

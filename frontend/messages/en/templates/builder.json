@@ -56,6 +56,10 @@
     "9": {
       "description": "Attendance list for all template participants",
       "label": "Attendance"
+    },
+    "18": {
+      "label": "Financial decision",
+      "description": "Decision that creates a budget for an account (actual vs. the decided amount)"
     }
   },
   "builder": {

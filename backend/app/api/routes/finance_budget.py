@@ -69,7 +69,7 @@ def _line(result: BudgetLineResult) -> BudgetLineRead:
         budget_rappen=result.budget_rappen, actual_rappen=result.actual_rappen,
         remaining_rappen=result.remaining_rappen, over_budget=result.over_budget,
         usage_permille=result.usage_permille, subsumed=result.subsumed, note=result.note,
-        lock_version=result.lock_version,
+        lock_version=result.lock_version, from_decision=result.from_decision,
     )
 
 

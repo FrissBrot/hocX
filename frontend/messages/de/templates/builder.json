@@ -56,6 +56,10 @@
     "9": {
       "description": "Anwesenheitsliste für alle Vorlagen-Teilnehmenden",
       "label": "Anwesenheit"
+    },
+    "18": {
+      "label": "Finanzbeschluss",
+      "description": "Beschluss, der ein Budget für ein Konto schafft (Ist gegen den beschlossenen Betrag)"
     }
   },
   "builder": {

@@ -2612,6 +2612,11 @@ class FinanceTransaction(Base, TimestampMixin):
     # Buchung für den Kassenbuch-Saldo. Der Spiegel-Trigger überspringt sie (Zeilen stehen im Journal),
     # der Schutz lässt sie im Kassenbuch nicht direkt ändern (nur das Journal, per Storno, HX007).
     journal_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="CASCADE"))
+    # Finanzbeschluss (1860, Paket 2): eine Ausgabe/Buchung kann einen Bezug zum Finanzbeschluss
+    # tragen. SET NULL beim Löschen des Beschlusses; der Trigger hocx_finance_tx_decision erzwingt
+    # dasselbe Buch (HX013). Das Ist gegen den beschlossenen Betrag rechnet der Dienst unabhängig aus
+    # den Hauptbuch-Zeilen des Kontos, nie aus diesem Tag.
+    decision_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_decision.id", ondelete="SET NULL"))
     # Versionsprüfung beim gleichzeitigen Bearbeiten (Entscheid E12, Migration 1050)
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
@@ -2891,6 +2896,60 @@ class BudgetLine(Base):
     budget_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("budget.id", ondelete="CASCADE"), nullable=False)
     ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id", ondelete="CASCADE"), nullable=False)
     amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Finanzbeschluss (1860, Paket 2): eine aus einem Beschluss abgeleitete Budgetzeile trägt diesen
+    # Rückverweis (``source = decision``; manuelle Zeilen bleiben NULL). Der Guard
+    # ``hocx_budget_line_guard`` erzwingt, dass sie dasselbe Konto und Buch wie der Beschluss trägt
+    # (HX012). CASCADE, damit die abgeleitete Zeile mit dem Beschluss wegfällt (jeder Löschweg gleich).
+    decision_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_decision.id", ondelete="CASCADE"))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class FinanceDecision(Base):
+    """Finanzbeschluss im Protokoll (1860, Paket 2): ein Beschluss, der ein **Budget schafft**. Er
+    gehört zu genau einem Protokoll-Element (``protocol_element_id``, Element-Typ 18
+    ``finance_decision``; ``uq_finance_decision_element``) und budgetiert ein Ertrags-/Aufwandkonto
+    **oder** eine -Gruppe (``ledger_account_id``) im Buch (``book_id``) und Geschäftsjahr
+    (``fiscal_year_id``) mit ``amount_rappen`` (Rappen, Ganzzahl, nie Float, ≥ 0). Der Dienst legt
+    beim Speichern eine ``budget_line`` mit Rückverweis ``decision_id`` an bzw. gleicht sie ab.
+
+    ``status`` (draft|decided): Mit dem Abschluss des Protokolls friert
+    ``finance_decision_service.freeze_for_protocol`` den Beschluss ein (``decided`` + ``decided_at``),
+    wie andere Protokoll-Blöcke; danach ist er unveränderlich. Der Guard
+    ``hocx_finance_decision_guard`` erzwingt Konto im Buch (HX010), nur Ertrags-/Aufwandkonten
+    (HX011) und Geschäftsjahr desselben Buchs (HX014). RLS ``tenant_isolation``."""
+
+    __tablename__ = "finance_decision"
+    __table_args__ = (
+        UniqueConstraint("protocol_element_id", name="uq_finance_decision_element"),
+        Index("idx_finance_decision_tenant", "tenant_id"),
+        Index("idx_finance_decision_book", "book_id"),
+        Index("idx_finance_decision_fiscal_year", "fiscal_year_id"),
+        Index("idx_finance_decision_account", "ledger_account_id"),
+        CheckConstraint("amount_rappen >= 0", name="ck_finance_decision_amount"),
+        CheckConstraint("status IN ('draft', 'decided')", name="ck_finance_decision_status"),
+        CheckConstraint("status = 'draft' OR decided_at IS NOT NULL", name="ck_finance_decision_decided"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 200", name="ck_finance_decision_title"),
+        CheckConstraint("note IS NULL OR char_length(note) <= 2000", name="ck_finance_decision_note"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    fiscal_year_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fiscal_year.id", ondelete="CASCADE"), nullable=False)
+    protocol_element_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("protocol_element.id", ondelete="CASCADE"), nullable=False)
+    ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))

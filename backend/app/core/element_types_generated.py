@@ -20,4 +20,5 @@ ELEMENT_TYPES: tuple[dict, ...] = (
     {"id": 15, "code": "chart", "category": "organisation", "render_type_id": 6, "allows_multiple_values": False, "default_editable": True, "pickable": True, "content": False, "repeat": (), "carry_over": False, "matrix_embeddable": False},
     {"id": 16, "code": "entry_exit", "category": "organisation", "render_type_id": 5, "allows_multiple_values": False, "default_editable": False, "pickable": True, "content": False, "repeat": (), "carry_over": False, "matrix_embeddable": False},
     {"id": 17, "code": "session_notes", "category": "organisation", "render_type_id": 6, "allows_multiple_values": False, "default_editable": True, "pickable": True, "content": False, "repeat": (), "carry_over": False, "matrix_embeddable": False},
+    {"id": 18, "code": "finance_decision", "category": "finance", "render_type_id": 5, "allows_multiple_values": False, "default_editable": True, "pickable": True, "content": False, "repeat": (), "carry_over": False, "matrix_embeddable": False},
 )

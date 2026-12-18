@@ -1011,8 +1011,10 @@
     "noteLabel": "Nota (facoltativa)",
     "errors": {
       "invalid_amount": "Inserire un importo valido.",
-      "generic": "Impossibile salvare."
-    }
+      "generic": "Impossibile salvare.",
+      "decision_managed": "Questa riga di budget proviene da una decisione finanziaria e si modifica lì."
+    },
+    "fromDecision": "da decisione"
   },
   "reports": {
     "lead": "Bilancio, conto economico e vista d’insieme.",
@@ -1542,6 +1544,51 @@
       "account_not_found": "Un conto scelto non esiste.",
       "too_few_lines": "Una registrazione richiede almeno due righe.",
       "already_reversed": "Questa registrazione è già stornata."
+    }
+  },
+  "decision": {
+    "loading": "Caricamento della decisione finanziaria …",
+    "statusDraft": "Bozza",
+    "statusDecided": "Deciso",
+    "create": "Aggiungi decisione finanziaria",
+    "createTitle": "Aggiungi decisione finanziaria",
+    "editTitle": "Modifica decisione finanziaria",
+    "edit": "Modifica",
+    "remove": "Elimina",
+    "removeTitle": "Elimina decisione finanziaria",
+    "removeConfirm": "Eliminare davvero la decisione finanziaria «{title}»? Il budget collegato verrà rimosso.",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "saved": "Decisione finanziaria salvata.",
+    "removed": "Decisione finanziaria eliminata.",
+    "none": "Nessuna decisione finanziaria finora.",
+    "accountLabel": "Conto o gruppo",
+    "accountPlaceholder": "Scegli un conto di ricavo o di costo",
+    "titleLabel": "Titolo della decisione",
+    "amountLabel": "Importo deciso",
+    "amountPlaceholder": "0.00",
+    "noteLabel": "Nota (facoltativa)",
+    "tileDecided": "Deciso",
+    "tileActual": "Effettivo",
+    "tileRemaining": "Rimanente",
+    "usage": "{percent}% utilizzato",
+    "overWarning": "L’effettivo supera l’importo deciso – è necessaria una nuova decisione o un aumento.",
+    "bookingWarning": "Questa spesa supera il budget per {account} di {amount} – è necessaria una decisione o un aumento.",
+    "bookingWarningNoDecision": "Questa spesa supera il budget per {account} di {amount}.",
+    "errors": {
+      "generic": "Impossibile salvare.",
+      "invalid_amount": "Inserisci un importo valido.",
+      "title_required": "Inserisci un titolo.",
+      "title_too_long": "Il titolo è troppo lungo.",
+      "note_too_long": "La nota è troppo lunga.",
+      "account_not_found": "Conto non trovato.",
+      "account_archived": "Il conto è archiviato.",
+      "account_kind": "Sono ammessi solo conti di ricavo e di costo.",
+      "decided_frozen": "La decisione finanziaria è chiusa con il verbale.",
+      "stale_version": "La decisione finanziaria è stata modificata nel frattempo. Ricarica.",
+      "decision_exists": "Questo elemento ha già una decisione finanziaria.",
+      "account_has_decision": "Questo conto ha già un’altra decisione finanziaria.",
+      "year_book_mismatch": "L’esercizio e il libro non corrispondono."
     }
   }
 }

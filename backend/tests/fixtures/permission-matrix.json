@@ -2136,6 +2136,45 @@
         "kassier"
       ]
     },
+    "GET /api/finance/decisions": {
+      "handler": "finance_decision.list_decisions",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/decisions": {
+      "handler": "finance_decision.create_decision",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.delete_decision",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.read_decision",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.update_decision",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/dues/member-status": {
       "handler": "finance_dues.member_status",
       "allowed": [

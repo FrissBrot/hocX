@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1193 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 777
+- Routen gesamt: 1198 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 782
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 49
@@ -582,6 +582,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/categories/apply-template` | finances.manage |
 | `DELETE /api/finance/categories/{category_id}` | finances.manage |
 | `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/decisions` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/decisions` | finances.manage · Feature accounting |
+| `DELETE /api/finance/decisions/{decision}` | finances.manage · Feature accounting |
+| `GET /api/finance/decisions/{decision}` | finances.read · Feature accounting (lesen) |
+| `PUT /api/finance/decisions/{decision}` | finances.manage · Feature accounting |
 | `GET /api/finance/dues/member-status` | finances.read · Feature invoicing (lesen) |
 | `GET /api/finance/dues/runs` | finances.read · Feature invoicing (lesen) |
 | `POST /api/finance/dues/runs` | finances.manage · Feature invoicing |
