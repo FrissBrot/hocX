@@ -2391,6 +2391,84 @@ export type ParticipantImportPreview = {
   skipped_count: number;
 };
 
+// ── Mitgliederliste, Server-seitig (1.18, P8) ──────────────────────────────────────────────
+
+export type TableColumnType = "text" | "date" | "age" | "roles" | "tariff" | "list";
+
+export type TableColumnInfo = {
+  key: string;
+  type: TableColumnType;
+  /** Listenname bei `list:`-Spalten, sonst null */
+  label: string | null;
+};
+
+export type TableRow = {
+  participant_id: string;
+  display_name: string;
+  is_active: boolean;
+  left_at: string | null;
+  cells: Record<string, unknown>;
+};
+
+export type TableGroup = {
+  /** null = Gruppe «ohne» */
+  label: string | null;
+  count: number;
+  participant_ids: string[];
+};
+
+export type ParticipantTable = {
+  at: string;
+  columns: TableColumnInfo[];
+  rows: TableRow[];
+  total: number;
+  truncated: boolean;
+  group_by: string | null;
+  groups: TableGroup[] | null;
+};
+
+export type TableFilterSpec = {
+  column: string;
+  op: "has" | "empty" | "contains" | "date";
+  value?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+};
+
+export type ParticipantUpdateFieldChange = { field: string; old: string | null; new: string | null };
+
+export type ParticipantUpdatePreviewRow = {
+  row_number: number;
+  status: "new" | "updated" | "unchanged" | "unclear" | "error";
+  display_name: string;
+  email: string | null;
+  changes: ParticipantUpdateFieldChange[];
+  skipped_managed: string[];
+  error_code: string | null;
+};
+
+export type ParticipantUpdatePreview = {
+  format: "csv" | "xlsx";
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  rows: ParticipantUpdatePreviewRow[];
+  new_count: number;
+  updated_count: number;
+  unchanged_count: number;
+  unclear_count: number;
+  error_count: number;
+  managed_fields_skipped: string[];
+};
+
+export type ParticipantUpdateResult = {
+  created: ParticipantSummary[];
+  updated_count: number;
+  unchanged_count: number;
+  unclear: string[];
+  errors: string[];
+  managed_fields_skipped: string[];
+};
+
 export type StructuredListValueType = "text" | "participant" | "participants" | "event" | "number" | "date" | "choice" | "boolean";
 
 /** Option einer Auswahl-Spalte; `id` vergibt der Server (nie der Text). */

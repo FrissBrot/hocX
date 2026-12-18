@@ -5176,6 +5176,13 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/export": {
+      "handler": "participants.export_participants",
+      "requires": [
+        "participants.export"
+      ],
+      "serves_files": true
+    },
     "POST /api/participants/import": {
       "handler": "participants.import_participants",
       "requires": [
@@ -5194,10 +5201,34 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/import/preview-update": {
+      "handler": "participants.preview_participant_update",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/import/update": {
+      "handler": "participants.update_participants_from_import",
+      "requires": [
+        "participants.manage"
+      ]
+    },
     "GET /api/participants/invites": {
       "handler": "participants.list_participant_invites",
       "requires": [
         "access.manage"
+      ]
+    },
+    "GET /api/participants/table": {
+      "handler": "participants.participants_table",
+      "requires": [
+        "participants.read"
+      ]
+    },
+    "GET /api/participants/table/columns": {
+      "handler": "participants.participants_table_columns",
+      "requires": [
+        "participants.read"
       ]
     },
     "DELETE /api/participants/{participant_id}": {

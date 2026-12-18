@@ -482,6 +482,78 @@
       }
     },
     {
+      "id": "participants.columns",
+      "kind": "action",
+      "route": "/participants",
+      "title_key": "participants.table.chooseColumns",
+      "permission": "participants.read",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/mitglieder/",
+        "anchor": "tabelle"
+      },
+      "hint": {
+        "de": "Spalten der Mitgliederliste wählen (Tabellenansicht).",
+        "en": "Choose the columns of the member list (table view).",
+        "fr": "Choisir les colonnes de la liste des membres (vue tableau).",
+        "it": "Scegliere le colonne dell'elenco membri (vista tabella)."
+      },
+      "keywords": {
+        "de": "spalten wählen tabelle mitgliederliste adresse telefon",
+        "en": "choose columns table member list",
+        "fr": "choisir colonnes tableau membres",
+        "it": "scegliere colonne tabella membri"
+      }
+    },
+    {
+      "id": "participants.group",
+      "kind": "action",
+      "route": "/participants",
+      "title_key": "participants.table.groupBy",
+      "permission": "participants.read",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/mitglieder/",
+        "anchor": "tabelle"
+      },
+      "hint": {
+        "de": "Mitglieder nach einer Profil-Liste gruppieren.",
+        "en": "Group members by a profile list.",
+        "fr": "Grouper les membres par une liste de profil.",
+        "it": "Raggruppare i membri per un elenco di profilo."
+      },
+      "keywords": {
+        "de": "gruppieren nach liste funktion vorstand gruppen",
+        "en": "group by list function groups",
+        "fr": "grouper par liste fonction groupes",
+        "it": "raggruppare per elenco funzione gruppi"
+      }
+    },
+    {
+      "id": "participants.export",
+      "kind": "action",
+      "route": "/participants",
+      "title_key": "participants.export.button",
+      "permission": "participants.export",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/mitglieder/",
+        "anchor": "export"
+      },
+      "hint": {
+        "de": "Mitgliederliste als Excel oder CSV im passwortgeschützten ZIP exportieren.",
+        "en": "Export the member list as Excel or CSV in a password-protected ZIP.",
+        "fr": "Exporter la liste des membres en Excel ou CSV dans un ZIP protégé par mot de passe.",
+        "it": "Esportare l'elenco membri in Excel o CSV in uno ZIP protetto da password."
+      },
+      "keywords": {
+        "de": "export exportieren mitgliederliste excel csv zip herunterladen",
+        "en": "export member list excel csv zip download",
+        "fr": "export liste membres excel csv zip télécharger",
+        "it": "esporta elenco membri excel csv zip scaricare"
+      }
+    },
+    {
       "id": "files",
       "kind": "page",
       "route": "/files",

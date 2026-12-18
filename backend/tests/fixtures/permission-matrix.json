@@ -3275,6 +3275,13 @@
         "admin"
       ]
     },
+    "POST /api/participants/export": {
+      "handler": "participants.export_participants",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "POST /api/participants/import": {
       "handler": "participants.import_participants",
       "allowed": [
@@ -3296,10 +3303,40 @@
         "writer"
       ]
     },
+    "POST /api/participants/import/preview-update": {
+      "handler": "participants.preview_participant_update",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/participants/import/update": {
+      "handler": "participants.update_participants_from_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/participants/invites": {
       "handler": "participants.list_participant_invites",
       "allowed": [
         "admin"
+      ]
+    },
+    "GET /api/participants/table": {
+      "handler": "participants.participants_table",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/participants/table/columns": {
+      "handler": "participants.participants_table_columns",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
       ]
     },
     "DELETE /api/participants/{participant_id}": {

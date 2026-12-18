@@ -27,7 +27,20 @@ import { roleName } from "@/lib/permissions";
 import type { DuesMemberStatus, FineTariffGroup, ParticipantBulkResult, ParticipantSummary, RoleRead, RoleRef, TemplateSummary } from "@/types/api";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { ParticipantImportDialog, type ParticipantImportResult } from "@/components/participants/participant-import-dialog";
+import dynamic from "next/dynamic";
+import type { ParticipantUpdateResult, TableColumnInfo } from "@/types/api";
 import { apiErrorMessage } from "@/lib/api/error-message";
+
+// Tabellenansicht und der Abgleich-Import laden erst beim Öffnen (Bundle-Budget /participants additiv):
+// so wächst die Erstladung der Mitgliederseite nicht.
+const ParticipantTableView = dynamic(
+  () => import("@/components/participants/participant-table-view").then((module) => module.ParticipantTableView),
+  { ssr: false }
+);
+const ParticipantUpdateImportDialog = dynamic(
+  () => import("@/components/participants/participant-update-import-dialog").then((module) => module.ParticipantUpdateImportDialog),
+  { ssr: false }
+);
 import { defaultRoleIds } from "@/components/users/user-form-shared";
 import { useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
@@ -157,6 +170,10 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   const [bulkBusy, setBulkBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importResult, setImportResult] = useState<ParticipantImportResult | null>(null);
+  const [updateImportOpen, setUpdateImportOpen] = useState(false);
+  // Server-Tabelle (P8): Spaltenwahl, Filter, Gruppieren, Stichtag, Export
+  const [view, setView] = useState<"list" | "table">("list");
+  const [canContactDetails, setCanContactDetails] = useState(false);
 
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [hasMore, setHasMore] = useState(initialParticipants.length === PAGE_SIZE);
@@ -199,6 +216,16 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [permissions.access]);
+
+  // Kontaktdaten-Recht (MFA): steuert, welche Spalten der Import-Abgleich anbietet; der Server
+  // setzt es zusätzlich durch. Aus den verfügbaren Tabellenspalten abgeleitet (kein Orakel).
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<TableColumnInfo[]>("/api/participants/table/columns")
+      .then((columns) => { if (!cancelled) setCanContactDetails((columns ?? []).some((column) => column.key === "birthdate")); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   // Treffer aus der globalen Suche (?open=<id>): Personenseite öffnen
   useOpenRequest(participants, (participant) => router.push(`/participants/${participant.id}` as Route));
@@ -427,6 +454,10 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
             <ActionIcon name="upload" />
             {t("importButton")}
           </button>
+          <button type="button" className="button-secondary participant-header-button" onClick={() => setUpdateImportOpen(true)}>
+            <ActionIcon name="upload" />
+            {t("updateImport.button")}
+          </button>
           <button type="button" className="button-primary participant-header-button" onClick={openCreate}>
             <ActionIcon name="add" />
             {t("newParticipant")}
@@ -467,6 +498,14 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
           <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
         </div>
       </div>
+      <div className="participant-view-toggle" role="tablist" aria-label={t("viewToggle.label")}>
+        <button type="button" role="tab" aria-selected={view === "list"} className={view === "list" ? "button-secondary" : "button-ghost"} onClick={() => setView("list")}>{t("viewToggle.list")}</button>
+        <button type="button" role="tab" aria-selected={view === "table"} className={view === "table" ? "button-secondary" : "button-ghost"} onClick={() => setView("table")}>{t("viewToggle.table")}</button>
+      </div>
+      {view === "table" ? (
+        <ParticipantTableView statusFilter={statusFilter} />
+      ) : (
+      <>
       <div className="participant-filter-selects">
         <label className="field-stack">
           <span className="field-label">{t("list.filterLogin")}</span>
@@ -608,8 +647,10 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
       </DataTable>
       </>
       )}
+      </>
+      )}
 
-      {hasMore && (
+      {view === "list" && hasMore && (
         <div className="load-more-row" ref={loadMoreSentinelRef}>
           {isLoadingMore ? (
             <span className="muted">{t("loadingMore")}</span>
@@ -631,6 +672,20 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
           await reloadAll();
         }}
       />
+
+      {/* Import «Bestehende aktualisieren» (P8): Abgleich + erweiterte Vorschau (lädt beim Öffnen) */}
+      {updateImportOpen ? (
+        <ParticipantUpdateImportDialog
+          open
+          onClose={() => setUpdateImportOpen(false)}
+          canContact={canContactDetails}
+          onApplied={async (result: ParticipantUpdateResult) => {
+            setUpdateImportOpen(false);
+            await reloadAll();
+            showToast(t("updateImport.done", { created: result.created.length, updated: result.updated_count }), "success");
+          }}
+        />
+      ) : null}
 
       {/* Import result modal */}
       <Modal

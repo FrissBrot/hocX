@@ -3458,7 +3458,34 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#16",
+   "id": "mitglieder#import-update#16",
+   "page": "benutzer/mitglieder/",
+   "anchor": "import-update",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Bestehende aktualisieren",
+   "text": "Bestehende aktualisieren (Knopf oben in der Mitgliederliste) gleicht eine Datei mit den\nbestehenden Personen ab, statt nur neue anzulegen. hocX ordnet jede Zeile zu – über die Kennung aus\nder verbundenen Mitgliederdatenbank, sonst über E-Mail und Name. Teilen sich mehrere Personen\ndieselbe E-Mail (z. B. Geschwister), zeigt die Vorschau «unklar» und ändert nichts – hocX rät nie.\nIn der Vorschau steht je Zeile neu, aktualisiert (mit den betroffenen Feldern alt → neu),\nunverändert, unklar oder Fehler. Regeln:\n- Leere Zellen ändern nichts. Wer einen Wert löschen will, tut das in hocX.\n- Adresse, Telefon und Geburtsdatum werden nur mit der Berechtigung «Kontaktdaten» (und zweitem\n Faktor) aktualisiert; sonst werden diese Spalten ignoriert.\n- Von der verbundenen Mitgliederdatenbank (MiData, jubla.db oder cevi.db) geführte Felder werden\n übersprungen und gezählt; sie ändern sich nur dort.\n- Zuweisungen zu Listen und Funktionen laufen nicht über diesen Import, sondern in der jeweiligen\n Liste.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#tabelle#17",
+   "page": "benutzer/mitglieder/",
+   "anchor": "tabelle",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Tabellenansicht, Filter und Gruppen",
+   "text": "Über den Umschalter Tabelle zeigt die Mitgliederliste frei wählbare Spalten. Mit Spalten\nwählst du, was erscheint: Übername, E-Mail, Adresse, Telefon, Geburtsdatum/Alter, Eintritt, Austritt,\nRollen, Tarifgruppe und je Profil-Liste eine eigene Spalte. Die Auswahl wird für dich gemerkt.\n- Filter je Spalte: Textspalten «enthält …», Datumsspalten «von–bis», Listenspalten «mit\n Eintrag» (auch einer bestimmten Bezeichnung) oder «ohne Eintrag».\n- Gruppieren nach einer Profil-Liste fasst die Personen je Bezeichnung zusammen (eine Person\n erscheint in jeder ihrer Gruppen; wer nichts hat, steht unter «Ohne»), mit Anzahl je Gruppe.\n- Stand: «Heute» oder ein frei gewählter Stichtag – die Listenspalten und Gruppen zeigen dann\n den Stand an diesem Datum.\nKontaktdaten (Adresse, Telefon, Geburtsdatum, Alter) erscheinen nur mit der Berechtigung\n«Kontaktdaten» und zweitem Faktor. Vertrauliche Listen, die du nicht sehen darfst, erscheinen gar\nnicht – weder als Spalte noch als Gruppe.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#export#18",
+   "page": "benutzer/mitglieder/",
+   "anchor": "export",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Mitgliederliste exportieren",
+   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#loeschen#19",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3467,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#17",
+   "id": "mitglieder#datenauskunft#20",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",

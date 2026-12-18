@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1185 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 769
+- Routen gesamt: 1190 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 774
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
-- Routen, die Dateiinhalt ausliefern: 48
+- Routen, die Dateiinhalt ausliefern: 49
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -67,6 +67,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
+| `POST /api/participants/export` | participants.export_participants | participants.export |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -752,10 +753,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/participants/assignment-visibility` | meetings.edit oder submissions.manage · je nach Fall: meetings.edit, submissions.manage |
 | `POST /api/participants/bulk-invite` | access.manage, participants.manage |
 | `POST /api/participants/bulk-roles` | access.manage, participants.manage |
+| `POST /api/participants/export` | participants.export |
 | `POST /api/participants/import` | participants.manage |
 | `POST /api/participants/import-csv` | participants.manage |
 | `POST /api/participants/import/preview` | participants.manage |
+| `POST /api/participants/import/preview-update` | participants.manage |
+| `POST /api/participants/import/update` | participants.manage |
 | `GET /api/participants/invites` | access.manage |
+| `GET /api/participants/table` | participants.read |
+| `GET /api/participants/table/columns` | participants.read |
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |

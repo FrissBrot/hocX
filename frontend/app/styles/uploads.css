@@ -1945,3 +1945,63 @@
 /* Design «Mitglied Profil»: Löschen als dezenter roter Textlink in der Fusszeile (Rückfrage per useConfirm) */
 .person-delete-link { width: auto; padding-inline: 0; color: var(--danger); font-size: var(--text-sm); font-weight: 600; }
 .person-delete-link:hover { color: var(--danger); text-decoration: underline; }
+
+/* Mitgliederliste P8 (1.18): Ansichtsumschalter, Server-Tabelle, Spaltenwahl, Filterleiste, Gruppen */
+.participant-view-toggle {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.participant-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.participant-table-toolbar .field-inline,
+.participant-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.participant-table-toolbar .button-primary {
+  margin-left: auto;
+}
+
+.participant-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.participant-filter-dates,
+.participant-filter-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.participant-group {
+  margin-top: var(--space-3);
+}
+
+.participant-group-title {
+  font-size: var(--text-sm);
+  margin: 0 0 var(--space-1);
+}
+
+.participant-change-list {
+  margin: 0;
+  padding-left: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.participant-change-field {
+  font-weight: 600;
+}
