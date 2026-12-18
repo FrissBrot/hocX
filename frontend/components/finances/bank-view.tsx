@@ -322,7 +322,7 @@ function ReconcileView({
           </button>
         ) : undefined}
       />
-      {detail.import.period_from || detail.import.period_to ? (
+      {detail.import.period_from && detail.import.period_to ? (
         <p className="muted bank-statement-head">
           {t("bank.statementHeader", {
             account: detail.import.account_name ?? "–",
