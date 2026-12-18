@@ -12,6 +12,7 @@ import { DuesRunWizard } from "@/components/finances/dues-run-wizard";
 import { DuesPrintDialog } from "@/components/finances/dues-print-dialog";
 import { DuesRunStatusBadge } from "@/components/finances/dues-status";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { StatTile } from "@/components/ui/stat-tile";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -152,7 +153,10 @@ export function DuesView({
         >
           {types.map((type) => (
             <tr key={type.id} className={type.is_archived ? "dues-row-archived" : undefined}>
-              <td>{type.name}</td>
+              <td>
+                {type.name}
+                {type.is_archived ? <span className="dues-archived-badge"><Badge variant="neutral">{t("dues.archivedBadge")}</Badge></span> : null}
+              </td>
               <td className="num num-end">{money(type.amount_rappen)}</td>
               <td>{type.assign_label}</td>
               <td>{type.income_account_name ?? "–"}</td>

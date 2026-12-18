@@ -81,6 +81,7 @@ export function InvoiceSettingsModal({
           ) : (
             <StatusBanner tone="info" message={t(ibanType === "qr_iban" ? "invoices.settingsQrIban" : "invoices.settingsPlainIban")} />
           )}
+          <p className="muted">{t("invoices.settingsScopeHint")}</p>
           <div className="field-stack-group">
             <label className="field-stack">
               <span className="field-label">{t("invoices.qrIban")}</span>

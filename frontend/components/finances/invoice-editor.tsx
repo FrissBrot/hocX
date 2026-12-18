@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
+import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { browserApiFetch } from "@/lib/api/client";
@@ -197,7 +198,13 @@ export function InvoiceEditor({
     <div className="invoice-editor">
       <div className="invoice-editor-grid">
         <section className="panel invoice-editor-form" aria-label={t("invoices.editorFormAria")}>
-          <h2 className="section-title">{invoice ? t("invoices.editTitle") : t("invoices.newTitle")}</h2>
+          <div className="invoice-editor-title">
+            <h2 className="section-title">{invoice ? t("invoices.editTitle") : t("invoices.newTitle")}</h2>
+            <Badge variant="neutral" dot>
+              {t("invoices.status.draft")}
+            </Badge>
+          </div>
+          <p className="muted invoice-editor-number-hint">{t("invoices.editorNumberHint")}</p>
 
           <fieldset className="invoice-fieldset">
             <legend className="field-label">{t("invoices.recipient")}</legend>
