@@ -98,6 +98,8 @@ def test_quota_is_plan_plus_packages_and_usage_shows_composition(db):
     assert usage["quota"] == 500
     assert usage["composition"]["plan"] == 100
     assert usage["composition"]["packages"] == [{"code": code, "name": f"Paket {code}", "credits": 200, "quantity": 2}]
+    # «Letzte Monate» zeigt je Monat das Kontingent; mangels historischem Snapshot das aktuelle Kontingent.
+    assert usage["history"] and all(row["quota"] == 500 for row in usage["history"])
     # Keine Einkaufs- oder Preisangaben in der Anzeige der Organisation
     assert "price_monthly_rp" not in json.dumps(usage, default=str)
     packages.set_quantity(db, tenant.id, code, 0, admin_id=None)
