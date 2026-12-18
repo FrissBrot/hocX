@@ -22,6 +22,10 @@
   opacity: 0.6;
 }
 
+.dues-archived-badge {
+  margin-left: var(--space-2);
+}
+
 .dues-row-actions {
   display: flex;
   flex-wrap: wrap;

@@ -86,7 +86,16 @@
   word-break: break-word;
 }
 
+.bank-line-confidence {
+  display: flex;
+}
+
 .bank-line-suggestion {
+  font-size: var(--text-sm);
+}
+
+.bank-statement-head {
+  margin: var(--space-1) 0 var(--space-3);
   font-size: var(--text-sm);
 }
 

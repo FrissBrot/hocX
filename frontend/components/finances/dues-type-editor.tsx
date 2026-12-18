@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { browserApiFetch } from "@/lib/api/client";
 import { parseAmountInput } from "@/lib/utils/amount";
@@ -160,6 +161,7 @@ export function DuesTypeEditor({
             </label>
           )}
           <span className="field-help">{t("dues.assignmentHelp")}</span>
+          <StatusBanner tone="info" message={t("dues.familyHint")} />
         </fieldset>
 
         <label className="field-stack">

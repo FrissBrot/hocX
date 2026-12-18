@@ -322,6 +322,17 @@ function ReconcileView({
           </button>
         ) : undefined}
       />
+      {detail.import.period_from && detail.import.period_to ? (
+        <p className="muted bank-statement-head">
+          {t("bank.statementHeader", {
+            account: detail.import.account_name ?? "–",
+            from: detail.import.period_from ? formatDate(detail.import.period_from) : "–",
+            to: detail.import.period_to ? formatDate(detail.import.period_to) : "–",
+            lines: detail.import.line_count,
+            format: detail.import.format,
+          })}
+        </p>
+      ) : null}
       <div className="bank-columns">
         {BUCKETS.map((bucket) => (
           <div key={bucket} className="bank-column">
@@ -335,6 +346,13 @@ function ReconcileView({
                 <div className="bank-line-party">{line.counterparty_name ?? t("bank.unknownParty")}</div>
                 {line.remittance ? <div className="muted bank-line-remittance">{line.remittance}</div> : null}
                 {line.reference ? <div className="muted bank-line-ref">{t("bank.refLabel")}: {line.reference}</div> : null}
+                {line.suggestion && (line.suggestion.confidence === "exact" || line.suggestion.confidence === "probable" || line.suggestion.confidence === "unclear") ? (
+                  <div className="bank-line-confidence">
+                    <Badge variant={line.suggestion.confidence === "exact" ? "success" : line.suggestion.confidence === "probable" ? "warning" : "neutral"}>
+                      {t(`bank.confidence.${line.suggestion.confidence}`)}
+                    </Badge>
+                  </div>
+                ) : null}
                 <div className="bank-line-suggestion">
                   {reasonText(t, line)}
                   {line.suggestion?.invoice_number ? <strong> · {line.suggestion.invoice_number}</strong> : null}

@@ -167,6 +167,7 @@ export function InvoicesView({
       </section>
 
       <section className="panel">
+        <p className="muted">{t("invoices.lockedHint")}</p>
         <DataToolbar
           title={t("invoices.title")}
           actions={
@@ -196,6 +197,7 @@ export function InvoicesView({
           columns={[
             t("invoices.colNumber"),
             t("invoices.colRecipient"),
+            t("invoices.colDate"),
             { key: "total", label: t("invoices.colTotal"), numeric: true },
             { key: "open", label: t("invoices.colOpen"), numeric: true },
             t("invoices.colDue"),
@@ -211,6 +213,7 @@ export function InvoicesView({
                 </button>
               </td>
               <td>{invoice.recipient_name}</td>
+              <td className="num">{invoice.issue_date ? formatDate(invoice.issue_date) : "–"}</td>
               <td className="num num-end">{money(invoice.total_rappen)}</td>
               <td className="num num-end">{money(invoice.open_rappen)}</td>
               <td className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</td>
