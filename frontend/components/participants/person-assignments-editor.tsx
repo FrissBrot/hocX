@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -61,6 +62,11 @@ export function PersonAssignmentsEditor({ personId, rows }: { personId: string; 
             <small className="person-assignment-label muted">{row.label}</small>
           </span>
           <span className="person-assignment-period muted num">{period(row)}</span>
+          {row.list_id ? (
+            <Link className="person-assignment-link" href={`/lists?open=${encodeURIComponent(row.list_id)}`} aria-label={t("openList", { list: row.list_name })}>
+              {t("listLink")}
+            </Link>
+          ) : <span />}
           {row.can_edit && row.assignment_id ? (
             <ActionMenu
               ariaLabel={t("edit.menuLabel", { value: row.value || t("noLabel") })}
