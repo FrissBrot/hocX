@@ -448,7 +448,8 @@
     "requiredMissing": "Ordne zuerst alle Pflichtfelder (*) einer Spalte zu.",
     "noRows": "Keine Datenzeilen gefunden.",
     "cancel": "Abbrechen",
-    "importing": "Importiere…"
+    "importing": "Importiere…",
+    "sampleValue": "Beispiel: {value}"
   },
   "cycleFilterOnly": "Nur Jahreszyklus «{name}»",
   "hitobitoManaged": {

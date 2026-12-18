@@ -216,11 +216,17 @@ Erkannte Spalten (erste Zeile, Gross-/Kleinschreibung egal; Trennzeichen Semikol
 Der Anzeigename ist der Übername, sonst «Vorname Nachname», sonst der Firmenname. Zeilen ohne
 Namen werden übersprungen. Über **Vorlage herunterladen** bekommst du eine passende Datei.
 
+Im Schritt **Zuordnung** steht zu jeder zugeordneten Spalte ein **Beispielwert** aus deiner Datei,
+damit du die richtige Spalte triffst.
+
 - **Duplikate**: Personen mit gleichem Anzeigenamen oder gleicher E-Mail-Adresse wie ein
   bestehendes Mitglied werden nicht doppelt angelegt, sondern als «übersprungen» gemeldet.
   Du kannst dieselbe Liste deshalb gefahrlos erneut importieren.
 - Wird keine Person oder keine E-Mail-Spalte erkannt, warnt die Vorschau; ohne erkannte Person
   bleibt der Import gesperrt.
+- **Fehlerzeilen herunterladen**: Gibt es abgewiesene Zeilen (Fehler, übersprungen oder Dublette),
+  lädst du sie über **Fehlerzeilen herunterladen** als CSV mit dem jeweiligen Grund herunter, um sie
+  in der Datei zu berichtigen und erneut zu importieren.
 - Importierte Personen sind aktiv, haben keinen Login und die Rolle «Leser».
 
 ### Bestehende aktualisieren {#import-update}
@@ -247,6 +253,9 @@ In der Vorschau steht je Zeile **neu**, **aktualisiert** (mit den betroffenen Fe
 wählst du, was erscheint: Übername, E-Mail, Adresse, Telefon, Geburtsdatum/Alter, Eintritt, Austritt,
 Rollen, Tarifgruppe und je Profil-Liste eine eigene Spalte. Die Auswahl wird für dich gemerkt.
 
+- **Beitrag**: Mit der Berechtigung «Finanzen ansehen» und dem Rechnungs-Abo lässt sich die Spalte
+  **Beitrag** einblenden. Sie zeigt je Person aus den Rechnungen **bezahlt**, **offen** oder
+  **überfällig** (leer, wenn keine Rechnung vorliegt); Beträge stehen nie in der Liste.
 - **Filter je Spalte**: Textspalten «enthält …», Datumsspalten «von–bis», Listenspalten «mit
   Eintrag» (auch einer bestimmten Bezeichnung) oder «ohne Eintrag».
 - **Gruppieren nach** einer Profil-Liste fasst die Personen je Bezeichnung zusammen (eine Person

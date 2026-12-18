@@ -60,13 +60,15 @@ class ColumnType:
     ROLES = "roles"
     TARIFF = "tariff"
     LIST = "list"
+    # Beitragsstatus je Person (F5): ``paid``/``open``/``overdue``/``none`` – nur finances.read + Rechnungs-Feature.
+    DUES = "dues"
 
 
 class TableColumnInfo(BaseModel):
     """Eine tatsächlich gelieferte Spalte (geprüft und zugelassen)."""
 
     key: str
-    type: Literal["text", "date", "age", "roles", "tariff", "list"]
+    type: Literal["text", "date", "age", "roles", "tariff", "list", "dues"]
     # Name der Profil-Liste bei ``list:``-Spalten, sonst None
     label: str | None = None
 

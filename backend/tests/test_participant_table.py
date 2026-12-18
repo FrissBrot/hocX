@@ -218,6 +218,41 @@ def test_available_columns_gated(db):
     assert "email" not in reader_keys and "birthdate" not in reader_keys and "roles" not in reader_keys
 
 
+def test_dues_column_gated_by_finances_and_feature(db):
+    # P3-Nachschliff: Beitragsspalte nur mit finances.read UND Rechnungs-Feature (keine Leckage).
+    tenant = make_tenant(db)
+    make_participant(db, tenant.id, "Rita")
+    without = make_current_user(tenant.id, permissions=frozenset({"participants.read", "finances.read"}),
+                                features=frozenset({"finance"}))
+    assert "dues" not in {c.key for c in participants.participants_table_columns(db=db, user=without)}
+    with pytest.raises(HTTPException) as exc:
+        _table(db, without, columns=["dues"])
+    assert exc.value.status_code == 403
+    allowed = make_current_user(tenant.id, permissions=frozenset({"participants.read", "finances.read"}),
+                                features=frozenset({"finance", "invoicing"}))
+    assert "dues" in {c.key for c in participants.participants_table_columns(db=db, user=allowed)}
+
+
+def test_dues_column_shows_invoice_status(db):
+    from app.models.entities import Invoice
+    from app.services import finance_book_service
+
+    tenant = make_tenant(db)
+    person = make_participant(db, tenant.id, "Rita")
+    book = finance_book_service.ensure_default(db, tenant.id)
+    db.add(Invoice(
+        tenant_id=tenant.id, book_id=book.id, status="issued", number="RB-1", number_year=2026, number_seq=1,
+        recipient_user_id=person.id, recipient_snapshot={"name": "Rita"}, creditor_snapshot={"name": "Org"},
+        currency="CHF", total_rappen=5000, paid_rappen=0, issue_date=date(2026, 1, 1),
+        due_date=date(2026, 1, 31), reference_type="NON",
+    ))
+    db.flush()
+    user = make_current_user(tenant.id, permissions=frozenset({"participants.read", "finances.read"}),
+                             features=frozenset({"finance", "invoicing"}))
+    result = _table(db, user, columns=["dues"])
+    assert result.rows[0].cells["dues"] == "overdue"
+
+
 def test_malformed_filters_is_422(db):
     tenant = make_tenant(db)
     make_participant(db, tenant.id, "Paul")
