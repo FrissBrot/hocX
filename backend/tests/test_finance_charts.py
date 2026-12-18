@@ -515,3 +515,25 @@ def test_endpoint_group_filter_returns_children(db):
     assert {p.number: p.current_rappen for p in result.group_year.expense} == {"332": 80_000}
     assert result.group_year.income == []
     assert any(g.number == "330" for g in result.groups)
+
+
+def test_group_filter_prior_year_month_alignment(db):
+    # Regression: unter dem Gruppen-Filter hat das Vorjahr oft Lückenmonate. Die Vorjahreslinie muss
+    # ordinal am richtigen Monat liegen (Aug/Nov), nicht durch Lücken auf Jan/Feb verschoben werden.
+    tenant, _admin, book, _year, accounts, _loan = _setup_jungwacht(db)
+    camp = accounts["exp_pentecost_camp"]  # Gruppe 330 mit Kind 332 pfila_food
+    fiscal_year_service.ensure_years(db, tenant.id, book.id, upto=TODAY, since=date(TODAY.year - 1, 1, 1))
+    bank = db.execute(text("SELECT id FROM finance_account WHERE tenant_id=:t AND name='Bank'"), {"t": tenant.id}).scalar_one()
+    for month, amount in ((8, "-500.00"), (11, "-300.00")):  # nur Aug + Nov im Vorjahr
+        db.execute(
+            text("INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id) "
+                 "VALUES (:a, :amount, 'VJ', :on, :c)"),
+            {"a": bank, "amount": Decimal(amount), "on": date(TODAY.year - 1, month, 15), "c": accounts["pfila_food"].id},
+        )
+    db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+    db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
+    data = _compute(db, tenant.id, book, group=camp)
+    prior = {p.month: p.prior_net_rappen for p in data.month_trend}
+    assert prior[f"{TODAY.year}-08"] == -50_000  # nicht auf Januar verschoben
+    assert prior[f"{TODAY.year}-11"] == -30_000
+    assert prior[f"{TODAY.year}-01"] == 0 and prior[f"{TODAY.year}-02"] == 0

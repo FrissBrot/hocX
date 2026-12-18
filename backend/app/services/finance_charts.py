@@ -206,12 +206,14 @@ def _first_of(month: str) -> date:
 
 def _quarter_bounds(start: date, end: date, quarter: int) -> tuple[date, date] | None:
     """Ordinaler 3-Monats-Abschnitt eines Geschäftsjahres (Q1 = erste drei Monate …). Kürzere/entartete
-    Jahre liefern entsprechend weniger oder keinen Abschnitt (``None``)."""
+    Jahre liefern entsprechend weniger oder keinen Abschnitt (``None``). Der Anfang wird auf den
+    Geschäftsjahresbeginn geklemmt, damit ein nicht am Monatsersten beginnendes Jahr keine Vorjahres-
+    tage in Q1 zieht."""
     months = _fiscal_months(start, end)
     chunk = months[(quarter - 1) * 3 : quarter * 3]
     if not chunk:
         return None
-    first = _first_of(chunk[0])
+    first = max(_first_of(chunk[0]), start)
     last_y, last_m = (int(p) for p in chunk[-1].split("-"))
     return first, min(_month_last_day(last_y, last_m), end)
 
@@ -223,11 +225,17 @@ def _period_window(current: FiscalYear, prior: FiscalYear | None, today: date, p
     quarter = int(period[1])
     bounds = _quarter_bounds(current.start_date, current.end_date, quarter)
     if bounds is None:
-        # Kein solcher Abschnitt (zu kurzes Jahr): leeres Fenster → leere, korrekte Datensätze.
-        return _Window(current.end_date, current.start_date, None, frozenset(), min(current.end_date, today))
+        # Kein solcher Abschnitt (zu kurzes Jahr): leeres Fenster → leere Datensätze, auch die
+        # Geldkonto-Salden (Stichtag vor dem Jahresbeginn ⇒ keine Zeilen).
+        return _Window(current.end_date, current.start_date, None, frozenset(), current.start_date - timedelta(days=1))
     q_start, q_end = bounds
     cur_end = min(q_end, today)
     prior_window = _quarter_bounds(prior.start_date, prior.end_date, quarter) if prior else None
+    # Angeschnittenes laufendes Quartal ⇒ Vorjahr gleich viele Tage ins Quartal (faire «gleicher
+    # Zeitraum»-Sicht wie bei «ganzes Jahr»); am Jahresabschluss sind alle Quartale ganz ⇒ symmetrisch.
+    if prior_window is not None and cur_end < q_end:
+        elapsed = max(0, (cur_end - q_start).days)
+        prior_window = (prior_window[0], min(prior_window[0] + timedelta(days=elapsed), prior_window[1]))
     months = frozenset(m for m in _fiscal_months(current.start_date, current.end_date) if q_start <= _first_of(m) <= q_end)
     return _Window(q_start, cur_end, prior_window, months, cur_end)
 
@@ -448,8 +456,11 @@ def _month_trend(
     # Laufendes Jahr nur bis zum Bezugsdatum (eingefroren beim Abschluss); künftige Monate = 0.
     cur = _net_by_month(db, book.id, start=current.start_date, end=min(current.end_date, today), currency=currency, account_ids=member_ids)
     prior_net = _net_by_month(db, book.id, start=prior.start_date, end=prior.end_date, currency=currency, account_ids=member_ids) if prior else {}
-    # Vorjahr ordinal (Position im Geschäftsjahr) zuordnen, damit nicht-kalendarische Jahre passen.
-    prior_ordered = [prior_net[m] for m in sorted(prior_net)] if prior_net else []
+    # Vorjahr ordinal (Position im Geschäftsjahr) zuordnen, damit nicht-kalendarische Jahre passen. Die
+    # volle Monatsliste des Vorjahres bildet die Positionen (Monate ohne Buchung = 0); sonst würden
+    # fehlende Monate (häufig unter dem Gruppen-Filter) die Folgewerte verschieben.
+    prior_months = _fiscal_months(prior.start_date, prior.end_date) if prior else []
+    prior_ordered = [prior_net.get(m, 0) for m in prior_months]
     months = _fiscal_months(current.start_date, current.end_date)
     points: list[MonthTrendPoint] = []
     for index, month in enumerate(months):
