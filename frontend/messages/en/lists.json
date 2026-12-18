@@ -500,6 +500,7 @@
     "note": "Note",
     "successionRequired": "Previous, new and the date are required.",
     "successionDone": "Succession recorded.",
+    "successionPreview": "{from} ends on {dateBefore}, {to} starts on {date}.",
     "saveFailed": "Could not be saved.",
     "historyTitle": "Entry history",
     "historyEmpty": "No history yet.",

@@ -606,8 +606,38 @@ def test_succession_writes_list_and_journal(db, org):
     entry = db.get(ListEntry, org.finance.id)
     assert entry.values_json["k2"]["participant_ids"] == [org.beat.id]
     rows = {r.user_id: r for r in _rows(db, org.commissions)}
-    assert rows[org.anna.id].valid_to == d and rows[org.anna.id].origin == "sync"
+    # A3 (Entscheid 18.12.): Vorgänger A endet am Vortag (D-1), Nachfolge B beginnt an D - keine
+    # scheinbare Ein-Tages-Doppelbesetzung an D (valid_to wird inklusiv angezeigt).
+    assert rows[org.anna.id].valid_to == d - timedelta(days=1) and rows[org.anna.id].origin == "sync"
     assert rows[org.beat.id].valid_to is None and rows[org.beat.id].manual_valid_from == d
+
+
+def test_succession_rejects_change_on_predecessors_start_day(db, org):
+    """Randfall A3: Stichtag == Beginn von A. A würde am Vortag seines eigenen Beginns enden (leere
+    Zeitspanne) -> ablehnen, ohne die Liste zu verändern."""
+    _enable(db, org)
+    running = next(r for r in _rows(db, org.commissions) if r.user_id == org.anna.id and r.valid_to is None)
+    start = date(2026, 3, 1)
+    running.valid_from = start
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.record_succession(
+            list_id=org.commissions.public_id, entry_id=org.finance.public_id,
+            payload=AssignmentSuccessionCreate(from_user=org.anna.public_id, to_user=org.beat.public_id, on_date=start),
+            db=db, user=org.editor,
+        )
+    assert exc.value.status_code == 422 and _code(exc) == "succession_date_equals_start"
+    # Liste unverändert: Anna weiterhin laufend, Eintrag trägt noch Anna.
+    db.refresh(running)
+    assert running.valid_to is None
+    assert db.get(ListEntry, org.finance.id).values_json["k2"]["participant_ids"] == [org.anna.id]
+
+
+def test_succession_leaves_plain_fall_on_event_day(db, org):
+    """Regression: der systemweite Abgleich (Wegfall einer Person per patch_entry) beendet weiterhin
+    am Ereignistag (valid_to == heute), nicht am Vortag - nur der Nachfolge-Pfad weicht ab (D-1)."""
+    row = _close_annas_row(db, org)
+    assert row.valid_to == swiss_today() and row.origin == "sync"
 
 
 def test_succession_requires_mfa_on_bound_list(db, org):

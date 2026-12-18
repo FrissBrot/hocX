@@ -500,6 +500,7 @@
     "note": "Notiz",
     "successionRequired": "Bisher, Neu und das Datum sind Pflicht.",
     "successionDone": "Nachfolge erfasst.",
+    "successionPreview": "{from} endet am {dateBefore}, {to} beginnt am {date}.",
     "saveFailed": "Konnte nicht gespeichert werden.",
     "historyTitle": "Verlauf des Eintrags",
     "historyEmpty": "Noch keine Einträge im Verlauf.",
