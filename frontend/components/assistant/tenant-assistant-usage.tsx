@@ -84,13 +84,13 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
       <DataToolbar title={t("historyTitle")} />
       <DataTable
         density="compact"
-        columns={[t("month"), { key: "used", label: t("used"), numeric: true }, { key: "questions", label: t("questions"), numeric: true }]}
+        columns={[t("month"), { key: "used", label: t("used"), numeric: true }, { key: "quota", label: t("quota"), numeric: true }]}
       >
         {usage.history.slice().reverse().map((row) => (
           <tr key={row.month}>
             <td>{monthLabel(row.month)}</td>
             <td className="num num-end">{n(row.used)}</td>
-            <td className="num num-end">{n(row.questions)}</td>
+            <td className="num num-end">{n(row.quota)}</td>
           </tr>
         ))}
       </DataTable>

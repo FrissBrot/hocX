@@ -236,7 +236,7 @@ export type AssistantTenantUsage = {
   reserved: number;
   remaining: number;
   questions: { help: number; data: number; deep: number; free: number };
-  history: { month: string; used: number; questions: number }[];
+  history: { month: string; used: number; questions: number; quota: number }[];
   /** 1605: Monatsgrenze der Organisation erreicht - der Assistent pausiert bis Monatsende. */
   limit_reached: boolean;
   /** B2: Zusammensetzung des Kontingents (Abo + gebuchte Pakete). */

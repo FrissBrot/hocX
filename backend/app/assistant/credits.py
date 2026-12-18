@@ -329,8 +329,12 @@ def tenant_usage(db: Session, tenant_id: int, now: datetime | None = None) -> di
     cursor = first
     while cursor <= month:
         row = rows.get(cursor)
+        # Monats-Kontingent wird nicht historisch festgehalten; das Konto (assistant_usage_month)
+        # kennt nur den Verbrauch. Als Anzeigewert dient darum das aktuelle Kontingent der
+        # Organisation (Abo + gebuchte Pakete), das jeden Kalendermonat gleich neu beginnt.
         history.append({"month": cursor.isoformat(), "used": row.booked if row else 0,
-                        "questions": (row.questions_help + row.questions_data + row.questions_deep) if row else 0})
+                        "questions": (row.questions_help + row.questions_data + row.questions_deep) if row else 0,
+                        "quota": quota_value})
         cursor = (cursor + timedelta(days=32)).replace(day=1)
     return {
         "month": month.isoformat(), "quota": quota_value, "used": used, "reserved": reserved,
