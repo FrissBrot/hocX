@@ -50,23 +50,6 @@ def _rappen_to_decimal(rappen: int) -> Decimal:
     return Decimal(rappen) / Decimal(100)
 
 
-def _max_tx_id(db: Session) -> int:
-    return int(db.scalar(select(func.coalesce(func.max(FinanceTransaction.id), 0))) or 0)
-
-
-def _new_tx_ids_since(db: Session, max_before: int, account_ids: set[int]) -> list[int]:
-    """Alle seit ``max_before`` auf den betroffenen Geldkonten neu erzeugten (nicht-Storno) Buchungen -
-    die Zahlung inkl. Kassenbuch-Splits und der Überzahlungs-Rest. Mandanten-gescoped über RLS."""
-    rows = db.scalars(
-        select(FinanceTransaction.id).where(
-            FinanceTransaction.id > max_before,
-            FinanceTransaction.account_id.in_(account_ids),
-            FinanceTransaction.reversal_of_id.is_(None),
-        )
-    )
-    return sorted(int(r) for r in rows)
-
-
 # ── Import ────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -264,30 +247,35 @@ def _book_invoice_payment(
         note = None
 
     paid_on = line.value_date or line.booking_date or swiss_today()
-    max_before = _max_tx_id(db)
-    payment = invoice_service.add_payment(
+    payment, payment_tx_ids = invoice_service.add_payment(
         db, invoice, actor_user_id=actor_user_id or 0, amount_rappen=pay_amount, paid_on=paid_on,
         finance_account_public_id=account.public_id, source="bank", auto=auto, note=note,
     )
     line.invoice_payment_id = payment.id
     line.finance_transaction_id = payment.finance_transaction_id
 
+    # Die in DIESEM Vorgang erzeugten Buchungen exakt erfassen (Zahlung inkl. Kassenbuch-Splits und
+    # Überzahlungs-Rest), nie über einen ID-Bereich: eine gleichzeitige Zahlung auf demselben Geldkonto,
+    # die zwischen zwei Abfragen committet, darf nicht fälschlich als «eigene» Buchung eingesammelt werden
+    # (sonst würde «Rückgängig» fremde Buchungen stornieren - Race B1/M3). «Rückgängig» storniert genau
+    # diese Menge.
+    booked = list(payment_tx_ids)
     remainder = line.amount_rappen - pay_amount
     if remainder > 0:
-        _book_overpayment_remainder(db, line, invoice, remainder, actor_user_id=actor_user_id)
+        rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, actor_user_id=actor_user_id)
+        booked.append(rest_tx.id)
     db.flush()
-    # Alle neu erzeugten Buchungen (Zahlung inkl. Kassenbuch-Splits + Überzahlungs-Rest) merken, damit
-    # «Rückgängig» sie vollständig storniert (B1/M3): Konto der Zahlung (ggf. Rechnungs-Buch) + Zeilenkonto.
-    line.booked_transaction_ids = _new_tx_ids_since(db, max_before, {account.id, line.finance_account_id})
+    line.booked_transaction_ids = sorted(dict.fromkeys(booked))
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
     db.flush()
 
 
 def _book_overpayment_remainder(
     db: Session, line: BankStatementLine, invoice: Invoice, remainder: int, *, actor_user_id: int | None
-) -> None:
+) -> FinanceTransaction:
     """Überzahlungs-Rest als einfache Einnahme auf das Geldkonto der Zeile (Ertragskonto der ersten
-    Rechnungsposition). Hält den Kassenstand korrekt; eine spätere Rückzahlung ist ein eigener Schritt."""
+    Rechnungsposition). Hält den Kassenstand korrekt; eine spätere Rückzahlung ist ein eigener Schritt.
+    Gibt die erzeugte Buchung zurück, damit der Aufrufer ihre ID exakt erfasst."""
     lines = invoice_service.lines_of(db, invoice.id)
     category_id = next((ln.income_account_id for ln in lines if ln.income_account_id is not None), None)
     tx = FinanceTransaction(
@@ -300,6 +288,7 @@ def _book_overpayment_remainder(
     )
     db.add(tx)
     db.flush()
+    return tx
 
 
 def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | None, actor_user_id: int | None) -> None:

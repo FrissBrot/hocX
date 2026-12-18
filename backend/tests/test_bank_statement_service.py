@@ -6,7 +6,8 @@ Qualitätsregel Finanzen 2/3: Invarianten direkt auf den Rohbuchungen nachgerech
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
@@ -22,7 +23,7 @@ from app.models.entities import (
 )
 from app.services import bank_statement_service as svc
 from app.services import fiscal_year_service, finance_book_service, invoice_service, ledger_service
-from tests.bank_setup import make_open_invoice, setup_book
+from tests.bank_setup import income_pid, make_open_invoice, setup_book
 from tests.camt_fixtures import Entry, Tx, build_camt053
 
 pytestmark = pytest.mark.serial
@@ -254,3 +255,76 @@ def test_simple_booking_for_unmatched_debit(db):
     db.flush(); db.refresh(line)
     assert line.status == "booked" and line.finance_transaction_id is not None
     assert _money_balance(db, bank.id) == -250   # Belastung mindert den Kassenstand
+
+
+def test_booked_ids_exclude_concurrent_foreign_payment(db, monkeypatch):
+    """Race B1/M3-Regression: eine gleichzeitige fremde Zahlung auf DEMSELBEN Geldkonto, die im
+    Buchungsfenster committet, darf NICHT als «eigene» Buchung eingesammelt werden - sonst würde
+    «Rückgängig» fremde Buchungen stornieren. Früher über einen ID-Bereich erfasst (anfällig), jetzt
+    über die exakt in diesem Vorgang erzeugten IDs."""
+    tenant, bank, book, admin = setup_book(db, "Race A")   # double-Buch
+    inv = make_open_invoice(db, book, admin, amount_rappen=4995)
+    rec = svc.import_statement(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id,
+                               data=_camt(("49.95", inv.reference)), has_invoicing=True)
+    db.flush()
+    line = _lines(db, rec)[0]
+
+    real_add = invoice_service.add_payment
+    foreign: dict[str, int] = {}
+
+    def racing_add(db_, invoice_, **kw):
+        payment, tx_ids = real_add(db_, invoice_, **kw)
+        # Fremde, gleichzeitig committende Zahlung auf demselben Geldkonto (grössere tx-id, im Fenster).
+        tx = FinanceTransaction(
+            account_id=bank.id, book_id=book.id, amount=Decimal("10.00"),
+            description="Fremde gleichzeitige Zahlung", transaction_date=date.today(),
+        )
+        db_.add(tx)
+        db_.flush()
+        foreign["id"] = tx.id
+        return payment, tx_ids
+
+    monkeypatch.setattr(svc.invoice_service, "add_payment", racing_add)
+    svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
+    db.flush(); db.refresh(line)
+
+    ids = set(line.booked_transaction_ids or [])
+    assert foreign["id"] not in ids                       # fremde Buchung NICHT eingesammelt
+    assert ids == {line.finance_transaction_id}           # genau die eigene Zahlungsbuchung
+
+
+def test_cashbook_payment_captures_all_split_transactions(db):
+    """Fix 2: im Kassenbuch erzeugt eine Zahlung je Ertragskonto der Rechnung eine eigene Buchung.
+    ALLE Split-Buchungen müssen in booked_transaction_ids landen (nicht nur die erste), damit
+    «Rückgängig» vollständig storniert."""
+    tenant, bank, book, admin = setup_book(db, "Split A", method="cashbook")
+    inv = invoice_service.create_draft(
+        db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, recipient_user_public_id=None,
+        third_party={"name": "Pia Muster", "postal_code": "9400", "town": "Rorschach", "country": "CH", "email": "pia@example.org"},
+        currency="CHF", message=None, event_public_id=None,
+        line_inputs=[
+            {"description": "Beitrag", "quantity": 1, "unit_rappen": 3000, "income_account_id": income_pid(db, book.id, "member_fees")},
+            {"description": "Spende", "quantity": 1, "unit_rappen": 2000, "income_account_id": income_pid(db, book.id, "donations")},
+        ],
+    )
+    issue = date.today() - timedelta(days=int(book.payment_terms_days or 30))
+    invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id, issue_date=issue)
+    db.flush(); db.refresh(inv)
+    rec = svc.import_statement(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id,
+                               data=_camt(("50.00", inv.reference)), has_invoicing=True)
+    db.flush()
+    line = _lines(db, rec)[0]
+    svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
+    db.flush(); db.refresh(inv); db.refresh(line)
+    assert inv.status == "paid"
+    ids = line.booked_transaction_ids or []
+    assert len(ids) == 2                                  # beide Split-Buchungen erfasst
+    assert line.finance_transaction_id in ids
+    txs = [db.get(FinanceTransaction, i) for i in ids]
+    assert all(tx is not None and tx.account_id == bank.id and tx.reversal_of_id is None for tx in txs)
+    assert sum(int(round(tx.amount * 100)) for tx in txs) == 5000
+    assert _money_balance(db, bank.id) == 5000
+    # Rückgängig storniert BEIDE Splits -> Saldo 0, Rechnung wieder offen.
+    svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+    db.flush(); db.refresh(inv)
+    assert inv.status == "issued" and _money_balance(db, bank.id) == 0
