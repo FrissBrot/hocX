@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
 import { ProtectedExportForm } from "@/components/ui/protected-export-modal";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { StatusBanner } from "@/components/ui/status-banner";
 import type { TableColumnInfo, TableFilterSpec } from "@/types/api";
 import { columnLabel } from "@/lib/participants/table-columns";
 
@@ -73,18 +75,19 @@ export function ParticipantExportDialog({
             ))}
           </div>
         </fieldset>
-        <div className="field-stack" role="radiogroup" aria-label={t("export.format")}>
-          <span className="field-label">{t("export.format")}</span>
-          <label className="field-radio-option">
-            <input type="radio" name="export-format" checked={format === "xlsx"} onChange={() => setFormat("xlsx")} />
-            {t("export.formatXlsx")}
-          </label>
-          <label className="field-radio-option">
-            <input type="radio" name="export-format" checked={format === "csv"} onChange={() => setFormat("csv")} />
-            {t("export.formatCsv")}
-          </label>
+        <div className="field-stack">
+          <span className="field-label" id="participant-export-format">{t("export.format")}</span>
+          <SegmentedControl<"xlsx" | "csv">
+            aria-labelledby="participant-export-format"
+            value={format}
+            onChange={setFormat}
+            options={[
+              { value: "xlsx", label: t("export.formatXlsx") },
+              { value: "csv", label: t("export.formatCsv") },
+            ]}
+          />
         </div>
-        <p className="field-help">{t("export.encryptedHint")}</p>
+        <StatusBanner tone="info" message={t("export.encryptedHint")} />
         <ProtectedExportForm
           path="/api/participants/export"
           fallbackFilename="mitglieder-export.zip"

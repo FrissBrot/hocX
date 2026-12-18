@@ -506,6 +506,10 @@
     "since": "since {date}",
     "sinceUnknown": "since unknown",
     "manualBadge": "added by hand",
+    "autoBadge": "automatic",
+    "historyAutoNote": "The nightly sync never changes entries added by hand.",
+    "confirmWithMfa": "Confirm with second factor",
+    "circleWarning": "This also changes the reading circle it steers. Because the list steers a reading circle, you need your second factor.",
     "deleteConfirm": "Remove “{person}” from the history?",
     "deleted": "Deleted."
   }

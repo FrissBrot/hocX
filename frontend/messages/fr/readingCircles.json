@@ -223,7 +223,7 @@
     "setDescription": "Plusieurs cercles de lecture à la fois: chaque colonne cochée de la matrice devient un cercle de lecture, avec les personnes de la ligne choisie.",
     "setEmpty": "Aucune colonne avec identifiant fixe. Les colonnes ont besoin d’un identifiant fixe issu du modèle ou d’une liste.",
     "setSubmit": "{count, plural, one {Créer # cercle de lecture} other {Créer # cercles de lecture}}",
-    "created": "{count, plural, one {# cercle de lecture depuis la matrice} other {# cercles de lecture depuis la matrice}}",
+    "created": "{count, plural, one {# cercle de lecture créé depuis la matrice} other {# cercles de lecture créés depuis la matrice}}",
     "stepUp": "Lier un cercle de lecture à une matrice",
     "setInfo": "Ce cercle de lecture appartient à une matrice du modèle «{template}». Nom et personnes viennent de la colonne ; les modifier dans le procès-verbal.",
     "fromRow": "de la matrice «{template}» · {row}",

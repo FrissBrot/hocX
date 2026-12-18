@@ -121,6 +121,8 @@
     "until": "jusqu'au {date}",
     "valueWithColumn": "{value} ({column})",
     "noLabel": "Sans intitulé",
+    "originAuto": "automatique",
+    "originManual": "manuel",
     "listLink": "Liste ›",
     "openList": "Ouvrir la liste «{list}»",
     "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}",

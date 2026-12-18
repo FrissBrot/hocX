@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch, type BrowserApiFetchInit } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -94,9 +95,10 @@ function SuccessionDialog({ listId, entryId, stepUp, onClose, onDone }: {
           <span className="field-label">{t("note")}</span>
           <input value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
         </label>
+        {stepUp ? <StatusBanner tone="warning" message={t("circleWarning")} /> : null}
         <div className="table-toolbar-actions">
           <button type="button" className="button-secondary" onClick={onClose}>{tc("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={busy}>{t("successionAction")}</button>
+          <button type="submit" className="button-primary" disabled={busy}>{stepUp ? t("confirmWithMfa") : t("successionAction")}</button>
         </div>
       </ModalSaveForm>
     </Modal>
@@ -138,20 +140,23 @@ function HistoryPanel({ listId, entryId, onClose, onChanged }: {
       {rows === null ? <p className="muted">{tc("loading")}</p>
         : rows.length === 0 ? <p className="muted">{t("historyEmpty")}</p>
         : (
-          <ul className="la-history-list">
-            {rows.map((row) => (
-              <li key={row.assignment_id} className="la-history-row">
-                <span className="la-history-main">
-                  <strong>{row.person}</strong>
-                  {row.origin === "manual" ? <Badge variant="info">{t("manualBadge")}</Badge> : null}
-                </span>
-                <span className="muted num">{period(row)}</span>
-                {row.origin === "manual"
-                  ? <button type="button" className="button-ghost button-danger" onClick={() => void remove(row)}>{tc("delete")}</button>
-                  : <span />}
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="la-history-list">
+              {rows.map((row) => (
+                <li key={row.assignment_id} className="la-history-row">
+                  <span className="la-history-main">
+                    <strong>{row.person}</strong>
+                    <Badge variant={row.origin === "manual" ? "info" : "neutral"}>{row.origin === "manual" ? t("manualBadge") : t("autoBadge")}</Badge>
+                  </span>
+                  <span className="muted num">{period(row)}</span>
+                  {row.origin === "manual"
+                    ? <button type="button" className="button-ghost button-danger" onClick={() => void remove(row)}>{tc("delete")}</button>
+                    : <span />}
+                </li>
+              ))}
+            </ul>
+            <p className="field-help">{t("historyAutoNote")}</p>
+          </>
         )}
     </Modal>
   );

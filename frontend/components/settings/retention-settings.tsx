@@ -249,7 +249,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                         step={1}
                         value={drafts[rule.key]}
                         aria-invalid={invalid || undefined}
-                        aria-describedby={`${baseId}-${rule.key}-suffix`}
+                        aria-describedby={`${baseId}-${rule.key}-suffix ${baseId}-${rule.key}-hint${invalid ? ` ${baseId}-${rule.key}-error` : ""}`}
                         onChange={(event) => {
                           const raw = event.target.value;
                           setDrafts((current) => ({ ...current, [rule.key]: raw }));
@@ -259,7 +259,8 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                       />
                       <span className="muted" id={`${baseId}-${rule.key}-suffix`}>{t(`suffix.${rule.key}`)}</span>
                     </span>
-                    {invalid ? <span className="field-help">{t("valueRange", { max: rule.max })}</span> : null}
+                    <span className="field-help" id={`${baseId}-${rule.key}-hint`}>{t("rangeHint", { max: rule.max, initial: rule.initial })}</span>
+                    {invalid ? <span className="field-help" id={`${baseId}-${rule.key}-error`}>{t("valueRange", { max: rule.max })}</span> : null}
                   </div>
                 ) : null}
               </div>

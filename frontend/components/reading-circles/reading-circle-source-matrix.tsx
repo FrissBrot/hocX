@@ -300,11 +300,12 @@ export function MatrixMembers({ circle }: { circle: CircleRead }) {
   return (
     <div className="field-stack">
       <span className="field-label">{t("matrix.membersTitle", { count: people.length })}</span>
+      {circle.source ? <p className="field-help">{matrixSourceLabel(circle.source, t)}</p> : null}
       <ul className="u-flex u-wrap u-gap-2" aria-label={t("matrix.membersLabel")}>
         {people.map((member) => (
           <li key={member.id} className="tag-chip">
             <span>{member.label}</span>
-            <Badge variant={member.from_source ? "info" : "neutral"}>{member.from_source ? t("matrix.memberFromMatrix") : t("matrix.memberManual")}</Badge>
+            <Badge variant={member.from_source ? "neutral" : "info"}>{member.from_source ? t("matrix.memberFromMatrix") : t("matrix.memberManual")}</Badge>
             {member.lacks_login ? <Badge variant="neutral">{t("source.noLogin")}</Badge> : null}
             {!member.lacks_login && member.lacks_read ? <Badge variant="warning">{t("source.noRead")}</Badge> : null}
           </li>

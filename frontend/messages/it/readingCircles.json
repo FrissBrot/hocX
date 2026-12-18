@@ -223,7 +223,7 @@
     "setDescription": "Più circoli di lettura in una volta: ogni colonna spuntata della matrice diventa un circolo di lettura, con le persone della riga scelta.",
     "setEmpty": "Nessuna colonna con identificativo fisso. Le colonne richiedono un identificativo fisso dal modello o da un elenco.",
     "setSubmit": "{count, plural, one {Crea # circolo di lettura} other {Crea # circoli di lettura}}",
-    "created": "{count, plural, one {# cerchia di lettura dalla matrice} other {# cerchie di lettura dalla matrice}}",
+    "created": "{count, plural, one {# cerchia di lettura creata dalla matrice} other {# cerchie di lettura create dalla matrice}}",
     "stepUp": "Collega una cerchia di lettura a una matrice",
     "setInfo": "Questa cerchia di lettura appartiene a una matrice del modello «{template}». Nome e persone vengono dalla colonna; modificali nel verbale.",
     "fromRow": "dalla matrice «{template}» · {row}",

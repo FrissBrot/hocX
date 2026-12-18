@@ -223,7 +223,7 @@
     "setDescription": "Mehrere Lesekreise auf einmal: Jede angehakte Spalte der Matrix ergibt einen eigenen Lesekreis, Personen aus der gewählten Zeile.",
     "setEmpty": "Keine Spalten mit festen Kennungen. Spalten brauchen eine feste Kennung aus der Vorlage oder einer Liste.",
     "setSubmit": "{count, plural, one {# Lesekreis anlegen} other {# Lesekreise anlegen}}",
-    "created": "{count, plural, one {# Lesekreis aus der Matrix} other {# Lesekreise aus der Matrix}}",
+    "created": "{count, plural, one {# Lesekreis aus der Matrix angelegt} other {# Lesekreise aus der Matrix angelegt}}",
     "stepUp": "Lesekreis an eine Matrix binden",
     "setInfo": "Dieser Lesekreis gehört zu einer Matrix der Vorlage «{template}». Name und Personen kommen aus der Spalte; ändern im Protokoll.",
     "fromRow": "aus Matrix «{template}» · {row}",

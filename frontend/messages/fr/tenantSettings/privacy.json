@@ -233,6 +233,7 @@
       "years": "Ans"
     },
     "valueRange": "Nombre entier de 1 à {max}",
+    "rangeHint": "1–{max} · suggestion {initial}",
     "autoApplyHint": "Les images de la galerie restent toujours une proposition. Chaque action figure dans l’historique.",
     "save": "Enregistrer",
     "saved": "Conservation enregistrée.",

@@ -506,6 +506,10 @@
     "since": "seit {date}",
     "sinceUnknown": "seit unbekannt",
     "manualBadge": "nachgetragen",
+    "autoBadge": "automatisch",
+    "historyAutoNote": "Von Hand Nachgetragenes ändert der nächtliche Abgleich nie.",
+    "confirmWithMfa": "Mit zweitem Faktor bestätigen",
+    "circleWarning": "Das ändert auch den gesteuerten Lesekreis. Weil die Liste einen Lesekreis steuert, brauchst du deinen zweiten Faktor.",
     "deleteConfirm": "«{person}» aus dem Verlauf löschen?",
     "deleted": "Gelöscht."
   }
