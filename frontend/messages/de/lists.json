@@ -486,5 +486,27 @@
     "list_confidential_source": "Eine vertrauliche Liste lässt sich hier nicht als Quelle wählen.",
     "list_classification_bound": "Die Liste dient noch als Quelle (Verantwortliche, Abgabe, Matrix oder Kreis je Eintrag). Zuerst diese Verbindung lösen.",
     "classification_above_clearance": "Diese Stufe liegt über deiner eigenen Stufe."
+  },
+  "assignmentHistory": {
+    "successionAction": "Nachfolge",
+    "historyAction": "Verlauf",
+    "successionTitle": "Nachfolge erfassen",
+    "successionHint": "Eine Person übergibt per Datum an eine andere; Liste und Lesekreise werden nachgeführt.",
+    "fromUser": "Bisher",
+    "fromUserPlaceholder": "Person wählen",
+    "toUser": "Neu",
+    "toUserPlaceholder": "Person wählen",
+    "onDate": "Wechsel per",
+    "note": "Notiz",
+    "successionRequired": "Bisher, Neu und das Datum sind Pflicht.",
+    "successionDone": "Nachfolge erfasst.",
+    "saveFailed": "Konnte nicht gespeichert werden.",
+    "historyTitle": "Verlauf des Eintrags",
+    "historyEmpty": "Noch keine Einträge im Verlauf.",
+    "since": "seit {date}",
+    "sinceUnknown": "seit unbekannt",
+    "manualBadge": "nachgetragen",
+    "deleteConfirm": "«{person}» aus dem Verlauf löschen?",
+    "deleted": "Gelöscht."
   }
 }

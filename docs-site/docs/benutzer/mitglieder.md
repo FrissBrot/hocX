@@ -103,7 +103,9 @@ in hocX bearbeitbar ([Details](externe-quellen.md#hitobito-abgleich)).
 
 Auf der Personenseite steht die Karte **Funktionen und Zuweisungen**. Er zeigt, welchem Eintrag
 einer Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder
-«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.
+«Kommission: Finanzen». Wer Listen bearbeiten darf (Recht «Sitzungen bearbeiten»), pflegt den
+Verlauf direkt hier ([Verlauf pflegen](#funktionen-verlauf)); wer die Person nur ansehen darf, sieht
+die Karte nur lesend.
 
 - Es erscheinen nur Listen mit dem Schalter **Im Profil zeigen** ([Listen](listen.md#profil)) und
   immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.
@@ -113,6 +115,21 @@ einer Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2
 - Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.
 - **Liste ›** führt zur Liste, nur für wer Listen bearbeiten darf.
 - Unter **Mein Profil › Angaben** sieht jede Person ihre eigenen Funktionen und Zuweisungen.
+
+### Verlauf pflegen {#funktionen-verlauf}
+
+Mit dem Recht «Sitzungen bearbeiten» stehen auf der Karte Pflege-Aktionen bereit:
+
+- **Datum korrigieren** (im Menü einer Zeile): Bei einer laufenden Zuweisung lässt sich nur das
+  **Von** korrigieren; es hat in «seit» Vorrang vor dem abgeglichenen Datum. Bei einer beendeten
+  Zuweisung lassen sich **Von** und **Bis** setzen. Dazu gehört eine optionale **Notiz**.
+- **Frühere Funktion nachtragen**: eine Besetzung, die ganz in der Vergangenheit liegt. Liste wählen,
+  eine **Bezeichnung** eingeben (falls kein Eintrag passt), **Von** und **Bis** angeben (beide Pflicht).
+- **Löschen** erscheint im Zeilen-Menü nur bei von Hand nachgetragenen Zeilen; abgeglichene Zeilen
+  ändern sich nur über die Liste selbst.
+
+Eine Person kann sich im selben Eintrag nicht überschneiden. Den Wechsel von einer Person zur
+nächsten erfasst man in der Liste mit **Nachfolge** ([Listen](listen.md#nachfolge-verlauf)).
 
 ### Funktions-Liste {#funktions-liste}
 

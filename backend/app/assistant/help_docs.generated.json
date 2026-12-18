@@ -3242,12 +3242,12 @@
    "part": 0
   },
   {
-   "id": "listen#klassifizierung#22",
+   "id": "listen#nachfolge-verlauf#22",
    "page": "benutzer/listen/",
-   "anchor": "klassifizierung",
+   "anchor": "nachfolge-verlauf",
    "page_title": "Listen",
-   "heading": "Klassifizierung",
-   "text": "Jede Liste hat eine Stufe: Intern (Standard) oder Vertraulich. Beim Anlegen stellst du sie im\nBereich Klassifizierung mit dem Schalter Vertraulich ein, bei einer bestehenden Liste über\nStufe ändern. Vertrauliche Listen tragen in der Übersicht und in der Auswahl «Liste anzeigen» im\nProtokoll das Kennzeichen Vertraulich.\nEine vertrauliche Liste:\n- sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.\n Allen anderen fehlt sie ganz: in den Listen, im Profil, im Block «Personen anzeigen», in der Suche,\n im Document Studio, in der Statistik und in der historischen Ansicht.\n- erreichen der KI-Assistent, der Claude-Connector und die Abgabebox nie. Der KI-Assistent liest sie\n nur in einer Frage, für die du vertrauliche Inhalte ausdrücklich bestätigt hast.\n- lässt sich nicht als Quelle für Verantwortliche, für Abgaben, für Matrix-Spalten und für\n Kreise aus Gruppenliste wählen (sonst wären ihre Einträge über diese Wege sichtbar). Sie hat\n darum keine Spalte «Verantwortliche». Ein Lesekreis aus einer Personenspalte bleibt möglich.\n- macht ein Protokoll vertraulich, sobald es einen Block aus der Liste enthält (Liste anzeigen,\n Zeile aus Liste oder ",
+   "heading": "Nachfolge und Verlauf",
+   "text": "Bei einer Liste mit Im Profil zeigen stehen je Eintrag zwei Aktionen bereit (Recht «Sitzungen\nbearbeiten»):\n- Nachfolge: eine Person übergibt per Datum an eine andere. hocX trägt die neue Person im Eintrag\n ein und nimmt die bisherige heraus – über den normalen Weg, damit Lesekreise mitlaufen. Im Verlauf\n endet die bisherige Zuweisung am Wechseldatum, die neue beginnt dort. Steuert die Liste Lesekreise,\n verlangt die Nachfolge wie jede Änderung einen zweiten Faktor.\n- Verlauf: zeigt alle bisherigen und laufenden Besetzungen dieses Eintrags mit Zeitraum. Von Hand\n nachgetragene Zeilen lassen sich hier löschen.\nDatum korrigieren und frühere Funktionen nachtragen geht auf der Personenseite unter\nFunktionen und Zuweisungen.",
    "part": 0
   },
   {
@@ -3256,11 +3256,20 @@
    "anchor": "klassifizierung",
    "page_title": "Listen",
    "heading": "Klassifizierung",
+   "text": "Jede Liste hat eine Stufe: Intern (Standard) oder Vertraulich. Beim Anlegen stellst du sie im\nBereich Klassifizierung mit dem Schalter Vertraulich ein, bei einer bestehenden Liste über\nStufe ändern. Vertrauliche Listen tragen in der Übersicht und in der Auswahl «Liste anzeigen» im\nProtokoll das Kennzeichen Vertraulich.\nEine vertrauliche Liste:\n- sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.\n Allen anderen fehlt sie ganz: in den Listen, im Profil, im Block «Personen anzeigen», in der Suche,\n im Document Studio, in der Statistik und in der historischen Ansicht.\n- erreichen der KI-Assistent, der Claude-Connector und die Abgabebox nie. Der KI-Assistent liest sie\n nur in einer Frage, für die du vertrauliche Inhalte ausdrücklich bestätigt hast.\n- lässt sich nicht als Quelle für Verantwortliche, für Abgaben, für Matrix-Spalten und für\n Kreise aus Gruppenliste wählen (sonst wären ihre Einträge über diese Wege sichtbar). Sie hat\n darum keine Spalte «Verantwortliche». Ein Lesekreis aus einer Personenspalte bleibt möglich.\n- macht ein Protokoll vertraulich, sobald es einen Block aus der Liste enthält (Liste anzeigen,\n Zeile aus Liste oder ",
+   "part": 0
+  },
+  {
+   "id": "listen#klassifizierung#24",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
    "text": "«Personen anzeigen» mit Spalte, Gruppe oder Quelle aus der Liste) – schon im\n offenen Protokoll, ohne Ausnahme.\n- macht ein Dokument aus dem Document Studio vertraulich, das die Liste enthält.\nHochstufen dürfen alle, die Listen bearbeiten. Dient die Liste noch als Quelle (Verantwortliche,\nAbgabe, Matrix oder Kreis je Eintrag), lehnt hocX das ab und nennt die Verbindungen; zuerst diese\nlösen. Senken darf nur, wer die Einstellungen verwaltet, mit Begründung und Bestätigung mit dem\nzweiten Faktor. Jede Änderung wird protokolliert.\nBestehende Listen blieben beim Update auf diese Version Intern. Listen mit Spalten, deren Titel\nauf heikle Angaben deutet (z. B. Telefon, Adresse, Geburtsdatum, Gesundheit, Allergie), tragen in der\nÜbersicht den Hinweis Prüfen, ob vertraulich. Ob die Liste vertraulich sein soll, entscheidest du.",
    "part": 1
   },
   {
-   "id": "listen#lesekreise#24",
+   "id": "listen#lesekreise#25",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -3269,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#25",
+   "id": "listen#loeschen#26",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -3355,11 +3364,20 @@
    "anchor": "funktionen",
    "page_title": "Mitglieder & Logins",
    "heading": "Funktionen und Zuweisungen",
-   "text": "Auf der Personenseite steht die Karte Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
+   "text": "Auf der Personenseite steht die Karte Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Wer Listen bearbeiten darf (Recht «Sitzungen bearbeiten»), pflegt den\nVerlauf direkt hier (Verlauf pflegen); wer die Person nur ansehen darf, sieht\ndie Karte nur lesend.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
    "part": 0
   },
   {
-   "id": "mitglieder#funktions-liste#9",
+   "id": "mitglieder#funktionen-verlauf#9",
+   "page": "benutzer/mitglieder/",
+   "anchor": "funktionen-verlauf",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Verlauf pflegen",
+   "text": "Mit dem Recht «Sitzungen bearbeiten» stehen auf der Karte Pflege-Aktionen bereit:\n- Datum korrigieren (im Menü einer Zeile): Bei einer laufenden Zuweisung lässt sich nur das\n Von korrigieren; es hat in «seit» Vorrang vor dem abgeglichenen Datum. Bei einer beendeten\n Zuweisung lassen sich Von und Bis setzen. Dazu gehört eine optionale Notiz.\n- Frühere Funktion nachtragen: eine Besetzung, die ganz in der Vergangenheit liegt. Liste wählen,\n eine Bezeichnung eingeben (falls kein Eintrag passt), Von und Bis angeben (beide Pflicht).\n- Löschen erscheint im Zeilen-Menü nur bei von Hand nachgetragenen Zeilen; abgeglichene Zeilen\n ändern sich nur über die Liste selbst.\nEine Person kann sich im selben Eintrag nicht überschneiden. Den Wechsel von einer Person zur\nnächsten erfasst man in der Liste mit Nachfolge (Listen).",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#funktions-liste#10",
    "page": "benutzer/mitglieder/",
    "anchor": "funktions-liste",
    "page_title": "Mitglieder & Logins",
@@ -3368,7 +3386,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login#10",
+   "id": "mitglieder#login#11",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3377,7 +3395,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#11",
+   "id": "mitglieder#einladung#12",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3386,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#12",
+   "id": "mitglieder#login-entziehen#13",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3395,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#13",
+   "id": "mitglieder#import#14",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
@@ -3404,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#14",
+   "id": "mitglieder#loeschen#15",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3413,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#15",
+   "id": "mitglieder#datenauskunft#16",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",

@@ -1116,6 +1116,8 @@ class ListAssignment(Base):
                              ondelete="CASCADE", name="fk_list_assignment_list"),
         ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_list_assignment_user"),
         CheckConstraint("valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from", name="ck_list_assignment_period"),
+        CheckConstraint("origin IN ('sync', 'manual')", name="ck_list_assignment_origin"),
+        CheckConstraint("char_length(coalesce(note, '')) <= 200", name="ck_list_assignment_note"),
         Index("idx_list_assignment_user", "tenant_id", "user_id"),
         Index("idx_list_assignment_list", "tenant_id", "list_definition_id"),
         Index("idx_list_assignment_running", "list_definition_id", postgresql_where=text("valid_to IS NULL")),
@@ -1124,6 +1126,9 @@ class ListAssignment(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     list_definition_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     list_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_entry.id", ondelete="SET NULL"))
@@ -1133,6 +1138,13 @@ class ListAssignment(Base):
     valid_to: Mapped[date | None] = mapped_column(Date)
     label_text: Mapped[str | None] = mapped_column(Text)
     column_title: Mapped[str | None] = mapped_column(Text)
+    # P10 (1810): von Hand pflegbarer Verlauf. ``manual``-Zeilen rührt der Nachtlauf nie an.
+    origin: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'sync'"), default="sync")
+    # Korrigierter Beginn einer laufenden ``sync``-Zeile; Vorrang in «Seit», wenn gefüllt.
+    manual_valid_from: Mapped[date | None] = mapped_column(Date)
+    edited_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL", name="fk_list_assignment_edited_by"))
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 

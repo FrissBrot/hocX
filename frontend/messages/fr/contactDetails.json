@@ -123,7 +123,29 @@
     "noLabel": "Sans intitulé",
     "listLink": "Liste ›",
     "openList": "Ouvrir la liste «{list}»",
-    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}"
+    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}",
+    "edit": {
+      "addHistory": "Ajouter une fonction passée",
+      "menuLabel": "Actions pour {value}",
+      "correctDate": "Corriger la date",
+      "correctTitle": "Corriger la date",
+      "correctRunningHint": "Pour une affectation en cours, seul le début peut être corrigé ; il prime dans « Depuis ».",
+      "validFrom": "Du",
+      "validTo": "Au",
+      "note": "Remarque",
+      "addTitle": "Ajouter une fonction passée",
+      "addHint": "Une affectation passée entièrement révolue.",
+      "list": "Liste",
+      "listPlaceholder": "Choisir une liste",
+      "label": "Désignation",
+      "labelPlaceholder": "p. ex. Caissier (si aucune entrée ne convient)",
+      "addRequired": "La liste ainsi que Du et Au sont obligatoires.",
+      "added": "Ajouté.",
+      "saved": "Enregistré.",
+      "saveFailed": "Impossible d’enregistrer.",
+      "deleted": "Supprimé.",
+      "deleteConfirm": "Supprimer « {value} » de l’historique ?"
+    }
   },
   "age": "{years, plural, one {# an} other {# ans}}"
 }

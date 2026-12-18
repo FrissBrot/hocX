@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { StructuredListTable } from "@/components/lists/structured-list-table";
+import { EntryAssignmentActions } from "@/components/lists/entry-assignment-actions";
 import { HistoricalEditConfirmModal, HistoricalViewBanner, ReconstructionBanner } from "@/components/ui/historical-view-banner";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -553,6 +554,18 @@ export function ListManager({
                         : isReconstructing
                           ? deleteDraftEntry
                           : deleteHistoricalEntry
+                    }
+                    entryActions={
+                      isLive && selectedList.show_in_profile
+                        ? (entryId) => (
+                            <EntryAssignmentActions
+                              listId={selectedList.id}
+                              entryId={entryId}
+                              stepUp={stepUpFor(selectedList.id)}
+                              onChanged={() => void reloadEntries(selectedList.id)}
+                            />
+                          )
+                        : undefined
                     }
                   />
                 )

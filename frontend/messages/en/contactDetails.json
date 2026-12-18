@@ -123,7 +123,29 @@
     "noLabel": "No label",
     "listLink": "List ›",
     "openList": "Open list «{list}»",
-    "history": "{count, plural, one {Earlier (# entry)} other {Earlier (# entries)}}"
+    "history": "{count, plural, one {Earlier (# entry)} other {Earlier (# entries)}}",
+    "edit": {
+      "addHistory": "Add past function",
+      "menuLabel": "Actions for {value}",
+      "correctDate": "Correct date",
+      "correctTitle": "Correct date",
+      "correctRunningHint": "For an ongoing assignment only the start can be corrected; it takes precedence in “since”.",
+      "validFrom": "From",
+      "validTo": "To",
+      "note": "Note",
+      "addTitle": "Add past function",
+      "addHint": "A past assignment that lies entirely in the past.",
+      "list": "List",
+      "listPlaceholder": "Choose a list",
+      "label": "Label",
+      "labelPlaceholder": "e.g. Treasurer (if no entry fits)",
+      "addRequired": "List, from and to are required.",
+      "added": "Added.",
+      "saved": "Saved.",
+      "saveFailed": "Could not be saved.",
+      "deleted": "Deleted.",
+      "deleteConfirm": "Remove “{value}” from the history?"
+    }
   },
   "age": "{years, plural, one {# year} other {# years}}"
 }

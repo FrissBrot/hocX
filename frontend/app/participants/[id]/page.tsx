@@ -68,7 +68,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
         ownUserId={session.user?.id ?? null}
         tenantRequiresMfa={Boolean(session.current_tenant?.require_mfa)}
         assignmentsSection={assignments ? (
-          <PersonAssignmentsSection rows={assignments} />
+          <PersonAssignmentsSection rows={assignments} canEdit={can(session, "meetings.edit")} personId={id} />
         ) : null}
       />
     </AppShell>

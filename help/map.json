@@ -1344,6 +1344,78 @@
         "fr": "rappel envoyer en retard",
         "it": "sollecito inviare scaduto"
       }
+    },
+    {
+      "id": "participants.assignments_history",
+      "kind": "action",
+      "route": "/participants",
+      "title_key": "contactDetails.assignments.edit.addHistory",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/mitglieder/",
+        "anchor": "funktionen-verlauf"
+      },
+      "hint": {
+        "de": "Verlauf einer Person pflegen: Datum korrigieren und frühere Funktion nachtragen.",
+        "en": "Maintain a person's history: correct a date and add a past function.",
+        "fr": "Gérer l'historique d'une personne : corriger une date et ajouter une fonction passée.",
+        "it": "Gestire lo storico di una persona: correggere una data e aggiungere una funzione passata."
+      },
+      "keywords": {
+        "de": "verlauf funktion zuweisung datum korrigieren nachtragen früher",
+        "en": "history function assignment date correct add past",
+        "fr": "historique fonction affectation date corriger ajouter passé",
+        "it": "storico funzione assegnazione data correggere aggiungere passato"
+      }
+    },
+    {
+      "id": "lists.succession",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.assignmentHistory.successionAction",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "nachfolge-verlauf"
+      },
+      "hint": {
+        "de": "Nachfolge erfassen: eine Person übergibt per Datum an eine andere.",
+        "en": "Record a succession: one person hands over to another on a date.",
+        "fr": "Enregistrer une succession : une personne transmet à une autre à une date.",
+        "it": "Registrare una successione: una persona subentra a un'altra a una data."
+      },
+      "keywords": {
+        "de": "nachfolge übergabe wechsel person eintrag verlauf",
+        "en": "succession handover change person entry history",
+        "fr": "succession passation changement personne entrée historique",
+        "it": "successione passaggio cambio persona voce storico"
+      }
+    },
+    {
+      "id": "lists.assignment_history",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.assignmentHistory.historyAction",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "nachfolge-verlauf"
+      },
+      "hint": {
+        "de": "Verlauf eines Eintrags: alle bisherigen und laufenden Besetzungen mit Zeitraum.",
+        "en": "History of an entry: all past and current holders with period.",
+        "fr": "Historique d'une entrée : toutes les affectations passées et en cours avec période.",
+        "it": "Storico di una voce: tutte le assegnazioni passate e in corso con periodo."
+      },
+      "keywords": {
+        "de": "verlauf eintrag besetzung zeitraum historie liste",
+        "en": "history entry holder period list",
+        "fr": "historique entrée affectation période liste",
+        "it": "storico voce assegnazione periodo elenco"
+      }
     }
   ]
 }

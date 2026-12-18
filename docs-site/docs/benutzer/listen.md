@@ -281,6 +281,21 @@ welchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine andere
 
 Die [Funktions-Liste](mitglieder.md#funktions-liste) erscheint immer im Profil.
 
+## Nachfolge und Verlauf {#nachfolge-verlauf}
+
+Bei einer Liste mit **Im Profil zeigen** stehen je Eintrag zwei Aktionen bereit (Recht «Sitzungen
+bearbeiten»):
+
+- **Nachfolge**: eine Person übergibt per Datum an eine andere. hocX trägt die neue Person im Eintrag
+  ein und nimmt die bisherige heraus – über den normalen Weg, damit Lesekreise mitlaufen. Im Verlauf
+  endet die bisherige Zuweisung am Wechseldatum, die neue beginnt dort. Steuert die Liste Lesekreise,
+  verlangt die Nachfolge wie jede Änderung einen zweiten Faktor.
+- **Verlauf**: zeigt alle bisherigen und laufenden Besetzungen dieses Eintrags mit Zeitraum. Von Hand
+  nachgetragene Zeilen lassen sich hier löschen.
+
+Datum korrigieren und frühere Funktionen nachtragen geht auf der Personenseite unter
+[Funktionen und Zuweisungen](mitglieder.md#funktionen-verlauf).
+
 ## Klassifizierung {#klassifizierung}
 
 Jede Liste hat eine Stufe: **Intern** (Standard) oder **Vertraulich**. Beim Anlegen stellst du sie im
