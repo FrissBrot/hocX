@@ -53,6 +53,10 @@ doppelten Buchhaltung anzeigen. Die Diagramme rechnen mit denselben Zahlen wie d
 stehen als Block im Protokoll und als Baustein im Document Studio zur Verfügung; im abgeschlossenen
 Protokoll und im PDF sind die Werte eingefroren.
 
+Unter jedem Diagramm lässt sich mit **Werte als Tabelle** die genaue Zahlenreihe aufklappen. Beim
+Jahresvergleich steht dort auch die **Veränderung** gegenüber dem Vorjahr; eine deutliche Zu- oder
+Abnahme ist als **auffällig** markiert.
+
 ## Gruppen {#gruppen}
 
 Gruppen sind die Einträge einer [Stammliste](listen.md#gruppen-statistik), die im Listenformular

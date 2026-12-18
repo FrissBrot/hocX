@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileSection } from "@/components/settings/profile-section";
 import { Modal } from "@/components/ui/modal";
+import { useRadioGroupKeys } from "@/components/ui/segmented-control";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
@@ -33,6 +34,13 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false }: {
   const [moneyNumbers, setMoneyNumbers] = useState<Record<string, string>>({});
   const [moneyAccounts, setMoneyAccounts] = useState<AccountingSettings["money_accounts"]>(initialSettings?.money_accounts ?? []);
   const [busy, setBusy] = useState(false);
+  // Kontenrahmen als Radio-Kartengruppe (Pfeiltasten, Pos1/Ende) – wie die Methode-Karten in
+  // finance-books-settings (PR 548), damit der Dialog ganz ohne Maus bedienbar ist.
+  const chartItemProps = useRadioGroupKeys(
+    CHARTS.length,
+    CHARTS.indexOf(chart),
+    (index) => setChart(CHARTS[index]),
+  );
 
   if (!settings || settings.feature === null) return null;
   const locked = readOnly || settings.feature !== "full";
@@ -141,19 +149,24 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false }: {
           <div className="finance-accounting-wizard">
             <p className="field-help">{t("accountingChartIntro")}</p>
             <div className="finance-accounting-charts" role="radiogroup" aria-label={t("accountingChartLabel")}>
-              {CHARTS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={chart === key}
-                  className={`finance-accounting-chart-card${chart === key ? " finance-accounting-chart-card-active" : ""}`}
-                  onClick={() => setChart(key)}
-                >
-                  <span className="finance-accounting-chart-name">{t(`accountingChart.${key}`)}</span>
-                  <span className="muted finance-accounting-chart-desc">{t(`accountingChartDesc.${key}`)}</span>
-                </button>
-              ))}
+              {CHARTS.map((key, index) => {
+                const { ref, ...keys } = chartItemProps(index);
+                return (
+                  <button
+                    key={key}
+                    ref={ref}
+                    type="button"
+                    role="radio"
+                    aria-checked={chart === key}
+                    className={`finance-accounting-chart-card${chart === key ? " finance-accounting-chart-card-active" : ""}`}
+                    onClick={() => setChart(key)}
+                    {...keys}
+                  >
+                    <span className="finance-accounting-chart-name">{t(`accountingChart.${key}`)}</span>
+                    <span className="muted finance-accounting-chart-desc">{t(`accountingChartDesc.${key}`)}</span>
+                  </button>
+                );
+              })}
             </div>
             <p className="field-help">{t("accountingChartNote")}</p>
           </div>

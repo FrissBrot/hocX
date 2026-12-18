@@ -49,7 +49,15 @@
     "projected": "Projection",
     "overdue": "Overdue",
     "open": "Open",
-    "balance": "Balance"
+    "balance": "Balance",
+    "valuesTable": "Values as table",
+    "colGroup": "Group",
+    "colChange": "Change",
+    "colMonth": "Month",
+    "colAccount": "Cash account",
+    "changeUp": "▲ up sharply",
+    "changeDown": "▼ down sharply",
+    "changeNew": "new"
   },
   "financeDeficit": "Deficit",
   "financeMonthTooltip": "{month}: {value}",

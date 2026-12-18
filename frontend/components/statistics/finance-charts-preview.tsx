@@ -8,11 +8,15 @@
 // Personendaten. FinanceChart zeichnet genau ein Diagramm (Protokoll-Block), FinanceChartsPreview
 // alle fünf (Statistikseite). Die Beschriftungen kommen als `labels` vom Aufrufer (jede Route aus
 // ihrem eigenen Übersetzungs-Bereich; der Baustein selbst bindet keinen Namespace).
+import { useState } from "react";
 import type { useTranslations } from "next-intl";
 import {
   Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
+import { ActionIcon } from "@/components/ui/action-icons";
+import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table";
 import type { FinanceCharts } from "@/types/api";
 
 type T = ReturnType<typeof useTranslations>;
@@ -218,17 +222,181 @@ const ALL_TYPES: FinanceChartType[] = [
   "finance_group_year", "finance_month_trend", "finance_projection", "finance_open_items", "finance_account_balance",
 ];
 
+// ── Aufklappbare Wertetabelle und «Auffälligkeiten»-Markierung (FD-Feinschliff 1.18, Mockup Nr. 50)
+// Rein darstellend auf denselben Aggregat-Daten wie die Diagramme; hocX rechnet, nicht das Modell.
+// Nur in der Statistik-Sicht (FinanceChartsPreview); der Protokoll-Block (FinanceChart) bleibt gleich.
+
+/** Prozent-Veränderung einer Gruppe als auffällig (deutlich), wenn sie ±50 % oder mehr beträgt. */
+const SIGNIFICANT_CHANGE = 0.5;
+
+function percentFormatter(locale: string): Intl.NumberFormat {
+  return new Intl.NumberFormat(`${locale}-CH`, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+}
+
+/** Gibt es für diesen Diagrammtyp Werte, die eine Tabelle füllen? */
+function hasTableData(chartType: FinanceChartType, data: FinanceCharts): boolean {
+  switch (chartType) {
+    case "finance_group_year": return data.group_year.income.length + data.group_year.expense.length > 0;
+    case "finance_month_trend": return data.month_trend.length > 0;
+    case "finance_projection": return data.projection != null;
+    case "finance_open_items": return data.open_items.length > 0;
+    case "finance_account_balance": return data.account_balances.length > 0;
+  }
+}
+
+/** Veränderung laufendes Jahr ↔ Vorjahr: Prozentwert plus, bei deutlicher Änderung, eine Markierung. */
+function ChangeCell({ current, prior, locale, t }: { current: number; prior: number; locale: string; t: T }) {
+  if (prior === 0) {
+    if (current === 0) return <span className="muted">–</span>;
+    return <Badge variant="info">{t("financeCharts.changeNew")}</Badge>;
+  }
+  const ratio = (current - prior) / Math.abs(prior);
+  const significant = Math.abs(ratio) >= SIGNIFICANT_CHANGE;
+  return (
+    <span className="fd-chart-change">
+      <span className="num">{percentFormatter(locale).format(ratio)}</span>
+      {significant ? (
+        <Badge variant="warning">{ratio > 0 ? t("financeCharts.changeUp") : t("financeCharts.changeDown")}</Badge>
+      ) : null}
+    </span>
+  );
+}
+
+/** Die Werte eines Diagramms als Tabelle (Design-Baustein DataTable), mit Veränderung je Gruppe. */
+function ValueTable({ chartType, data, labels, locale, t }: { chartType: FinanceChartType; data: FinanceCharts; labels: FinanceChartLabels; locale: string; t: T }) {
+  const fmt = money(data.currency, locale);
+  const currentLabel = data.group_year.current_label ?? labels.current;
+  const priorLabel = data.group_year.prior_label ?? labels.prior;
+  const hasPrior = data.group_year.prior_label != null;
+
+  if (chartType === "finance_group_year") {
+    const groups = [...data.group_year.income, ...data.group_year.expense];
+    return (
+      <DataTable
+        density="compact"
+        columns={[
+          t("financeCharts.colGroup"),
+          { key: "cur", label: currentLabel, numeric: true },
+          ...(hasPrior ? [{ key: "prior", label: priorLabel, numeric: true }, t("financeCharts.colChange")] : []),
+        ]}
+      >
+        {groups.map((g) => (
+          <tr key={`${g.name}-${g.number ?? ""}`}>
+            <td>{g.name}</td>
+            <td className="num num-end">{fmt(g.current_rappen)}</td>
+            {hasPrior ? <td className="num num-end">{fmt(g.prior_rappen)}</td> : null}
+            {hasPrior ? <td><ChangeCell current={g.current_rappen} prior={g.prior_rappen} locale={locale} t={t} /></td> : null}
+          </tr>
+        ))}
+      </DataTable>
+    );
+  }
+
+  if (chartType === "finance_month_trend") {
+    const hasTrendPrior = data.month_trend.some((p) => p.prior_net_rappen != null);
+    return (
+      <DataTable
+        density="compact"
+        columns={[
+          t("financeCharts.colMonth"),
+          { key: "cur", label: currentLabel, numeric: true },
+          ...(hasTrendPrior ? [{ key: "prior", label: priorLabel, numeric: true }] : []),
+        ]}
+      >
+        {data.month_trend.map((p) => (
+          <tr key={p.month}>
+            <td>{monthLabel(p.month, locale)}</td>
+            <td className="num num-end">{fmt(p.current_net_rappen)}</td>
+            {hasTrendPrior ? <td className="num num-end">{p.prior_net_rappen != null ? fmt(p.prior_net_rappen) : "–"}</td> : null}
+          </tr>
+        ))}
+      </DataTable>
+    );
+  }
+
+  if (chartType === "finance_projection" && data.projection) {
+    const p = data.projection;
+    const projRows = [
+      { name: labels.income, toDate: p.income_to_date_rappen, projected: p.income_projected_rappen },
+      { name: labels.expenses, toDate: p.expense_to_date_rappen, projected: p.expense_projected_rappen },
+      { name: labels.result, toDate: p.result_to_date_rappen, projected: p.result_projected_rappen },
+    ];
+    return (
+      <DataTable
+        density="compact"
+        columns={["", { key: "toDate", label: labels.toDate, numeric: true }, { key: "projected", label: labels.projected, numeric: true }]}
+      >
+        {projRows.map((r) => (
+          <tr key={r.name}>
+            <td>{r.name}</td>
+            <td className="num num-end">{fmt(r.toDate)}</td>
+            <td className="num num-end">{fmt(r.projected)}</td>
+          </tr>
+        ))}
+      </DataTable>
+    );
+  }
+
+  if (chartType === "finance_open_items") {
+    return (
+      <DataTable
+        density="compact"
+        columns={[t("financeCharts.colMonth"), { key: "overdue", label: labels.overdue, numeric: true }, { key: "open", label: labels.open, numeric: true }]}
+      >
+        {data.open_items.map((p) => (
+          <tr key={p.month}>
+            <td>{monthLabel(p.month, locale)}</td>
+            <td className="num num-end">{fmt(p.overdue_rappen)}</td>
+            <td className="num num-end">{fmt(p.open_rappen)}</td>
+          </tr>
+        ))}
+      </DataTable>
+    );
+  }
+
+  // finance_account_balance
+  return (
+    <DataTable density="compact" columns={[t("financeCharts.colAccount"), { key: "balance", label: labels.balance, numeric: true }]}>
+      {data.account_balances.map((p) => (
+        <tr key={`${p.book_name ?? ""}-${p.account_name}`}>
+          <td>{p.book_name ? `${p.book_name}: ${p.account_name}` : p.account_name}</td>
+          <td className="num num-end">{fmt(p.balance_rappen)}</td>
+        </tr>
+      ))}
+    </DataTable>
+  );
+}
+
 /** Alle fünf Diagramme untereinander (Statistikseite, Bereich Finanzen). */
 export function FinanceChartsPreview({ data, t, locale }: { data: FinanceCharts; t: T; locale: string }) {
   const labels = labelsFromStatistics(t);
+  const [openTables, setOpenTables] = useState<Set<FinanceChartType>>(new Set());
+  const toggleTable = (type: FinanceChartType) =>
+    setOpenTables((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
   return (
     <div className="fd-charts">
       {ALL_TYPES.map((type) => {
         if (type === "finance_projection" && !data.projection) return null;
+        const open = openTables.has(type);
+        const showTable = hasTableData(type, data);
         return (
           <div key={type} className="fd-chart-panel">
             <h4 className="fd-chart-title">{t(TITLE_KEY[type])}</h4>
             <FinanceChart chartType={type} data={data} labels={labels} locale={locale} />
+            {showTable ? (
+              <div className="fd-chart-values">
+                <button type="button" className="fd-chart-values-toggle" aria-expanded={open} onClick={() => toggleTable(type)}>
+                  <ActionIcon name={open ? "chevronDown" : "chevronRight"} />
+                  {t("financeCharts.valuesTable")}
+                </button>
+                {open ? <ValueTable chartType={type} data={data} labels={labels} locale={locale} t={t} /> : null}
+              </div>
+            ) : null}
           </div>
         );
       })}
