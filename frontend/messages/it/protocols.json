@@ -822,6 +822,15 @@
         "both": "trovato anche dall’IA",
         "suggested": "suggerito dall’IA"
       },
+      "confidential": {
+        "title": "Controllare anche i blocchi riservati?",
+        "intro": "{count, plural, one {# blocco è riservato e non è stato inviato all’IA} other {# blocchi sono riservati e non sono stati inviati all’IA}}.",
+        "privacy": "Se li includi, degli estratti vengono inviati in forma anonimizzata al fornitore di IA – registrato e conta come 2 domande.",
+        "confirm": "Controlla con i blocchi riservati",
+        "decline": "Non controllare",
+        "expired": "La conferma è scaduta. Esegui di nuovo il controllo.",
+        "done": "{count, plural, one {Controllato incl. # blocco riservato} other {Controllato incl. # blocchi riservati}}"
+      },
       "toast": {
         "ignored": "Avviso ignorato.",
         "muted": "Questo tipo non ti verrà più suggerito.",

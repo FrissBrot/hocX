@@ -229,5 +229,56 @@ describe("Abschluss-Check im Dialog «Protokoll abschliessen»", () => {
     fireEvent.click(await screen.findByRole("button", { name: /1 Hinweis/ }));
     expect(screen.queryByText(/KI/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Genauer prüfen/ })).toBeNull();
+    // Ohne KI-Stufe (kein ai-Feld) erscheint auch die Bestätigung «Vertrauliche Blöcke mitprüfen?» nicht.
+    expect(screen.queryByRole("region", { name: "Auch vertrauliche Blöcke prüfen?" })).toBeNull();
+  });
+
+  it("fragt «Auch vertrauliche Blöcke prüfen?» und prüft auf Wunsch anonymisiert mit (Nr. 23)", async () => {
+    const mock = mockApi(result([todoNoDue], { ai: { confidential_blocks: 2, can_include_confidential: true } }));
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: /1 Hinweis/ }));
+    const card = screen.getByRole("region", { name: "Auch vertrauliche Blöcke prüfen?" });
+    expect(within(card).getByText(/2 Blöcke sind vertraulich und wurden nicht an die KI geschickt/)).toBeTruthy();
+    expect(within(card).getByText(/zählt wie 2 Fragen/)).toBeTruthy();
+
+    // Bestätigt je Prüfung: erst nach dem Klick geht der Lauf mit include_confidential hinaus.
+    mock.set(result([todoNoDue], { ai: { confidential_blocks: 2, confidential_included: true } }));
+    fireEvent.click(within(card).getByRole("button", { name: "Mit vertraulichen Blöcken prüfen" }));
+    await screen.findByText("Geprüft inkl. 2 vertraulicher Blöcke");
+    expect(screen.queryByRole("region", { name: "Auch vertrauliche Blöcke prüfen?" })).toBeNull();
+    const withConfidential = api.browserApiFetch.mock.calls.find(
+      ([path, init]) => String(path).endsWith("/close-check") && init?.method === "POST" && init?.body,
+    );
+    expect(JSON.parse(withConfidential?.[1].body)).toEqual({ include_confidential: true });
+  });
+
+  it("blendet die Bestätigung auf «Nicht prüfen» aus und zeigt sie ohne Recht nie (Nr. 23)", async () => {
+    mockApi(result([todoNoDue], { ai: { confidential_blocks: 3, can_include_confidential: true } }));
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: /1 Hinweis/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Nicht prüfen" }));
+    expect(screen.queryByRole("region", { name: "Auch vertrauliche Blöcke prüfen?" })).toBeNull();
+
+    mockApi(result([todoNoDue], { ai: { confidential_blocks: 3, can_include_confidential: false } }));
+    const noRight = render(<CloseCheckDialogSection protocolId="p2" active host={{}} />);
+    fireEvent.click(await noRight.findByRole("button", { name: /1 Hinweis/ }));
+    expect(noRight.queryByRole("region", { name: "Auch vertrauliche Blöcke prüfen?" })).toBeNull();
+  });
+
+  it("verlangt die Bestätigung bei einer neuen Prüfung wieder (je Prüfung, nie dauerhaft) (Nr. 23)", async () => {
+    const mock = mockApi(result([todoNoDue], { ai: { confidential_blocks: 2, can_include_confidential: true } }));
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: /1 Hinweis/ }));
+    const regionName = { name: "Auch vertrauliche Blöcke prüfen?" };
+    fireEvent.click(screen.getByRole("button", { name: "Nicht prüfen" }));
+    expect(screen.queryByRole("region", regionName)).toBeNull();
+
+    // Ignorieren + Rückgängig löst eine neue Prüfung aus (refresh); danach fragt die Karte wieder nach.
+    const card = screen.getByText("Pendenz ohne Frist").closest("li") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Ignorieren" }));
+    mock.set(result([todoNoDue], { ai: { confidential_blocks: 2, can_include_confidential: true } }));
+    fireEvent.click(await screen.findByRole("button", { name: /1 ignoriert/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(screen.getByRole("region", regionName)).toBeTruthy());
   });
 });

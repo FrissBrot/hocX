@@ -29,13 +29,16 @@ export function useCloseCheck(protocolId: string, enabled: boolean) {
   const [refreshing, setRefreshing] = useState(false);
   const [muted, setMuted] = useState<string[]>([]);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  // «Vertrauliche Blöcke mitprüfen?» (Nr. 23): je Prüfung, nie dauerhaft. «dismissed» blendet die Karte für
+  // diesen Lauf aus; eine neue Prüfung («Nochmals prüfen») verlangt die Bestätigung wieder.
+  const [confidential, setConfidential] = useState<{ dismissed: boolean }>({ dismissed: false });
   const requestRef = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const run = useCallback(async (opts: { include: boolean }) => {
     const request = ++requestRef.current;
     setRefreshing(true);
     try {
-      const result = await runCloseCheck(protocolId);
+      const result = await runCloseCheck(protocolId, opts.include ? { includeConfidential: true } : undefined);
       if (request === requestRef.current) setState({ status: "ready", result });
     } catch (error) {
       if (request === requestRef.current) setState({ status: isUnavailable(error) ? "unavailable" : "error", result: null });
@@ -44,15 +47,21 @@ export function useCloseCheck(protocolId: string, enabled: boolean) {
     }
   }, [protocolId]);
 
+  const refresh = useCallback(async () => {
+    setConfidential({ dismissed: false });
+    await run({ include: false });
+  }, [run]);
+
   useEffect(() => {
     if (!enabled) return;
     setState({ status: "loading", result: null });
-    void refresh();
+    setConfidential({ dismissed: false });
+    void run({ include: false });
     void loadMuted().then(setMuted).catch(() => undefined);
     return () => {
       requestRef.current += 1;
     };
-  }, [enabled, refresh]);
+  }, [enabled, run]);
 
   function mark(key: string, on: boolean) {
     setBusy((current) => {
@@ -165,8 +174,20 @@ export function useCloseCheck(protocolId: string, enabled: boolean) {
     }
   }
 
+  /** Vertrauliche Blöcke mitprüfen (Nr. 23): bestätigt je Prüfung, prüft erneut inkl. vertraulicher Blöcke. */
+  async function includeConfidential() {
+    setConfidential({ dismissed: false });
+    await run({ include: true });
+  }
+
+  /** Bestätigung ablehnen: die Karte verschwindet für diesen Lauf, die Blöcke bleiben still übersprungen. */
+  function dismissConfidential() {
+    setConfidential({ dismissed: true });
+  }
+
   return {
-    state, refreshing, muted, busy, refresh, ignore, undo, accept,
+    state, refreshing, muted, busy, confidential, refresh, ignore, undo, accept,
+    includeConfidential, dismissConfidential,
     mute: (rule: string) => setMutedRules([...new Set([...muted, rule])], "toast.muted"),
     unmute: (rule: string) => setMutedRules(muted.filter((item) => item !== rule), null),
   };

@@ -822,6 +822,15 @@
         "both": "also found by the AI",
         "suggested": "suggested by the AI"
       },
+      "confidential": {
+        "title": "Also check confidential blocks?",
+        "intro": "{count, plural, one {# block is confidential and was not sent to the AI} other {# blocks are confidential and were not sent to the AI}}.",
+        "privacy": "If you include them, excerpts are sent to the AI provider anonymised – logged and counts as 2 questions.",
+        "confirm": "Check with confidential blocks",
+        "decline": "Don’t check",
+        "expired": "The confirmation has expired. Please run the check again.",
+        "done": "{count, plural, one {Checked incl. # confidential block} other {Checked incl. # confidential blocks}}"
+      },
       "toast": {
         "ignored": "Note ignored.",
         "muted": "This kind will no longer be suggested to you.",
