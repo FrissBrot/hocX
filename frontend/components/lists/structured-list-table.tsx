@@ -91,6 +91,9 @@ type StructuredListTableProps = {
   onCreateEntry: (payload: { sort_index: number; values: ListValues }) => Promise<boolean>;
   onUpdateEntry: (entryId: string, payload: Partial<{ sort_index: number; values: ListValues }>) => Promise<boolean>;
   onDeleteEntry: (entryId: string) => Promise<void>;
+  /** Zusätzliche Aktionen je Eintrag in der Aktionsspalte (editierbar), z. B. «Nachfolge»/«Verlauf»
+   * der Profil-Listen (1.18, P10). Nur Design-System-Bausteine. */
+  entryActions?: (entryId: string) => ReactNode;
 };
 
 type ParticipantPickerState = {
@@ -267,6 +270,7 @@ export function StructuredListTable({
   onCreateEntry,
   onUpdateEntry,
   onDeleteEntry,
+  entryActions,
 }: StructuredListTableProps) {
   const isParticipantSelectable = useParticipantSelectable();
   const participantNames = useParticipantNameSource(availableParticipants);
@@ -1287,6 +1291,7 @@ export function StructuredListTable({
                           {editable ? (
                             <td>
                               <div className="event-row-actions">
+                                {entryActions?.(entry.id)}
                                 <button
                                   type="button"
                                   className={masterList ? "button-icon-soft button-icon-soft-danger" : heading ? "button-secondary button-danger" : "button-ghost button-icon button-icon-danger"}

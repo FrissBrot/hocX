@@ -123,7 +123,29 @@
     "noLabel": "Ohne Bezeichnung",
     "listLink": "Liste ›",
     "openList": "Liste «{list}» öffnen",
-    "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}"
+    "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}",
+    "edit": {
+      "addHistory": "Frühere Funktion nachtragen",
+      "menuLabel": "Aktionen für {value}",
+      "correctDate": "Datum korrigieren",
+      "correctTitle": "Datum korrigieren",
+      "correctRunningHint": "Bei einer laufenden Zuweisung lässt sich nur der Beginn korrigieren; er hat in «Seit» Vorrang.",
+      "validFrom": "Von",
+      "validTo": "Bis",
+      "note": "Notiz",
+      "addTitle": "Frühere Funktion nachtragen",
+      "addHint": "Eine frühere Besetzung, die ganz in der Vergangenheit liegt.",
+      "list": "Liste",
+      "listPlaceholder": "Liste wählen",
+      "label": "Bezeichnung",
+      "labelPlaceholder": "z. B. Kassier (wenn kein Eintrag passt)",
+      "addRequired": "Liste sowie Von und Bis sind Pflicht.",
+      "added": "Nachgetragen.",
+      "saved": "Gespeichert.",
+      "saveFailed": "Konnte nicht gespeichert werden.",
+      "deleted": "Gelöscht.",
+      "deleteConfirm": "«{value}» aus dem Verlauf löschen?"
+    }
   },
   "age": "{years, plural, one {# Jahr} other {# Jahre}}"
 }

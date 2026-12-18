@@ -58,6 +58,9 @@ export const HELP_TARGETS = {
   "finances.bank.import": { kind: "action", route: "/finances/bank" },
   "finances.bank.settings": { kind: "setting", route: "/finances/bank" },
   "finances.reminders.send_all": { kind: "action", route: "/finances/invoices" },
+  "participants.assignments_history": { kind: "action", route: "/participants" },
+  "lists.succession": { kind: "action", route: "/lists" },
+  "lists.assignment_history": { kind: "action", route: "/lists" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

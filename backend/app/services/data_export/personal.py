@@ -417,11 +417,14 @@ def collect(
     """, {**params, "id_array": json.dumps([pid])})]
 
     # Funktionen und Zuweisungen aus Profil-Listen (1.17, P3): Zuweisungs-Journal mit Zeiträumen
+    # «Seit»: korrigierter Beginn (manual_valid_from, P10) hat Vorrang; von Hand nachgetragene
+    # (origin='manual') Zeilen sind ebenfalls enthalten (keine Filterung nach Herkunft).
     data["assignments"] = [dict(row) for row in _rows(db, """
-        SELECT d.name AS list, a.label_text AS label, a.column_title AS column_title, a.valid_from, a.valid_to
+        SELECT d.name AS list, a.label_text AS label, a.column_title AS column_title,
+               COALESCE(a.manual_valid_from, a.valid_from) AS valid_from, a.valid_to
         FROM list_assignment a JOIN list_definition d ON d.id = a.list_definition_id AND d.tenant_id = a.tenant_id
         WHERE a.tenant_id = :tenant_id AND a.user_id = :pid
-        ORDER BY d.name, a.valid_from NULLS FIRST, a.id
+        ORDER BY d.name, COALESCE(a.manual_valid_from, a.valid_from) NULLS FIRST, a.id
     """, params)]
 
     data["files"] = [dict(row) for row in _rows(db, """

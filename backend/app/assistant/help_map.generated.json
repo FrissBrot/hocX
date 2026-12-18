@@ -1976,6 +1976,114 @@
     "anchor": "erinnerungen",
     "title": "Finanzen & Bussen"
    }
+  },
+  {
+   "id": "participants.assignments_history",
+   "kind": "action",
+   "route": "/participants",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Frühere Funktion nachtragen",
+    "en": "Add past function",
+    "fr": "Ajouter une fonction passée",
+    "it": "Aggiungi funzione passata"
+   },
+   "hint": {
+    "de": "Verlauf einer Person pflegen: Datum korrigieren und frühere Funktion nachtragen.",
+    "en": "Maintain a person's history: correct a date and add a past function.",
+    "fr": "Gérer l'historique d'une personne : corriger une date et ajouter une fonction passée.",
+    "it": "Gestire lo storico di una persona: correggere una data e aggiungere una funzione passata."
+   },
+   "keywords": {
+    "de": "verlauf funktion zuweisung datum korrigieren nachtragen früher",
+    "en": "history function assignment date correct add past",
+    "fr": "historique fonction affectation date corriger ajouter passé",
+    "it": "storico funzione assegnazione data correggere aggiungere passato"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": "funktionen-verlauf",
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
+   "id": "lists.succession",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Nachfolge",
+    "en": "Succession",
+    "fr": "Succession",
+    "it": "Successione"
+   },
+   "hint": {
+    "de": "Nachfolge erfassen: eine Person übergibt per Datum an eine andere.",
+    "en": "Record a succession: one person hands over to another on a date.",
+    "fr": "Enregistrer une succession : une personne transmet à une autre à une date.",
+    "it": "Registrare una successione: una persona subentra a un'altra a una data."
+   },
+   "keywords": {
+    "de": "nachfolge übergabe wechsel person eintrag verlauf",
+    "en": "succession handover change person entry history",
+    "fr": "succession passation changement personne entrée historique",
+    "it": "successione passaggio cambio persona voce storico"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "nachfolge-verlauf",
+    "title": "Listen"
+   }
+  },
+  {
+   "id": "lists.assignment_history",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Verlauf",
+    "en": "History",
+    "fr": "Historique",
+    "it": "Storico"
+   },
+   "hint": {
+    "de": "Verlauf eines Eintrags: alle bisherigen und laufenden Besetzungen mit Zeitraum.",
+    "en": "History of an entry: all past and current holders with period.",
+    "fr": "Historique d'une entrée : toutes les affectations passées et en cours avec période.",
+    "it": "Storico di una voce: tutte le assegnazioni passate e in corso con periodo."
+   },
+   "keywords": {
+    "de": "verlauf eintrag besetzung zeitraum historie liste",
+    "en": "history entry holder period list",
+    "fr": "historique entrée affectation période liste",
+    "it": "storico voce assegnazione periodo elenco"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "nachfolge-verlauf",
+    "title": "Listen"
+   }
   }
  ]
 }

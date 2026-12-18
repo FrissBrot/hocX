@@ -2933,6 +2933,20 @@
         "admin"
       ]
     },
+    "DELETE /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.delete_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PATCH /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.patch_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/list-circle-bindings": {
       "handler": "lists.list_circle_bindings",
       "allowed": [
@@ -3104,6 +3118,27 @@
     },
     "POST /api/lists/{list_definition_id}/import/preview": {
       "handler": "lists.preview_list_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/{list_id}/assignments/history": {
+      "handler": "list_profiles.add_assignment_history",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/lists/{list_id}/entries/{entry_id}/assignments": {
+      "handler": "list_profiles.get_entry_assignments",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/{list_id}/entries/{entry_id}/succession": {
+      "handler": "list_profiles.record_succession",
       "allowed": [
         "admin",
         "writer"

@@ -364,11 +364,13 @@ def _assignments_at(db: Session, tenant_id: int, list_ids: set[int], as_of: date
     """Zuweisungen der Listen am Stichtag (``valid_from`` leer = seit unbekannt; ``valid_to`` = erster Tag ohne)."""
     if not list_ids:
         return {}
+    # «Seit» am Stichtag: korrigierter Beginn (manual_valid_from, P10) hat Vorrang vor valid_from.
+    effective_from = func.coalesce(ListAssignment.manual_valid_from, ListAssignment.valid_from)
     rows = db.scalars(
         select(ListAssignment).where(
             ListAssignment.tenant_id == tenant_id,
             ListAssignment.list_definition_id.in_(list_ids),
-            or_(ListAssignment.valid_from.is_(None), ListAssignment.valid_from <= as_of),
+            or_(effective_from.is_(None), effective_from <= as_of),
             or_(ListAssignment.valid_to.is_(None), ListAssignment.valid_to > as_of),
         ).order_by(ListAssignment.id)
     ).all()

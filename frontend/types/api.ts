@@ -2440,6 +2440,8 @@ export type StructuredListDefinition = {
  * `list_id` nur für Personen, die Listen bearbeiten dürfen. */
 export type ProfileAssignment = {
   list_id: string | null;
+  /** Journal-Zeile (1.18, P10): nur für Personen mit `meetings.edit`, sonst null. */
+  assignment_id: string | null;
   list_name: string;
   label: string;
   is_function: boolean;
@@ -2448,6 +2450,21 @@ export type ProfileAssignment = {
   valid_from: string | null;
   valid_to: string | null;
   current: boolean;
+  /** `sync` = abgeglichen, `manual` = von Hand nachgetragen (nur diese löschbar). */
+  origin: "sync" | "manual";
+  can_edit: boolean;
+};
+
+/** Verlauf-Zeile eines Listen-Eintrags (Seitenbereich «Verlauf», 1.18, P10). */
+export type EntryAssignmentRow = {
+  assignment_id: string;
+  person: string;
+  person_id: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  origin: "sync" | "manual";
+  note: string | null;
 };
 
 export type FunctionListOption = { id: string; name: string; entries: number };

@@ -486,5 +486,27 @@
     "list_confidential_source": "Una lista confidenziale non può essere scelta qui come fonte.",
     "list_classification_bound": "La lista serve ancora come fonte (responsabili, consegna, matrice o una cerchia per voce). Rimuovi prima questo collegamento.",
     "classification_above_clearance": "Questo livello è superiore al tuo livello."
+  },
+  "assignmentHistory": {
+    "successionAction": "Successione",
+    "historyAction": "Storico",
+    "successionTitle": "Registra successione",
+    "successionHint": "Una persona subentra a un’altra a una data; elenco e cerchie di lettura vengono aggiornati.",
+    "fromUser": "Precedente",
+    "fromUserPlaceholder": "Scegli una persona",
+    "toUser": "Nuovo",
+    "toUserPlaceholder": "Scegli una persona",
+    "onDate": "Cambio al",
+    "note": "Nota",
+    "successionRequired": "Precedente, nuovo e la data sono obbligatori.",
+    "successionDone": "Successione registrata.",
+    "saveFailed": "Impossibile salvare.",
+    "historyTitle": "Storico della voce",
+    "historyEmpty": "Nessuno storico finora.",
+    "since": "dal {date}",
+    "sinceUnknown": "da data sconosciuta",
+    "manualBadge": "aggiunto",
+    "deleteConfirm": "Rimuovere «{person}» dallo storico?",
+    "deleted": "Eliminato."
   }
 }

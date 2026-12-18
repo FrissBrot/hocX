@@ -123,7 +123,29 @@
     "noLabel": "Senza denominazione",
     "listLink": "Lista ›",
     "openList": "Apri la lista «{list}»",
-    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}"
+    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}",
+    "edit": {
+      "addHistory": "Aggiungi funzione passata",
+      "menuLabel": "Azioni per {value}",
+      "correctDate": "Correggi la data",
+      "correctTitle": "Correggi la data",
+      "correctRunningHint": "Per un’assegnazione in corso si può correggere solo l’inizio; ha la precedenza in «Dal».",
+      "validFrom": "Dal",
+      "validTo": "Al",
+      "note": "Nota",
+      "addTitle": "Aggiungi funzione passata",
+      "addHint": "Un’assegnazione passata interamente conclusa.",
+      "list": "Elenco",
+      "listPlaceholder": "Scegli un elenco",
+      "label": "Denominazione",
+      "labelPlaceholder": "p. es. Cassiere (se nessuna voce è adatta)",
+      "addRequired": "Elenco, Dal e Al sono obbligatori.",
+      "added": "Aggiunto.",
+      "saved": "Salvato.",
+      "saveFailed": "Impossibile salvare.",
+      "deleted": "Eliminato.",
+      "deleteConfirm": "Rimuovere «{value}» dallo storico?"
+    }
   },
   "age": "{years, plural, one {# anno} other {# anni}}"
 }

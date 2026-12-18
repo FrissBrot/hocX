@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1178 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 762
+- Routen gesamt: 1183 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 767
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 48
@@ -699,6 +699,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
 | `GET /api/legal-notices` | settings.manage |
 | `POST /api/legal-notices/subprocessors/ack` | settings.manage |
+| `DELETE /api/list-assignments/{assignment_id}` | meetings.edit |
+| `PATCH /api/list-assignments/{assignment_id}` | meetings.edit |
 | `GET /api/list-circle-bindings` | meetings.edit |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
@@ -724,6 +726,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/errors` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
+| `POST /api/lists/{list_id}/assignments/history` | meetings.edit |
+| `GET /api/lists/{list_id}/entries/{entry_id}/assignments` | meetings.edit |
+| `POST /api/lists/{list_id}/entries/{entry_id}/succession` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
 | `GET /api/my/events` | eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16) |

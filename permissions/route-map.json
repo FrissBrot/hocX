@@ -4793,6 +4793,18 @@
         "settings.manage"
       ]
     },
+    "DELETE /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.delete_assignment",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "PATCH /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.patch_assignment",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/list-circle-bindings": {
       "handler": "lists.list_circle_bindings",
       "requires": [
@@ -4984,6 +4996,24 @@
         "participants.contacts",
         "participants.manage",
         "participants.read"
+      ]
+    },
+    "POST /api/lists/{list_id}/assignments/history": {
+      "handler": "list_profiles.add_assignment_history",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/lists/{list_id}/entries/{entry_id}/assignments": {
+      "handler": "list_profiles.get_entry_assignments",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/lists/{list_id}/entries/{entry_id}/succession": {
+      "handler": "list_profiles.record_succession",
+      "requires": [
+        "meetings.edit"
       ]
     },
     "GET /api/media-settings": {

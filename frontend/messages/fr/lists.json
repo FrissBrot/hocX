@@ -486,5 +486,27 @@
     "list_confidential_source": "Une liste confidentielle ne peut pas être choisie ici comme source.",
     "list_classification_bound": "La liste sert encore de source (responsables, dépôt, matrice ou un cercle par entrée). Supprime d'abord ce lien.",
     "classification_above_clearance": "Ce niveau est supérieur à ton propre niveau."
+  },
+  "assignmentHistory": {
+    "successionAction": "Succession",
+    "historyAction": "Historique",
+    "successionTitle": "Enregistrer une succession",
+    "successionHint": "Une personne transmet à une autre à une date ; la liste et les cercles de lecture sont mis à jour.",
+    "fromUser": "Précédent",
+    "fromUserPlaceholder": "Choisir une personne",
+    "toUser": "Nouveau",
+    "toUserPlaceholder": "Choisir une personne",
+    "onDate": "Changement au",
+    "note": "Remarque",
+    "successionRequired": "Précédent, nouveau et la date sont obligatoires.",
+    "successionDone": "Succession enregistrée.",
+    "saveFailed": "Impossible d’enregistrer.",
+    "historyTitle": "Historique de l’entrée",
+    "historyEmpty": "Pas encore d’historique.",
+    "since": "depuis {date}",
+    "sinceUnknown": "depuis une date inconnue",
+    "manualBadge": "ajouté",
+    "deleteConfirm": "Supprimer « {person} » de l’historique ?",
+    "deleted": "Supprimé."
   }
 }

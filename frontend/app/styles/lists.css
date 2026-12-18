@@ -304,3 +304,9 @@
   .list-option-removed-row { grid-template-columns: 1fr; }
   .list-column-conversion, .list-definition-column-hint { margin-left: 0; }
 }
+
+/* Verlauf eines Listen-Eintrags (1.18, P10): Seitenbereich «Verlauf» und «Nachfolge erfassen». */
+.la-history-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.la-history-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.la-history-row:last-child { border-bottom: 0; }
+.la-history-main { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

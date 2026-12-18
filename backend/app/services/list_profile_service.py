@@ -55,6 +55,7 @@ SYSTEM_FUNCTION = "function"
 PROFILE_LABEL_MAX = 60
 LABEL_TEXT_MAX = 500
 COLUMN_TITLE_MAX = 200
+NOTE_MAX = 200
 
 # Texte der System-Liste je Sprache (gleiche Werte wie Migration 1520): Liste, Zusatz bei
 # Namensgleichheit, Profil-Bezeichnung, Spalten Funktion/Personen/Gremium/Seit
@@ -401,9 +402,12 @@ def sync_definition(db: Session, definition: ListDefinition, *, today: date | No
     # Nur Personen dieses Mandanten (Werte sind beim Speichern geprüft; gelöschte Personen fallen weg)
     known = set(db.scalars(select(Participant.id).where(Participant.tenant_id == tenant_id, Participant.id.in_(people)))) if people else set()
     wanted = {key: value for key, value in wanted.items() if key[2] in known}
+    # Von Hand nachgetragene Zeilen (``manual``) rührt der Abgleich nie an (P10, Spez §1); sie sind
+    # immer beendet und tauchen hier ohnehin nicht auf - der Filter macht die Zusage ausdrücklich.
     running = db.scalars(
         select(ListAssignment).where(
-            ListAssignment.tenant_id == tenant_id, ListAssignment.list_definition_id == definition.id, ListAssignment.valid_to.is_(None)
+            ListAssignment.tenant_id == tenant_id, ListAssignment.list_definition_id == definition.id,
+            ListAssignment.valid_to.is_(None), ListAssignment.origin == "sync",
         ).with_for_update()
     ).all()
     seen: set[tuple[int, str, int]] = set()
@@ -542,20 +546,27 @@ def visible_rows(db: Session, viewer, person: Participant, *, history: bool) -> 
     rows = db.scalars(query).all()
     from app.core.permissions import P
 
-    may_open_list = viewer.can(P.MEETINGS_EDIT)
+    may_edit = viewer.can(P.MEETINGS_EDIT)
     result = []
     for row in rows:
         definition = lists[row.list_definition_id]
+        # «Seit»: korrigierter Beginn (``manual_valid_from``) hat Vorrang vor dem abgeglichenen ``valid_from`` (P10).
+        effective_from = row.manual_valid_from or row.valid_from
         result.append({
-            "list_id": definition.public_id if may_open_list else None,
+            "assignment_id": row.public_id if may_edit else None,
+            "list_id": definition.public_id if may_edit else None,
             "list_name": definition.name,
             "label": profile_label_of(definition),
             "is_function": is_system(definition),
             "value": row.label_text or "",
             "column_title": row.column_title,
-            "valid_from": row.valid_from,
+            "valid_from": effective_from,
             "valid_to": row.valid_to,
             "current": row.valid_to is None,
+            "origin": row.origin,
+            # Pflegbar mit Bearbeitungsrecht; fremdverwaltete Einträge (hitobito, P6) sperren die
+            # Pflege erst an den Schreib-Endpunkten (entry_is_managed), nicht je Zeile hier.
+            "can_edit": may_edit,
         })
     result.sort(key=lambda r: (not r["current"], not r["is_function"], r["label"].casefold(), r["value"].casefold(),
                                -(r["valid_to"] or date.max).toordinal()))
@@ -571,6 +582,11 @@ def export_rows(db: Session, tenant_id: int, user_reference) -> list[dict[str, A
         "list_definition_id": row.list_definition_id, "list_entry_id": row.list_entry_id, "column_key": row.column_key,
         "user_id": user_reference(row.user_id), "valid_from": row.valid_from.isoformat() if row.valid_from else None,
         "valid_to": row.valid_to.isoformat() if row.valid_to else None, "label_text": row.label_text, "column_title": row.column_title,
+        # P10 (1810): von Hand gepflegter Verlauf. ``edited_by`` ist ein Konto und wandert nicht mit
+        # (am Ziel unbekannt); Herkunft, korrigierter Beginn und Notiz bleiben erhalten.
+        "origin": row.origin,
+        "manual_valid_from": row.manual_valid_from.isoformat() if row.manual_valid_from else None,
+        "note": row.note,
     } for row in rows]
 
 
@@ -611,6 +627,11 @@ def restore_rows(db: Session, tenant_id: int, rows: list[dict[str, Any]], *, lis
         valid_from, valid_to = _date(row.get("valid_from")), _date(row.get("valid_to"))
         if valid_from and valid_to and valid_to < valid_from:
             continue
+        # P10 (1810): Herkunft nur sync/manual; manuelle Zeilen sind beendet (manual + laufend wäre
+        # ein Widerspruch zum Nachtlauf). Korrigierter Beginn und Notiz über die Allowlist.
+        origin = "manual" if row.get("origin") == "manual" and valid_to is not None else "sync"
+        manual_valid_from = _date(row.get("manual_valid_from")) if origin == "sync" else None
+        note = _clip(row.get("note") if isinstance(row.get("note"), str) else None, NOTE_MAX)
         if valid_to is None:
             key = (entry_id, column_key, user_id) if entry_id is not None else None
             if key is None or key in running:
@@ -621,6 +642,7 @@ def restore_rows(db: Session, tenant_id: int, rows: list[dict[str, Any]], *, lis
             valid_from=valid_from, valid_to=valid_to,
             label_text=_clip(row.get("label_text") if isinstance(row.get("label_text"), str) else None, LABEL_TEXT_MAX),
             column_title=_clip(row.get("column_title") if isinstance(row.get("column_title"), str) else None, COLUMN_TITLE_MAX),
+            origin=origin, manual_valid_from=manual_valid_from, note=note,
         ))
         count += 1
     db.flush()
@@ -663,4 +685,320 @@ def single_system_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         minimum = row.get("classification_min")
         row["classification_min"] = minimum if isinstance(minimum, int) and not isinstance(minimum, bool) and 0 <= minimum <= 2 else 0
         result.append(row)
+    return result
+
+
+# ── Verlauf von Hand pflegen (P10, Spez §1-§3) ───────────────────────────────────────────────
+
+
+def entry_is_managed(entry: ListEntry | None) -> bool:
+    """Platzhalter für P6 (noch nicht gebaut): ein Eintrag einer Funktions-Liste mit hitobito-
+    Herkunft ist fremdverwaltet und darf im Verlauf nicht von Hand geändert werden. P6 befüllt diese
+    Prüfung; bis dahin ist kein Eintrag fremdverwaltet (liefert immer ``False``)."""
+    return False
+
+
+def _resolve_assignment(db: Session, tenant_id: int, assignment_id: uuid.UUID, *, lock: bool = True) -> ListAssignment:
+    query = select(ListAssignment).where(ListAssignment.public_id == assignment_id, ListAssignment.tenant_id == tenant_id)
+    if lock:
+        query = query.with_for_update()
+    row = db.scalar(query)
+    if row is None:
+        raise _error(status.HTTP_404_NOT_FOUND, "assignment_not_found", "Zuweisung nicht gefunden")
+    return row
+
+
+def _definition_visible(db: Session, viewer, list_definition_id: int) -> ListDefinition:
+    from app.services import list_classification
+
+    definition = db.scalar(
+        select(ListDefinition).where(ListDefinition.id == list_definition_id, ListDefinition.tenant_id == viewer.current_tenant_id)
+    )
+    # Vertrauliche Liste ohne Stufe (P5): dieselbe Antwort wie eine unbekannte (kein Orakel)
+    if definition is None or not list_classification.can_see(viewer, definition):
+        raise _error(status.HTTP_404_NOT_FOUND, "list_not_found", "Liste nicht gefunden")
+    return definition
+
+
+def _definition_visible_by_public(db: Session, viewer, list_id: uuid.UUID) -> ListDefinition:
+    from app.services import list_classification
+
+    definition = db.scalar(
+        select(ListDefinition).where(ListDefinition.public_id == list_id, ListDefinition.tenant_id == viewer.current_tenant_id)
+    )
+    if definition is None or not list_classification.can_see(viewer, definition):
+        raise _error(status.HTTP_404_NOT_FOUND, "list_not_found", "Liste nicht gefunden")
+    return definition
+
+
+def _entry_or_404(db: Session, definition: ListDefinition, entry_id: uuid.UUID) -> ListEntry:
+    entry = db.scalar(select(ListEntry).where(ListEntry.public_id == entry_id, ListEntry.list_definition_id == definition.id))
+    if entry is None:
+        raise _error(status.HTTP_404_NOT_FOUND, "entry_not_found", "Eintrag nicht gefunden")
+    return entry
+
+
+def _ensure_not_managed(entry: ListEntry | None) -> None:
+    if entry_is_managed(entry):
+        raise _error(status.HTTP_409_CONFLICT, "entry_managed",
+                     "Dieser Eintrag kommt aus hitobito und lässt sich hier nicht von Hand pflegen.")
+
+
+def _managed_guard_for_row(db: Session, row: ListAssignment) -> None:
+    """Fremdverwalteten Eintrag (P6) einer bestehenden Journal-Zeile sperren (freie Bezeichnung: kein Eintrag)."""
+    if row.list_entry_id is None:
+        return
+    _ensure_not_managed(db.scalar(select(ListEntry).where(ListEntry.id == row.list_entry_id)))
+
+
+def _person_or_404(db: Session, tenant_id: int, person_id: uuid.UUID) -> Participant:
+    person = db.scalar(select(Participant).where(Participant.public_id == person_id, Participant.tenant_id == tenant_id))
+    if person is None:
+        raise _error(status.HTTP_404_NOT_FOUND, "person_not_found", "Person nicht gefunden")
+    return person
+
+
+def _effective_from(row: ListAssignment) -> date | None:
+    return row.manual_valid_from or row.valid_from
+
+
+def _overlap_exists(db: Session, tenant_id: int, list_entry_id: int | None, column_key: str, user_id: int,
+                    frm: date | None, to: date | None, *, exclude_id: int = -1) -> bool:
+    """Überschneidet sich die Person [frm, to) im selben Eintrag und derselben Spalte mit einem anderen
+    Zeitraum? ``valid_to`` ist der erste Tag ohne (halboffenes Intervall). Freie Bezeichnungen (ohne
+    Eintrag) haben keinen Slot und kollidieren nicht."""
+    if list_entry_id is None:
+        return False
+    rows = db.scalars(select(ListAssignment).where(
+        ListAssignment.tenant_id == tenant_id, ListAssignment.list_entry_id == list_entry_id,
+        ListAssignment.column_key == column_key, ListAssignment.user_id == user_id, ListAssignment.id != exclude_id,
+    )).all()
+    lo, hi = frm or date.min, to or date.max
+    for other in rows:
+        o_lo, o_hi = _effective_from(other) or date.min, other.valid_to or date.max
+        if lo < o_hi and o_lo < hi:
+            return True
+    return False
+
+
+def _audit_edit(db: Session, actor, op: str, row: ListAssignment, **counters: Any) -> None:
+    """Audit ``list_assignment.edited`` mit Zählern (Spez «Doku/Sicherheit/KI»). Keine Personendaten."""
+    audit.log(db, action="list_assignment.edited", actor=actor, tenant_id=row.tenant_id,
+              entity_type="list_assignment", entity_id=row.id,
+              details={"op": op, "origin": row.origin, "list_definition_id": row.list_definition_id, **counters}, commit=False)
+
+
+def _stamp(row: ListAssignment, actor, note: str | None) -> None:
+    row.edited_by = actor.user_id
+    row.edited_at = _now()
+    row.note = _clip(note, NOTE_MAX)
+    row.updated_at = _now()
+
+
+def correct_dates(db: Session, actor, assignment_id: uuid.UUID, *, changes: dict[str, Any]) -> ListAssignment:
+    """``PATCH /list-assignments/{id}``: Datum korrigieren. Beendete Zeile ``valid_from``/``valid_to``,
+    laufende nur ``valid_from`` (gespeichert als ``manual_valid_from``, Vorrang in «Seit»)."""
+    tenant_id = actor.current_tenant_id
+    row = _resolve_assignment(db, tenant_id, assignment_id)
+    _definition_visible(db, actor, row.list_definition_id)  # Sicht auf die Liste (P5) oder 404
+    _managed_guard_for_row(db, row)
+    note = changes.get("note") if "note" in changes else row.note
+    if row.valid_to is None:
+        if "valid_to" in changes:
+            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "assignment_running_valid_to",
+                         "Bei einer laufenden Zuweisung lässt sich nur der Beginn korrigieren.")
+        new_from = changes.get("valid_from") if "valid_from" in changes else row.manual_valid_from
+        if _overlap_exists(db, tenant_id, row.list_entry_id, row.column_key, row.user_id, new_from, None, exclude_id=row.id):
+            raise _error(status.HTTP_409_CONFLICT, "assignment_overlap",
+                         "Diese Person überschneidet sich in diesem Eintrag mit einem anderen Zeitraum.")
+        row.manual_valid_from = new_from
+    else:
+        new_from = changes.get("valid_from") if "valid_from" in changes else row.valid_from
+        new_to = changes.get("valid_to") if "valid_to" in changes else row.valid_to
+        if new_to is None:
+            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "assignment_valid_to_required",
+                         "Eine beendete Zuweisung braucht ein Ende.")
+        if new_from is not None and new_to < new_from:
+            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "assignment_period_invalid", "Das Ende liegt vor dem Beginn.")
+        if _overlap_exists(db, tenant_id, row.list_entry_id, row.column_key, row.user_id, new_from, new_to, exclude_id=row.id):
+            raise _error(status.HTTP_409_CONFLICT, "assignment_overlap",
+                         "Diese Person überschneidet sich in diesem Eintrag mit einem anderen Zeitraum.")
+        # Bei einer beendeten Zeile sind valid_from/valid_to autoritativ; ein alter manual_valid_from
+        # (aus der Zeit als laufende sync-Zeile) darf das «Seit» nicht länger überschatten (COALESCE).
+        row.valid_from, row.valid_to, row.manual_valid_from = new_from, new_to, None
+    _stamp(row, actor, note)
+    _audit_edit(db, actor, "correct", row)
+    db.flush()
+    db.commit()
+    return row
+
+
+def add_history(db: Session, actor, list_id: uuid.UUID, *, person_id: uuid.UUID, entry_id: uuid.UUID | None,
+                free_label: str | None, valid_from: date, valid_to: date, note: str | None) -> ListAssignment:
+    """``POST /lists/{id}/assignments/history``: frühere Besetzung nachtragen (Eintrag ODER freie
+    Bezeichnung, Person, von–bis Pflicht, in der Vergangenheit)."""
+    tenant_id = actor.current_tenant_id
+    definition = _definition_visible_by_public(db, actor, list_id)
+    if not definition.show_in_profile:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "list_not_profile", "Diese Liste erscheint nicht im Profil.")
+    columns = person_columns(definition)
+    if not columns:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "list_profile_person_missing", "Die Liste hat keine zählende Personenspalte.")
+    column = columns[0]
+    if valid_from is None or valid_to is None:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "history_dates_required", "Von und bis sind Pflicht.")
+    if valid_to < valid_from:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "history_period_invalid", "Das Ende liegt vor dem Beginn.")
+    if valid_to >= swiss_today():
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "history_not_past", "Eine frühere Besetzung liegt ganz in der Vergangenheit.")
+    person = _person_or_404(db, tenant_id, person_id)
+    entry_internal: int | None = None
+    if entry_id is not None:
+        entry = _entry_or_404(db, definition, entry_id)
+        _ensure_not_managed(entry)
+        entry_internal = entry.id
+        label_text = _clip(list_columns.label_of(entry, definition), LABEL_TEXT_MAX)
+    else:
+        cleaned = (free_label or "").strip()
+        if not cleaned:
+            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "history_label_required", "Eintrag oder Bezeichnung wählen.")
+        label_text = _clip(cleaned, LABEL_TEXT_MAX)
+    if _overlap_exists(db, tenant_id, entry_internal, column.key, person.id, valid_from, valid_to):
+        raise _error(status.HTTP_409_CONFLICT, "assignment_overlap",
+                     "Diese Person überschneidet sich in diesem Eintrag mit einem anderen Zeitraum.")
+    row = ListAssignment(
+        tenant_id=tenant_id, list_definition_id=definition.id, list_entry_id=entry_internal, column_key=column.key,
+        user_id=person.id, valid_from=valid_from, valid_to=valid_to, label_text=label_text,
+        column_title=_clip(column.title, COLUMN_TITLE_MAX) if len(columns) > 1 else None,
+        origin="manual", edited_by=actor.user_id, edited_at=_now(), note=_clip(note, NOTE_MAX),
+    )
+    db.add(row)
+    db.flush()
+    _audit_edit(db, actor, "history", row)
+    db.commit()
+    return row
+
+
+def delete_assignment(db: Session, actor, assignment_id: uuid.UUID) -> None:
+    """``DELETE /list-assignments/{id}``: nur von Hand nachgetragene (``manual``) Zeilen."""
+    tenant_id = actor.current_tenant_id
+    row = _resolve_assignment(db, tenant_id, assignment_id)
+    _definition_visible(db, actor, row.list_definition_id)  # Sicht auf die Liste (P5) oder 404
+    if row.origin != "manual":
+        raise _error(status.HTTP_409_CONFLICT, "assignment_not_manual",
+                     "Nur von Hand nachgetragene Zeilen lassen sich löschen; abgeglichene ändern sich über die Liste.")
+    _managed_guard_for_row(db, row)
+    _audit_edit(db, actor, "delete", row)
+    db.delete(row)
+    db.commit()
+
+
+def record_succession(db: Session, actor, list_id: uuid.UUID, entry_id: uuid.UUID, *, from_user: uuid.UUID,
+                      to_user: uuid.UUID, on_date: date, column_key: str | None, note: str | None) -> dict[str, Any]:
+    """``POST /lists/{id}/entries/{entry}/succession``: Person A → Person B per Datum D über den
+    normalen Schreibweg (Kreis-Abgleich und MFA gebundener Listen gelten). Danach ``valid_to=D`` für
+    A und Beginn D für B (als ``manual_valid_from`` der laufenden ``sync``-Zeile)."""
+    from app.services import circle_source_service
+    from app.services.list_service import ListService
+
+    tenant_id = actor.current_tenant_id
+    definition = _definition_visible_by_public(db, actor, list_id)
+    if not definition.show_in_profile:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "list_not_profile", "Diese Liste erscheint nicht im Profil.")
+    # Nachfolge schreibt die Liste über den normalen Weg: an einer gebundenen Liste wie jede Änderung
+    # nur mit MFA-Nachweis. Hier im Service, damit die Invariante für jeden Aufrufer gilt (Security-Review P10).
+    circle_source_service.require_bound_list_proof(db, actor, definition)
+    entry = _entry_or_404(db, definition, entry_id)
+    _ensure_not_managed(entry)
+    person_a = _person_or_404(db, tenant_id, from_user)
+    person_b = _person_or_404(db, tenant_id, to_user)
+    if person_a.id == person_b.id:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_same_person", "Vorgänger und Nachfolge sind dieselbe Person.")
+    values = entry.values_json or {}
+    columns = person_columns(definition)
+    column = None
+    if column_key:
+        column = next((c for c in columns if c.key == column_key), None)
+    if column is None:
+        column = next((c for c in columns if person_a.id in list_columns.participant_ids_of(values.get(c.key), c.value_type)), None)
+    if column is None:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_person_absent", "Diese Person ist in diesem Eintrag nicht eingetragen.")
+    current_ids = list_columns.participant_ids_of(values.get(column.key), column.value_type)
+    if person_a.id not in current_ids:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_person_absent", "Diese Person ist in dieser Spalte nicht eingetragen.")
+    running_a = db.scalar(select(ListAssignment).where(
+        ListAssignment.tenant_id == tenant_id, ListAssignment.list_entry_id == entry.id,
+        ListAssignment.column_key == column.key, ListAssignment.user_id == person_a.id, ListAssignment.valid_to.is_(None),
+    ))
+    if running_a is not None:
+        a_from = _effective_from(running_a)
+        if a_from is not None and on_date < a_from:
+            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_date_before_start",
+                         "Der Wechsel liegt vor dem Beginn der bisherigen Besetzung.")
+    # Neue Besetzung der Spalte (intern): A raus, B rein
+    new_ids = [pid for pid in current_ids if pid != person_a.id]
+    if person_b.id not in new_ids:
+        new_ids.append(person_b.id)
+    if column.value_type == "participant":
+        new_value = {"participant_id": person_b.id}
+    else:
+        new_value = {"participant_ids": new_ids}
+    new_values = dict(values)
+    new_values[column.key] = new_value
+    # Normaler Schreibweg: Wirkung auf gebundene Kreise prüfen, speichern, Journal + Kreise nachführen
+    circle_source_service.guard_list_change(db, actor, definition, entry_id=entry.id, new_values=new_values)
+    ListService().repository.update_entry(db, entry, {"values_json": new_values})
+    circle_source_service.after_list_change(db, actor, definition, reason="succession")
+    # Daten nachziehen: A auf D schliessen, B-Beginn auf D (laufende sync-Zeile behält ihr valid_from)
+    today = swiss_today()
+    counts = {"closed": 0, "opened": 0}
+    closed_a = db.scalar(select(ListAssignment).where(
+        ListAssignment.tenant_id == tenant_id, ListAssignment.list_entry_id == entry.id, ListAssignment.column_key == column.key,
+        ListAssignment.user_id == person_a.id, ListAssignment.valid_to == today,
+    ).order_by(ListAssignment.id.desc()))
+    if closed_a is not None and (closed_a.valid_from is None or on_date >= closed_a.valid_from):
+        closed_a.valid_to = on_date
+        _stamp(closed_a, actor, note)
+        counts["closed"] = 1
+        _audit_edit(db, actor, "succession", closed_a, role="predecessor")
+    opened_b = db.scalar(select(ListAssignment).where(
+        ListAssignment.tenant_id == tenant_id, ListAssignment.list_entry_id == entry.id, ListAssignment.column_key == column.key,
+        ListAssignment.user_id == person_b.id, ListAssignment.valid_to.is_(None), ListAssignment.origin == "sync",
+    ).order_by(ListAssignment.id.desc()))
+    if opened_b is not None:
+        opened_b.manual_valid_from = on_date
+        _stamp(opened_b, actor, note)
+        counts["opened"] = 1
+        _audit_edit(db, actor, "succession", opened_b, role="successor")
+    db.commit()
+    return {"entry_id": entry.public_id, "column_key": column.key, **counts}
+
+
+def entry_history(db: Session, actor, list_id: uuid.UUID, entry_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Verlauf eines Listen-Eintrags (Seitenbereich «Verlauf», P10): alle Journal-Zeilen dieses
+    Eintrags über alle Personen, laufende zuerst. Nur lesend; Recht und Sicht prüft die Route/der
+    Aufrufer (``meetings.edit`` + Sicht auf die Liste, P5)."""
+    definition = _definition_visible_by_public(db, actor, list_id)
+    entry = _entry_or_404(db, definition, entry_id)
+    rows = db.scalars(select(ListAssignment).where(
+        ListAssignment.tenant_id == actor.current_tenant_id, ListAssignment.list_entry_id == entry.id,
+    )).all()
+    ids = {row.user_id for row in rows}
+    names = dict(db.execute(
+        select(Participant.id, Participant.display_name).where(Participant.tenant_id == actor.current_tenant_id, Participant.id.in_(ids))
+    ).all()) if ids else {}
+    publics = dict(db.execute(
+        select(Participant.id, Participant.public_id).where(Participant.tenant_id == actor.current_tenant_id, Participant.id.in_(ids))
+    ).all()) if ids else {}
+    result = [{
+        "assignment_id": row.public_id,
+        "person": names.get(row.user_id) or "",
+        "person_id": publics.get(row.user_id),
+        "valid_from": row.manual_valid_from or row.valid_from,
+        "valid_to": row.valid_to,
+        "current": row.valid_to is None,
+        "origin": row.origin,
+        "note": row.note,
+    } for row in rows]
+    result.sort(key=lambda r: (not r["current"], -((r["valid_to"] or date.max).toordinal()), (r["valid_from"] or date.min).toordinal()))
     return result
