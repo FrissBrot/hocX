@@ -261,12 +261,18 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
     }
   }
 
+  // Anmeldeschluss überschritten (Entscheid 1, 1.18): normale Eingeladene können dann nicht mehr
+  // an-/abmelden (die Leitung trägt weiter nach, daher nur ohne can_manage). Statt der Knöpfe die
+  // Zeile «Rückmeldung nicht mehr möglich · Anmeldeschluss war … · Fragen an …» mit der Leitung.
+  const registrationClosed = !canManage && !!data.rsvp_deadline_at && now > Date.parse(data.rsvp_deadline_at);
   const ownRsvp = data.me ? (
     <RsvpControls
       rsvp={data.me.rsvp}
       rsvpLate={data.me.rsvp_late}
-      canRespond={!data.closed && !data.me.no_longer_invited}
+      canRespond={!data.closed && !data.me.no_longer_invited && !registrationClosed}
       deadlineAt={data.deadline_at}
+      closedDeadlineAt={registrationClosed && !data.me.no_longer_invited ? data.rsvp_deadline_at : null}
+      contact={data.contact}
       onSubmit={submitOwnRsvp}
     />
   ) : null;

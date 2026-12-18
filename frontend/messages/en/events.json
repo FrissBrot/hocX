@@ -469,6 +469,8 @@
       "declineFor": "Decline for {name}",
       "reset": "Reset",
       "closed": "Responses are closed",
+      "closedDeadline": "Responses are closed · Registration deadline was {at}.",
+      "closedDeadlineContact": "Responses are closed · Registration deadline was {at}. Questions to {name}.",
       "deadline": "Respond by {at}",
       "declineTitle": "Not coming",
       "declineTitleFor": "Decline for {name}",

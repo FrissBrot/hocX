@@ -469,6 +469,8 @@
       "declineFor": "Disdici per {name}",
       "reset": "Reimposta",
       "closed": "Risposta non più possibile",
+      "closedDeadline": "Risposta non più possibile · Termine d'iscrizione: {at}.",
+      "closedDeadlineContact": "Risposta non più possibile · Termine d'iscrizione: {at}. Domande a {name}.",
       "deadline": "Rispondere entro {at}",
       "declineTitle": "Disdire",
       "declineTitleFor": "Disdici per {name}",
