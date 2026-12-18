@@ -27,11 +27,12 @@ from tests.factories import make_current_user, make_finance_account
 from tests.test_accounting_reports import TODAY, _setup_jungwacht
 
 
-def _compute(db, tenant_id, book, *, today=TODAY, consolidated=False, all_books=None):
+def _compute(db, tenant_id, book, *, today=TODAY, consolidated=False, all_books=None, group=None, period="full"):
     books = finance_book_service.list_books(db, tenant_id) if all_books is None else all_books
     target = [b for b in books if b.method == "double"] if consolidated else [book]
     return finance_charts.compute(
-        db, tenant_id, books=target, consolidated=consolidated, all_books=books, currency="CHF", today=today
+        db, tenant_id, books=target, consolidated=consolidated, all_books=books, currency="CHF", today=today,
+        group=group, period=period,
     )
 
 
@@ -370,3 +371,147 @@ def test_pdf_block_is_frozen_at_reference_date(db):
     db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
     after = _pdf_chart(db, book.tenant_id, admin, "finance_account_balance", today=TODAY)
     assert dict(zip(after.categories, after.series[0].values)) == dict(zip(before.categories, before.series[0].values))
+
+
+# ── Gruppen-/Zeitraum-Filter (Mockup Nr. 50, nur Einzelbuch) ─────────────────────
+# Diese Tests würden eine reine Frontend-Filterung durchfallen lassen: der Jahresvergleich muss in die
+# KINDER der Gruppe (331–335) hineinzoomen (nicht nur andere Balken ausblenden), Monatsverlauf und
+# Hochrechnung müssen auf die Konten der Gruppe eingeschränkt sein, und der Zeitraum muss serverseitig
+# je Quartal gerechnet werden – all das liegt nur dem Backend vor.
+
+import uuid as _uuid  # noqa: E402
+
+
+def _raw_subtree(db, book_id, numbers, *, start=None, end=None):
+    """Unabhängige Nachrechnung: signierter Saldo (Rappen) je Konto einer Nummernmenge direkt aus
+    ``ledger_line`` (kein Produktcode)."""
+    conditions = [LedgerLine.book_id == book_id, LedgerLine.currency == "CHF", LedgerAccount.number.in_(numbers)]
+    if start is not None:
+        conditions.append(LedgerEntry.entry_date >= start)
+    if end is not None:
+        conditions.append(LedgerEntry.entry_date <= end)
+    rows = db.execute(
+        select(LedgerAccount.number, LedgerAccount.kind, LedgerLine.debit_rappen, LedgerLine.credit_rappen)
+        .join(LedgerEntry, LedgerEntry.id == LedgerLine.entry_id)
+        .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
+        .where(*conditions)
+    ).all()
+    out: dict[str, int] = {}
+    for number, kind, debit, credit in rows:
+        signed = (debit - credit) if kind in ("asset", "expense") else (credit - debit)
+        out[number] = out.get(number, 0) + int(signed)
+    return out
+
+
+def _quarter_of(year, on):
+    for q in (1, 2, 3, 4):
+        bounds = finance_charts._quarter_bounds(year.start_date, year.end_date, q)
+        if bounds is not None and bounds[0] <= on <= bounds[1]:
+            return q
+    raise AssertionError("Bezugsdatum in keinem Quartal")
+
+
+def test_group_filter_drills_into_children(db):
+    _tenant, _admin, book, _year, accounts, _loan = _setup_jungwacht(db)
+    camp = accounts["exp_pentecost_camp"]  # Gruppe 330 Pfingstlager, Kinder 331–335
+    data = _compute(db, book.tenant_id, book, group=camp)
+    # Nur die Aufwand-Familie, verankert an 330 -> deren Kinder (nicht die Sektion 300).
+    assert data.group_year.income == []
+    numbers = {p.number: p.current_rappen for p in data.group_year.expense}
+    ref = _raw_subtree(db, book.id, ["331", "332", "333", "334", "335"])
+    assert numbers == {n: v for n, v in ref.items() if v != 0}
+    assert numbers == {"332": 80_000}  # nur pfila_food (800.00)
+    # Echo + Auswahlliste (Sektionsgruppen 300/400 Tiefe 0, 330 Tiefe 1).
+    assert data.group_id == camp.public_id
+    assert {g.number for g in data.groups} >= {"300", "330", "400"}
+    assert any(g.number == "330" and g.depth == 1 for g in data.groups)
+    assert all(g.kind in ("income", "expense") for g in data.groups)
+
+
+def test_group_filter_restricts_trend_and_projection(db):
+    _tenant, _admin, book, _year, accounts, _loan = _setup_jungwacht(db)
+    camp = accounts["exp_pentecost_camp"]
+    data = _compute(db, book.tenant_id, book, group=camp)
+    # Monatsverlauf der reinen Aufwandgruppe -> Netto genau -80000 (sonst käme das ganze Buch).
+    assert sum(p.current_net_rappen for p in data.month_trend) == -80_000
+    # Hochrechnung nur über die Gruppenkonten: Ertrag 0, Aufwand 80000.
+    assert data.projection.income_to_date_rappen == 0
+    assert data.projection.expense_to_date_rappen == 80_000
+
+
+def test_period_full_unchanged(db):
+    _tenant, _admin, book, _year, _accounts, _loan = _setup_jungwacht(db)
+    # "Ganzes Jahr" ist das bisherige Verhalten (kein Regress gegenüber den Golden-Werten).
+    data = _compute(db, book.tenant_id, book, period="full")
+    assert sum(p.current_rappen for p in data.group_year.income) == 180_000
+    assert sum(p.current_rappen for p in data.group_year.expense) == 93_290
+    assert {p.account_name: p.balance_rappen for p in data.account_balances} == {"Kasse": 137_950, "Bank": 343_760}
+    assert data.period == "full"
+
+
+def test_period_quarter_windows(db):
+    _tenant, _admin, book, year, _accounts, _loan = _setup_jungwacht(db)
+    q_today = _quarter_of(year, TODAY)  # alle Golden-Buchungen liegen auf TODAY
+    same = _compute(db, book.tenant_id, book, period=f"q{q_today}")
+    assert sum(p.current_rappen for p in same.group_year.income) == 180_000
+    assert sum(p.current_rappen for p in same.group_year.expense) == 93_290
+    assert same.period == f"q{q_today}"
+    # Ein Quartal ohne Buchungen (vor dem Bezugsdatum): leer, Salden zum Quartalsende = 0.
+    empty_q = next(q for q in (1, 2, 3, 4) if q != q_today and finance_charts._quarter_bounds(year.start_date, year.end_date, q))
+    empty = _compute(db, book.tenant_id, book, period=f"q{empty_q}")
+    assert empty.group_year.income == [] and empty.group_year.expense == []
+    assert sum(p.current_net_rappen for p in empty.month_trend) == 0
+    assert empty.account_balances == []  # keine Buchung bis zum Quartalsende
+    # Unabhängig: keine Ertrags-/Aufwandzeile im leeren Quartal.
+    bounds = finance_charts._quarter_bounds(year.start_date, year.end_date, empty_q)
+    assert sum(_raw_subtree(db, book.id, ["410", "420", "430", "310", "320", "332"], start=bounds[0], end=bounds[1]).values()) == 0
+
+
+def test_filters_ignored_when_consolidated(db):
+    tenant, admin, book1, _year, accounts, _loan = _setup_jungwacht(db)
+    book2 = finance_book_service.create_book(db, tenant.id, name="Lager", method="double", chart="jugendverein", currency="CHF", actor_user_id=admin.user_id)
+    ledger_service.ensure_chart(db, book2.id)
+    ledger_service.apply_template(db, book2.id, "jugendverein")
+    fiscal_year_service.ensure_years(db, tenant.id, book2.id, upto=TODAY, since=TODAY)
+    all_books = finance_book_service.list_books(db, tenant.id)
+    data = finance_charts.compute(
+        db, tenant.id, books=[b for b in all_books if b.method == "double"], consolidated=True,
+        all_books=all_books, currency="CHF", today=TODAY, group=accounts["exp_pentecost_camp"], period="q1",
+    )
+    assert data.group_id is None and data.period == "full" and data.groups == []
+
+
+def test_endpoint_rejects_filter_in_consolidated(db):
+    _tenant, admin, _book, _year, accounts, _loan = _setup_jungwacht(db)
+    for kwargs in ({"period": "q1"}, {"group": accounts["exp_pentecost_camp"].public_id}):
+        with pytest.raises(HTTPException) as exc:
+            fc_routes.get_finance_charts(book=None, consolidated=True, db=db, user=admin, **kwargs)
+        assert exc.value.status_code == 400
+
+
+def test_endpoint_rejects_foreign_or_invalid_group(db):
+    _tenant, admin, _book, _year, accounts, _loan = _setup_jungwacht(db)
+    # Unbekannte Gruppe.
+    with pytest.raises(HTTPException) as exc:
+        fc_routes.get_finance_charts(book=None, consolidated=False, group=_uuid.uuid4(), db=db, user=admin)
+    assert exc.value.status_code == 404
+    # Kein Gruppen-Konto (Blatt 310 Material).
+    with pytest.raises(HTTPException) as exc2:
+        fc_routes.get_finance_charts(book=None, consolidated=False, group=accounts["material"].public_id, db=db, user=admin)
+    assert exc2.value.status_code == 404
+    # Gruppe eines fremden Mandanten -> 404 (kein Existenz-Orakel).
+    _t2, _a2, _book2, _y2, accounts2, _l2 = _setup_jungwacht(db)
+    with pytest.raises(HTTPException) as exc3:
+        fc_routes.get_finance_charts(book=None, consolidated=False, group=accounts2["exp_pentecost_camp"].public_id, db=db, user=admin)
+    assert exc3.value.status_code == 404
+
+
+def test_endpoint_group_filter_returns_children(db):
+    _tenant, admin, _book, _year, accounts, _loan = _setup_jungwacht(db)
+    result = fc_routes.get_finance_charts(
+        book=None, consolidated=False, group=accounts["exp_pentecost_camp"].public_id, period="full", db=db, user=admin
+    )
+    assert result.group_id == accounts["exp_pentecost_camp"].public_id
+    assert {p.number: p.current_rappen for p in result.group_year.expense} == {"332": 80_000}
+    assert result.group_year.income == []
+    assert any(g.number == "330" for g in result.groups)

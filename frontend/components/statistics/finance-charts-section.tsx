@@ -15,22 +15,33 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import type { FinanceCharts } from "@/types/api";
 
 const CONSOLIDATED = "__consolidated__";
+const PERIODS = ["full", "q1", "q2", "q3", "q4"] as const;
+type Period = (typeof PERIODS)[number];
 
 const FinanceChartsPreview = dynamic(
   () => import("./finance-charts-preview").then((m) => m.FinanceChartsPreview),
   { ssr: false },
 );
 
-function queryFor(selection: string): string {
+// Gruppen-/Zeitraum-Filter (Mockup Nr. 50) gelten nur im Einzelbuch; in der konsolidierten Übersicht
+// sind «Quartal/Gruppe» über Bücher mit verschiedenen Geschäftsjahren nicht eindeutig (das Backend
+// weist sie dort auch ab). Darum werden sie bei «konsolidiert» ausgeblendet und nicht gesendet.
+function queryFor(selection: string, group: string, period: Period): string {
   if (selection === CONSOLIDATED) return "?consolidated=1";
-  if (selection) return `?book=${encodeURIComponent(selection)}`;
-  return "";
+  const params = new URLSearchParams();
+  if (selection) params.set("book", selection);
+  if (group) params.set("group", group);
+  if (period !== "full") params.set("period", period);
+  const query = params.toString();
+  return query ? `?${query}` : "";
 }
 
 export function FinanceChartsSection() {
   const t = useTranslations("statistics");
   const locale = useLocale();
   const [selection, setSelection] = useState("");
+  const [group, setGroup] = useState("");
+  const [period, setPeriod] = useState<Period>("full");
   const [data, setData] = useState<FinanceCharts | null>(null);
   const [failed, setFailed] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -40,10 +51,15 @@ export function FinanceChartsSection() {
     void import("./finance-charts-preview");
   }, []);
 
+  const consolidatedView = selection === CONSOLIDATED;
+  // Filter nur im Einzelbuch senden; bei «konsolidiert» immer die Übersicht.
+  const effectiveGroup = consolidatedView ? "" : group;
+  const effectivePeriod: Period = consolidatedView ? "full" : period;
+
   useEffect(() => {
     let cancelled = false;
     setFailed(false);
-    browserApiFetch<FinanceCharts>(`/api/statistics/finance-charts${queryFor(selection)}`)
+    browserApiFetch<FinanceCharts>(`/api/statistics/finance-charts${queryFor(selection, effectiveGroup, effectivePeriod)}`)
       .then((result) => {
         if (cancelled) return;
         setData(result);
@@ -58,13 +74,26 @@ export function FinanceChartsSection() {
     return () => {
       cancelled = true;
     };
-  }, [selection]);
+  }, [selection, effectiveGroup, effectivePeriod]);
 
   if (hidden) return null;
 
   const doubleBooks = data?.books.filter((b) => b.method === "double") ?? [];
   const showConsolidated = doubleBooks.length > 1;
   const showBookSwitcher = (data?.books.length ?? 0) > 1;
+  const availableGroups = consolidatedView ? [] : data?.groups ?? [];
+  const showFilters = !consolidatedView && data != null;
+  const incomeGroups = availableGroups.filter((g) => g.kind === "income");
+  const expenseGroups = availableGroups.filter((g) => g.kind === "expense");
+  const groupOption = (g: FinanceCharts["groups"][number]) => (
+    <option key={g.id} value={g.id}>{`${g.depth > 0 ? "  " : ""}${g.number ? `${g.number} ` : ""}${g.name}`}</option>
+  );
+
+  const changeBook = (value: string) => {
+    // Buchwechsel: die gewählte Gruppe gehört zum alten Buch (fremde public_id) → zurücksetzen.
+    setSelection(value);
+    setGroup("");
+  };
 
   return (
     <section className="stats-section" data-testid="finance-charts-section" data-help-id="statistics.finance_charts">
@@ -78,17 +107,39 @@ export function FinanceChartsSection() {
           </h2>
           <span className="stats-section-intro">{t("financeCharts.intro")}</span>
         </div>
-        {showBookSwitcher && (
-          <label className="stats-finance-book-switch">
-            <span className="u-text-xs muted">{t("financeCharts.book")}</span>
-            <Select value={selection} onChange={(e) => setSelection(e.target.value)}>
-              {data?.books.map((b) => (
-                <option key={b.id} value={b.is_default ? "" : b.id}>{b.name}</option>
-              ))}
-              {showConsolidated && <option value={CONSOLIDATED}>{t("financeCharts.consolidated")}</option>}
-            </Select>
-          </label>
-        )}
+        <div className="stats-finance-filters">
+          {showBookSwitcher && (
+            <label className="stats-finance-book-switch">
+              <span className="u-text-xs muted">{t("financeCharts.book")}</span>
+              <Select value={selection} onChange={(e) => changeBook(e.target.value)}>
+                {data?.books.map((b) => (
+                  <option key={b.id} value={b.is_default ? "" : b.id}>{b.name}</option>
+                ))}
+                {showConsolidated && <option value={CONSOLIDATED}>{t("financeCharts.consolidated")}</option>}
+              </Select>
+            </label>
+          )}
+          {showFilters && availableGroups.length > 0 && (
+            <label className="stats-finance-book-switch">
+              <span className="u-text-xs muted">{t("financeCharts.group")}</span>
+              <Select value={group} onChange={(e) => setGroup(e.target.value)}>
+                <option value="">{t("financeCharts.allGroups")}</option>
+                {incomeGroups.length > 0 && <optgroup label={t("financeCharts.income")}>{incomeGroups.map(groupOption)}</optgroup>}
+                {expenseGroups.length > 0 && <optgroup label={t("financeCharts.expenses")}>{expenseGroups.map(groupOption)}</optgroup>}
+              </Select>
+            </label>
+          )}
+          {showFilters && (
+            <label className="stats-finance-book-switch">
+              <span className="u-text-xs muted">{t("financeCharts.period")}</span>
+              <Select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
+                {PERIODS.map((p) => (
+                  <option key={p} value={p}>{t(`financeCharts.period_${p}`)}</option>
+                ))}
+              </Select>
+            </label>
+          )}
+        </div>
       </div>
       <div className="card stats-panel">
         {failed ? (

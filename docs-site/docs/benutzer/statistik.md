@@ -57,6 +57,13 @@ Unter jedem Diagramm lässt sich mit **Werte als Tabelle** die genaue Zahlenreih
 Jahresvergleich steht dort auch die **Veränderung** gegenüber dem Vorjahr; eine deutliche Zu- oder
 Abnahme ist als **auffällig** markiert.
 
+Oben lassen sich die Diagramme eingrenzen: Mit **Gruppe** wird eine einzelne Ertrags- oder
+Aufwandgruppe gewählt – der Jahresvergleich zeigt dann deren Unterkonten, und Monatsverlauf wie
+Hochrechnung beziehen sich nur auf diese Gruppe. Mit **Zeitraum** lässt sich statt des ganzen Jahres
+ein Quartal betrachten (der Saldo je Geldkonto gilt dann zum Quartalsende). hocX rechnet die Summen
+je gewählter Gruppe und Periode selbst, damit nie falsche Teilzahlen erscheinen. Diese beiden Filter
+gelten je Einzelbuch; in der konsolidierten Sicht bleibt die Übersicht über das ganze Jahr.
+
 ## Gruppen {#gruppen}
 
 Gruppen sind die Einträge einer [Stammliste](listen.md#gruppen-statistik), die im Listenformular
