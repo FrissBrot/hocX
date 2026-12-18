@@ -234,7 +234,7 @@ def test_dues_column_gated_by_finances_and_feature(db):
 
 
 def test_dues_column_shows_invoice_status(db):
-    from app.models import Invoice
+    from app.models.entities import Invoice
     from app.services import finance_book_service
 
     tenant = make_tenant(db)
