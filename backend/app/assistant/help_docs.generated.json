@@ -4345,11 +4345,20 @@
    "anchor": "finanzdiagramme",
    "page_title": "Statistik",
    "heading": "Finanz-Diagramme",
-   "text": "Mit dem Recht, Finanzen zu sehen, zeigt der Bereich Finanzen zusätzlich Diagramme: den\nJahresvergleich je Gruppe (laufendes Jahr gegen das Vorjahr), den Monatsverlauf des\nErgebnisses, eine Hochrechnung aufs Jahresende bei gleichem Tempo, die offenen und\nüberfälligen Posten nach Fälligkeitsmonat und den Saldo je Geldkonto. Führt die Organisation\nmehrere Bücher, lässt sich oben das Buch wählen oder eine konsolidierte Sicht über die Bücher der\ndoppelten Buchhaltung anzeigen. Die Diagramme rechnen mit denselben Zahlen wie die\nJahresrechnung und zeigen nur Summen – nie einzelne Personen. Dieselben Diagramme\nstehen als Block im Protokoll und als Baustein im Document Studio zur Verfügung; im abgeschlossenen\nProtokoll und im PDF sind die Werte eingefroren.\nUnter jedem Diagramm lässt sich mit Werte als Tabelle die genaue Zahlenreihe aufklappen. Beim\nJahresvergleich steht dort auch die Veränderung gegenüber dem Vorjahr; eine deutliche Zu- oder\nAbnahme ist als auffällig markiert.",
+   "text": "Mit dem Recht, Finanzen zu sehen, zeigt der Bereich Finanzen zusätzlich Diagramme: den\nJahresvergleich je Gruppe (laufendes Jahr gegen das Vorjahr), den Monatsverlauf des\nErgebnisses, eine Hochrechnung aufs Jahresende bei gleichem Tempo, die offenen und\nüberfälligen Posten nach Fälligkeitsmonat und den Saldo je Geldkonto. Führt die Organisation\nmehrere Bücher, lässt sich oben das Buch wählen oder eine konsolidierte Sicht über die Bücher der\ndoppelten Buchhaltung anzeigen. Die Diagramme rechnen mit denselben Zahlen wie die\nJahresrechnung und zeigen nur Summen – nie einzelne Personen. Dieselben Diagramme\nstehen als Block im Protokoll und als Baustein im Document Studio zur Verfügung; im abgeschlossenen\nProtokoll und im PDF sind die Werte eingefroren.\nUnter jedem Diagramm lässt sich mit Werte als Tabelle die genaue Zahlenreihe aufklappen. Beim\nJahresvergleich steht dort auch die Veränderung gegenüber dem Vorjahr; eine deutliche Zu- oder\nAbnahme ist als auffällig markiert.\nOben lassen sich die Diagramme eingrenzen: Mit Gruppe wird eine einzelne Ertrags- oder\nAufwandgruppe gewählt – der Jahresvergleich zeigt dann deren Unterkonten, und Monatsverlauf wie\nHochrechnung beziehen sich nur au",
    "part": 0
   },
   {
-   "id": "statistik#gruppen#6",
+   "id": "statistik#finanzdiagramme#6",
+   "page": "benutzer/statistik/",
+   "anchor": "finanzdiagramme",
+   "page_title": "Statistik",
+   "heading": "Finanz-Diagramme",
+   "text": "f diese Gruppe. Mit Zeitraum lässt sich statt des ganzen Jahres\nein Quartal betrachten (der Saldo je Geldkonto gilt dann zum Quartalsende). hocX rechnet die Summen\nje gewählter Gruppe und Periode selbst, damit nie falsche Teilzahlen erscheinen. Diese beiden Filter\ngelten je Einzelbuch; in der konsolidierten Sicht bleibt die Übersicht über das ganze Jahr.",
+   "part": 1
+  },
+  {
+   "id": "statistik#gruppen#7",
    "page": "benutzer/statistik/",
    "anchor": "gruppen",
    "page_title": "Statistik",
@@ -4358,7 +4367,7 @@
    "part": 0
   },
   {
-   "id": "statistik#sichtbarkeit#7",
+   "id": "statistik#sichtbarkeit#8",
    "page": "benutzer/statistik/",
    "anchor": "sichtbarkeit",
    "page_title": "Statistik",
