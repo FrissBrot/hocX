@@ -145,7 +145,8 @@
       "compositionPackage": "Package “{name}” ({credits} questions)",
       "compositionTotal": "Quota",
       "expires": "Expires on",
-      "tariffNote": "counts as {tariff, number}"
+      "tariffNote": "counts as {tariff, number}",
+      "tariffCount": "{count, number} × as {tariff, number}"
     },
     "data": {
       "title": "Questions about your data",

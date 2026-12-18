@@ -24,6 +24,8 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
   const [year, month] = usage.month.split("-").map(Number);
   const expiresOn = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
   const share = hasQuota ? (usage.used + usage.reserved) / usage.quota : 0;
+  // Bei Tarif 1 zählt jede Frage einfach; sonst zeigt der Zusatz «Anzahl × wie Tarif».
+  const stageHint = (count: number, tariff: number) => (tariff === 1 ? t("tariffNote", { tariff }) : t("tariffCount", { count, tariff }));
 
   return (
     <section className="section-stack" aria-labelledby="assistant-usage-title">
@@ -47,9 +49,10 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
         <StatTile label={t("used")} value={n(usage.used)} />
         <StatTile label={t("remaining")} value={n(usage.remaining)} />
         <StatTile label={t("expires")} value={formatDate(expiresOn)} />
-        <StatTile label={t("help")} value={n(usage.questions.help)} hint={t("tariffNote", { tariff: settings.tariffs.S })} />
-        <StatTile label={t("data")} value={n(usage.questions.data)} hint={t("tariffNote", { tariff: settings.tariffs.M })} />
-        <StatTile label={t("deep")} value={n(usage.questions.deep)} hint={t("tariffNote", { tariff: settings.tariffs.L })} />
+        {/* Je Stufe die verbrauchten Fragen (Anzahl × Tarif); zusammen ergeben sie «Verbraucht» (Design 1.18) */}
+        <StatTile label={t("help")} value={n(usage.questions.help * settings.tariffs.S)} hint={stageHint(usage.questions.help, settings.tariffs.S)} />
+        <StatTile label={t("data")} value={n(usage.questions.data * settings.tariffs.M)} hint={stageHint(usage.questions.data, settings.tariffs.M)} />
+        <StatTile label={t("deep")} value={n(usage.questions.deep * settings.tariffs.L)} hint={stageHint(usage.questions.deep, settings.tariffs.L)} />
       </section>
       <p className="muted">{t("tariffs", { help: settings.tariffs.S, data: settings.tariffs.M, deep: settings.tariffs.L })}</p>
       {usage.composition ? (
