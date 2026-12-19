@@ -469,6 +469,9 @@
     "form": {
       "title": "Demander le statut Nonprofit",
       "intro": "Décrivez brièvement qui vous êtes et ce que vous apportez à la collectivité. Nous examinons chaque demande personnellement – une exonération fiscale n’est pas requise.",
+      "sectionOrg": "Organisation",
+      "sectionContact": "Contact",
+      "sectionConfirm": "Confirmation",
       "legalForm": "Forme de l’organisation",
       "purpose": "But de l’organisation",
       "purposeHelp": "Quelques phrases ou l’article sur le but tiré des statuts. Les excédents restent dans l’organisation.",

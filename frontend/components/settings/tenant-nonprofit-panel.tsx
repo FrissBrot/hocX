@@ -299,6 +299,7 @@ function ApplicationForm({
         if (formIsComplete(value)) onSubmit(value);
       }}
     >
+      <h3 className="tenant-nonprofit-section">{t("form.sectionOrg")}</h3>
       <label className="field-stack">
         <span className="field-label">{t("form.legalForm")}</span>
         <Select value={value.legal_form} onChange={(event) => update({ legal_form: event.target.value })}>
@@ -308,12 +309,12 @@ function ApplicationForm({
         </Select>
       </label>
       <label className="field-stack">
-        <span className="field-label">{t("form.purpose")}</span>
+        <span className="field-label">{t("form.purpose")}<span className="tenant-nonprofit-req" aria-hidden="true">*</span></span>
         <textarea rows={4} maxLength={4000} required value={value.purpose} onChange={(event) => update({ purpose: event.target.value })} />
         <span className="field-help">{t("form.purposeHelp")}</span>
       </label>
       <label className="field-stack">
-        <span className="field-label">{t("form.contribution")}</span>
+        <span className="field-label">{t("form.contribution")}<span className="tenant-nonprofit-req" aria-hidden="true">*</span></span>
         <textarea rows={4} maxLength={4000} required value={value.contribution} onChange={(event) => update({ contribution: event.target.value })} />
         <span className="field-help">{t("form.contributionHelp")}</span>
       </label>
@@ -326,13 +327,14 @@ function ApplicationForm({
           </label>
         ))}
       </fieldset>
+      <h3 className="tenant-nonprofit-section">{t("form.sectionContact")}</h3>
       <div className="two-col">
         <label className="field-stack">
-          <span className="field-label">{t("form.contactName")}</span>
+          <span className="field-label">{t("form.contactName")}<span className="tenant-nonprofit-req" aria-hidden="true">*</span></span>
           <input maxLength={200} required value={value.contact_name} onChange={(event) => update({ contact_name: event.target.value })} />
         </label>
         <label className="field-stack">
-          <span className="field-label">{t("form.contactRole")}</span>
+          <span className="field-label">{t("form.contactRole")}<span className="tenant-nonprofit-req" aria-hidden="true">*</span></span>
           <input maxLength={200} required value={value.contact_role} onChange={(event) => update({ contact_role: event.target.value })} />
           <span className="field-help">{t("form.contactRoleHelp")}</span>
         </label>
@@ -343,9 +345,10 @@ function ApplicationForm({
       </label>
       <label className="field-stack">
         <span className="field-label">{t("form.evidence")}</span>
-        <textarea rows={2} maxLength={2000} value={value.evidence} onChange={(event) => update({ evidence: event.target.value })} />
+        <input maxLength={2000} value={value.evidence} onChange={(event) => update({ evidence: event.target.value })} />
         <span className="field-help">{t("form.evidenceHelp")}</span>
       </label>
+      <h3 className="tenant-nonprofit-section">{t("form.sectionConfirm")}</h3>
       <label className="tenant-nonprofit-check">
         <input type="checkbox" checked={value.confirms_no_profit} onChange={(event) => update({ confirms_no_profit: event.target.checked })} />
         {t("form.confirmNoProfit")}
