@@ -170,6 +170,41 @@ export function HandoverWizard({
       {t(`handover.status.${status}`)}
     </Badge>
   );
+  // Snapshot-Tabelle je Geldkonto (eingefrorener Stand; bei offener Übergabe zusätzlich aktueller
+  // Stand und Abweichung). In «Stand prüfen» und «Bestätigen» gleich dargestellt.
+  const renderBalances = (h: CashHandover) => {
+    const showLive = h.status === "open";
+    return (
+      <table className="data-table handover-table">
+        <thead>
+          <tr>
+            <th>{t("handover.colAccount")}</th>
+            <th className="num num-end">{t("handover.colFrozen")}</th>
+            {showLive ? <th className="num num-end">{t("handover.colLive")}</th> : null}
+            {showLive ? <th className="num num-end">{t("handover.colDrift")}</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {h.lines.length === 0 ? (
+            <tr><td colSpan={showLive ? 4 : 2} className="muted">{t("handover.noAccounts")}</td></tr>
+          ) : (
+            h.lines.map((line) => (
+              <tr key={line.line_id}>
+                <td>{line.account_name}</td>
+                <td className="num num-end">{money(line.balance_rappen)}</td>
+                {showLive ? <td className="num num-end muted">{money(line.live_balance_rappen)}</td> : null}
+                {showLive ? (
+                  <td className={`num num-end${line.drift_rappen !== 0 ? " handover-drift" : ""}`}>
+                    {line.drift_rappen === 0 ? "–" : money(line.drift_rappen)}
+                  </td>
+                ) : null}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    );
+  };
 
   return (
     <Modal
@@ -218,40 +253,16 @@ export function HandoverWizard({
           {step === "review" && handover ? (
             <div className="handover-wizard-body">
               <div className="handover-meta">
-                <span>{t("handover.asOfDate")}: <strong>{formatDate(handover.as_of_date)}</strong></span>
+                <div className="handover-preview">
+                  <span>{t("handover.asOfDate")} <strong>{formatDate(handover.as_of_date)}</strong></span>
+                  <span className="muted">{`${handover.outgoing_name ?? t("handover.unnamed")} → ${handover.incoming_name ?? t("handover.unnamed")}`}</span>
+                </div>
                 {statusBadge(handover.status)}
               </div>
               {handover.has_drift ? (
                 <StatusBanner tone="warning" message={t("handover.driftWarning")} />
               ) : null}
-              <table className="data-table handover-table">
-                <thead>
-                  <tr>
-                    <th>{t("handover.colAccount")}</th>
-                    <th className="num num-end">{t("handover.colFrozen")}</th>
-                    {handover.status === "open" ? <th className="num num-end">{t("handover.colLive")}</th> : null}
-                    {handover.status === "open" ? <th className="num num-end">{t("handover.colDrift")}</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {handover.lines.length === 0 ? (
-                    <tr><td colSpan={handover.status === "open" ? 4 : 2} className="muted">{t("handover.noAccounts")}</td></tr>
-                  ) : (
-                    handover.lines.map((line) => (
-                      <tr key={line.line_id}>
-                        <td>{line.account_name}</td>
-                        <td className="num num-end">{money(line.balance_rappen)}</td>
-                        {handover.status === "open" ? <td className="num num-end muted">{money(line.live_balance_rappen)}</td> : null}
-                        {handover.status === "open" ? (
-                          <td className={`num num-end${line.drift_rappen !== 0 ? " handover-drift" : ""}`}>
-                            {line.drift_rappen === 0 ? "–" : money(line.drift_rappen)}
-                          </td>
-                        ) : null}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              {renderBalances(handover)}
               {handover.totals.length > 0 ? (
                 <dl className="handover-totals">
                   {handover.totals.map((total) => (
@@ -288,8 +299,8 @@ export function HandoverWizard({
                   const c = handover[side];
                   return (
                     <div key={side} className="handover-confirm-card">
-                      <h3>{t(`handover.${side}`)}</h3>
-                      <p className="muted">{handover[`${side}_name`] ?? t("handover.unnamed")}</p>
+                      <span className="handover-confirm-role">{t(`handover.${side}`)}</span>
+                      <h3>{handover[`${side}_name`] ?? t("handover.unnamed")}</h3>
                       {c.confirmed ? (
                         <p className="handover-confirmed">
                           <Badge variant="success" dot>{t("handover.confirmedBy", { name: c.confirmed_by_name ?? "", date: formatDateTime(c.confirmed_at, locale) })}</Badge>
@@ -305,6 +316,7 @@ export function HandoverWizard({
                   );
                 })}
               </div>
+              {renderBalances(handover)}
               {handover.status === "open" && canManage ? (
                 <button type="button" className="button-danger handover-cancel" onClick={() => void cancelHandover()} disabled={busy}>
                   {t("handover.cancelHandover")}
@@ -321,7 +333,7 @@ export function HandoverWizard({
               {t("handover.createNext")}
             </button>
           ) : step === "review" ? (
-            <button type="submit" className="button-primary" disabled={busy}>{t("handover.toConfirm")}</button>
+            <button type="submit" className="button-primary" disabled={busy || (canManage && (handover?.has_drift ?? false))}>{t("handover.toConfirm")}</button>
           ) : handover && handover.status === "open" && canManage ? (
             <button type="button" className="button-ghost" onClick={() => setStep("review")}>{t("handover.back")}</button>
           ) : null}

@@ -16,6 +16,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
@@ -124,13 +125,13 @@ export function AssetsView({ books, initialAccounts, initialAssets, currency, ca
       <tr key={asset.id}>
         <td>
           <button type="button" className="asset-name-link" onClick={() => void openPlan(asset)}>{asset.name}</button>
+          <span className="asset-account-sub">{asset.asset_account.number ? `${asset.asset_account.number} ` : ""}{asset.asset_account.name ?? ""}</span>
         </td>
-        <td>{asset.asset_account.number ? `${asset.asset_account.number} ` : ""}{asset.asset_account.name ?? ""}</td>
         <td>{formatDate(asset.acquisition_date)}</td>
         <td className="num num-end">{money(asset.acquisition_value_rappen)}</td>
         <td className="num num-end">{money(asset.booked_total_rappen)}</td>
         <td className="num num-end">{money(asset.residual_rappen)}</td>
-        <td><Badge variant={status.variant}>{t(`assets.status.${status.key}`)}</Badge></td>
+        <td><Badge variant={status.variant} dot={status.key === "active"}>{t(`assets.status.${status.key}`)}</Badge></td>
         <td className="finance-chart-actions-cell">
           <ActionMenu
             ariaLabel={t("assets.actionsFor", { name: asset.name })}
@@ -150,15 +151,23 @@ export function AssetsView({ books, initialAccounts, initialAssets, currency, ca
     <button type="button" className="button-primary" onClick={() => { setEditing(null); setEditorOpen(true); }} data-help-id="finances.assets.new">{t("assets.newAsset")}</button>
   ) : null;
 
-  const totalResidual = visible.filter((a) => !a.is_archived).reduce((sum, a) => sum + a.residual_rappen, 0);
-  const totalValue = visible.filter((a) => !a.is_archived).reduce((sum, a) => sum + a.acquisition_value_rappen, 0);
+  const activeAssets = visible.filter((a) => !a.is_archived);
+  const totalResidual = activeAssets.reduce((sum, a) => sum + a.residual_rappen, 0);
+  const totalValue = activeAssets.reduce((sum, a) => sum + a.acquisition_value_rappen, 0);
+  const totalBooked = activeAssets.reduce((sum, a) => sum + a.booked_total_rappen, 0);
+  const doneCount = activeAssets.filter((a) => a.fully_depreciated).length;
 
   return (
     <div className="finance-assets">
       <KasseHeader active="/finances/assets" showAccountsTab openCount={null} lead={t("assets.lead")} books={books} actions={actions} />
       <div className="finance-stat-row">
-        <StatTile label={t("assets.statCount")} value={<span className="num">{visible.filter((a) => !a.is_archived).length}</span>} />
+        <StatTile
+          label={t("assets.statCount")}
+          value={<span className="num">{activeAssets.length}</span>}
+          hint={doneCount > 0 ? t("assets.statCountDone", { count: doneCount }) : undefined}
+        />
         <StatTile label={t("assets.statValue")} value={<span className="num">{money(totalValue)}</span>} />
+        <StatTile label={t("assets.statBooked")} value={<span className="num">{money(totalBooked)}</span>} />
         <StatTile label={t("assets.statResidual")} value={<span className="num">{money(totalResidual)}</span>} />
       </div>
       <label className="finance-assets-archived-toggle">
@@ -168,7 +177,6 @@ export function AssetsView({ books, initialAccounts, initialAssets, currency, ca
       <DataTable
         columns={[
           t("assets.colName"),
-          t("assets.colAssetAccount"),
           t("assets.colAcquisitionDate"),
           { key: "value", label: t("assets.colValue"), numeric: true },
           { key: "booked", label: t("assets.colBooked"), numeric: true },
@@ -280,6 +288,7 @@ function AssetEditor({
   return (
     <Modal open title={asset ? t("assets.editTitle") : t("assets.newTitle")} onClose={onClose}>
       <div className="asset-form">
+        {editingBooked ? <StatusBanner tone="neutral" message={t("assets.editBookedNote")} /> : null}
         <label className="field">
           <span className="field-label">{t("assets.fieldName")}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus />
@@ -300,14 +309,17 @@ function AssetEditor({
         </div>
         <fieldset className="asset-mode" disabled={editingBooked}>
           <legend className="field-label">{t("assets.fieldFirstYear")}</legend>
-          <label className="asset-mode-option">
-            <input type="radio" name="first-year" checked={mode === "full"} onChange={() => setMode("full")} />
-            <span>{t("assets.firstYearFull")}</span>
-          </label>
-          <label className="asset-mode-option">
-            <input type="radio" name="first-year" checked={mode === "prorata"} onChange={() => setMode("prorata")} />
-            <span>{t("assets.firstYearProrata")}</span>
-          </label>
+          <div className="asset-mode-grid">
+            <label className={`asset-mode-option${mode === "full" ? " asset-mode-option-on" : ""}`}>
+              <input type="radio" name="first-year" checked={mode === "full"} onChange={() => setMode("full")} />
+              <span>{t("assets.firstYearFull")}</span>
+            </label>
+            <label className={`asset-mode-option${mode === "prorata" ? " asset-mode-option-on" : ""}`}>
+              <input type="radio" name="first-year" checked={mode === "prorata"} onChange={() => setMode("prorata")} />
+              <span>{t("assets.firstYearProrata")}</span>
+            </label>
+          </div>
+          <span className="asset-mode-hint muted">{t("assets.firstYearHint")}</span>
         </fieldset>
         <label className="field">
           <span className="field-label">{t("assets.fieldAssetAccount")}</span>
@@ -321,7 +333,6 @@ function AssetEditor({
           <span className="field-label">{t("assets.fieldDescription")}</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={2} />
         </label>
-        {editingBooked ? <p className="muted asset-form-note" role="status">{t("assets.editBookedNote")}</p> : null}
       </div>
       <div className="modal-actions">
         <button type="button" className="button-secondary" onClick={onClose}>{t("assets.cancel")}</button>
@@ -395,7 +406,7 @@ function AssetPlanModal({
         <td className="num num-end">{money(p.depreciation_rappen)}</td>
         <td className="num num-end">{money(p.closing_rappen)}</td>
         <td>
-          <Badge variant={variant}>{t(`assets.periodStatus.${statusKey}`)}</Badge>
+          <Badge variant={variant} dot={statusKey === "due"}>{t(`assets.periodStatus.${statusKey}`)}</Badge>
           {p.booked && p.booked_entry_number != null ? <span className="muted asset-entry-ref"> {t("assets.entryRef", { number: p.booked_entry_number })}</span> : null}
         </td>
         <td className="finance-chart-actions-cell">
@@ -411,11 +422,6 @@ function AssetPlanModal({
 
   return (
     <Modal open title={t("assets.planTitle", { name: asset.name })} onClose={onClose} size="wide">
-      <div className="asset-plan-summary">
-        <StatTile label={t("assets.statValue")} value={<span className="num">{money(asset.acquisition_value_rappen)}</span>} />
-        <StatTile label={t("assets.statBooked")} value={<span className="num">{money(asset.booked_total_rappen)}</span>} />
-        <StatTile label={t("assets.statResidual")} value={<span className="num">{money(asset.residual_rappen)}</span>} />
-      </div>
       <p className="muted asset-plan-meta">
         {t("assets.planMeta", {
           account: `${asset.depreciation_account.number ? `${asset.depreciation_account.number} ` : ""}${asset.depreciation_account.name ?? ""}`,
