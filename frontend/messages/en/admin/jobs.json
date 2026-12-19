@@ -248,6 +248,10 @@
         "title": "Organization export",
         "description": "Builds requested organization exports (AES ZIP with tables, minutes PDFs and files) and deletes them after 7 days."
       },
+      "finance_archive_export": {
+        "title": "Finance archive",
+        "description": "Builds requested finance archives before an organisation is deleted (AES ZIP of all books) and deletes them after 7 days."
+      },
       "retention_proposals": {
         "title": "Retention periods",
         "description": "Creates suggestions according to each organization’s retention periods (submissions, former members, old gallery images) and applies them when set to automatic."

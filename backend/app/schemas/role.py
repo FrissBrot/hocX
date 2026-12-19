@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from typing import Literal
 
@@ -17,6 +18,9 @@ class RoleRef(BaseModel):
     id: uuid.UUID
     name: str | None = None
     system_key: str | None = None
+    # Ablaufdatum DIESER Zuweisung (1.18, Paket 7): nur an Konto->Rolle-Zuweisungen gesetzt, nie an
+    # der Rollendefinition. NULL = unbefristet. Die Oberfläche zeigt «läuft ab am …»/«abgelaufen».
+    expires_at: datetime | None = None
 
 
 class RoleRead(RoleRef):
@@ -64,6 +68,10 @@ class RoleUpdate(BaseModel):
 
 class UserRolesUpdate(BaseModel):
     role_ids: list[uuid.UUID] = Field(max_length=50)
+    # Optionale Ablaufdaten je Rolle (public_id -> Zeitpunkt oder null = unbefristet), 1.18 Paket 7.
+    # Nur für zugewiesene, benutzerdefinierte Rollen (z. B. Revisor); Systemrollen werden abgelehnt.
+    # Fehlt der Schlüssel, bleibt das bestehende Ablaufdatum der Zuweisung unverändert.
+    expirations: dict[uuid.UUID, datetime | None] | None = Field(default=None, max_length=50)
 
 
 class PermissionInfo(BaseModel):

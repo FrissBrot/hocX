@@ -327,6 +327,18 @@ async def tenant_data_export_loop() -> None:
     )
 
 
+async def finance_archive_export_loop() -> None:
+    """Baut bestellte Finanzarchive vor der Organisations-Löschung und löscht abgelaufene
+    (services/data_export/finance_archive.py, 1.18 Paket 7)."""
+    from app.services.data_export import finance_archive
+
+    await run_advisory_locked_loop(
+        name="finance_archive_export",
+        interval_seconds=60,
+        task=finance_archive.process_pending,
+    )
+
+
 async def notification_dispatch_loop() -> None:
     """Versendet fällige Benachrichtigungen gebündelt per E-Mail (app/notifications/dispatch.py)."""
     from app.notifications import dispatch
@@ -802,6 +814,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     hitobito_sync_loop,
     hitobito_events_sync_loop,
     tenant_data_export_loop,
+    finance_archive_export_loop,
     notification_dispatch_loop,
     finance_invoice_dispatch_loop,
     finance_dues_issue_loop,

@@ -248,6 +248,10 @@
         "title": "Gesamtexport",
         "description": "Erstellt bestellte Gesamtexporte (AES-ZIP mit Tabellen, Protokoll-PDFs und Dateien) und löscht sie nach 7 Tagen."
       },
+      "finance_archive_export": {
+        "title": "Finanzarchiv",
+        "description": "Erstellt bestellte Finanzarchive vor der Organisations-Löschung (AES-ZIP aller Bücher) und löscht sie nach 7 Tagen."
+      },
       "retention_proposals": {
         "title": "Aufbewahrungsfristen",
         "description": "Legt nach den Fristen der Organisationen Vorschläge an (Einreichungen, ehemalige Mitglieder, alte Galeriebilder) und setzt sie bei «automatisch» um."

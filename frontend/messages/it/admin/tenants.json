@@ -501,6 +501,11 @@
     "financeArchivePasswordLabel": "Password",
     "financeArchivePasswordHelp": "Protegge l'archivio (AES-256). Senza questa password non potrà essere aperto.",
     "financeArchiveDownload": "Scarica",
-    "financeArchiveFailed": "Impossibile creare l'archivio finanziario"
+    "financeArchiveFailed": "Impossibile creare l'archivio finanziario",
+    "financeArchiveStart": "Crea archivio",
+    "financeArchiveBuilding": "L’archivio è in fase di creazione - può richiedere alcuni minuti. Puoi chiudere la finestra; la creazione continua in background.",
+    "financeArchiveReady": "Archivio pronto: {books} libri, {years} esercizi, {invoices} fatture.",
+    "financeArchiveReceiptsMissing": "{count} giustificativi mancavano nell’archiviazione e non è stato possibile includerli.",
+    "financeArchiveExpired": "Questo archivio è scaduto ed è stato eliminato. Creane uno nuovo se necessario."
   }
 }

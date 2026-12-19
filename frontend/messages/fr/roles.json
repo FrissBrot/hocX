@@ -49,6 +49,13 @@
   "userRoles": {
     "label": "Rôles",
     "help": "Plusieurs rôles possibles. Le compte reçoit toutes les autorisations des rôles choisis.",
+    "expiryLabel": "Expiration du droit de réviseur",
+    "expiryHelp": "Les rôles personnalisés comme « Réviseur » peuvent expirer automatiquement. L’accès prend fin après la date.",
+    "expiryFor": "Date d’expiration pour « {role} »",
+    "noExpiry": "sans expiration",
+    "expired": "expiré",
+    "expiresOn": "expire le {date}",
+    "expiryClear": "retirer l’expiration",
     "mfaWarning": "Au moins un rôle choisi contient des droits d’administration : le compte doit se connecter avec la MFA.",
     "new": "nouveau",
     "custom": "Personnalisé",

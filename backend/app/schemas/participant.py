@@ -41,6 +41,9 @@ class ParticipantUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=12)
     # Rollen setzen (nur mit access.manage, siehe routes/participants.py).
     role_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
+    # Ablaufdaten je Rolle (public_id -> Zeitpunkt oder null = unbefristet), 1.18 Paket 7: befristetes
+    # Revisor-Recht. Wird über UserUpdate an role_service.apply_role_expirations weitergereicht.
+    role_expirations: dict[uuid.UUID, datetime | None] | None = Field(default=None, max_length=50)
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None

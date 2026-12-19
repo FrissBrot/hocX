@@ -1258,10 +1258,20 @@
       "admin_level": "W"
     },
     "POST /api/admin/tenants/{tenant_id}/finance-archive": {
-      "handler": "admin.export_finance_archive",
+      "handler": "admin.request_finance_archive",
       "platform": true,
       "admin_level": "W",
-      "step_up": "tenant-delete",
+      "step_up": "tenant-delete"
+    },
+    "GET /api/admin/tenants/{tenant_id}/finance-archives": {
+      "handler": "admin.list_finance_archives",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download": {
+      "handler": "admin.download_finance_archive",
+      "platform": true,
+      "admin_level": "W",
       "serves_files": true
     },
     "GET /api/admin/tenants/{tenant_id}/identity-verification": {

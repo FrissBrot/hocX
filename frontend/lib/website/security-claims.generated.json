@@ -5448,7 +5448,7 @@
         {
           "type": "code",
           "path": "backend/app/services/data_export/finance_archive.py",
-          "label": "build_now"
+          "label": "_write_contents"
         },
         {
           "type": "test",

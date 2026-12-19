@@ -248,6 +248,10 @@
         "title": "Export dell’organizzazione",
         "description": "Crea gli export dell’organizzazione richiesti (ZIP AES con tabelle, PDF dei verbali e file) e li elimina dopo 7 giorni."
       },
+      "finance_archive_export": {
+        "title": "Archivio finanziario",
+        "description": "Crea gli archivi finanziari richiesti prima dell’eliminazione di un’organizzazione (ZIP AES di tutti i libri) e li elimina dopo 7 giorni."
+      },
       "retention_proposals": {
         "title": "Termini di conservazione",
         "description": "Crea proposte secondo i termini di ogni organizzazione (consegne, ex membri, vecchie immagini della galleria) e le applica in modalità automatica."

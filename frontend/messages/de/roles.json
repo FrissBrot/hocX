@@ -49,6 +49,13 @@
   "userRoles": {
     "label": "Rollen",
     "help": "Mehrere Rollen möglich. Das Konto erhält alle Berechtigungen der gewählten Rollen.",
+    "expiryLabel": "Ablauf des Revisor-Rechts",
+    "expiryHelp": "Benutzerdefinierte Rollen wie «Revisor» können automatisch ablaufen. Nach dem Datum erlischt der Zugriff.",
+    "expiryFor": "Ablaufdatum für «{role}»",
+    "noExpiry": "unbefristet",
+    "expired": "abgelaufen",
+    "expiresOn": "läuft ab am {date}",
+    "expiryClear": "unbefristet machen",
     "mfaWarning": "Mindestens eine gewählte Rolle enthält Administrationsrechte: das Konto muss sich mit MFA anmelden.",
     "new": "neu",
     "custom": "Eigene",
