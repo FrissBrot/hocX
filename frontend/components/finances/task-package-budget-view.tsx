@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { TaskPackagePicker, taskPackageOptionLabel } from "@/components/finances/booking-task-package-select";
+import { UsageBar } from "@/components/finances/usage-bar";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -299,7 +300,7 @@ export function TaskPackageBudgetView({ books, initialYears, initialOverview, ch
                     {money(line.remaining_rappen)}
                     {line.over_budget ? <> <Badge variant="warning">{t("taskPackageBudget.over")}</Badge></> : null}
                   </td>
-                  <td className="num num-end">{line.usage_permille === null ? "–" : `${(line.usage_permille / 10).toFixed(0)}%`}</td>
+                  <td className="num num-end"><UsageBar permille={line.usage_permille} overBudget={line.over_budget} /></td>
                   {canManage ? (
                     <td>
                       <ActionMenu

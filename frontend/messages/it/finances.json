@@ -981,6 +981,9 @@
     }
   },
   "budget": {
+    "schliff": {
+      "usageAria": "{percent}% utilizzato"
+    },
     "lead": "Budget e consuntivo per conto e gruppo per l’esercizio.",
     "fiscalYear": "Esercizio",
     "noYear": "Questo libro non ha ancora un esercizio.",
@@ -1801,6 +1804,9 @@
     }
   },
   "decision": {
+    "schliff": {
+      "blockLabel": "Decisione finanziaria"
+    },
     "loading": "Caricamento della decisione finanziaria …",
     "statusDraft": "Bozza",
     "statusDecided": "Deciso",
