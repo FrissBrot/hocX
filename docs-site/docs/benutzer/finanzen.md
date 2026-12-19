@@ -356,6 +356,22 @@ Neben dem Jahresbudget planst du ein Budget je **Projekt/Lager** – das ist ein
 
 Projektbudget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Termine, die du sehen darfst; Termine fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.
 
+## Aufgabenpaket-Budget {#aufgabenpaket-budget}
+
+Neben dem Termin kannst du ein **Aufgabenpaket** als eigene Kostenstelle budgetieren – unabhängig vom Termin. Eine Buchung darf einen Termin **und/oder** ein Aufgabenpaket tragen; beide Achsen zählen getrennt. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter **Aufgabenpaket-Budget**.
+
+**Beim Buchen.** In der Buchungsmaske (Kassenbuch und Journal) wählst du optional ein Aufgabenpaket. Es erscheinen nur Aufgabenpakete, die du sehen darfst.
+
+**Übersicht.** Die Übersicht zeigt eine Zeile je Aufgabenpaket mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Aufgabenpakets) und Rest. Ist ein Aufgabenpaket über dem Budget, steht in der Zeile **über Budget** und oben ein Hinweis. Mit **Aufgabenpaket-Budget hinzufügen** wählst du ein Aufgabenpaket aus; danach öffnet sich dessen Detail.
+
+**Budget je Konto.** Im Detail eines Aufgabenpakets budgetierst du mit **Budgetwert erfassen** ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahres- und Projektbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.
+
+**Ist je Aufgabenpaket.** Das Ist zählt die Buchungen auf dieses Aufgabenpaket – aus dem Kassenbuch und aus dem Journal – je Buch und Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Aufgabenpaket oder auf ein anderes zählen nicht mit.
+
+**Überschreitung.** Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit **über Budget** und zeigt oben einen Hinweis; die Buchungen bleiben möglich – hocX blockiert nichts.
+
+Aufgabenpaket-Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Aufgabenpakete, die du sehen darfst; Aufgabenpakete fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.
+
 ## Rechnungen {#rechnungen}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.

@@ -87,6 +87,9 @@ class FinanceTransactionCreate(BaseModel):
     category_id: uuid.UUID | None = None
     # Termin (1.16): nur ein Termin, den die Person sieht (sonst 404 wie unbekannt)
     event_id: uuid.UUID | None = None
+    # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b): nur ein
+    # Aufgabenpaket, das die Person sieht (sonst 404 wie unbekannt). Unabhängig vom Termin wählbar.
+    task_package_id: uuid.UUID | None = None
     # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (nur im selben Buch, sonst 404)
     decision_id: uuid.UUID | None = None
 
@@ -99,6 +102,8 @@ class FinanceTransactionUpdate(BaseModel):
     category_id: uuid.UUID | None = None
     # Termin (1.16): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
     event_id: uuid.UUID | None = None
+    # Aufgabenpaket (1.18, Paket 3b): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
+    task_package_id: uuid.UUID | None = None
     # Finanzbeschluss (1860): gesendet null = Bezug lösen; nicht gesendet = unverändert
     decision_id: uuid.UUID | None = None
     # Stand, von dem die Oberfläche ausging (Entscheid E12): weicht er ab, hat inzwischen jemand
@@ -140,6 +145,10 @@ class FinanceTransactionRead(BaseModel):
     event_id: uuid.UUID | None = None
     event_title: str | None = None
     event_date: date | None = None
+    # Aufgabenpaket (1.18, Paket 3b): ID immer; Name nur, wenn die Person das Aufgabenpaket sieht
+    # (finance_task_package_service.label_transactions), sonst null («Aufgabenpaket nicht sichtbar»)
+    task_package_id: uuid.UUID | None = None
+    task_package_name: str | None = None
     # Belege (1.16): Anzahl der für die Person sichtbaren Belege (finance_receipt_service)
     receipt_count: int = 0
     # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (öffentliche ID)
@@ -201,6 +210,13 @@ class FinanceEventOption(BaseModel):
     event_date: date
     event_end_date: date | None
     is_cancelled: bool
+
+
+class FinanceTaskPackageOption(BaseModel):
+    """Eintrag der Aufgabenpaket-Auswahl an der Buchung (nur sichtbare Aufgabenpakete, Paket 3b)."""
+    id: uuid.UUID
+    name: str
+    is_active: bool
 
 
 class EventSettlementAccount(BaseModel):

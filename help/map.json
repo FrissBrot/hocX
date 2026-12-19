@@ -434,6 +434,30 @@
       }
     },
     {
+      "id": "finances.task_package_budget",
+      "kind": "page",
+      "route": "/finances/task-package-budget",
+      "title_key": "nav.financeTaskPackageBudget",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "aufgabenpaket-budget"
+      },
+      "hint": {
+        "de": "Budget je Aufgabenpaket (Kostenstelle) mit Ist-Abgleich und Warnung bei Überschreitung.",
+        "en": "Budget per task package (cost center) with actuals and a warning when exceeded.",
+        "fr": "Budget par paquet de tâches (centre de coûts) avec le réel et une alerte en cas de dépassement.",
+        "it": "Budget per pacchetto di compiti (centro di costo) con il consuntivo e un avviso in caso di superamento."
+      },
+      "keywords": {
+        "de": "aufgabenpaket budget ist soll überschreitung kostenstelle paket aufgaben",
+        "en": "task package budget actual variance overspend cost center",
+        "fr": "paquet de tâches budget réel écart dépassement centre de coûts",
+        "it": "pacchetto di compiti budget consuntivo scostamento superamento centro di costo"
+      }
+    },
+    {
       "id": "statistics.finance_charts",
       "kind": "action",
       "route": "/statistics",

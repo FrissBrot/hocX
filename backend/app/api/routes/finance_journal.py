@@ -28,7 +28,7 @@ from app.core.features_generated import F
 from app.core.offload import run_coroutine_in_thread
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
-from app.models.entities import AppUser, Event, FinanceTransaction, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
+from app.models.entities import AppUser, Event, FinanceTransaction, TaskPackage, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
 from app.schemas.finance import FinanceReceiptRead, FinanceReceiptRejected, FinanceReceiptUploadResult
 from app.schemas.journal import (
     JournalCreate,
@@ -40,7 +40,7 @@ from app.schemas.journal import (
     JournalTemplateRead,
     JournalTemplateWrite,
 )
-from app.services import finance_book_service, finance_event_service, finance_receipt_service, fiscal_year_service, journal_service, public_id_service
+from app.services import finance_book_service, finance_event_service, finance_receipt_service, finance_task_package_service, fiscal_year_service, journal_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.ledger_service import LedgerError
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, stage_upload_to_disk
@@ -95,15 +95,23 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
     ).all()
     lines_by_entry: dict[int, list] = {}
     event_ids: set[int] = set()
+    task_package_ids: set[int] = set()
     for line, account in lines:
         lines_by_entry.setdefault(line.entry_id, []).append((line, account))
         if line.event_id is not None:
             event_ids.add(line.event_id)
+        if line.task_package_id is not None:
+            task_package_ids.add(line.task_package_id)
     # Termin-Titel nur für sichtbare Termine (Sichtregel in finance_event_service, EventReadScope);
     # unsichtbare behalten nur die ID («Termin nicht sichtbar»).
     event_labels = finance_event_service.event_labels(db, user, event_ids) if event_ids else {}
     event_titles = {eid: label.title for eid, label in event_labels.items()}
     event_public = public_id_service.resolve_public_ids(db, Event, list(event_ids)) if event_ids else {}
+    # Aufgabenpaket-Name nur für sichtbare Aufgabenpakete (Sichtregel finance_task_package_service,
+    # Modulrecht templates.manage); unsichtbare behalten nur die ID («Aufgabenpaket nicht sichtbar»).
+    tp_labels = finance_task_package_service.task_package_labels(db, user, task_package_ids) if task_package_ids else {}
+    tp_names = {tid: label.name for tid, label in tp_labels.items()}
+    tp_public = public_id_service.resolve_public_ids(db, TaskPackage, list(task_package_ids)) if task_package_ids else {}
     # Storno-Verweise
     original_ids = {e.reversal_of_entry_id for e in entries if e.reversal_of_entry_id is not None}
     originals = {
@@ -140,6 +148,8 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
                 currency=line.currency, text=line.text,
                 event_id=event_public.get(line.event_id) if line.event_id else None,
                 event_title=event_titles.get(line.event_id) if line.event_id else None,
+                task_package_id=tp_public.get(line.task_package_id) if line.task_package_id else None,
+                task_package_name=tp_names.get(line.task_package_id) if line.task_package_id else None,
             )
             for line, account in rows
         ]

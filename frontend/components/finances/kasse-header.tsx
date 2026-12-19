@@ -17,7 +17,7 @@ import type { FinanceBook } from "@/types/api";
 type Props = {
   /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13),
    * /finances/reports = «Berichte» (F3, 1.18), /finances/invoices = «Rechnungen» (F4, 1.18). */
-  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports" | "/finances/budget" | "/finances/project-budget" | "/finances/invoices" | "/finances/dues" | "/finances/bank" | "/finances/accounts" | "/finances/journal";
+  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports" | "/finances/budget" | "/finances/project-budget" | "/finances/task-package-budget" | "/finances/invoices" | "/finances/dues" | "/finances/bank" | "/finances/accounts" | "/finances/journal";
   /** Reiter «Konten» nur mit finances.read (die Route /finances prüft es selbst). */
   showAccountsTab: boolean;
   /** Zähler am Reiter «Bussen»: Anzahl offener Bussen (null = unbekannt, kein Abzeichen). */

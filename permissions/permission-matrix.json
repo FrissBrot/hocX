@@ -2709,6 +2709,47 @@
         "kassier"
       ]
     },
+    "GET /api/finance/task-package-budget": {
+      "handler": "finance_task_package_budget.read_overview",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/task-package-budget/packages/{package}": {
+      "handler": "finance_task_package_budget.read_package_budget",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.delete_task_package_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.set_task_package_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/task-package-options": {
+      "handler": "finance.list_task_package_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "allowed": [

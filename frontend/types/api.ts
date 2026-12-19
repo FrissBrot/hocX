@@ -3296,6 +3296,8 @@ export type JournalLine = {
   text: string | null;
   event_id: string | null;
   event_title: string | null;
+  task_package_id?: string | null;
+  task_package_name?: string | null;
 };
 
 export type JournalEntry = {
@@ -3539,6 +3541,75 @@ export type ProjectBudgetOverview = {
   over_count: number;
 };
 
+// Aufgabenpaket-Budget je Aufgabenpaket (Kostenstelle) (Paket 3b, 1.18): Budget und Ist je
+// Konto/Gruppe eines Aufgabenpakets; das Ist kommt aus den Hauptbuch-Zeilen dieses Aufgabenpakets
+// (buch-/jahr-scoped). Zum Termin orthogonale Achse; Aufgabenpakete haben kein Datum.
+export type TaskPackageBudgetLine = {
+  line_id: string;
+  account_id: string;
+  number: string | null;
+  name: string | null;
+  kind: "income" | "expense";
+  is_group: boolean;
+  parent_id: string | null;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  /** Ausnutzung in Promille (Ist/Budget · 1000); null ohne Budget > 0. */
+  usage_permille: number | null;
+  /** true, wenn ein übergeordnetes Konto ebenfalls budgetiert ist (zählt nicht in die Summen). */
+  subsumed: boolean;
+  note: string | null;
+  lock_version: number;
+};
+
+export type TaskPackageBudgetDetail = {
+  task_package_id: string;
+  task_package_name: string;
+  is_active: boolean;
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  has_budget: boolean;
+  note: string | null;
+  lines: TaskPackageBudgetLine[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type TaskPackageBudgetSummary = {
+  task_package_id: string;
+  task_package_name: string;
+  is_active: boolean;
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type TaskPackageBudgetOverview = {
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  items: TaskPackageBudgetSummary[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  over_count: number;
+};
+
 export type BookBalanceSummary = {
   book_id: string;
   book_name: string;
@@ -3659,6 +3730,10 @@ export type FinanceTransaction = {
   event_id?: string | null;
   event_title?: string | null;
   event_date?: string | null;
+  /** Aufgabenpaket der Buchung (Kostenstelle, 1.18, Paket 3b). Name nur, wenn die Person das
+   * Aufgabenpaket sieht (templates.manage). Orthogonal zum Termin. */
+  task_package_id?: string | null;
+  task_package_name?: string | null;
   /** Anzahl der für die Person sichtbaren Belege (1.16). */
   receipt_count?: number;
   /** Finanzbeschluss (1.18, Paket 2): Bezug der Ausgabe zum Beschluss (public_id). */
@@ -3756,6 +3831,13 @@ export type FinanceEventOption = {
   event_date: string;
   event_end_date: string | null;
   is_cancelled: boolean;
+};
+
+/** Aufgabenpaket-Auswahl an einer Buchung (Kostenstelle, Paket 3b, 1.18); nur Name + Aktiv-Status. */
+export type FinanceTaskPackageOption = {
+  id: string;
+  name: string;
+  is_active: boolean;
 };
 
 /** Abrechnung je Termin (GET /api/finance/events/{id}/settlement, 1.16). */

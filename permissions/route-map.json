@@ -4459,6 +4459,48 @@
         "accounting (lesen)"
       ]
     },
+    "GET /api/finance/task-package-budget": {
+      "handler": "finance_task_package_budget.read_overview",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/task-package-budget/packages/{package}": {
+      "handler": "finance_task_package_budget.read_package_budget",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.delete_task_package_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PUT /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.set_task_package_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/task-package-options": {
+      "handler": "finance.list_task_package_options",
+      "requires": [
+        "finances.read"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "requires": [

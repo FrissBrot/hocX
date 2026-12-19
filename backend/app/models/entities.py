@@ -2584,6 +2584,7 @@ class FinanceTransaction(Base, TimestampMixin):
     __table_args__ = (
         Index("idx_finance_transaction_account", "account_id", "transaction_date"),
         Index("idx_finance_transaction_event", "event_id", "transaction_date", postgresql_where=text("event_id IS NOT NULL")),
+        Index("idx_finance_transaction_task_package", "task_package_id", "transaction_date", postgresql_where=text("task_package_id IS NOT NULL")),
         Index("idx_finance_transaction_book", "book_id", "transaction_date"),
     )
 
@@ -2602,6 +2603,10 @@ class FinanceTransaction(Base, TimestampMixin):
     # Termin der Buchung (1.16, Migration 1150): Abrechnung je Termin, Filter in der Kasse. Reine
     # Verknüpfung ausserhalb des Hauptbuchs; später zählt die Buchung über den Termin zum Projekt.
     event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+    # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b, Migration 1890):
+    # eine Buchung kann einen Termin UND/ODER ein Aufgabenpaket tragen (unabhängige Kostenobjekte). Reine
+    # Verknüpfung; das Ist je Aufgabenpaket rechnet task_package_budget_service aus den Hauptbuch-Zeilen.
+    task_package_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("task_package.id", ondelete="SET NULL"))
     # Hauptbuch 1.13 (0860): Kategorie = Gegenkonto (Ertrag/Aufwand/Umbuchung). Ohne Kategorie bucht
     # der Trigger auf «Übrige Einnahmen/Ausgaben».
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
@@ -2750,6 +2755,7 @@ class LedgerLine(Base):
         Index("idx_ledger_line_account", "ledger_account_id"),
         Index("idx_ledger_line_tenant", "tenant_id"),
         Index("idx_ledger_line_book", "book_id"),
+        Index("idx_ledger_line_task_package", "task_package_id", postgresql_where=text("task_package_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2764,6 +2770,8 @@ class LedgerLine(Base):
     currency: Mapped[str] = mapped_column(Text, nullable=False)
     # Journal F2 (1710): Termin als Kostenstelle und freier Zeilentext
     event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+    # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b, Migration 1890).
+    task_package_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("task_package.id", ondelete="SET NULL"))
     text: Mapped[str | None] = mapped_column(Text)
 
 
@@ -3033,6 +3041,81 @@ class ProjectBudgetLine(Base):
     # Finanzbuch (FB, 1730): denormalisiert wie bei ledger_line; der Guard füllt/prüft es aus dem Budget.
     book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
     project_budget_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("project_budget.id", ondelete="CASCADE"), nullable=False)
+    ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id", ondelete="CASCADE"), nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class TaskPackageBudget(Base):
+    """Aufgabenpaket-Budget je Aufgabenpaket (Kostenstelle) als zweite, zum Termin orthogonale Achse
+    (Paket 3b, 1890). Baut genau wie ``ProjectBudget`` (je Termin) auf, nur mit dem Aufgabenpaket
+    (``task_package_id``, Feature TASK_PACKAGES) statt dem Termin: genau ein Budget je Buch,
+    Geschäftsjahr und Aufgabenpaket (``uq_task_package_budget_book_year_package``). Die Werte stehen in
+    ``task_package_budget_line`` je Ertrags-/Aufwandkonto oder -Gruppe. Das **Ist** rechnet der Dienst
+    unabhängig aus den Hauptbuch-Zeilen dieses Aufgabenpakets
+    (``COALESCE(ledger_line.task_package_id, finance_transaction.task_package_id)``, 1890) desselben
+    Buchs und Jahres, nie aus diesen Tabellen. Der Guard ``hocx_task_package_budget_guard`` erzwingt
+    Aufgabenpaket im selben Mandanten (HX023), Geschäftsjahr im selben Buch (HX021) und Buch im selben
+    Mandanten (HX022). RLS ``tenant_isolation``."""
+
+    __tablename__ = "task_package_budget"
+    __table_args__ = (
+        UniqueConstraint("book_id", "fiscal_year_id", "task_package_id", name="uq_task_package_budget_book_year_package"),
+        Index("idx_task_package_budget_tenant", "tenant_id"),
+        Index("idx_task_package_budget_book", "book_id"),
+        Index("idx_task_package_budget_fiscal_year", "fiscal_year_id"),
+        Index("idx_task_package_budget_package", "task_package_id"),
+        CheckConstraint("note IS NULL OR char_length(note) <= 2000", name="ck_task_package_budget_note"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730), Geschäftsjahr (0860) und Aufgabenpaket (Kostenstelle): je Buch/Jahr/Paket.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    fiscal_year_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fiscal_year.id", ondelete="CASCADE"), nullable=False)
+    task_package_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("task_package.id", ondelete="CASCADE"), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class TaskPackageBudgetLine(Base):
+    """Budgetwert eines Ertrags-/Aufwandkontos oder einer -Gruppe in einem Aufgabenpaket-Budget
+    (Paket 3b, 1890). ``amount_rappen`` ist der geplante Betrag in Rappen (Ganzzahl, nie Float, ≥ 0) in
+    der natürlichen Richtung der Kontoart; je Konto höchstens eine Zeile je Aufgabenpaket-Budget
+    (``uq_task_package_budget_line_account``). Der Guard ``hocx_task_package_budget_line_guard``
+    füllt/prüft ``tenant_id``/``book_id`` aus dem Aufgabenpaket-Budget, erzwingt dasselbe Buch wie das
+    Konto (HX010) und nur Ertrags-/Aufwandkonten (HX011)."""
+
+    __tablename__ = "task_package_budget_line"
+    __table_args__ = (
+        UniqueConstraint("task_package_budget_id", "ledger_account_id", name="uq_task_package_budget_line_account"),
+        Index("idx_task_package_budget_line_tenant", "tenant_id"),
+        Index("idx_task_package_budget_line_budget", "task_package_budget_id"),
+        Index("idx_task_package_budget_line_account", "ledger_account_id"),
+        CheckConstraint("amount_rappen >= 0", name="ck_task_package_budget_line_amount"),
+        CheckConstraint("note IS NULL OR char_length(note) <= 2000", name="ck_task_package_budget_line_note"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): denormalisiert wie bei ledger_line; der Guard füllt/prüft es aus dem Budget.
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    task_package_budget_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("task_package_budget.id", ondelete="CASCADE"), nullable=False)
     ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id", ondelete="CASCADE"), nullable=False)
     amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
     note: Mapped[str | None] = mapped_column(Text)

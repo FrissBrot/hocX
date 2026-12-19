@@ -31,6 +31,7 @@ from app.models.entities import (
     LedgerEntry,
     LedgerEntryTemplate,
     LedgerLine,
+    TaskPackage,
     Tenant,
 )
 from app.services import journal_math, public_id_service
@@ -52,6 +53,7 @@ class _ResolvedLine:
     currency: str
     text: str | None
     event_internal_id: int | None
+    task_package_internal_id: int | None
 
 
 def _tenant_currency(db: Session, tenant_id: int) -> str:
@@ -78,6 +80,17 @@ def _resolve_event(db: Session, tenant_id: int, public_id: uuid.UUID | None) -> 
     return internal
 
 
+def _resolve_task_package(db: Session, tenant_id: int, public_id: uuid.UUID | None) -> int | None:
+    """Aufgabenpaket (Kostenstelle, Paket 3b) einer Journalzeile mandanten-scoped auflösen; fremd oder
+    unbekannt = dieselbe Ablehnung wie ein ungültiger Wert (kein Cross-Tenant-Paket)."""
+    if public_id is None:
+        return None
+    internal = public_id_service.resolve_internal_id(db, TaskPackage, public_id, tenant_id=tenant_id)
+    if internal is None:
+        raise LedgerError("Aufgabenpaket nicht gefunden", code="task_package_not_found")
+    return internal
+
+
 def _prepare_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> tuple[list[_ResolvedLine], str]:
     """Zeilen auflösen und prüfen: Konten im Buch, keine Gruppen, eine Währung, Soll = Haben.
 
@@ -98,6 +111,7 @@ def _prepare_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> tu
             _ResolvedLine(
                 account=account, debit_rappen=int(line.debit_rappen), credit_rappen=int(line.credit_rappen),
                 currency=currency, text=line.text or None, event_internal_id=_resolve_event(db, tenant_id, line.event_id),
+                task_package_internal_id=_resolve_task_package(db, tenant_id, line.task_package_id),
             )
         )
     if len(money_currencies) > 1:
@@ -128,7 +142,7 @@ def _write_entry(
             LedgerLine(
                 tenant_id=tenant_id, book_id=book_id, entry_id=entry.id, ledger_account_id=line.account.id,
                 debit_rappen=line.debit_rappen, credit_rappen=line.credit_rappen, currency=line.currency,
-                event_id=line.event_internal_id, text=line.text,
+                event_id=line.event_internal_id, task_package_id=line.task_package_internal_id, text=line.text,
             )
         )
         if line.account.finance_account_id is not None:
@@ -142,6 +156,7 @@ def _write_entry(
                         description=line.text or description,
                         transaction_date=entry_date,
                         event_id=line.event_internal_id,
+                        task_package_id=line.task_package_internal_id,
                         journal_entry_id=entry.id,
                     )
                 )
@@ -189,6 +204,7 @@ def reverse_journal(db: Session, tenant_id: int, book_id: int, *, actor_user_id:
             # ausdrücklich je Zeile, kein Rückfall nach Vorzeichen)
             debit_rappen=line.credit_rappen, credit_rappen=line.debit_rappen,
             currency=line.currency, text=line.text, event_internal_id=line.event_id,
+            task_package_internal_id=line.task_package_id,
         )
         for line in lines
     ]
