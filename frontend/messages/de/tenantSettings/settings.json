@@ -469,6 +469,9 @@
     "form": {
       "title": "Nonprofit-Status beantragen",
       "intro": "Beschreibt kurz, wer ihr seid und was ihr für die Gesellschaft leistet. Wir prüfen jeden Antrag persönlich – eine Steuerbefreiung setzen wir nicht voraus.",
+      "sectionOrg": "Organisation",
+      "sectionContact": "Kontakt",
+      "sectionConfirm": "Bestätigung",
       "legalForm": "Form der Organisation",
       "purpose": "Zweck der Organisation",
       "purposeHelp": "Ein paar Sätze oder der Zweckartikel aus den Statuten. Überschüsse bleiben in der Organisation.",

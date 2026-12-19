@@ -469,6 +469,9 @@
     "form": {
       "title": "Richiedere lo stato Nonprofit",
       "intro": "Descrivete brevemente chi siete e quale contributo date alla collettività. Esaminiamo ogni domanda personalmente – non è richiesta un’esenzione fiscale.",
+      "sectionOrg": "Organizzazione",
+      "sectionContact": "Contatto",
+      "sectionConfirm": "Conferma",
       "legalForm": "Forma dell’organizzazione",
       "purpose": "Scopo dell’organizzazione",
       "purposeHelp": "Qualche frase o l’articolo sullo scopo dagli statuti. Le eccedenze restano nell’organizzazione.",

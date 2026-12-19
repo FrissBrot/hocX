@@ -469,6 +469,9 @@
     "form": {
       "title": "Apply for nonprofit status",
       "intro": "Briefly describe who you are and what you contribute to society. We review every application personally – a tax exemption is not required.",
+      "sectionOrg": "Organisation",
+      "sectionContact": "Contact",
+      "sectionConfirm": "Confirmation",
       "legalForm": "Type of organisation",
       "purpose": "Purpose of the organisation",
       "purposeHelp": "A few sentences or the purpose clause of your statutes. Surpluses stay within the organisation.",

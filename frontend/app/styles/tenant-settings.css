@@ -1305,6 +1305,10 @@
 .tenant-nonprofit-heading { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .tenant-nonprofit-actions { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 .tenant-nonprofit-form { gap: var(--space-4); }
+/* Abschnittsüberschrift im Antragsformular (Organisation · Kontakt · Bestätigung) mit Trennlinie */
+.tenant-nonprofit-section { margin: var(--space-1) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: var(--text-sm); font-weight: 600; }
+/* Pflichtfeld-Sternchen im field-label (rein visuell, das Feld trägt selbst required) */
+.tenant-nonprofit-req { margin-left: 2px; color: var(--danger-fg); }
 .tenant-nonprofit-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2) var(--space-4); border: 0; padding: 0; margin: 0; }
 .tenant-nonprofit-areas legend { margin-bottom: var(--space-2); }
 .tenant-nonprofit-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-base); line-height: var(--leading-normal); cursor: pointer; }
