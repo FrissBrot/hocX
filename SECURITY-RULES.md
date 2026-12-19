@@ -130,6 +130,12 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Chat); verschlüsselt wären beide dafür unbrauchbar. Jeder solche Export wird ohne Inhalt
    auditiert (`document.export_ics` / `document.export_markdown`, `encrypted: false`). Kalender-Abos
    sind kein Export, sondern öffentliche Links nach 3.6.
+   Ebenfalls ausgenommen (Entscheid 1.18): der **pain.001-Zahlungsauftrag** (ISO 20022,
+   `services/pain001.py`, Route `finance/payment-orders/{id}/pain001`). Die XML-Datei enthält
+   Empfängernamen und IBANs, muss zum Hochladen ins E-Banking aber unverschlüsselt sein
+   (verschlüsselt wäre sie dafür unbrauchbar, wie ICS/Markdown). Sie wird nur der Kasse
+   (`finances.manage`) ausgeliefert und ohne Inhalt auditiert (`finance.pain001_exported`, nur
+   Anzahl und Summe, keine Namen/Konten). hocX sendet nichts an die Bank.
 
 ## 5. Secrets und Abhängigkeiten
 
