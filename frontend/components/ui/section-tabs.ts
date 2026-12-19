@@ -41,6 +41,8 @@ export function financeTabs(
     ...(includeDouble ? [{ href: "/finances/budget", label: t("financeBudget") }] : []),
     // Projekt-/Lagerbudget je Termin mit Ist-Abgleich (Paket 3, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/project-budget", label: t("financeProjectBudget") }] : []),
+    // Aufgabenpaket-Budget je Aufgabenpaket mit Ist-Abgleich (Paket 3b, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/task-package-budget", label: t("financeTaskPackageBudget") }] : []),
   ];
 }
 

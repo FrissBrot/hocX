@@ -17,7 +17,7 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
-import { BudgetWarning, FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
+import { BudgetWarning, FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTaskPackageOption, FinanceTransaction, LedgerCategory } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -28,6 +28,7 @@ import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonTex
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 import { EventPicker, eventOptionLabel } from "./booking-event-select";
+import { TaskPackagePicker } from "./booking-task-package-select";
 // Belegablage (1.16): Zeilenknopf im Startbündel, alles Weitere erst beim Öffnen (Bundle-Budget)
 import { loadReceipts, RECEIPT_ACCEPT, ReceiptCountButton, useReceiptsModule } from "./receipts-lazy";
 
@@ -94,11 +95,14 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // ihres Kontos übersteigt. Nur ein Hinweis – die Buchung ist gültig (Entscheid 18.12.).
   const [budgetWarning, setBudgetWarning] = useState<BudgetWarning | null>(null);
   const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
-  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null; event_id: string | null }>(
-    { amount: "", description: "", transaction_date: today(), category_id: null, event_id: null }
+  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null; event_id: string | null; task_package_id: string | null }>(
+    { amount: "", description: "", transaction_date: today(), category_id: null, event_id: null, task_package_id: null }
   );
   // Termin der Buchung (1.16): Beschriftung der Auswahl, auch für einen nicht sichtbaren Termin
   const [txEvent, setTxEvent] = useState<FinanceEventOption | null>(null);
+  // Aufgabenpaket der Buchung (Kostenstelle, 1.18, Paket 3b): Beschriftung der Auswahl, auch für ein
+  // nicht sichtbares Aufgabenpaket. Zum Termin orthogonal.
+  const [txTaskPackage, setTxTaskPackage] = useState<FinanceTaskPackageOption | null>(null);
   // Belege (1.16): vorgemerkte Dateien einer neuen Buchung, Dialog «Belege» einer Zeile
   const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
   const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
@@ -295,8 +299,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setEditingTx(null);
     // Mit gesetztem Filter «Termin» gehört eine neue Buchung meist zu diesem Termin
     const description = receipts.length > 0 ? receipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200) : "";
-    setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null });
+    setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null, task_package_id: null });
     setTxEvent(eventFilter);
+    setTxTaskPackage(null);
     setBudgetWarning(null);
     setPendingReceipts(receipts);
     setShowTxForm(true);
@@ -305,8 +310,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   function startEditTx(tx: FinanceTransaction) {
     setEditingTx(tx);
     setTxDirection(tx.amount < 0 ? "expense" : "income");
-    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null, event_id: tx.event_id ?? null });
+    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null, event_id: tx.event_id ?? null, task_package_id: tx.task_package_id ?? null });
     setTxEvent(txEventOption(tx, t("events.hidden")));
+    setTxTaskPackage(txTaskPackageOption(tx, t("taskPackages.hidden")));
     setPendingReceipts([]);
     setShowTxForm(true);
   }
@@ -342,13 +348,15 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id,
             // Termin nur senden, wenn geändert (ein nicht sichtbarer Termin bleibt so unberührt)
             ...((txDraft.event_id ?? null) !== (editingTx.event_id ?? null) ? { event_id: txDraft.event_id } : {}),
+            // Aufgabenpaket (Paket 3b) ebenso: nur senden, wenn geändert; sonst unberührt
+            ...((txDraft.task_package_id ?? null) !== (editingTx.task_package_id ?? null) ? { task_package_id: txDraft.task_package_id } : {}),
             lock_version: editingTx.lock_version,
           }),
         });
       } else {
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${selected.id}/transactions`, {
           method: "POST",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, event_id: txDraft.event_id }),
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, event_id: txDraft.event_id, task_package_id: txDraft.task_package_id }),
         });
         if (created?.id) {
           setHighlightTxId(created.id);
@@ -752,6 +760,20 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     labelledBy="finance-tx-event-label"
                   />
                 </div>
+                {/* Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b) */}
+                <div className="field-stack finance-tx-field-task-package">
+                  <span className="field-label" id="finance-tx-task-package-label">{t("taskPackages.label")}</span>
+                  <TaskPackagePicker
+                    value={txDraft.task_package_id}
+                    selected={txTaskPackage}
+                    onChange={(option) => {
+                      setTxTaskPackage(option);
+                      setTxDraft((d) => ({ ...d, task_package_id: option?.id ?? null }));
+                    }}
+                    nullLabel={t("taskPackages.none")}
+                    labelledBy="finance-tx-task-package-label"
+                  />
+                </div>
                 {/* Belege (1.16): an einer gespeicherten Buchung direkt, an einer neuen nach dem Speichern */}
                 {!receiptsModule ? null : editingTx ? (
                   <div className="field-stack finance-tx-field-receipts">
@@ -909,6 +931,12 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 function txEventOption(tx: FinanceTransaction, hiddenLabel: string): FinanceEventOption | null {
   if (!tx.event_id) return null;
   return { id: tx.event_id, title: tx.event_title ?? hiddenLabel, event_date: tx.event_title ? tx.event_date ?? "" : "", event_end_date: null, is_cancelled: false };
+}
+
+/** Auswahl-Eintrag für das Aufgabenpaket einer Buchung; ein nicht sichtbares Paket nur mit Hinweistext. */
+function txTaskPackageOption(tx: FinanceTransaction, hiddenLabel: string): FinanceTaskPackageOption | null {
+  if (!tx.task_package_id) return null;
+  return { id: tx.task_package_id, name: tx.task_package_name ?? hiddenLabel, is_active: true };
 }
 
 function today(): string {

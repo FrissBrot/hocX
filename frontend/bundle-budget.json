@@ -466,6 +466,11 @@
       "css_gzip_kb": 50,
       "css_raw_kb": 292
     },
+    "/finances/task-package-budget": {
+      "js_gzip_kb": 300,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 292
+    },
     "/finances/reports": {
       "js_gzip_kb": 293,
       "css_gzip_kb": 47,

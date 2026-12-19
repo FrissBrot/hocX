@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1202 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 786
+- Routen gesamt: 1207 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 791
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 49
@@ -655,6 +655,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/reports/group/{account_id}` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/income-statement` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/liquidity` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/task-package-budget` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/task-package-budget/packages/{package}` | finances.read · Feature accounting (lesen) |
+| `DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}` | finances.manage · Feature accounting |
+| `PUT /api/finance/task-package-budget/packages/{package}/accounts/{account}` | finances.manage · Feature accounting |
+| `GET /api/finance/task-package-options` | finances.read |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
 | `GET /api/finance/transactions/{tx_id}/receipts` | finances.read |

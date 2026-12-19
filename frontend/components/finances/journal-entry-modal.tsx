@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
+import { TaskPackagePicker } from "@/components/finances/booking-task-package-select";
 import { useReceiptsModule } from "@/components/finances/receipts-lazy";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { DateInput } from "@/components/ui/date-input";
@@ -23,12 +24,13 @@ type LineDraft = {
   account_id: string | null;
   text: string;
   event_id: string | null;
+  task_package_id: string | null;
   debit: string;
   credit: string;
 };
 
 let lineCounter = 0;
-const newLine = (): LineDraft => ({ key: `l${++lineCounter}`, account_id: null, text: "", event_id: null, debit: "", credit: "" });
+const newLine = (): LineDraft => ({ key: `l${++lineCounter}`, account_id: null, text: "", event_id: null, task_package_id: null, debit: "", credit: "" });
 
 function toRappen(input: string): number | null {
   const amount = parseAmountInput(input);
@@ -65,6 +67,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
       account_id: line.account_id,
       text: line.text ?? "",
       event_id: null,
+      task_package_id: null,
       debit: line.side === "debit" && line.amount_rappen ? String(line.amount_rappen / 100) : "",
       credit: line.side === "credit" && line.amount_rappen ? String(line.amount_rappen / 100) : "",
     }));
@@ -119,6 +122,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
         credit_rappen: toRappen(line.credit) ?? 0,
         text: line.text.trim() || undefined,
         event_id: line.event_id ?? undefined,
+        task_package_id: line.task_package_id ?? undefined,
       }));
       const entry = await browserApiFetch<JournalEntry>(bk("/api/finance/journal"), {
         method: "POST",
@@ -191,6 +195,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
               <th>{t("journal.colAccount")}</th>
               <th>{t("journal.colText")}</th>
               <th>{t("journal.colEvent")}</th>
+              <th>{t("journal.colTaskPackage")}</th>
               <th className="num">
                 {t("journal.colDebit")}
                 <HelpPopover topic={t("journal.sollHelpTopic")}>{t("journal.sollHelp")}</HelpPopover>
@@ -218,6 +223,9 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
                 <td><input className="journal-line-text" value={line.text} maxLength={200} onChange={(e) => patchLine(line.key, { text: e.target.value })} aria-label={t("journal.colText")} /></td>
                 <td>
                   <EventPicker value={line.event_id} onChange={(option) => patchLine(line.key, { event_id: option?.id ?? null })} nullLabel={t("journal.eventNone")} ariaLabel={t("journal.colEvent")} />
+                </td>
+                <td>
+                  <TaskPackagePicker value={line.task_package_id} onChange={(option) => patchLine(line.key, { task_package_id: option?.id ?? null })} nullLabel={t("journal.taskPackageNone")} ariaLabel={t("journal.colTaskPackage")} />
                 </td>
                 <td className="num"><input className="journal-line-amount" inputMode="decimal" value={line.debit} onChange={(e) => setDebit(line.key, e.target.value)} aria-label={t("journal.colDebit")} /></td>
                 <td className="num"><input className="journal-line-amount" inputMode="decimal" value={line.credit} onChange={(e) => setCredit(line.key, e.target.value)} aria-label={t("journal.colCredit")} /></td>

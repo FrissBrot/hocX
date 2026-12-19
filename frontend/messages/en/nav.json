@@ -112,6 +112,7 @@
   "financeReports": "Reports",
   "financeBudget": "Budget",
   "financeProjectBudget": "Project budget",
+  "financeTaskPackageBudget": "Task package budget",
   "financeInvoices": "Invoices",
   "financeDues": "Dues",
   "financeBank": "Bank matching",

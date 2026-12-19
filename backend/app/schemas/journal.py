@@ -28,6 +28,9 @@ class JournalLineWrite(BaseModel):
     credit_rappen: int = 0
     text: LineText | None = None
     event_id: uuid.UUID | None = None
+    # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b): nur ein
+    # Aufgabenpaket, das die Person sieht (sonst 422 wie unbekannt). Unabhängig vom Termin.
+    task_package_id: uuid.UUID | None = None
 
     @model_validator(mode="after")
     def _one_side(self) -> "JournalLineWrite":
@@ -71,6 +74,8 @@ class JournalLineRead(BaseModel):
     text: str | None
     event_id: uuid.UUID | None
     event_title: str | None = None
+    task_package_id: uuid.UUID | None = None
+    task_package_name: str | None = None
 
 
 class JournalEntryRead(BaseModel):
