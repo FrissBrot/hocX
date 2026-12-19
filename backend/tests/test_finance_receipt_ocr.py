@@ -16,9 +16,15 @@ import pytest
 
 import app.documents as _documents
 from app.services import finance_receipt_ocr as receipt_ocr
+from app.services.documents import landlock
 from app.services.documents.ocr import ocr_available
 
-needs_ocr = pytest.mark.skipif(not ocr_available(), reason="Tesseract/Poppler nicht installiert")
+# Der Inline-Weg ist fail-closed auf Landlock (Security-Review): ohne Landlock liefert scan_receipt
+# available=False, ohne zu dekodieren - dann sind die OCR-/Härtungsfälle nicht aussagekräftig.
+needs_ocr = pytest.mark.skipif(
+    not ocr_available() or not landlock.available(),
+    reason="Tesseract/Poppler oder Landlock nicht verfügbar",
+)
 
 _FONT = Path(_documents.__file__).parent / "fonts" / "Inter-Regular.ttf"
 
@@ -45,6 +51,15 @@ def test_empty_rejected():
     with pytest.raises(receipt_ocr.ReceiptOcrError) as exc:
         receipt_ocr.scan_receipt(b"", "beleg.png")
     assert exc.value.code == "empty"
+
+
+def test_fail_closed_without_landlock(monkeypatch):
+    # Ohne Landlock dekodiert der Inline-Weg nicht (fail-closed): Feature «nicht verfügbar», leer.
+    monkeypatch.setattr(receipt_ocr.ocr, "ocr_available", lambda: True)
+    monkeypatch.setattr(receipt_ocr.landlock, "available", lambda: False)
+    outcome = receipt_ocr.scan_receipt(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, "beleg.png")
+    assert outcome.available is False
+    assert outcome.suggestion.amount_rappen is None and outcome.suggestion.vendor is None
 
 
 @needs_ocr

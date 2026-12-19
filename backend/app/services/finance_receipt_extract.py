@@ -25,27 +25,32 @@ _MAX_AMOUNT_RAPPEN = 1_000_000_00
 _TOTAL_HINTS = (
     "total", "totalbetrag", "gesamtbetrag", "rechnungsbetrag", "endbetrag", "betrag chf",
     "zu bezahlen", "zahlbetrag", "montant", "montant total", "totale", "importo", "amount due",
-    "grand total", "zu zahlen", "saldo",
+    "grand total", "zu zahlen",
 )
+# Bewusst KEINE Total-Wörter: "zwischensumme"/"subtotal" (nicht das Total) und "saldo"/"saldo vortrag"
+# (ein Übertrag/Kontostand, nicht der Buchungsbetrag - sonst gewinnt der grössere Saldo).
 
-# Betrag mit genau zwei Nachkommastellen; Tausender mit ' ’ ` oder Leerzeichen (Schweizer Schreibweise).
-# Dezimaltrenner Punkt oder Komma. Der negative Lookahead schliesst längere Zahlen (IDs) aus.
+# Betrag mit zwei Nachkommastellen ODER CH-Schreibweise "50.-"/"50.–". Tausender nur mit ' ’ ` bzw.
+# schmalem/geschütztem Leerzeichen - NICHT mit normalem Leerzeichen: sonst würde eine OCR-Zeile wie
+# "Menü 3 250.00" (Menge + Preis) fälschlich als 3'250.00 gelesen. Lookahead schliesst längere Zahlen aus.
+_THOUSANDS = "'’`  "
 _AMOUNT_RE = re.compile(
-    r"(?<![\d])(\d{1,3}(?:['’` ]\d{3})+|\d+)[.,](\d{2})(?![\d])"
+    rf"(?<![\d])(\d{{1,3}}(?:[{_THOUSANDS}]\d{{3}})+|\d+)[.,](\d{{2}}|[-–—])(?![\d])"
 )
+_DASH_CENTS = {"-", "–", "—"}
 
 _MONTHS = {
     "jan": 1, "januar": 1, "janvier": 1, "gennaio": 1, "january": 1,
     "feb": 2, "februar": 2, "février": 2, "fevrier": 2, "febbraio": 2, "february": 2,
     "mar": 3, "märz": 3, "maerz": 3, "mars": 3, "marzo": 3, "march": 3,
     "apr": 4, "april": 4, "avril": 4, "aprile": 4,
-    "mai": 5, "maggio": 5, "may": 5, "maggio ": 5,
+    "mai": 5, "maggio": 5, "may": 5,
     "jun": 6, "juni": 6, "juin": 6, "giugno": 6, "june": 6,
     "jul": 7, "juli": 7, "juillet": 7, "luglio": 7, "july": 7,
     "aug": 8, "august": 8, "août": 8, "aout": 8, "agosto": 8,
     "sep": 9, "sept": 9, "september": 9, "septembre": 9, "settembre": 9,
     "okt": 10, "oktober": 10, "octobre": 10, "ottobre": 10, "october": 10, "oct": 10,
-    "nov": 11, "november": 11, "novembre": 11, "novembre ": 11,
+    "nov": 11, "november": 11, "novembre": 11,
     "dez": 12, "dezember": 12, "décembre": 12, "decembre": 12, "dicembre": 12, "december": 12, "dec": 12,
 }
 
@@ -61,6 +66,9 @@ _VENDOR_STOPWORDS = (
     "quittung", "rechnung", "beleg", "kassenbon", "bon", "receipt", "facture", "quittance",
     "ricevuta", "fattura", "invoice", "kassenzettel", "coupon", "ticket", "mwst", "tva", "vat",
 )
+# Als ganze Wörter prüfen, damit ein Lieferant wie «Bongénie» (enthält «bon») nicht fälschlich
+# ausgeschlossen wird.
+_VENDOR_STOPWORD_RE = re.compile(r"\b(?:" + "|".join(_VENDOR_STOPWORDS) + r")\b")
 _LETTER_RE = re.compile(r"[A-Za-zÄÖÜäöüàâéèêëîïôûùç]")
 
 
@@ -77,7 +85,8 @@ def _rappen_from_match(integer_part: str, decimals: str) -> int | None:
     digits = re.sub(r"[^\d]", "", integer_part)
     if not digits:
         return None
-    rappen = int(digits) * 100 + int(decimals)
+    cents = 0 if decimals in _DASH_CENTS else int(decimals)
+    rappen = int(digits) * 100 + cents
     if rappen <= 0 or rappen > _MAX_AMOUNT_RAPPEN:
         return None
     return rappen
@@ -163,7 +172,7 @@ def extract_vendor(text: str) -> str | None:
         if len(candidate) < 3 or len(_LETTER_RE.findall(candidate)) < 3:
             continue
         lowered = candidate.lower()
-        if any(word in lowered for word in _VENDOR_STOPWORDS):
+        if _VENDOR_STOPWORD_RE.search(lowered):
             continue
         if _AMOUNT_RE.search(candidate) or _DATE_NUMERIC_RE.search(candidate) or _DATE_ISO_RE.search(candidate):
             continue

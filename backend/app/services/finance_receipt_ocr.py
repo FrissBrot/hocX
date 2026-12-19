@@ -31,7 +31,7 @@ from pathlib import Path
 from PIL import Image
 
 from app.core.image_limits import ImageTooLarge, ensure_decodable
-from app.services.documents import ocr, sandbox
+from app.services.documents import landlock, ocr, sandbox
 from app.services.finance_receipt_extract import ReceiptSuggestion, extract_fields
 
 _logger = logging.getLogger(__name__)
@@ -79,7 +79,7 @@ def _tesseract_text(image_path: Path, *, work_dir: Path, languages: str) -> str:
         work_dir=work_dir,
         limits=_limits(),
         capture=_TEXT_CAPTURE,
-        confine=sandbox.document_confinement(sandbox.TOOL_CONFINEMENT),
+        confine=sandbox.TOOL_CONFINEMENT,
     )
     return result.stdout.decode("utf-8", "replace")
 
@@ -113,7 +113,7 @@ def _ocr_pdf(data: bytes, *, work_dir: Path, languages: str) -> str:
         work_dir=work_dir,
         limits=_limits(),
         capture=sandbox.CaptureLimits(stdout_bytes=1024, stderr_bytes=8 * 1024),
-        confine=sandbox.document_confinement(sandbox.TOOL_CONFINEMENT),
+        confine=sandbox.TOOL_CONFINEMENT,
     )
     texts: list[str] = []
     for image in sorted(pages_dir.glob("page*.pgm")):
@@ -133,7 +133,12 @@ def scan_receipt(data: bytes, filename: str) -> ReceiptScanOutcome:
     mime = receipts.receipt_mime(data, filename)
     if mime is None:
         raise ReceiptOcrError("unsupported_format")
-    if not ocr.ocr_available():
+    # Dieser Weg läuft NICHT im abgeschotteten Worker, sondern inline im Webprozess (mit Secrets und
+    # Netz). Darum werden die externen Dekoder (Poppler/Tesseract) hier nur mit Landlock FAIL-CLOSED
+    # gestartet (anders als der Dokument-Worker, der ohne Landlock auf rlimits zurückfällt): ohne
+    # Landlock keine Belegerkennung (Feature «nicht verfügbar»), damit ein möglicher RCE im Dekoder
+    # nie unbeschränkt an /run/secrets käme. Security-Review PR #577 (Audit-Kontrolle C-06).
+    if not ocr.ocr_available() or not landlock.available():
         return ReceiptScanOutcome(available=False, suggestion=ReceiptSuggestion())
 
     # HEIC -> JPEG und Standortdaten entfernen (gleiche Vorbereitung wie der Beleg-Upload).

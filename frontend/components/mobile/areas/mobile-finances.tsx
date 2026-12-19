@@ -518,7 +518,8 @@ function TransactionSheet({
               onApply={(result) => {
                 // Vorschläge der lokalen Beleg-OCR: nur leere Felder füllen, nichts überschreiben.
                 if (result.amount_rappen !== null && amount.trim() === "") setAmount((result.amount_rappen / 100).toFixed(2));
-                if (result.date) setDate(result.date);
+                // Datum nur übernehmen, solange es noch der Vorgabe (heute) entspricht – eine bewusste Eingabe bleibt.
+                if (result.date && date === todayIso()) setDate(result.date);
                 if (result.vendor && description.trim() === "") setDescription(result.vendor.slice(0, 200));
               }}
             />

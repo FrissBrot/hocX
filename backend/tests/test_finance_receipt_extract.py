@@ -47,7 +47,25 @@ def test_total_near_keyword_wins_over_larger_cash_amount():
 
 def test_amount_is_rappen_integer_with_thousands_separator():
     assert extract_amount_rappen("Total CHF 1'299.00") == 129_900
-    assert extract_amount_rappen("Totalbetrag 2 500.50") == 250_050
+    assert extract_amount_rappen("Totalbetrag 2’500.50") == 250_050  # rechtes Apostroph
+    assert extract_amount_rappen("Total 1'000.00") == 100_000
+
+
+def test_plain_space_is_not_a_thousands_separator():
+    # OCR (--psm 6) liest «Menge Preis» oft als eine Zeile: das normale Leerzeichen darf Menge und
+    # Preis nicht zu einer 1000x grösseren Zahl verschmelzen (Qualitätsregel Finanzen).
+    assert extract_amount_rappen("Menue 3 250.00") == 25_000
+    assert extract_amount_rappen("1 250.00") == 25_000
+
+
+def test_dash_cents_swiss_format():
+    assert extract_amount_rappen("Total CHF 50.-") == 5_000
+    assert extract_amount_rappen("Mitgliederbeitrag 120.–") == 12_000
+
+
+def test_saldo_is_not_treated_as_total():
+    # «Saldo (Vortrag)» ist ein Kontostand, nicht der Buchungsbetrag.
+    assert extract_amount_rappen("Saldo Vortrag 980.00\nTotal 12.50") == 1_250
 
 
 def test_amount_largest_when_no_total_keyword():
@@ -94,6 +112,13 @@ def test_vendor_skips_document_type_and_numbers():
 
 def test_vendor_none_when_no_text_header():
     assert extract_vendor("12.50\n3.00\n") is None
+
+
+def test_vendor_stopword_matches_whole_words_only():
+    # «Bongénie» enthält «bon», ist aber ein gültiger Lieferant (Wortgrenzen-Prüfung).
+    assert extract_vendor("Bongénie Grand Passage\nTotal 42.00\n") == "Bongénie Grand Passage"
+    # Eine reine Belegart-Zeile wird weiterhin übersprungen.
+    assert extract_vendor("Kassenbon\nCoop\n") == "Coop"
 
 
 def test_empty_text_yields_all_none():

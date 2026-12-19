@@ -343,7 +343,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setTxDraft((d) => ({
       ...d,
       amount: result.amount_rappen !== null && d.amount.trim() === "" ? (result.amount_rappen / 100).toFixed(2) : d.amount,
-      transaction_date: result.date ?? d.transaction_date,
+      // Datum nur übernehmen, solange es noch der Vorgabe (heute) entspricht – eine bewusste Eingabe bleibt.
+      transaction_date: result.date && d.transaction_date === today() ? result.date : d.transaction_date,
       description: result.vendor && (d.description.trim() === "" || d.description === autoDesc) ? result.vendor.slice(0, 200) : d.description,
     }));
   }

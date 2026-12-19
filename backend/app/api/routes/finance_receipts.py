@@ -134,7 +134,6 @@ async def _upload_receipts_impl(  # loop-ok: nur über run_coroutine_in_thread (
 @router.post("/finance/receipts/scan", response_model=ReceiptScanResult)
 async def scan_receipt(
     file: UploadFile = File(...),
-    db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Beleg (PDF oder Bild) **lokal** auslesen und Buchungsfelder vorschlagen (1.18, Paket 8, OCR
