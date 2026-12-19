@@ -197,6 +197,15 @@ def test_reject_invalid_iban():
         p.build_pain001_xml(_order((Pain001Line("E", _creditor(), "CH0000000000000000000", 100, "NON", "", "x"),)))
 
 
+def test_reject_debtor_qr_iban():
+    # Von einer QR-IBAN kann man nicht belasten.
+    order = Pain001Order(
+        message_id="M", payment_info_id="P", initiating_party="V", debtor_name="V",
+        debtor_iban=_QR_IBAN, requested_execution_date=date(2026, 1, 1), lines=(_non_line(),))
+    with pytest.raises(Pain001Error):
+        p.build_pain001_xml(order)
+
+
 def test_reject_bad_identifier():
     with pytest.raises(Pain001Error):
         p.build_pain001_xml(Pain001Order(

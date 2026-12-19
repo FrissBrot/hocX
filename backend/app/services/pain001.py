@@ -195,7 +195,6 @@ def _remittance(parent: etree._Element, line: Pain001Line) -> None:
     iban = _normalize_iban(line.creditor_iban)
     is_qr = _is_qr_iban(iban)
     reference = (line.reference or "").replace(" ", "")
-    message = _clean_text(line.message, field_name="Zeile.message", max_len=_MAX_USTRD)
 
     if ref_type == "QRR":
         if not is_qr:
@@ -226,6 +225,9 @@ def _remittance(parent: etree._Element, line: Pain001Line) -> None:
             raise Pain001Error("Eine QR-IBAN verlangt eine QRR-Referenz.")
         if reference:
             raise Pain001Error("Referenztyp NON darf keine Referenz tragen.")
+        # Unstrukturierte Mitteilung nur beim Typ NON (bei QRR/SCOR schliesst Strd ein Ustrd aus und
+        # eine mitgegebene Mitteilung würde sonst stumm verworfen).
+        message = _clean_text(line.message, field_name="Zeile.message", max_len=_MAX_USTRD)
         if message:
             rmt = _sub(parent, "RmtInf")
             _leaf(rmt, "Ustrd", message)
@@ -261,6 +263,10 @@ def build_pain001_xml(order: Pain001Order) -> bytes:
     msg_id = _check_id(order.message_id, "MsgId")
     pmt_inf_id = _check_id(order.payment_info_id, "PmtInfId")
     debtor_iban = _normalize_iban(order.debtor_iban)
+    # Von einer QR-IBAN kann man nicht belasten; ihre virtuelle IID (3xxxx) wäre kein echtes
+    # Clearing-Mitglied und die Bank würde die Datei ablehnen. Früh und deutlich ablehnen.
+    if _is_qr_iban(debtor_iban):
+        raise Pain001Error("Das Vereinskonto (Debitor) darf keine QR-IBAN sein.")
     created = order.creation_datetime or datetime.now().astimezone()
 
     total_rappen = 0

@@ -83,7 +83,9 @@ def _apply_line(line: PaymentOrderLine, payload, tenant_id: int, order_id: int, 
     line.amount_rappen = payload.amount_rappen
     line.reference_type = payload.reference_type
     line.reference = ((payload.reference or "").replace(" ", "") or None) if payload.reference_type != "NON" else None
-    line.message = payload.message or None
+    # Mitteilung nur beim Typ NON speichern; bei QRR/SCOR trägt das Format die strukturierte Referenz
+    # (eine Mitteilung würde beim Export nicht ausgegeben - nicht stumm mitschleppen).
+    line.message = (payload.message or None) if payload.reference_type == "NON" else None
 
 
 # --- Auftrag-CRUD -------------------------------------------------------------------------------
@@ -132,11 +134,19 @@ def _resolve_account_id(db: Session, tenant_id: int, book_id: int, account_publi
     return account.id
 
 
-def create_order(db: Session, tenant_id: int, book_id: int, payload, *, actor_user_id: int | None) -> PaymentOrder:
+def _validate_debtor_iban(raw: str) -> str:
     try:
-        debtor_iban = qr_bill.normalize_iban(payload.debtor_iban)
+        iban = qr_bill.normalize_iban(raw)
     except qr_bill.QrBillError as exc:
         raise PaymentOrderError(str(exc), code="bad_debtor_iban") from exc
+    # Von einer QR-IBAN kann man nicht belasten (sie wäre fürs E-Banking kein gültiges Debitorkonto).
+    if qr_bill.is_qr_iban(iban):
+        raise PaymentOrderError("Das Vereinskonto (Debitor) darf keine QR-IBAN sein.", code="debtor_qr_iban")
+    return iban
+
+
+def create_order(db: Session, tenant_id: int, book_id: int, payload, *, actor_user_id: int | None) -> PaymentOrder:
+    debtor_iban = _validate_debtor_iban(payload.debtor_iban)
     account_id = _resolve_account_id(db, tenant_id, book_id, payload.account_id)
     order = PaymentOrder(
         tenant_id=tenant_id,
@@ -162,10 +172,7 @@ def create_order(db: Session, tenant_id: int, book_id: int, payload, *, actor_us
 
 
 def update_order(db: Session, order: PaymentOrder, payload, *, actor_user_id: int | None) -> PaymentOrder:
-    try:
-        debtor_iban = qr_bill.normalize_iban(payload.debtor_iban)
-    except qr_bill.QrBillError as exc:
-        raise PaymentOrderError(str(exc), code="bad_debtor_iban") from exc
+    debtor_iban = _validate_debtor_iban(payload.debtor_iban)
     order.account_id = _resolve_account_id(db, order.tenant_id, order.book_id, payload.account_id)
     order.title = payload.title
     order.debtor_name = payload.debtor_name

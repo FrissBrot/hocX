@@ -106,6 +106,28 @@ def test_add_line_appends_position(db):
     assert [line.position for line in svc.get_lines(db, order)] == [1, 2]
 
 
+def test_create_rejects_debtor_qr_iban(db):
+    t = make_tenant(db, name="PO QR").id
+    book = finance_book_service.ensure_default(db, t)
+    payload = PaymentOrderCreate(title="X", debtor_name="V", debtor_iban=_QR_IBAN, lines=[])
+    with pytest.raises(svc.PaymentOrderError) as exc:
+        svc.create_order(db, t, book.id, payload, actor_user_id=None)
+    assert exc.value.code == "debtor_qr_iban"
+
+
+def test_message_not_stored_for_structured_reference(db):
+    t = make_tenant(db, name="PO Msg").id
+    # QRR-Zeile mit zusätzlicher Mitteilung: die Mitteilung wird nicht gespeichert (würde beim Export
+    # nicht ausgegeben), die QRR-Referenz bleibt.
+    order = _create(db, t, (
+        PaymentOrderLineWrite(creditor_name="A", creditor_postal_code="3000", creditor_town="Bern",
+                              creditor_iban=_QR_IBAN, amount_rappen=100, reference_type="QRR",
+                              reference=_QRR, message="sollte verschwinden"),
+    ))
+    line = svc.get_lines(db, order)[0]
+    assert line.message is None and line.reference == _QRR
+
+
 def test_update_order_bad_iban(db):
     t = make_tenant(db, name="PO D").id
     order = _create(db, t, (_line(),))
