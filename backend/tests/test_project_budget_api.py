@@ -73,6 +73,18 @@ def test_put_then_get_happy_path(db):
     assert routes.read_event_budget(camp.public_id, db=db, user=admin).lines == []
 
 
+def test_overview_sorted_by_event_date(db):
+    """Die Übersicht ordnet die Termine nach Datum (Route über die sichtbaren Labels)."""
+    from datetime import timedelta
+
+    _tenant, admin, _book, member_fees, camp = _setup(db)
+    earlier = make_event(db, admin.current_tenant_id, "Frühlingslager", event_date=TODAY - timedelta(days=60))
+    routes.set_project_budget_line(camp.public_id, member_fees.public_id, ProjectBudgetLineWrite(amount_rappen=1000), db=db, user=admin)
+    routes.set_project_budget_line(earlier.public_id, member_fees.public_id, ProjectBudgetLineWrite(amount_rappen=1000), db=db, user=admin)
+    overview = routes.read_overview(db=db, user=admin)
+    assert [item.event_id for item in overview.items] == [earlier.public_id, camp.public_id]
+
+
 def test_read_requires_accounting_feature(db):
     tenant, _admin, _book, _member, _camp = _setup(db)
     no_acc = make_current_user(tenant.id, role="admin", features=frozenset(DEFAULT_TEST_FEATURES))

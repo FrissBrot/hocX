@@ -88,10 +88,13 @@ def _line(result: ProjectBudgetLineResult) -> ProjectBudgetLineRead:
     )
 
 
-def _detail(book: FinanceBook | None, comp: ProjectBudgetComparison) -> ProjectBudgetDetail:
+# ``ev`` ist ein sichtbarer Termin: ein Event (Detail, über visible_event) oder eine EventLabel
+# (Übersicht, über event_labels) - beide tragen public_id/title/event_date/event_end_date/is_cancelled
+# und sind bereits durch EventReadScope gefiltert (finance_event_service).
+def _detail(book: FinanceBook | None, ev, comp: ProjectBudgetComparison) -> ProjectBudgetDetail:
     return ProjectBudgetDetail(
-        event_id=comp.event.public_id, event_title=comp.event.title, event_date=comp.event.event_date,
-        event_end_date=comp.event.event_end_date, is_cancelled=bool(comp.event.is_cancelled),
+        event_id=ev.public_id, event_title=ev.title, event_date=ev.event_date,
+        event_end_date=ev.event_end_date, is_cancelled=bool(ev.is_cancelled),
         book_id=book.public_id if book else None, currency=comp.currency,
         fiscal_year_label=comp.fiscal_year_label, fiscal_year_closed=comp.fiscal_year_closed,
         has_budget=comp.budget is not None, note=comp.note, lines=[_line(line) for line in comp.lines],
@@ -101,10 +104,10 @@ def _detail(book: FinanceBook | None, comp: ProjectBudgetComparison) -> ProjectB
     )
 
 
-def _summary(comp: ProjectBudgetComparison) -> ProjectBudgetSummary:
+def _summary(ev, comp: ProjectBudgetComparison) -> ProjectBudgetSummary:
     return ProjectBudgetSummary(
-        event_id=comp.event.public_id, event_title=comp.event.title, event_date=comp.event.event_date,
-        event_end_date=comp.event.event_end_date, is_cancelled=bool(comp.event.is_cancelled),
+        event_id=ev.public_id, event_title=ev.title, event_date=ev.event_date,
+        event_end_date=ev.event_end_date, is_cancelled=bool(ev.is_cancelled),
         income_budget_rappen=comp.income_budget_rappen, income_actual_rappen=comp.income_actual_rappen,
         expense_budget_rappen=comp.expense_budget_rappen, expense_actual_rappen=comp.expense_actual_rappen,
         expense_remaining_rappen=comp.expense_remaining_rappen, over_count=comp.over_count,
@@ -141,19 +144,23 @@ def read_overview(
     year = _resolve_year(db, book_obj.id, fiscal_year, user.current_tenant_id)
     if year is None:
         return _empty_overview(book_obj, book_obj.currency)
-    comps = project_budget_service.overview(
-        db, book_obj, year, event_clause=finance_event_service.visible_events(user)
+    comps = project_budget_service.overview(db, book_obj, year)
+    # Termin-Sichtbarkeit zentral über EventReadScope: nur Termine mit Label (sichtbar) erscheinen;
+    # Titel eines nicht sichtbaren Termins wird nie ausgegeben (Muster finance_event_service).
+    labels = finance_event_service.event_labels(db, user, {c.event_id for c in comps})
+    visible = sorted(
+        ((labels[c.event_id], c) for c in comps if c.event_id in labels),
+        key=lambda pair: (pair[0].event_date, pair[0].title),
     )
-    overview = ProjectBudgetOverview(
+    return ProjectBudgetOverview(
         book_id=book_obj.public_id, currency=book_obj.currency, fiscal_year_label=year.label,
-        fiscal_year_closed=year.status == "closed", items=[_summary(comp) for comp in comps],
-        income_budget_rappen=sum(c.income_budget_rappen for c in comps),
-        income_actual_rappen=sum(c.income_actual_rappen for c in comps),
-        expense_budget_rappen=sum(c.expense_budget_rappen for c in comps),
-        expense_actual_rappen=sum(c.expense_actual_rappen for c in comps),
-        over_count=sum(c.over_count for c in comps),
+        fiscal_year_closed=year.status == "closed", items=[_summary(label, comp) for label, comp in visible],
+        income_budget_rappen=sum(c.income_budget_rappen for _, c in visible),
+        income_actual_rappen=sum(c.income_actual_rappen for _, c in visible),
+        expense_budget_rappen=sum(c.expense_budget_rappen for _, c in visible),
+        expense_actual_rappen=sum(c.expense_actual_rappen for _, c in visible),
+        over_count=sum(c.over_count for _, c in visible),
     )
-    return overview
 
 
 @router.get("/finance/project-budget/events/{event}", response_model=ProjectBudgetDetail)
@@ -173,7 +180,7 @@ def read_event_budget(
     if year is None:
         raise HTTPException(status_code=404, detail="Fiscal year not found")
     event_obj = _resolve_event(db, user, event)
-    return _detail(book_obj, project_budget_service.comparison(db, book_obj, year, event_obj))
+    return _detail(book_obj, event_obj, project_budget_service.comparison(db, book_obj, year, event_obj.id))
 
 
 # ── Verwalten ──────────────────────────────────────────────────────────────────
@@ -218,7 +225,7 @@ def set_project_budget_line(
         commit=False,
     )
     db.commit()
-    return _detail(book_obj, project_budget_service.comparison(db, book_obj, year, event_obj))
+    return _detail(book_obj, event_obj, project_budget_service.comparison(db, book_obj, year, event_obj.id))
 
 
 @router.delete("/finance/project-budget/events/{event}/accounts/{account}", response_model=ProjectBudgetDetail)
@@ -250,4 +257,4 @@ def delete_project_budget_line(
                 commit=False,
             )
             db.commit()
-    return _detail(book_obj, project_budget_service.comparison(db, book_obj, year, event_obj))
+    return _detail(book_obj, event_obj, project_budget_service.comparison(db, book_obj, year, event_obj.id))

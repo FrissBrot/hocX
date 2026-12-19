@@ -142,7 +142,7 @@ def test_project_budget_golden_and_independent(db):
     project_budget_service.set_line(db, pb, accounts["exp_pentecost_camp"].public_id, amount_rappen=100_000, note=None, actor_user_id=admin.user_id)
     db.flush()
 
-    comp = project_budget_service.comparison(db, book, year, camp)
+    comp = project_budget_service.comparison(db, book, year, camp.id)
     by_number = {line.number: line for line in comp.lines}
 
     income = by_number["410"]
@@ -264,13 +264,13 @@ def test_income_over_actual_no_warning(db):
     pb = project_budget_service.ensure_project_budget(db, book.tenant_id, book.id, year.id, camp.id, actor_user_id=admin.user_id)
     project_budget_service.set_line(db, pb, accounts["member_fees"].public_id, amount_rappen=100_000, note=None, actor_user_id=admin.user_id)
     db.flush()
-    income = {line.number: line for line in project_budget_service.comparison(db, book, year, camp).lines}["410"]
+    income = {line.number: line for line in project_budget_service.comparison(db, book, year, camp.id).lines}["410"]
     assert income.actual_rappen == 150_000 and income.budget_rappen == 100_000
     assert income.over_budget is False and comparison_over_count(db, book, year, camp) == 0
 
 
 def comparison_over_count(db, book, year, event):
-    return project_budget_service.comparison(db, book, year, event).over_count
+    return project_budget_service.comparison(db, book, year, event.id).over_count
 
 
 def test_subsumed_totals_no_double_count(db):
@@ -285,7 +285,7 @@ def test_subsumed_totals_no_double_count(db):
     project_budget_service.set_line(db, pb, accounts["pfila_food"].public_id, amount_rappen=70_000, note=None, actor_user_id=admin.user_id)
     project_budget_service.set_line(db, pb, accounts["material"].public_id, amount_rappen=10_000, note=None, actor_user_id=admin.user_id)
     db.flush()
-    comp = project_budget_service.comparison(db, book, year, camp)
+    comp = project_budget_service.comparison(db, book, year, camp.id)
     by_number = {line.number: line for line in comp.lines}
     assert by_number["332"].subsumed is True
     assert by_number["330"].subsumed is False and by_number["310"].subsumed is False
@@ -321,7 +321,10 @@ def test_set_line_rejects_non_pl_and_negative(db):
     assert exc2.value.code == "invalid_amount"
 
 
-def test_overview_lists_events_sorted(db):
+def test_overview_lists_all_budgeted_events(db):
+    """overview() liefert eine Vergleichsrechnung je budgetiertem Termin des Buchs/Jahres (rein
+    finanziell, nach interner Termin-Id). Termin-Sichtbarkeit und Datums-Sortierung macht die Route
+    über EventReadScope (finance_event_service.event_labels) - hier nur die Vollständigkeit prüfen."""
     _t, admin, _cash, bank, book, year, accounts = _setup(db)
     from datetime import timedelta
 
@@ -332,7 +335,8 @@ def test_overview_lists_events_sorted(db):
         project_budget_service.set_line(db, pb, accounts["material"].public_id, amount_rappen=50_000, note=None, actor_user_id=admin.user_id)
     db.flush()
     comps = project_budget_service.overview(db, book, year)
-    assert [c.event.id for c in comps] == [earlier.id, later.id]  # nach Datum sortiert
+    assert {c.event_id for c in comps} == {earlier.id, later.id}
+    assert [c.event_id for c in comps] == sorted([earlier.id, later.id])  # nach interner Id
 
 
 # ── Mandanten-/Buch-Isolation und DB-Invarianten ────────────────────────────────

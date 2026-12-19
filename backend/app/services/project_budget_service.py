@@ -22,7 +22,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.entities import (
-    Event,
     FinanceBook,
     FinanceTransaction,
     FiscalYear,
@@ -224,7 +223,10 @@ class ProjectBudgetLineResult:
 
 @dataclass
 class ProjectBudgetComparison:
-    event: Event
+    # Interne Termin-Id (Kostenstelle). Titel/Datum des Termins liefert der Aufrufer über die
+    # Sichtregel (finance_event_service, EventReadScope) - dieser Dienst lädt bewusst keine
+    # Event-Zeilen und entscheidet nicht über die Termin-Sichtbarkeit (keine Leckage von Titeln).
+    event_id: int
     budget: ProjectBudget | None
     currency: str
     fiscal_year_label: str | None
@@ -244,21 +246,23 @@ class ProjectBudgetComparison:
 
 
 def comparison(
-    db: Session, book: FinanceBook, year: FiscalYear, event: Event, *, accounts: list[LedgerAccount] | None = None
+    db: Session, book: FinanceBook, year: FiscalYear, event_id: int, *, accounts: list[LedgerAccount] | None = None
 ) -> ProjectBudgetComparison:
-    """Budget und Ist je Konto/Gruppe für ein Projekt/Lager (Termin) im Geschäftsjahr. Reihenfolge wie
-    der Kontenplan (Art, Sortierung, Nummer). ``accounts`` kann vorgeladen übergeben werden
-    (Übersicht), sonst lädt der Dienst sie selbst."""
-    budget = get_project_budget(db, book.id, year.id, event.id)
+    """Budget und Ist je Konto/Gruppe für ein Projekt/Lager (Termin, interne Id) im Geschäftsjahr.
+    Reihenfolge wie der Kontenplan (Art, Sortierung, Nummer). ``accounts`` kann vorgeladen übergeben
+    werden (Übersicht), sonst lädt der Dienst sie selbst. Die Termin-**Sichtbarkeit** prüft der
+    Aufrufer (Route über ``finance_event_service``); dieser Dienst rechnet nur und lädt keine
+    Event-Zeile."""
+    budget = get_project_budget(db, book.id, year.id, event_id)
     result = ProjectBudgetComparison(
-        event=event, budget=budget, currency=book.currency, fiscal_year_label=year.label,
+        event_id=event_id, budget=budget, currency=book.currency, fiscal_year_label=year.label,
         fiscal_year_closed=year.status == "closed", note=budget.note if budget is not None else None,
     )
     if budget is None:
         return result
     if accounts is None:
         accounts = list(db.scalars(select(LedgerAccount).where(LedgerAccount.book_id == book.id)).all())
-    actual = event_actuals(db, book, year, event.id, accounts=accounts)
+    actual = event_actuals(db, book, year, event_id, accounts=accounts)
     parent_of: dict[int, int | None] = {a.id: a.parent_id for a in accounts}
     public_of: dict[int, uuid.UUID] = {a.id: a.public_id for a in accounts}
     rows = db.execute(
@@ -306,26 +310,18 @@ def comparison(
     return result
 
 
-def overview(db: Session, book: FinanceBook, year: FiscalYear, *, event_clause=None) -> list[ProjectBudgetComparison]:
-    """Alle Projekt-/Lagerbudgets eines Buchs und Geschäftsjahres, eine Vergleichsrechnung je Termin,
-    nach Termindatum sortiert. Nur Termine mit einem Projekt-Budget (RLS: nur eigener Mandant).
-    ``event_clause`` (z. B. ``finance_event_service.visible_events(user)``) filtert zusätzlich auf die
-    Termine, die die Person sehen darf; ein Budget auf einem nicht sichtbaren Termin fällt still weg."""
+def overview(db: Session, book: FinanceBook, year: FiscalYear) -> list[ProjectBudgetComparison]:
+    """Alle Projekt-/Lagerbudgets eines Buchs und Geschäftsjahres, je eine Vergleichsrechnung (nach
+    interner Termin-Id). Nur Budgets des eigenen Mandanten (RLS über ``book``/``project_budget``).
+    Dieser Dienst lädt **keine** Event-Zeilen und prüft **nicht** die Termin-Sichtbarkeit - das macht
+    die Route über ``finance_event_service.event_labels`` (EventReadScope): ein Budget auf einem nicht
+    sichtbaren Termin bekommt dort kein Label und fällt aus der Antwort (Muster ``label_transactions``)."""
     budgets = db.scalars(
-        select(ProjectBudget).where(ProjectBudget.book_id == book.id, ProjectBudget.fiscal_year_id == year.id)
+        select(ProjectBudget)
+        .where(ProjectBudget.book_id == book.id, ProjectBudget.fiscal_year_id == year.id)
+        .order_by(ProjectBudget.event_id)
     ).all()
     if not budgets:
         return []
-    event_query = select(Event).where(Event.id.in_({b.event_id for b in budgets}))
-    if event_clause is not None:
-        event_query = event_query.where(event_clause)
-    events = {event.id: event for event in db.scalars(event_query).all()}
     accounts = list(db.scalars(select(LedgerAccount).where(LedgerAccount.book_id == book.id)).all())
-    results: list[ProjectBudgetComparison] = []
-    for budget in budgets:
-        event = events.get(budget.event_id)
-        if event is None:  # Termin im fremden Mandanten o. ä. - RLS blendet ihn aus, dann nicht zeigen.
-            continue
-        results.append(comparison(db, book, year, event, accounts=accounts))
-    results.sort(key=lambda r: (r.event.event_date, r.event.id))
-    return results
+    return [comparison(db, book, year, budget.event_id, accounts=accounts) for budget in budgets]
