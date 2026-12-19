@@ -344,6 +344,7 @@
       "declinedUndoReason": "Abgemeldet: {title} ({reason})",
       "undo": "Rückgängig",
       "undoAria": "Anmeldung für «{title}» rückgängig machen",
+      "saveFailed": "Die Anmeldung konnte nicht gespeichert werden.",
       "status": {
         "open": "Antwort offen",
         "accepted": "angemeldet",

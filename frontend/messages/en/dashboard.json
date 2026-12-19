@@ -344,6 +344,7 @@
       "declinedUndoReason": "Declined: {title} ({reason})",
       "undo": "Undo",
       "undoAria": "Undo registration for “{title}”",
+      "saveFailed": "Your registration could not be saved.",
       "status": {
         "open": "Response pending",
         "accepted": "attending",

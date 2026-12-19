@@ -344,6 +344,7 @@
       "declinedUndoReason": "Désinscrit : {title} ({reason})",
       "undo": "Annuler",
       "undoAria": "Annuler l'inscription pour « {title} »",
+      "saveFailed": "L'inscription n'a pas pu être enregistrée.",
       "status": {
         "open": "Réponse en attente",
         "accepted": "inscrit",
