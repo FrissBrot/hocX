@@ -2839,6 +2839,101 @@ class LedgerEntryTemplate(Base, TimestampMixin):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
+class FinanceAsset(Base):
+    """Anlagegut einer Organisation (Abschreibungen, 1.18 Paket 4, Migration 1900): wird linear über
+    die Nutzungsdauer abgeschrieben, nur in doppischen Büchern (``finance_book.method = 'double'``;
+    im Kassenbuch gibt es keine Abschreibung). Der Abschreibungsplan ist nicht gespeichert, sondern
+    jederzeit aus Anschaffungswert, Nutzungsdauer, Datum und Modus gerechnet (services/
+    depreciation_math.py). Die tatsächlichen Jahresbuchungen stehen in ``finance_asset_depreciation``.
+
+    Das Buch ist ein fachlicher Filter (RLS bleibt ``tenant_isolation``). Der Trigger
+    ``hocx_finance_asset_guard`` erzwingt gleiches Buch/gleichen Mandant für Anlage- und
+    Abschreibungskonto und die Kontoarten (Anlagekonto = Aktivkonto ohne Geldkonto, Abschreibungskonto
+    = Aufwand); er lässt das Buch/die Konten nach der ersten Buchung nicht mehr ändern (HX014)."""
+
+    __tablename__ = "finance_asset"
+    __table_args__ = (
+        Index("idx_finance_asset_tenant", "tenant_id", "is_archived", "sort_index", "id"),
+        Index("idx_finance_asset_book", "book_id", "is_archived"),
+        Index("idx_finance_asset_asset_account", "asset_account_id"),
+        Index("idx_finance_asset_depreciation_account", "depreciation_account_id"),
+        Index("idx_finance_asset_created_by", "created_by", postgresql_where=text("created_by IS NOT NULL")),
+        CheckConstraint("acquisition_value_rappen > 0", name="ck_finance_asset_value_positive"),
+        CheckConstraint("useful_life_years BETWEEN 1 AND 100", name="ck_finance_asset_useful_life"),
+        CheckConstraint("first_year_mode IN ('full', 'prorata')", name="ck_finance_asset_first_year_mode"),
+        CheckConstraint("method = 'linear'", name="ck_finance_asset_method"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Anschaffungswert in Rappen (Ganzzahl), Anschaffungsdatum und Nutzungsdauer in Jahren.
+    acquisition_value_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    acquisition_date: Mapped[date] = mapped_column(Date, nullable=False)
+    useful_life_years: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Abschreibungsmethode (heute nur linear) und Anschaffungsjahr voll oder anteilig (pro rata).
+    method: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'linear'"), default="linear")
+    first_year_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'full'"), default="full")
+    # Anlagekonto (Aktivkonto, Haben bei Abschreibung) und Abschreibungskonto (Aufwand, Soll).
+    asset_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    depreciation_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class FinanceAssetDepreciation(Base):
+    """Eine gebuchte Jahres-Abschreibung einer Anlage (1900). Je Anlage und Jahr höchstens eine aktive
+    Buchung (Teilindex ``uq_finance_asset_depreciation_year`` auf nicht stornierte Zeilen) – damit ist
+    die Jahresbuchung idempotent (kein Doppelbuchen). Die eigentliche Finanzbuchung ist die
+    Journalbuchung ``ledger_entry_id`` (Soll Abschreibungsaufwand / Haben Anlagekonto); diese Zeile ist
+    die nachvollziehbare Verknüpfung Anlage ↔ Jahr ↔ Buchung. Korrigiert wird per Storno der
+    Journalbuchung (``reversal_entry_id`` gesetzt, ``reversed_at``); danach ist das Jahr wieder
+    buchbar. ``amount_rappen`` ist der tatsächlich gebuchte Betrag (= Plan zum Zeitpunkt der Buchung)."""
+
+    __tablename__ = "finance_asset_depreciation"
+    __table_args__ = (
+        Index(
+            "uq_finance_asset_depreciation_year", "asset_id", "fiscal_period_year", unique=True,
+            postgresql_where=text("reversed_at IS NULL"),
+        ),
+        Index("idx_finance_asset_depreciation_asset", "asset_id", "fiscal_period_year"),
+        Index("idx_finance_asset_depreciation_tenant", "tenant_id"),
+        Index("idx_finance_asset_depreciation_entry", "ledger_entry_id"),
+        CheckConstraint("amount_rappen > 0", name="ck_finance_asset_depreciation_amount_positive"),
+        CheckConstraint(
+            "(reversed_at IS NULL) = (reversal_entry_id IS NULL)", name="ck_finance_asset_depreciation_reversal"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    asset_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_asset.id", ondelete="CASCADE"), nullable=False)
+    # Kalenderjahr der Periode (= Anschaffungsjahr + Index im Plan).
+    fiscal_period_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Journalbuchung der Abschreibung (Soll Abschreibungsaufwand / Haben Anlagekonto).
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    # Storno: Verweis auf die Gegen-Journalbuchung und Zeitpunkt (dann wird das Jahr wieder buchbar).
+    reversal_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
 class Budget(Base):
     """Jahresbudget je Finanzbuch und Geschäftsjahr (Budget-Kern, 1850). Die Budgetwerte stehen in
     ``budget_line`` je Ertrags-/Aufwandkonto **oder** -Gruppe (Entscheid 18.12.: beide Ebenen). Genau

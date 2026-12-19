@@ -2657,7 +2657,25 @@
    "part": 0
   },
   {
-   "id": "finanzen#berichte#26",
+   "id": "finanzen#abschreibungen#26",
+   "page": "benutzer/finanzen/",
+   "anchor": "abschreibungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Abschreibungen",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Abschreibungen. Dort erfasst du Anlagegüter, die sich über mehrere Jahre abnutzen (zum Beispiel Zelte, Mobiliar oder ein Fahrzeug). Im Kassenbuch gibt es keine Abschreibung; der Reiter erscheint nur bei einem doppisch geführten Buch.\nMit «Neue Anlage» erfasst du die Bezeichnung, den Anschaffungswert, das Anschaffungsdatum, die Nutzungsdauer in Jahren sowie das Anlagekonto (ein Aktivkonto) und das Abschreibungskonto (ein Aufwandkonto). Für das Anschaffungsjahr wählst du «volle Jahresrate» oder «anteilig (pro rata temporis)»: anteilig schreibt im ersten Jahr nur die Monate ab dem Anschaffungsmonat ab und verschiebt den Rest in ein zusätzliches Schlussjahr.\nhocX berechnet daraus den linearen Abschreibungsplan: Die jährliche Abschreibung ist der Anschaffungswert geteilt durch die Nutzungsdauer; der Rundungsrest fällt ins letzte Jahr, sodass der Restbuchwert genau auf null sinkt. Der Plan zeigt je Jahr die Abschreibung, den Restbuchwert und ob das Jahr schon gebucht ist.\nMit «Buchen» erfasst du die Abschreibung eines Jahres als Journalbuchung (Soll Abschreibungsaufwand, Haben Anlagekonto) auf den 31. Dezember ",
+   "part": 0
+  },
+  {
+   "id": "finanzen#abschreibungen#27",
+   "page": "benutzer/finanzen/",
+   "anchor": "abschreibungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Abschreibungen",
+   "text": "des Jahres. «Alle fälligen buchen» holt alle vergangenen, noch offenen Jahre auf einmal nach. Jedes Jahr lässt sich nur einmal buchen; ein abgeschlossenes Geschäftsjahr ist gesperrt. Eine falsche Buchung korrigierst du mit Stornieren (Gegenbuchung mit Begründung) – danach ist das Jahr wieder buchbar. Solange für eine Anlage noch nicht abgeschrieben wurde, kannst du ihre Eckwerte ändern; danach sind Wert, Datum, Nutzungsdauer, Modus und Konten gesperrt, und du korrigierst nur noch über Storno.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#berichte#28",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2666,7 +2684,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#berichte#27",
+   "id": "finanzen#berichte#29",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2675,7 +2693,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#budget#28",
+   "id": "finanzen#budget#30",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2684,7 +2702,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#29",
+   "id": "finanzen#budget#31",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2693,7 +2711,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#finanzbeschluss#30",
+   "id": "finanzen#finanzbeschluss#32",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2702,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#finanzbeschluss#31",
+   "id": "finanzen#finanzbeschluss#33",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2711,7 +2729,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projektbudget#32",
+   "id": "finanzen#projektbudget#34",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -2720,7 +2738,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projektbudget#33",
+   "id": "finanzen#projektbudget#35",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -2729,7 +2747,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#34",
+   "id": "finanzen#aufgabenpaket-budget#36",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -2738,7 +2756,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#35",
+   "id": "finanzen#aufgabenpaket-budget#37",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -2747,7 +2765,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#36",
+   "id": "finanzen#rechnungen#38",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2756,7 +2774,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#37",
+   "id": "finanzen#rechnungen#39",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2765,7 +2783,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#38",
+   "id": "finanzen#beitraege#40",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2774,7 +2792,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#39",
+   "id": "finanzen#beitraege#41",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2783,7 +2801,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#40",
+   "id": "finanzen#bankabgleich#42",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2792,7 +2810,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#41",
+   "id": "finanzen#erinnerungen#43",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",

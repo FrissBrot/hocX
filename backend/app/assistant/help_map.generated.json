@@ -2444,6 +2444,114 @@
     "anchor": "journal",
     "title": "Finanzen & Bussen"
    }
+  },
+  {
+   "id": "finances.assets",
+   "kind": "page",
+   "route": "/finances/assets",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Abschreibungen",
+    "en": "Depreciation",
+    "fr": "Amortissements",
+    "it": "Ammortamenti"
+   },
+   "hint": {
+    "de": "Anlagegüter abschreiben: Anlagen erfassen, den Abschreibungsplan ansehen und die jährliche Abschreibung buchen (nur doppelte Buchhaltung).",
+    "en": "Depreciate assets: record assets, view the depreciation schedule and post the yearly depreciation (double-entry accounting only).",
+    "fr": "Amortir les immobilisations : saisir les immobilisations, consulter le plan d'amortissement et comptabiliser l'amortissement annuel (comptabilité en partie double).",
+    "it": "Ammortizzare i beni: registrare i beni, consultare il piano di ammortamento e contabilizzare l'ammortamento annuale (solo contabilità in partita doppia)."
+   },
+   "keywords": {
+    "de": "abschreibung abschreibungen anlage anlagegut anlagevermögen nutzungsdauer restbuchwert linear",
+    "en": "depreciation asset fixed asset useful life residual value straight line",
+    "fr": "amortissement immobilisation durée utilisation valeur résiduelle linéaire",
+    "it": "ammortamento bene immobilizzazione durata valore residuo lineare"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "abschreibungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.assets.new",
+   "kind": "action",
+   "route": "/finances/assets",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Neue Anlage",
+    "en": "New asset",
+    "fr": "Nouvelle immobilisation",
+    "it": "Nuovo bene"
+   },
+   "hint": {
+    "de": "Eine neue Anlage mit Anschaffungswert, Nutzungsdauer sowie Anlage- und Abschreibungskonto erfassen.",
+    "en": "Record a new asset with acquisition value, useful life and asset/depreciation accounts.",
+    "fr": "Saisir une nouvelle immobilisation avec valeur d'acquisition, durée et comptes d'immobilisation/amortissement.",
+    "it": "Registrare un nuovo bene con valore di acquisto, durata e conti del bene/di ammortamento."
+   },
+   "keywords": {
+    "de": "neue anlage anlagegut erfassen abschreibung",
+    "en": "new asset record depreciation",
+    "fr": "nouvelle immobilisation amortissement",
+    "it": "nuovo bene ammortamento"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "abschreibungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.assets.book",
+   "kind": "action",
+   "route": "/finances/assets",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Buchen",
+    "en": "Post",
+    "fr": "Comptabiliser",
+    "it": "Contabilizza"
+   },
+   "hint": {
+    "de": "Die planmässige Abschreibung eines Jahres als Journalbuchung buchen (Soll Abschreibungsaufwand, Haben Anlagekonto).",
+    "en": "Post a year's scheduled depreciation as a journal entry (debit depreciation expense, credit asset account).",
+    "fr": "Comptabiliser l'amortissement planifié d'une année comme écriture de journal (débit charge d'amortissement, crédit compte d'immobilisation).",
+    "it": "Contabilizzare l'ammortamento pianificato di un anno come registrazione di giornale (dare costo di ammortamento, avere conto del bene)."
+   },
+   "keywords": {
+    "de": "abschreibung buchen jahr journal",
+    "en": "post depreciation year journal",
+    "fr": "comptabiliser amortissement année journal",
+    "it": "contabilizzare ammortamento anno giornale"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "abschreibungen",
+    "title": "Finanzen & Bussen"
+   }
   }
  ]
 }

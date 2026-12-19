@@ -117,5 +117,6 @@
   "financeDues": "Dues",
   "financeBank": "Bank matching",
   "financeChart": "Chart of accounts",
-  "financeJournal": "Journal"
+  "financeJournal": "Journal",
+  "financeAssets": "Depreciation"
 }

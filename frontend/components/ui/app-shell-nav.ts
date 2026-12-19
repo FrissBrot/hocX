@@ -109,7 +109,7 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       titleKey: "groups.cash",
       links: readsFinances
         ? [
-            { href: "/finances", labelKey: "financeAccounts", icon: "finances", crumbs: { "/finances/years": "financeYears", "/finances/reports": "financeReports", "/finances/budget": "financeBudget", "/finances/project-budget": "financeProjectBudget", "/finances/task-package-budget": "financeTaskPackageBudget", "/finances/bank": "financeBank" } },
+            { href: "/finances", labelKey: "financeAccounts", icon: "finances", crumbs: { "/finances/years": "financeYears", "/finances/reports": "financeReports", "/finances/budget": "financeBudget", "/finances/project-budget": "financeProjectBudget", "/finances/task-package-budget": "financeTaskPackageBudget", "/finances/bank": "financeBank", "/finances/assets": "financeAssets" } },
             ...(showsFines ? [{ href: "/fines", labelKey: "fines", icon: "fines" as const }] : []),
           ]
         : [],

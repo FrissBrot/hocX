@@ -117,5 +117,6 @@
   "financeDues": "Contributi",
   "financeBank": "Riconciliazione",
   "financeChart": "Piano dei conti",
-  "financeJournal": "Giornale"
+  "financeJournal": "Giornale",
+  "financeAssets": "Ammortamenti"
 }
