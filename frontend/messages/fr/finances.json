@@ -1190,7 +1190,7 @@
     "yearClosed": "clôturé",
     "closedBanner": "L’exercice {year} est clôturé. Les noms de comptes et les montants sont ceux de la clôture.",
     "kpiAssets": "Actifs",
-    "kpiAssetsHint": "Total des actifs à la date de référence",
+    "kpiAssetsHint": "Actifs au {date}",
     "kpiResult": "Résultat {year}",
     "gain": "Bénéfice",
     "loss": "Perte",

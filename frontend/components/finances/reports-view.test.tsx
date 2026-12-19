@@ -61,6 +61,13 @@ describe("Berichte – Kopf, Kennzahlen, Dialoge", () => {
     expect(screen.getByRole("button", { name: "Jahresrechnung erstellen" })).toBeInTheDocument();
   });
 
+  it("zeigt den Vorjahresvergleich des Ergebnisses als farbigen Delta (Gewinn = gut)", () => {
+    const { container } = renderView();
+    const good = container.querySelector(".stat-tile-delta-good");
+    expect(good).not.toBeNull();
+    expect(good?.textContent).toContain("VJ");
+  });
+
   it("öffnet den Export-Dialog über «Exportieren»", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "Exportieren" }));
