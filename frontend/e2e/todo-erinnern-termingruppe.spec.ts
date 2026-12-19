@@ -36,14 +36,18 @@ test("Termin-Kopf in der Pendenzenliste und Erinnern im Pendenz-Dialog", async (
     await page.goto("/todos");
     await expect(page.getByRole("heading", { name: "Pendenzen", level: 1 })).toBeVisible({ timeout: 60_000 });
     await page.getByPlaceholder("Pendenzen durchsuchen").fill(`TG ${suffix}`);
-    const head = page.getByTestId("todo-event-head");
+    // `data-testid="todo-event-head"` tragen BEIDE Varianten (Desktop als <tr.todo-event-head-row>,
+    // Mobil als <div.todos-own-event-head>). ResponsiveView zeigt immer nur eine, aber beim Wechsel
+    // Server-Annahme (Desktop) -> tatsächliche Breite kann der testid kurz doppelt im DOM stehen. Darum
+    // je Bildschirmbreite auf die Variante zielen statt auf den gemeinsamen testid.
+    const head = page.locator("tr.todo-event-head-row");
     await expect(head).toContainText(`Sommerlager TG ${suffix}`);
     await expect(head).toContainText("2 Pendenzen");
     await expect(page.locator("tr.todo-event-child-row", { hasText: `Anna TG ${suffix}` })).toContainText(`Zelte TG ${suffix}`);
     for (const theme of ["light", "dark"]) {
       await setTheme(page, theme);
       await page.getByPlaceholder("Pendenzen durchsuchen").fill(`TG ${suffix}`);
-      await expect(page.getByTestId("todo-event-head")).toBeVisible({ timeout: 30_000 });
+      await expect(head).toBeVisible({ timeout: 30_000 });
       await page.screenshot({ path: `test-results/todo-termingruppe-${theme}-1440.png` });
     }
     await setTheme(page, "light");
@@ -65,13 +69,16 @@ test("Termin-Kopf in der Pendenzenliste und Erinnern im Pendenz-Dialog", async (
     await page.screenshot({ path: "test-results/todo-erinnern-light-1440.png" });
     await page.keyboard.press("Escape");
 
-    // Mobil (390 px): derselbe Termin-Kopf
+    // Mobil (390 px): derselbe Termin-Kopf (nur die Mobile-Variante, sonst trifft der gemeinsame
+    // testid beim Wechsel Desktop->Mobil kurz zwei Köpfe). Das Warten auf den Mobile-Kopf wartet
+    // zugleich darauf, dass die Seite tatsächlich auf die Mobile-Variante umgeschaltet hat.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/todos");
-    await expect(page.getByTestId("todo-event-head").filter({ hasText: `Sommerlager TG ${suffix}` })).toBeVisible({ timeout: 60_000 });
+    const mobileHead = page.locator("div.todos-own-event-head").filter({ hasText: `Sommerlager TG ${suffix}` });
+    await expect(mobileHead).toBeVisible({ timeout: 60_000 });
     for (const theme of ["light", "dark"]) {
       await setTheme(page, theme);
-      await expect(page.getByTestId("todo-event-head").filter({ hasText: `Sommerlager TG ${suffix}` })).toBeVisible({ timeout: 30_000 });
+      await expect(mobileHead).toBeVisible({ timeout: 30_000 });
       await page.screenshot({ path: `test-results/todo-termingruppe-${theme}-390.png` });
     }
     await setTheme(page, "light");
