@@ -1931,6 +1931,66 @@
         "kassier"
       ]
     },
+    "GET /api/finance/assets": {
+      "handler": "finance_assets.list_assets",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets": {
+      "handler": "finance_assets.create_asset",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.delete_asset",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.get_asset",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.update_asset",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book": {
+      "handler": "finance_assets.book_year",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book-due": {
+      "handler": "finance_assets.book_due",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse": {
+      "handler": "finance_assets.reverse_depreciation",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/bank/accounts": {
       "handler": "finance_bank.list_money_accounts",
       "allowed": [

@@ -71,6 +71,9 @@ export const HELP_TARGETS = {
   "hitobito_roles_to_function": { kind: "action", route: "/tenant-settings/external-sources" },
   "finances.accounts": { kind: "page", route: "/finances/accounts" },
   "finances.journal": { kind: "page", route: "/finances/journal" },
+  "finances.assets": { kind: "page", route: "/finances/assets" },
+  "finances.assets.new": { kind: "action", route: "/finances/assets" },
+  "finances.assets.book": { kind: "action", route: "/finances/assets" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

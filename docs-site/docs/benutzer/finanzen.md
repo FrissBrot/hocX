@@ -303,6 +303,16 @@ Der Kontenplan (**Kasse › Kontenplan**) zeigt alle Konten der Buchhaltung nach
 
 Das Journal (**Kasse › Journal**) listet alle Buchungen mit Nummer, Datum, Text, Soll- und Haben-Konto und Betrag. Sammelbuchungen mit mehr als zwei Zeilen kannst du aufklappen. Mit «Neue Buchung» öffnest du die Buchungsmaske: Jede Zeile hat ein Konto und einen Betrag auf der Soll- oder der Haben-Seite. **Soll** steht links (wohin das Geld fliesst), **Haben** rechts (woher es kommt). Die Summe Soll muss gleich der Summe Haben sein; erst dann lässt sich buchen. Vorlagen füllen häufige Buchungen vor, und du kannst Belege anhängen. Gebuchtes korrigierst du nur über einen **Storno mit Begründung** – Bearbeiten und Löschen gibt es nicht. In einem abgeschlossenen Geschäftsjahr sind alle Buchungen gesperrt.
 
+## Abschreibungen {#abschreibungen}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Abschreibungen**. Dort erfasst du **Anlagegüter**, die sich über mehrere Jahre abnutzen (zum Beispiel Zelte, Mobiliar oder ein Fahrzeug). Im Kassenbuch gibt es keine Abschreibung; der Reiter erscheint nur bei einem doppisch geführten Buch.
+
+Mit «Neue Anlage» erfasst du die Bezeichnung, den **Anschaffungswert**, das **Anschaffungsdatum**, die **Nutzungsdauer in Jahren** sowie das **Anlagekonto** (ein Aktivkonto) und das **Abschreibungskonto** (ein Aufwandkonto). Für das **Anschaffungsjahr** wählst du «volle Jahresrate» oder «anteilig (pro rata temporis)»: anteilig schreibt im ersten Jahr nur die Monate ab dem Anschaffungsmonat ab und verschiebt den Rest in ein zusätzliches Schlussjahr.
+
+hocX berechnet daraus den **linearen Abschreibungsplan**: Die jährliche Abschreibung ist der Anschaffungswert geteilt durch die Nutzungsdauer; der Rundungsrest fällt ins letzte Jahr, sodass der Restbuchwert genau auf null sinkt. Der Plan zeigt je Jahr die Abschreibung, den Restbuchwert und ob das Jahr schon gebucht ist.
+
+Mit «Buchen» erfasst du die Abschreibung eines Jahres als Journalbuchung (**Soll Abschreibungsaufwand, Haben Anlagekonto**) auf den 31. Dezember des Jahres. «Alle fälligen buchen» holt alle vergangenen, noch offenen Jahre auf einmal nach. Jedes Jahr lässt sich nur **einmal** buchen; ein abgeschlossenes Geschäftsjahr ist gesperrt. Eine falsche Buchung korrigierst du mit **Stornieren** (Gegenbuchung mit Begründung) – danach ist das Jahr wieder buchbar. Solange für eine Anlage noch nicht abgeschrieben wurde, kannst du ihre Eckwerte ändern; danach sind Wert, Datum, Nutzungsdauer, Modus und Konten gesperrt, und du korrigierst nur noch über Storno.
+
 ## Berichte {#berichte}
 
 Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte** mit vier Ansichten:

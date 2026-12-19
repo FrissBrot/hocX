@@ -3563,6 +3563,78 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/assets": {
+      "handler": "finance_assets.list_assets",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/assets": {
+      "handler": "finance_assets.create_asset",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.delete_asset",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.get_asset",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "PATCH /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.update_asset",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book": {
+      "handler": "finance_assets.book_year",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book-due": {
+      "handler": "finance_assets.book_due",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse": {
+      "handler": "finance_assets.reverse_depreciation",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "GET /api/finance/bank/accounts": {
       "handler": "finance_bank.list_money_accounts",
       "requires": [

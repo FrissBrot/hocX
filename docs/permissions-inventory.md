@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1207 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 791
+- Routen gesamt: 1215 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 799
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 49
@@ -555,6 +555,14 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/accounts/{account_id}/summary` | finances.read |
 | `GET /api/finance/accounts/{account_id}/transactions` | finances.read |
 | `POST /api/finance/accounts/{account_id}/transactions` | finances.manage |
+| `GET /api/finance/assets` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/assets` | finances.manage · Feature accounting |
+| `DELETE /api/finance/assets/{asset_id}` | finances.manage · Feature accounting |
+| `GET /api/finance/assets/{asset_id}` | finances.read · Feature accounting (lesen) |
+| `PATCH /api/finance/assets/{asset_id}` | finances.manage · Feature accounting |
+| `POST /api/finance/assets/{asset_id}/book` | finances.manage · Feature accounting |
+| `POST /api/finance/assets/{asset_id}/book-due` | finances.manage · Feature accounting |
+| `POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse` | finances.manage · Feature accounting |
 | `GET /api/finance/bank/accounts` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/bank/imports` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/bank/imports` | finances.manage · Feature accounting |

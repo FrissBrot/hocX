@@ -431,6 +431,11 @@
       "css_gzip_kb": 50,
       "css_raw_kb": 293
     },
+    "/finances/assets": {
+      "js_gzip_kb": 297,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 290
+    },
     "/finances/bank": {
       "js_gzip_kb": 356,
       "css_gzip_kb": 53,
@@ -672,7 +677,7 @@
       "css_raw_kb": 382
     },
     "/templates": {
-      "js_gzip_kb": 574,
+      "js_gzip_kb": 632,
       "css_gzip_kb": 64,
       "css_raw_kb": 381
     },

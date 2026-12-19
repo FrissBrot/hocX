@@ -31,6 +31,8 @@ export function financeTabs(
     // Kontenplan und Journal (F-Journal, 1.18) - nur für ein doppisches Buch (method=double)
     ...(includeDouble ? [{ href: "/finances/accounts", label: t("financeChart") }] : []),
     ...(includeDouble ? [{ href: "/finances/journal", label: t("financeJournal") }] : []),
+    // Abschreibungen (Anlagegüter, Paket 4, 1.18) - nur für ein doppisches Buch (method=double)
+    ...(includeDouble ? [{ href: "/finances/assets", label: t("financeAssets") }] : []),
     // Bankabgleich (camt) (F6, 1.18) - mit Buchhaltung (accounting)
     ...(includeBank ? [{ href: "/finances/bank", label: t("financeBank") }] : []),
     // Geschäftsjahre und Kategorien (1.13)

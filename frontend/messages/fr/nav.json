@@ -117,5 +117,6 @@
   "financeDues": "Cotisations",
   "financeBank": "Rapprochement",
   "financeChart": "Plan comptable",
-  "financeJournal": "Journal"
+  "financeJournal": "Journal",
+  "financeAssets": "Amortissements"
 }

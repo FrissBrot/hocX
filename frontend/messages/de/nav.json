@@ -117,5 +117,6 @@
   "financeDues": "Beiträge",
   "financeBank": "Bankabgleich",
   "financeChart": "Kontenplan",
-  "financeJournal": "Journal"
+  "financeJournal": "Journal",
+  "financeAssets": "Abschreibungen"
 }

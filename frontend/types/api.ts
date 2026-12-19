@@ -3343,6 +3343,54 @@ export type JournalTemplate = {
   lines: JournalTemplateLine[];
 };
 
+// Abschreibungen (Anlagegüter, Paket 4, 1.18): nur in doppischen Büchern. Beträge in Rappen (F0).
+export type FinanceAssetFirstYearMode = "full" | "prorata";
+
+export type FinanceAssetAccountRef = {
+  id: string;
+  number: string | null;
+  name: string | null;
+};
+
+export type FinanceAsset = {
+  id: string;
+  name: string;
+  description: string | null;
+  acquisition_value_rappen: number;
+  acquisition_date: string;
+  useful_life_years: number;
+  method: string;
+  first_year_mode: FinanceAssetFirstYearMode;
+  currency: string;
+  asset_account: FinanceAssetAccountRef;
+  depreciation_account: FinanceAssetAccountRef;
+  is_archived: boolean;
+  booked_total_rappen: number;
+  residual_rappen: number;
+  fully_depreciated: boolean;
+  next_bookable_year: number | null;
+  created_at: string;
+  lock_version: number;
+};
+
+export type FinanceAssetPeriod = {
+  year: number;
+  depreciation_rappen: number;
+  opening_rappen: number;
+  closing_rappen: number;
+  booked: boolean;
+  booked_rappen: number;
+  booked_entry_id: string | null;
+  booked_entry_number: number | null;
+  year_closed: boolean;
+  can_book: boolean;
+};
+
+export type FinanceAssetPlan = {
+  asset: FinanceAsset;
+  periods: FinanceAssetPeriod[];
+};
+
 // Buchhaltung einschalten (F1, 1.18): Schalter + Vorschau für den zweistufigen Dialog.
 export type AccountingMoneyAccount = {
   account_id: string;
