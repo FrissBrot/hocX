@@ -22,6 +22,8 @@
 .todo-coll-occasion,
 .todo-coll-due { display: inline-flex; flex-direction: column; gap: 2px; }
 .todo-coll-due-sub { font-size: var(--text-xs); }
+.todo-coll-rem { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); font-size: var(--text-xs); }
+.todo-coll-rem-icon { flex: none; }
 .todo-coll-status { display: inline-flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
 .todo-coll-actions { width: 1%; text-align: right; }
 
