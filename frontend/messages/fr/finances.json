@@ -1810,6 +1810,7 @@
     "reverseTitle": "Extourner l'amortissement",
     "reverseDescription": "L'amortissement {year} est extourné par une écriture inverse. L'année peut ensuite être comptabilisée à nouveau.",
     "reverse": "Extourner",
-    "reversed": "Amortissement extourné."
+    "reversed": "Amortissement extourné.",
+    "actionsFor": "Actions pour {name}"
   }
 }

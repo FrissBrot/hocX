@@ -1810,6 +1810,7 @@
     "reverseTitle": "Abschreibung stornieren",
     "reverseDescription": "Die Abschreibung {year} wird mit einer Gegenbuchung storniert. Danach ist das Jahr wieder buchbar.",
     "reverse": "Stornieren",
-    "reversed": "Abschreibung storniert."
+    "reversed": "Abschreibung storniert.",
+    "actionsFor": "Aktionen für {name}"
   }
 }

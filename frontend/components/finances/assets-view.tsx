@@ -72,14 +72,18 @@ export function AssetsView({ books, initialAccounts, initialAssets, currency, ca
     }
   }, [bk, showArchived, showToast, t]);
 
+  // Nur beim Umschalten des Archiv-Filters neu laden. Über einen Ref auf die aktuelle `reload`-Funktion,
+  // damit der Effekt nicht an deren Identität hängt (sonst liefe er bei jedem Render erneut).
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
-    void reload();
-  }, [showArchived, reload]);
+    void reloadRef.current();
+  }, [showArchived]);
 
   async function openPlan(asset: FinanceAsset) {
     try {
@@ -129,7 +133,7 @@ export function AssetsView({ books, initialAccounts, initialAssets, currency, ca
         <td><Badge variant={status.variant}>{t(`assets.status.${status.key}`)}</Badge></td>
         <td className="finance-chart-actions-cell">
           <ActionMenu
-            ariaLabel={asset.name}
+            ariaLabel={t("assets.actionsFor", { name: asset.name })}
             items={[
               { label: t("assets.openPlan"), onClick: () => void openPlan(asset) },
               ...(canWrite && !asset.is_archived ? [{ label: t("assets.edit"), onClick: () => { setEditing(asset); setEditorOpen(true); } }] : []),
@@ -398,7 +402,7 @@ function AssetPlanModal({
           {canWrite && p.can_book ? (
             <button type="button" className="button-secondary" disabled={busy} onClick={() => void bookYear(p.year, p.depreciation_rappen)} data-help-id="finances.assets.book">{t("assets.book")}</button>
           ) : canWrite && p.booked && !p.year_closed ? (
-            <ActionMenu ariaLabel={String(p.year)} items={[{ label: t("assets.reverse"), onClick: () => void reverse(p.year), danger: true }]} />
+            <ActionMenu ariaLabel={t("assets.actionsFor", { name: String(p.year) })} items={[{ label: t("assets.reverse"), onClick: () => void reverse(p.year), danger: true }]} />
           ) : null}
         </td>
       </tr>

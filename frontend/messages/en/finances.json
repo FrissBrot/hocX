@@ -1810,6 +1810,7 @@
     "reverseTitle": "Reverse depreciation",
     "reverseDescription": "Depreciation {year} is reversed with a counter-entry. The year can then be posted again.",
     "reverse": "Reverse",
-    "reversed": "Depreciation reversed."
+    "reversed": "Depreciation reversed.",
+    "actionsFor": "Actions for {name}"
   }
 }
