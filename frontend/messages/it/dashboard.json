@@ -344,6 +344,7 @@
       "declinedUndoReason": "Disdetto: {title} ({reason})",
       "undo": "Annulla",
       "undoAria": "Annulla l'iscrizione per «{title}»",
+      "saveFailed": "Impossibile salvare l'iscrizione.",
       "status": {
         "open": "Risposta in sospeso",
         "accepted": "iscritto",

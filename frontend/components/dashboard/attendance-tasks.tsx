@@ -18,6 +18,7 @@ type Answered = { rsvp: "accepted" | "declined"; title: string; date: string; no
  * Gruppe) und die zuletzt beantwortete für die «Rückgängig»-Zeile (wie beim Abhaken einer Pendenz). */
 export function useAttendanceTasks(items: MyEventItem[]) {
   const t = useTranslations("events.attendance");
+  const tReg = useTranslations("dashboard.timeline.registration");
   const showToast = useToast();
   const [answered, setAnswered] = useState<Record<string, Answered>>({});
   const [last, setLast] = useState<{ id: string } & Answered | null>(null);
@@ -40,7 +41,8 @@ export function useAttendanceTasks(items: MyEventItem[]) {
         setLast({ id: item.event_id, ...record });
       }
     } catch (error) {
-      showToast(apiErrorMessage(error, t, "apiErrors", t("saveFailed")), "error");
+      // Anmelde-spezifische Rückfallmeldung (Design-Schliff 1.18, Zustand «Speichern fehlgeschlagen»)
+      showToast(apiErrorMessage(error, t, "apiErrors", tReg("saveFailed")), "error");
       throw error;
     } finally {
       setBusy((current) => ({ ...current, [item.event_id]: false }));
