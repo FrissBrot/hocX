@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 
 from app.api.routes import finance as finance_routes
@@ -103,18 +105,28 @@ def test_report_kpis_closed_year_flag(db):
 
     kpis = routes.report_kpis(date_=TODAY, fiscal_year=year.public_id, book=None, db=db, user=admin)
     assert kpis.fiscal_year_is_closed is True
-    # Beträge bleiben wie im Abschluss eingefroren
+    # Prüft das Flag; die Beträge werden weiterhin aus dem Hauptbuch gelesen (Namen aus dem Snapshot)
+    # und bleiben hier unverändert, weil nach dem Abschluss nicht mehr gebucht wird.
     assert kpis.assets_total_rappen == 436_710
     assert kpis.result_rappen == 86_710
 
 
 def test_report_kpis_other_tenant_isolated(db):
-    _tenant, _admin, _book, _year = _build_golden_year(db)
-    other = make_tenant(db, "Fremd", features=GRANDFATHERED_FEATURES + ("finance", "accounting"))
-    other_admin = make_current_user(other.id, role="admin", features=frozenset(DEFAULT_TEST_FEATURES | {"accounting"}))
+    _a_tenant, _a_admin, a_book, a_year = _build_golden_year(db)
+    # Zweiter Mandant mit eigenem, identisch aufgebautem Buch: seine Zahlen stammen aus SEINEN Daten.
+    _b_tenant, b_admin, _b_book, _b_year = _build_golden_year(db)
 
-    # Fremder Mandant sieht nur seine eigenen (leeren) Zahlen, nie die des Golden-Mandanten.
-    kpis = routes.report_kpis(date_=TODAY, fiscal_year=None, book=None, db=db, user=other_admin)
-    assert kpis.assets_total_rappen == 0
-    assert kpis.result_rappen == 0
-    assert kpis.liquidity_total_rappen == 0
+    own = routes.report_kpis(date_=TODAY, fiscal_year=None, book=None, db=db, user=b_admin)
+    assert own.assets_total_rappen == 436_710
+    assert own.result_rappen == 86_710
+    assert own.liquidity_total_rappen == 481_710
+
+    # Fremde Buch-ID → 404 (keine Daten des anderen Mandanten, kein Existenz-Orakel).
+    with pytest.raises(HTTPException) as exc_book:
+        routes.report_kpis(date_=TODAY, fiscal_year=None, book=a_book.public_id, db=db, user=b_admin)
+    assert exc_book.value.status_code == 404
+
+    # Fremde Geschäftsjahr-ID → 404 (gehört nicht zum eigenen Buch/Mandanten).
+    with pytest.raises(HTTPException) as exc_year:
+        routes.report_kpis(date_=TODAY, fiscal_year=a_year.public_id, book=None, db=db, user=b_admin)
+    assert exc_year.value.status_code == 404

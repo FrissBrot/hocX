@@ -300,16 +300,19 @@ def report_kpis(
     Aggregaten wie die Berichte (``accounting_reports``); dieser Weg rechnet nichts neu nach."""
     _read_access(user)
     as_of = date_ or swiss_today()
-    currency = _tenant_currency(db, user.current_tenant_id)
-    liquidity = accounting_reports.liquidity_total(db, user.current_tenant_id, currency=currency, as_of=as_of)
     book_obj = _resolve_book(db, user.current_tenant_id, book)
     if book_obj is None:
+        tenant_currency = _tenant_currency(db, user.current_tenant_id).upper()
+        liquidity = accounting_reports.liquidity_total(db, user.current_tenant_id, currency=tenant_currency, as_of=as_of)
         return ReportKpisRead(
-            currency=currency, as_of=as_of, fiscal_year_label=None, fiscal_year_is_closed=False,
+            currency=tenant_currency, as_of=as_of, fiscal_year_label=None, fiscal_year_is_closed=False,
             assets_total_rappen=0, result_rappen=0, prior_result_rappen=None, prior_label=None,
             liquidity_total_rappen=liquidity.total_rappen,
         )
     sheet = accounting_reports.balance_sheet(db, book_obj, as_of=as_of)
+    # Alle drei Kacheln in der Währung des Buchs (Aktiven/Ergebnis kommen aus der Bilanz/ER des Buchs);
+    # die Liquidität summiert die Geldkonten derselben Währung. .upper() wie die übrigen Report-Wege.
+    liquidity = accounting_reports.liquidity_total(db, user.current_tenant_id, currency=sheet.currency.upper(), as_of=as_of)
     year = _resolve_year(db, book_obj.id, fiscal_year, user.current_tenant_id)
     income = accounting_reports.income_statement(db, book_obj, year=year) if year is not None else None
     return ReportKpisRead(

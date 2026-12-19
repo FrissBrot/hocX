@@ -74,8 +74,6 @@ export function ReportsView({
   const bk = (path: string) => withBook(path, bookQ);
   const money = (rappen: number | null | undefined) =>
     rappen === null || rappen === undefined ? "–" : formatMoney(rappen / 100, currency, locale, { currencyFirst: true });
-  // Vorzeichen: Gewinn mit «+», Verlust zeigt das Minus aus formatMoney.
-  const signed = (rappen: number) => (rappen > 0 ? `+ ${money(rappen)}` : money(rappen));
 
   const activeBooks = books.filter((book) => !book.is_archived);
   const activeBook = resolveActiveBook(books, bookQ);
@@ -113,10 +111,15 @@ export function ReportsView({
     setAsOf(defaultAsOf(year));
   }
 
+  // Die Kacheln stehen in der Währung des Buchs (kpis.currency), nicht zwingend der Organisationswährung;
+  // so stimmt das Symbol auch bei einem Fremdwährungsbuch.
+  const kpiMoney = (rappen: number) => formatMoney(rappen / 100, kpis?.currency ?? currency, locale, { currencyFirst: true });
+  const kpiSigned = (rappen: number) => (rappen > 0 ? `+ ${kpiMoney(rappen)}` : kpiMoney(rappen));
+
   const resultHint = kpis
     ? [
         t(kpis.result_rappen < 0 ? "reports.loss" : "reports.gain"),
-        kpis.prior_result_rappen != null ? t("reports.priorResult", { amount: signed(kpis.prior_result_rappen) }) : null,
+        kpis.prior_result_rappen != null ? t("reports.priorResult", { amount: kpiSigned(kpis.prior_result_rappen) }) : null,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -165,13 +168,13 @@ export function ReportsView({
 
       {kpis ? (
         <div className="finance-report-tiles finance-report-kpis">
-          <StatTile label={t("reports.kpiAssets")} value={money(kpis.assets_total_rappen)} hint={t("reports.kpiAssetsHint")} />
+          <StatTile label={t("reports.kpiAssets")} value={kpiMoney(kpis.assets_total_rappen)} hint={t("reports.kpiAssetsHint")} />
           <StatTile
             label={t("reports.kpiResult", { year: kpis.fiscal_year_label ?? "" })}
-            value={signed(kpis.result_rappen)}
+            value={kpiSigned(kpis.result_rappen)}
             hint={resultHint}
           />
-          <StatTile label={t("reports.kpiLiquidity")} value={money(kpis.liquidity_total_rappen)} hint={t("reports.kpiLiquidityHint")} />
+          <StatTile label={t("reports.kpiLiquidity")} value={kpiMoney(kpis.liquidity_total_rappen)} hint={t("reports.kpiLiquidityHint")} />
         </div>
       ) : null}
 
