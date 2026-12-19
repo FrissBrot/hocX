@@ -497,6 +497,14 @@ class FinesRepository:
 
         fine_account_guard.ensure_org_currency(db, tenant_id, fine.account_id)
         now = datetime.now(timezone.utc)
+        # Heute liegt in einem (vorzeitig) abgeschlossenen Geschäftsjahr: fachlich ablehnen, bevor der
+        # Datenbank-Trigger (HX001) mit einem unverständlichen Fehler ablehnt
+        from app.services import fiscal_year_service
+
+        if fiscal_year_service.closed_year_for(db, tenant_id, _swiss_date(now)) is not None:
+            raise fiscal_year_service.FiscalYearError(
+                "Das Geschäftsjahr ist abgeschlossen; eine Busse lässt sich darin nicht einkassieren.", code="fiscal_year_closed"
+            )
         tx = FinanceTransaction(
             account_id=fine.account_id,
             amount=fine.amount,
