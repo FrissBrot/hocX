@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
 
-import { MobileIcon } from "@/components/mobile/mobile-icons";
+import { MobileIcon, type MobileIconName } from "@/components/mobile/mobile-icons";
 import { useOpenMore } from "@/components/mobile/mobile-shell";
 import {
   MobileActionSheet,
@@ -57,8 +57,17 @@ import type {
   SubmissionElementStatusEntry,
   SubmissionLink,
   SubmissionReviewerCandidate,
+  SubmissionSourceType,
   SubmissionUploadLogEntry,
 } from "@/types/api";
+
+// Führende Quell-Icon-Kachel in den Listenzeilen (Design «Abgaben Mobile»): dekorativ,
+// bildet die bereits im Untertitel genannte Quelle ab, legt nichts Zusätzliches offen.
+const SOURCE_ICON: Record<SubmissionSourceType, MobileIconName> = {
+  events: "calendar",
+  list: "menu",
+  manual: "document",
+};
 
 
 function elementState(element: SubmissionElementStatusEntry): "submitted" | "quarantine" | "closed" | "open" | "missed" | "pending" {
@@ -597,6 +606,11 @@ export function MobileSubmissions({
       <MobileListRow
         key={assignment.id}
         onClick={() => void openAssignment(assignment)}
+        leading={
+          <span className="mobile-source-tile" aria-hidden="true">
+            <MobileIcon name={SOURCE_ICON[assignment.source_type]} size={20} />
+          </span>
+        }
         label={
           <span className="mobile-row-stack">
             <span className="mobile-row-title">{assignment.title}</span>
