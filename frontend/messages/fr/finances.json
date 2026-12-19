@@ -1862,8 +1862,11 @@
       "same_book": "Le livre source et le livre cible doivent être différents.",
       "cross_currency": "Les deux comptes doivent utiliser la même monnaie.",
       "fiscal_year_closed": "L’exercice est clôturé.",
+      "from_account_book_mismatch": "Le compte source n’appartient pas au livre source choisi.",
+      "to_account_book_mismatch": "Le compte cible n’appartient pas au livre cible choisi.",
       "generic": "Le transfert n’a pas pu être enregistré."
-    }
+    },
+    "accountsLoadFailed": "Les comptes n’ont pas pu être chargés. Veuillez choisir à nouveau le livre ou réessayer plus tard."
   },
   "handover": {
     "lead": "Lors d'un changement de caissier ou pour le contrôle par le vérificateur : figer le solde par compte de liquidités à la date de référence et le faire confirmer par les deux parties.",

@@ -1862,8 +1862,11 @@
       "same_book": "Il libro di origine e quello di destinazione devono essere diversi.",
       "cross_currency": "Entrambi i conti devono usare la stessa valuta.",
       "fiscal_year_closed": "L’esercizio è chiuso.",
+      "from_account_book_mismatch": "Il conto di origine non appartiene al libro di origine scelto.",
+      "to_account_book_mismatch": "Il conto di destinazione non appartiene al libro di destinazione scelto.",
       "generic": "Impossibile registrare il trasferimento."
-    }
+    },
+    "accountsLoadFailed": "Impossibile caricare i conti. Scegli di nuovo il libro o riprova più tardi."
   },
   "handover": {
     "lead": "Al cambio del cassiere o per la verifica del revisore: fissare il saldo per ogni conto di cassa alla data di riferimento e farlo confermare da entrambe le parti.",

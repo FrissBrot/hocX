@@ -1862,8 +1862,11 @@
       "same_book": "Von- und Nach-Buch müssen verschieden sein.",
       "cross_currency": "Beide Konten müssen dieselbe Währung haben.",
       "fiscal_year_closed": "Das Geschäftsjahr ist abgeschlossen.",
+      "from_account_book_mismatch": "Das Von-Konto gehört nicht zum gewählten Von-Buch.",
+      "to_account_book_mismatch": "Das Nach-Konto gehört nicht zum gewählten Nach-Buch.",
       "generic": "Die Umbuchung konnte nicht gebucht werden."
-    }
+    },
+    "accountsLoadFailed": "Die Konten konnten nicht geladen werden. Bitte das Buch erneut wählen oder später versuchen."
   },
   "handover": {
     "lead": "Beim Wechsel des Kassiers oder zur Prüfung durch den Revisor: den Stand je Geldkonto zum Stichtag festhalten und von beiden Seiten bestätigen lassen.",

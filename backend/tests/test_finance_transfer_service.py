@@ -76,7 +76,7 @@ def test_create_transfer_two_linked_legs_net_zero(db):
     tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
     result = finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
-        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="Übertrag",
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="Übertrag",
     )
     _flush_triggers(db)
     legs = list(db.scalars(select(FinanceTransaction).where(FinanceTransaction.transfer_group == result.transfer_group)))
@@ -98,7 +98,7 @@ def test_transfer_moves_liquidity_but_keeps_total(db):
     before = accounting_reports.liquidity_total(db, tenant.id, currency="CHF", as_of=TODAY).total_rappen
     finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
-        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="Übertrag",
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="Übertrag",
     )
     _flush_triggers(db)
     liq = accounting_reports.liquidity_total(db, tenant.id, currency="CHF", as_of=TODAY)
@@ -114,7 +114,7 @@ def test_consolidation_eliminates_internal_transfer(db):
     before_is = accounting_reports.consolidated_income_statement(db, tenant.id, currency="CHF", start=date(TODAY.year, 1, 1), end=TODAY)
     finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
-        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="Übertrag",
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="Übertrag",
     )
     _flush_triggers(db)
     after_bs = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
@@ -133,7 +133,7 @@ def test_reverse_transfer_cancels_both_legs(db):
     tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
     result = finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
-        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="Übertrag",
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="Übertrag",
     )
     _flush_triggers(db)
     rev = finance_transfer_service.reverse_transfer(
@@ -156,7 +156,7 @@ def test_reversed_transfer_drops_out_of_consolidation_figure(db):
     tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
     result = finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
-        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="Übertrag",
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="Übertrag",
     )
     _flush_triggers(db)
     assert accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY).internal_transfer_rappen == 20_000
@@ -180,7 +180,7 @@ def test_cross_scope_transfer_not_eliminated(db):
     before = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
     finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=15_000,
-        from_account_id=main_cash.public_id, to_account_id=bar_cash.public_id, on=TODAY, description="an Barkasse",
+        from_account_id=main_cash.public_id, to_account_id=bar_cash.public_id, from_book_id=main.public_id, to_book_id=bar.public_id, on=TODAY, description="an Barkasse",
     )
     _flush_triggers(db)
     after = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
@@ -198,11 +198,11 @@ def test_foreign_currency_legs_not_counted_in_chf_figure(db):
     _flush_triggers(db)
     finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
-        from_account_id=main_eur.public_id, to_account_id=lager_eur.public_id, on=TODAY, description="EUR Übertrag",
+        from_account_id=main_eur.public_id, to_account_id=lager_eur.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="EUR Übertrag",
     )
     finance_transfer_service.create_transfer(
         db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
-        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="CHF Übertrag",
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="CHF Übertrag",
     )
     _flush_triggers(db)
     chf = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
@@ -217,7 +217,7 @@ def test_rejects_archived_book(db):
     with pytest.raises(TransferError) as exc:
         finance_transfer_service.create_transfer(
             db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
-            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="x",
+            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="x",
         )
     assert exc.value.code == "book_archived"
 
@@ -227,15 +227,57 @@ def test_rejects_same_book_same_account_and_bad_amount(db):
     second_main = make_finance_account(db, tenant.id, "Hauptkasse 2", book_id=main.id)
     db.flush()
     cases = [
-        (dict(amount_rappen=0, from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id), "amount_not_positive"),
-        (dict(amount_rappen=-5, from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id), "amount_not_positive"),
-        (dict(amount_rappen=100, from_account_id=main_cash.public_id, to_account_id=main_cash.public_id), "same_account"),
-        (dict(amount_rappen=100, from_account_id=main_cash.public_id, to_account_id=second_main.public_id), "same_book"),
+        (dict(amount_rappen=0, from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id), "amount_not_positive"),
+        (dict(amount_rappen=-5, from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id), "amount_not_positive"),
+        (dict(amount_rappen=100, from_account_id=main_cash.public_id, to_account_id=main_cash.public_id, from_book_id=main.public_id, to_book_id=main.public_id), "same_account"),
+        (dict(amount_rappen=100, from_account_id=main_cash.public_id, to_account_id=second_main.public_id, from_book_id=main.public_id, to_book_id=main.public_id), "same_book"),
     ]
     for kwargs, code in cases:
         with pytest.raises(TransferError) as exc:
             finance_transfer_service.create_transfer(db, tenant.id, actor_user_id=admin.user_id, on=TODAY, description="x", **kwargs)
         assert exc.value.code == code
+
+
+def test_rejects_account_not_in_declared_book(db):
+    """Buch-Konto-Treue (Bugfix 1.18): ein nach einem Buchwechsel stehengebliebenes/fremdes Konto, das
+    nicht zum angegebenen Buch gehört, wird abgelehnt - beide Seiten -, damit nie im falschen Buch
+    gebucht wird. Das korrekte Gegenstück beweist, dass gültige Transfers unberührt bleiben."""
+    tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
+    other_tenant_main = _two_books(db, name="Transfer 3")[2]
+    # Von-Seite: Konto aus Buch "main", aber als Buch wird "lager" angegeben -> Ablehnung.
+    with pytest.raises(TransferError) as exc:
+        finance_transfer_service.create_transfer(
+            db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
+            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id,
+            from_book_id=lager.public_id, to_book_id=lager.public_id, on=TODAY, description="stale",
+        )
+    assert exc.value.code == "from_account_book_mismatch"
+    # Nach-Seite: Konto aus Buch "lager", aber als Buch wird "main" angegeben -> Ablehnung.
+    with pytest.raises(TransferError) as exc:
+        finance_transfer_service.create_transfer(
+            db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
+            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id,
+            from_book_id=main.public_id, to_book_id=main.public_id, on=TODAY, description="stale",
+        )
+    assert exc.value.code == "to_account_book_mismatch"
+    # Fremdes Buch (anderer Mandant) ist wie ein unbekanntes Buch: dieselbe Ablehnung, kein Orakel.
+    with pytest.raises(TransferError) as exc:
+        finance_transfer_service.create_transfer(
+            db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
+            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id,
+            from_book_id=other_tenant_main.public_id, to_book_id=lager.public_id, on=TODAY, description="fremd",
+        )
+    assert exc.value.code == "from_account_book_mismatch"
+    # Nichts gebucht (Abweisung vor jedem Schreiben).
+    assert db.scalar(select(func.count()).select_from(FinanceTransaction).where(FinanceTransaction.transfer_group.is_not(None))) == 0
+    # Gegenprobe: korrekte Bücher -> Transfer geht durch.
+    ok = finance_transfer_service.create_transfer(
+        db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id,
+        from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="ok",
+    )
+    _flush_triggers(db)
+    assert _group_net_rappen(db, ok.transfer_group) == 0
 
 
 def test_year_lock_per_book_blocks_transfer_atomically(db):
@@ -246,7 +288,7 @@ def test_year_lock_per_book_blocks_transfer_atomically(db):
     with pytest.raises(TransferError) as exc:
         finance_transfer_service.create_transfer(
             db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
-            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="x",
+            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="x",
         )
     assert exc.value.code == "fiscal_year_closed"
     # Atomarität: keine einzige transfer_group-Buchung entstanden
@@ -259,6 +301,6 @@ def test_foreign_tenant_account_not_found(db):
     with pytest.raises(TransferError) as exc:
         finance_transfer_service.create_transfer(
             db, tenant.id, actor_user_id=admin.user_id, amount_rappen=100,
-            from_account_id=main_cash.public_id, to_account_id=other_cash.public_id, on=TODAY, description="x",
+            from_account_id=main_cash.public_id, to_account_id=other_cash.public_id, from_book_id=main.public_id, to_book_id=lager.public_id, on=TODAY, description="x",
         )
     assert exc.value.code == "account_not_found"

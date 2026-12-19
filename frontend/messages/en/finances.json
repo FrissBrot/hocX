@@ -1862,8 +1862,11 @@
       "same_book": "The source and target book must differ.",
       "cross_currency": "Both accounts must use the same currency.",
       "fiscal_year_closed": "The fiscal year is closed.",
+      "from_account_book_mismatch": "The source account does not belong to the chosen source book.",
+      "to_account_book_mismatch": "The target account does not belong to the chosen target book.",
       "generic": "The transfer could not be recorded."
-    }
+    },
+    "accountsLoadFailed": "The accounts could not be loaded. Please choose the book again or try later."
   },
   "handover": {
     "lead": "When the treasurer changes or for the auditor's review: capture the balance per cash account on the cut-off date and have both sides confirm it.",

@@ -16,6 +16,7 @@ import type { FinanceAccount, FinanceBook, Transfer } from "@/types/api";
 const CREATE_ERRORS = new Set([
   "amount_not_positive", "amount_too_large", "description_required", "account_not_found",
   "same_account", "same_book", "cross_currency", "fiscal_year_closed",
+  "from_account_book_mismatch", "to_account_book_mismatch",
 ]);
 
 function todayISO(): string {
@@ -51,6 +52,13 @@ export function TransferModal({ books, onClose, onDone }: Props) {
   const [toAccounts, setToAccounts] = useState<FinanceAccount[]>([]);
   const [fromAccountId, setFromAccountId] = useState<string | null>(null);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
+  // Ladezustand je Seite: solange die Kontoliste des gewählten Buchs lädt oder nicht geladen werden
+  // kann, bleibt das Konto leer und Absenden gesperrt - so wird nie ein nach einem Buchwechsel
+  // stehengebliebenes (altes) Konto gesendet.
+  const [fromLoading, setFromLoading] = useState(false);
+  const [toLoading, setToLoading] = useState(false);
+  const [fromLoadFailed, setFromLoadFailed] = useState(false);
+  const [toLoadFailed, setToLoadFailed] = useState(false);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayISO);
   const [description, setDescription] = useState("");
@@ -58,28 +66,42 @@ export function TransferModal({ books, onClose, onDone }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!fromBookId) { setFromAccounts([]); setFromAccountId(null); return; }
+    // Buchwechsel: gewähltes Konto sofort leeren, damit das alte Konto des alten Buchs nicht hängen
+    // bleibt, und während des Ladens/bei Ladefehler leer bleiben (Absenden ist dann gesperrt).
+    setFromAccounts([]);
+    setFromAccountId(null);
+    setFromLoadFailed(false);
+    if (!fromBookId) { setFromLoading(false); return; }
+    setFromLoading(true);
     let cancelled = false;
     browserApiFetch<FinanceAccount[]>(withBook("/api/finance/accounts", fromBookId))
-      .then((list) => { if (cancelled) return; setFromAccounts(list); setFromAccountId((cur) => (list.some((a) => a.id === cur) ? cur : list[0]?.id ?? null)); })
-      .catch(() => { if (!cancelled) setFromAccounts([]); });
+      .then((list) => { if (cancelled) return; setFromAccounts(list); setFromAccountId(list[0]?.id ?? null); })
+      .catch(() => { if (!cancelled) { setFromAccounts([]); setFromAccountId(null); setFromLoadFailed(true); } })
+      .finally(() => { if (!cancelled) setFromLoading(false); });
     return () => { cancelled = true; };
   }, [fromBookId]);
 
   useEffect(() => {
-    if (!toBookId) { setToAccounts([]); setToAccountId(null); return; }
+    setToAccounts([]);
+    setToAccountId(null);
+    setToLoadFailed(false);
+    if (!toBookId) { setToLoading(false); return; }
+    setToLoading(true);
     let cancelled = false;
     browserApiFetch<FinanceAccount[]>(withBook("/api/finance/accounts", toBookId))
-      .then((list) => { if (cancelled) return; setToAccounts(list); setToAccountId((cur) => (list.some((a) => a.id === cur) ? cur : list[0]?.id ?? null)); })
-      .catch(() => { if (!cancelled) setToAccounts([]); });
+      .then((list) => { if (cancelled) return; setToAccounts(list); setToAccountId(list[0]?.id ?? null); })
+      .catch(() => { if (!cancelled) { setToAccounts([]); setToAccountId(null); setToLoadFailed(true); } })
+      .finally(() => { if (!cancelled) setToLoading(false); });
     return () => { cancelled = true; };
   }, [toBookId]);
 
   const parsed = parseAmountInput(amount);
   const amountRappen = parsed === null ? null : Math.round(parsed * 100);
   const sameBook = fromBookId !== null && fromBookId === toBookId;
+  const accountsBusy = fromLoading || toLoading || fromLoadFailed || toLoadFailed;
   const canSubmit =
-    !busy && !!fromAccountId && !!toAccountId && !sameBook && amountRappen !== null && amountRappen > 0
+    !busy && !accountsBusy && !!fromAccountId && !!toAccountId && !sameBook
+    && amountRappen !== null && amountRappen > 0
     && description.trim().length > 0 && !!date;
 
   const bookLabel = (book: FinanceBook) => book.name;
@@ -98,6 +120,10 @@ export function TransferModal({ books, onClose, onDone }: Props) {
         body: JSON.stringify({
           from_account_id: fromAccountId,
           to_account_id: toAccountId,
+          // Buch je Seite mitsenden: der Server lehnt ab, falls das Konto nicht zu diesem Buch gehört
+          // (Schutz gegen ein nach einem Buchwechsel stehengebliebenes Konto).
+          from_book_id: fromBookId,
+          to_book_id: toBookId,
           // Als String mit 2 Stellen senden: exakt, keine Gleitkomma-Überraschung (Server rechnet in Rappen).
           amount: (amountRappen! / 100).toFixed(2),
           transaction_date: date,
@@ -188,6 +214,7 @@ export function TransferModal({ books, onClose, onDone }: Props) {
           </label>
         </div>
         {sameBook ? <p className="muted" role="status">{t("transfer.sameBookHint")}</p> : null}
+        {fromLoadFailed || toLoadFailed ? <p className="field-error" role="alert">{t("transfer.accountsLoadFailed")}</p> : null}
         {previewAmount && !sameBook ? <p className="muted" role="status">{t("transfer.preview", { amount: previewAmount })}</p> : null}
         {error ? <p className="field-error" role="alert">{error}</p> : null}
       </form>
