@@ -119,5 +119,6 @@
   "financeChart": "Piano dei conti",
   "financeJournal": "Giornale",
   "financeAssets": "Ammortamenti",
-  "financeHandover": "Consegna di cassa"
+  "financeHandover": "Consegna di cassa",
+  "financePaymentOrders": "Ordini di pagamento"
 }

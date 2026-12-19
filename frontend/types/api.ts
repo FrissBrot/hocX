@@ -3142,6 +3142,70 @@ export type InvoiceListResponse = {
   summary: InvoiceSummary;
 };
 
+// Zahlungsaufträge (pain.001-Export, Paket 9, 1.18)
+export type PaymentReferenceType = "QRR" | "SCOR" | "NON";
+export type PaymentOrderStatus = "draft" | "exported";
+
+export type PaymentOrderLine = {
+  id: string;
+  position: number;
+  creditor_name: string;
+  creditor_street: string | null;
+  creditor_building: string | null;
+  creditor_postal_code: string;
+  creditor_town: string;
+  creditor_country: string;
+  creditor_iban: string;
+  amount_rappen: number;
+  reference_type: PaymentReferenceType;
+  reference: string | null;
+  message: string | null;
+};
+
+export type PaymentOrderLineWrite = {
+  creditor_name: string;
+  creditor_street?: string;
+  creditor_building?: string;
+  creditor_postal_code: string;
+  creditor_town: string;
+  creditor_country?: string;
+  creditor_iban: string;
+  amount_rappen: number;
+  reference_type: PaymentReferenceType;
+  reference?: string | null;
+  message?: string | null;
+};
+
+export type PaymentOrderRead = {
+  id: string;
+  book_id: string;
+  title: string;
+  debtor_name: string;
+  debtor_iban: string;
+  account_id: string | null;
+  execution_date: string | null;
+  currency: string;
+  status: PaymentOrderStatus;
+  exported_at: string | null;
+  total_rappen: number;
+  line_count: number;
+  lines: PaymentOrderLine[];
+};
+
+export type PaymentOrderListItem = {
+  id: string;
+  title: string;
+  status: PaymentOrderStatus;
+  execution_date: string | null;
+  exported_at: string | null;
+  total_rappen: number;
+  line_count: number;
+};
+
+export type PaymentOrderListResponse = {
+  orders: PaymentOrderListItem[];
+};
+
 export type InvoiceLine = {
   id: string;
   position: number;

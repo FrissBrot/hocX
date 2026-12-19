@@ -79,6 +79,8 @@ export const HELP_TARGETS = {
   "finances.assets": { kind: "page", route: "/finances/assets" },
   "finances.assets.new": { kind: "action", route: "/finances/assets" },
   "finances.assets.book": { kind: "action", route: "/finances/assets" },
+  "finances.payment_orders": { kind: "page", route: "/finances/payment-orders" },
+  "finances.payment_orders.download": { kind: "action", route: "/finances/payment-orders" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

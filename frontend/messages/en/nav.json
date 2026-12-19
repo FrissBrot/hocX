@@ -119,5 +119,6 @@
   "financeChart": "Chart of accounts",
   "financeJournal": "Journal",
   "financeAssets": "Depreciation",
-  "financeHandover": "Cash handover"
+  "financeHandover": "Cash handover",
+  "financePaymentOrders": "Payment orders"
 }

@@ -2846,6 +2846,24 @@
    "part": 0
   },
   {
+   "id": "finanzen#zahlungsauftraege#47",
+   "page": "benutzer/finanzen/",
+   "anchor": "zahlungsauftraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Zahlungsaufträge (pain.001)",
+   "text": "Mit Zahlungsaufträgen stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als pain.001-Datei (ISO 20022, Format der Banken) herunter. Ihr findet sie unter Kasse › Zahlungsaufträge.\nhocX sendet nichts an die Bank: Die erzeugte Datei ladet ihr selbst in euer E-Banking hoch und gebt die Zahlungen dort frei.\nSo geht ihr vor:\n1. Neuer Zahlungsauftrag: Bezeichnung, Auftraggeber (eure Organisation), IBAN des Organisationskontos und – wenn gewünscht – ein Ausführungsdatum erfassen. Optional könnt ihr ein Geldkonto zuordnen.\n2. Zahlung hinzufügen: Je Empfänger Name und Adresse, IBAN oder QR-IBAN und den Betrag erfassen. Als Referenz wählt ihr:\n - QR-Referenz (QRR) mit einer QR-IBAN (die 27-stellige Referenz von der QR-Rechnung des Empfängers),\n - Creditor Reference (SCOR) mit einer normalen IBAN (die RF…-Referenz), oder\n - Ohne Referenz / Mitteilung mit einer freien Mitteilung.\n3. pain.001 herunterladen: hocX erzeugt die Datei und ihr ladet sie im E-Banking hoch.\nhocX prüft dabei jede IBAN (Prüfziffer) und die Referenz; Beträge sind immer in Rappen genau. Für Release 1.18 sind Zahlungen in CHF mit IBAN/QR-IBAN aus der Schweiz oder Liechten",
+   "part": 0
+  },
+  {
+   "id": "finanzen#zahlungsauftraege#48",
+   "page": "benutzer/finanzen/",
+   "anchor": "zahlungsauftraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Zahlungsaufträge (pain.001)",
+   "text": "stein möglich.",
+   "part": 1
+  },
+  {
    "id": "fotos##0",
    "page": "benutzer/fotos/",
    "anchor": null,

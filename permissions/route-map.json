@@ -4482,6 +4482,88 @@
         "finances.read"
       ]
     },
+    "GET /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.list_payment_orders",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
+    "POST /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.create_payment_order",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.delete_payment_order",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.get_payment_order",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.update_payment_order",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/lines": {
+      "handler": "finance_payment_orders.add_payment_order_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.delete_payment_order_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.update_payment_order_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/pain001": {
+      "handler": "finance_payment_orders.export_pain001",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/project-budget": {
       "handler": "finance_project_budget.read_overview",
       "requires": [
