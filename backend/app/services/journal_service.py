@@ -111,7 +111,7 @@ def _prepare_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> tu
             _ResolvedLine(
                 account=account, debit_rappen=int(line.debit_rappen), credit_rappen=int(line.credit_rappen),
                 currency=currency, text=line.text or None, event_internal_id=_resolve_event(db, tenant_id, line.event_id),
-                task_package_internal_id=_resolve_task_package(db, tenant_id, line.task_package_id),
+                task_package_internal_id=_resolve_task_package(db, tenant_id, getattr(line, "task_package_id", None)),
             )
         )
     if len(money_currencies) > 1:
@@ -204,7 +204,7 @@ def reverse_journal(db: Session, tenant_id: int, book_id: int, *, actor_user_id:
             # ausdrücklich je Zeile, kein Rückfall nach Vorzeichen)
             debit_rappen=line.credit_rappen, credit_rappen=line.debit_rappen,
             currency=line.currency, text=line.text, event_internal_id=line.event_id,
-            task_package_internal_id=line.task_package_id,
+            task_package_internal_id=getattr(line, "task_package_id", None),
         )
         for line in lines
     ]
