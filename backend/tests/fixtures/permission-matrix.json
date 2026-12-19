@@ -2895,6 +2895,15 @@
         "kassier"
       ]
     },
+    "GET /api/finance/reports/kpis": {
+      "handler": "finance_reports.report_kpis",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "GET /api/finance/reports/liquidity": {
       "handler": "finance_reports.liquidity",
       "allowed": [

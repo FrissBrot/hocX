@@ -553,6 +553,114 @@
    }
   },
   {
+   "id": "finances.reports_print",
+   "kind": "action",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Drucken / PDF",
+    "en": "Print / PDF",
+    "fr": "Imprimer / PDF",
+    "it": "Stampa / PDF"
+   },
+   "hint": {
+    "de": "Den angezeigten Bericht drucken oder als PDF speichern.",
+    "en": "Print the shown report or save it as a PDF.",
+    "fr": "Imprimer le rapport affiché ou l’enregistrer en PDF.",
+    "it": "Stampare il rapporto mostrato o salvarlo come PDF."
+   },
+   "keywords": {
+    "de": "drucken pdf bericht",
+    "en": "print pdf report",
+    "fr": "imprimer pdf rapport",
+    "it": "stampare pdf rapporto"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reports_export",
+   "kind": "action",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Exportieren",
+    "en": "Export",
+    "fr": "Exporter",
+    "it": "Esporta"
+   },
+   "hint": {
+    "de": "Finanzdaten als Excel oder als CSV für Banana exportieren.",
+    "en": "Export financial data as Excel or as CSV for Banana.",
+    "fr": "Exporter les données financières en Excel ou en CSV pour Banana.",
+    "it": "Esportare i dati finanziari in Excel o in CSV per Banana."
+   },
+   "keywords": {
+    "de": "export excel csv banana",
+    "en": "export excel csv banana",
+    "fr": "export excel csv banana",
+    "it": "export excel csv banana"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reports_annual",
+   "kind": "action",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Jahresrechnung erstellen",
+    "en": "Create annual accounts",
+    "fr": "Créer les comptes annuels",
+    "it": "Crea il conto annuale"
+   },
+   "hint": {
+    "de": "Jahresrechnung (Titelblatt, Bilanz, Erfolgsrechnung, Revision) als PDF erstellen.",
+    "en": "Create the annual accounts (cover, balance sheet, income statement, audit) as a PDF.",
+    "fr": "Créer les comptes annuels (page de titre, bilan, compte de résultat, révision) en PDF.",
+    "it": "Creare il conto annuale (copertina, bilancio, conto economico, revisione) in PDF."
+   },
+   "keywords": {
+    "de": "jahresrechnung abschluss pdf revision",
+    "en": "annual accounts closing pdf audit",
+    "fr": "comptes annuels clôture pdf révision",
+    "it": "conto annuale chiusura pdf revisione"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.budget",
    "kind": "page",
    "route": "/finances/budget",

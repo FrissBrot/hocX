@@ -48,6 +48,7 @@ from app.schemas.accounting_reports import (
     GroupReportRead,
     IncomeStatementRead,
     LiquidityTotalRead,
+    ReportKpisRead,
     ReportRowRead,
     ReportSectionRead,
 )
@@ -283,6 +284,46 @@ def liquidity(
             for b in report.books
         ],
         total_rappen=report.total_rappen,
+    )
+
+
+@router.get("/finance/reports/kpis", response_model=ReportKpisRead)
+def report_kpis(
+    date_: Annotated[date | None, Query(alias="date")] = None,
+    fiscal_year: Annotated[uuid.UUID | None, Query()] = None,
+    book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Kennzahlen oben auf der Berichtsseite (Berichte-PDF, 1.18): Aktiven am Stichtag, Ergebnis des
+    Geschäftsjahres (mit Vorjahr) und Liquidität gesamt. Die Werte kommen aus denselben geprüften
+    Aggregaten wie die Berichte (``accounting_reports``); dieser Weg rechnet nichts neu nach."""
+    _read_access(user)
+    as_of = date_ or swiss_today()
+    book_obj = _resolve_book(db, user.current_tenant_id, book)
+    if book_obj is None:
+        tenant_currency = _tenant_currency(db, user.current_tenant_id).upper()
+        liquidity = accounting_reports.liquidity_total(db, user.current_tenant_id, currency=tenant_currency, as_of=as_of)
+        return ReportKpisRead(
+            currency=tenant_currency, as_of=as_of, fiscal_year_label=None, fiscal_year_is_closed=False,
+            assets_total_rappen=0, result_rappen=0, prior_result_rappen=None, prior_label=None,
+            liquidity_total_rappen=liquidity.total_rappen,
+        )
+    sheet = accounting_reports.balance_sheet(db, book_obj, as_of=as_of)
+    # Alle drei Kacheln in der Währung des Buchs (Aktiven/Ergebnis kommen aus der Bilanz/ER des Buchs);
+    # die Liquidität summiert die Geldkonten derselben Währung. .upper() wie die übrigen Report-Wege.
+    liquidity = accounting_reports.liquidity_total(db, user.current_tenant_id, currency=sheet.currency.upper(), as_of=as_of)
+    year = _resolve_year(db, book_obj.id, fiscal_year, user.current_tenant_id)
+    income = accounting_reports.income_statement(db, book_obj, year=year) if year is not None else None
+    return ReportKpisRead(
+        currency=sheet.currency, as_of=as_of,
+        fiscal_year_label=year.label if year is not None else sheet.fiscal_year_label,
+        fiscal_year_is_closed=(year.status == "closed") if year is not None else sheet.is_closed,
+        assets_total_rappen=sheet.assets_total_rappen,
+        result_rappen=income.result_rappen if income is not None else sheet.result_current_rappen,
+        prior_result_rappen=income.prior_result_rappen if income is not None else None,
+        prior_label=income.prior_label if income is not None else None,
+        liquidity_total_rappen=liquidity.total_rappen,
     )
 
 

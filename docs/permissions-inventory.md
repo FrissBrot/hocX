@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1237 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 819
+- Routen gesamt: 1238 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 820
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 50
@@ -681,6 +681,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/reports/consolidated/income-statement` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/group/{account_id}` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/income-statement` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/kpis` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/liquidity` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/task-package-budget` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/task-package-budget/packages/{package}` | finances.read · Feature accounting (lesen) |

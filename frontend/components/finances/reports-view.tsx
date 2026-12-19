@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
+import { AnnualAccountsDialog } from "@/components/finances/annual-accounts-dialog";
+import { FinanceExportDialog } from "@/components/finances/finance-export-dialog";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { Tabs } from "@/components/ui/tabs";
 import { browserApiFetch } from "@/lib/api/client";
-import { withBook } from "@/lib/finances/book";
+import { resolveActiveBook, withBook } from "@/lib/finances/book";
 import { formatMoney } from "@/lib/utils/format";
 import type {
   BalanceSheet,
@@ -23,6 +26,7 @@ import type {
   GroupReport,
   IncomeStatement,
   LiquidityTotal,
+  ReportKpis,
   ReportRow,
   ReportSection,
 } from "@/types/api";
@@ -33,6 +37,7 @@ type Props = {
   initialBalanceSheet: BalanceSheet | null;
   initialIncomeStatement: IncomeStatement | null;
   initialLiquidity: LiquidityTotal | null;
+  initialKpis: ReportKpis | null;
   currency: string;
   openFineCount: number | null;
 };
@@ -43,12 +48,23 @@ const VIRTUAL_LABEL: Record<string, string> = {
   clearing_open: "reports.virtualClearing",
 };
 
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Standard-Stichtag eines Geschäftsjahres: heute im laufenden Jahr, sonst der letzte Tag. */
+function defaultAsOf(year: FiscalYear | null): string {
+  if (!year) return todayISO();
+  return year.is_current ? todayISO() : year.end_date;
+}
+
 export function ReportsView({
   books,
   initialYears,
   initialBalanceSheet,
   initialIncomeStatement,
   initialLiquidity,
+  initialKpis,
   currency,
   openFineCount,
 }: Props) {
@@ -60,27 +76,144 @@ export function ReportsView({
     rappen === null || rappen === undefined ? "–" : formatMoney(rappen / 100, currency, locale, { currencyFirst: true });
 
   const activeBooks = books.filter((book) => !book.is_archived);
+  const activeBook = resolveActiveBook(books, bookQ);
   const showOverview = activeBooks.length > 1;
 
+  const currentYear = initialYears.find((year) => year.is_current) ?? initialYears[0] ?? null;
+  const [yearId, setYearId] = useState<string | null>(currentYear?.id ?? null);
+  const selectedYear = useMemo(() => initialYears.find((year) => year.id === yearId) ?? currentYear, [initialYears, yearId, currentYear]);
+  const [asOf, setAsOf] = useState<string>(initialKpis?.as_of ?? defaultAsOf(currentYear));
+  const [kpis, setKpis] = useState<ReportKpis | null>(initialKpis);
+
+  const [exportOpen, setExportOpen] = useState(false);
+  const [annualOpen, setAnnualOpen] = useState(false);
+
+  // Kennzahlen oben neu laden, wenn Jahr oder Stichtag wechseln (eine Quelle: /reports/kpis).
+  useEffect(() => {
+    let active = true;
+    const query = `${yearId ? `?fiscal_year=${encodeURIComponent(yearId)}&` : "?"}date=${encodeURIComponent(asOf)}`;
+    browserApiFetch<ReportKpis>(bk(`/api/finance/reports/kpis${query}`.replace("?&", "?")))
+      .then((data) => {
+        if (active) setKpis(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yearId, asOf, bookQ]);
+
   const rowLabel = (row: ReportRow) => (row.is_virtual ? t(VIRTUAL_LABEL[row.name] ?? "reports.virtualResult") : row.name);
+  const yearLabel = (year: FiscalYear) => `${year.label} (${t(year.status === "closed" ? "reports.yearClosed" : "reports.yearOpen")})`;
+
+  function pickYear(year: FiscalYear | null) {
+    setYearId(year?.id ?? null);
+    setAsOf(defaultAsOf(year));
+  }
+
+  // Die Kacheln stehen in der Währung des Buchs (kpis.currency), nicht zwingend der Organisationswährung;
+  // so stimmt das Symbol auch bei einem Fremdwährungsbuch.
+  const kpiMoney = (rappen: number) => formatMoney(rappen / 100, kpis?.currency ?? currency, locale, { currencyFirst: true });
+  const kpiSigned = (rappen: number) => (rappen > 0 ? `+ ${kpiMoney(rappen)}` : kpiMoney(rappen));
+
+  const resultHint = kpis
+    ? [
+        t(kpis.result_rappen < 0 ? "reports.loss" : "reports.gain"),
+        kpis.prior_result_rappen != null ? t("reports.priorResult", { amount: kpiSigned(kpis.prior_result_rappen) }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const toolbar = (
+    <div className="finance-report-toolbar">
+      <button type="button" className="button-secondary" data-help-id="finances.reports_print" onClick={() => window.print()}>
+        {t("reports.print")}
+      </button>
+      <button type="button" className="button-secondary" data-help-id="finances.reports_export" onClick={() => setExportOpen(true)}>
+        {t("reports.exportAction")}
+      </button>
+      <button type="button" className="button-primary" data-help-id="finances.reports_annual" onClick={() => setAnnualOpen(true)}>
+        {t("reports.createAnnual")}
+      </button>
+    </div>
+  );
 
   return (
     <div className="finance-reports">
-      <KasseHeader active="/finances/reports" showAccountsTab openCount={openFineCount} lead={t("reports.lead")} books={books} />
+      <KasseHeader active="/finances/reports" showAccountsTab openCount={openFineCount} lead={t("reports.lead")} books={books} actions={toolbar} />
+
+      <div className="finance-report-controls finance-report-topbar">
+        {initialYears.length > 0 ? (
+          <label className="field">
+            <span className="field-label">{t("reports.fiscalYear")}</span>
+            <SearchableSelect
+              options={initialYears}
+              getId={(year) => year.id}
+              getLabel={yearLabel}
+              value={yearId}
+              onChange={pickYear}
+            />
+          </label>
+        ) : null}
+        <label className="field">
+          <span className="field-label">{t("reports.asOf")}</span>
+          <DateInput value={asOf} onChange={(value) => value && setAsOf(value)} />
+        </label>
+      </div>
+
+      {kpis?.fiscal_year_is_closed ? (
+        <StatusBanner tone="info" message={t("reports.closedBanner", { year: kpis.fiscal_year_label ?? selectedYear?.label ?? "" })} />
+      ) : null}
+
+      {kpis ? (
+        <div className="finance-report-tiles finance-report-kpis">
+          <StatTile label={t("reports.kpiAssets")} value={kpiMoney(kpis.assets_total_rappen)} hint={t("reports.kpiAssetsHint")} />
+          <StatTile
+            label={t("reports.kpiResult", { year: kpis.fiscal_year_label ?? "" })}
+            value={kpiSigned(kpis.result_rappen)}
+            hint={resultHint}
+          />
+          <StatTile label={t("reports.kpiLiquidity")} value={kpiMoney(kpis.liquidity_total_rappen)} hint={t("reports.kpiLiquidityHint")} />
+        </div>
+      ) : null}
+
       <Tabs
         tabs={[
-          { id: "balance", label: t("reports.tabBalance"), content: <BalanceTab t={t} money={money} bk={bk} initial={initialBalanceSheet} rowLabel={rowLabel} /> },
-          { id: "income", label: t("reports.tabIncome"), content: <IncomeTab t={t} money={money} bk={bk} initial={initialIncomeStatement} years={initialYears} rowLabel={rowLabel} /> },
-          { id: "groups", label: t("reports.tabGroups"), content: <GroupsTab t={t} money={money} bk={bk} years={initialYears} /> },
+          { id: "balance", label: t("reports.tabBalance"), content: <BalanceTab t={t} money={money} bk={bk} initial={initialBalanceSheet} asOf={asOf} rowLabel={rowLabel} /> },
+          { id: "income", label: t("reports.tabIncome"), content: <IncomeTab t={t} money={money} bk={bk} initial={initialIncomeStatement} yearId={yearId} rowLabel={rowLabel} /> },
+          { id: "groups", label: t("reports.tabGroups"), content: <GroupsTab t={t} money={money} bk={bk} yearId={yearId} /> },
           ...(showOverview ? [{ id: "overview", label: t("reports.tabOverview"), content: <OverviewTab t={t} money={money} initialLiquidity={initialLiquidity} /> }] : []),
         ]}
       />
+
+      {exportOpen ? (
+        <FinanceExportDialog
+          open={exportOpen}
+          onClose={() => setExportOpen(false)}
+          book={activeBook}
+          bookQ={bookQ}
+          years={initialYears}
+          yearId={yearId}
+          asOf={asOf}
+        />
+      ) : null}
+      {annualOpen ? (
+        <AnnualAccountsDialog
+          open={annualOpen}
+          onClose={() => setAnnualOpen(false)}
+          book={activeBook}
+          yearId={yearId}
+          yearLabel={selectedYear?.label ?? null}
+          asOf={asOf}
+        />
+      ) : null}
     </div>
   );
 }
 
 type Money = (rappen: number | null | undefined) => string;
-type TFunc = (key: string) => string;
+type TFunc = (key: string, values?: Record<string, string | number>) => string;
 
 function SectionTable({
   section,
@@ -130,51 +263,41 @@ function BalanceTab({
   money,
   bk,
   initial,
+  asOf,
   rowLabel,
 }: {
   t: TFunc;
   money: Money;
   bk: (path: string) => string;
   initial: BalanceSheet | null;
+  asOf: string;
   rowLabel: (row: ReportRow) => string;
 }) {
-  const [date, setDate] = useState(initial?.as_of ?? "");
   const [sheet, setSheet] = useState<BalanceSheet | null>(initial);
 
-  async function load(nextDate: string) {
-    const path = nextDate ? bk(`/api/finance/reports/balance-sheet?date=${encodeURIComponent(nextDate)}`) : bk("/api/finance/reports/balance-sheet");
-    setSheet(await browserApiFetch<BalanceSheet>(path));
-  }
+  useEffect(() => {
+    let active = true;
+    const path = asOf ? bk(`/api/finance/reports/balance-sheet?date=${encodeURIComponent(asOf)}`) : bk("/api/finance/reports/balance-sheet");
+    browserApiFetch<BalanceSheet>(path)
+      .then((data) => {
+        if (active) setSheet(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asOf]);
 
   return (
     <div className="finance-report-panel">
-      <div className="finance-report-controls">
-        <label className="field">
-          <span className="field-label">{t("reports.asOf")}</span>
-          <DateInput
-            value={date}
-            onChange={(value) => {
-              setDate(value);
-              if (value) void load(value);
-            }}
-          />
-        </label>
-      </div>
       {!sheet ? (
         <p className="muted">{t("reports.empty")}</p>
+      ) : sheet.assets.rows.length === 0 && sheet.liabilities.rows.length === 0 ? (
+        <StatusBanner tone="neutral" message={t("reports.emptyBook")} />
       ) : (
         <>
-          {!sheet.balanced ? (
-            <p className="finance-report-warning" role="status">
-              {t("reports.unbalanced")} {money(sheet.difference_rappen)}
-            </p>
-          ) : null}
-          {sheet.is_closed ? <p className="muted">{t("reports.closedYear")}</p> : null}
-          <div className="finance-report-tiles">
-            <StatTile label={t("reports.assets")} value={money(sheet.assets_total_rappen)} />
-            <StatTile label={t("reports.liabilities")} value={money(sheet.liabilities_total_rappen)} />
-            <StatTile label={t("reports.result")} value={money(sheet.result_current_rappen)} />
-          </div>
+          {!sheet.balanced ? <StatusBanner tone="warning" message={`${t("reports.unbalanced")} ${money(sheet.difference_rappen)}`} /> : null}
           <div className="finance-report-grid">
             <SectionTable section={sheet.assets} money={money} heading={t("reports.assets")} totalLabel={t("reports.assetsTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} />
             <SectionTable section={sheet.liabilities} money={money} heading={t("reports.liabilities")} totalLabel={t("reports.liabilitiesTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} />
@@ -190,56 +313,43 @@ function IncomeTab({
   money,
   bk,
   initial,
-  years,
+  yearId,
   rowLabel,
 }: {
   t: TFunc;
   money: Money;
   bk: (path: string) => string;
   initial: IncomeStatement | null;
-  years: FiscalYear[];
+  yearId: string | null;
   rowLabel: (row: ReportRow) => string;
 }) {
-  const current = years.find((year) => year.is_current) ?? years[0] ?? null;
-  const [yearId, setYearId] = useState<string | null>(current?.id ?? null);
   const [report, setReport] = useState<IncomeStatement | null>(initial);
 
-  async function load(id: string | null) {
-    const path = id ? bk(`/api/finance/reports/income-statement?fiscal_year=${encodeURIComponent(id)}`) : bk("/api/finance/reports/income-statement");
-    setReport(await browserApiFetch<IncomeStatement>(path));
-  }
+  useEffect(() => {
+    let active = true;
+    const path = yearId ? bk(`/api/finance/reports/income-statement?fiscal_year=${encodeURIComponent(yearId)}`) : bk("/api/finance/reports/income-statement");
+    browserApiFetch<IncomeStatement>(path)
+      .then((data) => {
+        if (active) setReport(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yearId]);
 
   return (
     <div className="finance-report-panel">
-      <div className="finance-report-controls">
-        <label className="field">
-          <span className="field-label">{t("reports.fiscalYear")}</span>
-          <SearchableSelect
-            options={years}
-            getId={(year) => year.id}
-            getLabel={(year) => year.label}
-            value={yearId}
-            onChange={(year) => {
-              setYearId(year?.id ?? null);
-              void load(year?.id ?? null);
-            }}
-          />
-        </label>
-      </div>
       {!report ? (
         <p className="muted">{t("reports.empty")}</p>
+      ) : report.income.rows.length === 0 && report.expense.rows.length === 0 ? (
+        <StatusBanner tone="neutral" message={t("reports.emptyBook")} />
       ) : (
-        <>
-          <div className="finance-report-tiles">
-            <StatTile label={t("reports.income")} value={money(report.income.total_rappen)} />
-            <StatTile label={t("reports.expense")} value={money(report.expense.total_rappen)} />
-            <StatTile label={t("reports.result")} value={money(report.result_rappen)} />
-          </div>
-          <div className="finance-report-grid">
-            <SectionTable section={report.income} money={money} heading={t("reports.income")} totalLabel={t("reports.incomeTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} withPrior={report.prior_label != null} priorHeading={report.prior_label ?? ""} />
-            <SectionTable section={report.expense} money={money} heading={t("reports.expense")} totalLabel={t("reports.expenseTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} withPrior={report.prior_label != null} priorHeading={report.prior_label ?? ""} />
-          </div>
-        </>
+        <div className="finance-report-grid">
+          <SectionTable section={report.income} money={money} heading={t("reports.income")} totalLabel={t("reports.incomeTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} withPrior={report.prior_label != null} priorHeading={report.prior_label ?? ""} />
+          <SectionTable section={report.expense} money={money} heading={t("reports.expense")} totalLabel={t("reports.expenseTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} withPrior={report.prior_label != null} priorHeading={report.prior_label ?? ""} />
+        </div>
       )}
     </div>
   );
@@ -247,8 +357,7 @@ function IncomeTab({
 
 type GroupAccount = { id: string; number: string | null; name: string; is_group: boolean };
 
-function GroupsTab({ t, money, bk, years }: { t: TFunc; money: Money; bk: (path: string) => string; years: FiscalYear[] }) {
-  const current = years.find((year) => year.is_current) ?? years[0] ?? null;
+function GroupsTab({ t, money, bk, yearId }: { t: TFunc; money: Money; bk: (path: string) => string; yearId: string | null }) {
   const [groups, setGroups] = useState<GroupAccount[]>([]);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [report, setReport] = useState<GroupReport | null>(null);
@@ -269,10 +378,10 @@ function GroupsTab({ t, money, bk, years }: { t: TFunc; money: Money; bk: (path:
       setReport(null);
       return;
     }
-    const query = current ? `?fiscal_year=${encodeURIComponent(current.id)}` : "";
+    const query = yearId ? `?fiscal_year=${encodeURIComponent(yearId)}` : "";
     browserApiFetch<GroupReport>(bk(`/api/finance/reports/group/${groupId}${query}`)).then(setReport).catch(() => setReport(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId]);
+  }, [groupId, yearId]);
 
   if (groups.length === 0) return <p className="muted">{t("reports.noGroups")}</p>;
 
@@ -318,10 +427,6 @@ function GroupsTab({ t, money, bk, years }: { t: TFunc; money: Money; bk: (path:
 
 function yearStartISO(): string {
   return `${new Date().getFullYear()}-01-01`;
-}
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function CashbooksBesideTable({ t, money, cashbooks }: { t: TFunc; money: Money; cashbooks: CashbookSummary[] }) {

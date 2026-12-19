@@ -908,6 +908,56 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
   color: var(--muted);
 }
 
+/* ── Berichte-PDF (1.18): Seitenkopf, Kennzahlen, Export-/Jahresrechnung-Dialog ────────────── */
+
+/* Seite stapelt Kopf, Steuerung, Banner, Kacheln und Reiter mit gleichmässigem Abstand. */
+.finance-reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* Werkzeugleiste rechts im Kopf: Drucken/PDF, Exportieren, Jahresrechnung erstellen */
+.finance-report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.finance-report-topbar,
+.finance-report-kpis {
+  margin: 0;
+}
+/* Export-Dialog: Formatkarten untereinander, Unterzeile darf umbrechen (lange Beschreibungen) */
+.finance-export-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.finance-export-dialog .export-formats {
+  flex-direction: column;
+}
+.finance-export-dialog .export-format {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+/* Jahresrechnung-Dialog: Seitenvorschau als Raster */
+.finance-annual-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.finance-annual-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-3);
+}
+.finance-annual-preview .studio-preview-page {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
 /* ── Kontenplan und Journal (F-Journal, 1.18) ───────────────────────────────── */
 
 .finance-visually-hidden {

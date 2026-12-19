@@ -386,6 +386,78 @@
       }
     },
     {
+      "id": "finances.reports_print",
+      "kind": "action",
+      "route": "/finances/reports",
+      "title_key": "finances.reports.print",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "berichte"
+      },
+      "hint": {
+        "de": "Den angezeigten Bericht drucken oder als PDF speichern.",
+        "en": "Print the shown report or save it as a PDF.",
+        "fr": "Imprimer le rapport affiché ou l’enregistrer en PDF.",
+        "it": "Stampare il rapporto mostrato o salvarlo come PDF."
+      },
+      "keywords": {
+        "de": "drucken pdf bericht",
+        "en": "print pdf report",
+        "fr": "imprimer pdf rapport",
+        "it": "stampare pdf rapporto"
+      }
+    },
+    {
+      "id": "finances.reports_export",
+      "kind": "action",
+      "route": "/finances/reports",
+      "title_key": "finances.reports.exportAction",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "berichte"
+      },
+      "hint": {
+        "de": "Finanzdaten als Excel oder als CSV für Banana exportieren.",
+        "en": "Export financial data as Excel or as CSV for Banana.",
+        "fr": "Exporter les données financières en Excel ou en CSV pour Banana.",
+        "it": "Esportare i dati finanziari in Excel o in CSV per Banana."
+      },
+      "keywords": {
+        "de": "export excel csv banana",
+        "en": "export excel csv banana",
+        "fr": "export excel csv banana",
+        "it": "export excel csv banana"
+      }
+    },
+    {
+      "id": "finances.reports_annual",
+      "kind": "action",
+      "route": "/finances/reports",
+      "title_key": "finances.reports.createAnnual",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "berichte"
+      },
+      "hint": {
+        "de": "Jahresrechnung (Titelblatt, Bilanz, Erfolgsrechnung, Revision) als PDF erstellen.",
+        "en": "Create the annual accounts (cover, balance sheet, income statement, audit) as a PDF.",
+        "fr": "Créer les comptes annuels (page de titre, bilan, compte de résultat, révision) en PDF.",
+        "it": "Creare il conto annuale (copertina, bilancio, conto economico, revisione) in PDF."
+      },
+      "keywords": {
+        "de": "jahresrechnung abschluss pdf revision",
+        "en": "annual accounts closing pdf audit",
+        "fr": "comptes annuels clôture pdf révision",
+        "it": "conto annuale chiusura pdf revisione"
+      }
+    },
+    {
       "id": "finances.budget",
       "kind": "page",
       "route": "/finances/budget",
