@@ -152,6 +152,76 @@ def test_reverse_transfer_cancels_both_legs(db):
     assert ledger_service.verify(db, tenant.id).ok
 
 
+def test_reversed_transfer_drops_out_of_consolidation_figure(db):
+    tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
+    result = finance_transfer_service.create_transfer(
+        db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="Übertrag",
+    )
+    _flush_triggers(db)
+    assert accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY).internal_transfer_rappen == 20_000
+    finance_transfer_service.reverse_transfer(db, tenant.id, actor_user_id=admin.user_id, transfer_group=result.transfer_group, reason="Versehen", today=TODAY)
+    _flush_triggers(db)
+    # Nach dem Storno fällt der Transfer aus dem eliminierten Volumen heraus
+    after = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
+    after_is = accounting_reports.consolidated_income_statement(db, tenant.id, currency="CHF", start=date(TODAY.year, 1, 1), end=TODAY)
+    assert after.internal_transfer_rappen == 0
+    assert after_is.internal_transfer_rappen == 0
+
+
+def test_cross_scope_transfer_not_eliminated(db):
+    """Transfer double -> cashbook: das double-Bein mindert die konsolidierten Aktiven (kein Gegenbein
+    im Kreis), internal_transfer_rappen bleibt 0 (keine Elimination über den Kreis hinaus)."""
+    tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
+    bar = finance_book_service.create_book(db, tenant.id, name="Barkasse", method="cashbook", chart=None, currency=None, actor_user_id=admin.user_id)
+    bar_cash = make_finance_account(db, tenant.id, "Barkasse-Konto", book_id=bar.id)
+    _ensure_year(db, bar)
+    _flush_triggers(db)
+    before = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
+    finance_transfer_service.create_transfer(
+        db, tenant.id, actor_user_id=admin.user_id, amount_rappen=15_000,
+        from_account_id=main_cash.public_id, to_account_id=bar_cash.public_id, on=TODAY, description="an Barkasse",
+    )
+    _flush_triggers(db)
+    after = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
+    assert after.internal_transfer_rappen == 0  # Gegenbein liegt im Kassenbuch, nicht im Konsolidierungskreis
+    assert after.assets_total_rappen == before.assets_total_rappen - 15_000  # double-Bein mindert die Aktiven
+
+
+def test_foreign_currency_legs_not_counted_in_chf_figure(db):
+    """Fremdwährungs-Geldkonten (EUR) in CHF-Büchern: ihre Innentransfer-Beine werden nach Währung
+    gefiltert und dürfen nicht als CHF ins eliminierte Volumen zählen (Medium-Fund Review). Zum Beleg
+    läuft parallel ein CHF-Transfer, der sehr wohl zählt."""
+    tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
+    main_eur = make_finance_account(db, tenant.id, "Haupt-EUR", book_id=main.id, currency_label="EUR")
+    lager_eur = make_finance_account(db, tenant.id, "Lager-EUR", book_id=lager.id, currency_label="EUR")
+    _flush_triggers(db)
+    finance_transfer_service.create_transfer(
+        db, tenant.id, actor_user_id=admin.user_id, amount_rappen=20_000,
+        from_account_id=main_eur.public_id, to_account_id=lager_eur.public_id, on=TODAY, description="EUR Übertrag",
+    )
+    finance_transfer_service.create_transfer(
+        db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
+        from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="CHF Übertrag",
+    )
+    _flush_triggers(db)
+    chf = accounting_reports.consolidated_balance_sheet(db, tenant.id, currency="CHF", as_of=TODAY)
+    # Nur der CHF-Transfer zählt; die EUR-Beine (Fremdwährung) sind nach Währung ausgefiltert.
+    assert chf.internal_transfer_rappen == 10_000
+
+
+def test_rejects_archived_book(db):
+    tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
+    lager.is_archived = True
+    db.flush()
+    with pytest.raises(TransferError) as exc:
+        finance_transfer_service.create_transfer(
+            db, tenant.id, actor_user_id=admin.user_id, amount_rappen=10_000,
+            from_account_id=main_cash.public_id, to_account_id=lager_cash.public_id, on=TODAY, description="x",
+        )
+    assert exc.value.code == "book_archived"
+
+
 def test_rejects_same_book_same_account_and_bad_amount(db):
     tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
     second_main = make_finance_account(db, tenant.id, "Hauptkasse 2", book_id=main.id)

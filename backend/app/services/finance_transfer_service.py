@@ -26,7 +26,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount
+from app.models.entities import FinanceAccount, FinanceBook, FinanceTransaction, LedgerAccount
 from app.services import fiscal_year_service, ledger_service, public_id_service
 
 # Obergrenze wie in anderen Finanzwegen (Rappen): schützt vor Überlauf/Tippfehlern, nicht fachlich.
@@ -98,6 +98,12 @@ def create_transfer(
         raise TransferError("Von- und Nach-Buch müssen verschieden sein.", code="same_book")
     if (from_account.currency_label or "CHF") != (to_account.currency_label or "CHF"):
         raise TransferError("Beide Konten müssen dieselbe Währung haben.", code="cross_currency")
+
+    # Kein Transfer in/aus einem archivierten Buch (es fiele aus der Konsolidierung → Geld verliesse
+    # unbemerkt den Kreis). Beide Bücher vorab prüfen.
+    for book_id in (from_account.book_id, to_account.book_id):
+        if db.scalar(select(FinanceBook.is_archived).where(FinanceBook.id == book_id)):
+            raise TransferError("Ein archiviertes Buch kann nicht umbuchen.", code="book_archived")
 
     # Jahressperre je Buch für BEIDE Bücher vorab prüfen (der Trigger HX001 ist der Rückfall).
     for book_id in (from_account.book_id, to_account.book_id):
