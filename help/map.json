@@ -530,6 +530,78 @@
       }
     },
     {
+      "id": "finances.handover",
+      "kind": "page",
+      "route": "/finances/handover",
+      "title_key": "nav.financeHandover",
+      "permission": "finances.read",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "kassenuebergabe"
+      },
+      "hint": {
+        "de": "Kassenübergabe/-prüfung: Stand je Geldkonto zum Stichtag einfrieren und von beiden Seiten bestätigen lassen.",
+        "en": "Cash handover/review: freeze the balance per cash account on the cut-off date and have both sides confirm it.",
+        "fr": "Remise/contrôle de caisse : figer le solde par compte de liquidités à la date de référence et le faire confirmer par les deux parties.",
+        "it": "Consegna/verifica di cassa: congelare il saldo per conto di cassa alla data di riferimento e farlo confermare da entrambe le parti."
+      },
+      "keywords": {
+        "de": "kassenübergabe kassenprüfung revisor kassier wechsel übergabe stichtag saldo einfrieren",
+        "en": "cash handover audit auditor treasurer change cut-off balance freeze",
+        "fr": "remise de caisse contrôle vérificateur caissier changement date solde figer",
+        "it": "consegna di cassa verifica revisore cassiere cambio data saldo congelare"
+      }
+    },
+    {
+      "id": "finances.handover.start",
+      "kind": "action",
+      "route": "/finances/handover",
+      "title_key": "finances.handover.start",
+      "permission": "finances.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "kassenuebergabe"
+      },
+      "hint": {
+        "de": "Eine Kassenübergabe starten: Stichtag und Personen wählen, hocX friert den Stand je Geldkonto ein.",
+        "en": "Start a cash handover: pick the cut-off date and people, hocX freezes the balance per cash account.",
+        "fr": "Démarrer une remise de caisse : choisir la date et les personnes, hocX fige le solde par compte.",
+        "it": "Avviare una consegna di cassa: scegliere data e persone, hocX congela il saldo per conto."
+      },
+      "keywords": {
+        "de": "übergabe starten neue kassenübergabe stichtag",
+        "en": "start handover new cash handover cut-off",
+        "fr": "démarrer remise nouvelle date",
+        "it": "avviare consegna nuova data"
+      }
+    },
+    {
+      "id": "finances.handover.confirm",
+      "kind": "action",
+      "route": "/finances/handover",
+      "title_key": "finances.handover.confirmButton",
+      "permission": "finances.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "kassenuebergabe"
+      },
+      "hint": {
+        "de": "Eine Seite der Kassenübergabe bestätigen; nach beidseitiger Bestätigung ist der Stand unveränderlich.",
+        "en": "Confirm one side of the cash handover; after both sides the balance is immutable.",
+        "fr": "Confirmer une partie de la remise ; après les deux parties, le solde est immuable.",
+        "it": "Confermare una parte della consegna; dopo entrambe le parti il saldo è immutabile."
+      },
+      "keywords": {
+        "de": "bestätigen übergabe übernehmen übergeben einfrieren",
+        "en": "confirm handover accept freeze",
+        "fr": "confirmer remise figer",
+        "it": "confermare consegna congelare"
+      }
+    },
+    {
       "id": "fines",
       "kind": "page",
       "route": "/fines",

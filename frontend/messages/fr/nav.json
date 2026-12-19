@@ -118,5 +118,6 @@
   "financeBank": "Rapprochement",
   "financeChart": "Plan comptable",
   "financeJournal": "Journal",
-  "financeAssets": "Amortissements"
+  "financeAssets": "Amortissements",
+  "financeHandover": "Remise de caisse"
 }

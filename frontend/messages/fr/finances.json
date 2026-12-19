@@ -1856,5 +1856,66 @@
       "fiscal_year_closed": "L’exercice est clôturé.",
       "generic": "Le transfert n’a pas pu être enregistré."
     }
+  },
+  "handover": {
+    "lead": "Lors d'un changement de caissier ou pour le contrôle par le vérificateur : figer le solde par compte de liquidités à la date de référence et le faire confirmer par les deux parties.",
+    "start": "Démarrer la remise",
+    "listEmpty": "Aucune remise de caisse pour l'instant.",
+    "colDate": "Date de référence",
+    "colParties": "De → À",
+    "colAccounts": "Comptes",
+    "colStatus": "Statut",
+    "unnamed": "—",
+    "status": {
+      "open": "Ouverte",
+      "confirmed": "Confirmée",
+      "cancelled": "Annulée"
+    },
+    "wizardTitle": "Remise de caisse",
+    "steps": "Étapes de la remise",
+    "step": {
+      "setup": "Démarrer",
+      "review": "Vérifier les soldes",
+      "confirm": "Confirmer"
+    },
+    "setupLead": "Définir la date de référence et les personnes concernées. hocX calcule le solde par compte de liquidités à la date de référence et le fige.",
+    "asOfDate": "Date de référence",
+    "outgoing": "Personne sortante",
+    "incoming": "Personne entrante",
+    "outgoingPlaceholder": "p. ex. ancien caissier",
+    "incomingPlaceholder": "p. ex. nouveau caissier ou vérificateur",
+    "driftWarning": "Le solde a changé depuis qu'il a été figé (p. ex. une écriture ajoutée après coup). Veuillez recalculer avant de confirmer.",
+    "colAccount": "Compte de liquidités",
+    "colFrozen": "Solde figé",
+    "colLive": "Solde actuel",
+    "colDrift": "Écart",
+    "noAccounts": "Ce livre n'a aucun compte de liquidités.",
+    "total": "Total ({currency})",
+    "refresh": "Recalculer les soldes",
+    "refreshed": "Soldes recalculés.",
+    "note": "Remarque",
+    "notePlaceholder": "Écarts, remarques sur la remise …",
+    "confirmedBanner": "Remise confirmée et figée le {date}.",
+    "cancelledBanner": "Cette remise a été annulée.",
+    "confirmLead": "Les deux parties confirment le solde figé. La remise devient alors immuable.",
+    "confirmedBy": "Confirmé par {name} le {date}",
+    "confirmButton": "Confirmer",
+    "notConfirmed": "Pas encore confirmée.",
+    "cancelHandover": "Annuler la remise",
+    "close": "Fermer",
+    "createNext": "Vérifier les soldes",
+    "toConfirm": "Continuer vers la confirmation",
+    "back": "Retour",
+    "loadFailed": "La remise n'a pas pu être chargée.",
+    "saveFailed": "L'action n'a pas pu être enregistrée.",
+    "errors": {
+      "book_not_found": "Livre introuvable.",
+      "book_missing": "Il n'y a pas encore de livre de finances.",
+      "person_not_found": "Personne introuvable.",
+      "not_open": "Cette remise n'est plus ouverte.",
+      "already_confirmed": "Cette partie est déjà confirmée.",
+      "note_too_long": "La remarque est trop longue.",
+      "side_invalid": "Partie inconnue."
+    }
   }
 }

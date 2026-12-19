@@ -118,5 +118,6 @@
   "financeBank": "Bank matching",
   "financeChart": "Chart of accounts",
   "financeJournal": "Journal",
-  "financeAssets": "Depreciation"
+  "financeAssets": "Depreciation",
+  "financeHandover": "Cash handover"
 }

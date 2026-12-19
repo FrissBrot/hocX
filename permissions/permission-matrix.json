@@ -2387,6 +2387,59 @@
         "admin"
       ]
     },
+    "GET /api/finance/handovers": {
+      "handler": "finance_handover.list_handovers",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers": {
+      "handler": "finance_handover.create_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/handovers/{handover_id}": {
+      "handler": "finance_handover.get_handover",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/handovers/{handover_id}": {
+      "handler": "finance_handover.update_note",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/cancel": {
+      "handler": "finance_handover.cancel_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/confirm": {
+      "handler": "finance_handover.confirm_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/refresh": {
+      "handler": "finance_handover.refresh_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "POST /api/finance/import/chart": {
       "handler": "finance_reports.import_chart_preview",
       "allowed": [

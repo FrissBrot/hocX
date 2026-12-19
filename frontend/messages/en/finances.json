@@ -1856,5 +1856,66 @@
       "fiscal_year_closed": "The fiscal year is closed.",
       "generic": "The transfer could not be recorded."
     }
+  },
+  "handover": {
+    "lead": "When the treasurer changes or for the auditor's review: capture the balance per cash account on the cut-off date and have both sides confirm it.",
+    "start": "Start handover",
+    "listEmpty": "No cash handovers yet.",
+    "colDate": "Cut-off date",
+    "colParties": "From → To",
+    "colAccounts": "Accounts",
+    "colStatus": "Status",
+    "unnamed": "—",
+    "status": {
+      "open": "Open",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled"
+    },
+    "wizardTitle": "Cash handover",
+    "steps": "Handover steps",
+    "step": {
+      "setup": "Start",
+      "review": "Check balances",
+      "confirm": "Confirm"
+    },
+    "setupLead": "Set the cut-off date and the people involved. hocX computes the balance per cash account on the cut-off date and freezes it.",
+    "asOfDate": "Cut-off date",
+    "outgoing": "Outgoing person",
+    "incoming": "Incoming person",
+    "outgoingPlaceholder": "e.g. previous treasurer",
+    "incomingPlaceholder": "e.g. new treasurer or auditor",
+    "driftWarning": "The balance has changed since it was frozen (e.g. a back-dated entry). Please recompute before confirming.",
+    "colAccount": "Cash account",
+    "colFrozen": "Frozen balance",
+    "colLive": "Current balance",
+    "colDrift": "Difference",
+    "noAccounts": "This book has no cash accounts.",
+    "total": "Total ({currency})",
+    "refresh": "Recompute balances",
+    "refreshed": "Balances recomputed.",
+    "note": "Note",
+    "notePlaceholder": "Differences, notes about the handover …",
+    "confirmedBanner": "Handover confirmed and frozen on {date}.",
+    "cancelledBanner": "This handover was cancelled.",
+    "confirmLead": "Both sides confirm the frozen balance. The handover is then immutable.",
+    "confirmedBy": "Confirmed by {name} on {date}",
+    "confirmButton": "Confirm",
+    "notConfirmed": "Not confirmed yet.",
+    "cancelHandover": "Cancel handover",
+    "close": "Close",
+    "createNext": "Check balances",
+    "toConfirm": "Continue to confirm",
+    "back": "Back",
+    "loadFailed": "The handover could not be loaded.",
+    "saveFailed": "The action could not be saved.",
+    "errors": {
+      "book_not_found": "Book not found.",
+      "book_missing": "There is no finance book yet.",
+      "person_not_found": "Person not found.",
+      "not_open": "This handover is no longer open.",
+      "already_confirmed": "This side is already confirmed.",
+      "note_too_long": "The note is too long.",
+      "side_invalid": "Unknown side."
+    }
   }
 }

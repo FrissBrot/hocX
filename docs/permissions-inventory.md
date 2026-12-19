@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1217 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 801
+- Routen gesamt: 1224 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 808
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 49
@@ -615,6 +615,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | je nach Fall: finances.close, finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
+| `GET /api/finance/handovers` | finances.read · Feature finance |
+| `POST /api/finance/handovers` | finances.manage · Feature finance |
+| `GET /api/finance/handovers/{handover_id}` | finances.read · Feature finance |
+| `PATCH /api/finance/handovers/{handover_id}` | finances.manage · Feature finance |
+| `POST /api/finance/handovers/{handover_id}/cancel` | finances.manage · Feature finance |
+| `POST /api/finance/handovers/{handover_id}/confirm` | finances.manage · Feature finance |
+| `POST /api/finance/handovers/{handover_id}/refresh` | finances.manage · Feature finance |
 | `POST /api/finance/import/chart` | finances.manage · Feature accounting |
 | `POST /api/finance/import/chart/apply` | finances.manage · Feature accounting |
 | `GET /api/finance/invoices` | finances.read · Feature invoicing (lesen) |

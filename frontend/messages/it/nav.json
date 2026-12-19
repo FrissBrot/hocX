@@ -118,5 +118,6 @@
   "financeBank": "Riconciliazione",
   "financeChart": "Piano dei conti",
   "financeJournal": "Giornale",
-  "financeAssets": "Ammortamenti"
+  "financeAssets": "Ammortamenti",
+  "financeHandover": "Consegna di cassa"
 }
