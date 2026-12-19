@@ -24,9 +24,10 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.permissions import (
@@ -110,8 +111,8 @@ def role_scopes(db: Session, role: TenantRole) -> dict[str, str]:
     return _role_scopes(db, [role.id]).get(role.id, {})
 
 
-def role_ref(role: TenantRole) -> RoleRef:
-    return RoleRef(id=role.public_id, name=role.name, system_key=role.system_key)
+def role_ref(role: TenantRole, expires_at: datetime | None = None) -> RoleRef:
+    return RoleRef(id=role.public_id, name=role.name, system_key=role.system_key, expires_at=expires_at)
 
 
 def roles_by_user(db: Session, user_ids: Iterable[int]) -> dict[int, list[TenantRole]]:
@@ -127,6 +128,25 @@ def roles_by_user(db: Session, user_ids: Iterable[int]) -> dict[int, list[Tenant
     )
     for user_id, role in rows:
         result[user_id].append(role)
+    return result
+
+
+def assignments_by_user(db: Session, user_ids: Iterable[int]) -> dict[int, list[tuple[TenantRole, datetime | None]]]:
+    """Wie roles_by_user, aber mit dem Ablaufdatum der Zuweisung (1.18, Paket 7). Zeigt auch bereits
+    abgelaufene Zuweisungen (für die Anzeige «abgelaufen»); die Durchsetzung filtert sie in
+    core/security.py::_load_role_rows. Nur für die Anzeige, nie als Berechtigungsentscheid."""
+    ids = list(set(user_ids))
+    if not ids:
+        return {}
+    result: dict[int, list[tuple[TenantRole, datetime | None]]] = {user_id: [] for user_id in ids}
+    rows = db.execute(
+        select(UserRole.user_id, TenantRole, UserRole.expires_at)
+        .join(TenantRole, TenantRole.id == UserRole.role_id)
+        .where(UserRole.user_id.in_(ids))
+        .order_by(TenantRole.id)
+    )
+    for user_id, role, expires_at in rows:
+        result[user_id].append((role, expires_at))
     return result
 
 
@@ -429,6 +449,68 @@ def set_user_roles(db: Session, actor: CurrentUser | None, user: AppUser, roles:
             db, action="user.roles_changed", actor=actor if known_actor else None, tenant_id=user.tenant_id,
             entity_type="user", entity_id=user.id, commit=False,
             details={"before": sorted(str(names.get(i) or i) for i in current), "after": sorted(str(names.get(i) or i) for i in wanted)},
+        )
+    return True
+
+
+def apply_role_expirations(
+    db: Session, actor: CurrentUser | None, user: AppUser, expirations: dict[int, datetime | None]
+) -> bool:
+    """Setzt/entfernt das Ablaufdatum einzelner Rollenzuweisungen des Kontos (1.18, Paket 7,
+    «Revisor-Recht befristen»). ``expirations`` bildet eine interne Rollen-ID auf ihr Ablaufdatum ab
+    (``None`` = unbefristet). Gilt nur für aktuell zugewiesene, **benutzerdefinierte** Rollen
+    (system_key IS NULL) wie den Revisor; die fünf Systemrollen bleiben unbefristet (keine
+    Admin-Aussperrung; zusätzlich vom DB-CHECK ck_user_role_expiry_non_system erzwungen). Committet
+    nicht; gibt zurück, ob sich etwas geändert hat. Das Erteilen/Verlängern verlangt den 2. Faktor -
+    das prüft die aufrufende Route (require_recent_auth «user.roles»), bevor sie hierher kommt."""
+    if not expirations:
+        return False
+    lock_tenant(db, user.tenant_id)
+    now = datetime.now(UTC)
+    rows = {
+        role_id: (expires_at, system_key)
+        for role_id, expires_at, system_key in db.execute(
+            select(UserRole.role_id, UserRole.expires_at, TenantRole.system_key)
+            .join(TenantRole, TenantRole.id == UserRole.role_id)
+            .where(UserRole.user_id == user.id, UserRole.role_id.in_(list(expirations)))
+        ).all()
+    }
+    changed: list[tuple[int, datetime | None, datetime | None]] = []
+    for role_id, wanted in expirations.items():
+        if role_id not in rows:
+            # Rolle (mehr) nicht zugewiesen - nichts zu befristen (gleiche Antwort wie unbekannt).
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unbekannte Rolle")
+        current, system_key = rows[role_id]
+        if wanted is not None:
+            if system_key is not None:
+                # Systemrollen (admin, president, writer, kassier, reader) sind nie befristbar.
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Systemrolle ist nicht befristbar")
+            wanted = wanted.astimezone(UTC) if wanted.tzinfo else wanted.replace(tzinfo=UTC)
+            if wanted <= now:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Das Ablaufdatum muss in der Zukunft liegen")
+        current_utc = None if current is None else (current.astimezone(UTC) if current.tzinfo else current.replace(tzinfo=UTC))
+        if current_utc != wanted:
+            changed.append((role_id, current_utc, wanted))
+    if not changed:
+        return False
+    for role_id, _before, wanted in changed:
+        db.execute(
+            update(UserRole).where(UserRole.user_id == user.id, UserRole.role_id == role_id).values(expires_at=wanted)
+        )
+    if actor is not None:
+        from app.services.audit_service import AuditService
+
+        names = dict(db.execute(select(TenantRole.id, func.coalesce(TenantRole.name, TenantRole.system_key)).where(TenantRole.id.in_([c[0] for c in changed]))).all())
+        known_actor = db.scalar(select(exists().where(AppUser.id == actor.user_id)))
+        AuditService().log(
+            db, action="user.role_expiry_changed", actor=actor if known_actor else None, tenant_id=user.tenant_id,
+            entity_type="user", entity_id=user.id, commit=False,
+            details={"roles": [
+                {"role": str(names.get(role_id) or role_id),
+                 "before": before.isoformat() if before else None,
+                 "after": after.isoformat() if after else None}
+                for role_id, before, after in changed
+            ]},
         )
     return True
 

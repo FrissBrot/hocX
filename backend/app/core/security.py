@@ -504,6 +504,12 @@ def _load_role_rows(db: Session, user_id: int):
         .join(TenantRole, TenantRole.id == UserRole.role_id)
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
         .where(UserRole.user_id == user_id)
+        # Befristete Zuweisung (1.18, Paket 7): eine abgelaufene Rolle gibt KEINEN Zugriff mehr -
+        # weder Permissions, Scopes, MFA-/Passkey-Pflicht noch Klassifizierungsstufe. Dies ist das
+        # einzige Berechtigungstor je Anfrage (build_current_user/load_role_permissions/-scopes laden
+        # frisch, ohne Cache), darum wirkt der Ablauf serverseitig sofort beim nächsten Request. Die
+        # Zeit vergleicht die Datenbank (func.now(), timestamptz, UTC), nicht die App.
+        .where((UserRole.expires_at.is_(None)) | (UserRole.expires_at > func.now()))
     ).all()
 
 

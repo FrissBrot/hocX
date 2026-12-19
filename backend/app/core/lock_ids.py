@@ -52,6 +52,10 @@ LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE = 909101710
 # je Mandant (nicht je Buch; Nummernkreis mandantenweit konsistent), damit zwei gleichzeitige
 # Ausstellungen keine Lücke/Doppelung erzeugen; der Wert steht dort als Literal.
 INVOICE_NUMBER_LOCK_NAMESPACE = 909101740
+# Finanzarchiv-Auftrag je Mandant (1.18 Paket 7, services/data_export/finance_archive.py): request_archive
+# prüft und legt unter pg_advisory_xact_lock(ns, tenant_id) an, damit nie zwei Archive je Mandant
+# gleichzeitig entstehen. 909101930 nach der Migrationsnummer.
+FINANCE_ARCHIVE_LOCK_NAMESPACE = 909101930
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -72,6 +76,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "ledger_chart": LEDGER_CHART_LOCK_NAMESPACE,
     "ledger_entry_number": LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE,
     "invoice_number": INVOICE_NUMBER_LOCK_NAMESPACE,
+    "finance_archive": FINANCE_ARCHIVE_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---
@@ -228,6 +233,10 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # ab 06:00 Europe/Zurich je überfällige Rechnung und Stufe einen Vorschlag anlegen; im Auto-Modus
     # sofort über finance_invoice_dispatch versenden. 202601770 nach der Migrationsnummer.
     "finance_reminders": 202601770,
+    # Finanzarchiv asynchron (1.18 Paket 7, Migration 1930, services/data_export/finance_archive.py):
+    # baut bestellte Finanzarchive vor der Organisations-Löschung und löscht abgelaufene Dateien.
+    # 202601930 nach der Migrationsnummer.
+    "finance_archive_export": 202601930,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

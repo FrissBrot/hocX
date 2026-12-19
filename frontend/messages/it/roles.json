@@ -49,6 +49,13 @@
   "userRoles": {
     "label": "Ruoli",
     "help": "Sono possibili più ruoli. L’account riceve tutte le autorizzazioni dei ruoli scelti.",
+    "expiryLabel": "Scadenza del diritto di revisore",
+    "expiryHelp": "I ruoli personalizzati come «Revisore» possono scadere automaticamente. L’accesso termina dopo la data.",
+    "expiryFor": "Data di scadenza per «{role}»",
+    "noExpiry": "senza scadenza",
+    "expired": "scaduto",
+    "expiresOn": "scade il {date}",
+    "expiryClear": "rimuovi la scadenza",
     "mfaWarning": "Almeno un ruolo scelto contiene diritti di amministrazione: l’account deve accedere con MFA.",
     "new": "nuovo",
     "custom": "Personalizzato",

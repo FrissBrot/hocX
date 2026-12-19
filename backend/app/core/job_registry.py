@@ -74,6 +74,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("gallery_upload_ingest", "uploads", 5 / 60, max_silence_seconds=60 * 60, service="job-worker"),
     # Vereinsexport (Datenschutz-Audit Paket 6): ein grosser Export mit allen Fotos kann Stunden dauern.
     _loop("tenant_data_export", "documents", 1, max_silence_seconds=6 * 60 * 60, service="job-worker"),
+    # Finanzarchiv vor der Organisations-Löschung (1.18 Paket 7): AES-ZIP aller Bücher kann bei vielen
+    # Belegen/Rechnungen Minuten dauern - darum asynchron im Job-Worker.
+    _loop("finance_archive_export", "documents", 1, max_silence_seconds=6 * 60 * 60, service="job-worker"),
     # Datei-Import (services/cloud_import): Zeitscheiben je Auftrag, ein Tick kann mehrere Minuten dauern.
     _loop("cloud_import", "uploads", 5 / 60, max_silence_seconds=60 * 60, service="job-worker"),
     # Externe Quellen (services/connections/sync.py): prüft alle 5 min, welche Verbindungen mit

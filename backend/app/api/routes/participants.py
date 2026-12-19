@@ -143,7 +143,8 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
     """Mitgliederliste/Personenseite: Login-Status, Rollen und - nur mit finances.read - Tarif; die letzte
     Anmeldung (access.manage) nur auf Verlangen (Personenseite), nicht in der Liste (Abfragebudget)."""
     ids = [participant.id for participant in participants]
-    roles = role_service.roles_by_user(db, ids)
+    # assignments_by_user statt roles_by_user: trägt das Ablaufdatum der Zuweisung mit (1.18, Paket 7).
+    assignments = role_service.assignments_by_user(db, ids)
     invited = _pending_invite_user_ids(db, user.current_tenant_id, ids)
     pending_emails = account_links.pending_email_changes(db, ids) if user.can(P.ACCESS_MANAGE) or user.can(P.PARTICIPANTS_MANAGE) else {}
     tariffs: dict[int, uuid.UUID] = {}
@@ -179,7 +180,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
                 read.login_status = "active"
             else:
                 read.login_status = "invited" if participant.id in invited and not participant.has_left else "none"
-            read.roles = [role_service.role_ref(role) for role in roles.get(participant.id, [])]
+            read.roles = [role_service.role_ref(role, exp) for role, exp in assignments.get(participant.id, [])]
             read.last_login_at = last_logins.get(participant.id)
             pending = pending_emails.get(participant.id)
             if pending is not None and show_contacts and pending.tenant_id == user.current_tenant_id:
@@ -375,7 +376,9 @@ def patch_participant(
     elif foreign_login_email:
         email_confirmation.require(user)
     try:
-        if payload.model_fields_set & {"login_enabled", "password", "role_ids"}:
+        if payload.model_fields_set & {"login_enabled", "password", "role_ids", "role_expirations"}:
+            # role_expirations (1.18, Paket 7) ist eine Zugangsänderung und muss - auch allein, ohne
+            # role_ids - über den Zugangs-Pfad laufen (access.manage + Step-up in UserService).
             require_permission(user, P.ACCESS_MANAGE)
             UserService().update_user(db, participant.id, UserUpdate(**payload.model_dump(exclude_unset=True)), user)
             updated = participant

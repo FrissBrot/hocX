@@ -6,7 +6,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1224 (Plattform-Admin: 265)
+- Routen gesamt: 1226 (Plattform-Admin: 267)
 - Mandanten-Routen mit Rechteprüfung: 808
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
@@ -46,7 +46,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
 | `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
-| `POST /api/admin/tenants/{tenant_id}/finance-archive` | admin.export_finance_archive | Plattform-Admin (W), Step-up tenant-delete |
+| `GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download` | admin.download_finance_archive | Plattform-Admin (W) |
 | `POST /api/assistant/ask/stream` | assistant.ask_assistant_stream | assistant.use |
 | `ANY /api/caldav` | caldav.caldav_root | meetings.read |
 | `ANY /api/caldav/{path:path}` | caldav.caldav_endpoint | meetings.read |

@@ -4232,12 +4232,12 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#17",
+   "id": "rollen#befristen#17",
    "page": "benutzer/rollen/",
-   "anchor": "ansehen-als",
+   "anchor": "befristen",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Ansehen als …",
-   "text": "Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken",
+   "heading": "Rolle befristen",
+   "text": "Eine zugewiesene eigene Rolle – etwa «Revisor» für die Rechnungsprüfung – kann ein Ablaufdatum\nbekommen. Auf der Personenseite im Abschnitt Login & Rollen erscheint unter den gewählten Rollen\nje eigener Rolle ein Feld Ablauf des Revisor-Rechts. Trägst du ein Datum ein, endet der Zugriff\ndieser Person über diese Rolle automatisch nach diesem Tag – auch ohne manuelles Entziehen. Die Liste\nzeigt dann «läuft ab am …» bzw. «abgelaufen».\n- Der Ablauf wirkt serverseitig: Nach dem Datum gibt die Rolle keine Berechtigung mehr, auch wenn die\n Zuweisung noch sichtbar ist.\n- Standardrollen (Admin, Präsident, Aktuar/Schreibrechte, Kassier, Leser) lassen sich nicht\n befristen – nur eigene Rollen.\n- Das Erteilen und das Verlängern einer Rollenzuweisung verlangen eine frische Anmeldung mit dem\n zweiten Faktor (wie jede Rollenänderung).\nZum Verlängern trägst du einfach ein neues, späteres Datum ein; zum dauerhaften Erteilen entfernst\ndu das Datum wieder («unbefristet machen»).",
    "part": 0
   },
   {
@@ -4246,11 +4246,20 @@
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Ansehen als …",
+   "text": "Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken",
+   "part": 0
+  },
+  {
+   "id": "rollen#ansehen-als#19",
+   "page": "benutzer/rollen/",
+   "anchor": "ansehen-als",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Ansehen als …",
    "text": " erst, wenn das Modul\ngebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)\nsind immer zugänglich.",
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#19",
+   "id": "rollen#lesekreise#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -4259,7 +4268,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#20",
+   "id": "rollen#lesekreise#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -4268,7 +4277,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#21",
+   "id": "rollen#lesekreise-aus-listen#22",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4277,7 +4286,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#22",
+   "id": "rollen#lesekreise-aus-listen#23",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4286,7 +4295,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#23",
+   "id": "rollen#lesekreise-aus-listen#24",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4295,7 +4304,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#24",
+   "id": "rollen#lesekreise-aus-listen#25",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4304,7 +4313,7 @@
    "part": 3
   },
   {
-   "id": "rollen#lesekreise-aus-listen#25",
+   "id": "rollen#lesekreise-aus-listen#26",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4313,7 +4322,7 @@
    "part": 4
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#26",
+   "id": "rollen#lesekreise-aus-matrizen#27",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4322,7 +4331,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#27",
+   "id": "rollen#lesekreise-aus-matrizen#28",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4331,7 +4340,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#28",
+   "id": "rollen#lesekreise-aus-matrizen#29",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4340,7 +4349,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#29",
+   "id": "rollen#lesekreise-aus-matrizen#30",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4349,7 +4358,7 @@
    "part": 3
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#30",
+   "id": "rollen#lesekreise-aus-matrizen#31",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4358,7 +4367,7 @@
    "part": 4
   },
   {
-   "id": "rollen#wer-fehlt#31",
+   "id": "rollen#wer-fehlt#32",
    "page": "benutzer/rollen/",
    "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
@@ -4367,7 +4376,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#32",
+   "id": "rollen#schutzregeln#33",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -4376,7 +4385,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#33",
+   "id": "rollen#schutzregeln#34",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -4385,7 +4394,7 @@
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#34",
+   "id": "rollen#sicherheit#35",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -4394,7 +4403,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#35",
+   "id": "rollen#sicherheit#36",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -4403,7 +4412,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#36",
+   "id": "rollen#mandantenuebergreifend#37",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -4412,7 +4421,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#37",
+   "id": "rollen#faq#38",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

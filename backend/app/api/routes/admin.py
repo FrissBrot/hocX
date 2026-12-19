@@ -1348,45 +1348,108 @@ class FinanceArchiveRequest(BaseModel):
     password: str = Field(min_length=12, max_length=256)
 
 
-@router.post("/tenants/{tenant_id}/finance-archive", dependencies=[Depends(require_step_up("tenant-delete"))])
-def export_finance_archive(
+class FinanceArchiveExportRead(BaseModel):
+    id: uuid.UUID
+    status: Literal["queued", "running", "done", "failed", "expired"]
+    created_at: datetime
+    finished_at: datetime | None = None
+    expires_at: datetime | None = None
+    size_bytes: int | None = None
+    books: int = 0
+    years: int = 0
+    invoices: int = 0
+    receipts_missing: int = 0
+
+
+def _finance_archive_read(job: "FinanceArchiveExport") -> FinanceArchiveExportRead:
+    return FinanceArchiveExportRead(
+        id=job.id, status=job.status, created_at=job.created_at, finished_at=job.finished_at,
+        expires_at=job.expires_at, size_bytes=job.size_bytes, books=job.books, years=job.years,
+        invoices=job.invoices, receipts_missing=job.receipts_missing,
+    )
+
+
+@router.post("/tenants/{tenant_id}/finance-archive", status_code=202, response_model=FinanceArchiveExportRead,
+             dependencies=[Depends(require_step_up("tenant-delete"))])
+def request_finance_archive(
     tenant_id: uuid.UUID,
     payload: FinanceArchiveRequest,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
-    """Finanzarchiv vor der Organisations-Löschung (FX, 1.18): Buchhaltung, Rechnungen und Belege
-    aller Bücher als AES-ZIP, zur gesetzlichen Aufbewahrung (10 Jahre, OR 958f). Nach dem Vormerken
-    zur Löschung ist kein Login mehr möglich, darum erzeugt es der Plattform-Admin hier - vor oder
-    nach dem Vormerken. POST, damit das Passwort nie in einer URL steht; AES-ZIP (§4.4)."""
+    """Finanzarchiv vor der Organisations-Löschung (FX/Paket 7, 1.18): Buchhaltung, Rechnungen und
+    Belege aller Bücher als AES-ZIP, zur gesetzlichen Aufbewahrung (10 Jahre, OR 958f). Nach dem
+    Vormerken zur Löschung ist kein Login mehr möglich, darum erzeugt es der Plattform-Admin hier -
+    vor oder nach dem Vormerken. Der Bau läuft asynchron im Hintergrundjob finance_archive_export
+    (kann bei vielen Belegen Minuten dauern); dieser Aufruf stösst ihn nur an (202) und blockiert
+    den Löschfluss nicht mehr. POST, damit das Passwort nie in einer URL steht; AES-ZIP (§4.4)."""
     from app.services.data_export import finance_archive
-    from app.services.data_export.archive import safe_name as safe_export_name, validate_password
 
     internal_tenant_id = _resolve_tenant_id(db, tenant_id)
     tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == internal_tenant_id))
     if tenant_name is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
     try:
-        password = validate_password(payload.password)
+        job = finance_archive.request_archive(
+            db, tenant_id=internal_tenant_id, admin_id=current_admin.admin_id, password=payload.password, language="de",
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    try:
-        path, stats = finance_archive.build_now(db, internal_tenant_id, tenant_name, password=password, language="de")
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise HTTPException(status_code=400, detail="Finance archive could not be built") from exc
+    except finance_archive.ArchiveInProgress as exc:
+        raise HTTPException(status_code=409, detail="Es entsteht bereits ein Finanzarchiv") from exc
     audit.log(
-        db, action="admin.finance_archive_exported", actor_email=current_admin.email, tenant_id=internal_tenant_id,
+        db, action="admin.finance_archive_requested", actor_email=current_admin.email, tenant_id=internal_tenant_id,
         entity_type="tenant", entity_id=internal_tenant_id,
-        # Nur Zähler, nie Inhalte oder Namen (Rechnungen/Belege enthalten Personendaten)
-        details={"books": stats["books"], "years": stats["years"], "invoices": stats["invoices"]},
     )
-    filename = f"Finanzarchiv-{safe_export_name(tenant_name, 'Organisation')}-{datetime.now(timezone.utc):%Y%m%d}.zip"
-    return release_for_stream(db, FileResponse(
-        path,
-        filename=filename,
-        media_type="application/zip",
-        background=BackgroundTask(lambda: path.unlink(missing_ok=True)),
+    db.commit()
+    db.refresh(job)
+    return _finance_archive_read(job)
+
+
+@router.get("/tenants/{tenant_id}/finance-archives", response_model=list[FinanceArchiveExportRead])
+def list_finance_archives(
+    tenant_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """Stand der Finanzarchiv-Aufträge dieses Mandanten (der Löschdialog fragt den Fortschritt ab)."""
+    from app.services.data_export import finance_archive
+
+    internal_tenant_id = _resolve_tenant_id(db, tenant_id)
+    return [_finance_archive_read(job) for job in finance_archive.list_archives(db, internal_tenant_id)]
+
+
+@router.get("/tenants/{tenant_id}/finance-archives/{archive_id}/download")
+def download_finance_archive(
+    tenant_id: uuid.UUID,
+    archive_id: uuid.UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """Lädt das fertige, verschlüsselte Finanzarchiv (AES-ZIP) herunter. GET (nur Lesen); das POST-
+    Anstossen war bereits mit Passkey (tenant-delete) bestätigt. Das Archiv ist ohnehin passwort-
+    verschlüsselt (§4.4) - ohne das beim Anstossen gewählte Passwort nutzlos."""
+    from app.core.storage import MAIN, object_response
+    from app.models import FinanceArchiveExport
+
+    internal_tenant_id = _resolve_tenant_id(db, tenant_id)
+    job = db.scalar(
+        select(FinanceArchiveExport).where(
+            FinanceArchiveExport.id == archive_id, FinanceArchiveExport.tenant_id == internal_tenant_id
+        )
+    )
+    if job is None or job.status != "done" or not job.object_key:
+        raise HTTPException(status_code=404, detail="Finance archive not found")
+    if job.expires_at is not None and job.expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=404, detail="Finance archive not found")
+    audit.log(
+        db, action="admin.finance_archive_downloaded", actor_email=current_admin.email, tenant_id=internal_tenant_id,
+        entity_type="tenant", entity_id=internal_tenant_id,
+    )
+    db.commit()
+    return release_for_stream(db, object_response(
+        request, MAIN, job.object_key, media_type="application/zip", filename=job.filename, attachment=True,
     ))
 
 

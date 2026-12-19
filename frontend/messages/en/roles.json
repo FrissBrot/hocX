@@ -49,6 +49,13 @@
   "userRoles": {
     "label": "Roles",
     "help": "Several roles are possible. The account receives all permissions of the selected roles.",
+    "expiryLabel": "Auditor access expiry",
+    "expiryHelp": "Custom roles such as “Auditor” can expire automatically. Access ends after the date.",
+    "expiryFor": "Expiry date for “{role}”",
+    "noExpiry": "no expiry",
+    "expired": "expired",
+    "expiresOn": "expires on {date}",
+    "expiryClear": "remove expiry",
     "mfaWarning": "At least one selected role contains administration rights: the account must sign in with MFA.",
     "new": "new",
     "custom": "Custom",

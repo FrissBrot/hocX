@@ -501,6 +501,11 @@
     "financeArchivePasswordLabel": "Mot de passe",
     "financeArchivePasswordHelp": "Protège l'archive (AES-256). Sans ce mot de passe, elle ne pourra pas être ouverte.",
     "financeArchiveDownload": "Télécharger",
-    "financeArchiveFailed": "L'archive financière n'a pas pu être créée"
+    "financeArchiveFailed": "L'archive financière n'a pas pu être créée",
+    "financeArchiveStart": "Créer l’archive",
+    "financeArchiveBuilding": "L’archive est en cours de création - cela peut prendre quelques minutes. Vous pouvez fermer la fenêtre ; la création continue en arrière-plan.",
+    "financeArchiveReady": "Archive prête : {books} livres, {years} exercices, {invoices} factures.",
+    "financeArchiveReceiptsMissing": "{count} justificatifs manquaient dans le stockage et n’ont pas pu être inclus.",
+    "financeArchiveExpired": "Cette archive a expiré et a été supprimée. Créez-en une nouvelle si nécessaire."
   }
 }

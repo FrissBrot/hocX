@@ -501,6 +501,11 @@
     "financeArchivePasswordLabel": "Password",
     "financeArchivePasswordHelp": "Protects the archive (AES-256). Without this password it cannot be opened later.",
     "financeArchiveDownload": "Download",
-    "financeArchiveFailed": "Finance archive could not be created"
+    "financeArchiveFailed": "Finance archive could not be created",
+    "financeArchiveStart": "Create archive",
+    "financeArchiveBuilding": "The archive is being created - this can take a few minutes. You may close the dialog; the build continues in the background.",
+    "financeArchiveReady": "Archive ready: {books} books, {years} fiscal years, {invoices} invoices.",
+    "financeArchiveReceiptsMissing": "{count} receipts were missing from storage and could not be included.",
+    "financeArchiveExpired": "This archive has expired and was deleted. Create a new one if needed."
   }
 }

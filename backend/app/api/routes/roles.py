@@ -139,11 +139,23 @@ def set_user_roles(
     confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
 ):
     require_permission(user, P.ACCESS_MANAGE)
+    # Step-up (2. Faktor): gilt für jede Rollenzuweisung, also auch das Erteilen/Verlängern des
+    # befristeten Revisor-Rechts (1.18, Paket 7) - vor dem Laden des Zielkontos.
     require_recent_auth(user, kind=ADMIN, action="user.roles")
     target = public_id_service.get_by_public_id(db, AppUser, user_id, tenant_id=user.current_tenant_id)
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     roles = role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)
+    # Ablaufdaten (1.18, Paket 7) nur für Rollen, die mit dieser Zuweisung auch gesetzt werden; eine
+    # public_id ausserhalb von role_ids ist ein 400 (keine Befristung einer nicht zugewiesenen Rolle).
+    expirations_internal: dict[int, datetime | None] = {}
+    if payload.expirations:
+        by_public = {role.public_id: role.id for role in roles}
+        for public_id, when in payload.expirations.items():
+            internal = by_public.get(public_id)
+            if internal is None:
+                raise HTTPException(status_code=400, detail="Unbekannte Rolle")
+            expirations_internal[internal] = when
     # Rolle mit MFA-/Passkey-Pflicht (bzw. Höchststufe «vertraulich», 1.15) entziehen schwächt den
     # Schutz des Kontos (1.13, TM-02). Erst die Schutzregeln (403 fehlendes Recht/Stufe, 409 letzter
     # Administrator/Selbstentzug), dann die Bestätigung - für eine ohnehin abgelehnte Änderung wird
@@ -153,6 +165,8 @@ def set_user_roles(
         savepoint = db.begin_nested()
         try:
             role_service.set_user_roles(db, user, target, roles)
+            # Ablaufdaten erst nach dem Zuweisen (die Zuweilungen müssen existieren); gleiche Transaktion.
+            role_service.apply_role_expirations(db, user, target, expirations_internal)
             if weakening:
                 confirmation.require(user)
         except BaseException:
@@ -164,7 +178,10 @@ def set_user_roles(
         db.rollback()
         raise HTTPException(status_code=400, detail="Rollen konnten nicht gesetzt werden") from exc
     # Audit «user.roles_changed» (vorher/nachher) schreibt role_service.set_user_roles selbst
-    return [role_service.role_ref(role) for role in role_service.roles_by_user(db, [target.id]).get(target.id, [])]
+    return [
+        role_service.role_ref(role, expires_at)
+        for role, expires_at in role_service.assignments_by_user(db, [target.id]).get(target.id, [])
+    ]
 
 
 @router.get("/users/{user_id}/access-preview", response_model=AccessPreviewRead)

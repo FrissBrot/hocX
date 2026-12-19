@@ -83,6 +83,8 @@ export type RoleRef = {
   // NULL für unbenannte Standardrollen - angezeigt wird dann nav.roles.<system_key>.
   name: string | null;
   system_key: "admin" | "writer" | "kassier" | "reader" | null;
+  // Ablaufdatum DIESER Zuweisung (1.18, Paket 7): ISO-Zeitpunkt oder null = unbefristet.
+  expires_at?: string | null;
 };
 
 /** Mitglied eines Kreises (1.15, K2): Rolle oder Person (`id` = public_id). */

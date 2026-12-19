@@ -180,6 +180,9 @@ class UserUpdate(BaseModel):
     external_identity_json: dict[str, Any] | None = None
     # Setzt die Rollen vollständig (siehe UserCreate).
     role_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
+    # Ablaufdaten je Rolle (public_id -> Zeitpunkt oder null = unbefristet), 1.18 Paket 7: befristetes
+    # Revisor-Recht. Nur für zugewiesene, benutzerdefinierte Rollen; Systemrollen werden abgelehnt.
+    role_expirations: dict[uuid.UUID, datetime | None] | None = Field(default=None, max_length=50)
     system_role: SystemRoleKey | None = None
     login_enabled: bool | None = None
     # E-Mail-Benachrichtigungen für Personen ohne Login (Migration 0170). Muss hier stehen, weil

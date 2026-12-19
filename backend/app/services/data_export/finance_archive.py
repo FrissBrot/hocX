@@ -18,18 +18,23 @@ Vereins. Das Passwort kennt nur, wer das Archiv erzeugt.
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, text as sql
 from sqlalchemy.orm import Session
 
-from app.core.storage import MAIN, storage_work_dir
-from app.models import FinanceBook, FiscalYear
+from app.core.config import settings
+from app.core.lock_ids import FINANCE_ARCHIVE_LOCK_NAMESPACE
+from app.core.secret_crypto import decrypt_secret, encrypt_secret
+from app.core.storage import MAIN, get_object_store, key_from_legacy_path, storage_work_dir
+from app.documents.strings import normalize_language
+from app.models import FinanceArchiveExport, FinanceBook, FiscalYear
 from app.models.entities import Invoice
 from app.services import accounting_export, accounting_reports
 from app.services.data_export import workbook
-from app.services.data_export.archive import EncryptedZip, safe_name
+from app.services.data_export.archive import EncryptedZip, safe_name, validate_password
 from app.services.data_export.tenant import _add_object, _fmt_date, _receipts, _rows, _t
 
 _logger = logging.getLogger(__name__)
@@ -163,19 +168,146 @@ def _today():
     return today()
 
 
-def build_now(db: Session, tenant_id: int, tenant_name: str, *, password: str, language: str) -> tuple[Path, dict[str, int]]:
-    """Erzeugt das Finanzarchiv synchron (Plattform-Admin, einmaliger Vorgang) und gibt den Pfad der
-    fertigen, verschlüsselten ZIP-Datei samt Zählern zurück. Der Aufrufer liefert die Datei aus und
-    löscht sie danach."""
-    from app.documents.strings import normalize_language
+# ── Asynchroner Auftrag (1.18, Paket 7) ────────────────────────────────────────────────────────
+#
+# Vorher baute die Admin-Route das Archiv synchron (konnte Minuten dauern und blockierte den
+# Löschdialog). Jetzt stösst der Plattform-Admin den Bau an, der Hintergrundjob
+# ``finance_archive_export`` baut das AES-ZIP und legt es im Objektspeicher ab; die Datei ist danach
+# ``FINANCE_ARCHIVE_TTL`` abrufbar und wird dann vom selben Job gelöscht. Rechte und Verschlüsselung
+# bleiben unverändert (Plattform-Admin + Step-up «tenant-delete», AES-ZIP §4.4).
 
-    lang = normalize_language(language)
+FINANCE_ARCHIVE_TTL = timedelta(days=7)
+# Ein Bau, der so lange "running" bleibt, ist mit dem Prozess gestorben (Neustart, OOM).
+STALE_RUNNING = timedelta(hours=6)
+ACTIVE_STATUSES = ("queued", "running")
+
+
+class ArchiveInProgress(Exception):
+    """Für den Mandanten entsteht bereits ein Finanzarchiv."""
+
+
+def _object_key(archive: FinanceArchiveExport) -> str:
+    return key_from_legacy_path(str(Path(settings.export_root) / "finance-archive" / f"{archive.id}.zip"))
+
+
+def request_archive(db: Session, *, tenant_id: int, admin_id: int | None, password: str, language: str | None) -> FinanceArchiveExport:
+    """Legt einen Finanzarchiv-Auftrag an (Passwort verschlüsselt bis zum Bau). Prüfen und Anlegen
+    unter einer Sperre je Mandant, damit nie zwei Archive gleichzeitig entstehen (kein Doppelarchiv)."""
+    secret = validate_password(password)
+    db.execute(sql("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"), {"ns": FINANCE_ARCHIVE_LOCK_NAMESPACE, "tenant_id": tenant_id})
+    active = db.scalar(
+        select(FinanceArchiveExport.id).where(
+            FinanceArchiveExport.tenant_id == tenant_id, FinanceArchiveExport.status.in_(ACTIVE_STATUSES)
+        )
+    )
+    if active is not None:
+        raise ArchiveInProgress()
+    job = FinanceArchiveExport(
+        tenant_id=tenant_id, requested_by_admin=admin_id,
+        language=normalize_language(language), password_encrypted=encrypt_secret(secret),
+    )
+    db.add(job)
+    db.flush()
+    return job
+
+
+def list_archives(db: Session, tenant_id: int, limit: int = 10) -> list[FinanceArchiveExport]:
+    return list(db.scalars(
+        select(FinanceArchiveExport).where(FinanceArchiveExport.tenant_id == tenant_id)
+        .order_by(FinanceArchiveExport.created_at.desc()).limit(limit)
+    ))
+
+
+def process_pending(db: Session) -> dict[str, int]:
+    """Job finance_archive_export: abgelaufene Dateien löschen, hängende Läufe beenden, dann höchstens
+    einen wartenden Auftrag bauen (ein grosses Archiv soll den Takt nicht für alle blockieren)."""
+    result = {"expired": _expire(db), "stale": _fail_stale(db), "built": 0, "failed": 0}
+    job = db.scalar(
+        select(FinanceArchiveExport).where(FinanceArchiveExport.status == "queued")
+        .order_by(FinanceArchiveExport.created_at).limit(1).with_for_update(skip_locked=True)
+    )
+    if job is None:
+        return result
+    job.status, job.started_at = "running", datetime.now(UTC)
+    db.commit()
+    try:
+        _build(db, job)
+        result["built"] += 1
+    except Exception as exc:  # noqa: BLE001 - Auftrag als fehlgeschlagen markieren, Fehler ins Fehlerprotokoll
+        from app.core.error_log import record_system_error
+
+        db.rollback()
+        _logger.exception("Finanzarchiv %s fehlgeschlagen", job.id)
+        record_system_error(db, exc=exc, tenant_id=job.tenant_id)
+        job = db.get(FinanceArchiveExport, job.id)
+        if job is not None:
+            job.status, job.finished_at, job.password_encrypted = "failed", datetime.now(UTC), None
+            job.error = type(exc).__name__
+            db.commit()
+        result["failed"] += 1
+    return result
+
+
+def _expire(db: Session) -> int:
+    now = datetime.now(UTC)
+    jobs = list(db.scalars(
+        select(FinanceArchiveExport).where(FinanceArchiveExport.status == "done", FinanceArchiveExport.expires_at < now)
+    ))
+    store = get_object_store()
+    for job in jobs:
+        if job.object_key:
+            store.delete(db, MAIN, job.object_key)
+        job.status, job.object_key = "expired", None
+    if jobs:
+        db.commit()
+    return len(jobs)
+
+
+def _fail_stale(db: Session) -> int:
+    cutoff = datetime.now(UTC) - STALE_RUNNING
+    jobs = list(db.scalars(
+        select(FinanceArchiveExport).where(FinanceArchiveExport.status == "running", FinanceArchiveExport.started_at < cutoff)
+    ))
+    for job in jobs:
+        job.status, job.finished_at, job.password_encrypted, job.error = "failed", datetime.now(UTC), None, "timeout"
+    if jobs:
+        db.commit()
+    return len(jobs)
+
+
+def _build(db: Session, job: FinanceArchiveExport) -> None:
+    from app.models import Tenant
+
+    password = decrypt_secret(job.password_encrypted or "")
+    lang = normalize_language(job.language)
+    tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == job.tenant_id)) or ""
     work = storage_work_dir("finance-archive")
     archive = EncryptedZip(password, directory=work)
     try:
-        stats = _write_contents(db, archive, tenant_id, tenant_name, lang, work)
+        stats = _write_contents(db, archive, job.tenant_id, tenant_name, lang, work)
         archive.close()
+        key = _object_key(job)
+        info = get_object_store().put_file(db, MAIN, key, archive.path, content_type="application/zip")
     except Exception:
         archive.discard()
         raise
-    return archive.path, stats
+    archive.path.unlink(missing_ok=True)
+    try:
+        now = datetime.now(UTC)
+        job.status, job.finished_at, job.expires_at = "done", now, now + FINANCE_ARCHIVE_TTL
+        job.object_key, job.size_bytes, job.password_encrypted = key, info.size, None
+        job.books, job.years, job.invoices = stats["books"], stats["years"], stats["invoices"]
+        job.receipts_missing = stats["receipts_missing"]
+        job.filename = f"Finanzarchiv-{safe_name(tenant_name, 'Organisation')}-{now:%Y%m%d}.zip"
+        db.commit()
+    except Exception:
+        # Ohne gespeicherte Zeile fände der Ablauf-Job das Archiv nie mehr (z. B. wenn der Verein
+        # während des Baus gelöscht wurde): eigenes Objekt wieder weg (vgl. tenant_data_export).
+        db.rollback()
+        try:
+            get_object_store().delete(db, MAIN, key)
+            db.commit()
+        except Exception:  # noqa: BLE001 - Aufräumen best effort, der ursprüngliche Fehler zählt
+            db.rollback()
+            _logger.exception("Finanzarchiv %s: Archiv nach Fehlschlag nicht gelöscht", key)
+        raise

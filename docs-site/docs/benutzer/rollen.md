@@ -213,6 +213,24 @@ Keine Vorlage enthält Administrationsrechte (die verlangen MFA); dafür gibt es
 Berechtigungen, die du selbst nicht hast, übernimmt eine Vorlage nicht – die Auswahl zeigt, wie
 viele weggelassen werden, und das Formular nennt sie.
 
+## Rolle befristen {#befristen}
+
+Eine zugewiesene **eigene** Rolle – etwa «Revisor» für die Rechnungsprüfung – kann ein **Ablaufdatum**
+bekommen. Auf der Personenseite im Abschnitt **Login & Rollen** erscheint unter den gewählten Rollen
+je eigener Rolle ein Feld **Ablauf des Revisor-Rechts**. Trägst du ein Datum ein, endet der Zugriff
+dieser Person über diese Rolle automatisch nach diesem Tag – auch ohne manuelles Entziehen. Die Liste
+zeigt dann «läuft ab am …» bzw. «abgelaufen».
+
+- Der Ablauf wirkt serverseitig: Nach dem Datum gibt die Rolle keine Berechtigung mehr, auch wenn die
+  Zuweisung noch sichtbar ist.
+- **Standardrollen** (Admin, Präsident, Aktuar/Schreibrechte, Kassier, Leser) lassen sich nicht
+  befristen – nur eigene Rollen.
+- Das Erteilen und das Verlängern einer Rollenzuweisung verlangen eine frische Anmeldung mit dem
+  zweiten Faktor (wie jede Rollenänderung).
+
+Zum **Verlängern** trägst du einfach ein neues, späteres Datum ein; zum dauerhaften Erteilen entfernst
+du das Datum wieder («unbefristet machen»).
+
 ## Ansehen als … {#ansehen-als}
 
 Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt **Ansehen als …**, was dieses Konto mit seinen

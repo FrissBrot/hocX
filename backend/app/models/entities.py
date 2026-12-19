@@ -445,6 +445,14 @@ class UserRole(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     role_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    # Befristete Zuweisung (1.18, Paket 7, Migration 1930): optionales Ablaufdatum. NULL = unbefristet
+    # (Standard). Nach Ablauf gibt die Zuweisung serverseitig keinen Zugriff mehr - gefiltert zentral in
+    # core/security.py::_load_role_rows (einziges Berechtigungstor je Anfrage). Nur für benutzerdefinierte
+    # Rollen (system_key IS NULL) setzbar, erzwungen durch ck_user_role_expiry_non_system (Trigger +
+    # CHECK über role_system_key); die fünf Systemrollen bleiben unbefristet (keine Admin-Aussperrung).
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Gespiegelter system_key der Rolle (Trigger user_role_system_key); nur für den CHECK, nie im Code lesen.
+    role_system_key: Mapped[str | None] = mapped_column(Text)
 
 
 class Circle(Base, TimestampMixin, UpdatedAtMixin):
@@ -5029,6 +5037,43 @@ class TenantDataExport(Base):
     object_key: Mapped[str | None] = mapped_column(Text)
     filename: Mapped[str | None] = mapped_column(Text)
     size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FinanceArchiveExport(Base):
+    """Finanzarchiv vor der Organisations-Löschung, asynchron (1.18, Paket 7, Migration 1930).
+
+    Vorher baute die Admin-Route das AES-ZIP synchron (konnte Minuten dauern). Jetzt stösst der
+    Plattform-Admin im Löschdialog den Bau an (POST), der Hintergrundjob ``finance_archive_export``
+    baut das Archiv (services/data_export/finance_archive.py), legt es im Objektspeicher ab und leert
+    das Passwort; nach ``FINANCE_ARCHIVE_TTL`` löscht derselbe Job die Datei. ``password_encrypted``
+    hält das ZIP-Passwort nur bis zum Bau (secret_crypto). Mandantengebunden wie der Vereinsexport."""
+
+    __tablename__ = "finance_archive_export"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'done', 'failed', 'expired')", name="ck_finance_archive_export_status"),
+        Index("idx_finance_archive_export_tenant", "tenant_id", text("created_at DESC")),
+        Index("idx_finance_archive_export_status", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()"))
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    requested_by_admin: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'queued'"))
+    language: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'de'"))
+    password_encrypted: Mapped[str | None] = mapped_column(Text)
+    object_key: Mapped[str | None] = mapped_column(Text)
+    filename: Mapped[str | None] = mapped_column(Text)
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    # Fortschritts-/Ergebniszähler (nur Zahlen, nie Inhalte oder Namen - wie im Audit-Log des Baus).
+    books: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    years: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    invoices: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    receipts_missing: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

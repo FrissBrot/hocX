@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { DateInput } from "@/components/ui/date-input";
 import { NavIcon, type NavIconKey } from "@/components/ui/nav-icons";
 import { EffectivePermissions, RoleChecklist, permissionSources } from "@/components/users/role-fields";
 import type { MfaState } from "@/components/users/access-helpers";
 import { roleName } from "@/lib/permissions";
-import { formatDateTime } from "@/lib/utils/format";
+import { formatDate, formatDateTime } from "@/lib/utils/format";
 import type { ParticipantSummary, RoleRead, UserMfaOverview } from "@/types/api";
 
 type Tone = "neutral" | "info" | "ok" | "warn";
@@ -34,6 +35,9 @@ type Props = {
   draftRoleIds: string[];
   savedRoleIds: string[];
   onRoleIdsChange: (ids: string[]) => void;
+  // Befristetes Revisor-Recht (1.18, Paket 7): Ablaufdatum je Rolle (public_id -> «YYYY-MM-DD», leer = unbefristet)
+  draftExpirations: Record<string, string>;
+  onExpirationChange: (roleId: string, date: string) => void;
   actorPermissions: string[];
   enabledFeatures: string[];
   previewAllowed: boolean;
@@ -85,6 +89,9 @@ export function PersonAccessSection(props: Props) {
     ? { variant: "warning" as const, label: t("person.access.statusBlocked") }
     : { variant: loginStatus === "active" ? "success" as const : loginStatus === "invited" ? "info" as const : "neutral" as const, label: t(`person.loginStatus.${loginStatus}`) };
   const rolesSavedOnly = draftRoleIds.length !== savedRoleIds.length || draftRoleIds.some((id) => !savedRoleIds.includes(id));
+  // Befristbar sind nur zugewiesene, benutzerdefinierte Rollen (z. B. Revisor) - nie die Systemrollen
+  // (keine Admin-Aussperrung; der Server lehnt sie ohnehin ab). 1.18, Paket 7.
+  const expirableRoles = roles.filter((role) => draftRoleIds.includes(role.id) && role.system_key === null);
 
   const personActions = canManage ? (
     loginStatus === "none" ? (
@@ -189,12 +196,52 @@ export function PersonAccessSection(props: Props) {
               onEditRole={props.onEditRole}
               rolesHref="/users/roles"
             />
+            {expirableRoles.length ? (
+              <div className="access-role-expiry">
+                <span className="field-label">{tRoles("userRoles.expiryLabel")}</span>
+                <span className="muted">{tRoles("userRoles.expiryHelp")}</span>
+                {expirableRoles.map((role) => {
+                  const value = props.draftExpirations[role.id] ?? "";
+                  const expired = value !== "" && new Date(`${value}T23:59:59`).getTime() < Date.now();
+                  return (
+                    <div key={role.id} className="access-role-expiry-row">
+                      <span className="access-role-expiry-name">{roleName(role, tNav)}</span>
+                      <DateInput
+                        value={value}
+                        onChange={(next) => props.onExpirationChange(role.id, next)}
+                        aria-label={tRoles("userRoles.expiryFor", { role: roleName(role, tNav) })}
+                      />
+                      {value === "" ? (
+                        <span className="muted">{tRoles("userRoles.noExpiry")}</span>
+                      ) : expired ? (
+                        <Badge variant="warning">{tRoles("userRoles.expired")}</Badge>
+                      ) : (
+                        <span className="muted">{tRoles("userRoles.expiresOn", { date: formatDate(value) })}</span>
+                      )}
+                      {value !== "" ? (
+                        <button type="button" className="button-ghost" onClick={() => props.onExpirationChange(role.id, "")}>
+                          {tRoles("userRoles.expiryClear")}
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </section>
         ) : (
           <section className="person-access-block" aria-labelledby="person-access-roles">
             <h3 id="person-access-roles">{t("person.roles")}</h3>
             <span className="access-role-chips">
-              {(person.roles ?? []).map((role) => <Badge key={role.id} variant="neutral">{roleName(role, tNav)}</Badge>)}
+              {(person.roles ?? []).map((role) => {
+                const expired = role.expires_at ? new Date(role.expires_at).getTime() < Date.now() : false;
+                return (
+                  <Badge key={role.id} variant={expired ? "warning" : "neutral"}>
+                    {roleName(role, tNav)}
+                    {role.expires_at ? ` · ${expired ? tRoles("userRoles.expired") : tRoles("userRoles.expiresOn", { date: formatDate(role.expires_at) })}` : ""}
+                  </Badge>
+                );
+              })}
             </span>
           </section>
         )}
