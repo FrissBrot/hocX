@@ -70,5 +70,6 @@ export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | 
   if (tx.locked_reason === "journal_entry") return detail ? t("locked.journalNumber", { number: detail }) : t("locked.journal");
   if (tx.locked_reason === "reversed") return t("locked.reversed");
   if (tx.locked_reason === "reversal") return t("locked.reversal");
+  if (tx.locked_reason === "transfer_leg") return t("locked.transfer");
   return t("locked.fine", { name: detail });
 }

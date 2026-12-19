@@ -320,9 +320,19 @@ Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **
 - **Bilanz.** Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.
 - **Erfolgsrechnung.** Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.
 - **Gruppen/Lager.** Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.
-- **Gesamtsicht** (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz. Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt.
+- **Gesamtsicht** (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit **Von** und **Bis**). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».
 
 Die **Jahresrechnung** lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo) und die Buchungen eines Jahres für **Banana Buchhaltung** exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.
+
+## Umbuchung zwischen Büchern {#umbuchung}
+
+Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf **Umbuchung zwischen Büchern**.
+
+Im Dialog wählst du den Betrag, das **Von-Buch** und das **Von-Konto**, das **Nach-Buch** und das **Nach-Konto**, das Datum und einen Text. hocX erfasst daraus **zwei verknüpfte Buchungen** – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.
+
+Eine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen **Umbuchung stornieren**: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten Faktor.
+
+Umbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).
 
 ## Budget {#budget}
 

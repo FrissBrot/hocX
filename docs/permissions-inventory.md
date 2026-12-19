@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1215 (Plattform-Admin: 265)
-- Mandanten-Routen mit Rechteprüfung: 799
+- Routen gesamt: 1217 (Plattform-Admin: 265)
+- Mandanten-Routen mit Rechteprüfung: 801
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 49
@@ -673,6 +673,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/transactions/{tx_id}/receipts` | finances.read |
 | `POST /api/finance/transactions/{tx_id}/receipts` | finances.manage |
 | `POST /api/finance/transactions/{tx_id}/reverse` | finances.manage |
+| `POST /api/finance/transfers` | finances.manage · Feature finance |
+| `POST /api/finance/transfers/{transfer_group}/reverse` | finances.manage · Feature finance |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen), fines (lesen) |
 | `POST /api/fines` | fines.manage |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen), fines (lesen) |

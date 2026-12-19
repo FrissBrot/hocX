@@ -470,7 +470,8 @@
     "journal": "Belongs to a journal entry. Change or reverse it only in the journal.",
     "journalNumber": "Belongs to journal entry no. {number}. Change or reverse it only in the journal.",
     "reversed": "This entry has been reversed.",
-    "reversal": "Reversal entry: cannot be changed. Deleting it undoes the reversal."
+    "reversal": "Reversal entry: cannot be changed. Deleting it undoes the reversal.",
+    "transfer": "This entry belongs to a transfer between books. Please reverse the transfer (both entries)."
   },
   "readOnlyBanner": "Finances are read-only in your plan: accounts, entries and fines remain visible, changes are locked.",
   "provisionalHelpTopic": "provisional balance",
@@ -1169,7 +1170,11 @@
     "liquidityTotal": "Total",
     "book": "Book",
     "consolidated": "Consolidated balance sheet",
-    "cashbooksBeside": "Cash books (income/expenses)"
+    "cashbooksBeside": "Cash books (income/expenses)",
+    "consolidatedIncome": "Consolidated income statement",
+    "from": "From",
+    "to": "To",
+    "internalTransfers": "of which internal transfers (eliminated):"
   },
   "invoices": {
     "status": {
@@ -1812,5 +1817,44 @@
     "reverse": "Reverse",
     "reversed": "Depreciation reversed.",
     "actionsFor": "Actions for {name}"
+  },
+  "transfer": {
+    "title": "Transfer between books",
+    "openButton": "Transfer between books",
+    "lead": "Move money from one book to another. hocX records it in both books as a linked transfer.",
+    "fromBook": "From book",
+    "fromAccount": "From account",
+    "toBook": "To book",
+    "toAccount": "To account",
+    "amount": "Amount",
+    "date": "Date",
+    "description": "Text",
+    "descriptionPlaceholder": "e.g. transfer to the camp cash box",
+    "accountPlaceholder": "Choose account",
+    "submit": "Transfer",
+    "saving": "Saving …",
+    "cancel": "Cancel",
+    "created": "Transfer recorded.",
+    "preview": "{amount} will be transferred.",
+    "sameBookHint": "The source and target book must differ.",
+    "reverseTitle": "Reverse transfer",
+    "reverseDescription": "Both entries of the transfer “{description}” ({amount}) will be reversed.",
+    "reverseConfirm": "Reverse transfer",
+    "reverseHelp": "A counter-entry is created in both books. The original entries stay.",
+    "reverseDone": "Transfer reversed.",
+    "reverseFailed": "The transfer could not be reversed.",
+    "reverseAction": "Reverse transfer",
+    "reverseActionFor": "Reverse transfer “{description}”",
+    "errors": {
+      "amount_not_positive": "The amount must be greater than zero.",
+      "amount_too_large": "The amount is too large.",
+      "description_required": "Please enter a text.",
+      "account_not_found": "Account not found.",
+      "same_account": "The source and target account must differ.",
+      "same_book": "The source and target book must differ.",
+      "cross_currency": "Both accounts must use the same currency.",
+      "fiscal_year_closed": "The fiscal year is closed.",
+      "generic": "The transfer could not be recorded."
+    }
   }
 }

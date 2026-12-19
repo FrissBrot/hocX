@@ -96,6 +96,8 @@ class ConsolidatedBalanceSheetRead(BaseModel):
     liabilities_total_rappen: int
     difference_rappen: int
     balanced: bool
+    # Eliminiertes Brutto-Volumen der Innentransfers im Kreis (Paket 5), bis zum Stichtag
+    internal_transfer_rappen: int = 0
 
 
 class ConsolidatedIncomeStatementRead(BaseModel):
@@ -107,6 +109,8 @@ class ConsolidatedIncomeStatementRead(BaseModel):
     income_total_rappen: int
     expense_total_rappen: int
     result_total_rappen: int
+    # Eliminiertes Brutto-Volumen der Innentransfers im Zeitraum (Paket 5)
+    internal_transfer_rappen: int = 0
 
 
 class BookLiquidityRead(BaseModel):

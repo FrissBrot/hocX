@@ -733,6 +733,42 @@
    }
   },
   {
+   "id": "finances.transfer",
+   "kind": "action",
+   "route": "/finances",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Umbuchung zwischen Büchern",
+    "en": "Transfer between books",
+    "fr": "Transfert entre livres",
+    "it": "Trasferimento tra libri"
+   },
+   "hint": {
+    "de": "Geld von einem Buch in ein anderes übertragen - hocX bucht es in beiden Büchern als verknüpfte Umbuchung.",
+    "en": "Move money from one book to another - hocX records it in both books as a linked transfer.",
+    "fr": "Déplacer de l'argent d'un livre à un autre - hocX l'enregistre dans les deux livres comme un transfert lié.",
+    "it": "Spostare denaro da un libro a un altro - hocX lo registra in entrambi i libri come trasferimento collegato."
+   },
+   "keywords": {
+    "de": "umbuchung innentransfer buch übertrag transfer buchübergreifend",
+    "en": "transfer between books internal transfer move money",
+    "fr": "transfert entre livres transfert interne virement",
+    "it": "trasferimento tra libri trasferimento interno giro"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "umbuchung",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "fines",
    "kind": "page",
    "route": "/fines",

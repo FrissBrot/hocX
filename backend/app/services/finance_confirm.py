@@ -18,6 +18,8 @@ ACTIONS = frozenset({
     "finance.transaction_update",
     "finance.transaction_delete",
     "finance.transaction_reverse",
+    # Innentransfer rückgängig (Paket 5): storniert beide Beine, bucht Geld zwischen den Büchern zurück
+    "finance.transfer_reverse",
     "finance.account_delete",
     "finance.receipt_delete",
     "finance.fiscal_year_reopen",

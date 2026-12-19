@@ -35,6 +35,8 @@ describe("lockedReasonText", () => {
     expect(lockedReasonText({ locked_reason: "todo_fine_transaction", locked_detail: "Max" }, t)).toBe('locked.todoFine:{"name":"Max"}');
     expect(lockedReasonText({ locked_reason: "protocol_finalized", locked_detail: "12" }, t)).toBe('locked.protocolNumber:{"number":"12"}');
     expect(lockedReasonText({ locked_reason: "protocol_finalized", locked_detail: null }, t)).toBe("locked.protocol");
+    // Paket 5: Bein einer buchübergreifenden Umbuchung
+    expect(lockedReasonText({ locked_reason: "transfer_leg", locked_detail: "grp" }, t)).toBe("locked.transfer");
   });
 
   it("nennt ohne Bussen-System (1.15) keine Busse, die Buchung bleibt gesperrt", () => {

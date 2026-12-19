@@ -63,6 +63,9 @@ LOCK_REVERSAL = "reversal"
 # F2 (1710): einfache Buchung einer Journalbuchung (Geldkonto-Zeile). Im Kassenbuch nur lesbar
 # («Journalbuchung Nr. n», Nummer in locked_detail); geändert/storniert wird sie nur über das Journal.
 LOCK_JOURNAL = "journal_entry"
+# Paket 5 (1910): ein Bein einer buchübergreifenden Umbuchung (transfer_group). Einzeln nicht
+# änder-/lösch-/stornierbar - sonst liefe das Paar auseinander; Storno nur über die Umbuchung (beide Beine).
+LOCK_TRANSFER = "transfer_leg"
 
 
 def to_rappen(amount: Decimal | float | int | None) -> int:
@@ -455,6 +458,13 @@ class FinanceRepository:
             select(TodoFine.collected_transaction_id, TodoFine.participant_name_snapshot).where(TodoFine.collected_transaction_id.in_(ids))
         ):
             locks.setdefault(row.collected_transaction_id, (LOCK_TODO_FINE, row.participant_name_snapshot))
+        # Paket 5: jedes Bein einer buchübergreifenden Umbuchung - inkl. der Storno-Beine - ist einzeln
+        # nicht änder-/lösch-/stornierbar, sonst liefe das Paar auseinander (Summe über die Gruppe ≠ 0).
+        # Storniert wird nur über die Umbuchung (beide Beine). Vor der LOCK_REVERSAL-Regel, damit ein
+        # Storno-Bein der Umbuchung LOCK_TRANSFER trägt (nicht löschbar wie ein gewöhnliches Storno).
+        for tx in transactions:
+            if tx.transfer_group is not None:
+                locks.setdefault(tx.id, (LOCK_TRANSFER, str(tx.transfer_group)))
         for tx in transactions:
             if tx.reversal_of_id is not None:
                 locks.setdefault(tx.id, (LOCK_REVERSAL, None))
@@ -626,6 +636,12 @@ class FinanceRepository:
             raise FinanceConflictError(
                 "Diese Buchung gehört zu einer Journalbuchung und wird im Journal storniert.", code=LOCK_JOURNAL
             )
+        if tx.transfer_group is not None:
+            # Paket 5: ein Bein einer buchübergreifenden Umbuchung storniert man über die Umbuchung (beide Beine).
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren.",
+                code=LOCK_TRANSFER,
+            )
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
         # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
@@ -714,6 +730,8 @@ class FinanceRepository:
             message = "Ein Storno kann nicht geändert werden (löschen macht es rückgängig)."
         elif reason == LOCK_JOURNAL:
             message = "Diese Buchung gehört zu einer Journalbuchung und wird nur über das Journal geändert (per Storno)."
+        elif reason == LOCK_TRANSFER:
+            message = "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren (beide Beine)."
         elif reason == LOCK_PROTOCOL:
             message = "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden."
         elif reason == LOCK_TODO_FINE:
@@ -770,4 +788,5 @@ class FinanceRepository:
             event_id=event_public_id,
             task_package_id=task_package_public_id,
             decision_id=decision_public_id,
+            transfer_group=tx.transfer_group,
         )

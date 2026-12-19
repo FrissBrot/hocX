@@ -15,7 +15,9 @@ import { withBook } from "@/lib/finances/book";
 import { formatMoney } from "@/lib/utils/format";
 import type {
   BalanceSheet,
+  CashbookSummary,
   ConsolidatedBalanceSheet,
+  ConsolidatedIncomeStatement,
   FinanceBook,
   FiscalYear,
   GroupReport,
@@ -314,11 +316,59 @@ function GroupsTab({ t, money, bk, years }: { t: TFunc; money: Money; bk: (path:
   );
 }
 
+function yearStartISO(): string {
+  return `${new Date().getFullYear()}-01-01`;
+}
+
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function CashbooksBesideTable({ t, money, cashbooks }: { t: TFunc; money: Money; cashbooks: CashbookSummary[] }) {
+  if (cashbooks.length === 0) return null;
+  return (
+    <>
+      <h3 className="finance-report-subtitle">{t("reports.cashbooksBeside")}</h3>
+      <DataTable
+        columns={[
+          t("reports.book"),
+          { key: "income", label: t("periodIncome"), numeric: true },
+          { key: "expense", label: t("periodExpenses"), numeric: true },
+          { key: "net", label: t("reports.result"), numeric: true },
+        ]}
+      >
+        {cashbooks.map((book) => (
+          <tr key={book.book_id}>
+            <td>{book.book_name}</td>
+            <td className="num num-end">{money(book.income_rappen)}</td>
+            <td className="num num-end">{money(book.expense_rappen)}</td>
+            <td className="num num-end">{money(book.net_rappen)}</td>
+          </tr>
+        ))}
+      </DataTable>
+    </>
+  );
+}
+
 function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; initialLiquidity: LiquidityTotal | null }) {
   const [consolidated, setConsolidated] = useState<ConsolidatedBalanceSheet | null>(null);
+  const [income, setIncome] = useState<ConsolidatedIncomeStatement | null>(null);
+  const [from, setFrom] = useState(yearStartISO);
+  const [to, setTo] = useState(todayISO);
 
   useEffect(() => {
     browserApiFetch<ConsolidatedBalanceSheet>("/api/finance/reports/consolidated/balance-sheet").then(setConsolidated).catch(() => setConsolidated(null));
+  }, []);
+
+  async function loadIncome(nextFrom: string, nextTo: string) {
+    if (!nextFrom || !nextTo || nextTo < nextFrom) return;
+    const query = `?from=${encodeURIComponent(nextFrom)}&to=${encodeURIComponent(nextTo)}`;
+    setIncome(await browserApiFetch<ConsolidatedIncomeStatement>(`/api/finance/reports/consolidated/income-statement${query}`).catch(() => null));
+  }
+
+  useEffect(() => {
+    void loadIncome(from, to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -348,18 +398,46 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
             <StatTile label={t("reports.assets")} value={money(consolidated.assets_total_rappen)} />
             <StatTile label={t("reports.liabilities")} value={money(consolidated.liabilities_total_rappen)} />
           </div>
-          {consolidated.cashbooks.length > 0 ? (
-            <>
-              <h3 className="finance-report-subtitle">{t("reports.cashbooksBeside")}</h3>
+          {consolidated.internal_transfer_rappen ? (
+            <p className="muted">{t("reports.internalTransfers")} {money(consolidated.internal_transfer_rappen)}</p>
+          ) : null}
+          <CashbooksBesideTable t={t} money={money} cashbooks={consolidated.cashbooks} />
+        </section>
+      ) : null}
+      <section>
+        <h2 className="section-title">{t("reports.consolidatedIncome")}</h2>
+        <div className="finance-report-controls">
+          <label className="field">
+            <span className="field-label">{t("reports.from")}</span>
+            <DateInput value={from} onChange={(value) => { setFrom(value); if (value) void loadIncome(value, to); }} />
+          </label>
+          <label className="field">
+            <span className="field-label">{t("reports.to")}</span>
+            <DateInput value={to} onChange={(value) => { setTo(value); if (value) void loadIncome(from, value); }} />
+          </label>
+        </div>
+        {!income ? (
+          <p className="muted">{t("reports.empty")}</p>
+        ) : (
+          <>
+            <div className="finance-report-tiles">
+              <StatTile label={t("reports.income")} value={money(income.income_total_rappen)} />
+              <StatTile label={t("reports.expense")} value={money(income.expense_total_rappen)} />
+              <StatTile label={t("reports.result")} value={money(income.result_total_rappen)} />
+            </div>
+            {income.internal_transfer_rappen ? (
+              <p className="muted">{t("reports.internalTransfers")} {money(income.internal_transfer_rappen)}</p>
+            ) : null}
+            {income.books.length > 0 ? (
               <DataTable
                 columns={[
                   t("reports.book"),
-                  { key: "income", label: t("periodIncome"), numeric: true },
-                  { key: "expense", label: t("periodExpenses"), numeric: true },
+                  { key: "income", label: t("reports.income"), numeric: true },
+                  { key: "expense", label: t("reports.expense"), numeric: true },
                   { key: "net", label: t("reports.result"), numeric: true },
                 ]}
               >
-                {consolidated.cashbooks.map((book) => (
+                {income.books.map((book) => (
                   <tr key={book.book_id}>
                     <td>{book.book_name}</td>
                     <td className="num num-end">{money(book.income_rappen)}</td>
@@ -368,10 +446,13 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
                   </tr>
                 ))}
               </DataTable>
-            </>
-          ) : null}
-        </section>
-      ) : null}
+            ) : (
+              <p className="muted">{t("reports.empty")}</p>
+            )}
+            <CashbooksBesideTable t={t} money={money} cashbooks={income.cashbooks} />
+          </>
+        )}
+      </section>
     </div>
   );
 }

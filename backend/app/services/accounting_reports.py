@@ -11,15 +11,23 @@ rechnet **nur über ``double``-Bücher** gleicher Währung (gleicher Stichtag/Ze
 Bücher werden nicht gemischt, sondern als Einnahmen-/Ausgaben-Summe daneben gezeigt. Die Liquidität
 gesamt summiert die Salden der Geldkonten über **alle** Bücher einer Währung.
 
-Innentransfer-Elimination (Default, dokumentiert): FB hat keine Referenzspalte für buchübergreifende
-Umbuchungen gelegt (kein ``transfer_group``/``finance_transfer``). Die Konsolidierung summiert daher
-ohne Innentransfer-Elimination. Sobald ein späteres Paket die Referenz legt, lassen sich die Paare
-über sie erkennen und eliminieren; bis dahin ist die Gesamtsicht ausdrücklich als «konsolidiert,
-keine testierte Rechnung» gekennzeichnet (siehe Route/Oberfläche).
+Innentransfer-Elimination (Paket 5, 1910): Eine buchübergreifende Umbuchung ist zwei verknüpfte
+Buchungen (``transfer_group``), je eine pro Buch über das System-Umbuchungskonto («transfer»,
+``clearing``). In der Konsolidierung über ``double``-Bücher gleicher Währung heben sich die über
+``transfer_group`` verbundenen Gegenpositionen eines **vollständig im Konsolidierungskreis liegenden**
+Transfers exakt auf: die Geldkonto-Beine (Aktiven) summieren sich zu 0 (Geld bleibt im Kreis, nur ein
+anderes Buch) und die Umbuchungskonto-Beine (clearing, auf der Passivseite) summieren sich zu 0. In die
+Erfolgsrechnung fliesst ein Innentransfer nie ein, weil beide Beine auf ``clearing`` (nicht
+Ertrag/Aufwand) buchen. So schlägt sich ein Innentransfer in der konsolidierten Bilanz/ER nicht doppelt
+nieder (unabhängig nachgerechnet, ``tests/test_accounting_reports.py``). Liegt nur ein Bein im Kreis
+(Transfer von/zu einem ``cashbook`` oder einem Buch anderer Währung), bleibt das Bein stehen (sonst
+hinge das Buch schief) - dokumentiert, die Gesamtsicht ist ohnehin «konsolidiert, keine testierte
+Rechnung». Zur Transparenz nennt die Konsolidierung das eliminierte Brutto-Volumen
+(``internal_transfer_rappen``).
 
-Kein neues Schema: F3 ist rein lesend/rechnend. Das Import-Protokoll (Kontenrahmen-Import) läuft über
-den bestehenden ``audit_log`` (``finance.chart_imported``); eine Migration 1740 entfällt deshalb
-bewusst (Head bleibt 1730_finance_book).
+Kein neues Schema in F3 selbst (rein lesend/rechnend); die Referenzspalte ``finance_transaction.transfer_group``
+kommt aus Migration 1910 (Paket 5). Das Import-Protokoll (Kontenrahmen-Import) läuft über den
+bestehenden ``audit_log`` (``finance.chart_imported``).
 """
 from __future__ import annotations
 
@@ -30,7 +38,15 @@ from datetime import date
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from app.models.entities import FinanceBook, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
+from app.models.entities import (
+    FinanceAccount,
+    FinanceBook,
+    FinanceTransaction,
+    FiscalYear,
+    LedgerAccount,
+    LedgerEntry,
+    LedgerLine,
+)
 from app.services import accounting_math, ledger_service
 
 # Kontoart-Familien der Bilanz
@@ -489,6 +505,9 @@ class ConsolidatedBalanceSheet:
     assets_total_rappen: int
     liabilities_total_rappen: int
     difference_rappen: int
+    # Brutto-Volumen der im Kreis vollständig eliminierten Innentransfers (Paket 5): sie heben sich in
+    # den Summen gegenseitig auf; die Zahl macht die Elimination sichtbar.
+    internal_transfer_rappen: int = 0
 
     @property
     def balanced(self) -> bool:
@@ -505,6 +524,9 @@ class ConsolidatedIncomeStatement:
     income_total_rappen: int
     expense_total_rappen: int
     result_total_rappen: int
+    # Innentransfers fliessen nie in Ertrag/Aufwand (buchen auf clearing); die Zahl zeigt das im Zeitraum
+    # eliminierte Brutto-Volumen (Transparenz).
+    internal_transfer_rappen: int = 0
 
 
 def _double_books(db: Session, tenant_id: int, currency: str) -> list[FinanceBook]:
@@ -527,6 +549,52 @@ def _cashbooks(db: Session, tenant_id: int, currency: str) -> list[FinanceBook]:
             ).order_by(FinanceBook.sort_index, FinanceBook.id)
         )
     )
+
+
+def _internal_transfer_volume(db: Session, tenant_id: int, book_ids: list[int], *, currency: str, start: date, end: date) -> int:
+    """Brutto-Volumen (Rappen) der Innentransfers, deren **beide** Beine in den konsolidierten Büchern
+    ``book_ids`` liegen, im Zeitraum (Buchungsdatum). Gezählt wird die Zufluss-Seite (Betrag > 0) der
+    aktiven, nicht stornierten Original-Beine - stornierte Transfers zählen nicht mehr. Nur Beine in der
+    Zielwährung ``currency`` (ein double-Buch darf ein Fremdwährungs-Geldkonto führen; dessen Beine
+    werden - wie in balance_sheet/_leaf_amounts - nach Währung gefiltert und sonst gar nicht
+    eliminiert, dürfen also auch hier nicht als Franken gezählt werden). Diese Transfers heben sich in
+    der Konsolidierung gegenseitig auf (Elimination, siehe Modul-Docstring); die Zahl macht sie in der
+    Oberfläche sichtbar («davon Innentransfers, eliminiert»)."""
+    if not book_ids:
+        return 0
+    # Gruppen, deren beide Beine im Konsolidierungskreis liegen (genau zwei Bücher) - in der Zielwährung.
+    inscope = (
+        select(FinanceTransaction.transfer_group)
+        .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
+        .where(
+            FinanceTransaction.transfer_group.is_not(None),
+            FinanceAccount.tenant_id == tenant_id,
+            FinanceAccount.currency_label == currency,
+        )
+        .group_by(FinanceTransaction.transfer_group)
+        .having(func.bool_and(FinanceTransaction.book_id.in_(book_ids)))
+        .having(func.count(func.distinct(FinanceTransaction.book_id)) == 2)
+    ).scalar_subquery()
+    # Stornos derselben Organisation (mandanten-gescoped wie der Rest dieser Auswertung).
+    reversed_legs = (
+        select(FinanceTransaction.reversal_of_id)
+        .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
+        .where(FinanceTransaction.reversal_of_id.is_not(None), FinanceAccount.tenant_id == tenant_id)
+    )
+    total = db.scalar(
+        select(func.coalesce(func.sum(func.round(FinanceTransaction.amount * 100)), 0))
+        .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
+        .where(
+            FinanceTransaction.transfer_group.in_(inscope),
+            FinanceAccount.currency_label == currency,
+            FinanceTransaction.reversal_of_id.is_(None),
+            FinanceTransaction.amount > 0,
+            FinanceTransaction.id.not_in(reversed_legs),
+            FinanceTransaction.transaction_date >= start,
+            FinanceTransaction.transaction_date <= end,
+        )
+    )
+    return int(total or 0)
 
 
 def _ea_in_period(db: Session, book_id: int, *, start: date, end: date, currency: str) -> tuple[int, int]:
@@ -562,10 +630,16 @@ def consolidated_balance_sheet(db: Session, tenant_id: int, *, currency: str, as
         cashbooks.append(
             CashbookSummary(book.id, book.name, income, expense, income - expense)
         )
+    # Elimination (Paket 5): Innentransfers, deren beide Beine in den konsolidierten double-Büchern
+    # liegen, heben sich in ``assets_total``/``liabilities_total`` bereits auf (Geld- und
+    # Umbuchungskonto-Beine summieren je zu 0). Das Brutto-Volumen (kumulativ bis as_of) wird für die
+    # Transparenz ausgewiesen.
+    double_book_ids = [b.book_id for b in books]
+    internal_transfer = _internal_transfer_volume(db, tenant_id, double_book_ids, currency=currency, start=date.min, end=as_of)
     return ConsolidatedBalanceSheet(
         currency=currency, as_of=as_of, books=books, cashbooks=cashbooks,
         assets_total_rappen=assets_total, liabilities_total_rappen=liabilities_total,
-        difference_rappen=assets_total - liabilities_total,
+        difference_rappen=assets_total - liabilities_total, internal_transfer_rappen=internal_transfer,
     )
 
 
@@ -585,10 +659,14 @@ def consolidated_income_statement(
     for book in _cashbooks(db, tenant_id, currency):
         income, expense = _ea_in_period(db, book.id, start=start, end=end, currency=currency)
         cashbooks.append(CashbookSummary(book.id, book.name, income, expense, income - expense))
+    # Innentransfers buchen auf clearing und fliessen nie in Ertrag/Aufwand - die konsolidierte ER ist
+    # dadurch schon frei von Innentransfers. Das im Zeitraum eliminierte Brutto-Volumen zeigen wir an.
+    double_book_ids = [b.book_id for b in books]
+    internal_transfer = _internal_transfer_volume(db, tenant_id, double_book_ids, currency=currency, start=start, end=end)
     return ConsolidatedIncomeStatement(
         currency=currency, start=start, end=end, books=books, cashbooks=cashbooks,
         income_total_rappen=income_total, expense_total_rappen=expense_total,
-        result_total_rappen=income_total - expense_total,
+        result_total_rappen=income_total - expense_total, internal_transfer_rappen=internal_transfer,
     )
 
 

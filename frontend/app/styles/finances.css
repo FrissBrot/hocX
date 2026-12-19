@@ -1013,6 +1013,19 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 .journal-more { margin-top: var(--space-3); display: flex; justify-content: center; }
 
 /* Buchungsmaske (Mockup Nr. 29) */
+/* Buchübergreifende Umbuchung / Innentransfer (Paket 5) */
+.finance-transfer-form { display: grid; gap: var(--space-3); }
+.finance-transfer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.finance-transfer-grid .finance-transfer-desc { grid-column: 1 / -1; }
+.finance-transfer-amount { text-align: right; }
+@media (max-width: 640px) {
+  .finance-transfer-grid { grid-template-columns: 1fr; }
+}
+
 .journal-entry-form { display: grid; gap: var(--space-4); }
 .journal-entry-head {
   display: flex;

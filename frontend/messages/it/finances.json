@@ -470,7 +470,8 @@
     "journal": "Appartiene a una registrazione del giornale. Modifica o storno solo nel giornale.",
     "journalNumber": "Appartiene alla registrazione di giornale n. {number}. Modifica o storno solo nel giornale.",
     "reversed": "Questa registrazione è stata stornata.",
-    "reversal": "Registrazione di storno: non può essere modificata. Eliminarla annulla lo storno."
+    "reversal": "Registrazione di storno: non può essere modificata. Eliminarla annulla lo storno.",
+    "transfer": "Questa registrazione fa parte di un trasferimento tra libri. Annulla il trasferimento (entrambe le registrazioni)."
   },
   "readOnlyBanner": "Nel tuo abbonamento le finanze sono solo in lettura: conti, registrazioni e multe restano visibili, le modifiche sono bloccate.",
   "provisionalHelpTopic": "saldo provvisorio",
@@ -1169,7 +1170,11 @@
     "liquidityTotal": "Totale",
     "book": "Libro",
     "consolidated": "Bilancio consolidato",
-    "cashbooksBeside": "Libri cassa (entrate/uscite)"
+    "cashbooksBeside": "Libri cassa (entrate/uscite)",
+    "consolidatedIncome": "Conto economico consolidato",
+    "from": "Dal",
+    "to": "Al",
+    "internalTransfers": "di cui trasferimenti interni (eliminati):"
   },
   "invoices": {
     "status": {
@@ -1812,5 +1817,44 @@
     "reverse": "Storna",
     "reversed": "Ammortamento stornato.",
     "actionsFor": "Azioni per {name}"
+  },
+  "transfer": {
+    "title": "Trasferimento tra libri",
+    "openButton": "Trasferimento tra libri",
+    "lead": "Sposta denaro da un libro a un altro. hocX lo registra in entrambi i libri come trasferimento collegato.",
+    "fromBook": "Dal libro",
+    "fromAccount": "Dal conto",
+    "toBook": "Al libro",
+    "toAccount": "Al conto",
+    "amount": "Importo",
+    "date": "Data",
+    "description": "Testo",
+    "descriptionPlaceholder": "p. es. giro alla cassa del campo",
+    "accountPlaceholder": "Scegli conto",
+    "submit": "Trasferisci",
+    "saving": "Salvataggio …",
+    "cancel": "Annulla",
+    "created": "Trasferimento registrato.",
+    "preview": "Verranno trasferiti {amount}.",
+    "sameBookHint": "Il libro di origine e quello di destinazione devono essere diversi.",
+    "reverseTitle": "Storna il trasferimento",
+    "reverseDescription": "Entrambe le registrazioni del trasferimento «{description}» ({amount}) verranno stornate.",
+    "reverseConfirm": "Storna il trasferimento",
+    "reverseHelp": "In entrambi i libri viene creata una registrazione di contropartita. Le registrazioni originali restano.",
+    "reverseDone": "Trasferimento stornato.",
+    "reverseFailed": "Impossibile stornare il trasferimento.",
+    "reverseAction": "Storna il trasferimento",
+    "reverseActionFor": "Storna il trasferimento «{description}»",
+    "errors": {
+      "amount_not_positive": "L’importo deve essere maggiore di zero.",
+      "amount_too_large": "L’importo è troppo grande.",
+      "description_required": "Inserisci un testo.",
+      "account_not_found": "Conto non trovato.",
+      "same_account": "Il conto di origine e quello di destinazione devono essere diversi.",
+      "same_book": "Il libro di origine e quello di destinazione devono essere diversi.",
+      "cross_currency": "Entrambi i conti devono usare la stessa valuta.",
+      "fiscal_year_closed": "L’esercizio è chiuso.",
+      "generic": "Impossibile registrare il trasferimento."
+    }
   }
 }

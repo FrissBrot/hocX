@@ -2847,6 +2847,20 @@
         "kassier"
       ]
     },
+    "POST /api/finance/transfers": {
+      "handler": "finance_transfer.create_transfer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transfers/{transfer_group}/reverse": {
+      "handler": "finance_transfer.reverse_transfer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "POST /api/fines": {
       "handler": "fines.create_fine",
       "allowed": [

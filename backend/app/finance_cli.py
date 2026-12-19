@@ -47,7 +47,8 @@ def run(*, dry_run: bool) -> tuple[int, list[str]]:
                 failures += 1
             lines.append(
                 f"Mandant {tenant_id}: {state} - Buchungen {result.transactions}, Hauptbuch {result.entries}, neu {posted}, "
-                f"fehlend {result.missing_entries}, unausgeglichen {result.unbalanced_entries}, Saldo abweichend {result.mismatched_accounts}"
+                f"fehlend {result.missing_entries}, unausgeglichen {result.unbalanced_entries}, Saldo abweichend {result.mismatched_accounts}, "
+                f"Journal-Geld abweichend {result.journal_money_mismatches}, Innentransfer abweichend {result.transfer_mismatches}"
             )
     return failures, lines
 

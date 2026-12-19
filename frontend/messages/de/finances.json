@@ -470,7 +470,8 @@
     "journal": "Gehört zu einer Journalbuchung. Ändern oder stornieren nur im Journal.",
     "journalNumber": "Gehört zur Journalbuchung Nr. {number}. Ändern oder stornieren nur im Journal.",
     "reversed": "Diese Buchung ist storniert.",
-    "reversal": "Storno-Buchung: lässt sich nicht ändern. Löschen macht das Storno rückgängig."
+    "reversal": "Storno-Buchung: lässt sich nicht ändern. Löschen macht das Storno rückgängig.",
+    "transfer": "Diese Buchung gehört zu einer buchübergreifenden Umbuchung. Bitte die Umbuchung stornieren (beide Buchungen)."
   },
   "readOnlyBanner": "Finanzen sind in deinem Abo nur noch lesbar: Konten, Buchungen und Bussen bleiben sichtbar, Ändern ist gesperrt.",
   "provisionalHelpTopic": "provisorischer Saldo",
@@ -1169,7 +1170,11 @@
     "liquidityTotal": "Total",
     "book": "Buch",
     "consolidated": "Konsolidierte Bilanz",
-    "cashbooksBeside": "Kassenbücher (Einnahmen/Ausgaben)"
+    "cashbooksBeside": "Kassenbücher (Einnahmen/Ausgaben)",
+    "consolidatedIncome": "Konsolidierte Erfolgsrechnung",
+    "from": "Von",
+    "to": "Bis",
+    "internalTransfers": "davon Innentransfers (eliminiert):"
   },
   "invoices": {
     "status": {
@@ -1812,5 +1817,44 @@
     "reverse": "Stornieren",
     "reversed": "Abschreibung storniert.",
     "actionsFor": "Aktionen für {name}"
+  },
+  "transfer": {
+    "title": "Umbuchung zwischen Büchern",
+    "openButton": "Umbuchung zwischen Büchern",
+    "lead": "Geld von einem Buch in ein anderes übertragen. hocX bucht es in beiden Büchern als verknüpfte Umbuchung.",
+    "fromBook": "Von Buch",
+    "fromAccount": "Von Konto",
+    "toBook": "Nach Buch",
+    "toAccount": "Nach Konto",
+    "amount": "Betrag",
+    "date": "Datum",
+    "description": "Text",
+    "descriptionPlaceholder": "z. B. Übertrag auf die Lagerkasse",
+    "accountPlaceholder": "Konto wählen",
+    "submit": "Umbuchen",
+    "saving": "Wird gebucht …",
+    "cancel": "Abbrechen",
+    "created": "Umbuchung gebucht.",
+    "preview": "Es werden {amount} übertragen.",
+    "sameBookHint": "Von- und Nach-Buch müssen verschieden sein.",
+    "reverseTitle": "Umbuchung stornieren",
+    "reverseDescription": "Beide Buchungen der Umbuchung «{description}» ({amount}) werden storniert.",
+    "reverseConfirm": "Umbuchung stornieren",
+    "reverseHelp": "Es entsteht in beiden Büchern eine Gegenbuchung. Die ursprünglichen Buchungen bleiben erhalten.",
+    "reverseDone": "Umbuchung storniert.",
+    "reverseFailed": "Die Umbuchung konnte nicht storniert werden.",
+    "reverseAction": "Umbuchung stornieren",
+    "reverseActionFor": "Umbuchung «{description}» stornieren",
+    "errors": {
+      "amount_not_positive": "Der Betrag muss grösser als null sein.",
+      "amount_too_large": "Der Betrag ist zu gross.",
+      "description_required": "Bitte einen Text angeben.",
+      "account_not_found": "Konto nicht gefunden.",
+      "same_account": "Von- und Nach-Konto müssen verschieden sein.",
+      "same_book": "Von- und Nach-Buch müssen verschieden sein.",
+      "cross_currency": "Beide Konten müssen dieselbe Währung haben.",
+      "fiscal_year_closed": "Das Geschäftsjahr ist abgeschlossen.",
+      "generic": "Die Umbuchung konnte nicht gebucht werden."
+    }
   }
 }

@@ -4603,6 +4603,24 @@
         "finances.manage"
       ]
     },
+    "POST /api/finance/transfers": {
+      "handler": "finance_transfer.create_transfer",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/transfers/{transfer_group}/reverse": {
+      "handler": "finance_transfer.reverse_transfer",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
     "GET /api/fines": {
       "handler": "fines.list_fines",
       "features": [
