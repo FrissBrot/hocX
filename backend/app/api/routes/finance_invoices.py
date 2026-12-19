@@ -38,13 +38,16 @@ from app.models.entities import (
     InvoiceLine,
     InvoicePayment,
     LedgerAccount,
+    PersonContact,
 )
 from app.schemas import finance_invoice as sch
 from app.services import finance_book_service, invoice_service, public_id_service, qr_bill
 from app.services.audit_service import AuditService
+from app.services.participant_service import ParticipantService
 
 router = APIRouter()
 audit = AuditService()
+participant_service = ParticipantService()
 
 
 def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
@@ -131,6 +134,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice) -> sch.InvoiceRead:
         open_rappen=invoice.total_rappen - invoice.paid_rappen,
         issue_date=invoice.issue_date,
         due_date=invoice.due_date,
+        draft_issue_date=invoice.draft_issue_date,
         reference=invoice.reference,
         reference_type=invoice.reference_type,
         message=invoice.message,
@@ -172,9 +176,10 @@ def _settings_read(book: FinanceBook) -> sch.InvoiceSettingsRead:
             iban_type = "qr_iban" if qr_bill.is_qr_iban(book.qr_iban) else "iban"
         except qr_bill.QrBillError:
             iban_type = "iban"
+    reminder_days = sorted({int(d) for d in (book.reminder_after_days or []) if d})[:2]
     return sch.InvoiceSettingsRead(
         qr_iban=book.qr_iban, qr_iban_type=iban_type, invoice_prefix=book.invoice_prefix,
-        payment_terms_days=book.payment_terms_days,
+        payment_terms_days=book.payment_terms_days, reminder_after_days=reminder_days,
     )
 
 
@@ -220,12 +225,46 @@ def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid
     return _settings_read(book_row)
 
 
+# --- Empfänger-Picker --------------------------------------------------------------------------
+
+@router.get("/finance/invoices/recipients", response_model=list[sch.InvoiceRecipientOption])
+def list_invoice_recipients(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Wählbare Empfängerpersonen für den Rechnungs-Editor. Die Kasse (``finances.manage``) darf einen
+    Empfänger auswählen; zurück kommen nur Name und Ja/Nein-Merkmale (Adresse/E-Mail vorhanden), nie
+    Adress- oder E-Mail-Inhalte - diese bleiben hinter ``participants.contact_details`` (keine
+    Kontaktdaten-Leckage, Lehre #562). Nur aktive, nicht ausgetretene Personen; mandantengescoped."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    tenant_id = user.current_tenant_id
+    people = list(participant_service.list_participants(
+        db, tenant_id=tenant_id, active_only=True, include_former=False, skip=0, limit=2000,
+    ))
+    contacts: dict[int, PersonContact] = {}
+    ids = [p.id for p in people]
+    if ids:
+        for contact in db.scalars(
+            select(PersonContact).where(PersonContact.tenant_id == tenant_id, PersonContact.user_id.in_(ids))
+        ):
+            contacts[contact.user_id] = contact
+    options = []
+    for person in people:
+        contact = contacts.get(person.id)
+        has_address = bool(contact and contact.street and contact.zip and contact.town)
+        options.append(sch.InvoiceRecipientOption(
+            id=person.public_id, display_name=person.display_name,
+            has_address=has_address, has_email=bool(person.email),
+        ))
+    options.sort(key=lambda o: o.display_name.casefold())
+    return options
+
+
 # --- Liste -------------------------------------------------------------------------------------
 
 @router.get("/finance/invoices", response_model=sch.InvoiceListRead)
 def list_invoices(
     status_filter: Annotated[sch.InvoiceStatus | None, Query(alias="status")] = None,
     overdue: Annotated[bool, Query()] = False,
+    closed: Annotated[bool, Query()] = False,
     book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
@@ -238,10 +277,15 @@ def list_invoices(
     query = select(Invoice).where(Invoice.tenant_id == tenant_id, Invoice.book_id == book_id)
     if status_filter:
         query = query.where(Invoice.status == status_filter)
+    if closed:
+        # Reiter «Storniert/Gutgeschrieben»: beide Status serverseitig filtern, damit das
+        # 500er-Fenster wirklich diese Rechnungen enthält (nicht die neuesten aller Status).
+        query = query.where(Invoice.status.in_(("cancelled", "credited")))
     if overdue:
         query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
 
+    channels = _last_delivery_channels(db, [inv.id for inv in invoices])
     items = [
         sch.InvoiceListItem(
             id=inv.public_id, number=inv.number, status=inv.status,
@@ -249,11 +293,38 @@ def list_invoices(
             total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
             issue_date=inv.issue_date, due_date=inv.due_date,
             overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < date.today()),
+            delivery_channel=_delivery_channel(inv, channels.get(inv.id)),
         )
         for inv in invoices
     ]
     summary = _summary(db, tenant_id, book_id)
     return sch.InvoiceListRead(invoices=items, summary=summary)
+
+
+def _last_delivery_channels(db: Session, invoice_ids: list[int]) -> dict[int, str]:
+    """Jüngster Versandweg (``email``/``print``) je Rechnung - eine Abfrage, kein N+1."""
+    if not invoice_ids:
+        return {}
+    rows = db.execute(
+        select(InvoiceDelivery.invoice_id, InvoiceDelivery.channel)
+        .where(InvoiceDelivery.invoice_id.in_(invoice_ids))
+        .order_by(InvoiceDelivery.invoice_id, InvoiceDelivery.id)
+    ).all()
+    # Nach ``id`` aufsteigend sortiert: der letzte Treffer je Rechnung ist der jüngste Versand.
+    latest: dict[int, str] = {}
+    for invoice_id, channel in rows:
+        latest[invoice_id] = channel
+    return latest
+
+
+def _delivery_channel(inv: Invoice, last_channel: str | None) -> str | None:
+    """Versand-Spalte: letzter tatsächlicher Versand (E-Mail/Druck); sonst «app», wenn die Rechnung
+    ausgestellt und an ein Mitglied adressiert ist (sie erscheint dann in «Meine Rechnungen»)."""
+    if last_channel in ("email", "print"):
+        return last_channel
+    if inv.status in ("issued", "partially_paid", "paid") and inv.recipient_user_id is not None:
+        return "app"
+    return None
 
 
 def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
@@ -271,9 +342,19 @@ def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
             Invoice.tenant_id == tenant_id, Invoice.book_id == book_id, Invoice.status == "paid"
         )
     ).one()
+    # Tab-Zähler: Anzahl je Status im Buch (für die Reiter der Liste).
+    by_status = dict(
+        db.execute(
+            select(Invoice.status, func.count()).where(
+                Invoice.tenant_id == tenant_id, Invoice.book_id == book_id
+            ).group_by(Invoice.status)
+        ).all()
+    )
+    status_counts = {str(k): int(v) for k, v in by_status.items()}
     return sch.InvoiceSummary(
         open_count=int(open_count), open_rappen=int(open_sum), overdue_count=int(overdue_count),
         overdue_rappen=int(overdue_sum), paid_count=int(paid_count), paid_rappen=int(paid_sum),
+        all_count=sum(status_counts.values()), status_counts=status_counts,
     )
 
 
@@ -310,7 +391,7 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
             recipient_user_public_id=payload.recipient_user_id,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             currency=payload.currency, message=payload.message, event_public_id=payload.event_id,
-            line_inputs=_line_inputs(payload.lines),
+            line_inputs=_line_inputs(payload.lines), draft_issue_date=payload.draft_issue_date,
         )
         audit.log(db, action="finance_invoice.created", actor=user, entity_type="invoice",
                   entity_id=invoice.id, details={"book_id": str(book)}, commit=False)
@@ -338,6 +419,7 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
             line_inputs=_line_inputs(payload.lines) if payload.lines is not None else None,
             recipient_user_public_id=payload.recipient_user_id,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
+            draft_issue_date=payload.draft_issue_date, set_draft_issue_date=payload.set_draft_issue_date,
         )
         audit.log(db, action="finance_invoice.updated", actor=user, entity_type="invoice",
                   entity_id=invoice.id, commit=False)

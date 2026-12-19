@@ -4208,6 +4208,15 @@
       ],
       "serves_files": true
     },
+    "GET /api/finance/invoices/recipients": {
+      "handler": "finance_invoices.list_invoice_recipients",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "GET /api/finance/invoices/reminders": {
       "handler": "finance_bank.list_reminders",
       "requires": [

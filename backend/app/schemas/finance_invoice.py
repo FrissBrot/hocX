@@ -49,6 +49,8 @@ class InvoiceCreate(BaseModel):
     currency: Currency = "CHF"
     message: Message | None = None
     event_id: uuid.UUID | None = None
+    # Geplantes Rechnungsdatum (Entwurf); beim Ausstellen zu issue_date, Fallback heute.
+    draft_issue_date: date | None = None
     lines: list[InvoiceLineWrite] = Field(min_length=1, max_length=200)
 
     @model_validator(mode="after")
@@ -66,6 +68,9 @@ class InvoiceUpdate(BaseModel):
     message: Message | None = None
     event_id: uuid.UUID | None = None
     clear_event: bool = False
+    # Geplantes Rechnungsdatum (Entwurf). ``set_draft_issue_date`` true + None setzt es zurück.
+    draft_issue_date: date | None = None
+    set_draft_issue_date: bool = False
     lines: list[InvoiceLineWrite] | None = None
 
 
@@ -169,6 +174,7 @@ class InvoiceRead(BaseModel):
     open_rappen: int
     issue_date: date | None
     due_date: date | None
+    draft_issue_date: date | None
     reference: str | None
     reference_type: ReferenceType
     message: str | None
@@ -177,6 +183,9 @@ class InvoiceRead(BaseModel):
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]
+
+
+DeliveryChannel = Literal["email", "print", "app"]
 
 
 class InvoiceListItem(BaseModel):
@@ -190,6 +199,8 @@ class InvoiceListItem(BaseModel):
     issue_date: date | None
     due_date: date | None
     overdue: bool
+    # Letzter Versandweg (E-Mail/Druck) bzw. «app», wenn die Rechnung nur in «Meine Rechnungen» steht.
+    delivery_channel: DeliveryChannel | None = None
 
 
 class InvoiceSummary(BaseModel):
@@ -199,6 +210,18 @@ class InvoiceSummary(BaseModel):
     overdue_rappen: int
     paid_count: int
     paid_rappen: int
+    # Anzahl je Reiter in der Liste (Tab-Zähler): Schlüssel «all» und je Status.
+    all_count: int = 0
+    status_counts: dict[str, int] = Field(default_factory=dict)
+
+
+class InvoiceRecipientOption(BaseModel):
+    """Eine wählbare Empfängerperson im Rechnungs-Editor. Nur Name und Ja/Nein-Merkmale -
+    nie Adress- oder E-Mail-Inhalte (die bleiben hinter ``participants.contact_details``)."""
+    id: uuid.UUID
+    display_name: str
+    has_address: bool
+    has_email: bool
 
 
 class InvoiceListRead(BaseModel):
@@ -211,6 +234,9 @@ class InvoiceSettingsRead(BaseModel):
     qr_iban_type: Literal["qr_iban", "iban", "none"]
     invoice_prefix: str | None
     payment_terms_days: int
+    # Erinnerungs-Abstände (Tage nach Fälligkeit) des Buchs, damit der Editor die echten statt
+    # fest verdrahteter Termine zeigt; höchstens zwei Stufen, aufsteigend.
+    reminder_after_days: list[int] = Field(default_factory=list)
 
 
 class InvoiceSettingsWrite(BaseModel):

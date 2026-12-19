@@ -2,7 +2,7 @@
 
 import "@/app/styles/invoices.css";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
@@ -13,17 +13,27 @@ import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-mod
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
 import { RemindersPanel } from "@/components/finances/reminders-panel";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { SearchInput } from "@/components/ui/search-input";
 import { StatTile } from "@/components/ui/stat-tile";
 import { browserApiFetch } from "@/lib/api/client";
+import { getAndDownload } from "@/lib/download";
 import { withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import type { FinanceBook, InvoiceListResponse, InvoiceRead, InvoiceStatus } from "@/types/api";
+import type { FinanceBook, InvoiceListItem, InvoiceListResponse, InvoiceRead, InvoiceStatus } from "@/types/api";
 
-type Filter = "all" | "overdue" | InvoiceStatus;
+type Filter = "all" | "draft" | "issued" | "partially_paid" | "paid" | "cancelled_credited";
 type View = { kind: "list" } | { kind: "editor"; invoice: InvoiceRead | null } | { kind: "detail"; invoice: InvoiceRead };
+
+/** Tage seit dem Fälligkeitsdatum (für «überfällig seit …»), nie negativ. */
+function daysSince(dueIso: string): number {
+  const due = new Date(`${dueIso}T00:00:00Z`).getTime();
+  const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`).getTime();
+  return Math.max(0, Math.round((today - due) / 86_400_000));
+}
 
 /**
  * Kasse › Rechnungen (F4, 1.18): Liste mit Status und Summen, Editor für Entwürfe, Detailansicht
@@ -51,6 +61,7 @@ export function InvoicesView({
 
   const [list, setList] = useState<InvoiceListResponse>(initialList);
   const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
   const [view, setView] = useState<View>({ kind: "list" });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -60,7 +71,10 @@ export function InvoicesView({
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (next === "overdue") params.set("overdue", "true");
+      // Einzelstatus serverseitig filtern; «Storniert/Gutgeschrieben» fasst zwei Status zusammen
+      // und wird serverseitig über ?closed=true gefiltert (sonst fiele bei >500 Rechnungen ein Teil
+      // aus dem 500er-Fenster).
+      if (next === "cancelled_credited") params.set("closed", "true");
       else if (next !== "all") params.set("status", next);
       const query = params.toString();
       const data = await browserApiFetch<InvoiceListResponse>(bk(`/api/finance/invoices${query ? `?${query}` : ""}`));
@@ -77,6 +91,15 @@ export function InvoicesView({
     void reload(next);
   }
 
+  const visibleInvoices = useMemo(() => {
+    // Status-Filter läuft serverseitig (inkl. ?closed für Storniert/Gutgeschrieben); hier nur die Suche.
+    const term = search.trim().toLowerCase();
+    if (!term) return list.invoices;
+    return list.invoices.filter(
+      (inv) => (inv.number ?? "").toLowerCase().includes(term) || inv.recipient_name.toLowerCase().includes(term)
+    );
+  }, [list.invoices, search]);
+
   async function openDetail(id: string) {
     try {
       const invoice = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${id}`);
@@ -84,6 +107,27 @@ export function InvoicesView({
     } catch (error) {
       showToast(financeErrorMessage(error, t, "invoices.loadFailed"), "error");
     }
+  }
+
+  async function downloadPdf(invoice: InvoiceListItem) {
+    try {
+      await getAndDownload(`/api/finance/invoices/${invoice.id}/pdf`, `${(invoice.number ?? "Rechnung").replace("/", "-")}.pdf`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("invoices.pdfFailed"), "error");
+    }
+  }
+
+  function dispatchLabel(invoice: InvoiceListItem) {
+    if (invoice.status === "draft" || !invoice.delivery_channel) return <span className="muted">–</span>;
+    return <span className="invoice-dispatch">{t(`invoices.dispatch.${invoice.delivery_channel}`)}</span>;
+  }
+
+  function rowActions(invoice: InvoiceListItem): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ label: t("invoices.actionOpen"), onClick: () => void openDetail(invoice.id) }];
+    if (invoice.status !== "draft") {
+      items.push({ label: t("invoices.downloadPdf"), onClick: () => void downloadPdf(invoice) });
+    }
+    return items;
   }
 
   const lead = t("invoices.lead");
@@ -174,18 +218,28 @@ export function InvoicesView({
             <>
               <FilterTabs<Filter>
                 options={[
-                  { value: "all", label: t("invoices.filterAll") },
-                  { value: "overdue", label: t("invoices.overdue") },
-                  { value: "draft", label: t("invoices.status.draft") },
-                  { value: "issued", label: t("invoices.status.issued") },
-                  { value: "partially_paid", label: t("invoices.status.partially_paid") },
-                  { value: "paid", label: t("invoices.status.paid") },
-                  { value: "cancelled", label: t("invoices.status.cancelled") },
+                  { value: "all", label: t("invoices.filterAll"), count: summary.all_count },
+                  { value: "draft", label: t("invoices.status.draft"), count: summary.status_counts?.draft ?? 0 },
+                  { value: "issued", label: t("invoices.status.issued"), count: summary.status_counts?.issued ?? 0 },
+                  { value: "partially_paid", label: t("invoices.status.partially_paid"), count: summary.status_counts?.partially_paid ?? 0 },
+                  { value: "paid", label: t("invoices.status.paid"), count: summary.status_counts?.paid ?? 0 },
+                  {
+                    value: "cancelled_credited",
+                    label: t("invoices.filterCancelledCredited"),
+                    count: (summary.status_counts?.cancelled ?? 0) + (summary.status_counts?.credited ?? 0),
+                  },
                 ]}
                 value={filter}
                 onChange={changeFilter}
                 variant="chips"
                 ariaLabel={t("invoices.filterAria")}
+              />
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={t("invoices.searchPlaceholder")}
+                clearLabel={t("invoices.searchClear")}
+                className="invoice-search"
               />
               <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)} data-help-id="finances.invoices.settings">
                 {t("invoices.settings")}
@@ -198,14 +252,16 @@ export function InvoicesView({
             t("invoices.colNumber"),
             t("invoices.colRecipient"),
             t("invoices.colDate"),
+            t("invoices.colDue"),
             { key: "total", label: t("invoices.colTotal"), numeric: true },
             { key: "open", label: t("invoices.colOpen"), numeric: true },
-            t("invoices.colDue"),
             t("invoices.colStatus"),
+            t("invoices.colDispatch"),
+            { key: "actions", label: t("invoices.colActions"), header: <span className="sr-only">{t("invoices.colActions")}</span> },
           ]}
           emptyMessage={loading ? t("invoices.loading") : t("invoices.empty")}
         >
-          {list.invoices.map((invoice) => (
+          {visibleInvoices.map((invoice) => (
             <tr key={invoice.id}>
               <td>
                 <button type="button" className="table-row-link" onClick={() => openDetail(invoice.id)}>
@@ -214,11 +270,20 @@ export function InvoicesView({
               </td>
               <td>{invoice.recipient_name}</td>
               <td className="num">{invoice.issue_date ? formatDate(invoice.issue_date) : "–"}</td>
+              <td className="num">
+                {invoice.due_date ? formatDate(invoice.due_date) : "–"}
+                {invoice.overdue && invoice.due_date ? (
+                  <span className="invoice-overdue-note">{t("invoices.overdueSince", { days: daysSince(invoice.due_date) })}</span>
+                ) : null}
+              </td>
               <td className="num num-end">{money(invoice.total_rappen)}</td>
               <td className="num num-end">{money(invoice.open_rappen)}</td>
-              <td className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</td>
               <td>
                 <InvoiceStatusBadge status={invoice.status} overdue={invoice.overdue} />
+              </td>
+              <td>{dispatchLabel(invoice)}</td>
+              <td>
+                <ActionMenu items={rowActions(invoice)} ariaLabel={t("invoices.rowActionsAria", { number: invoice.number ?? t("invoices.draftLabel") })} />
               </td>
             </tr>
           ))}

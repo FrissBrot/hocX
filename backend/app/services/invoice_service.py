@@ -220,6 +220,7 @@ def create_draft(
     message: str | None,
     event_public_id: uuid.UUID | None,
     line_inputs: list[dict],
+    draft_issue_date: date | None = None,
 ) -> Invoice:
     book = _book(db, tenant_id, book_id)
     currency = (currency or book.currency or "CHF").upper()
@@ -255,6 +256,7 @@ def create_draft(
         reference_type="NON",
         message=(message or None),
         event_id=event_internal,
+        draft_issue_date=draft_issue_date,
         created_by=actor_user_id,
         updated_by=actor_user_id,
     )
@@ -275,11 +277,15 @@ def update_draft(
     line_inputs: list[dict] | None = None,
     recipient_user_public_id: uuid.UUID | None = None,
     third_party: dict | None = None,
+    draft_issue_date: date | None = None,
+    set_draft_issue_date: bool = False,
 ) -> Invoice:
     if invoice.status != "draft":
         raise InvoiceError("Nur Entwürfe lassen sich ändern.", code="not_draft")
     if message is not None:
         invoice.message = message or None
+    if set_draft_issue_date:
+        invoice.draft_issue_date = draft_issue_date
     if clear_event:
         invoice.event_id = None
     elif event_public_id is not None:
@@ -354,7 +360,8 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     if not lines:
         raise InvoiceError("Die Rechnung hat keine Positionen.", code="no_lines")
     book = _book(db, invoice.tenant_id, invoice.book_id)
-    issue = issue_date or date.today()
+    # Rangfolge: ausdrücklich übergebenes Datum > im Entwurf geplantes Datum > heute.
+    issue = issue_date or invoice.draft_issue_date or date.today()
     invoice.issue_date = issue
     invoice.due_date = issue + timedelta(days=int(book.payment_terms_days or 30))
     invoice.issued_at = _now()
