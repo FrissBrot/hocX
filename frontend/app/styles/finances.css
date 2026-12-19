@@ -815,8 +815,14 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 .finance-receipt-actions { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 .finance-receipt-empty { margin: 0; font-size: var(--text-sm); }
 .finance-receipt-add { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-/* «Felder aus Beleg übernehmen» (1.18): lokale Belegerkennung, unter der Belegliste */
-.finance-receipt-scan { margin-top: var(--space-2); }
+/* «Felder aus Beleg übernehmen» (1.18): lokale Belegerkennung, unter der Belegliste.
+   Knopf und der Status-Hinweis (gelesen / übernommen / nichts / Fehler) stehen untereinander. */
+.finance-receipt-scan-row { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.finance-receipt-scan { justify-self: start; }
+/* Felder, die die OCR gefüllt hat: blauer Rahmen und Hinweis «aus Beleg · bitte prüfen». */
+.finance-scan-mark { color: var(--accent); }
+.finance-scan-marked input,
+.finance-scan-marked .date-input-field { border-color: var(--accent); }
 /* «Foto aufnehmen» nur auf Geräten mit Kamera-Bedienung (Touch); am Desktop reicht «Beleg hinzufügen» */
 @media (hover: hover) and (pointer: fine) {
   .finance-receipt-camera { display: none; }

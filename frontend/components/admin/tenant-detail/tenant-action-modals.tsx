@@ -8,6 +8,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch, stepUpHeaders } from "@/lib/admin-step-up";
@@ -340,15 +341,13 @@ export function TenantFinanceArchiveModal({ tenant, onClose }: { tenant: AdminTe
             <p className="field-help" role="status">{t("financeArchiveBuilding")}</p>
           ) : job.status === "done" ? (
             <>
-              <p className="field-help" role="status">
-                {t("financeArchiveReady", { books: job.books, years: job.years, invoices: job.invoices })}
-              </p>
+              <StatusBanner tone="success" message={t("financeArchiveReady", { books: job.books, years: job.years, invoices: job.invoices })} />
               {job.receipts_missing > 0 ? (
-                <p className="field-help">{t("financeArchiveReceiptsMissing", { count: job.receipts_missing })}</p>
+                <StatusBanner tone="warning" message={t("financeArchiveReceiptsMissing", { count: job.receipts_missing })} />
               ) : null}
             </>
           ) : (
-            <p className="field-help">{t("financeArchiveExpired")}</p>
+            <StatusBanner tone="info" message={t("financeArchiveExpired")} />
           )}
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={onClose}>{t("cancel")}</button>
@@ -359,7 +358,7 @@ export function TenantFinanceArchiveModal({ tenant, onClose }: { tenant: AdminTe
         </div>
       ) : (
         <form className="grid" onSubmit={start}>
-          {job?.status === "failed" ? <p className="field-help">{t("financeArchiveFailed")}</p> : null}
+          {job?.status === "failed" ? <StatusBanner tone="error" message={t("financeArchiveFailed")} /> : null}
           <label className="field-stack">
             <span className="field-label">{t("financeArchivePasswordLabel")}</span>
             <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />

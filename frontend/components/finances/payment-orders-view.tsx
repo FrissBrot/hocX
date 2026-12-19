@@ -8,11 +8,13 @@ import { useSearchParams } from "next/navigation";
 
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
@@ -31,6 +33,26 @@ import type {
 type View = { kind: "list" } | { kind: "editor"; order: PaymentOrderRead };
 
 const REFERENCE_TYPES: PaymentReferenceType[] = ["QRR", "SCOR", "NON"];
+
+/** pain.001-Datei vom Server holen und im Browser speichern (gemeinsam für Liste und Editor).
+ *  hocX sendet nichts an die Bank - die Datei lädt der Nutzer selbst ins E-Banking hoch. */
+async function savePain001File(id: string): Promise<boolean> {
+  const res = await fetch(`${browserApiBaseUrl}/api/finance/payment-orders/${id}/pain001`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) return false;
+  const blob = await res.blob();
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name ?? `pain001-${id}.xml`;
+  link.click();
+  URL.revokeObjectURL(url);
+  return true;
+}
 
 /**
  * Kasse › Zahlungsaufträge (Paket 9, 1.18): Liste der Aufträge, Editor mit Zahlungszeilen und der
@@ -96,25 +118,12 @@ export function PaymentOrdersView({
   async function downloadPain001(id: string) {
     setBusy(true);
     try {
-      const res = await fetch(`${browserApiBaseUrl}/api/finance/payment-orders/${id}/pain001`, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!res.ok) {
+      if (await savePain001File(id)) {
+        showToast(t("paymentOrders.downloadStarted"), "success");
+        await reload();
+      } else {
         showToast(t("paymentOrders.downloadFailed"), "error");
-        return;
       }
-      const blob = await res.blob();
-      const disposition = res.headers.get("content-disposition") ?? "";
-      const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name ?? `pain001-${id}.xml`;
-      link.click();
-      URL.revokeObjectURL(url);
-      showToast(t("paymentOrders.downloadStarted"), "success");
-      await reload();
     } catch {
       showToast(t("paymentOrders.downloadFailed"), "error");
     } finally {
@@ -170,7 +179,7 @@ export function PaymentOrdersView({
                 <button type="button" className="po-link" onClick={() => void openOrder(order.id)}>{order.title}</button>
               </td>
               <td>
-                <Badge variant={order.status === "exported" ? "success" : "neutral"}>
+                <Badge variant={order.status === "exported" ? "info" : "neutral"} dot={order.status === "exported"}>
                   {order.status === "exported" ? t("paymentOrders.statusExported") : t("paymentOrders.statusDraft")}
                 </Badge>
               </td>
@@ -178,23 +187,24 @@ export function PaymentOrdersView({
               <td className="num num-end">{money(order.total_rappen)}</td>
               <td className="num">{order.execution_date ? formatDate(order.execution_date) : "–"}</td>
               <td className="po-row-actions">
-                <button
-                  type="button"
-                  className="button-secondary button-ghost"
-                  disabled={busy || order.line_count === 0}
-                  onClick={() => void downloadPain001(order.id)}
+                <ActionMenu
+                  ariaLabel={t("paymentOrders.rowActions", { title: order.title })}
                   data-help-id="finances.payment_orders.download"
-                >
-                  {t("paymentOrders.download")}
-                </button>
-                <button type="button" className="button-secondary button-ghost" onClick={() => void openOrder(order.id)}>
-                  {t("paymentOrders.editOrder")}
-                </button>
-                {canWrite ? (
-                  <button type="button" className="button-secondary button-ghost" onClick={() => void deleteOrder(order.id)}>
-                    {t("paymentOrders.deleteLabel")}
-                  </button>
-                ) : null}
+                  items={[
+                    {
+                      label: order.status === "exported" ? t("paymentOrders.redownload") : t("paymentOrders.download"),
+                      onClick: () => void downloadPain001(order.id),
+                      disabled: busy || order.line_count === 0,
+                    },
+                    // Heruntergeladene Aufträge sind gesperrt: nur noch «Erneut herunterladen».
+                    ...(order.status === "exported"
+                      ? []
+                      : [{ label: t("paymentOrders.editOrder"), onClick: () => void openOrder(order.id) }]),
+                    ...(canWrite && order.status !== "exported"
+                      ? [{ label: t("paymentOrders.deleteLabel"), onClick: () => void deleteOrder(order.id), danger: true, separatorBefore: true }]
+                      : []),
+                  ]}
+                />
               </td>
             </tr>
           ))}
@@ -245,10 +255,28 @@ function OrderEditor({
 
   const [headerOpen, setHeaderOpen] = useState(false);
   const [lineEditor, setLineEditor] = useState<{ line: PaymentOrderRead["lines"][number] | null } | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const exported = order.status === "exported";
 
   async function refresh() {
     const next = await browserApiFetch<PaymentOrderRead>(`/api/finance/payment-orders/${order.id}`);
     onChange(next);
+  }
+
+  async function download() {
+    setDownloading(true);
+    try {
+      if (await savePain001File(order.id)) {
+        showToast(t("paymentOrders.downloadStarted"), "success");
+        await refresh();
+      } else {
+        showToast(t("paymentOrders.downloadFailed"), "error");
+      }
+    } catch {
+      showToast(t("paymentOrders.downloadFailed"), "error");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   async function removeLine(lineId: string) {
@@ -267,13 +295,28 @@ function OrderEditor({
       <div className="po-editor-head">
         <button type="button" className="button-secondary button-ghost" onClick={onBack} aria-label={t("paymentOrders.back")}>←</button>
         <h1 className="po-editor-title">{order.title}</h1>
-        <Badge variant={order.status === "exported" ? "success" : "neutral"}>
-          {order.status === "exported" ? t("paymentOrders.statusExported") : t("paymentOrders.statusDraft")}
+        <Badge variant={exported ? "info" : "neutral"} dot={exported}>
+          {exported ? t("paymentOrders.statusExported") : t("paymentOrders.statusDraft")}
         </Badge>
-        {canWrite ? (
-          <button type="button" className="button-secondary" onClick={() => setHeaderOpen(true)}>{t("paymentOrders.editOrder")}</button>
-        ) : null}
+        <div className="po-editor-actions">
+          {canWrite && !exported ? (
+            <button type="button" className="button-secondary" onClick={() => setHeaderOpen(true)}>{t("paymentOrders.editOrder")}</button>
+          ) : null}
+          <button
+            type="button"
+            className={exported ? "button-secondary" : "button-primary"}
+            disabled={downloading || order.line_count === 0}
+            onClick={() => void download()}
+            data-help-id="finances.payment_orders.download"
+          >
+            {exported ? t("paymentOrders.redownload") : t("paymentOrders.download")}
+          </button>
+        </div>
       </div>
+
+      {exported && order.exported_at ? (
+        <StatusBanner tone="info" message={t("paymentOrders.lockedHint", { date: formatDate(order.exported_at) })} />
+      ) : null}
 
       <section className="panel">
         <dl className="po-summary">
@@ -287,8 +330,8 @@ function OrderEditor({
       <section className="panel">
         <DataToolbar
           title={t("paymentOrders.linesTitle")}
-          actions={canWrite ? (
-            <button type="button" className="button-primary" onClick={() => setLineEditor({ line: null })}>
+          actions={canWrite && !exported ? (
+            <button type="button" className="button-secondary" onClick={() => setLineEditor({ line: null })}>
               {t("paymentOrders.addLine")}
             </button>
           ) : undefined}
@@ -299,7 +342,7 @@ function OrderEditor({
             t("paymentOrders.creditorIbanLabel"),
             t("paymentOrders.referenceTypeLabel"),
             { key: "amount", label: t("paymentOrders.amountLabel"), numeric: true },
-            ...(canWrite ? [{ key: "actions", label: "" }] : []),
+            ...(canWrite && !exported ? [{ key: "actions", label: "" }] : []),
           ]}
           emptyMessage={t("paymentOrders.noLines")}
         >
@@ -309,7 +352,7 @@ function OrderEditor({
               <td className="po-iban">{line.creditor_iban}</td>
               <td>{line.reference_type === "NON" ? (line.message || "–") : `${line.reference_type} ${line.reference ?? ""}`}</td>
               <td className="num num-end">{money(line.amount_rappen)}</td>
-              {canWrite ? (
+              {canWrite && !exported ? (
                 <td className="po-row-actions">
                   <button type="button" className="button-secondary button-ghost" onClick={() => setLineEditor({ line })}>{t("paymentOrders.editLine")}</button>
                   <button type="button" className="button-secondary button-ghost" onClick={() => void removeLine(line.id)}>{t("paymentOrders.deleteLabel")}</button>
@@ -470,7 +513,6 @@ function LineEditorModal({
     message: line?.message ?? "",
   });
   const [saving, setSaving] = useState(false);
-  const refTypeOptions = REFERENCE_TYPES.map((value) => ({ id: value, label: t(`paymentOrders.ref${value}`) }));
 
   return (
     <Modal open title={line ? t("paymentOrders.editLine") : t("paymentOrders.addLine")} onClose={onClose} size="wide">
@@ -530,25 +572,26 @@ function LineEditorModal({
           <span className="field-label">{`${t("paymentOrders.amountLabel")} (${currency})`}</span>
           <input value={form.amount} inputMode="decimal" required placeholder="0.00" onChange={(e) => setForm((v) => ({ ...v, amount: e.target.value }))} />
         </label>
-        <label className="field-stack">
-          <span className="field-label">{t("paymentOrders.referenceTypeLabel")}</span>
-          <SearchableSelect
-            options={refTypeOptions}
-            getId={(o) => o.id}
-            getLabel={(o) => o.label}
+        <div className="field-stack">
+          <span className="field-label" id="po-reference-type">{t("paymentOrders.referenceTypeLabel")}</span>
+          <SegmentedControl<PaymentReferenceType>
+            aria-labelledby="po-reference-type"
+            options={REFERENCE_TYPES.map((value) => ({ value, label: t(`paymentOrders.ref${value}`) }))}
             value={form.reference_type}
-            onChange={(o) => setForm((v) => ({ ...v, reference_type: (o?.id ?? "NON") as PaymentReferenceType }))}
+            onChange={(value) => setForm((v) => ({ ...v, reference_type: value }))}
           />
-        </label>
+        </div>
         {form.reference_type === "NON" ? (
           <label className="field-stack">
             <span className="field-label">{t("paymentOrders.messageLabel")}</span>
             <input value={form.message} maxLength={140} onChange={(e) => setForm((v) => ({ ...v, message: e.target.value }))} />
+            <span className="field-help">{t("paymentOrders.messageHelp")}</span>
           </label>
         ) : (
           <label className="field-stack">
             <span className="field-label">{t("paymentOrders.referenceLabel")}</span>
             <input value={form.reference} maxLength={35} required autoComplete="off" onChange={(e) => setForm((v) => ({ ...v, reference: e.target.value }))} />
+            <span className="field-help">{form.reference_type === "QRR" ? t("paymentOrders.refHelpQRR") : t("paymentOrders.refHelpSCOR")}</span>
           </label>
         )}
         <div className="modal-actions">

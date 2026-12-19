@@ -46,6 +46,15 @@
   flex: 1 1 auto;
 }
 
+/* Aktionen rechts im Editor-Kopf: Bearbeiten (sekundär) und der Primärknopf
+   «pain.001 herunterladen» (Design 1.18 Zahlungsaufträge, Editor). */
+.po-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .po-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

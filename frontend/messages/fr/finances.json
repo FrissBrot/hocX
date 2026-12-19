@@ -779,7 +779,8 @@
       "applied": "Champs repris du justificatif",
       "nothing": "Aucun champ n’a été reconnu dans le justificatif.",
       "failed": "Le justificatif n’a pas pu être lu.",
-      "unavailable": "La reconnaissance des justificatifs est actuellement indisponible."
+      "unavailable": "La reconnaissance des justificatifs est actuellement indisponible.",
+      "fieldMark": "du justificatif · à vérifier"
     },
     "remove": "Retirer",
     "removeNamed": "Retirer {name}",
@@ -2068,6 +2069,12 @@
     "statusDraft": "Brouillon",
     "statusExported": "Téléchargé",
     "download": "Télécharger pain.001",
+    "redownload": "Télécharger à nouveau",
+    "rowActions": "Actions pour « {title} »",
+    "lockedHint": "Téléchargé le {date}. L'ordre est verrouillé ; crée un nouvel ordre pour le modifier.",
+    "refHelpQRR": "Les 27 chiffres figurant sur la section paiement de la facture QR.",
+    "refHelpSCOR": "Creditor Reference (ISO 11649), commence par RF.",
+    "messageHelp": "Apparaît sur le relevé de compte du bénéficiaire.",
     "downloadStarted": "Téléchargement du fichier",
     "downloadFailed": "Le fichier n'a pas pu être créé",
     "orderTitleLabel": "Désignation",
