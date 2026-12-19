@@ -157,49 +157,62 @@ export function TransferModal({ books, onClose, onDone }: Props) {
     >
       <form id="finance-transfer-form" className="finance-transfer-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <p className="muted">{t("transfer.lead")}</p>
+        <div className="finance-transfer-sides">
+          <fieldset className="finance-transfer-side">
+            <legend className="finance-transfer-side-title">{t("transfer.sideFrom")}</legend>
+            <label className="field-stack">
+              <span className="field-label">{t("transfer.fromBook")}</span>
+              <SearchableSelect<FinanceBook, string>
+                options={active}
+                getId={(book) => book.id}
+                getLabel={bookLabel}
+                value={fromBookId}
+                onChange={(book) => setFromBookId(book?.id ?? null)}
+              />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("transfer.fromAccount")}</span>
+              <SearchableSelect<FinanceAccount, string>
+                options={fromAccounts}
+                getId={(account) => account.id}
+                getLabel={accountLabel}
+                value={fromAccountId}
+                onChange={(account) => setFromAccountId(account?.id ?? null)}
+                placeholder={t("transfer.accountPlaceholder")}
+              />
+            </label>
+          </fieldset>
+          <span className="finance-transfer-arrow" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+          <fieldset className="finance-transfer-side">
+            <legend className="finance-transfer-side-title">{t("transfer.sideTo")}</legend>
+            <label className="field-stack">
+              <span className="field-label">{t("transfer.toBook")}</span>
+              <SearchableSelect<FinanceBook, string>
+                options={active}
+                getId={(book) => book.id}
+                getLabel={bookLabel}
+                value={toBookId}
+                onChange={(book) => setToBookId(book?.id ?? null)}
+              />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("transfer.toAccount")}</span>
+              <SearchableSelect<FinanceAccount, string>
+                options={toAccounts}
+                getId={(account) => account.id}
+                getLabel={accountLabel}
+                value={toAccountId}
+                onChange={(account) => setToAccountId(account?.id ?? null)}
+                placeholder={t("transfer.accountPlaceholder")}
+              />
+            </label>
+          </fieldset>
+        </div>
         <div className="finance-transfer-grid">
-          <label className="field-stack">
-            <span className="field-label">{t("transfer.fromBook")}</span>
-            <SearchableSelect<FinanceBook, string>
-              options={active}
-              getId={(book) => book.id}
-              getLabel={bookLabel}
-              value={fromBookId}
-              onChange={(book) => setFromBookId(book?.id ?? null)}
-            />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("transfer.fromAccount")}</span>
-            <SearchableSelect<FinanceAccount, string>
-              options={fromAccounts}
-              getId={(account) => account.id}
-              getLabel={accountLabel}
-              value={fromAccountId}
-              onChange={(account) => setFromAccountId(account?.id ?? null)}
-              placeholder={t("transfer.accountPlaceholder")}
-            />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("transfer.toBook")}</span>
-            <SearchableSelect<FinanceBook, string>
-              options={active}
-              getId={(book) => book.id}
-              getLabel={bookLabel}
-              value={toBookId}
-              onChange={(book) => setToBookId(book?.id ?? null)}
-            />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("transfer.toAccount")}</span>
-            <SearchableSelect<FinanceAccount, string>
-              options={toAccounts}
-              getId={(account) => account.id}
-              getLabel={accountLabel}
-              value={toAccountId}
-              onChange={(account) => setToAccountId(account?.id ?? null)}
-              placeholder={t("transfer.accountPlaceholder")}
-            />
-          </label>
           <label className="field-stack">
             <span className="field-label">{t("transfer.amount")}</span>
             <input className="finance-transfer-amount num" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus />
