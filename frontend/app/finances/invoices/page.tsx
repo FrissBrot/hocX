@@ -21,7 +21,7 @@ export default async function FinanceInvoicesPage({ searchParams }: { searchPara
   ]);
   const emptyList: InvoiceListResponse = {
     invoices: [],
-    summary: { open_count: 0, open_rappen: 0, overdue_count: 0, overdue_rappen: 0, paid_count: 0, paid_rappen: 0 },
+    summary: { open_count: 0, open_rappen: 0, overdue_count: 0, overdue_rappen: 0, paid_count: 0, paid_rappen: 0, all_count: 0, status_counts: {} },
   };
   return (
     <AppShell initialSession={session}>

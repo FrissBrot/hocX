@@ -3358,6 +3358,8 @@ class Invoice(Base):
     paid_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
     issue_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)
+    # Geplantes Rechnungsdatum im Entwurf (Rechnungs-Editor v2); beim Ausstellen wird es zu issue_date.
+    draft_issue_date: Mapped[date | None] = mapped_column(Date)
     reference: Mapped[str | None] = mapped_column(Text)
     reference_type: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'NON'"), default="NON")
     message: Mapped[str | None] = mapped_column(Text)

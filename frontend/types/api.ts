@@ -3115,6 +3115,8 @@ export type InvoiceAddress = {
   country: string;
 };
 
+export type InvoiceDeliveryChannel = "email" | "print" | "app";
+
 export type InvoiceListItem = {
   id: string;
   number: string | null;
@@ -3126,6 +3128,7 @@ export type InvoiceListItem = {
   issue_date: string | null;
   due_date: string | null;
   overdue: boolean;
+  delivery_channel: InvoiceDeliveryChannel | null;
 };
 
 export type InvoiceSummary = {
@@ -3135,6 +3138,16 @@ export type InvoiceSummary = {
   overdue_rappen: number;
   paid_count: number;
   paid_rappen: number;
+  all_count: number;
+  status_counts: Partial<Record<InvoiceStatus, number>>;
+};
+
+/** Wählbare Empfängerperson im Rechnungs-Editor (nur Name + Ja/Nein-Merkmale, keine Kontaktdaten). */
+export type InvoiceRecipientOption = {
+  id: string;
+  display_name: string;
+  has_address: boolean;
+  has_email: boolean;
 };
 
 export type InvoiceListResponse = {
@@ -3255,6 +3268,7 @@ export type InvoiceRead = {
   open_rappen: number;
   issue_date: string | null;
   due_date: string | null;
+  draft_issue_date: string | null;
   reference: string | null;
   reference_type: InvoiceReferenceType;
   message: string | null;

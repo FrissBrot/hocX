@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
+import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/finances/invoice-a4-preview";
 import { Badge } from "@/components/ui/badge";
+import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { browserApiFetch } from "@/lib/api/client";
 import { parseAmountInput } from "@/lib/utils/amount";
-import { formatMoney } from "@/lib/utils/format";
+import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { useToast } from "@/contexts/toast-context";
 import type {
   FinanceEventOption,
   InvoiceLineInput,
   InvoiceRead,
+  InvoiceRecipientOption,
+  InvoiceSettings,
   LedgerAccountChart,
   LedgerAccountNode,
-  ParticipantSummary,
 } from "@/types/api";
 
 type RecipientMode = "member" | "third_party";
@@ -29,6 +32,23 @@ function toRappen(input: string): number | null {
   const amount = parseAmountInput(input);
   if (amount === null) return null;
   return Math.round(amount * 100);
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** ISO-Datum um Tage verschieben (reine Anzeige, UTC-stabil). */
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** IBAN in Vierergruppen für die Anzeige. */
+function groupIban(iban: string): string {
+  const clean = iban.replace(/\s+/g, "");
+  return clean.replace(/(.{4})/g, "$1 ").trim();
 }
 
 /** Anzeigename eines Ertragskontos aus dem Kontenplan (Nummer + Name), ohne i18n-Abhängigkeit. */
@@ -65,9 +85,10 @@ function lineFrom(line: InvoiceRead["lines"][number]): LineDraft {
 }
 
 /**
- * Editor für eine Rechnung im Entwurf (F4, 1.18): Empfänger (Mitglied oder Dritt-Adresse),
- * Nachricht, Positionen und eine Live-Vorschau mit Summen. Speichern legt den Entwurf an bzw.
- * aktualisiert ihn; Ausstellen/Senden/… folgen in der Detailansicht.
+ * Editor für eine Rechnung im Entwurf (Rechnungs-Editor v2, F4/Paket 10): Empfänger-Picker
+ * (Person oder Dritt-Adresse), Rechnungsdatum, Betreff, Positionen, Zahlungsangaben und eine
+ * A4-QR-Live-Vorschau. Der Entwurf wird automatisch gespeichert; «Ausstellen» vergibt Nummer und
+ * Referenz serverseitig. Adressinhalte von Personen bleiben hinter dem Kontaktdaten-Recht.
  */
 export function InvoiceEditor({
   bk,
@@ -87,12 +108,14 @@ export function InvoiceEditor({
   const showToast = useToast();
   const money = (rp: number | null | undefined) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
 
-  const [members, setMembers] = useState<ParticipantSummary[]>([]);
+  const [recipients, setRecipients] = useState<InvoiceRecipientOption[]>([]);
   const [incomeAccounts, setIncomeAccounts] = useState<LedgerAccountNode[]>([]);
-  const [saving, setSaving] = useState(false);
+  const [settings, setSettings] = useState<InvoiceSettings | null>(null);
 
-  // Entwurf eines Mitglieds hat keine erfasste Adresse (recipient_has_address = false);
-  // eine Dritt-Adresse hat eine. Neue Rechnung startet mit der Mitglied-Auswahl.
+  // Aktueller serverseitiger Stand (nach dem ersten Autosave gesetzt); liefert id, Nummer, Konto,
+  // Referenz und den Empfänger-Snapshot (Adresse nur mit Kontaktdaten-Recht sichtbar).
+  const [current, setCurrent] = useState<InvoiceRead | null>(invoice);
+
   const [mode, setMode] = useState<RecipientMode>(invoice && invoice.recipient_has_address ? "third_party" : "member");
   const [recipientUserId, setRecipientUserId] = useState<string | null>(null);
   const [tp, setTp] = useState({
@@ -106,41 +129,65 @@ export function InvoiceEditor({
     language: "de" as Language,
   });
   const [message, setMessage] = useState(invoice?.message ?? "");
+  const [issueDate, setIssueDate] = useState(invoice?.draft_issue_date ?? "");
   const [invoiceEventId, setInvoiceEventId] = useState<string | null>(invoice?.event_id ?? null);
   const [lines, setLines] = useState<LineDraft[]>(invoice && invoice.lines.length > 0 ? invoice.lines.map(lineFrom) : [emptyLine()]);
 
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
+
   useEffect(() => {
-    browserApiFetch<ParticipantSummary[]>("/api/participants?limit=500")
-      .then((data) => setMembers(data ?? []))
-      .catch(() => setMembers([]));
+    browserApiFetch<InvoiceRecipientOption[]>("/api/finance/invoices/recipients")
+      .then((data) => setRecipients(data ?? []))
+      .catch(() => setRecipients([]));
     browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
       .then((chart) => setIncomeAccounts((chart?.accounts ?? []).filter((a) => a.kind === "income" && !a.is_group && !a.is_archived)))
       .catch(() => setIncomeAccounts([]));
+    browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"))
+      .then((data) => setSettings(data ?? null))
+      .catch(() => setSettings(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function updateLine(key: string, patch: Partial<LineDraft>) {
-    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+    setLines((cur) => cur.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   }
 
-  const lineAmount = (line: LineDraft): number | null => {
+  const lineAmount = useCallback((line: LineDraft): number | null => {
     const unit = toRappen(line.unit);
     const quantity = parseAmountInput(line.quantity);
     if (unit === null || quantity === null) return null;
     return Math.round(unit * quantity);
-  };
+  }, []);
 
-  const total = useMemo(() => lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0), [lines]);
+  const total = useMemo(() => lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0), [lines, lineAmount]);
+
+  const selectedRecipient = useMemo(
+    () => recipients.find((r) => r.id === recipientUserId) ?? null,
+    [recipients, recipientUserId]
+  );
 
   const thirdPartyValid = tp.name.trim() !== "" && tp.postal_code.trim() !== "" && tp.town.trim() !== "";
-  // Beim Bearbeiten darf die bestehende Empfänger-Person stehen bleiben (recipientUserId ist dann
-  // null = unverändert); eine neue Rechnung braucht eine Auswahl.
-  const recipientValid = mode === "member" ? recipientUserId !== null || invoice !== null : thirdPartyValid;
-  const linesValid = lines.length > 0 && lines.every((line) => line.description.trim() !== "" && line.income_account_id !== null && lineAmount(line) !== null && (lineAmount(line) ?? 0) >= 0);
-  const canSave = recipientValid && linesValid && !saving;
+  const recipientValid = mode === "member" ? recipientUserId !== null || current !== null : thirdPartyValid;
+  const linesValid =
+    lines.length > 0 &&
+    lines.every((line) => line.description.trim() !== "" && line.income_account_id !== null && lineAmount(line) !== null && (lineAmount(line) ?? 0) >= 0);
+  const formValid = recipientValid && linesValid && total > 0;
 
-  // Empfänger-Teil der Anfrage. Bei «Mitglied» ohne neue Auswahl (nur beim Bearbeiten) leer =
-  // bestehender Empfänger bleibt.
+  // Gläubiger/Konto: aus dem gespeicherten Stand (Snapshot), sonst aus den Buch-Einstellungen.
+  const creditorIbanRaw = current?.account || settings?.qr_iban || "";
+  const hasIban = creditorIbanRaw.trim() !== "";
+  const creditorIban = hasIban ? groupIban(creditorIbanRaw) : "";
+  const ibanType = current?.account_type ?? settings?.qr_iban_type ?? "none";
+  const referenceIsQrr = ibanType === "qr_iban";
+  const termsDays = settings?.payment_terms_days ?? 30;
+  const dueIso = issueDate ? addDaysIso(issueDate, termsDays) : current?.due_date ?? null;
+  const reminder1 = dueIso ? addDaysIso(dueIso, 10) : null;
+  const reminder2 = dueIso ? addDaysIso(dueIso, 30) : null;
+
   function recipientPayload(): Record<string, unknown> {
     if (mode === "member") return recipientUserId ? { recipient_user_id: recipientUserId } : {};
     return { third_party: { ...tp, email: tp.email.trim() || null } };
@@ -156,46 +203,146 @@ export function InvoiceEditor({
     }));
   }
 
-  async function save() {
-    if (!canSave) return;
+  // --- Autosave ------------------------------------------------------------------------------
+  const savingRef = useRef(false);
+  const dirtyRef = useRef(false);
+  const idRef = useRef<string | null>(invoice?.id ?? null);
+
+  const persist = useCallback(async (): Promise<InvoiceRead | null> => {
+    if (savingRef.current) return null;
+    savingRef.current = true;
     setSaving(true);
+    setSaveError(false);
     try {
       const recipient = recipientPayload();
+      const body = {
+        ...recipient,
+        message: message.trim() || null,
+        event_id: invoiceEventId,
+        draft_issue_date: issueDate || null,
+        set_draft_issue_date: true,
+        lines: buildLines(),
+      };
       let saved: InvoiceRead;
-      if (invoice) {
-        saved = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}`, {
+      if (idRef.current) {
+        saved = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${idRef.current}`, {
           method: "PATCH",
-          body: JSON.stringify({
-            ...recipient,
-            message: message.trim() || null,
-            event_id: invoiceEventId,
-            clear_event: invoiceEventId === null,
-            lines: buildLines(),
-          }),
+          body: JSON.stringify({ ...body, clear_event: invoiceEventId === null }),
         });
       } else {
         saved = await browserApiFetch<InvoiceRead>(bk("/api/finance/invoices"), {
           method: "POST",
-          body: JSON.stringify({
-            ...recipient,
-            currency: "CHF",
-            message: message.trim() || null,
-            event_id: invoiceEventId,
-            lines: buildLines(),
-          }),
+          body: JSON.stringify({ ...body, currency: "CHF" }),
         });
       }
-      showToast(t("invoices.savedDraft"), "success");
-      onSaved(saved);
+      idRef.current = saved.id;
+      dirtyRef.current = false;
+      setCurrent(saved);
+      setSavedAt(new Date().toISOString());
+      return saved;
     } catch (error) {
+      setSaveError(true);
       showToast(financeErrorMessage(error, t, "invoices.saveFailed"), "error");
+      return null;
     } finally {
+      savingRef.current = false;
       setSaving(false);
+    }
+  }, [bk, invoiceEventId, issueDate, message, mode, recipientUserId, tp, lines, showToast, t]);
+
+  // Nur ein gültiger Entwurf wird automatisch gespeichert (ein unvollständiger Entwurf bleibt lokal).
+  const snapshot = JSON.stringify({ recipientPayload: recipientPayload(), message, invoiceEventId, issueDate, lines: buildLines() });
+  useEffect(() => {
+    if (!formValid) return;
+    if (!dirtyRef.current) {
+      dirtyRef.current = true;
+      // beim ersten Rendern keinen Speichervorgang auslösen, wenn nichts geändert wurde
+      if (invoice) return;
+    }
+    const handle = setTimeout(() => {
+      void persist();
+    }, 1200);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, formValid]);
+
+  async function issue() {
+    if (!formValid || issuing) {
+      setIssueError(t("invoices.issueBlockedHint"));
+      return;
+    }
+    setIssuing(true);
+    setIssueError(null);
+    try {
+      const saved = await persist();
+      const id = saved?.id ?? idRef.current;
+      if (!id) {
+        setIssueError(t("invoices.issueBlockedHint"));
+        return;
+      }
+      const issued = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${id}/issue`, {
+        method: "POST",
+        body: JSON.stringify({ issue_date: issueDate || null }),
+      });
+      showToast(t("invoices.issued"), "success");
+      onSaved(issued);
+    } catch (error) {
+      setIssueError(financeErrorMessage(error, t, "invoices.actionFailed"));
+    } finally {
+      setIssuing(false);
     }
   }
 
+  // Empfänger-Statuszeile (Adresse/E-Mail vorhanden) – nur Ja/Nein, nie Inhalte.
+  const recipientStatus = useMemo(() => {
+    if (mode !== "member" || !selectedRecipient) return null;
+    if (!selectedRecipient.has_address && !selectedRecipient.has_email) {
+      return { tone: "danger" as const, label: t("invoices.recipientCannotIssue"), hint: t("invoices.recipientCannotIssueHint") };
+    }
+    if (!selectedRecipient.has_address) {
+      return { tone: "warning" as const, label: t("invoices.recipientEmailOnly"), hint: t("invoices.recipientEmailOnlyHint") };
+    }
+    return { tone: "neutral" as const, label: t("invoices.recipientHasAddress"), hint: t("invoices.recipientAddressRightHint") };
+  }, [mode, selectedRecipient, t]);
+
+  // A4-Vorschau: Empfängerblock. Mitglied ohne sichtbare Adresse → Platzhalter; Dritt-Adresse live.
+  const previewDebtor: A4Address | null =
+    mode === "third_party"
+      ? { name: tp.name, line1: [tp.street, tp.building_number].filter(Boolean).join(" "), line2: [tp.postal_code, tp.town].filter(Boolean).join(" ") }
+      : current && current.recipient_address_visible && current.recipient.street
+        ? {
+            name: current.recipient.name,
+            line1: [current.recipient.street, current.recipient.building_number].filter(Boolean).join(" "),
+            line2: [current.recipient.postal_code, current.recipient.town].filter(Boolean).join(" "),
+          }
+        : selectedRecipient || current
+          ? { name: selectedRecipient?.display_name ?? current?.recipient.name ?? "", line1: "", line2: "" }
+          : null;
+
+  const previewLines: A4Line[] = lines.map((line) => ({
+    key: line.key,
+    description: line.description,
+    quantity: parseAmountInput(line.quantity) ?? 1,
+    amountRappen: lineAmount(line),
+  }));
+
+  const creditorAddress: A4Address = {
+    name: current?.creditor.name || "",
+    line1: [current?.creditor.street, current?.creditor.building_number].filter(Boolean).join(" "),
+    line2: [current?.creditor.postal_code, current?.creditor.town].filter(Boolean).join(" "),
+  };
+
   return (
     <div className="invoice-editor">
+      {!hasIban ? (
+        <div className="invoice-editor-banner" role="status">
+          <div>
+            <strong>{t("invoices.noIbanTitle")}</strong>
+            <p className="muted">{t("invoices.noIbanHint")}</p>
+          </div>
+        </div>
+      ) : null}
+
       <div className="invoice-editor-grid">
         <section className="panel invoice-editor-form" aria-label={t("invoices.editorFormAria")}>
           <div className="invoice-editor-title">
@@ -218,17 +365,23 @@ export function InvoiceEditor({
               ariaLabel={t("invoices.recipient")}
             />
             {mode === "member" ? (
-              <label className="field-stack invoice-field-spaced">
-                <span className="field-label">{t("invoices.member")}</span>
+              <div className="invoice-field-spaced field-stack">
+                <span className="field-label">{t("invoices.recipientSelect")}</span>
                 <SearchableSelect
-                  options={members}
-                  getId={(member) => member.id}
-                  getLabel={(member) => member.display_name}
+                  options={recipients}
+                  getId={(r) => r.id}
+                  getLabel={(r) => r.display_name}
                   value={recipientUserId}
-                  onChange={(member) => setRecipientUserId(member?.id ?? null)}
+                  onChange={(r) => setRecipientUserId(r?.id ?? null)}
                   placeholder={t("invoices.memberPlaceholder")}
                 />
-              </label>
+                {recipientStatus ? (
+                  <p className={`invoice-recipient-status invoice-recipient-status-${recipientStatus.tone}`}>
+                    <span className="invoice-recipient-status-label">{recipientStatus.label}</span>
+                    <span className="field-help">{recipientStatus.hint}</span>
+                  </p>
+                ) : null}
+              </div>
             ) : (
               <div className="invoice-address-grid invoice-field-spaced">
                 <label className="field-stack invoice-address-full">
@@ -264,8 +417,26 @@ export function InvoiceEditor({
             )}
           </fieldset>
 
+          <fieldset className="invoice-fieldset">
+            <legend className="field-label">{t("invoices.dataSection")}</legend>
+            <div className="invoice-date-grid">
+              <label className="field-stack">
+                <span className="field-label">{t("invoices.issueDate")}</span>
+                <DateInput value={issueDate} onChange={setIssueDate} />
+              </label>
+              <div className="field-stack">
+                <span className="field-label">{t("invoices.dueDate")}</span>
+                <output className="invoice-due-output num">{dueIso ? formatDate(dueIso) : "–"}</output>
+                <span className="field-help">{t("invoices.dueDateHint", { days: termsDays })}</span>
+              </div>
+            </div>
+          </fieldset>
+
           <label className="field-stack">
-            <span className="field-label">{t("invoices.message")}</span>
+            <span className="field-label">
+              {t("invoices.message")}
+              <span className="invoice-char-count num">{t("invoices.messageCounter", { count: message.length })}</span>
+            </span>
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} rows={2} />
             <span className="field-help">{t("invoices.messageHelp")}</span>
           </label>
@@ -286,7 +457,7 @@ export function InvoiceEditor({
                       type="button"
                       className="button-icon-soft-danger"
                       aria-label={t("invoices.removeLine")}
-                      onClick={() => setLines((current) => (current.length > 1 ? current.filter((l) => l.key !== line.key) : current))}
+                      onClick={() => setLines((cur) => (cur.length > 1 ? cur.filter((l) => l.key !== line.key) : cur))}
                       disabled={lines.length <= 1}
                     >
                       ✕
@@ -323,66 +494,90 @@ export function InvoiceEditor({
                 </div>
               ))}
             </div>
-            <button type="button" className="button-secondary button-ghost" onClick={() => setLines((current) => [...current, emptyLine()])}>
+            <button type="button" className="button-secondary button-ghost" onClick={() => setLines((cur) => [...cur, emptyLine()])}>
               {t("invoices.addLine")}
             </button>
+          </fieldset>
+
+          <fieldset className="invoice-fieldset invoice-payment-info">
+            <legend className="field-label">{t("invoices.paymentSection")}</legend>
+            <dl className="invoice-payment-grid">
+              <div>
+                <dt>{t("invoices.payInfoAccount")}</dt>
+                <dd className="num">
+                  {hasIban ? creditorIban : <span className="invoice-payment-missing">{t("invoices.payInfoAccountMissing")}</span>}
+                  <span className="field-help">{hasIban ? t("invoices.payInfoAccountFromOrg") : t("invoices.payInfoAccountMissingHint")}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t("invoices.payInfoReference")}</dt>
+                <dd>
+                  {referenceIsQrr ? t("invoices.payInfoReferenceQrr") : t("invoices.payInfoReferenceScor")}
+                  <span className="field-help">{t("invoices.payInfoReferenceAssigned")}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t("invoices.payInfoCurrency")}</dt>
+                <dd>{currency}</dd>
+              </div>
+              <div>
+                <dt>{t("invoices.payInfoReminders")}</dt>
+                <dd className="num">
+                  {reminder1 && reminder2 ? t("invoices.payInfoReminderDates", { first: formatDate(reminder1), second: formatDate(reminder2) }) : "–"}
+                  <span className="field-help">{t("invoices.payInfoRemindersHint")}</span>
+                </dd>
+              </div>
+            </dl>
+            <p className="field-help">{t("invoices.payInfoQrIbanHint")}</p>
           </fieldset>
         </section>
 
         <aside className="panel invoice-preview" aria-label={t("invoices.previewAria")}>
-          <h2 className="section-title">{t("invoices.preview")}</h2>
-          <dl className="invoice-preview-meta">
-            <div>
-              <dt>{t("invoices.recipient")}</dt>
-              <dd>
-                {mode === "member"
-                  ? members.find((m) => m.id === recipientUserId)?.display_name ?? t("invoices.previewNoRecipient")
-                  : tp.name || t("invoices.previewNoRecipient")}
-                {mode === "third_party" && (tp.street || tp.town) ? (
-                  <>
-                    <br />
-                    <span className="muted">
-                      {[tp.street, tp.building_number].filter(Boolean).join(" ")}
-                      {tp.street || tp.building_number ? ", " : ""}
-                      {[tp.postal_code, tp.town].filter(Boolean).join(" ")}
-                    </span>
-                  </>
-                ) : null}
-              </dd>
-            </div>
-          </dl>
-          <table className="data-table invoice-preview-table">
-            <thead>
-              <tr>
-                <th>{t("invoices.lineDescription")}</th>
-                <th className="num num-end">{t("invoices.colQuantity")}</th>
-                <th className="num num-end">{t("invoices.colAmount")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line) => (
-                <tr key={line.key}>
-                  <td>{line.description || <span className="muted">{t("invoices.previewLinePlaceholder")}</span>}</td>
-                  <td className="num num-end">{parseAmountInput(line.quantity) ?? 1}</td>
-                  <td className="num num-end">{money(lineAmount(line))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="invoice-preview-total">
-            <span>{t("invoices.total")}</span>
-            <span className="num num-end">{money(total)}</span>
+          <div className="invoice-preview-head">
+            <h2 className="section-title">{t("invoices.previewA4")}</h2>
           </div>
-          {message.trim() ? <p className="invoice-preview-message">{message}</p> : null}
+          <InvoiceA4Preview
+            watermark={t("invoices.watermarkDraft")}
+            creditor={creditorAddress}
+            creditorIban={creditorIban}
+            creditorEmail={undefined}
+            creditorBank={undefined}
+            debtor={previewDebtor}
+            debtorPlaceholder={mode === "member" ? t("invoices.a4.addressAssignedOnIssue") : undefined}
+            number={current?.number ?? t("invoices.a4.assignedOnIssue")}
+            dateIso={issueDate || todayIso()}
+            dueIso={dueIso}
+            subject={message}
+            reference={current?.reference ?? t("invoices.a4.assignedOnIssue")}
+            referencePlaceholder={!current?.reference}
+            currency={currency}
+            totalRappen={total}
+            lines={previewLines}
+            hasIban={hasIban}
+          />
         </aside>
       </div>
 
       <div className="invoice-editor-actions">
+        <span className="invoice-autosave muted" aria-live="polite">
+          {saving
+            ? t("invoices.autosaving")
+            : saveError
+              ? t("invoices.autosaveFailed")
+              : savedAt
+                ? t("invoices.autosaved", { time: new Date(savedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })
+                : ""}
+        </span>
+        {issueError ? (
+          <span className="invoice-issue-error" role="alert">
+            {issueError}
+          </span>
+        ) : null}
         <button type="button" className="button-ghost" onClick={onCancel}>
-          {t("invoices.cancel")}
+          {t("invoices.closeDraft")}
         </button>
-        <button type="button" className="button-primary" onClick={save} disabled={!canSave} data-help-id="finances.invoices.new">
-          {t("invoices.saveDraft")}
+        <button type="button" className="button-primary" onClick={issue} disabled={!formValid || issuing || !hasIban} data-help-id="finances.invoices.issue">
+          {t("invoices.issue")}
         </button>
       </div>
     </div>

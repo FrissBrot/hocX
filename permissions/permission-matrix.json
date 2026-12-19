@@ -2478,6 +2478,13 @@
       ],
       "serves_files": true
     },
+    "GET /api/finance/invoices/recipients": {
+      "handler": "finance_invoices.list_invoice_recipients",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/invoices/reminders": {
       "handler": "finance_bank.list_reminders",
       "allowed": [
