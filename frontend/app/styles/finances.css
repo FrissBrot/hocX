@@ -815,6 +815,8 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 .finance-receipt-actions { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 .finance-receipt-empty { margin: 0; font-size: var(--text-sm); }
 .finance-receipt-add { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* «Felder aus Beleg übernehmen» (1.18): lokale Belegerkennung, unter der Belegliste */
+.finance-receipt-scan { margin-top: var(--space-2); }
 /* «Foto aufnehmen» nur auf Geräten mit Kamera-Bedienung (Touch); am Desktop reicht «Beleg hinzufügen» */
 @media (hover: hover) and (pointer: fine) {
   .finance-receipt-camera { display: none; }

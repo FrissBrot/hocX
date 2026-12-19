@@ -86,13 +86,18 @@ Smartphone ist sie nur lesend; die Kasse zeigt dort den Termin bei jeder Buchung
 ## Belege {#belege}
 
 An jede Buchung kannst du **Belege** hängen: eine oder mehrere Dateien, zum Beispiel die Quittung
-als PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX
-liest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.
+als PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB).
 
 - **Beleg zuerst:** **Aus Beleg erfassen** neben **Buchung hinzufügen** öffnet die Dateiauswahl.
   Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als
   Beschreibung); Betrag, Datum, Kategorie und **Termin** ergänzt du wie gewohnt. Die Belege werden
   beim **Hinzufügen** hochgeladen.
+- **Felder aus Beleg übernehmen:** Beim Erfassen aus einem Beleg-Foto oder -PDF liest hocX Betrag,
+  Datum und Lieferant/Text **lokal auf dem Server** aus und trägt sie als Vorschlag ins Formular ein
+  (keine externe KI, nichts verlässt den Server, nichts wird gespeichert). Die Werte sind nur ein
+  Vorschlag: Du prüfst und korrigierst sie, rechnen und buchen tut hocX. Wird ein Feld nicht sicher
+  erkannt, bleibt es leer – lieber nichts als ein falscher Wert. Schon ausgefüllte Felder werden
+  nicht überschrieben.
 - **Beim Erfassen oder Bearbeiten:** Unter «Belege» wählst du mit **Beleg hinzufügen** Dateien
   aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit **Foto aufnehmen**. An
   einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.

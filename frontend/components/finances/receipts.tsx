@@ -14,7 +14,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { formatDate, formatFileSize } from "@/lib/utils/format";
-import type { FinanceReceipt, FinanceReceiptUploadResult } from "@/types/api";
+import type { FinanceReceipt, FinanceReceiptUploadResult, ReceiptScanResult } from "@/types/api";
 import { financeErrorMessage } from "./finance-errors";
 import { RECEIPT_ACCEPT } from "./receipts-lazy";
 
@@ -61,6 +61,60 @@ export async function uploadReceipts(
     result.rejected.push(...part.rejected);
   }
   return result;
+}
+
+/** Erster Beleg, den die lokale OCR lesen kann (Bild oder PDF). */
+export function scannableReceipt(files: File[]): File | null {
+  return files.find((file) => file.type.startsWith("image/") || file.type === "application/pdf") ?? null;
+}
+
+/** Beleg lokal auslesen (keine externe KI); Vorschläge für Betrag/Datum/Text. */
+export async function scanReceipt(file: File): Promise<ReceiptScanResult> {
+  const body = new FormData();
+  body.append("file", file, file.name);
+  return browserApiFetch<ReceiptScanResult>("/api/finance/receipts/scan", {
+    method: "POST",
+    body,
+    timeoutMs: LONG_RUNNING_TIMEOUT_MS,
+  });
+}
+
+/**
+ * Knopf «Felder aus Beleg übernehmen» (1.18): liest den ersten Bild-/PDF-Beleg lokal aus und reicht
+ * die erkannten Felder (editierbar) an das Buchungsformular. hocX rechnet/bucht, der Nutzer prüft -
+ * nichts wird erfunden, nichts an eine externe KI geschickt.
+ */
+export function ReceiptScanButton({ file, onApply, disabled = false }: { file: File | null; onApply: (result: ReceiptScanResult) => void; disabled?: boolean }) {
+  const t = useTranslations("finances");
+  const showToast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!file) return null;
+  async function run() {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const result = await scanReceipt(file);
+      if (!result.available) {
+        showToast(t("receipts.scan.unavailable"), "info");
+        return;
+      }
+      if (result.amount_rappen === null && result.date === null && !result.vendor) {
+        showToast(t("receipts.scan.nothing"), "info");
+        return;
+      }
+      onApply(result);
+      showToast(t("receipts.scan.applied"), "success");
+    } catch {
+      showToast(t("receipts.scan.failed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" className="button-secondary finance-receipt-scan" data-help-id="finances.receipt_scan" disabled={disabled || busy} onClick={() => void run()}>
+      <ActionIcon name="receipt" /> {busy ? t("receipts.scan.busy") : t("receipts.scan.button")}
+    </button>
+  );
 }
 
 /** Zwei Knöpfe (Datei wählen, Foto aufnehmen) mit versteckten Dateifeldern. */

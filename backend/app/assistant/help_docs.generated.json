@@ -2482,7 +2482,7 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "An jede Buchung kannst du Belege hängen: eine oder mehrere Dateien, zum Beispiel die Quittung\nals PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX\nliest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.\n- Beleg zuerst: Aus Beleg erfassen neben Buchung hinzufügen öffnet die Dateiauswahl.\n Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als\n Beschreibung); Betrag, Datum, Kategorie und Termin ergänzt du wie gewohnt. Die Belege werden\n beim Hinzufügen hochgeladen.\n- Beim Erfassen oder Bearbeiten: Unter «Belege» wählst du mit Beleg hinzufügen Dateien\n aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit Foto aufnehmen. An\n einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.\n- In der Liste: Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick\n auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb\n löscht sie (mit Rückfrage, endgültig).\nJede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,\nGrösse, Virenprüfung, Speicherplatz de",
+   "text": "An jede Buchung kannst du Belege hängen: eine oder mehrere Dateien, zum Beispiel die Quittung\nals PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB).\n- Beleg zuerst: Aus Beleg erfassen neben Buchung hinzufügen öffnet die Dateiauswahl.\n Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als\n Beschreibung); Betrag, Datum, Kategorie und Termin ergänzt du wie gewohnt. Die Belege werden\n beim Hinzufügen hochgeladen.\n- Felder aus Beleg übernehmen: Beim Erfassen aus einem Beleg-Foto oder -PDF liest hocX Betrag,\n Datum und Lieferant/Text lokal auf dem Server aus und trägt sie als Vorschlag ins Formular ein\n (keine externe KI, nichts verlässt den Server, nichts wird gespeichert). Die Werte sind nur ein\n Vorschlag: Du prüfst und korrigierst sie, rechnen und buchen tut hocX. Wird ein Feld nicht sicher\n erkannt, bleibt es leer – lieber nichts als ein falscher Wert. Schon ausgefüllte Felder werden\n nicht überschrieben.\n- Beim Erfassen oder Bearbeiten: Unter «Belege» wählst du mit Beleg hinzufügen Dateien\n aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit Foto aufnehmen. An\n einer neuen Buchung werden die Beleg",
    "part": 0
   },
   {
@@ -2491,7 +2491,7 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "r Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du\nsie selbst sehen darfst.\nStufe eines Belegs: Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen\nverwalten» klickst du in der Belegliste auf das Stufen-Zeichen eines Belegs und wählst\nvertraulich, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in\nder Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur\nPersonen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.\nAlle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchste",
+   "text": "e beim Speichern hochgeladen, an einer bestehenden sofort.\n- In der Liste: Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick\n auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb\n löscht sie (mit Rückfrage, endgültig).\nJede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,\nGrösse, Virenprüfung, Speicherplatz der Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du\nsie selbst sehen darfst.\nStufe eines Belegs: Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen\nverwalten» klickst du in der Belegliste auf",
    "part": 1
   },
   {
@@ -2500,11 +2500,20 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "ns bis zur\neigenen Stufe; herabstufen geht nur mit zweitem Faktor, erneuter Bestätigung und einer\nBegründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt\nsich die Stufe ändern.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und\n lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird eine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und\n in der Kassenliste als Dateinamen.",
+   "text": " das Stufen-Zeichen eines Belegs und wählst\nvertraulich, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in\nder Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur\nPersonen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.\nAlle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchstens bis zur\neigenen Stufe; herabstufen geht nur mit zweitem Faktor, erneuter Bestätigung und einer\nBegründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt\nsich die Stufe ändern.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und\n lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird e",
    "part": 2
   },
   {
-   "id": "finanzen#provisorischer-saldo#9",
+   "id": "finanzen#belege#9",
+   "page": "benutzer/finanzen/",
+   "anchor": "belege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Belege",
+   "text": "ine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und\n in der Kassenliste als Dateinamen.",
+   "part": 3
+  },
+  {
+   "id": "finanzen#provisorischer-saldo#10",
    "page": "benutzer/finanzen/",
    "anchor": "provisorischer-saldo",
    "page_title": "Finanzen & Bussen",
@@ -2513,7 +2522,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#jahresabschluss#10",
+   "id": "finanzen#jahresabschluss#11",
    "page": "benutzer/finanzen/",
    "anchor": "jahresabschluss",
    "page_title": "Finanzen & Bussen",
@@ -2522,7 +2531,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kategorien#11",
+   "id": "finanzen#kategorien#12",
    "page": "benutzer/finanzen/",
    "anchor": "kategorien",
    "page_title": "Finanzen & Bussen",
@@ -2531,7 +2540,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#12",
+   "id": "finanzen#geschaeftsjahr#13",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2540,7 +2549,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#13",
+   "id": "finanzen#geschaeftsjahr#14",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2549,7 +2558,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#storno#14",
+   "id": "finanzen#storno#15",
    "page": "benutzer/finanzen/",
    "anchor": "storno",
    "page_title": "Finanzen & Bussen",
@@ -2558,7 +2567,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#buchungen-korrigieren#15",
+   "id": "finanzen#buchungen-korrigieren#16",
    "page": "benutzer/finanzen/",
    "anchor": "buchungen-korrigieren",
    "page_title": "Finanzen & Bussen",
@@ -2567,7 +2576,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-einkassieren#16",
+   "id": "finanzen#bussen-einkassieren#17",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-einkassieren",
    "page_title": "Finanzen & Bussen",
@@ -2576,7 +2585,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-zurueckerstatten#17",
+   "id": "finanzen#bussen-zurueckerstatten#18",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-zurueckerstatten",
    "page_title": "Finanzen & Bussen",
@@ -2585,7 +2594,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-schalter#18",
+   "id": "finanzen#bussen-schalter#19",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-schalter",
    "page_title": "Finanzen & Bussen",
@@ -2594,7 +2603,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussentarif#19",
+   "id": "finanzen#bussentarif#20",
    "page": "benutzer/finanzen/",
    "anchor": "bussentarif",
    "page_title": "Finanzen & Bussen",
@@ -2603,7 +2612,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#pendenzen-bussen#20",
+   "id": "finanzen#pendenzen-bussen#21",
    "page": "benutzer/finanzen/",
    "anchor": "pendenzen-bussen",
    "page_title": "Finanzen & Bussen",
@@ -2612,7 +2621,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#nur-lesen#21",
+   "id": "finanzen#nur-lesen#22",
    "page": "benutzer/finanzen/",
    "anchor": "nur-lesen",
    "page_title": "Finanzen & Bussen",
@@ -2621,7 +2630,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#faq#22",
+   "id": "finanzen#faq#23",
    "page": "benutzer/finanzen/",
    "anchor": "faq",
    "page_title": "Finanzen & Bussen",
@@ -2630,7 +2639,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#buchhaltung-einschalten#23",
+   "id": "finanzen#buchhaltung-einschalten#24",
    "page": "benutzer/finanzen/",
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
@@ -2639,7 +2648,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kontenplan#24",
+   "id": "finanzen#kontenplan#25",
    "page": "benutzer/finanzen/",
    "anchor": "kontenplan",
    "page_title": "Finanzen & Bussen",
@@ -2648,7 +2657,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#journal#25",
+   "id": "finanzen#journal#26",
    "page": "benutzer/finanzen/",
    "anchor": "journal",
    "page_title": "Finanzen & Bussen",
@@ -2657,7 +2666,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#abschreibungen#26",
+   "id": "finanzen#abschreibungen#27",
    "page": "benutzer/finanzen/",
    "anchor": "abschreibungen",
    "page_title": "Finanzen & Bussen",
@@ -2666,7 +2675,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#abschreibungen#27",
+   "id": "finanzen#abschreibungen#28",
    "page": "benutzer/finanzen/",
    "anchor": "abschreibungen",
    "page_title": "Finanzen & Bussen",
@@ -2675,7 +2684,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#berichte#28",
+   "id": "finanzen#berichte#29",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2684,7 +2693,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#berichte#29",
+   "id": "finanzen#berichte#30",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2693,7 +2702,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#umbuchung#30",
+   "id": "finanzen#umbuchung#31",
    "page": "benutzer/finanzen/",
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
@@ -2702,7 +2711,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#31",
+   "id": "finanzen#budget#32",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2711,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#32",
+   "id": "finanzen#budget#33",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2720,7 +2729,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#finanzbeschluss#33",
+   "id": "finanzen#finanzbeschluss#34",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2729,7 +2738,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#finanzbeschluss#34",
+   "id": "finanzen#finanzbeschluss#35",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2738,7 +2747,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projektbudget#35",
+   "id": "finanzen#projektbudget#36",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -2747,7 +2756,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projektbudget#36",
+   "id": "finanzen#projektbudget#37",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -2756,7 +2765,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#37",
+   "id": "finanzen#aufgabenpaket-budget#38",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -2765,7 +2774,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#38",
+   "id": "finanzen#aufgabenpaket-budget#39",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -2774,7 +2783,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#39",
+   "id": "finanzen#rechnungen#40",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2783,7 +2792,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#40",
+   "id": "finanzen#rechnungen#41",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2792,7 +2801,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#41",
+   "id": "finanzen#beitraege#42",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2801,7 +2810,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#42",
+   "id": "finanzen#beitraege#43",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2810,7 +2819,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#43",
+   "id": "finanzen#bankabgleich#44",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2819,7 +2828,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#44",
+   "id": "finanzen#erinnerungen#45",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -2828,7 +2837,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#45",
+   "id": "finanzen#kassenuebergabe#46",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",

@@ -773,6 +773,14 @@
     "add": "Ajouter un justificatif",
     "takePhoto": "Prendre une photo",
     "fromReceipt": "Saisir depuis un justificatif",
+    "scan": {
+      "button": "Reprendre les champs du justificatif",
+      "busy": "Lecture du justificatif …",
+      "applied": "Champs repris du justificatif",
+      "nothing": "Aucun champ n’a été reconnu dans le justificatif.",
+      "failed": "Le justificatif n’a pas pu être lu.",
+      "unavailable": "La reconnaissance des justificatifs est actuellement indisponible."
+    },
     "remove": "Retirer",
     "removeNamed": "Retirer {name}",
     "pendingHelp": "PDF ou image, 20 Mo au maximum chacun. Le téléversement a lieu à l’enregistrement de l’écriture.",

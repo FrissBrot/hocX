@@ -3957,6 +3957,15 @@ export type FinanceReceiptUploadResult = {
   rejected: { name: string; code: string | null; params: Record<string, string | number> }[];
 };
 
+/** Vorschläge der lokalen Beleg-OCR (1.18, POST /api/finance/receipts/scan). Reine Vorbefüllung,
+ * nichts gespeichert; available=false = lokale Engine fehlt. Jedes Feld kann null sein. */
+export type ReceiptScanResult = {
+  available: boolean;
+  amount_rappen: number | null;
+  date: string | null;
+  vendor: string | null;
+};
+
 /** Termin in der Auswahl an der Buchung (GET /api/finance/event-options, 1.16). */
 export type FinanceEventOption = {
   id: string;
