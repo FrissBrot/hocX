@@ -53,6 +53,7 @@ def create_transfer(
         result = finance_transfer_service.create_transfer(
             db, user.current_tenant_id, actor_user_id=user.user_id, amount_rappen=amount_rappen,
             from_account_id=payload.from_account_id, to_account_id=payload.to_account_id,
+            from_book_id=payload.from_book_id, to_book_id=payload.to_book_id,
             on=payload.transaction_date, description=payload.description,
         )
     except TransferError as exc:

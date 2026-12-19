@@ -16,6 +16,10 @@ class TransferCreate(BaseModel):
     # Geldkonto, von dem das Geld abgeht (Buch A), und Geldkonto, auf das es zugeht (Buch B).
     from_account_id: uuid.UUID
     to_account_id: uuid.UUID
+    # Das je Seite gewählte Buch. Pflicht: der Dienst prüft, dass das Konto wirklich zu diesem Buch
+    # gehört (sonst Ablehnung), damit ein veraltetes/fremdes Konto nie im falschen Buch landet.
+    from_book_id: uuid.UUID
+    to_book_id: uuid.UUID
     # Betrag > 0 (der Dienst lehnt <= 0 ab); gleicher Betrag in beiden Büchern.
     amount: AmountInput
     transaction_date: TransactionDate

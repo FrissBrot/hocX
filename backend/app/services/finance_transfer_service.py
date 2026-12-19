@@ -63,6 +63,20 @@ def _resolve_money_account(db: Session, tenant_id: int, public_id: uuid.UUID) ->
     return account
 
 
+def _require_account_in_book(
+    db: Session, tenant_id: int, account: FinanceAccount, book_public_id: uuid.UUID, *, code: str
+) -> None:
+    """Buch-Konto-Treue (autoritativ): das vom Aufrufer angegebene Buch muss mandanten-scoped
+    existieren UND exakt das Buch des Kontos sein. Weil das tatsächlich gebuchte Buch aus dem Konto
+    stammt (``account.book_id``), verhindert dieser Abgleich, dass ein veraltetes oder fremdes Konto -
+    etwa nach einem Buchwechsel im Formular, während die neue Kontoliste noch lädt - im falschen Buch
+    landet. Fremdes/unbekanntes Buch und Nichtübereinstimmung ergeben dieselbe Ablehnung (kein
+    Existenz-Orakel); die Oberfläche kann nichts daran vorbei buchen (422)."""
+    book = public_id_service.get_by_public_id(db, FinanceBook, book_public_id, tenant_id=tenant_id)
+    if book is None or book.id != account.book_id:
+        raise TransferError("Das Konto gehört nicht zum angegebenen Buch.", code=code)
+
+
 def _transfer_category_id(db: Session, book_id: int) -> int:
     """System-Umbuchungskonto («transfer», clearing) des Buchs; legt den Kontenrahmen bei Bedarf an."""
     ledger_service.ensure_chart(db, book_id)
@@ -78,10 +92,15 @@ def _transfer_category_id(db: Session, book_id: int) -> int:
 
 def create_transfer(
     db: Session, tenant_id: int, *, actor_user_id: int, amount_rappen: int, from_account_id: uuid.UUID,
-    to_account_id: uuid.UUID, on: date, description: str,
+    to_account_id: uuid.UUID, from_book_id: uuid.UUID, to_book_id: uuid.UUID, on: date, description: str,
 ) -> TransferResult:
     """Innentransfer anlegen: zwei verknüpfte Buchungen (OUT in A, IN in B), gleicher Betrag in Rappen,
-    gleiche ``transfer_group``. Alles erst prüfen, dann schreiben (kein halber Stand)."""
+    gleiche ``transfer_group``. Alles erst prüfen, dann schreiben (kein halber Stand).
+
+    ``from_book_id``/``to_book_id`` ist das vom Aufrufer gewählte Buch je Seite. Es MUSS zum Buch des
+    jeweiligen Kontos passen (``_require_account_in_book``), sonst wird abgelehnt: das verhindert
+    autoritativ, dass ein veraltetes/fremdes Konto im falschen Buch gebucht wird (das tatsächliche Buch
+    stammt aus dem Konto)."""
     if amount_rappen <= 0:
         raise TransferError("Der Betrag muss grösser als null sein.", code="amount_not_positive")
     if amount_rappen > MAX_TRANSFER_RAPPEN:
@@ -91,6 +110,10 @@ def create_transfer(
 
     from_account = _resolve_money_account(db, tenant_id, from_account_id)
     to_account = _resolve_money_account(db, tenant_id, to_account_id)
+    # Buch-Konto-Treue zuerst: ein nach einem Buchwechsel stehengebliebenes Konto wird hier abgefangen,
+    # bevor irgendetwas gebucht wird (Von-Konto<->Von-Buch, Nach-Konto<->Nach-Buch).
+    _require_account_in_book(db, tenant_id, from_account, from_book_id, code="from_account_book_mismatch")
+    _require_account_in_book(db, tenant_id, to_account, to_book_id, code="to_account_book_mismatch")
     if from_account.id == to_account.id:
         raise TransferError("Von- und Nach-Konto müssen verschieden sein.", code="same_account")
     if from_account.book_id == to_account.book_id:
