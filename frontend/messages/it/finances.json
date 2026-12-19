@@ -1194,7 +1194,7 @@
     "yearClosed": "chiuso",
     "closedBanner": "L’esercizio {year} è chiuso. I nomi dei conti e gli importi sono quelli della chiusura.",
     "kpiAssets": "Attivi",
-    "kpiAssetsHint": "Totale attivi alla data di riferimento",
+    "kpiAssetsHint": "Attivi al {date}",
     "kpiResult": "Risultato {year}",
     "gain": "Utile",
     "loss": "Perdita",

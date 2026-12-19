@@ -1194,7 +1194,7 @@
     "yearClosed": "closed",
     "closedBanner": "Financial year {year} is closed. Account names and amounts are shown as they were at closing.",
     "kpiAssets": "Assets",
-    "kpiAssetsHint": "Total assets on the reporting date",
+    "kpiAssetsHint": "Assets as of {date}",
     "kpiResult": "Result {year}",
     "gain": "Profit",
     "loss": "Loss",

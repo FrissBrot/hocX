@@ -1194,7 +1194,7 @@
     "yearClosed": "abgeschlossen",
     "closedBanner": "Geschäftsjahr {year} ist abgeschlossen. Kontonamen und Beträge stehen so, wie sie im Abschluss waren.",
     "kpiAssets": "Vermögen",
-    "kpiAssetsHint": "Total Aktiven am Stichtag",
+    "kpiAssetsHint": "Aktiven per {date}",
     "kpiResult": "Ergebnis {year}",
     "gain": "Gewinn",
     "loss": "Verlust",

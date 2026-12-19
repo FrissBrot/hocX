@@ -10,12 +10,12 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { StatTile } from "@/components/ui/stat-tile";
+import { StatTile, type StatTileDelta } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Tabs } from "@/components/ui/tabs";
 import { browserApiFetch } from "@/lib/api/client";
 import { resolveActiveBook, withBook } from "@/lib/finances/book";
-import { formatMoney } from "@/lib/utils/format";
+import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
   BalanceSheet,
   CashbookSummary,
@@ -116,22 +116,27 @@ export function ReportsView({
   const kpiMoney = (rappen: number) => formatMoney(rappen / 100, kpis?.currency ?? currency, locale, { currencyFirst: true });
   const kpiSigned = (rappen: number) => (rappen > 0 ? `+ ${kpiMoney(rappen)}` : kpiMoney(rappen));
 
-  const resultHint = kpis
-    ? [
-        t(kpis.result_rappen < 0 ? "reports.loss" : "reports.gain"),
-        kpis.prior_result_rappen != null ? t("reports.priorResult", { amount: kpiSigned(kpis.prior_result_rappen) }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  // Ergebnis-Kachel: Vorjahresvergleich als farbiger Delta-Hinweis (Gewinn grün, Verlust rot) mit
+  // Pfeil, wie im Mockup «Berichte». Ohne Vorjahr steht Gewinn/Verlust als Text. Keine neue Zahl –
+  // nur die bereits geladenen Werte über die Standard-Delta-Darstellung der StatTile gezeigt.
+  const resultDelta: StatTileDelta | null = kpis
+    ? {
+        text:
+          kpis.prior_result_rappen != null
+            ? t("reports.priorResult", { amount: kpiSigned(kpis.prior_result_rappen) })
+            : t(kpis.result_rappen < 0 ? "reports.loss" : "reports.gain"),
+        direction: kpis.result_rappen < 0 ? "down" : "up",
+        tone: kpis.result_rappen < 0 ? "bad" : "good",
+      }
+    : null;
 
   const toolbar = (
     <div className="finance-report-toolbar">
-      <button type="button" className="button-secondary" data-help-id="finances.reports_print" onClick={() => window.print()}>
-        {t("reports.print")}
-      </button>
       <button type="button" className="button-secondary" data-help-id="finances.reports_export" onClick={() => setExportOpen(true)}>
         {t("reports.exportAction")}
+      </button>
+      <button type="button" className="button-secondary" data-help-id="finances.reports_print" onClick={() => window.print()}>
+        {t("reports.print")}
       </button>
       <button type="button" className="button-primary" data-help-id="finances.reports_annual" onClick={() => setAnnualOpen(true)}>
         {t("reports.createAnnual")}
@@ -168,11 +173,11 @@ export function ReportsView({
 
       {kpis ? (
         <div className="finance-report-tiles finance-report-kpis">
-          <StatTile label={t("reports.kpiAssets")} value={kpiMoney(kpis.assets_total_rappen)} hint={t("reports.kpiAssetsHint")} />
+          <StatTile label={t("reports.kpiAssets")} value={kpiMoney(kpis.assets_total_rappen)} hint={t("reports.kpiAssetsHint", { date: formatDate(kpis.as_of ?? asOf) })} />
           <StatTile
             label={t("reports.kpiResult", { year: kpis.fiscal_year_label ?? "" })}
             value={kpiSigned(kpis.result_rappen)}
-            hint={resultHint}
+            delta={resultDelta}
           />
           <StatTile label={t("reports.kpiLiquidity")} value={kpiMoney(kpis.liquidity_total_rappen)} hint={t("reports.kpiLiquidityHint")} />
         </div>
@@ -297,7 +302,8 @@ function BalanceTab({
         <StatusBanner tone="neutral" message={t("reports.emptyBook")} />
       ) : (
         <>
-          {!sheet.balanced ? <StatusBanner tone="warning" message={`${t("reports.unbalanced")} ${money(sheet.difference_rappen)}`} /> : null}
+          {/* «Bilanz geht nicht auf»: roter Hinweis mit Differenz (Mockup «Berichte», Zustände). */}
+          {!sheet.balanced ? <StatusBanner tone="error" message={`${t("reports.unbalanced")} ${money(sheet.difference_rappen)}`} /> : null}
           <div className="finance-report-grid">
             <SectionTable section={sheet.assets} money={money} heading={t("reports.assets")} totalLabel={t("reports.assetsTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} />
             <SectionTable section={sheet.liabilities} money={money} heading={t("reports.liabilities")} totalLabel={t("reports.liabilitiesTotal")} colLabel={t("colAmount")} rowLabel={rowLabel} />
