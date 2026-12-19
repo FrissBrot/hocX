@@ -779,7 +779,8 @@
       "applied": "Campi ripresi dalla ricevuta",
       "nothing": "Nessun campo riconosciuto nella ricevuta.",
       "failed": "Impossibile leggere la ricevuta.",
-      "unavailable": "Il riconoscimento delle ricevute non è al momento disponibile."
+      "unavailable": "Il riconoscimento delle ricevute non è al momento disponibile.",
+      "fieldMark": "dalla ricevuta · da verificare"
     },
     "remove": "Rimuovi",
     "removeNamed": "Rimuovi {name}",
@@ -2062,6 +2063,12 @@
     "statusDraft": "Bozza",
     "statusExported": "Scaricato",
     "download": "Scarica pain.001",
+    "redownload": "Scarica di nuovo",
+    "rowActions": "Azioni per «{title}»",
+    "lockedHint": "Scaricato il {date}. L'ordine è bloccato; crea un nuovo ordine per apportare modifiche.",
+    "refHelpQRR": "Le 27 cifre riportate sulla sezione pagamento della fattura QR.",
+    "refHelpSCOR": "Creditor Reference (ISO 11649), inizia con RF.",
+    "messageHelp": "Appare sull'estratto conto del destinatario.",
     "downloadStarted": "Download del file",
     "downloadFailed": "Impossibile creare il file",
     "orderTitleLabel": "Denominazione",

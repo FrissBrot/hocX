@@ -779,7 +779,8 @@
       "applied": "Fields taken from the receipt",
       "nothing": "No fields were recognised in the receipt.",
       "failed": "The receipt could not be read.",
-      "unavailable": "Receipt recognition is currently unavailable."
+      "unavailable": "Receipt recognition is currently unavailable.",
+      "fieldMark": "from receipt · please check"
     },
     "remove": "Remove",
     "removeNamed": "Remove {name}",
@@ -2062,6 +2063,12 @@
     "statusDraft": "Draft",
     "statusExported": "Downloaded",
     "download": "Download pain.001",
+    "redownload": "Download again",
+    "rowActions": "Actions for “{title}”",
+    "lockedHint": "Downloaded on {date}. The order is locked; create a new order to make changes.",
+    "refHelpQRR": "27 digits, shown on the payment part of the QR invoice.",
+    "refHelpSCOR": "Creditor Reference (ISO 11649), starts with RF.",
+    "messageHelp": "Appears on the recipient's account statement.",
     "downloadStarted": "Downloading file",
     "downloadFailed": "The file could not be created",
     "orderTitleLabel": "Title",

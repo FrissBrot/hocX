@@ -109,6 +109,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   const [txTaskPackage, setTxTaskPackage] = useState<FinanceTaskPackageOption | null>(null);
   // Belege (1.16): vorgemerkte Dateien einer neuen Buchung, Dialog «Belege» einer Zeile
   const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
+  // Welche Felder die lokale Beleg-OCR zuletzt gefüllt hat (für den Hinweis «aus Beleg · bitte prüfen»).
+  const [scanMarks, setScanMarks] = useState<{ amount: boolean; date: boolean; description: boolean }>({ amount: false, date: false, description: false });
   const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
   const receiptsModule = useReceiptsModule(showTxForm || receiptTx !== null);
@@ -304,6 +306,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     // Mit gesetztem Filter «Termin» gehört eine neue Buchung meist zu diesem Termin
     const description = receipts.length > 0 ? receipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200) : "";
     setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null, task_package_id: null });
+    setScanMarks({ amount: false, date: false, description: false });
     setTxEvent(eventFilter);
     setTxTaskPackage(null);
     setBudgetWarning(null);
@@ -340,13 +343,17 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     const autoDesc = pendingReceipts[0]
       ? pendingReceipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200)
       : "";
+    const fillAmount = result.amount_rappen !== null && txDraft.amount.trim() === "";
+    // Datum nur übernehmen, solange es noch der Vorgabe (heute) entspricht – eine bewusste Eingabe bleibt.
+    const fillDate = Boolean(result.date) && txDraft.transaction_date === today();
+    const fillDesc = Boolean(result.vendor) && (txDraft.description.trim() === "" || txDraft.description === autoDesc);
     setTxDraft((d) => ({
       ...d,
-      amount: result.amount_rappen !== null && d.amount.trim() === "" ? (result.amount_rappen / 100).toFixed(2) : d.amount,
-      // Datum nur übernehmen, solange es noch der Vorgabe (heute) entspricht – eine bewusste Eingabe bleibt.
-      transaction_date: result.date && d.transaction_date === today() ? result.date : d.transaction_date,
-      description: result.vendor && (d.description.trim() === "" || d.description === autoDesc) ? result.vendor.slice(0, 200) : d.description,
+      amount: fillAmount && result.amount_rappen !== null ? (result.amount_rappen / 100).toFixed(2) : d.amount,
+      transaction_date: fillDate && result.date ? result.date : d.transaction_date,
+      description: fillDesc && result.vendor ? result.vendor.slice(0, 200) : d.description,
     }));
+    setScanMarks({ amount: fillAmount, date: fillDate, description: fillDesc });
   }
 
   // Anzahl Belege einer Zeile nach Upload/Löschen im Dialog nachführen (ohne die Liste neu zu laden)
@@ -743,13 +750,13 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                   <button type="button" className="button-icon-soft finance-tx-close" aria-label={tCommon("close")} disabled={savingTx} onClick={() => { setShowTxForm(false); setEditingTx(null); }}><ActionIcon name="close" /></button>
                 </div>
                 <div className="finance-tx-form-row">
-                  <label className="field-stack finance-tx-field-amount">
+                  <label className={`field-stack finance-tx-field-amount${scanMarks.amount ? " finance-scan-marked" : ""}`}>
                     <span className="field-label">{t("amountLabel")}</span>
                     <span className="finance-tx-amount-input">
                       <span className="finance-tx-currency" aria-hidden="true">{currency}</span>
                       <input
                         value={txDraft.amount}
-                        onChange={(e) => setTxDraft((d) => ({ ...d, amount: e.target.value }))}
+                        onChange={(e) => { setTxDraft((d) => ({ ...d, amount: e.target.value })); setScanMarks((m) => (m.amount ? { ...m, amount: false } : m)); }}
                         aria-label={t("amountWithCurrencyLabel", { currency })}
                         inputMode="decimal"
                         placeholder="0.00"
@@ -757,22 +764,25 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         autoFocus
                       />
                     </span>
+                    {scanMarks.amount ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
                   </label>
-                  <label className="field-stack finance-tx-field-desc">
+                  <label className={`field-stack finance-tx-field-desc${scanMarks.description ? " finance-scan-marked" : ""}`}>
                     <span className="field-label">{t("txDescriptionLabel")}</span>
                     <input
                       value={txDraft.description}
-                      onChange={(e) => setTxDraft((d) => ({ ...d, description: e.target.value }))}
+                      onChange={(e) => { setTxDraft((d) => ({ ...d, description: e.target.value })); setScanMarks((m) => (m.description ? { ...m, description: false } : m)); }}
                       placeholder={t("txDescriptionPlaceholder")}
                       required
                     />
+                    {scanMarks.description ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
                   </label>
-                  <div className="field-stack finance-tx-field-date">
+                  <div className={`field-stack finance-tx-field-date${scanMarks.date ? " finance-scan-marked" : ""}`}>
                     <label className="field-label" htmlFor="finance-tx-date">{t("dateLabel")}</label>
                     <div className="finance-tx-date-input">
-                      <DateInput id="finance-tx-date" value={txDraft.transaction_date} onChange={(value) => setTxDraft((d) => ({ ...d, transaction_date: value }))} required />
-                      <button type="button" className="button-ghost finance-tx-today" onClick={() => setTxDraft((d) => ({ ...d, transaction_date: today() }))}>{t("today")}</button>
+                      <DateInput id="finance-tx-date" value={txDraft.transaction_date} onChange={(value) => { setTxDraft((d) => ({ ...d, transaction_date: value })); setScanMarks((m) => (m.date ? { ...m, date: false } : m)); }} required />
+                      <button type="button" className="button-ghost finance-tx-today" onClick={() => { setTxDraft((d) => ({ ...d, transaction_date: today() })); setScanMarks((m) => (m.date ? { ...m, date: false } : m)); }}>{t("today")}</button>
                     </div>
+                    {scanMarks.date ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
                   </div>
                 </div>
                 {categories.length > 0 ? (

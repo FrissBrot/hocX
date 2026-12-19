@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
@@ -84,36 +85,54 @@ export async function scanReceipt(file: File): Promise<ReceiptScanResult> {
  * die erkannten Felder (editierbar) an das Buchungsformular. hocX rechnet/bucht, der Nutzer prüft -
  * nichts wird erfunden, nichts an eine externe KI geschickt.
  */
+type ScanStatus = null | "applied" | "nothing" | "unavailable" | "failed";
+
 export function ReceiptScanButton({ file, onApply, disabled = false }: { file: File | null; onApply: (result: ReceiptScanResult) => void; disabled?: boolean }) {
   const t = useTranslations("finances");
-  const showToast = useToast();
   const [busy, setBusy] = useState(false);
+  // Ergebnis der lokalen OCR als Hinweis direkt beim Beleg (Design 1.18): lesen, übernommen, nichts
+  // erkannt, nicht verfügbar, Fehler. Erkennung bleibt lokal, nichts geht an eine externe KI.
+  const [status, setStatus] = useState<ScanStatus>(null);
   if (!file) return null;
   async function run() {
     if (!file) return;
     setBusy(true);
+    setStatus(null);
     try {
       const result = await scanReceipt(file);
       if (!result.available) {
-        showToast(t("receipts.scan.unavailable"), "info");
+        setStatus("unavailable");
         return;
       }
       if (result.amount_rappen === null && result.date === null && !result.vendor) {
-        showToast(t("receipts.scan.nothing"), "info");
+        setStatus("nothing");
         return;
       }
       onApply(result);
-      showToast(t("receipts.scan.applied"), "success");
+      setStatus("applied");
     } catch {
-      showToast(t("receipts.scan.failed"), "error");
+      setStatus("failed");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <button type="button" className="button-secondary finance-receipt-scan" data-help-id="finances.receipt_scan" disabled={disabled || busy} onClick={() => void run()}>
-      <ActionIcon name="receipt" /> {busy ? t("receipts.scan.busy") : t("receipts.scan.button")}
-    </button>
+    <div className="finance-receipt-scan-row">
+      <button type="button" className="button-secondary finance-receipt-scan" data-help-id="finances.receipt_scan" disabled={disabled || busy} onClick={() => void run()}>
+        <ActionIcon name="receipt" /> {t("receipts.scan.button")}
+      </button>
+      {busy ? (
+        <StatusBanner tone="info" message={t("receipts.scan.busy")} />
+      ) : status === "applied" ? (
+        <StatusBanner tone="success" message={t("receipts.scan.applied")} />
+      ) : status === "nothing" ? (
+        <StatusBanner tone="info" message={t("receipts.scan.nothing")} />
+      ) : status === "unavailable" ? (
+        <StatusBanner tone="info" message={t("receipts.scan.unavailable")} />
+      ) : status === "failed" ? (
+        <StatusBanner tone="error" message={t("receipts.scan.failed")} />
+      ) : null}
+    </div>
   );
 }
 

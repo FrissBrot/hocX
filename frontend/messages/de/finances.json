@@ -779,7 +779,8 @@
       "applied": "Felder aus dem Beleg übernommen",
       "nothing": "Im Beleg wurden keine Felder erkannt.",
       "failed": "Der Beleg konnte nicht gelesen werden.",
-      "unavailable": "Die Belegerkennung ist derzeit nicht verfügbar."
+      "unavailable": "Die Belegerkennung ist derzeit nicht verfügbar.",
+      "fieldMark": "aus Beleg · bitte prüfen"
     },
     "remove": "Entfernen",
     "removeNamed": "{name} entfernen",
@@ -2049,9 +2050,9 @@
   "paymentOrders": {
     "pageTitle": "Zahlungsaufträge",
     "pageDescription": "Ausgehende Zahlungen zusammenstellen und als pain.001-Datei (ISO 20022) fürs E-Banking herunterladen.",
-    "infoBanner": "hocX sendet nichts an die Bank. Sie laden die erzeugte Datei selbst in Ihr E-Banking hoch und geben die Zahlungen dort frei.",
+    "infoBanner": "hocX sendet nichts an die Bank. Du lädst die erzeugte Datei selbst in dein E-Banking hoch und gibst die Zahlungen dort frei.",
     "empty": "Noch keine Zahlungsaufträge",
-    "emptyHint": "Legen Sie einen Zahlungsauftrag an und erfassen Sie die Empfänger.",
+    "emptyHint": "Lege einen Zahlungsauftrag an und erfasse die Empfänger.",
     "newOrder": "Neuer Zahlungsauftrag",
     "editOrder": "Zahlungsauftrag bearbeiten",
     "colTitle": "Bezeichnung",
@@ -2062,6 +2063,12 @@
     "statusDraft": "Entwurf",
     "statusExported": "Heruntergeladen",
     "download": "pain.001 herunterladen",
+    "redownload": "Erneut herunterladen",
+    "rowActions": "Aktionen für «{title}»",
+    "lockedHint": "Heruntergeladen am {date}. Der Auftrag ist gesperrt; für Änderungen einen neuen Auftrag anlegen.",
+    "refHelpQRR": "27 Ziffern, steht auf dem Zahlteil der QR-Rechnung.",
+    "refHelpSCOR": "Creditor Reference (ISO 11649), beginnt mit RF.",
+    "messageHelp": "Erscheint beim Empfänger auf dem Kontoauszug.",
     "downloadStarted": "Datei wird heruntergeladen",
     "downloadFailed": "Die Datei konnte nicht erzeugt werden",
     "orderTitleLabel": "Bezeichnung",
@@ -2099,7 +2106,7 @@
     "deleteLineConfirm": "Diese Zahlung entfernen?",
     "lineSaved": "Zahlung gespeichert",
     "helpTopic": "Zahlungsaufträge und pain.001",
-    "help": "Stellen Sie ausgehende Zahlungen zusammen und laden Sie sie als pain.001-Datei (ISO 20022) herunter, um sie in Ihrem E-Banking hochzuladen. hocX sendet nichts direkt an die Bank.",
+    "help": "Stelle ausgehende Zahlungen zusammen und lade sie als pain.001-Datei (ISO 20022) herunter, um sie in deinem E-Banking hochzuladen. hocX sendet nichts direkt an die Bank.",
     "cancel": "Abbrechen",
     "deleteLabel": "Löschen",
     "back": "Zurück"
