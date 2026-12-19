@@ -53,7 +53,7 @@ class _ResolvedLine:
     currency: str
     text: str | None
     event_internal_id: int | None
-    task_package_internal_id: int | None
+    task_package_internal_id: int | None = None
 
 
 def _tenant_currency(db: Session, tenant_id: int) -> str:
