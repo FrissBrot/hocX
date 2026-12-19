@@ -103,7 +103,10 @@ def _read(db: Session, user: CurrentUser, handover: CashHandover) -> HandoverRea
     totals: dict[str, int] = {}
     has_drift = False
     for row in rows:
-        live_balance = live.get(row.finance_account_id, row.balance_rappen) if handover.status == "open" else row.balance_rappen
+        # Fehlt das Konto im aktuellen Stand (alle Buchungen bis zum Stichtag nachträglich gelöscht),
+        # ist der Live-Saldo 0 - nicht der eingefrorene Wert; sonst bliebe eine echte Änderung
+        # (Drift 0) unbemerkt. Bei bestätigten/abgebrochenen Übergaben wird keine Abweichung gezeigt.
+        live_balance = live.get(row.finance_account_id, 0) if handover.status == "open" else row.balance_rappen
         drift = live_balance - row.balance_rappen
         if handover.status == "open" and drift != 0:
             has_drift = True
@@ -119,6 +122,12 @@ def _read(db: Session, user: CurrentUser, handover: CashHandover) -> HandoverRea
             )
         )
         totals[row.currency] = totals.get(row.currency, 0) + row.balance_rappen
+    # Ein Geldkonto mit Saldo zum Stichtag, das nicht im Snapshot steht (nach dem Einfrieren angelegt
+    # bzw. rückdatiert gebucht), ist ebenfalls eine Abweichung - der Stand sollte neu berechnet werden.
+    if handover.status == "open":
+        snapshot_ids = {row.finance_account_id for row in rows}
+        if any(account_id not in snapshot_ids and balance != 0 for account_id, balance in live.items()):
+            has_drift = True
     return HandoverRead(
         id=handover.public_id,
         book_id=book.public_id if book is not None else uuid.UUID(int=0),

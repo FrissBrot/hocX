@@ -11,7 +11,8 @@ Spiegel-Trigger bucht ihn, Journal-Geldzeilen erzeugen ebenfalls einfache Buchun
 
 Neu:
 
-- ``cash_handover``: eine Übergabe je Buch und Stichtag. ``tenant_id`` NOT NULL + RLS
+- ``cash_handover``: eine Übergabe zu einem Buch und Stichtag (mehrere je Buch/Stichtag erlaubt,
+  z. B. eine neue nach einer abgebrochenen). ``tenant_id`` NOT NULL + RLS
   ``tenant_isolation`` + Entzug der eingeschränkten Rollen (Connector/Assistent/Abgabebox/Foto-Dienst,
   Regel ``no-claude-in-prod``). ``status`` offen→bestätigt (oder abgebrochen). Beide Bestätigungen
   stehen als Akteur (``*_confirmed_by`` = ``app_user``) + Zeitstempel in der Zeile; den Akteur setzt
@@ -121,18 +122,41 @@ $$;
 # BEFORE-Trigger: eine bestätigte oder abgebrochene Übergabe ist unveränderlich (HX027). Der Übergang
 # offen→bestätigt/abgebrochen ist erlaubt, weil OLD.status dann noch 'open' ist. Kaskaden-sicher:
 # ist der Mandant gerade gelöscht (ON DELETE CASCADE), wird die Zeile ohne Prüfung gelöscht.
+#
+# SPALTEN-GENAU (Muster hocx_finance_asset_guard, 1900): geschützt sind nur die eingefrorenen
+# Inhaltsspalten (Buch, Stichtag, Status, Bemerkung, eingefrorene Namen, Bestätigungs-Zeitstempel).
+# Das Nullen der reinen Personen-/Akteur-FK (``*_person_id``, ``*_confirmed_by``, ``created_by``,
+# ``updated_by``) durch ON DELETE SET NULL beim Löschen einer Person (Recht auf Vergessen) muss
+# durchgehen - sonst blockierte die eingefrorene Übergabe die Personenlöschung. Der Beleg bleibt
+# wahr: der eingefrorene Name und der Bestätigungszeitpunkt bleiben, nur die Identität des gelöschten
+# Kontos entfällt.
 CASH_HANDOVER_FROZEN_GUARD = """
 CREATE OR REPLACE FUNCTION public.hocx_cash_handover_frozen_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-    IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM public.tenant WHERE id = OLD.tenant_id) THEN
-        RETURN OLD;
-    END IF;
-    IF OLD.status IN ('confirmed', 'cancelled') THEN
-        RAISE EXCEPTION 'HX027: Eine bestätigte oder abgebrochene Kassenübergabe ist unveränderlich';
-    END IF;
     IF TG_OP = 'DELETE' THEN
+        -- Mandanten-Kaskade: erlaubt; sonst ist eine bestätigte/abgebrochene Übergabe unlöschbar.
+        IF NOT EXISTS (SELECT 1 FROM public.tenant WHERE id = OLD.tenant_id) THEN
+            RETURN OLD;
+        END IF;
+        IF OLD.status IN ('confirmed', 'cancelled') THEN
+            RAISE EXCEPTION 'HX027: Eine bestätigte oder abgebrochene Kassenübergabe ist unveränderlich';
+        END IF;
         RETURN OLD;
+    END IF;
+    -- UPDATE: nur Änderungen an den eingefrorenen Inhaltsspalten ablehnen (FK-Null-Setzungen zulassen).
+    IF OLD.status IN ('confirmed', 'cancelled') AND (
+           NEW.book_id IS DISTINCT FROM OLD.book_id
+        OR NEW.as_of_date IS DISTINCT FROM OLD.as_of_date
+        OR NEW.status IS DISTINCT FROM OLD.status
+        OR NEW.note IS DISTINCT FROM OLD.note
+        OR NEW.outgoing_name IS DISTINCT FROM OLD.outgoing_name
+        OR NEW.incoming_name IS DISTINCT FROM OLD.incoming_name
+        OR NEW.outgoing_confirmed_at IS DISTINCT FROM OLD.outgoing_confirmed_at
+        OR NEW.incoming_confirmed_at IS DISTINCT FROM OLD.incoming_confirmed_at
+        OR NEW.confirmed_at IS DISTINCT FROM OLD.confirmed_at
+    ) THEN
+        RAISE EXCEPTION 'HX027: Eine bestätigte oder abgebrochene Kassenübergabe ist unveränderlich';
     END IF;
     RETURN NEW;
 END;
@@ -196,9 +220,12 @@ def upgrade() -> None:
             CONSTRAINT ck_cash_handover_note CHECK (note IS NULL OR char_length(note) <= 2000),
             CONSTRAINT ck_cash_handover_out_name CHECK (outgoing_name IS NULL OR char_length(outgoing_name) <= 200),
             CONSTRAINT ck_cash_handover_in_name CHECK (incoming_name IS NULL OR char_length(incoming_name) <= 200),
-            -- Akteur und Zeitstempel je Seite gehören zusammen (beide gesetzt oder beide leer).
-            CONSTRAINT ck_cash_handover_out_confirm CHECK ((outgoing_confirmed_at IS NULL) = (outgoing_confirmed_by IS NULL)),
-            CONSTRAINT ck_cash_handover_in_confirm CHECK ((incoming_confirmed_at IS NULL) = (incoming_confirmed_by IS NULL)),
+            -- Ein bestätigender Akteur bedingt einen Zeitstempel. Umgekehrt darf der Akteur fehlen,
+            -- obwohl der Zeitstempel gesetzt ist: wird die Person gelöscht (Recht auf Vergessen,
+            -- FK ON DELETE SET NULL), bleibt der Zeitpunkt der Bestätigung erhalten, die Identität
+            -- des Akteurs entfällt.
+            CONSTRAINT ck_cash_handover_out_confirm CHECK (outgoing_confirmed_by IS NULL OR outgoing_confirmed_at IS NOT NULL),
+            CONSTRAINT ck_cash_handover_in_confirm CHECK (incoming_confirmed_by IS NULL OR incoming_confirmed_at IS NOT NULL),
             -- confirmed_at nur im Status 'confirmed'; bestätigt verlangt beide Seiten.
             CONSTRAINT ck_cash_handover_confirmed_at CHECK (confirmed_at IS NULL OR status = 'confirmed'),
             CONSTRAINT ck_cash_handover_confirmed CHECK (

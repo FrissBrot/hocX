@@ -399,3 +399,76 @@ def test_handover_confirm_registered_as_stepup_action():
     from app.services import finance_confirm
 
     assert "finance.handover_confirm" in finance_confirm.ACTIONS
+
+
+# ── Recht auf Vergessen: Person löschen trotz bestätigter Übergabe ───────────────
+
+def test_deleting_a_confirming_person_nulls_the_reference_and_keeps_the_frozen_record(db):
+    """Eine bestätigte Übergabe darf die Löschung der bestätigenden/erstellenden Person (Recht auf
+    Vergessen) nicht blockieren: der Frozen-Guard ist spaltengenau, die FK werden SET NULL, der
+    eingefrorene Beleg (Zeitstempel, Namen, Saldi) bleibt wahr."""
+    tenant, admin, book = _setup(db)
+    make_finance_account(db, tenant.id, "Kasse", book_id=book.id)
+    person = make_participant(db, tenant.id, display_name="Rita Kassier")
+    handover = finance_handover_service.create_handover(
+        db, tenant.id, actor_user_id=person.id, book_public_id=None, as_of=TODAY,
+        outgoing_person_id=person.public_id, incoming_person_id=None, outgoing_name=None, incoming_name="Neu", note=None,
+    )
+    finance_handover_service.confirm(db, handover, side="outgoing", actor_user_id=person.id)
+    finance_handover_service.confirm(db, handover, side="incoming", actor_user_id=person.id)
+    _flush_triggers(db)
+    assert handover.status == "confirmed"
+    confirmed_at = handover.confirmed_at
+    frozen_name = handover.outgoing_name
+
+    # Person hart löschen (wie participant_service.delete_participant); SET NULL feuert ein UPDATE auf
+    # cash_handover - der spaltengenaue Frozen-Guard muss es durchlassen.
+    db.delete(person)
+    db.flush()
+    db.refresh(handover)
+    assert handover.status == "confirmed"  # Übergabe lebt weiter
+    assert handover.outgoing_person_id is None
+    assert handover.outgoing_confirmed_by is None
+    assert handover.incoming_confirmed_by is None
+    assert handover.created_by is None
+    assert handover.confirmed_at == confirmed_at  # Zeitstempel bleibt
+    assert handover.outgoing_name == frozen_name  # eingefrorener Name bleibt
+    assert handover.outgoing_confirmed_at is not None
+
+
+# ── Drift-Erkennung (Sicherheitsnetz vor dem Bestätigen) ─────────────────────────
+
+def _tx_id(db, account_id: int) -> int:
+    return int(db.scalar(text("SELECT id FROM finance_transaction WHERE account_id = :a ORDER BY id DESC LIMIT 1"), {"a": account_id}))
+
+
+def test_drift_detected_when_a_pre_cutoff_booking_is_deleted_after_snapshot(db):
+    tenant, admin, book = _setup(db)
+    kasse = make_finance_account(db, tenant.id, "Kasse", book_id=book.id)
+    _add_tx(db, kasse, "100.00", TODAY)
+    _flush_triggers(db)
+    created = routes.create_handover(HandoverCreate(as_of_date=TODAY), book=None, db=db, user=admin)
+    _flush_triggers(db)
+    assert created.has_drift is False
+    tx_id = _tx_id(db, kasse.id)
+    db.execute(text("DELETE FROM finance_transaction WHERE id = :i"), {"i": tx_id})
+    _flush_triggers(db)
+    fresh = routes.get_handover(created.id, db=db, user=admin)
+    assert fresh.has_drift is True
+    line = fresh.lines[0]
+    assert line.balance_rappen == 10_000 and line.live_balance_rappen == 0 and line.drift_rappen == -10_000
+
+
+def test_drift_detected_for_a_backdated_booking_on_an_account_added_after_snapshot(db):
+    tenant, admin, book = _setup(db)
+    kasse = make_finance_account(db, tenant.id, "Kasse", book_id=book.id)
+    _add_tx(db, kasse, "100.00", TODAY)
+    _flush_triggers(db)
+    created = routes.create_handover(HandoverCreate(as_of_date=TODAY), book=None, db=db, user=admin)
+    _flush_triggers(db)
+    # neues Geldkonto mit rückdatierter Buchung (<= Stichtag), nach dem Einfrieren
+    neu = make_finance_account(db, tenant.id, "Bank neu", book_id=book.id)
+    _add_tx(db, neu, "250.00", TODAY)
+    _flush_triggers(db)
+    fresh = routes.get_handover(created.id, db=db, user=admin)
+    assert fresh.has_drift is True
