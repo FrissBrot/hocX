@@ -297,6 +297,16 @@ export function CollectiveOwnDueModal({ member, onClose, onSaved }: {
   </Modal>;
 }
 
+/** Kleine Glocke vor der Zeile «erinnert …» in der Personenspalte (Design «Sammelpendenz Personen»). */
+function ReminderBellIcon() {
+  return (
+    <svg className="todo-coll-rem-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 004 0" />
+    </svg>
+  );
+}
+
 function statusBadge(state: MemberState, t: Translate) {
   if (state === "done") return <Badge variant="success">{t("status.done")}</Badge>;
   if (state === "cancelled") return <Badge variant="neutral">{t("status.cancelled")}</Badge>;
@@ -377,7 +387,7 @@ export function CollectiveMembersTable({ members, today, fallbackDueLabel, submi
           <tr key={member.todo_id} className={state === "done" || state === "cancelled" ? "todo-coll-row-closed" : undefined}>
             <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />
               <span className="todo-coll-person-text">{name}
-                {member.last_reminded_at ? <span className="todo-coll-due-sub muted">{member.last_reminded_by
+                {member.last_reminded_at ? <span className="todo-coll-rem"><ReminderBellIcon />{member.last_reminded_by
                   ? t("lastReminded", { date: formatDate(member.last_reminded_at), name: member.last_reminded_by })
                   : t("lastRemindedNoName", { date: formatDate(member.last_reminded_at) })}</span> : null}
               </span>

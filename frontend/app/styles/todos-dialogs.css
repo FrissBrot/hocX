@@ -506,7 +506,7 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 .todo-reminder-last { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
 .todo-reminder-popover { width: min(360px, calc(100vw - 32px)); }
 .todo-reminder-panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
-.todo-reminder-title { margin: 0; font-size: var(--text-md); font-weight: 600; line-height: var(--leading-snug); }
+.todo-reminder-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); font-weight: 600; line-height: var(--leading-snug); }
 .todo-reminder-people { display: grid; gap: var(--space-1); }
 .todo-reminder-person { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); row-gap: 0; padding: var(--space-1) 0; }
 .todo-reminder-person .todo-reminder-note { grid-column: 3; color: var(--muted); font-size: var(--text-xs); }
@@ -514,5 +514,6 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 .todo-reminder-name { min-width: 0; overflow-wrap: anywhere; }
 .todo-reminder-message { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--neutral-bg); font-size: var(--text-sm); }
 .todo-reminder-message small { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
-.todo-reminder-rule { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-snug); }
+.todo-reminder-rule { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-snug); }
+.todo-reminder-rule-icon { margin-top: 1px; }
 .todo-reminder-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }

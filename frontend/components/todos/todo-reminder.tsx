@@ -164,7 +164,7 @@ export function TodoReminderControl({ todoId, task, dueDate, overdue, statusText
       ) : null}
       <Popover open={open} onOpenChange={setOpen} anchorRef={triggerRef} align="end" role="dialog" label={t("reminder.title")} className="todo-reminder-popover">
         <div className="todo-reminder-panel">
-          <h3 className="todo-reminder-title">{t("reminder.title")}</h3>
+          <h3 className="todo-reminder-title"><BellIcon />{t("reminder.title")}</h3>
           {failed && !status ? (
             <LoadState failed onRetry={() => void load()} />
           ) : (
@@ -195,10 +195,11 @@ export function TodoReminderControl({ todoId, task, dueDate, overdue, statusText
             <small>{t("reminder.messageLabel")}</small>
             <span>{message}</span>
           </div>
-          <p className="todo-reminder-rule">{t("remind.hint")}</p>
+          <p className="todo-reminder-rule"><InfoIcon />{t("remind.hint")}</p>
           <div className="todo-reminder-actions">
             <button type="button" className="button-ghost" onClick={() => setOpen(false)}>{t("reminder.cancel")}</button>
             <button type="button" className="button-primary" disabled={count === 0 || sending} onClick={() => void send()}>
+              <SendIcon />
               {t("reminder.send", { count })}
             </button>
           </div>
@@ -213,6 +214,24 @@ function BellIcon() {
     <svg className="todo-reminder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z" />
       <path d="M10 20.5a2 2 0 004 0" />
+    </svg>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <svg className="todo-reminder-icon todo-reminder-rule-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="8" r=".6" fill="currentColor" />
+    </svg>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg className="todo-reminder-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z" />
     </svg>
   );
 }
