@@ -98,6 +98,9 @@ def plan(
     # Anzahl Perioden: voll = Nutzungsdauer; anteilig = Nutzungsdauer + 1 (ausser Januar = voll).
     period_count = useful_life_years + (1 if prorata else 0)
 
+    # Anteiliges erstes Jahr: Anteil der bereits gerundeten Jahresrate ``annual`` (bewusste
+    # Doppelrundung an der einen dokumentierten Rundungsstelle; die Differenz landet im Schlussjahr,
+    # die Gesamtsumme bleibt exakt der Anschaffungswert).
     first_amount = _round_half_up_div(annual * fraction_twelfths, 12) if prorata else annual
 
     periods: list[DepreciationPeriod] = []

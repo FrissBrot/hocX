@@ -14,10 +14,10 @@ from sqlalchemy import select, text
 
 from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_assets as routes
-from app.models.entities import FinanceAssetDepreciation, FiscalYear, LedgerAccount, LedgerLine
+from app.models.entities import FinanceAssetDepreciation, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
 from app.schemas.accounting import AccountingSettingsWrite
 from app.schemas.finance_asset import AssetCreate, AssetUpdate, DepreciationBook, DepreciationReverse
-from app.services import finance_asset_service, finance_book_service, ledger_service
+from app.services import finance_asset_service, finance_book_service, journal_service, ledger_service
 from app.services.event_service import swiss_today
 from tests.factories import GRANDFATHERED_FEATURES, make_current_user, make_finance_account, make_tenant
 
@@ -257,6 +257,23 @@ def test_consistency_clean_and_detects_tamper(db):
     db.expire_all()  # Roh-UPDATE umgeht die ORM-Identität: neu laden, sonst sieht die Prüfung den alten Betrag
     mismatches = finance_asset_service.depreciation_consistency(db, tenant.id)
     assert any(m.reason == "entry_amount" for m in mismatches)
+
+
+def test_consistency_detects_journal_side_reversal(db):
+    # Wird die Journalbuchung direkt über das Journal storniert (nicht über die Anlage), bleibt die
+    # Abschreibungs-Zeile aktiv (reversed_at NULL) -> die Integritätsprüfung muss das melden.
+    tenant, book, admin, asset_acct, expense_acct = _setup(db, "Journal-Storno")
+    _create(db, admin, asset_acct, expense_acct)
+    asset = finance_asset_service.list_assets(db, book.id)[0]
+    routes.book_year(asset.public_id, DepreciationBook(year=ACQ_YEAR), db=db, user=admin)
+    _immediate(db)
+    row = db.scalar(select(FinanceAssetDepreciation).where(FinanceAssetDepreciation.asset_id == asset.id))
+    entry = db.get(LedgerEntry, row.ledger_entry_id)
+    journal_service.reverse_journal(db, tenant.id, book.id, actor_user_id=1, entry_public_id=entry.public_id, reason="Direkt im Journal")
+    _immediate(db)
+    db.expire_all()
+    mismatches = finance_asset_service.depreciation_consistency(db, tenant.id)
+    assert any(m.reason == "entry_reversed_in_journal" for m in mismatches)
 
 
 def _book_id(db, tenant_id: int) -> int:

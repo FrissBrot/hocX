@@ -404,6 +404,12 @@ def depreciation_consistency(db: Session, tenant_id: int) -> list[DepreciationMi
         )
         if int(debit) != row.amount_rappen or int(credit) != row.amount_rappen:
             mismatches.append(DepreciationMismatch(row.asset_id, row.fiscal_period_year, "entry_amount", row.amount_rappen, int(debit)))
+            continue
+        # Wurde die Journalbuchung ausserhalb der Anlage storniert (direkt im Journal), bleibt die
+        # Abschreibungs-Zeile fälschlich aktiv. Das Storno über die Anlage setzt reversed_at und fällt
+        # hier gar nicht erst durch (reversed_at IS NULL). Melden, nie still korrigieren.
+        if db.scalar(select(LedgerEntry.id).where(LedgerEntry.reversal_of_entry_id == row.ledger_entry_id).limit(1)) is not None:
+            mismatches.append(DepreciationMismatch(row.asset_id, row.fiscal_period_year, "entry_reversed_in_journal", row.amount_rappen, 0))
     # Summe je Anlage <= Anschaffungswert
     totals: dict[int, int] = {}
     for row in rows:

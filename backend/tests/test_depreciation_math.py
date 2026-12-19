@@ -41,6 +41,13 @@ def test_golden_prorata_october():
     assert sum(amounts) == 100000
 
 
+def test_golden_prorata_december():
+    # Anschaffung Dezember: 1/12 im ersten Jahr, Rest linear, Schlussjahr trägt den grossen Rest.
+    amounts = _amounts(100000, 3, date(2024, 12, 20), "prorata")
+    assert amounts == [2778, 33333, 33333, 30556]
+    assert sum(amounts) == 100000
+
+
 def test_golden_prorata_january_equals_full():
     # Anschaffung im Januar ist ein volles Jahr: anteilig == voll (kein Zusatzjahr).
     assert _amounts(100000, 3, date(2024, 1, 10), "prorata") == _amounts(100000, 3, date(2024, 1, 10), "full")
