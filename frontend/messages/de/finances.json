@@ -981,6 +981,9 @@
     }
   },
   "budget": {
+    "schliff": {
+      "usageAria": "{percent} % genutzt"
+    },
     "lead": "Budget und Ist je Konto und Gruppe für das Geschäftsjahr.",
     "fiscalYear": "Geschäftsjahr",
     "noYear": "Für dieses Buch gibt es noch kein Geschäftsjahr.",
@@ -1801,6 +1804,9 @@
     }
   },
   "decision": {
+    "schliff": {
+      "blockLabel": "Finanzbeschluss"
+    },
     "loading": "Finanzbeschluss wird geladen …",
     "statusDraft": "Entwurf",
     "statusDecided": "Beschlossen",

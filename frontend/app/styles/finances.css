@@ -908,6 +908,40 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
   color: var(--muted);
 }
 
+/* Ausnutzung als Fortschrittsbalken in den Budget-Tabellen (1.18 Design-Schliff).
+   Schmaler Balken + Prozentwert; grün, wenn das Budget voll genutzt/übertroffen ist (Ertrag),
+   orange bei Überschreitung (Aufwand, Server-Flagge over_budget). Breite kommt aus dem
+   Server-Promillewert, nie clientseitig gerechnet. */
+.budget-usage {
+  display: grid;
+  grid-template-columns: 72px auto;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: end;
+}
+.budget-usage-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  overflow: hidden;
+}
+.budget-usage-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+.budget-usage-full .budget-usage-bar i {
+  background: var(--success);
+}
+.budget-usage-over .budget-usage-bar i {
+  background: var(--warning);
+}
+.budget-usage-over span {
+  color: var(--warning-fg);
+  font-weight: 700;
+}
+
 /* ── Berichte-PDF (1.18): Seitenkopf, Kennzahlen, Export-/Jahresrechnung-Dialog ────────────── */
 
 /* Seite stapelt Kopf, Steuerung, Banner, Kacheln und Reiter mit gleichmässigem Abstand. */

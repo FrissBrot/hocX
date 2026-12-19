@@ -981,6 +981,9 @@
     }
   },
   "budget": {
+    "schliff": {
+      "usageAria": "{percent}% used"
+    },
     "lead": "Budget and actuals per account and group for the fiscal year.",
     "fiscalYear": "Fiscal year",
     "noYear": "This book has no fiscal year yet.",
@@ -1801,6 +1804,9 @@
     }
   },
   "decision": {
+    "schliff": {
+      "blockLabel": "Financial decision"
+    },
     "loading": "Loading financial decision …",
     "statusDraft": "Draft",
     "statusDecided": "Decided",

@@ -2588,11 +2588,75 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
   padding: var(--space-3) 0;
 }
 
+/* Finanzbeschluss als eigenständige Karte im Protokoll (1.18 Design-Schliff): linker Akzentstreifen,
+   grün sobald beschlossen. */
+.finance-decision-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+}
+
+.finance-decision-card.is-decided {
+  border-left-color: var(--success);
+}
+
 .finance-decision-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.finance-decision-headline {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.finance-decision-label-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+/* Kleines Kennzeichen «Finanzbeschluss» über dem Titel. */
+.finance-decision-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.finance-decision-label-icon {
+  flex-shrink: 0;
+}
+
+/* Leerzustand/Anlegen: gestrichelte Karte mit Kennzeichen und Knopf. */
+.finance-decision-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+}
+
+.finance-decision-empty-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .finance-decision-title {

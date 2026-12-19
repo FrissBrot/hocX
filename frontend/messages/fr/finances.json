@@ -981,6 +981,9 @@
     }
   },
   "budget": {
+    "schliff": {
+      "usageAria": "{percent} % utilisé"
+    },
     "lead": "Budget et réel par compte et groupe pour l’exercice.",
     "fiscalYear": "Exercice",
     "noYear": "Ce livre n’a pas encore d’exercice.",
@@ -1801,6 +1804,9 @@
     }
   },
   "decision": {
+    "schliff": {
+      "blockLabel": "Décision financière"
+    },
     "loading": "Chargement de la décision financière …",
     "statusDraft": "Brouillon",
     "statusDecided": "Décidé",

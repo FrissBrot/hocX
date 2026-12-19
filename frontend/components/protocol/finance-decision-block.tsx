@@ -175,20 +175,59 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
   const canEdit = canManage && editable;
   const hasSupplements = (decision?.supplements?.length ?? 0) > 1;
 
+  const decisionIcon = (
+    <svg
+      className="finance-decision-label-icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 3h7l5 5v13H7zM14 3v5h5" />
+      <path d="M9.5 13h5M9.5 16.5h5" />
+    </svg>
+  );
+  const blockLabel = (
+    <span className="finance-decision-label">
+      {decisionIcon}
+      {t("decision.schliff.blockLabel")}
+    </span>
+  );
+
   return (
     <div className="finance-decision-block">
       {decision ? (
-        <>
+        <div
+          className={`finance-decision-card${decision.status === "decided" ? " is-decided" : ""}`}
+          role="group"
+          aria-label={t("decision.schliff.blockLabel")}
+        >
           <div className="finance-decision-head">
-            <span className="finance-decision-title">{decision.title}</span>
-            <Badge variant={decision.status === "decided" ? "neutral" : "info"}>
-              {t(decision.status === "decided" ? "decision.statusDecided" : "decision.statusDraft")}
-            </Badge>
+            <div className="finance-decision-headline">
+              <span className="finance-decision-label-row">
+                {blockLabel}
+                <Badge variant={decision.status === "decided" ? "success" : "neutral"} dot={decision.status === "decided"}>
+                  {t(decision.status === "decided" ? "decision.statusDecided" : "decision.statusDraft")}
+                </Badge>
+              </span>
+              <span className="finance-decision-title">{decision.title}</span>
+              <span className="muted finance-decision-account">
+                {`${decision.account_number ? `${decision.account_number} ` : ""}${decision.account_name ?? ""}`.trim() || "—"}
+                {decision.fiscal_year_label ? ` · ${decision.fiscal_year_label}` : ""}
+              </span>
+            </div>
+            {canEdit && decision.editable ? (
+              <div className="finance-decision-actions">
+                <button type="button" className="button-secondary" onClick={openEdit}>{t("decision.edit")}</button>
+                <button type="button" className="button-ghost" onClick={() => void remove()}>{t("decision.remove")}</button>
+              </div>
+            ) : null}
           </div>
-          <p className="muted finance-decision-account">
-            {`${decision.account_number ? `${decision.account_number} ` : ""}${decision.account_name ?? ""}`.trim() || "—"}
-            {decision.fiscal_year_label ? ` · ${decision.fiscal_year_label}` : ""}
-          </p>
           {decision.replaced_manual_budget ? (
             <StatusBanner tone="info" message={t("decision.replacedManual")} />
           ) : null}
@@ -225,22 +264,26 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
                       {s.is_current ? <> <Badge variant="info">{t("decision.supplementCurrent")}</Badge></> : null}
                     </td>
                     <td className="num num-end">{money(s.amount_rappen, decision.currency)}</td>
-                    <td>{t(s.status === "decided" ? "decision.statusDecided" : "decision.statusDraft")}</td>
+                    <td>
+                      <Badge variant={s.status === "decided" ? "success" : "neutral"}>
+                        {t(s.status === "decided" ? "decision.statusDecided" : "decision.statusDraft")}
+                      </Badge>
+                    </td>
                   </tr>
                 ))}
               </DataTable>
             </div>
           ) : null}
           {decision.note ? <p className="finance-decision-note">{decision.note}</p> : null}
-          {canEdit && decision.editable ? (
-            <div className="finance-decision-actions">
-              <button type="button" className="button-secondary" onClick={openEdit}>{t("decision.edit")}</button>
-              <button type="button" className="button-ghost" onClick={() => void remove()}>{t("decision.remove")}</button>
-            </div>
-          ) : null}
-        </>
+        </div>
       ) : canEdit ? (
-        <button type="button" className="button-primary" onClick={openCreate}>{t("decision.create")}</button>
+        <div className="finance-decision-empty">
+          <span className="finance-decision-empty-text">
+            {decisionIcon}
+            {t("decision.none")}
+          </span>
+          <button type="button" className="button-primary" onClick={openCreate}>{t("decision.create")}</button>
+        </div>
       ) : (
         <p className="muted">{t("decision.none")}</p>
       )}
