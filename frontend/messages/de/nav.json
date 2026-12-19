@@ -118,5 +118,6 @@
   "financeBank": "Bankabgleich",
   "financeChart": "Kontenplan",
   "financeJournal": "Journal",
-  "financeAssets": "Abschreibungen"
+  "financeAssets": "Abschreibungen",
+  "financeHandover": "Kassenübergabe"
 }

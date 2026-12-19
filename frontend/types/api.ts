@@ -3711,6 +3711,60 @@ export type Transfer = {
   transaction_date: string;
 };
 
+// Kassenübergabe-Assistent (Paket 6, 1.18): eingefrorener Stand je Geldkonto zum Stichtag, von beiden
+// Seiten bestätigt. Beträge in Rappen (Ganzzahl). Funktioniert für Kassenbuch und doppisches Buch.
+export type HandoverLine = {
+  line_id: string;
+  account_id: string;
+  account_name: string;
+  currency: string;
+  balance_rappen: number;
+  live_balance_rappen: number;
+  drift_rappen: number;
+};
+
+export type HandoverTotal = {
+  currency: string;
+  total_rappen: number;
+};
+
+export type HandoverConfirmation = {
+  confirmed: boolean;
+  confirmed_at: string | null;
+  confirmed_by_name: string | null;
+};
+
+export type CashHandover = {
+  id: string;
+  book_id: string;
+  as_of_date: string;
+  status: "open" | "confirmed" | "cancelled";
+  outgoing_name: string | null;
+  incoming_name: string | null;
+  note: string | null;
+  outgoing: HandoverConfirmation;
+  incoming: HandoverConfirmation;
+  both_confirmed: boolean;
+  confirmed_at: string | null;
+  lines: HandoverLine[];
+  totals: HandoverTotal[];
+  has_drift: boolean;
+  created_at: string;
+};
+
+export type CashHandoverSummary = {
+  id: string;
+  book_id: string;
+  as_of_date: string;
+  status: "open" | "confirmed" | "cancelled";
+  outgoing_name: string | null;
+  incoming_name: string | null;
+  both_confirmed: boolean;
+  confirmed_at: string | null;
+  account_count: number;
+  created_at: string;
+};
+
 export type BookLiquidity = {
   book_id: string;
   book_name: string;

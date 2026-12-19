@@ -1856,5 +1856,66 @@
       "fiscal_year_closed": "L’esercizio è chiuso.",
       "generic": "Impossibile registrare il trasferimento."
     }
+  },
+  "handover": {
+    "lead": "Al cambio del cassiere o per la verifica del revisore: fissare il saldo per ogni conto di cassa alla data di riferimento e farlo confermare da entrambe le parti.",
+    "start": "Avvia la consegna",
+    "listEmpty": "Nessuna consegna di cassa finora.",
+    "colDate": "Data di riferimento",
+    "colParties": "Da → A",
+    "colAccounts": "Conti",
+    "colStatus": "Stato",
+    "unnamed": "—",
+    "status": {
+      "open": "Aperta",
+      "confirmed": "Confermata",
+      "cancelled": "Annullata"
+    },
+    "wizardTitle": "Consegna di cassa",
+    "steps": "Fasi della consegna",
+    "step": {
+      "setup": "Avvia",
+      "review": "Verifica i saldi",
+      "confirm": "Conferma"
+    },
+    "setupLead": "Imposta la data di riferimento e le persone coinvolte. hocX calcola il saldo per ogni conto di cassa alla data di riferimento e lo congela.",
+    "asOfDate": "Data di riferimento",
+    "outgoing": "Persona uscente",
+    "incoming": "Persona entrante",
+    "outgoingPlaceholder": "ad es. cassiere precedente",
+    "incomingPlaceholder": "ad es. nuovo cassiere o revisore",
+    "driftWarning": "Il saldo è cambiato da quando è stato congelato (ad es. una registrazione aggiunta in seguito). Ricalcola prima di confermare.",
+    "colAccount": "Conto di cassa",
+    "colFrozen": "Saldo congelato",
+    "colLive": "Saldo attuale",
+    "colDrift": "Differenza",
+    "noAccounts": "Questo libro non ha conti di cassa.",
+    "total": "Totale ({currency})",
+    "refresh": "Ricalcola i saldi",
+    "refreshed": "Saldi ricalcolati.",
+    "note": "Nota",
+    "notePlaceholder": "Differenze, note sulla consegna …",
+    "confirmedBanner": "Consegna confermata e congelata il {date}.",
+    "cancelledBanner": "Questa consegna è stata annullata.",
+    "confirmLead": "Entrambe le parti confermano il saldo congelato. La consegna diventa quindi immutabile.",
+    "confirmedBy": "Confermato da {name} il {date}",
+    "confirmButton": "Conferma",
+    "notConfirmed": "Non ancora confermata.",
+    "cancelHandover": "Annulla la consegna",
+    "close": "Chiudi",
+    "createNext": "Verifica i saldi",
+    "toConfirm": "Continua alla conferma",
+    "back": "Indietro",
+    "loadFailed": "Impossibile caricare la consegna.",
+    "saveFailed": "Impossibile salvare l'azione.",
+    "errors": {
+      "book_not_found": "Libro non trovato.",
+      "book_missing": "Non c'è ancora un libro delle finanze.",
+      "person_not_found": "Persona non trovata.",
+      "not_open": "Questa consegna non è più aperta.",
+      "already_confirmed": "Questa parte è già confermata.",
+      "note_too_long": "La nota è troppo lunga.",
+      "side_invalid": "Parte sconosciuta."
+    }
   }
 }

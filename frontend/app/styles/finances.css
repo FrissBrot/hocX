@@ -1068,3 +1068,152 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 .journal-balance-ok { background: var(--success-bg); color: var(--success-fg); }
 .journal-balance-off { background: var(--danger-bg); color: var(--danger-fg); }
 .journal-kbd-hint { font-size: var(--text-xs); }
+
+/* Kassenübergabe-Assistent (Paket 6, 1.18): geführter Dialog mit fester Höhe (nur der Inhalt
+   scrollt), Snapshot-Tabelle und beidseitiger Bestätigung. Nur Tokens, Light/Dark über Tokens. */
+.handover-wizard-modal {
+  display: flex;
+  flex-direction: column;
+  min-height: min(32rem, 80vh);
+}
+
+.handover-wizard-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.handover-wizard-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.handover-steps {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handover-step {
+  display: block;
+  padding-top: var(--space-2);
+  border-top: 4px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.handover-step[data-done="true"] {
+  border-top-color: var(--primary);
+  color: var(--accent-strong);
+}
+
+.handover-step[aria-current="step"] {
+  border-top-color: var(--primary);
+  color: var(--text);
+}
+
+.handover-wizard-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.handover-wizard-footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.handover-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.handover-party-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.handover-table {
+  width: 100%;
+}
+
+.handover-drift {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.handover-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.handover-totals > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.handover-totals dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.handover-totals dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.handover-confirm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.handover-confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.handover-confirm-card h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.handover-confirmed {
+  margin: 0;
+}
+
+.handover-cancel {
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .handover-party-grid,
+  .handover-confirm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

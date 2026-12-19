@@ -1856,5 +1856,66 @@
       "fiscal_year_closed": "Das Geschäftsjahr ist abgeschlossen.",
       "generic": "Die Umbuchung konnte nicht gebucht werden."
     }
+  },
+  "handover": {
+    "lead": "Beim Wechsel des Kassiers oder zur Prüfung durch den Revisor: den Stand je Geldkonto zum Stichtag festhalten und von beiden Seiten bestätigen lassen.",
+    "start": "Übergabe starten",
+    "listEmpty": "Noch keine Kassenübergaben.",
+    "colDate": "Stichtag",
+    "colParties": "Von → An",
+    "colAccounts": "Konten",
+    "colStatus": "Status",
+    "unnamed": "—",
+    "status": {
+      "open": "Offen",
+      "confirmed": "Bestätigt",
+      "cancelled": "Abgebrochen"
+    },
+    "wizardTitle": "Kassenübergabe",
+    "steps": "Schritte der Übergabe",
+    "step": {
+      "setup": "Starten",
+      "review": "Stand prüfen",
+      "confirm": "Bestätigen"
+    },
+    "setupLead": "Stichtag und beteiligte Personen festlegen. hocX rechnet den Stand je Geldkonto zum Stichtag und friert ihn ein.",
+    "asOfDate": "Stichtag",
+    "outgoing": "Übergebende Person",
+    "incoming": "Übernehmende Person",
+    "outgoingPlaceholder": "z. B. bisheriger Kassier",
+    "incomingPlaceholder": "z. B. neuer Kassier oder Revisor",
+    "driftWarning": "Der Stand hat sich seit dem Einfrieren geändert (z. B. eine nachgetragene Buchung). Bitte vor dem Bestätigen neu berechnen.",
+    "colAccount": "Geldkonto",
+    "colFrozen": "Eingefrorener Stand",
+    "colLive": "Aktueller Stand",
+    "colDrift": "Abweichung",
+    "noAccounts": "Dieses Buch hat keine Geldkonten.",
+    "total": "Total ({currency})",
+    "refresh": "Stand neu berechnen",
+    "refreshed": "Der Stand wurde neu berechnet.",
+    "note": "Bemerkung",
+    "notePlaceholder": "Differenzen, Hinweise zur Übergabe …",
+    "confirmedBanner": "Übergabe bestätigt und eingefroren am {date}.",
+    "cancelledBanner": "Diese Übergabe wurde abgebrochen.",
+    "confirmLead": "Beide Seiten bestätigen den eingefrorenen Stand. Danach ist die Übergabe unveränderlich.",
+    "confirmedBy": "Bestätigt von {name} am {date}",
+    "confirmButton": "Bestätigen",
+    "notConfirmed": "Noch nicht bestätigt.",
+    "cancelHandover": "Übergabe abbrechen",
+    "close": "Schliessen",
+    "createNext": "Stand prüfen",
+    "toConfirm": "Weiter zum Bestätigen",
+    "back": "Zurück",
+    "loadFailed": "Die Übergabe konnte nicht geladen werden.",
+    "saveFailed": "Die Aktion konnte nicht gespeichert werden.",
+    "errors": {
+      "book_not_found": "Buch nicht gefunden.",
+      "book_missing": "Es gibt noch kein Finanzbuch.",
+      "person_not_found": "Person nicht gefunden.",
+      "not_open": "Diese Übergabe ist nicht mehr offen.",
+      "already_confirmed": "Diese Seite ist bereits bestätigt.",
+      "note_too_long": "Die Bemerkung ist zu lang.",
+      "side_invalid": "Unbekannte Seite."
+    }
   }
 }

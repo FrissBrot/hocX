@@ -37,6 +37,9 @@ export function financeTabs(
     ...(includeBank ? [{ href: "/finances/bank", label: t("financeBank") }] : []),
     // Geschäftsjahre und Kategorien (1.13)
     { href: "/finances/years", label: t("financeYears") },
+    // Kassenübergabe-Assistent (Paket 6, 1.18): für beide Methoden (Saldo je Geldkonto gibt es im
+    // Kassenbuch und im doppischen Buch), darum ohne includeDouble.
+    { href: "/finances/handover", label: t("financeHandover") },
     // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
     // Jahresbudget mit Ist-Abgleich (Budget-Kern, 1.18) - nur für ein doppisches Buch

@@ -441,3 +441,13 @@ Unter **Einstellungen** schaltet ihr je Buch die **Vollautomatik** ein: Beim Imp
 Im Reiter **Erinnerungen** unter **Kasse › Rechnungen** schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit **Ausgewählte senden** oder alle mit **Alle senden**; mit **Verwerfen** entfernt ihr einen Vorschlag.
 
 In den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten **keine Gebühren**. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.
+
+## Kassenübergabe {#kassenuebergabe}
+
+Wenn der Kassier wechselt oder der Revisor die Kasse prüft, hält der **Kassenübergabe-Assistent** den Stand fest. Ihr findet ihn unter **Kasse › Kassenübergabe**.
+
+Mit **Übergabe starten** wählt ihr den **Stichtag** und tragt die **übergebende** und die **übernehmende Person** ein. hocX rechnet daraufhin den Saldo jedes Geldkontos (Kasse, Bank) zum Stichtag unabhängig aus den Buchungen aus und **friert ihn ein**. Der Assistent führt euch durch drei Schritte: **Starten**, **Stand prüfen** und **Bestätigen**.
+
+Im Schritt **Stand prüfen** seht ihr je Geldkonto den eingefrorenen Stand, den aktuellen Stand und die Abweichung. Weicht etwas ab (zum Beispiel wegen einer nachgetragenen Buchung), erscheint ein Hinweis und ihr berechnet den Stand mit **Stand neu berechnen** neu. Im Feld **Bemerkung** haltet ihr Differenzen oder Hinweise fest.
+
+Im Schritt **Bestätigen** bestätigen **beide Seiten** den eingefrorenen Stand mit **Bestätigen**; hocX hält fest, wer wann bestätigt hat. Sobald beide bestätigt haben, ist die Übergabe **abgeschlossen und unveränderlich**. Eine noch offene Übergabe könnt ihr mit **Übergabe abbrechen** verwerfen. Die Kassenübergabe funktioniert für das einfache Kassenbuch und für die doppelte Buchhaltung.

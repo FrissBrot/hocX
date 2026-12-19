@@ -2661,6 +2661,80 @@ class FinanceReceipt(Base, TimestampMixin):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
+class CashHandover(Base):
+    """Kassenübergabe / Kassenprüfung (Paket 6, 1.18, Migration 1920): eingefrorener Übergabe-Snapshot
+    beim Wechsel des Kassiers oder zur Prüfung durch den Revisor. Der Saldo je Geldkonto zum Stichtag
+    steht in ``cash_handover_line`` (unabhängig aus ``finance_transaction`` gerechnet, Rappen). Beide
+    Seiten (übergebend/übernehmend) bestätigen; den Akteur (``*_confirmed_by``) setzt der Server
+    (fälschungssicher). Nach der Bestätigung (``status='confirmed'``) ist die Übergabe unveränderlich
+    (Trigger ``hocx_cash_handover_frozen_guard``). Regeln: services/finance_handover_service.py."""
+
+    __tablename__ = "cash_handover"
+    __table_args__ = (
+        Index("idx_cash_handover_tenant", "tenant_id"),
+        Index("idx_cash_handover_book", "book_id", "as_of_date"),
+        CheckConstraint("status IN ('open', 'confirmed', 'cancelled')", name="ck_cash_handover_status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    # Finanzbuch (FB, 1730): die Übergabe gehört zu genau einem Buch (Kassenbuch oder doppisches Buch).
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    # Stichtag: der Snapshot zählt Buchungen mit transaction_date <= as_of_date.
+    as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"), default="open")
+    # Übergebende/übernehmende Person (app_user = Person, Participant); FK SET NULL, der Name bleibt
+    # als eingefrorener Anzeigename erhalten.
+    outgoing_person_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    incoming_person_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    outgoing_name: Mapped[str | None] = mapped_column(Text)
+    incoming_name: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    # Bestätigung je Seite: Zeitpunkt + Akteur (serverseitig gesetzt, nie aus dem Client).
+    outgoing_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    outgoing_confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    incoming_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    incoming_confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Gesetzt, sobald beide Seiten bestätigt haben und der Status 'confirmed' ist.
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+
+
+class CashHandoverLine(Base):
+    """Eingefrorener Saldo (Rappen, kann negativ sein) je Geldkonto zum Stichtag einer Kassenübergabe
+    (Paket 6, 1.18, Migration 1920). Der Kontoname und die Währung sind mit eingefroren. Schreibweise
+    einmalig: der Trigger ``hocx_cash_handover_line_frozen_guard`` lässt keine Änderung zu (Löschen nur
+    bei Neuberechnung einer noch offenen Übergabe)."""
+
+    __tablename__ = "cash_handover_line"
+    __table_args__ = (
+        UniqueConstraint("handover_id", "finance_account_id", name="uq_cash_handover_line_account"),
+        Index("idx_cash_handover_line_tenant", "tenant_id"),
+        Index("idx_cash_handover_line_handover", "handover_id"),
+        Index("idx_cash_handover_line_account", "finance_account_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    handover_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("cash_handover.id", ondelete="CASCADE"), nullable=False)
+    finance_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="CASCADE"), nullable=False)
+    balance_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    account_name: Mapped[str] = mapped_column(Text, nullable=False)
+    currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
     """Konto des Hauptbuchs (0860). Geldkonten (Kasse/Bank) sind Aktivkonten mit
     ``finance_account_id``, Kategorien Ertrags-/Aufwandkonten (``clearing`` = Umbuchung zwischen
