@@ -11,6 +11,25 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 AccountKind = Literal["asset", "liability", "equity", "income", "expense", "clearing"]
 
 
+class ReportKpisRead(BaseModel):
+    """Kennzahlen der Berichtsseite (Berichte-PDF, 1.18): Kacheln oben und «Jahr abgeschlossen».
+    Alle Beträge in Rappen; die Zahlen stammen aus denselben Aggregaten wie die Berichte darunter
+    (``accounting_reports``), es wird hier nicht neu gerechnet (keine Doppelzählung)."""
+
+    currency: str
+    as_of: date
+    fiscal_year_label: str | None
+    fiscal_year_is_closed: bool
+    # Aktiven am Stichtag (Bilanz des Buchs)
+    assets_total_rappen: int
+    # Ergebnis des Geschäftsjahres (Erfolgsrechnung) mit Vorjahr
+    result_rappen: int
+    prior_result_rappen: int | None
+    prior_label: str | None
+    # Liquidität gesamt (Geldkonten über alle Bücher der Währung, konsolidiert)
+    liquidity_total_rappen: int
+
+
 class ReportRowRead(BaseModel):
     account_id: uuid.UUID | None
     number: str | None

@@ -3860,6 +3860,19 @@ export type LiquidityTotal = {
   total_rappen: number;
 };
 
+/** Kennzahlen oben auf der Berichtsseite (Berichte-PDF, 1.18): Kacheln + «Jahr abgeschlossen». */
+export type ReportKpis = {
+  currency: string;
+  as_of: string;
+  fiscal_year_label: string | null;
+  fiscal_year_is_closed: boolean;
+  assets_total_rappen: number;
+  result_rappen: number;
+  prior_result_rappen: number | null;
+  prior_label: string | null;
+  liquidity_total_rappen: number;
+};
+
 export type FinanceAccount = {
   /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
   is_foreign_currency?: boolean;

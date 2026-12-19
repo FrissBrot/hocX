@@ -320,14 +320,22 @@ Mit «Buchen» erfasst du die Abschreibung eines Jahres als Journalbuchung (**So
 
 ## Berichte {#berichte}
 
-Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte** mit vier Ansichten:
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte**. Oben wählst du **Geschäftsjahr** und **Stichtag**; darunter zeigen drei Kacheln die wichtigsten Kennzahlen: **Vermögen** (Total Aktiven am Stichtag), **Ergebnis** des Geschäftsjahres (mit Vorjahr) und **Liquidität** (alle Geldkonten zusammen). Alle Beträge rechnet hocX aus den Buchungen; sie sind dieselben wie in den Berichten darunter. Ist das gewählte Geschäftsjahr abgeschlossen, steht ein Hinweis **«Geschäftsjahr … ist abgeschlossen»** – Kontonamen und Beträge stehen dann so, wie sie beim Abschluss waren.
+
+Die Berichte selbst haben vier Ansichten:
 
 - **Bilanz.** Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.
 - **Erfolgsrechnung.** Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.
 - **Gruppen/Lager.** Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.
 - **Gesamtsicht** (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit **Von** und **Bis**). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».
 
-Die **Jahresrechnung** lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo) und die Buchungen eines Jahres für **Banana Buchhaltung** exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.
+Oben rechts stehen drei Aktionen:
+
+- **Drucken / PDF** druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).
+- **Jahresrechnung erstellen** erzeugt die **Jahresrechnung** als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.
+- **Exportieren** öffnet einen Dialog mit zwei Formaten: **Excel** (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und **CSV für Banana** (Kontenplan und Buchungen für **Banana Buchhaltung**). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.
+
+Einen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo).
 
 ## Umbuchung zwischen Büchern {#umbuchung}
 

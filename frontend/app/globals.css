@@ -11884,3 +11884,19 @@ p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0
   align-items: center;
   gap: var(--space-2);
 }
+
+/* «Drucken / PDF» der Berichtsseite (Berichte-PDF, 1.18): beim Drucken App-Rahmen und Steuerelemente
+   ausblenden, damit nur Kennzahlen und der aktive Bericht aufs Papier bzw. ins PDF kommen. */
+@media print {
+  body:has(.finance-reports) .sidebar,
+  body:has(.finance-reports) .sidebar-slot,
+  body:has(.finance-reports) .kasse-head-actions,
+  body:has(.finance-reports) .route-tabs,
+  body:has(.finance-reports) .finance-report-topbar,
+  body:has(.finance-reports) .finance-report-controls {
+    display: none !important;
+  }
+  body:has(.finance-reports) .finance-report-panel {
+    margin-top: var(--space-3);
+  }
+}

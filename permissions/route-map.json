@@ -4692,6 +4692,15 @@
         "accounting (lesen)"
       ]
     },
+    "GET /api/finance/reports/kpis": {
+      "handler": "finance_reports.report_kpis",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
     "GET /api/finance/reports/liquidity": {
       "handler": "finance_reports.liquidity",
       "requires": [

@@ -2689,7 +2689,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Berichte mit vier Ansichten:\n- Bilanz. Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.\n- Erfolgsrechnung. Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.\n- Gruppen/Lager. Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.\n- Gesamtsicht (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Vo",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Berichte. Oben wählst du Geschäftsjahr und Stichtag; darunter zeigen drei Kacheln die wichtigsten Kennzahlen: Vermögen (Total Aktiven am Stichtag), Ergebnis des Geschäftsjahres (mit Vorjahr) und Liquidität (alle Geldkonten zusammen). Alle Beträge rechnet hocX aus den Buchungen; sie sind dieselben wie in den Berichten darunter. Ist das gewählte Geschäftsjahr abgeschlossen, steht ein Hinweis «Geschäftsjahr … ist abgeschlossen» – Kontonamen und Beträge stehen dann so, wie sie beim Abschluss waren.\nDie Berichte selbst haben vier Ansichten:\n- Bilanz. Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.\n- Erfolgsrechnung. Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.\n- Gruppen/Lager. Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.\n- Gesamtsicht (ab dem zweiten Buch). Die Liquidität über alle Bücher und ",
    "part": 0
   },
   {
@@ -2698,11 +2698,20 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "lumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».\nDie Jahresrechnung lässt sich als PDF ausdrucken (Dokumentvorlage «Jahresrechnung» mit Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Du kannst einen Kontenrahmen aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo) und die Buchungen eines Jahres für Banana Buchhaltung exportieren; dieser Export ist mit einem Passwort verschlüsselt, weil er Namen enthalten kann.",
+   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahresrechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Formaten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personenname",
    "part": 1
   },
   {
-   "id": "finanzen#umbuchung#31",
+   "id": "finanzen#berichte#31",
+   "page": "benutzer/finanzen/",
+   "anchor": "berichte",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Berichte",
+   "text": "n) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
+   "part": 2
+  },
+  {
+   "id": "finanzen#umbuchung#32",
    "page": "benutzer/finanzen/",
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
@@ -2711,7 +2720,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#32",
+   "id": "finanzen#budget#33",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2720,7 +2729,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#33",
+   "id": "finanzen#budget#34",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2729,7 +2738,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#finanzbeschluss#34",
+   "id": "finanzen#finanzbeschluss#35",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2738,7 +2747,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#finanzbeschluss#35",
+   "id": "finanzen#finanzbeschluss#36",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2747,7 +2756,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projektbudget#36",
+   "id": "finanzen#projektbudget#37",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -2756,7 +2765,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projektbudget#37",
+   "id": "finanzen#projektbudget#38",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -2765,7 +2774,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#38",
+   "id": "finanzen#aufgabenpaket-budget#39",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -2774,7 +2783,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#39",
+   "id": "finanzen#aufgabenpaket-budget#40",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -2783,7 +2792,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#40",
+   "id": "finanzen#rechnungen#41",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2792,7 +2801,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#41",
+   "id": "finanzen#rechnungen#42",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2801,7 +2810,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#42",
+   "id": "finanzen#rechnungen#43",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2810,7 +2819,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#beitraege#43",
+   "id": "finanzen#beitraege#44",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2819,7 +2828,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#44",
+   "id": "finanzen#beitraege#45",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2828,7 +2837,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#45",
+   "id": "finanzen#bankabgleich#46",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2837,7 +2846,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#46",
+   "id": "finanzen#erinnerungen#47",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -2846,7 +2855,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#47",
+   "id": "finanzen#kassenuebergabe#48",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -2855,7 +2864,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#48",
+   "id": "finanzen#zahlungsauftraege#49",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -2864,7 +2873,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#49",
+   "id": "finanzen#zahlungsauftraege#50",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
