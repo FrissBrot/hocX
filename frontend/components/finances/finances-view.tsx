@@ -29,6 +29,7 @@ import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 import { EventPicker, eventOptionLabel } from "./booking-event-select";
 import { TaskPackagePicker } from "./booking-task-package-select";
+import { TransferModal } from "./transfer-modal";
 // Belegablage (1.16): Zeilenknopf im Startbündel, alles Weitere erst beim Öffnen (Bundle-Budget)
 import { loadReceipts, RECEIPT_ACCEPT, ReceiptCountButton, useReceiptsModule } from "./receipts-lazy";
 
@@ -91,6 +92,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 
   // Transaction form
   const [showTxForm, setShowTxForm] = useState(false);
+  // Buchübergreifende Umbuchung (Paket 5): nur sinnvoll ab zwei aktiven Büchern
+  const [showTransfer, setShowTransfer] = useState(false);
+  const activeBooks = books.filter((book) => !book.is_archived);
   // Budget-Warnung (1.18, Paket 2): nach dem Buchen gesetzt, wenn die Ausgabe das (Beschluss-)Budget
   // ihres Kontos übersteigt. Nur ein Hinweis – die Buchung ist gültig (Entscheid 18.12.).
   const [budgetWarning, setBudgetWarning] = useState<BudgetWarning | null>(null);
@@ -426,6 +430,28 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     }
   }
 
+  // Buchübergreifende Umbuchung stornieren (Paket 5): storniert BEIDE Beine über die transfer_group.
+  async function reverseTransfer(tx: FinanceTransaction) {
+    if (!selected || !tx.transfer_group) return;
+    const reason = await requestReason({
+      title: t("transfer.reverseTitle"),
+      description: t("transfer.reverseDescription", { amount: formatAmount(tx.amount, currency, locale), description: tx.description }),
+      confirmLabel: t("transfer.reverseConfirm"),
+      help: t("transfer.reverseHelp"),
+    });
+    if (!reason) return;
+    try {
+      await browserApiFetch(`/api/finance/transfers/${tx.transfer_group}/reverse`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      await Promise.all([reloadFirstPage(selected.id), refreshAccounts(selected.id)]);
+      showToast(t("transfer.reverseDone"), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "transfer.reverseFailed"), "error");
+    }
+  }
+
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const categoryOptions = categoriesFor(categories, txDirection, txDraft.category_id);
 
@@ -629,6 +655,11 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                       {t("receipts.fromReceipt")}
                     </button>
                   </>
+                )}
+                {canWrite && activeBooks.length >= 2 && (
+                  <button type="button" className="button-secondary" data-help-id="finances.transfer" disabled={showTxForm} onClick={() => setShowTransfer(true)}>
+                    {t("transfer.openButton")}
+                  </button>
                 )}
                 {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={() => startCreateTx()}>{t("addTransaction")}</button>}
               </div>
@@ -880,6 +911,18 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                                 <ActionIcon name="reverse" />
                               </button>
                             ) : null}
+                            {canWrite && tx.locked_reason === "transfer_leg" && !tx.reversal_of_id && !tx.reversed_by_id ? (
+                              // Buchübergreifende Umbuchung stornieren: beide Beine über die transfer_group
+                              <button
+                                type="button"
+                                className="button-icon-soft-sm"
+                                title={t("transfer.reverseAction")}
+                                aria-label={t("transfer.reverseActionFor", { description: tx.description })}
+                                onClick={() => void reverseTransfer(tx)}
+                              >
+                                <ActionIcon name="reverse" />
+                              </button>
+                            ) : null}
                             {canWrite && tx.locked_reason === "reversal" ? (
                               // Storno im offenen Jahr rückgängig machen: die Gegenbuchung löschen
                               <button type="button" className="button-icon-soft-sm button-icon-soft-danger" onClick={() => void deleteTx(tx)} title={t("reversal.undo")} aria-label={t("reversal.undo")}><ActionIcon name="delete" /></button>
@@ -922,6 +965,16 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
         ) : null}
       </main>
     </div>
+    {showTransfer && (
+      <TransferModal
+        books={books}
+        onClose={() => setShowTransfer(false)}
+        onDone={async () => {
+          setShowTransfer(false);
+          if (selected) await Promise.all([reloadFirstPage(selected.id), refreshAccounts(selected.id)]);
+        }}
+      />
+    )}
     {reasonDialog}
     </div>
   );

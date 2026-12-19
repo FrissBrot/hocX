@@ -460,11 +460,14 @@ class VerifyResult:
     mismatched_accounts: int
     # Journal F2: Geldkonto-Zeilen einer Journalbuchung ≠ Summe der von ihr erzeugten einfachen Buchungen
     journal_money_mismatches: int = 0
+    # Innentransfer (Paket 5): je transfer_group muss die Summe aller Beine 0 sein und genau zwei Bücher betreffen
+    transfer_mismatches: int = 0
 
     @property
     def ok(self) -> bool:
         return not (
-            self.missing_entries or self.unbalanced_entries or self.mismatched_accounts or self.journal_money_mismatches
+            self.missing_entries or self.unbalanced_entries or self.mismatched_accounts
+            or self.journal_money_mismatches or self.transfer_mismatches
         )
 
 
@@ -511,10 +514,13 @@ def verify(db: Session, tenant_id: int) -> VerifyResult:
             ) or 0
         if int(expected) != int(actual):
             mismatched += 1
-    from app.services import journal_service
+    from app.services import finance_transfer_service, journal_service
 
     journal_mismatches = len(journal_service.money_consistency(db, tenant_id))
-    return VerifyResult(int(transactions), int(entries), int(missing), int(unbalanced), mismatched, journal_mismatches)
+    transfer_mismatches = len(finance_transfer_service.transfer_consistency(db, tenant_id))
+    return VerifyResult(
+        int(transactions), int(entries), int(missing), int(unbalanced), mismatched, journal_mismatches, transfer_mismatches
+    )
 
 
 def backfill(db: Session, tenant_id: int) -> int:

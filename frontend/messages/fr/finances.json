@@ -470,7 +470,8 @@
     "journal": "Appartient à une écriture du journal. Modifier ou extourner uniquement dans le journal.",
     "journalNumber": "Appartient à l’écriture de journal n° {number}. Modifier ou extourner uniquement dans le journal.",
     "reversed": "Cette écriture a été extournée.",
-    "reversal": "Écriture d'extourne : ne peut pas être modifiée. La supprimer annule l'extourne."
+    "reversal": "Écriture d'extourne : ne peut pas être modifiée. La supprimer annule l'extourne.",
+    "transfer": "Cette écriture fait partie d’un transfert entre livres. Veuillez annuler le transfert (les deux écritures)."
   },
   "readOnlyBanner": "Les finances sont en lecture seule dans votre abonnement : comptes, écritures et amendes restent visibles, les modifications sont bloquées.",
   "provisionalHelpTopic": "solde provisoire",
@@ -1169,7 +1170,11 @@
     "liquidityTotal": "Total",
     "book": "Livre",
     "consolidated": "Bilan consolidé",
-    "cashbooksBeside": "Livres de caisse (recettes/dépenses)"
+    "cashbooksBeside": "Livres de caisse (recettes/dépenses)",
+    "consolidatedIncome": "Compte de résultat consolidé",
+    "from": "Du",
+    "to": "Au",
+    "internalTransfers": "dont transferts internes (éliminés) :"
   },
   "invoices": {
     "status": {
@@ -1812,5 +1817,44 @@
     "reverse": "Extourner",
     "reversed": "Amortissement extourné.",
     "actionsFor": "Actions pour {name}"
+  },
+  "transfer": {
+    "title": "Transfert entre livres",
+    "openButton": "Transfert entre livres",
+    "lead": "Déplacer de l’argent d’un livre à un autre. hocX l’enregistre dans les deux livres comme un transfert lié.",
+    "fromBook": "Du livre",
+    "fromAccount": "Du compte",
+    "toBook": "Vers le livre",
+    "toAccount": "Vers le compte",
+    "amount": "Montant",
+    "date": "Date",
+    "description": "Texte",
+    "descriptionPlaceholder": "p. ex. virement vers la caisse du camp",
+    "accountPlaceholder": "Choisir un compte",
+    "submit": "Transférer",
+    "saving": "Enregistrement …",
+    "cancel": "Annuler",
+    "created": "Transfert enregistré.",
+    "preview": "{amount} seront transférés.",
+    "sameBookHint": "Le livre source et le livre cible doivent être différents.",
+    "reverseTitle": "Annuler le transfert",
+    "reverseDescription": "Les deux écritures du transfert « {description} » ({amount}) seront annulées.",
+    "reverseConfirm": "Annuler le transfert",
+    "reverseHelp": "Une contre-écriture est créée dans les deux livres. Les écritures d’origine restent.",
+    "reverseDone": "Transfert annulé.",
+    "reverseFailed": "Le transfert n’a pas pu être annulé.",
+    "reverseAction": "Annuler le transfert",
+    "reverseActionFor": "Annuler le transfert « {description} »",
+    "errors": {
+      "amount_not_positive": "Le montant doit être supérieur à zéro.",
+      "amount_too_large": "Le montant est trop élevé.",
+      "description_required": "Veuillez saisir un texte.",
+      "account_not_found": "Compte introuvable.",
+      "same_account": "Le compte source et le compte cible doivent être différents.",
+      "same_book": "Le livre source et le livre cible doivent être différents.",
+      "cross_currency": "Les deux comptes doivent utiliser la même monnaie.",
+      "fiscal_year_closed": "L’exercice est clôturé.",
+      "generic": "Le transfert n’a pas pu être enregistré."
+    }
   }
 }

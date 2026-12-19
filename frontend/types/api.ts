@@ -3683,6 +3683,32 @@ export type ConsolidatedBalanceSheet = {
   liabilities_total_rappen: number;
   difference_rappen: number;
   balanced: boolean;
+  /** Eliminiertes Brutto-Volumen der Innentransfers im Kreis (1.18, Paket 5), bis zum Stichtag. */
+  internal_transfer_rappen?: number;
+};
+
+/** Konsolidierte Erfolgsrechnung über die doppische Bücher einer Währung im Zeitraum (1.18, Paket 5
+ * in der UI; Endpunkt aus F3). Kassenbücher als E/A-Summe daneben. Keine testierte Rechnung. */
+export type ConsolidatedIncomeStatement = {
+  currency: string;
+  start: string;
+  end: string;
+  books: CashbookSummary[];
+  cashbooks: CashbookSummary[];
+  income_total_rappen: number;
+  expense_total_rappen: number;
+  result_total_rappen: number;
+  /** Eliminiertes Brutto-Volumen der Innentransfers im Zeitraum (1.18, Paket 5). */
+  internal_transfer_rappen?: number;
+};
+
+/** Buchübergreifende Umbuchung / Innentransfer (1.18, Paket 5): Antwort beim Anlegen. */
+export type Transfer = {
+  transfer_group: string;
+  out_transaction_id: string;
+  in_transaction_id: string;
+  amount_rappen: number;
+  transaction_date: string;
 };
 
 export type BookLiquidity = {
@@ -3762,7 +3788,7 @@ export type FinanceTransaction = {
   running_balance: number | null;
   /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse, abgeschlossenes Protokoll,
    * abgeschlossenes Geschäftsjahr (1.13, nur noch Storno), storniert bzw. selbst ein Storno. */
-  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | null;
+  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | "transfer_leg" | null;
   /** Person der Busse, Protokollnummer bzw. Geschäftsjahr. */
   locked_detail?: string | null;
   /** 1.13: Betrag in Rappen (ganzzahlig). */
@@ -3786,6 +3812,9 @@ export type FinanceTransaction = {
   receipt_count?: number;
   /** Finanzbeschluss (1.18, Paket 2): Bezug der Ausgabe zum Beschluss (public_id). */
   decision_id?: string | null;
+  /** Buchübergreifende Umbuchung (1.18, Paket 5): beide Beine teilen diese Gruppe. Gesetzt =
+   * über die Umbuchung stornieren (beide Beine), nicht einzeln. */
+  transfer_group?: string | null;
   /** Budget-Warnung (1.18): gesetzt, wenn die soeben gebuchte Ausgabe das (Beschluss-)Budget
    * ihres Aufwandkontos übersteigt. Nur ein Hinweis - die Buchung ist gültig. */
   budget_warning?: BudgetWarning | null;

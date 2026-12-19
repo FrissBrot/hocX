@@ -23,6 +23,7 @@ export const HELP_TARGETS = {
   "finances.task_package_budget": { kind: "page", route: "/finances/task-package-budget" },
   "statistics.finance_charts": { kind: "action", route: "/statistics" },
   "finances.from_receipt": { kind: "action", route: "/finances" },
+  "finances.transfer": { kind: "action", route: "/finances" },
   "fines": { kind: "page", route: "/fines" },
   "participants": { kind: "page", route: "/participants" },
   "participants.columns": { kind: "action", route: "/participants" },

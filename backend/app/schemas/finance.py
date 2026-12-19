@@ -153,6 +153,9 @@ class FinanceTransactionRead(BaseModel):
     receipt_count: int = 0
     # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (öffentliche ID)
     decision_id: uuid.UUID | None = None
+    # Buchübergreifende Umbuchung (Paket 5, 1910): die beiden Beine teilen diese Gruppe. Gesetzt =
+    # die Oberfläche storniert über die Umbuchung (beide Beine), nicht über das einzelne Storno.
+    transfer_group: uuid.UUID | None = None
     # Budget-Warnung (1860, Entscheid 18.12.: warnen, nie blockieren): nur gesetzt, wenn die soeben
     # erfasste/änderte Buchung das (Beschluss-)Budget ihres Aufwandkontos übersteigt.
     budget_warning: BudgetWarning | None = None

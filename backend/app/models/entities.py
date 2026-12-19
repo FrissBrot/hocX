@@ -2586,6 +2586,7 @@ class FinanceTransaction(Base, TimestampMixin):
         Index("idx_finance_transaction_event", "event_id", "transaction_date", postgresql_where=text("event_id IS NOT NULL")),
         Index("idx_finance_transaction_task_package", "task_package_id", "transaction_date", postgresql_where=text("task_package_id IS NOT NULL")),
         Index("idx_finance_transaction_book", "book_id", "transaction_date"),
+        Index("idx_finance_transaction_transfer_group", "transfer_group", postgresql_where=text("transfer_group IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2622,6 +2623,13 @@ class FinanceTransaction(Base, TimestampMixin):
     # dasselbe Buch (HX013). Das Ist gegen den beschlossenen Betrag rechnet der Dienst unabhängig aus
     # den Hauptbuch-Zeilen des Kontos, nie aus diesem Tag.
     decision_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_decision.id", ondelete="SET NULL"))
+    # Buchübergreifende Umbuchung / Innentransfer (Paket 5, 1910): Geld von einem Buch ins andere ist
+    # eine Umbuchung je Buch (zwei verknüpfte Buchungen). Beide Beine teilen dieselbe transfer_group und
+    # buchen über das System-Umbuchungskonto («transfer», clearing) ihres Buchs. Die Konsolidierung
+    # eliminiert die über transfer_group verbundenen Gegenpositionen (accounting_reports). Reine
+    # Referenz; die Gruppen-Invariante (Summe = 0 über genau zwei Bücher) stellt finance_transfer_service
+    # atomar her und der Integritätsjob prüft sie (kein Trigger, weil zeilenübergreifend).
+    transfer_group: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     # Versionsprüfung beim gleichzeitigen Bearbeiten (Entscheid E12, Migration 1050)
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 

@@ -240,6 +240,7 @@ def consolidated_balance_sheet(
         cashbooks=[_cashbook(db, c) for c in report.cashbooks],
         assets_total_rappen=report.assets_total_rappen, liabilities_total_rappen=report.liabilities_total_rappen,
         difference_rappen=report.difference_rappen, balanced=report.balanced,
+        internal_transfer_rappen=report.internal_transfer_rappen,
     )
 
 
@@ -260,7 +261,7 @@ def consolidated_income_statement(
         currency=report.currency, start=report.start, end=report.end,
         books=[_cashbook(db, c) for c in report.books], cashbooks=[_cashbook(db, c) for c in report.cashbooks],
         income_total_rappen=report.income_total_rappen, expense_total_rappen=report.expense_total_rappen,
-        result_total_rappen=report.result_total_rappen,
+        result_total_rappen=report.result_total_rappen, internal_transfer_rappen=report.internal_transfer_rappen,
     )
 
 
