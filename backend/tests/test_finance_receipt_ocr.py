@@ -71,12 +71,12 @@ def test_corrupt_image_yields_empty_suggestion():
 
 
 @needs_ocr
-def test_pixel_bomb_header_rejected():
-    # 10000x10000 = 100 MP, über dem Pixel-Limit (80 MP): der Header-Guard (ensure_decodable) lehnt
-    # vor jeder Volldekodierung ab.
-    with pytest.raises(receipt_ocr.ReceiptOcrError) as exc:
-        receipt_ocr.scan_receipt(_png_with_header(10_000, 10_000), "bombe.png")
-    assert exc.value.code == "image_too_large"
+def test_oversized_image_yields_empty_suggestion():
+    # 10000x10000 mit unbrauchbaren Bilddaten: dekodiert wird NUR im Landlock-Kindprozess (Parser-
+    # Grenze C-06); er liefert keinen Text und keinen Serverfehler -> leere Vorschläge.
+    outcome = receipt_ocr.scan_receipt(_png_with_header(10_000, 10_000), "bombe.png")
+    assert outcome.available is True
+    assert outcome.suggestion.amount_rappen is None and outcome.suggestion.vendor is None
 
 
 def _render_receipt(lines: list[str]) -> bytes:

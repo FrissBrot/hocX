@@ -9,11 +9,13 @@ Sicherheit (untrusted Bild-/PDF-Input):
   **abgeschotteten Kindprozess** über ``documents/sandbox.run`` (Landlock wo vorhanden, rlimits für
   CPU/Speicher/Dateigrösse, Wanduhr-Timeout mit SIGKILL, bereinigte Umgebung ohne Secrets, eigener
   leerer Arbeitsordner, kein Netz). Tesseract/Poppler sind bereits im Image.
-- Bilder: vor der Weitergabe wird nur der **Header** gelesen und gegen das zentrale Pixel-Limit
-  geprüft (``image_limits.ensure_decodable`` - Schutz vor der «Pixelbombe», Security-Audit M3); PDFs
-  rastert Poppler im Sandbox-Kindprozess (gleiches Muster wie ``documents/ocr.py``).
-- HEIC/HEIF wird wie beim Beleg-Upload zu JPEG gewandelt und Standortdaten werden entfernt
-  (``finance_receipt_service._prepare``). Format-Whitelist = dieselbe wie der Beleg-Upload.
+- **Kein Bild-/Dokument-Dekoder im Webprozess** (Parser-Grenze C-06, ``check-parser-boundary``): die
+  Bytes werden roh in den Kindprozess gereicht, erst Tesseract/Leptonica bzw. Poppler dekodieren sie
+  dort. Eine «Pixelbombe» überschreitet das Speicher-rlimit des Kindprozesses und wird beendet
+  (-> leere Vorschläge), nichts erreicht den Webprozess.
+- HEIC/HEIF wird wie beim Beleg-Upload zu JPEG gewandelt (im Parser-Dienst, ``apple_media`` ruft
+  ``parser.client``) und Standortdaten werden entfernt (``finance_receipt_service._prepare``, reines
+  stdlib ohne Dekodierung). Format-Whitelist = dieselbe wie der Beleg-Upload.
 - Nichts wird gespeichert (on-demand, transient) -> keine Migration, keine neue Tabelle.
 - Fehler werden sauber abgefangen: unlesbar/zu gross/Timeout ergibt «nichts erkannt» (leere
   Vorschläge), nie einen Serverfehler mit Dateiinhalt.
@@ -21,16 +23,12 @@ Sicherheit (untrusted Bild-/PDF-Input):
 
 from __future__ import annotations
 
-import io
 import logging
 import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image
-
-from app.core.image_limits import ImageTooLarge, ensure_decodable
 from app.services.documents import landlock, ocr, sandbox
 from app.services.finance_receipt_extract import ReceiptSuggestion, extract_fields
 
@@ -85,19 +83,10 @@ def _tesseract_text(image_path: Path, *, work_dir: Path, languages: str) -> str:
 
 
 def _ocr_image(data: bytes, mime: str, *, work_dir: Path, languages: str) -> str:
-    # Nur den Header lesen und gegen das Pixel-Limit prüfen (keine Volldekodierung im Webprozess);
-    # die eigentliche Dekodierung macht Tesseract/Leptonica im Sandbox-Kindprozess.
-    try:
-        with Image.open(io.BytesIO(data)) as image:
-            ensure_decodable(image)
-    except (ImageTooLarge, Image.DecompressionBombError) as exc:
-        # Über dem Pixel-Limit (Security-Audit M3): weder der eigene Guard noch Pillows Netz
-        # dekodieren die «Pixelbombe».
-        raise ReceiptOcrError("image_too_large") from exc
-    except Exception:  # noqa: BLE001 - beschädigt/unlesbar trotz passender Magic-Bytes
-        # Kein Vorschlag (nichts erfunden), kein Serverfehler mit Dateiinhalt.
-        _logger.info("Beleg-OCR: Bild nicht erkennbar")
-        return ""
+    # KEINE Dekodierung im Webprozess (Parser-Grenze C-06): die rohen Bytes gehen unverändert in den
+    # Landlock-Kindprozess, wo erst Tesseract/Leptonica dekodiert. Eine Pixelbombe überschreitet dort
+    # das Speicher-rlimit und wird beendet -> leere Vorschläge; beschädigte Bilder liefern keinen
+    # Text. Nichts leckt in den Webprozess, nichts wird erfunden.
     source = work_dir / f"input{_IMAGE_SUFFIX.get(mime, '.img')}"
     source.write_bytes(data)
     return _tesseract_text(source, work_dir=work_dir, languages=languages)
