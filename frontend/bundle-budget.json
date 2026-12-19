@@ -436,6 +436,11 @@
       "css_gzip_kb": 53,
       "css_raw_kb": 310
     },
+    "/finances/budget": {
+      "js_gzip_kb": 292,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 288
+    },
     "/finances/dues": {
       "js_gzip_kb": 310,
       "css_gzip_kb": 49,
@@ -456,15 +461,15 @@
       "css_gzip_kb": 51,
       "css_raw_kb": 296
     },
+    "/finances/project-budget": {
+      "js_gzip_kb": 300,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 292
+    },
     "/finances/reports": {
       "js_gzip_kb": 293,
       "css_gzip_kb": 47,
       "css_raw_kb": 283
-    },
-    "/finances/budget": {
-      "js_gzip_kb": 292,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 288
     },
     "/finances/years": {
       "js_gzip_kb": 294,

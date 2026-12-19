@@ -853,6 +853,32 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
   gap: var(--space-4);
   align-items: start;
 }
+/* Projekt-/Lagerbudget (Paket 3, 1.18): Detailbereich eines Termins unter der Übersicht */
+.finance-report-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+/* Termin-Name in der Übersicht als Link (kein button-Präfix, DESIGN.md Abschnitt 7) */
+.finance-link-button {
+  --button-bg: transparent;
+  --button-hover-bg: transparent;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: var(--button-bg);
+  color: var(--accent-strong);
+  font-weight: 600;
+  box-shadow: none;
+  transform: none !important;
+}
+.finance-link-button:hover {
+  text-decoration: underline;
+}
 .finance-report-group td {
   font-weight: 600;
 }

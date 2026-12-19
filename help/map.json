@@ -410,6 +410,30 @@
       }
     },
     {
+      "id": "finances.project_budget",
+      "kind": "page",
+      "route": "/finances/project-budget",
+      "title_key": "nav.financeProjectBudget",
+      "permission": "finances.read",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projektbudget"
+      },
+      "hint": {
+        "de": "Budget je Projekt/Lager (Termin) mit Ist-Abgleich und Warnung bei Überschreitung.",
+        "en": "Budget per project/camp (event) with actuals and a warning when exceeded.",
+        "fr": "Budget par projet/camp (événement) avec le réel et une alerte en cas de dépassement.",
+        "it": "Budget per progetto/campo (evento) con il consuntivo e un avviso in caso di superamento."
+      },
+      "keywords": {
+        "de": "projektbudget lagerbudget termin anlass ist soll überschreitung lager projekt kostenstelle",
+        "en": "project budget camp budget event actual variance overspend cost center",
+        "fr": "budget projet budget camp événement réel écart dépassement centre de coûts",
+        "it": "budget progetto budget campo evento consuntivo scostamento superamento centro di costo"
+      }
+    },
+    {
       "id": "statistics.finance_charts",
       "kind": "action",
       "route": "/statistics",

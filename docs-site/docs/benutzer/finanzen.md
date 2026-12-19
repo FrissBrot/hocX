@@ -342,6 +342,20 @@ Ein **Finanzbeschluss** hält im Protokoll fest, dass die Organisation für eine
 
 Finanzbeschlüsse lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); anlegen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten») und das Protokoll bearbeiten kann. Nur mit eingeschalteter Buchhaltung.
 
+## Projektbudget {#projektbudget}
+
+Neben dem Jahresbudget planst du ein Budget je **Projekt/Lager** – das ist ein Termin (Anlass), zum Beispiel ein J+S-Lager. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter **Projektbudget**.
+
+**Übersicht.** Die Übersicht zeigt eine Zeile je Projekt/Lager mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Anlasses) und Rest. Ist ein Projekt über dem Budget, steht in der Zeile **über Budget** und oben ein Hinweis. Mit **Projekt-/Lagerbudget hinzufügen** wählst du einen Termin aus; danach öffnet sich dessen Detail.
+
+**Budget je Konto.** Im Detail eines Projekts/Lagers budgetierst du mit **Budgetwert erfassen** ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahresbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.
+
+**Ist je Termin.** Das Ist zählt die Buchungen auf diesen Anlass – aus dem Kassenbuch (Termin an der Buchung) und aus dem Journal (Kostenstelle der Zeile) – je Buch und Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Termin oder auf ein anderes Lager zählen nicht mit.
+
+**Überschreitung.** Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit **über Budget** und zeigt oben einen Hinweis; die Buchungen bleiben möglich – hocX blockiert nichts.
+
+Projektbudget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Termine, die du sehen darfst; Termine fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.
+
 ## Rechnungen {#rechnungen}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.

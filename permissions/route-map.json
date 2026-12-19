@@ -4337,6 +4337,42 @@
         "finances.read"
       ]
     },
+    "GET /api/finance/project-budget": {
+      "handler": "finance_project_budget.read_overview",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/project-budget/events/{event}": {
+      "handler": "finance_project_budget.read_event_budget",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "DELETE /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.delete_project_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PUT /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.set_project_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "DELETE /api/finance/receipts/{receipt_id}": {
       "handler": "finance_receipts.delete_receipt",
       "requires": [

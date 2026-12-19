@@ -3467,6 +3467,78 @@ export type Budget = {
   over_count: number;
 };
 
+// Projekt-/Lagerbudget je Termin (Anlass) (Paket 3, 1.18): Budget und Ist je Konto/Gruppe eines
+// Termins; das Ist kommt aus den Hauptbuch-Zeilen dieses Anlasses (buch-/jahr-scoped).
+export type ProjectBudgetLine = {
+  line_id: string;
+  account_id: string;
+  number: string | null;
+  name: string | null;
+  kind: "income" | "expense";
+  is_group: boolean;
+  parent_id: string | null;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  /** Ausnutzung in Promille (Ist/Budget · 1000); null ohne Budget > 0. */
+  usage_permille: number | null;
+  /** true, wenn ein übergeordnetes Konto ebenfalls budgetiert ist (zählt nicht in die Summen). */
+  subsumed: boolean;
+  note: string | null;
+  lock_version: number;
+};
+
+export type ProjectBudgetDetail = {
+  event_id: string;
+  event_title: string;
+  event_date: string;
+  event_end_date: string | null;
+  is_cancelled: boolean;
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  has_budget: boolean;
+  note: string | null;
+  lines: ProjectBudgetLine[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type ProjectBudgetSummary = {
+  event_id: string;
+  event_title: string;
+  event_date: string;
+  event_end_date: string | null;
+  is_cancelled: boolean;
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type ProjectBudgetOverview = {
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  items: ProjectBudgetSummary[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  over_count: number;
+};
+
 export type BookBalanceSummary = {
   book_id: string;
   book_name: string;

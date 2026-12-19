@@ -2711,7 +2711,25 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#32",
+   "id": "finanzen#projektbudget#32",
+   "page": "benutzer/finanzen/",
+   "anchor": "projektbudget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projektbudget",
+   "text": "Neben dem Jahresbudget planst du ein Budget je Projekt/Lager – das ist ein Termin (Anlass), zum Beispiel ein J+S-Lager. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter Projektbudget.\nÜbersicht. Die Übersicht zeigt eine Zeile je Projekt/Lager mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Anlasses) und Rest. Ist ein Projekt über dem Budget, steht in der Zeile über Budget und oben ein Hinweis. Mit Projekt-/Lagerbudget hinzufügen wählst du einen Termin aus; danach öffnet sich dessen Detail.\nBudget je Konto. Im Detail eines Projekts/Lagers budgetierst du mit Budgetwert erfassen ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahresbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.\nIst je Termin. Das Ist zählt die Buchungen auf diesen Anlass – aus dem Kassenbuch (Termin an der Buchung) und aus dem Journal (Kostenstelle der Zeile) – je Buch und Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Termin oder auf ein anderes Lager zählen nicht mit.\nÜberschreitung. Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit über Budget und zeigt oben einen Hinwe",
+   "part": 0
+  },
+  {
+   "id": "finanzen#projektbudget#33",
+   "page": "benutzer/finanzen/",
+   "anchor": "projektbudget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projektbudget",
+   "text": "is; die Buchungen bleiben möglich – hocX blockiert nichts.\nProjektbudget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Termine, die du sehen darfst; Termine fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#34",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2720,7 +2738,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#33",
+   "id": "finanzen#rechnungen#35",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -2729,7 +2747,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#34",
+   "id": "finanzen#beitraege#36",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2738,7 +2756,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#35",
+   "id": "finanzen#beitraege#37",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2747,7 +2765,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#36",
+   "id": "finanzen#bankabgleich#38",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2756,7 +2774,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#37",
+   "id": "finanzen#erinnerungen#39",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
