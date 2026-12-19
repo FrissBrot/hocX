@@ -733,6 +733,42 @@
    }
   },
   {
+   "id": "finances.receipt_scan",
+   "kind": "action",
+   "route": "/finances",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Felder aus Beleg übernehmen",
+    "en": "Fill fields from receipt",
+    "fr": "Reprendre les champs du justificatif",
+    "it": "Compila i campi dalla ricevuta"
+   },
+   "hint": {
+    "de": "Betrag, Datum und Text werden lokal aus dem Beleg gelesen und als Vorschlag ins Formular übernommen (keine externe KI); du prüfst und buchst.",
+    "en": "Amount, date and text are read locally from the receipt and suggested in the form (no external AI); you check and book.",
+    "fr": "Le montant, la date et le texte sont lus localement sur le justificatif et proposés dans le formulaire (pas d’IA externe) ; vous vérifiez et comptabilisez.",
+    "it": "Importo, data e testo vengono letti localmente dalla ricevuta e proposti nel modulo (nessuna IA esterna); tu verifichi e registri."
+   },
+   "keywords": {
+    "de": "beleg erkennen ocr betrag datum scannen lesen",
+    "en": "receipt scan ocr amount date read",
+    "fr": "justificatif scanner ocr montant date lire",
+    "it": "ricevuta scansione ocr importo data leggere"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "belege",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.transfer",
    "kind": "action",
    "route": "/finances",

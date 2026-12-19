@@ -17,7 +17,7 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
-import { BudgetWarning, FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTaskPackageOption, FinanceTransaction, LedgerCategory } from "@/types/api";
+import { BudgetWarning, FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTaskPackageOption, FinanceTransaction, LedgerCategory, ReceiptScanResult } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -332,6 +332,20 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       showToast(financeErrorMessage(error, t, "receipts.savedWithoutReceipts"), "error");
     }
     setPendingReceipts([]);
+  }
+
+  // Vorschläge der lokalen Beleg-OCR übernehmen (1.18, Paket 8): nur leere Felder füllen, nichts
+  // überschreiben, was der Nutzer schon getippt hat. Betrag kommt als Rappen (Ganzzahl).
+  function applyReceiptScan(result: ReceiptScanResult) {
+    const autoDesc = pendingReceipts[0]
+      ? pendingReceipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200)
+      : "";
+    setTxDraft((d) => ({
+      ...d,
+      amount: result.amount_rappen !== null && d.amount.trim() === "" ? (result.amount_rappen / 100).toFixed(2) : d.amount,
+      transaction_date: result.date ?? d.transaction_date,
+      description: result.vendor && (d.description.trim() === "" || d.description === autoDesc) ? result.vendor.slice(0, 200) : d.description,
+    }));
   }
 
   // Anzahl Belege einer Zeile nach Upload/Löschen im Dialog nachführen (ohne die Liste neu zu laden)
@@ -814,6 +828,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                 ) : (
                   <div className="finance-tx-field-receipts">
                     <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={savingTx} />
+                    <receiptsModule.ReceiptScanButton file={receiptsModule.scannableReceipt(pendingReceipts)} onApply={applyReceiptScan} disabled={savingTx} />
                   </div>
                 )}
                 <div className="finance-tx-form-footer">

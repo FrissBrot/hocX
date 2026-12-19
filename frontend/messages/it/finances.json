@@ -773,6 +773,14 @@
     "add": "Aggiungi giustificativo",
     "takePhoto": "Scatta una foto",
     "fromReceipt": "Registra da giustificativo",
+    "scan": {
+      "button": "Compila i campi dalla ricevuta",
+      "busy": "Lettura della ricevuta …",
+      "applied": "Campi ripresi dalla ricevuta",
+      "nothing": "Nessun campo riconosciuto nella ricevuta.",
+      "failed": "Impossibile leggere la ricevuta.",
+      "unavailable": "Il riconoscimento delle ricevute non è al momento disponibile."
+    },
     "remove": "Rimuovi",
     "removeNamed": "Rimuovi {name}",
     "pendingHelp": "PDF o immagine, al massimo 20 MB ciascuno. Il caricamento avviene al salvataggio della registrazione.",

@@ -32,8 +32,10 @@ from app.schemas.finance import (
     FinanceReceiptRead,
     FinanceReceiptRejected,
     FinanceReceiptUploadResult,
+    ReceiptScanResult,
 )
-from app.services import classification_change, file_classification, finance_event_service, finance_receipt_service as receipts, protected_download
+from app.core.rate_limit import enforce_rate_limit
+from app.services import classification_change, file_classification, finance_event_service, finance_receipt_ocr, finance_receipt_service as receipts, protected_download
 from app.services.audit_service import AuditService
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, _CONTROL_CHARS, stage_upload_to_disk
 
@@ -126,6 +128,38 @@ async def _upload_receipts_impl(  # loop-ok: nur über run_coroutine_in_thread (
     return FinanceReceiptUploadResult(
         created=[receipts.read_model(row, transaction_public_id=transaction.public_id, frozen=frozen) for row in rows],
         rejected=[FinanceReceiptRejected(name=item["name"], code=item.get("code"), params=item.get("params") or {}) for item in outcome.rejected],
+    )
+
+
+@router.post("/finance/receipts/scan", response_model=ReceiptScanResult)
+async def scan_receipt(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Beleg (PDF oder Bild) **lokal** auslesen und Buchungsfelder vorschlagen (1.18, Paket 8, OCR
+    LOKAL - keine externe KI). Reine Vorbefüllung: nichts wird gespeichert, keine Buchung angelegt;
+    hocX rechnet/bucht, der Nutzer bestätigt/korrigiert. Keine mandantengebundene Ressource im Spiel
+    (verarbeitet nur die mitgeschickten Bytes), darum genügt die Rechteprüfung ``finances.manage``.
+    Die Erkennung läuft im abgeschotteten Sandbox-Kindprozess (``finance_receipt_ocr``)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    enforce_rate_limit(f"finance-receipt-ocr:{user.user_id}", limit=30, period_seconds=60)
+    name = _CONTROL_CHARS.sub("", file.filename or "").strip() or "beleg"
+    staging_dir = Path(settings.upload_root) / "_staging" / "receipts"
+    path = await stage_upload_to_disk(file, target_dir=staging_dir, max_bytes=MAX_UPLOAD_BYTES, suffix=Path(name).suffix.lower() or ".bin")
+    try:
+        data = await run_in_threadpool(path.read_bytes)
+    finally:
+        path.unlink(missing_ok=True)
+    try:
+        outcome = await run_in_threadpool(finance_receipt_ocr.scan_receipt, data, name)
+    except finance_receipt_ocr.ReceiptOcrError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.code}) from exc
+    return ReceiptScanResult(
+        available=outcome.available,
+        amount_rappen=outcome.suggestion.amount_rappen,
+        receipt_date=outcome.suggestion.date,
+        vendor=outcome.suggestion.vendor,
     )
 
 

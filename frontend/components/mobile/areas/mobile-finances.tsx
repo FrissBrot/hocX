@@ -510,7 +510,19 @@ function TransactionSheet({
             <receiptsModule.ReceiptList transactionId={transaction.id} canWrite />
           </div>
         ) : (
-          <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={saving} />
+          <div className="field-stack">
+            <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={saving} />
+            <receiptsModule.ReceiptScanButton
+              file={receiptsModule.scannableReceipt(pendingReceipts)}
+              disabled={saving}
+              onApply={(result) => {
+                // Vorschläge der lokalen Beleg-OCR: nur leere Felder füllen, nichts überschreiben.
+                if (result.amount_rappen !== null && amount.trim() === "") setAmount((result.amount_rappen / 100).toFixed(2));
+                if (result.date) setDate(result.date);
+                if (result.vendor && description.trim() === "") setDescription(result.vendor.slice(0, 200));
+              }}
+            />
+          </div>
         )}
       </div>
     </Modal>

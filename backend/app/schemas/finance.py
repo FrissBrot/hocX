@@ -273,6 +273,18 @@ class FinanceReceiptUploadResult(BaseModel):
     rejected: list[FinanceReceiptRejected]
 
 
+class ReceiptScanResult(BaseModel):
+    """Vorschläge aus der lokalen Beleg-OCR (1.18, Paket 8) - reine Vorbefüllung, nichts gespeichert.
+    ``available`` False = lokale OCR-Engine fehlt. Jedes Feld kann leer sein (nichts erkannt); hocX
+    rechnet/bucht, der Nutzer bestätigt/korrigiert - das Modell erfindet nichts."""
+    model_config = ConfigDict(populate_by_name=True)
+    available: bool = True
+    amount_rappen: int | None = None
+    # Feldname nicht ``date`` (würde den importierten Typ ``date`` überdecken); nach aussen «date».
+    receipt_date: date | None = Field(default=None, alias="date")
+    vendor: str | None = None
+
+
 class EventSettlementReceiptsExport(BaseModel):
     """Belege der Abrechnung je Termin als AES-ZIP (SECURITY-RULES 4.4): Passwort im Body."""
     password: str = Field(min_length=12, max_length=200)

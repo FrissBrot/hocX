@@ -773,6 +773,14 @@
     "add": "Add receipt",
     "takePhoto": "Take photo",
     "fromReceipt": "Record from receipt",
+    "scan": {
+      "button": "Fill fields from receipt",
+      "busy": "Reading receipt …",
+      "applied": "Fields taken from the receipt",
+      "nothing": "No fields were recognised in the receipt.",
+      "failed": "The receipt could not be read.",
+      "unavailable": "Receipt recognition is currently unavailable."
+    },
     "remove": "Remove",
     "removeNamed": "Remove {name}",
     "pendingHelp": "PDF or image, up to 20 MB each. Uploaded when the transaction is saved.",

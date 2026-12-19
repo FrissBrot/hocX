@@ -773,6 +773,14 @@
     "add": "Beleg hinzufügen",
     "takePhoto": "Foto aufnehmen",
     "fromReceipt": "Aus Beleg erfassen",
+    "scan": {
+      "button": "Felder aus Beleg übernehmen",
+      "busy": "Beleg wird gelesen …",
+      "applied": "Felder aus dem Beleg übernommen",
+      "nothing": "Im Beleg wurden keine Felder erkannt.",
+      "failed": "Der Beleg konnte nicht gelesen werden.",
+      "unavailable": "Die Belegerkennung ist derzeit nicht verfügbar."
+    },
     "remove": "Entfernen",
     "removeNamed": "{name} entfernen",
     "pendingHelp": "PDF oder Bild, je höchstens 20 MB. Hochgeladen wird beim Speichern der Buchung.",

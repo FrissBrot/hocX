@@ -63,6 +63,20 @@
         "fr": "La liste des membres affiche des colonnes au choix, filtre par colonne, regroupe par fonctions ou listes et peut basculer sur une date de référence. La liste s’exporte en Excel ou CSV dans un ZIP protégé par mot de passe. L’import peut rapprocher et mettre à jour les membres existants.",
         "it": "L’elenco membri mostra colonne a scelta, filtra per colonna, raggruppa per funzioni o elenchi e può passare a una data di riferimento. L’elenco si esporta in Excel o CSV in uno ZIP protetto da password. L’importazione può confrontare e aggiornare i membri esistenti."
       }
+    },
+    {
+      "title": {
+        "de": "Belege: Betrag, Datum und Text lokal erkennen",
+        "en": "Receipts: recognise amount, date and text locally",
+        "fr": "Justificatifs : reconnaître montant, date et texte en local",
+        "it": "Ricevute: riconoscere importo, data e testo in locale"
+      },
+      "text": {
+        "de": "Beim Erfassen einer Buchung aus einem Beleg-Foto oder -PDF liest hocX Betrag, Datum und Lieferant lokal auf dem Server aus und schlägt sie im Formular vor. Keine externe KI, nichts verlässt den Server, nichts wird gespeichert; die Vorschläge sind editierbar, prüfen und buchen bleibt bei dir.",
+        "en": "When recording a transaction from a receipt photo or PDF, hocX reads the amount, date and vendor locally on the server and suggests them in the form. No external AI, nothing leaves the server, nothing is stored; the suggestions are editable, checking and booking stay with you.",
+        "fr": "Lors de la saisie d’une écriture à partir d’une photo ou d’un PDF de justificatif, hocX lit le montant, la date et le fournisseur localement sur le serveur et les propose dans le formulaire. Pas d’IA externe, rien ne quitte le serveur, rien n’est enregistré ; les propositions sont modifiables, la vérification et la comptabilisation restent de votre ressort.",
+        "it": "Quando registri una transazione da una foto o un PDF di una ricevuta, hocX legge importo, data e fornitore localmente sul server e li propone nel modulo. Nessuna IA esterna, nulla lascia il server, nulla viene salvato; le proposte sono modificabili, verifica e registrazione restano a te."
+      }
     }
   ]
 }

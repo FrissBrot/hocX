@@ -4518,6 +4518,12 @@
         "accounting"
       ]
     },
+    "POST /api/finance/receipts/scan": {
+      "handler": "finance_receipts.scan_receipt",
+      "requires": [
+        "finances.manage"
+      ]
+    },
     "DELETE /api/finance/receipts/{receipt_id}": {
       "handler": "finance_receipts.delete_receipt",
       "requires": [
