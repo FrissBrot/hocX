@@ -183,3 +183,28 @@ def test_list_delivery_channel(db):
     db.flush()
     items = {str(i.id): i for i in routes.list_invoices(db=db, user=admin).invoices}
     assert items[str(issued.public_id)].delivery_channel == "print"
+
+
+def test_closed_filter_returns_only_cancelled_and_credited(db):
+    tenant, book, admin = _setup(db, "Closed A")
+    kept = _draft(db, book, admin)
+    routes.issue_invoice(kept.id, sch.IssueRequest(), db=db, user=admin)
+    cancelled = _draft(db, book, admin)
+    routes.issue_invoice(cancelled.id, sch.IssueRequest(), db=db, user=admin)
+    routes.cancel_invoice(cancelled.id, sch.CancelRequest(reason="Fehler"), db=db, user=admin)
+    credited = _draft(db, book, admin)
+    routes.issue_invoice(credited.id, sch.IssueRequest(), db=db, user=admin)
+    routes.credit_invoice(credited.id, sch.CreditRequest(amount_rappen=credited.total_rappen, reason="Ganz"), db=db, user=admin)
+
+    statuses = {i.status for i in routes.list_invoices(closed=True, db=db, user=admin).invoices}
+    assert statuses == {"cancelled", "credited"}
+
+
+def test_settings_expose_reminder_after_days(db):
+    tenant, book, admin = _setup(db, "Reminder A")
+    # Standard eines neuen Buchs ist [10, 30]; der Editor zeigt damit die echten Termine.
+    settings = routes.get_invoice_settings(book=None, db=db, user=admin)
+    assert settings.reminder_after_days == [10, 30]
+    book.reminder_after_days = [14, 28]
+    db.flush()
+    assert routes.get_invoice_settings(book=None, db=db, user=admin).reminder_after_days == [14, 28]

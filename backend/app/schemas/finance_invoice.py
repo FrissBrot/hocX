@@ -234,6 +234,9 @@ class InvoiceSettingsRead(BaseModel):
     qr_iban_type: Literal["qr_iban", "iban", "none"]
     invoice_prefix: str | None
     payment_terms_days: int
+    # Erinnerungs-Abstände (Tage nach Fälligkeit) des Buchs, damit der Editor die echten statt
+    # fest verdrahteter Termine zeigt; höchstens zwei Stufen, aufsteigend.
+    reminder_after_days: list[int] = Field(default_factory=list)
 
 
 class InvoiceSettingsWrite(BaseModel):

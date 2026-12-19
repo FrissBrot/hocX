@@ -3305,6 +3305,7 @@ export type InvoiceSettings = {
   qr_iban_type: "qr_iban" | "iban" | "none";
   invoice_prefix: string | null;
   payment_terms_days: number;
+  reminder_after_days: number[];
 };
 
 export type MyInvoice = {

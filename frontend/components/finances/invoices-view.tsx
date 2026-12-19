@@ -72,8 +72,10 @@ export function InvoicesView({
     try {
       const params = new URLSearchParams();
       // Einzelstatus serverseitig filtern; «Storniert/Gutgeschrieben» fasst zwei Status zusammen
-      // (serverseitiger Einzelfilter kann das nicht) und wird darum lokal gefiltert.
-      if (next !== "all" && next !== "cancelled_credited") params.set("status", next);
+      // und wird serverseitig über ?closed=true gefiltert (sonst fiele bei >500 Rechnungen ein Teil
+      // aus dem 500er-Fenster).
+      if (next === "cancelled_credited") params.set("closed", "true");
+      else if (next !== "all") params.set("status", next);
       const query = params.toString();
       const data = await browserApiFetch<InvoiceListResponse>(bk(`/api/finance/invoices${query ? `?${query}` : ""}`));
       if (data) setList(data);
@@ -90,13 +92,13 @@ export function InvoicesView({
   }
 
   const visibleInvoices = useMemo(() => {
+    // Status-Filter läuft serverseitig (inkl. ?closed für Storniert/Gutgeschrieben); hier nur die Suche.
     const term = search.trim().toLowerCase();
-    return list.invoices.filter((inv) => {
-      if (filter === "cancelled_credited" && inv.status !== "cancelled" && inv.status !== "credited") return false;
-      if (!term) return true;
-      return (inv.number ?? "").toLowerCase().includes(term) || inv.recipient_name.toLowerCase().includes(term);
-    });
-  }, [list.invoices, filter, search]);
+    if (!term) return list.invoices;
+    return list.invoices.filter(
+      (inv) => (inv.number ?? "").toLowerCase().includes(term) || inv.recipient_name.toLowerCase().includes(term)
+    );
+  }, [list.invoices, search]);
 
   async function openDetail(id: string) {
     try {

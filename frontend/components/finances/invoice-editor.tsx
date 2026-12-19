@@ -160,7 +160,10 @@ export function InvoiceEditor({
     const unit = toRappen(line.unit);
     const quantity = parseAmountInput(line.quantity);
     if (unit === null || quantity === null) return null;
-    return Math.round(unit * quantity);
+    // Wie das Backend (invoice_math): Menge auf Hundertstel quantisieren, dann × Einzelpreis und
+    // kaufmännisch auf den Rappen runden - sonst weicht die Vorschau bei >2 Nachkommastellen ab.
+    const quantityMilli = Math.round(quantity * 100);
+    return Math.round((quantityMilli * unit) / 100);
   }, []);
 
   const total = useMemo(() => lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0), [lines, lineAmount]);
@@ -185,8 +188,9 @@ export function InvoiceEditor({
   const referenceIsQrr = ibanType === "qr_iban";
   const termsDays = settings?.payment_terms_days ?? 30;
   const dueIso = issueDate ? addDaysIso(issueDate, termsDays) : current?.due_date ?? null;
-  const reminder1 = dueIso ? addDaysIso(dueIso, 10) : null;
-  const reminder2 = dueIso ? addDaysIso(dueIso, 30) : null;
+  // Erinnerungstermine aus der Buch-Konfiguration (Tage nach Fälligkeit), nicht fest verdrahtet.
+  const reminderDays = settings?.reminder_after_days ?? [];
+  const reminderDates = dueIso ? reminderDays.map((d) => formatDate(addDaysIso(dueIso, d))) : [];
 
   function recipientPayload(): Record<string, unknown> {
     if (mode === "member") return recipientUserId ? { recipient_user_id: recipientUserId } : {};
@@ -204,50 +208,65 @@ export function InvoiceEditor({
   }
 
   // --- Autosave ------------------------------------------------------------------------------
-  const savingRef = useRef(false);
   const dirtyRef = useRef(false);
   const idRef = useRef<string | null>(invoice?.id ?? null);
+  // Serialisierte Speichervorgänge: ein neuer Lauf wartet auf den vorigen und speichert dann den
+  // AKTUELLEN Stand. So gehen keine Änderungen verloren (kein verworfener Folge-Save) und das
+  // Ausstellen sieht immer den zuletzt gespeicherten Entwurf (nie ein doppeltes POST).
+  const pendingRef = useRef<Promise<InvoiceRead | null> | null>(null);
 
-  const persist = useCallback(async (): Promise<InvoiceRead | null> => {
-    if (savingRef.current) return null;
-    savingRef.current = true;
-    setSaving(true);
-    setSaveError(false);
-    try {
-      const recipient = recipientPayload();
-      const body = {
-        ...recipient,
-        message: message.trim() || null,
-        event_id: invoiceEventId,
-        draft_issue_date: issueDate || null,
-        set_draft_issue_date: true,
-        lines: buildLines(),
-      };
-      let saved: InvoiceRead;
-      if (idRef.current) {
-        saved = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${idRef.current}`, {
-          method: "PATCH",
-          body: JSON.stringify({ ...body, clear_event: invoiceEventId === null }),
-        });
-      } else {
-        saved = await browserApiFetch<InvoiceRead>(bk("/api/finance/invoices"), {
-          method: "POST",
-          body: JSON.stringify({ ...body, currency: "CHF" }),
-        });
+  const persist = useCallback((): Promise<InvoiceRead | null> => {
+    const prior = pendingRef.current;
+    const run = (async (): Promise<InvoiceRead | null> => {
+      if (prior) {
+        try {
+          await prior;
+        } catch {
+          /* Fehler des vorigen Laufs ignoriert - dieser Lauf speichert den aktuellen Stand neu. */
+        }
       }
-      idRef.current = saved.id;
-      dirtyRef.current = false;
-      setCurrent(saved);
-      setSavedAt(new Date().toISOString());
-      return saved;
-    } catch (error) {
-      setSaveError(true);
-      showToast(financeErrorMessage(error, t, "invoices.saveFailed"), "error");
-      return null;
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+      setSaving(true);
+      setSaveError(false);
+      try {
+        const recipient = recipientPayload();
+        const body = {
+          ...recipient,
+          message: message.trim() || null,
+          event_id: invoiceEventId,
+          draft_issue_date: issueDate || null,
+          set_draft_issue_date: true,
+          lines: buildLines(),
+        };
+        let saved: InvoiceRead;
+        if (idRef.current) {
+          saved = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${idRef.current}`, {
+            method: "PATCH",
+            body: JSON.stringify({ ...body, clear_event: invoiceEventId === null }),
+          });
+        } else {
+          saved = await browserApiFetch<InvoiceRead>(bk("/api/finance/invoices"), {
+            method: "POST",
+            body: JSON.stringify({ ...body, currency: "CHF" }),
+          });
+        }
+        idRef.current = saved.id;
+        dirtyRef.current = false;
+        setCurrent(saved);
+        setSavedAt(new Date().toISOString());
+        return saved;
+      } catch (error) {
+        setSaveError(true);
+        showToast(financeErrorMessage(error, t, "invoices.saveFailed"), "error");
+        return null;
+      } finally {
+        setSaving(false);
+      }
+    })();
+    pendingRef.current = run;
+    void run.finally(() => {
+      if (pendingRef.current === run) pendingRef.current = null;
+    });
+    return run;
   }, [bk, invoiceEventId, issueDate, message, mode, recipientUserId, tp, lines, showToast, t]);
 
   // Nur ein gültiger Entwurf wird automatisch gespeichert (ein unvollständiger Entwurf bleibt lokal).
@@ -523,7 +542,7 @@ export function InvoiceEditor({
               <div>
                 <dt>{t("invoices.payInfoReminders")}</dt>
                 <dd className="num">
-                  {reminder1 && reminder2 ? t("invoices.payInfoReminderDates", { first: formatDate(reminder1), second: formatDate(reminder2) }) : "–"}
+                  {reminderDates.length > 0 ? reminderDates.join(" · ") : "–"}
                   <span className="field-help">{t("invoices.payInfoRemindersHint")}</span>
                 </dd>
               </div>

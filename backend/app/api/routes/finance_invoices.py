@@ -176,9 +176,10 @@ def _settings_read(book: FinanceBook) -> sch.InvoiceSettingsRead:
             iban_type = "qr_iban" if qr_bill.is_qr_iban(book.qr_iban) else "iban"
         except qr_bill.QrBillError:
             iban_type = "iban"
+    reminder_days = sorted({int(d) for d in (book.reminder_after_days or []) if d})[:2]
     return sch.InvoiceSettingsRead(
         qr_iban=book.qr_iban, qr_iban_type=iban_type, invoice_prefix=book.invoice_prefix,
-        payment_terms_days=book.payment_terms_days,
+        payment_terms_days=book.payment_terms_days, reminder_after_days=reminder_days,
     )
 
 
@@ -263,6 +264,7 @@ def list_invoice_recipients(db: Session = Depends(get_db), user: CurrentUser = D
 def list_invoices(
     status_filter: Annotated[sch.InvoiceStatus | None, Query(alias="status")] = None,
     overdue: Annotated[bool, Query()] = False,
+    closed: Annotated[bool, Query()] = False,
     book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
@@ -275,6 +277,10 @@ def list_invoices(
     query = select(Invoice).where(Invoice.tenant_id == tenant_id, Invoice.book_id == book_id)
     if status_filter:
         query = query.where(Invoice.status == status_filter)
+    if closed:
+        # Reiter «Storniert/Gutgeschrieben»: beide Status serverseitig filtern, damit das
+        # 500er-Fenster wirklich diese Rechnungen enthält (nicht die neuesten aller Status).
+        query = query.where(Invoice.status.in_(("cancelled", "credited")))
     if overdue:
         query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
@@ -316,7 +322,7 @@ def _delivery_channel(inv: Invoice, last_channel: str | None) -> str | None:
     ausgestellt und an ein Mitglied adressiert ist (sie erscheint dann in «Meine Rechnungen»)."""
     if last_channel in ("email", "print"):
         return last_channel
-    if inv.status != "draft" and inv.recipient_user_id is not None:
+    if inv.status in ("issued", "partially_paid", "paid") and inv.recipient_user_id is not None:
         return "app"
     return None
 
