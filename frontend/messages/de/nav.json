@@ -119,5 +119,6 @@
   "financeChart": "Kontenplan",
   "financeJournal": "Journal",
   "financeAssets": "Abschreibungen",
-  "financeHandover": "Kassenübergabe"
+  "financeHandover": "Kassenübergabe",
+  "financePaymentOrders": "Zahlungsaufträge"
 }

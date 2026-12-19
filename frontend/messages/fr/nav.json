@@ -119,5 +119,6 @@
   "financeChart": "Plan comptable",
   "financeJournal": "Journal",
   "financeAssets": "Amortissements",
-  "financeHandover": "Remise de caisse"
+  "financeHandover": "Remise de caisse",
+  "financePaymentOrders": "Ordres de paiement"
 }

@@ -1848,6 +1848,54 @@
         "fr": "comptabiliser amortissement année journal",
         "it": "contabilizzare ammortamento anno giornale"
       }
+    },
+    {
+      "id": "finances.payment_orders",
+      "kind": "page",
+      "route": "/finances/payment-orders",
+      "title_key": "nav.financePaymentOrders",
+      "permission": "finances.read",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "zahlungsauftraege"
+      },
+      "hint": {
+        "de": "Ausgehende Zahlungen zusammenstellen und als pain.001-Datei (ISO 20022) fürs E-Banking herunterladen. hocX sendet nichts an die Bank.",
+        "en": "Compile outgoing payments and download them as a pain.001 file (ISO 20022) for your e-banking. hocX sends nothing to the bank.",
+        "fr": "Composer des paiements sortants et les télécharger en fichier pain.001 (ISO 20022) pour l'e-banking. hocX n'envoie rien à la banque.",
+        "it": "Comporre i pagamenti in uscita e scaricarli come file pain.001 (ISO 20022) per l'e-banking. hocX non invia nulla alla banca."
+      },
+      "keywords": {
+        "de": "zahlungsauftrag pain001 pain.001 iso 20022 e-banking überweisung vergütung lieferant auszahlung qr-iban",
+        "en": "payment order pain001 iso 20022 e-banking credit transfer vendor payout qr-iban",
+        "fr": "ordre de paiement pain001 iso 20022 e-banking virement fournisseur qr-iban",
+        "it": "ordine di pagamento pain001 iso 20022 e-banking bonifico fornitore qr-iban"
+      }
+    },
+    {
+      "id": "finances.payment_orders.download",
+      "kind": "action",
+      "route": "/finances/payment-orders",
+      "title_key": "finances.paymentOrders.download",
+      "permission": "finances.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "zahlungsauftraege"
+      },
+      "hint": {
+        "de": "pain.001-Datei des Zahlungsauftrags erzeugen und herunterladen; danach selbst im E-Banking hochladen.",
+        "en": "Generate and download the payment order's pain.001 file, then upload it yourself in your e-banking.",
+        "fr": "Générer et télécharger le fichier pain.001 de l'ordre de paiement, puis le téléverser soi-même dans l'e-banking.",
+        "it": "Generare e scaricare il file pain.001 dell'ordine di pagamento, poi caricarlo nel proprio e-banking."
+      },
+      "keywords": {
+        "de": "pain001 herunterladen export zahlungsdatei e-banking",
+        "en": "download pain001 export payment file e-banking",
+        "fr": "télécharger pain001 export fichier paiement e-banking",
+        "it": "scaricare pain001 esportazione file pagamento e-banking"
+      }
     }
   ]
 }

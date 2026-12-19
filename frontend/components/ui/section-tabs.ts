@@ -40,6 +40,9 @@ export function financeTabs(
     // Kassenübergabe-Assistent (Paket 6, 1.18): für beide Methoden (Saldo je Geldkonto gibt es im
     // Kassenbuch und im doppischen Buch), darum ohne includeDouble.
     { href: "/finances/handover", label: t("financeHandover") },
+    // Zahlungsaufträge mit pain.001-Export (Paket 9, 1.18): für beide Methoden (ausgehende Zahlungen
+    // vom Geldkonto gibt es überall), nur Feature «finance».
+    { href: "/finances/payment-orders", label: t("financePaymentOrders") },
     // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
     // Jahresbudget mit Ist-Abgleich (Budget-Kern, 1.18) - nur für ein doppisches Buch

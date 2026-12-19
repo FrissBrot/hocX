@@ -3469,6 +3469,79 @@ class InvoiceDelivery(Base):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
+class PaymentOrder(Base, TimestampMixin, UpdatedAtMixin):
+    """Zahlungsauftrag (Paket 9, 1940): eine Sammlung ausgehender Zahlungen eines Buchs, die der Nutzer
+    als ``pain.001.001.09`` ins E-Banking hochlädt (hocX sendet nichts an die Bank). Debitor ist das
+    Vereins-Geldkonto (``debtor_iban``, CH/LI); jede Zeile ist eine Überweisung. Rein
+    export-orientiert; es wird keine Buchung ausgelöst. ``status`` merkt nur, ob die Datei schon
+    heruntergeladen wurde (``exported``), bleibt aber änderbar (erneuter Download möglich)."""
+
+    __tablename__ = "payment_order"
+    __table_args__ = (
+        Index("idx_payment_order_tenant", "tenant_id", "status", "id"),
+        Index("idx_payment_order_book", "book_id", "id"),
+        CheckConstraint("status IN ('draft','exported')", name="ck_payment_order_status"),
+        CheckConstraint("currency = 'CHF'", name="ck_payment_order_currency"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 140", name="ck_payment_order_title_len"),
+        CheckConstraint("char_length(debtor_name) BETWEEN 1 AND 70", name="ck_payment_order_debtor_len"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    # Geldkonto des Vereins (Debitor). IBAN als Snapshot, damit der Auftrag reproduzierbar bleibt; das
+    # optionale Geldkonto verknüpft fachlich nur (keine Buchung).
+    account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="SET NULL"))
+    debtor_name: Mapped[str] = mapped_column(Text, nullable=False)
+    debtor_iban: Mapped[str] = mapped_column(Text, nullable=False)
+    currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
+    execution_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
+    exported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class PaymentOrderLine(Base):
+    """Eine Zahlung im Zahlungsauftrag (Paket 9, 1940): Empfänger (Name + strukturierte Adresse),
+    Empfänger-IBAN/QR-IBAN, Betrag in Rappen und entweder eine QRR-/SCOR-Referenz oder eine
+    unstrukturierte Mitteilung. ``tenant_id`` wird aus dem Auftrag gefüllt und gegen ihn geprüft
+    (Wächter ``hocx_payment_order_line_tenant_guard``)."""
+
+    __tablename__ = "payment_order_line"
+    __table_args__ = (
+        Index("idx_payment_order_line_order", "order_id", "position"),
+        CheckConstraint("amount_rappen BETWEEN 1 AND 99999999999", name="ck_payment_order_line_amount"),
+        CheckConstraint("reference_type IN ('QRR','SCOR','NON')", name="ck_payment_order_line_ref_type"),
+        CheckConstraint("char_length(creditor_name) BETWEEN 1 AND 70", name="ck_payment_order_line_name_len"),
+        CheckConstraint("message IS NULL OR char_length(message) <= 140", name="ck_payment_order_line_message_len"),
+        UniqueConstraint("order_id", "position", name="uq_payment_order_line_position"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    order_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("payment_order.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    creditor_name: Mapped[str] = mapped_column(Text, nullable=False)
+    creditor_street: Mapped[str | None] = mapped_column(Text)
+    creditor_building: Mapped[str | None] = mapped_column(Text)
+    creditor_postal_code: Mapped[str] = mapped_column(Text, nullable=False)
+    creditor_town: Mapped[str] = mapped_column(Text, nullable=False)
+    creditor_country: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CH'"), default="CH")
+    creditor_iban: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    reference_type: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'NON'"), default="NON")
+    reference: Mapped[str | None] = mapped_column(Text)
+    message: Mapped[str | None] = mapped_column(Text)
+
+
 class DuesType(Base):
     """Beitragsart (F5, 1750), buch-fähig. Betrag in Rappen, Ertragskonto (``income_account_id``,
     Standard «Mitgliederbeiträge»). Zuordnung **ohne Personenfelder** (Grundsatz 1/2): entweder über

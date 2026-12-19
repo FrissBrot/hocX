@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1227 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 809
+- Routen gesamt: 1236 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 818
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
-- Routen, die Dateiinhalt ausliefern: 49
+- Routen, die Dateiinhalt ausliefern: 50
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -64,6 +64,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/invoices/print` | finance_invoices.print_invoices | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
+| `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · Feature finance |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
@@ -655,6 +656,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
+| `GET /api/finance/payment-orders` | finances.read · Feature finance (lesen) |
+| `POST /api/finance/payment-orders` | finances.manage · Feature finance |
+| `DELETE /api/finance/payment-orders/{order_id}` | finances.manage · Feature finance |
+| `GET /api/finance/payment-orders/{order_id}` | finances.read · Feature finance (lesen) |
+| `PUT /api/finance/payment-orders/{order_id}` | finances.manage · Feature finance |
+| `POST /api/finance/payment-orders/{order_id}/lines` | finances.manage · Feature finance |
+| `DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}` | finances.manage · Feature finance |
+| `PUT /api/finance/payment-orders/{order_id}/lines/{line_id}` | finances.manage · Feature finance |
+| `POST /api/finance/payment-orders/{order_id}/pain001` | finances.manage · Feature finance |
 | `GET /api/finance/project-budget` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/project-budget/events/{event}` | finances.read · Feature accounting (lesen) |
 | `DELETE /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |

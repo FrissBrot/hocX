@@ -456,3 +456,20 @@ Mit **Übergabe starten** wählt ihr den **Stichtag** und tragt die **übergeben
 Im Schritt **Stand prüfen** seht ihr je Geldkonto den eingefrorenen Stand, den aktuellen Stand und die Abweichung. Weicht etwas ab (zum Beispiel wegen einer nachgetragenen Buchung), erscheint ein Hinweis und ihr berechnet den Stand mit **Stand neu berechnen** neu. Im Feld **Bemerkung** haltet ihr Differenzen oder Hinweise fest.
 
 Im Schritt **Bestätigen** bestätigen **beide Seiten** den eingefrorenen Stand mit **Bestätigen**; hocX hält fest, wer wann bestätigt hat. Sobald beide bestätigt haben, ist die Übergabe **abgeschlossen und unveränderlich**. Eine noch offene Übergabe könnt ihr mit **Übergabe abbrechen** verwerfen. Die Kassenübergabe funktioniert für das einfache Kassenbuch und für die doppelte Buchhaltung.
+
+## Zahlungsaufträge (pain.001) {#zahlungsauftraege}
+
+Mit **Zahlungsaufträgen** stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als **pain.001-Datei** (ISO 20022, Format der Banken) herunter. Ihr findet sie unter **Kasse › Zahlungsaufträge**.
+
+hocX sendet **nichts** an die Bank: Die erzeugte Datei ladet ihr **selbst** in euer E-Banking hoch und gebt die Zahlungen dort frei.
+
+So geht ihr vor:
+
+1. **Neuer Zahlungsauftrag:** Bezeichnung, Auftraggeber (eure Organisation), IBAN des Organisationskontos und – wenn gewünscht – ein Ausführungsdatum erfassen. Optional könnt ihr ein Geldkonto zuordnen.
+2. **Zahlung hinzufügen:** Je Empfänger Name und Adresse, IBAN oder QR-IBAN und den Betrag erfassen. Als **Referenz** wählt ihr:
+   - **QR-Referenz (QRR)** mit einer QR-IBAN (die 27-stellige Referenz von der QR-Rechnung des Empfängers),
+   - **Creditor Reference (SCOR)** mit einer normalen IBAN (die `RF…`-Referenz), oder
+   - **Ohne Referenz / Mitteilung** mit einer freien Mitteilung.
+3. **pain.001 herunterladen:** hocX erzeugt die Datei und ihr ladet sie im E-Banking hoch.
+
+hocX prüft dabei jede IBAN (Prüfziffer) und die Referenz; Beträge sind immer in Rappen genau. Für Release 1.18 sind Zahlungen in **CHF** mit IBAN/QR-IBAN aus der **Schweiz oder Liechtenstein** möglich.

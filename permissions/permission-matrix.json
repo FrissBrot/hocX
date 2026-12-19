@@ -2693,6 +2693,74 @@
         "kassier"
       ]
     },
+    "GET /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.list_payment_orders",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.create_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.delete_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.get_payment_order",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.update_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/lines": {
+      "handler": "finance_payment_orders.add_payment_order_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.delete_payment_order_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.update_payment_order_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/pain001": {
+      "handler": "finance_payment_orders.export_pain001",
+      "allowed": [
+        "admin",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/project-budget": {
       "handler": "finance_project_budget.read_overview",
       "allowed": [
