@@ -225,8 +225,18 @@ def create_migration(db: Session, *, target_profile_id: int, options: dict[str, 
     open_restore = db.scalar(select(BackupRestoreJob.id).where(BackupRestoreJob.state.in_(("queued", "preparing", "running", "verifying", "cutover"))).limit(1))
     if open_restore is not None:
         raise MigrationError("Es läuft eine Wiederherstellung aus dem Backup - keine Migration möglich")
-    source = db.get(StorageProfile, state.active_profile_id)
-    target = db.get(StorageProfile, target_profile_id)
+    # Profilzeilen sperren (aufsteigend nach ID, kein Deadlock): update_profile sperrt sie ebenfalls.
+    # Sonst merkt sich die Migration die config_version vor einer gleichzeitigen Profiländerung und
+    # der Worker bricht sie wegen «Profil geändert» ab (oder sie startet mit veralteten Prüfwerten).
+    locked = {
+        profile.id: profile
+        for profile in db.scalars(
+            select(StorageProfile).where(StorageProfile.id.in_((state.active_profile_id, target_profile_id)))
+            .order_by(StorageProfile.id).with_for_update().execution_options(populate_existing=True)
+        )
+    }
+    source = locked.get(state.active_profile_id)
+    target = locked.get(target_profile_id)
     if source is None or target is None:
         raise MigrationError("Profil nicht gefunden")
     if target.id == source.id:
