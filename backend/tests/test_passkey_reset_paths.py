@@ -221,3 +221,22 @@ def test_mails_are_rendered_in_every_locale_without_raw_keys():
         for mail in (link, notice):
             assert "email." not in mail.subject + mail.text, (lang, mail.subject)
         assert "Ben" in notice.text and "passkey-reset=x" in link.text
+
+
+def test_left_admin_does_not_count_as_second_admin_for_support_reset(db):
+    """Ein ausgetretener Admin (Austrittsdatum vor heute) kann sich nie anmelden und ist keine «weitere
+    Person mit Rechteverwaltung»: sonst bliebe der Support-Notweg einer Organisation mit nur einer
+    aktiven Person versperrt und der Hinweis ginge an die Ausgetretenen (wie ``count_capable_admins``)."""
+    from app.services.todo_fine_service import today
+
+    tenant = make_tenant(db, "Notweg Ausgetreten")
+    single, _ = _admin(db, tenant, "left-single@example.com")
+    former, _ = _admin(db, tenant, "left-former@example.com")
+    former.left_at = today() - timedelta(days=1)
+    db.flush()
+    assert passkey_reset_service.capable_admin_ids(db, tenant.id) == {single.id}
+    due = passkey_reset_service.schedule_support_reset(
+        db, single, admin_id=_platform_admin(db).id, admin_name="Support", reason=REASON, note=NOTE,
+    )
+    assert due > datetime.now(UTC)
+    assert _notices(db, former.id) == []

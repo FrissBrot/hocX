@@ -622,6 +622,8 @@ class ProtocolService:
         protocol_date: date,
         reset_month: int,
         reset_day: int,
+        moved: Protocol | None = None,
+        moved_from: date | None = None,
     ) -> None:
         """Makes room for a protocol about to be auto-numbered at protocol_date (called before
         that protocol is inserted) by shifting every later-dated, still-open ("geplant" etc.,
@@ -643,16 +645,26 @@ class ProtocolService:
           template siblings are recomputed against `reset_month`/`reset_day` - i.e. the inserted
           protocol's own cycle config - since {n_cycle_all} only makes sense as a single shared
           counter when every template using it shares the same cycle boundary.
+
+        ``moved``/``moved_from``: ein bestehendes Protokoll bekam ein neues Datum (steht schon mit
+        diesem in der DB, wird also nicht «virtuell» dazugezählt). Betroffen sind alle offenen
+        Protokolle ab dem früheren der beiden Daten, das verschobene selbst eingeschlossen; die Nummern
+        werden in einem Zug neu vergeben (siehe ``_renumber_after_date_move``).
         """
         if not template.protocol_number_pattern and not template.title_pattern:
             return
+        low_date = protocol_date if moved is None or moved_from is None else min(protocol_date, moved_from)
+        date_filter = (
+            Protocol.protocol_date > protocol_date if moved is None else Protocol.protocol_date >= low_date
+        )
         same_template_siblings = list(
             db.execute(
                 select(Protocol).where(
                     Protocol.tenant_id == tenant_id,
                     Protocol.template_id == template.id,
-                    Protocol.protocol_date > protocol_date,
+                    date_filter,
                     Protocol.status != "abgeschlossen",
+                    *([Protocol.id != moved.id] if moved is not None else []),
                 )
             ).scalars()
         )
@@ -664,7 +676,7 @@ class ProtocolService:
             .where(
                 Protocol.tenant_id == tenant_id,
                 Protocol.template_id != template.id,
-                Protocol.protocol_date > protocol_date,
+                date_filter,
                 Protocol.status != "abgeschlossen",
             )
         ).all()
@@ -681,6 +693,12 @@ class ProtocolService:
             ):
                 pairs.append((sibling, sibling_template))
 
+        if moved is not None:
+            pairs.append((moved, template))
+            self._renumber_after_date_move(
+                db, tenant_id=tenant_id, pairs=pairs, reset_month=reset_month, reset_day=reset_day,
+            )
+            return
         if not pairs:
             return
         # Processed latest-first: the latest sibling's new slot never collides with anything
@@ -746,6 +764,76 @@ class ProtocolService:
             # this, autoflush=False sessions (like the test fixture) can spuriously "collide"
             # with a sibling whose number was already reassigned earlier in this same loop.
             db.flush()
+
+    def _renumber_after_date_move(
+        self,
+        db: Session,
+        *,
+        tenant_id: int,
+        pairs: list[tuple[Protocol, Template]],
+        reset_month: int,
+        reset_day: int,
+    ) -> None:
+        """Vergibt Nummer und Titel aller betroffenen offenen Protokolle nach einer Datumsverschiebung
+        in einem Zug neu (Rang nach Datum, wie ``_sequence_counts``).
+
+        Die Ränge hängen nur von den Daten ab, nicht von den bisherigen Nummern; dadurch rücken
+        Protokolle zwischen altem und neuem Datum nach vorn bzw. hinten, ohne dass das verschobene
+        Protokoll doppelt gezählt wird. Kollisionen prüft die Methode nur gegen Protokolle ausserhalb
+        der Menge; innerhalb der Menge wird kein Wert doppelt vergeben (der Eintrag bleibt dann
+        unverändert, Nummer und Titel zusammen). Zuweisung über Zwischenwerte, weil
+        ``uq_protocol_tenant_number`` nicht aufschiebbar ist."""
+        affected_ids = {protocol.id for protocol, _ in pairs}
+        taken: set[str] = set()
+        planned: list[tuple[Protocol, str | None, str | None]] = []
+        for protocol, protocol_template in sorted(pairs, key=lambda pair: (pair[0].protocol_date, pair[0].id)):
+            counts = self._sequence_counts(
+                db, tenant_id=tenant_id, template_id=protocol.template_id, protocol_date=protocol.protocol_date,
+                reset_month=reset_month, reset_day=reset_day, exclude_protocol_id=protocol.id,
+            )
+            new_number: str | None = None
+            blocked = False
+            if protocol_template.protocol_number_pattern:
+                candidate = self._format_pattern(
+                    protocol_template.protocol_number_pattern, counts=counts, protocol_date=protocol.protocol_date,
+                    template_name=protocol_template.name,
+                )
+                if candidate and candidate != protocol.protocol_number:
+                    collision = candidate in taken or db.scalar(
+                        select(Protocol.id).where(
+                            Protocol.tenant_id == tenant_id,
+                            Protocol.protocol_number == candidate,
+                            Protocol.id.notin_(affected_ids),
+                        )
+                    )
+                    if collision:
+                        blocked = True
+                    else:
+                        new_number = candidate
+                if not blocked:
+                    taken.add(new_number or protocol.protocol_number)
+                else:
+                    taken.add(protocol.protocol_number)
+            new_title: str | None = None
+            if protocol_template.title_pattern and not blocked:
+                candidate_title = self._format_pattern(
+                    protocol_template.title_pattern, counts=counts, protocol_date=protocol.protocol_date,
+                    template_name=protocol_template.name,
+                )
+                if candidate_title:
+                    new_title = candidate_title
+            planned.append((protocol, new_number, new_title))
+        renumbered = [(protocol, number) for protocol, number, _ in planned if number is not None]
+        for protocol, _ in renumbered:
+            protocol.protocol_number = f"~umnummerieren-{protocol.id}"
+        if renumbered:
+            db.flush()
+        for protocol, number, title in planned:
+            if number is not None:
+                protocol.protocol_number = number
+            if title is not None:
+                protocol.title = title
+        db.flush()
 
     def _format_pattern(
         self, pattern: str | None, *, counts: dict[str, int], protocol_date: date, template_name: str | None = None
@@ -3287,7 +3375,7 @@ class ProtocolService:
             and updated.status != "abgeschlossen"
             and "protocol_number" not in values
         ):
-            self._renumber_for_date_change(db, updated)
+            self._renumber_for_date_change(db, updated, previous_protocol_date)
         if new_date is not None and new_date != previous_protocol_date and "event_id" not in values:
             self._move_event_with_protocol(db, updated, previous_protocol_date)
         return updated
@@ -3309,10 +3397,11 @@ class ProtocolService:
             changes["event_end_date"] = event.event_end_date + (protocol.protocol_date - previous_date)
         EventService().update_event(db, event.id, EventUpdate(**changes))
 
-    def _renumber_for_date_change(self, db: Session, protocol: Protocol) -> None:
-        """Re-derives protocol.protocol_number/title for their new protocol_date and cascades
-        the shift to later, still-open siblings, mirroring create_from_template's
-        auto-numbering (see update_protocol's call site for why/when this runs)."""
+    def _renumber_for_date_change(self, db: Session, protocol: Protocol, previous_date: date) -> None:
+        """Re-derives protocol.protocol_number/title for their new protocol_date and shifts the
+        still-open protocols between old and new date (and later ones) accordingly, mirroring
+        create_from_template's auto-numbering (see update_protocol's call site for why/when this
+        runs). ``previous_date`` ist das Datum vor der Änderung."""
         from app.models import CycleConfig
 
         template = db.get(Template, protocol.template_id)
@@ -3325,32 +3414,8 @@ class ProtocolService:
 
         self._renumber_later_siblings(
             db, tenant_id=protocol.tenant_id, template=template, protocol_date=protocol.protocol_date,
-            reset_month=reset_month, reset_day=reset_day,
+            reset_month=reset_month, reset_day=reset_day, moved=protocol, moved_from=previous_date,
         )
-        counts = self._sequence_counts(
-            db, tenant_id=protocol.tenant_id, template_id=template.id, protocol_date=protocol.protocol_date,
-            reset_month=reset_month, reset_day=reset_day, exclude_protocol_id=protocol.id,
-        )
-        if template.protocol_number_pattern:
-            candidate = self._format_pattern(template.protocol_number_pattern, counts=counts, protocol_date=protocol.protocol_date,
-                                             template_name=template.name)
-            if candidate and candidate != protocol.protocol_number:
-                collision = db.scalar(
-                    select(Protocol.id).where(
-                        Protocol.tenant_id == protocol.tenant_id, Protocol.protocol_number == candidate, Protocol.id != protocol.id
-                    )
-                )
-                # Unlike create_from_template's auto-pick, a real collision here just leaves
-                # the number as-is rather than retrying with a bumped count - this is a rare
-                # edge case (two protocols landing on the same rank after a manual date edit)
-                # and the protocol already has a valid, if now slightly out-of-rank, number.
-                if not collision:
-                    protocol.protocol_number = candidate
-        if template.title_pattern:
-            candidate_title = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol.protocol_date,
-                                                   template_name=template.name)
-            if candidate_title:
-                protocol.title = candidate_title
         db.add(protocol)
 
     def delete_protocol(self, db: Session, protocol_id: int) -> bool:

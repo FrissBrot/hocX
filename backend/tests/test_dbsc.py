@@ -626,3 +626,16 @@ def test_dbsc_refresh_is_exempt_from_maintenance():
     state = EffectiveState(full_active=True)
     assert blocked_reason(state, method="POST", path=dbsc.REFRESH_PATH, content_type="") is None
     assert blocked_reason(state, method="POST", path=dbsc.REGISTER_PATH, content_type="") == "maintenance"
+
+
+def test_non_ascii_browser_session_id_terminates_instead_of_crashing(db, monkeypatch):
+    """Ein Nicht-ASCII-Wert im Header ``Sec-Secure-Session-Id`` darf nicht als TypeError (500 +
+    Fehlerprotokoll) enden: hmac.compare_digest verlangt für str reines ASCII."""
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    _user, record, token = _setup(db, "dbsc-non-ascii@example.com")
+    _bind(db, record, token, Device())
+    response = _refresh(db, record, token, session_id="alt-sitzung-é-ü")
+    assert response.status_code == 200
+    assert json.loads(response.body) == {"continue": False}
+    db.refresh(record)
+    assert record.revoked_at is None and record.dbsc_bound_at is not None

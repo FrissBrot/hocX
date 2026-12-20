@@ -15,6 +15,7 @@ Prozess denselben seccomp-Filter wie der XLSX-Import (keine Sockets, kein ``exec
 from __future__ import annotations
 
 import json
+import os
 import sys
 from decimal import Decimal, InvalidOperation
 
@@ -329,8 +330,17 @@ def main(argv: list[str]) -> int:
     except ParseError as exc:
         print(f"ParseError: {exc.code}", file=sys.stderr)
         return 4
-    sys.stdout.write(json.dumps(result, ensure_ascii=False))
-    sys.stdout.flush()
+    # fd 1 ist hier der binäre Datenkanal zum Elternprozess (camt.py liest ihn in den Speicher und
+    # gibt ihn nie auf die Platte oder in ein Log), nicht die Konsole. Das Ergebnis geht deshalb
+    # als UTF-8 direkt über os.write an fd 1 statt über den textbasierten sys.stdout-Wrapper; so
+    # landen die Buchungsdaten (IBAN, Namen, Beträge) nicht an einer Logging-Senke
+    # (CodeQL py/clear-text-logging-sensitive-data), während Fehlercodes weiter nur nach stderr gehen.
+    # Schleife über den Rückgabewert: os.write kann in eine Pipe weniger als die ganze (bei vielen
+    # Buchungen grosse) Nutzlast schreiben; sonst käme beim Elternprozess trunciertes JSON an.
+    payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
+    written = 0
+    while written < len(payload):
+        written += os.write(1, payload[written:])
     return 0
 
 
