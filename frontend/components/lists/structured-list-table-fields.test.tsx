@@ -87,6 +87,7 @@ describe("Listentabelle mit Feldtypen", () => {
     vi.useFakeTimers();
     fireEvent.change(within(newRow).getByRole("textbox", { name: "Gewicht" }), { target: { value: "3" } });
     fireEvent.blur(within(newRow).getByRole("textbox", { name: "Gewicht" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     await act(async () => { await vi.advanceTimersByTimeAsync(600); });
     expect(onCreateEntry).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("sobald die Pflichtfelder ausgefüllt sind: Name");
