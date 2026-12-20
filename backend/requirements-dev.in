@@ -11,7 +11,7 @@ pytest-xdist==3.8.0
 # installiert die CI (.github/workflows/ci.yml, Job dependency-audit)
 pip-audit==2.10.1
 # Eigenschaftstests der Finanzen (Qualitätsregel Finanzen 1.18: zufällige Buchungsfolgen, Referenz-Nachrechnung)
-hypothesis==6.170.17
+hypothesis==6.170.29
 # Hinweis QR-Rücklesetest (F4): zxing-cpp hat (Stand 1.18) kein cp314-Wheel und braucht einen
 # C++-Build. Der Rücklesetest (tests/test_invoice_pdf.py) überspringt deshalb, wenn ``zxingcpp``
 # fehlt; die Payload-Korrektheit ist über die Golden-Strings (tests/test_qr_bill.py) und
