@@ -77,7 +77,6 @@
     "backToArea": "Back to {area}"
   },
   "myTasks": "My tasks",
-  "myEvents": "My events",
   "calendar": "Calendar",
   "sessionTemplates": "Meeting templates",
   "memberList": "Member list",
@@ -109,5 +108,17 @@
   "navExpand": "Expand navigation",
   "readingCircles": "Reading circles",
   "assistant": "Assistant",
-  "peopleSettings": "People"
+  "peopleSettings": "People",
+  "financeReports": "Reports",
+  "financeBudget": "Budget",
+  "financeProjectBudget": "Project budget",
+  "financeTaskPackageBudget": "Task package budget",
+  "financeInvoices": "Invoices",
+  "financeDues": "Dues",
+  "financeBank": "Bank matching",
+  "financeChart": "Chart of accounts",
+  "financeJournal": "Journal",
+  "financeAssets": "Depreciation",
+  "financeHandover": "Cash handover",
+  "financePaymentOrders": "Payment orders"
 }

@@ -160,10 +160,16 @@
     "columns": {
       "login": "Connexion",
       "roles": "Rôles",
-      "tariff": "Tarif"
+      "tariff": "Tarif",
+      "dues": "Statut des cotisations"
     },
     "footerHint": "Cliquez sur une ligne pour ouvrir la page de la personne",
-    "tariffDefault": "Standard"
+    "tariffDefault": "Standard",
+    "duesStatus": {
+      "open": "Ouvert",
+      "paid": "Payé",
+      "overdue": "En retard"
+    }
   },
   "person": {
     "back": "← Membres",
@@ -374,7 +380,12 @@
       "invalidCharacters": "Caractères non valides",
       "valueTooLong": "Valeur trop longue",
       "joinedAtInvalid": "Date d'entrée inconnue (JJ.MM.AAAA)",
-      "unknown": "Erreur"
+      "unknown": "Erreur",
+      "valueInvalid": "Valeur invalide"
+    },
+    "errorCsv": {
+      "download": "Télécharger les lignes rejetées",
+      "reason": "Motif"
     }
   },
   "importButton": "Importer (CSV/Excel)",
@@ -383,5 +394,89 @@
     "jubla": "de jubla.db",
     "cevi": "de cevi.db",
     "other": "de {source}"
+  },
+  "export": {
+    "title": "Exporter la liste des membres",
+    "description": "Les colonnes choisies en XLSX ou CSV dans un ZIP protégé par mot de passe.",
+    "columns": "Colonnes",
+    "format": "Format",
+    "formatXlsx": "Excel (XLSX)",
+    "formatCsv": "CSV",
+    "encryptedHint": "L'export est toujours chiffré (ZIP AES-256). Les listes de membres ne quittent hocX que chiffrées.",
+    "download": "Exporter",
+    "button": "Exporter"
+  },
+  "table": {
+    "columns": {
+      "nickname": "Surnom",
+      "email": "E-mail",
+      "address": "Adresse",
+      "phone": "Téléphone",
+      "birthdate": "Date de naissance",
+      "age": "Âge",
+      "joined_at": "Entrée",
+      "left_at": "Sortie",
+      "roles": "Rôles",
+      "tariff": "Groupe tarifaire",
+      "dues": "Cotisation"
+    },
+    "chooseColumns": "Colonnes",
+    "chooseColumnsHint": "Choisissez les colonnes qui apparaissent dans le tableau.",
+    "groupBy": "Grouper par",
+    "groupNoneOption": "Aucun regroupement",
+    "groupNone": "Sans",
+    "asOf": "État au",
+    "asOfToday": "Aujourd'hui",
+    "asOfDate": "À une date",
+    "filterContains": "contient …",
+    "filterAny": "Tous",
+    "filterHas": "Avec entrée",
+    "filterEmpty": "Sans entrée",
+    "filterEntry": "Désignation …",
+    "loading": "Chargement …",
+    "loadFailed": "Le tableau n'a pas pu être chargé.",
+    "truncated": "Seules les premières entrées sont affichées. Affinez la sélection.",
+    "done": "Terminé",
+    "dues": {
+      "paid": "payé",
+      "open": "ouvert",
+      "overdue": "en retard"
+    }
+  },
+  "viewToggle": {
+    "label": "Affichage",
+    "list": "Liste",
+    "table": "Tableau"
+  },
+  "updateImport": {
+    "button": "Mettre à jour",
+    "title": "Mettre à jour les membres existants",
+    "description": "Rapproche le fichier des personnes existantes (par e-mail et nom) et les met à jour. Les cellules vides ne changent rien.",
+    "help": "Les lignes ambiguës (même e-mail pour plusieurs personnes) ne sont jamais devinées.",
+    "changesColumn": "Modifications",
+    "unclearHint": "Même e-mail pour plusieurs personnes – à attribuer dans hocX.",
+    "managedHint": "{count, plural, one {# champ de la base connectée, ignoré} other {# champs de la base connectée, ignorés}}",
+    "apply": "Appliquer {count}",
+    "done": "{created} créés, {updated} mis à jour",
+    "status": {
+      "new": "Nouveau",
+      "updated": "Mis à jour",
+      "unchanged": "Inchangé",
+      "unclear": "Ambigu"
+    },
+    "summary": {
+      "new": "{count, plural, one {# nouveau} other {# nouveau}}",
+      "updated": "{count, plural, one {# mis à jour} other {# mis à jour}}",
+      "unchanged": "{count, plural, one {# inchangé} other {# inchangé}}",
+      "unclear": "{count, plural, one {# ambigu} other {# ambigu}}",
+      "errors": "{count, plural, one {# avec erreur} other {# avec erreur}}",
+      "managed": "{count, plural, one {# géré par la base connectée} other {# gérés par la base connectée}}"
+    },
+    "fields": {
+      "street": "Rue",
+      "zip": "NPA",
+      "town": "Localité",
+      "addressExtra": "Complément d'adresse"
+    }
   }
 }

@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand. Source of truth: element-types/registry.json (repo root).
 // Regenerate with: python3 scripts/sync-element-types.py
 
-export type ElementTypeCode = "text" | "todo" | "image" | "display" | "static_text" | "form" | "event_list" | "bullet_list" | "attendance" | "session_date" | "matrix" | "finance_balance" | "finance_transactions" | "fine_list" | "chart" | "entry_exit" | "session_notes";
+export type ElementTypeCode = "text" | "todo" | "image" | "display" | "static_text" | "form" | "event_list" | "bullet_list" | "attendance" | "session_date" | "matrix" | "finance_balance" | "finance_transactions" | "fine_list" | "chart" | "entry_exit" | "session_notes" | "finance_decision";
 export type ElementTypeCategory = "basics" | "finance" | "organisation";
 export type RepeatSource = "event" | "todo";
 
@@ -37,4 +37,5 @@ export const ELEMENT_TYPES: readonly ElementTypeInfo[] = [
   { id: 15, code: "chart", category: "organisation", renderTypeId: 6, allowsMultipleValues: false, defaultEditable: true, pickable: true, content: false, repeat: [], carryOver: false, matrixEmbeddable: false },
   { id: 16, code: "entry_exit", category: "organisation", renderTypeId: 5, allowsMultipleValues: false, defaultEditable: false, pickable: true, content: false, repeat: [], carryOver: false, matrixEmbeddable: false },
   { id: 17, code: "session_notes", category: "organisation", renderTypeId: 6, allowsMultipleValues: false, defaultEditable: true, pickable: true, content: false, repeat: [], carryOver: false, matrixEmbeddable: false },
+  { id: 18, code: "finance_decision", category: "finance", renderTypeId: 5, allowsMultipleValues: false, defaultEditable: true, pickable: true, content: false, repeat: [], carryOver: false, matrixEmbeddable: false },
 ];

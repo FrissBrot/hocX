@@ -39,7 +39,14 @@
     "left": "Uscita",
     "spezialCount1": "Numero speciale 1",
     "spezialCount2": "Numero speciale 2",
-    "spezialCount3": "Numero speciale 3"
+    "spezialCount3": "Numero speciale 3",
+    "nickname": "Soprannome",
+    "address": "Indirizzo",
+    "street": "Via",
+    "zip": "NAP",
+    "town": "Località",
+    "birthdate": "Data di nascita",
+    "priorYear": "Anno precedente"
   },
   "label": {
     "nextSession": "Prossima seduta",
@@ -65,7 +72,16 @@
     "byMonth": "Per mese",
     "openFines": "Multe aperte",
     "agenda": "Ordine del giorno",
-    "asOfPrefix": "Stato al"
+    "asOfPrefix": "Stato al",
+    "assets": "Attivi",
+    "liabilities": "Passivi",
+    "income": "Ricavi",
+    "expense": "Costi",
+    "result": "Risultato",
+    "annualResult": "Risultato d'esercizio",
+    "carryforward": "Utili/perdite riportati",
+    "clearingOpen": "Giroconti aperti",
+    "balanceCheck": "Differenza attivi/passivi"
   },
   "month": {
     "1": "gennaio",
@@ -213,7 +229,10 @@
       "event_attendance": "Presenze agli appuntamenti",
       "contact": "Dati di contatto",
       "contact_history": "Dati di contatto – storico",
-      "assistant_history": "Assistente IA – cronologia"
+      "assistant_history": "Assistente IA – cronologia",
+      "invoices": "Fatture",
+      "invoice_payments": "Pagamenti",
+      "invoice_reminders": "Solleciti di pagamento"
     },
     "col": {
       "first_name": "Nome",
@@ -341,7 +360,14 @@
       "question": "Domanda",
       "answer_kind": "Tipo di risposta",
       "answer": "Risposta",
-      "confidential": "Confidenziale"
+      "confidential": "Confidenziale",
+      "number": "Numero",
+      "issue_date": "Data fattura",
+      "paid": "Pagato",
+      "reference": "Riferimento",
+      "paid_on": "Pagato il",
+      "level": "Livello",
+      "book": "Libro"
     },
     "file": {
       "workbook": "Rapporto dati",
@@ -407,6 +433,18 @@
       "protocolsWithoutPdf": "Verbali chiusi senza PDF salvato (aprirli in hocX ed esportarli in PDF):",
       "missingFiles": "Non inclusi perché non trovati nell’archivio: {count} file."
     },
-    "tenantReadme": "Export dell’organizzazione {tenant}, creato il {date}.\n\nTabelle (Excel): membri, appuntamenti, presenze (persona × seduta), multe, finanze (un foglio per conto), compiti e nella cartella Liste un file per lista. Nomi invece di numeri interni, date nel formato GG.MM.AAAA, importi come numeri.\nVerbali: l’ultimo PDF generato di ogni verbale chiuso.\n{files}\n\nLe credenziali (password, chiavi a due fattori, link) non sono incluse. Conservare in modo sicuro: il file contiene dati personali."
+    "tenantReadme": "Export dell’organizzazione {tenant}, creato il {date}.\n\nTabelle (Excel): membri, appuntamenti, presenze (persona × seduta), multe, finanze (un foglio per conto), compiti e nella cartella Liste un file per lista. Nomi invece di numeri interni, date nel formato GG.MM.AAAA, importi come numeri.\nVerbali: l’ultimo PDF generato di ogni verbale chiuso.\n{files}\n\nLe credenziali (password, chiavi a due fattori, link) non sono incluse. Conservare in modo sicuro: il file contiene dati personali.",
+    "finance": {
+      "folderJournal": "Giornale",
+      "folderAnnual": "Conti annuali",
+      "folderInvoices": "Fatture",
+      "balanceSheet": "Bilancio",
+      "incomeStatement": "Conto economico",
+      "invoices": "Fatture",
+      "recipient": "Destinatario",
+      "total": "Totale",
+      "result": "Risultato d'esercizio",
+      "readme": "Archivio finanziario dell'organizzazione {tenant}, creato il {date}.\\n\\nQuesto archivio contiene la contabilità (giornale), i conti annuali, tutte le fatture (elenco e PDF) e i giustificativi di tutti i libri - per la conservazione legale di dieci anni. Conservare in luogo sicuro."
+    }
   }
 }

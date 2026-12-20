@@ -113,42 +113,6 @@
       }
     },
     {
-      "id": "beitraege-qr",
-      "column": "later",
-      "area": "finanzen",
-      "icon": "cash",
-      "title": {
-        "de": "Mitgliederbeiträge mit QR-Rechnung",
-        "en": "Membership fees with QR bill",
-        "fr": "Cotisations avec facture QR",
-        "it": "Quote sociali con fattura QR"
-      },
-      "text": {
-        "de": "Beiträge festlegen, Rechnungen mit Swiss QR-Code erstellen und offene Posten im Blick behalten.",
-        "en": "Set fees, create invoices with a Swiss QR code and keep track of open items.",
-        "fr": "Définir les cotisations, créer des factures avec QR-code suisse et suivre les postes ouverts.",
-        "it": "Definire le quote, creare fatture con codice QR svizzero e tenere d’occhio le voci aperte."
-      }
-    },
-    {
-      "id": "bankauszug",
-      "column": "later",
-      "area": "finanzen",
-      "icon": "download",
-      "title": {
-        "de": "Bankauszug einlesen",
-        "en": "Import bank statements",
-        "fr": "Importer les relevés bancaires",
-        "it": "Importare gli estratti conto"
-      },
-      "text": {
-        "de": "Zahlungen aus dem Bankauszug übernehmen statt abtippen.",
-        "en": "Take payments from the bank statement instead of typing them in.",
-        "fr": "Reprendre les paiements du relevé bancaire au lieu de les saisir.",
-        "it": "Riprendere i pagamenti dall’estratto conto invece di digitarli."
-      }
-    },
-    {
       "id": "beschlussregister",
       "column": "later",
       "area": "sitzungen",

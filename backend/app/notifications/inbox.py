@@ -382,6 +382,12 @@ def _eligible(db: Session, kind: str, tenant_id: int, recipient_ids: list[int]) 
     return allowed
 
 
+def eligible(db: Session, kind: str, tenant_id: int, recipient_ids: list[int]) -> list[int]:
+    """Öffentlicher Zugang zu ``_eligible``: wer einen App-Eintrag dieser Art bekäme (z. B. Kanal-Anzeige
+    im Popover «Erinnerung senden», todo_reminder_service.channels_for)."""
+    return _eligible(db, kind, tenant_id, recipient_ids)
+
+
 def add(db: Session, *, kind: str, tenant_id: int, recipient_ids: Iterable[int], subject_id: int | None, payload: dict | None) -> int:
     """App-Einträge zu einer Veröffentlichung (ohne Commit, in der Transaktion des Fachcodes). Ein
     Fehler hier darf die fachliche Aktion nie verhindern: Savepoint, Fehlerprotokoll, weiter."""

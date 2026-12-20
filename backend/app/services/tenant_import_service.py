@@ -29,6 +29,7 @@ from uuid import uuid4
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from fastapi import HTTPException
@@ -151,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}  # 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}  # 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -485,7 +486,13 @@ class TenantImportService:
         list_entry_map = self._import_list_entries(list_definition_map, participant_map, event_map)
         self._import_circle_sources(new_tenant.id, list_definition_map, list_entry_map)
         self._import_list_assignments(new_tenant.id, list_definition_map, list_entry_map)
-        finance_account_map = self._import_simple(FinanceAccount, self._t("finance_account"), "finance_account", {"tenant_id": new_tenant.id})
+        # FB (1730): genau ein Standard-Buch je Organisation; alle Konten/Buchungen liegen darin.
+        from app.services import finance_book_service
+        self._default_book_id = finance_book_service.ensure_default(self.db, new_tenant.id).id
+        finance_account_map = self._import_simple(
+            FinanceAccount, self._t("finance_account"), "finance_account",
+            {"tenant_id": new_tenant.id, "book_id": self._default_book_id},
+        )
         self._align_finance_currency(new_tenant)
         self._import_fine_tariff(new_tenant.id, finance_account_map)
         element_definition_map = self._import_element_definitions(
@@ -2176,7 +2183,7 @@ class TenantImportService:
         self, finance_account_map: dict[int, int], protocol_map: dict[int, int], new_tenant_id: int,
         *, event_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
-        category_map = self._import_ledger_categories(new_tenant_id)
+        category_map = self._import_ledger_accounts(new_tenant_id, finance_account_map)
         self._ledger_category_map = category_map
         id_map: dict[int, int] = {}
         for row in sorted(self._t("finance_transaction"), key=lambda item: item.get("id") or 0):
@@ -2186,6 +2193,7 @@ class TenantImportService:
             reversal_of = id_map.get(row["reversal_of_id"]) if row.get("reversal_of_id") else None
             new_row = self._build(FinanceTransaction, row, {
                 "account_id": new_account_id,
+                "book_id": getattr(self, "_default_book_id", None),  # = Buch des Kontos (Trigger füllt/prüft)
                 "protocol_id": protocol_map.get(row["protocol_id"]) if row.get("protocol_id") else None,
                 # Hauptbuch 1.13 (ältere Archive ohne diese Felder: None)
                 "category_id": category_map.get(row["category_id"]) if row.get("category_id") else None,
@@ -2201,35 +2209,93 @@ class TenantImportService:
         self.db.commit()
         return id_map
 
-    def _import_ledger_categories(self, new_tenant_id: int) -> dict[int, int]:
-        """Kategorien (Hauptbuch 1.13) aus dem Archiv: Vorlagen über ihren template_key, eigene als
-        neue Konten. Liefert alte → neue ID."""
-        from app.models import LedgerAccount
-        from app.services import ledger_service
-        from app.services.ledger_templates import CATEGORY_KINDS
+    def _import_ledger_accounts(self, new_tenant_id: int, finance_account_map: dict[int, int]) -> dict[int, int]:
+        """Kontenrahmen aus dem Archiv (Hauptbuch 1.13, Kontenrahmen 1.18): Vorlagen-Konten über ihren
+        template_key, eigene als neue Konten - alle Arten, Gruppen, Beschreibung; Geldkonten über das
+        übernommene Kassenbuch-Konto (Nummer/Beschreibung); danach die Gruppen (parent_id) und der
+        Buchhaltungs-Schalter. Liefert alte → neue ID aller Konten (auch Bilanzkonten als Gegenkonto
+        einfacher Buchungen: nichts fällt still auf «Übrige Einnahmen/Ausgaben»)."""
+        from app.models import LedgerAccount, TenantFinanceSettings
+        from app.services import finance_book_service, ledger_service
+        from app.services.ledger_templates import ACCOUNT_KINDS
 
-        ledger_service.ensure_chart(self.db, new_tenant_id)
+        book_id = getattr(self, "_default_book_id", None) or finance_book_service.ensure_default(self.db, new_tenant_id).id
+        ledger_service.ensure_chart(self.db, book_id)
         target_by_key = {
             row.template_key: row.id
             for row in self.db.execute(
                 select(LedgerAccount.template_key, LedgerAccount.id).where(
-                    LedgerAccount.tenant_id == new_tenant_id, LedgerAccount.template_key.is_not(None)
+                    LedgerAccount.book_id == book_id, LedgerAccount.template_key.is_not(None)
                 )
             )
         }
+        rows = [row for row in self._t("ledger_account") if isinstance(row.get("id"), int) and row.get("kind") in ACCOUNT_KINDS]
+        # Vorlagen-Konten, die das Archiv mitbringt, übernehmen dessen Nummer: vorher frei machen, sonst
+        # blockierte die Werksnummer (z. B. 410) die Gruppe gleicher Nummer im Kontenrahmen des Archivs
+        archived_keys = {row.get("template_key") for row in rows if isinstance(row.get("template_key"), str)}
+        clear_ids = [account_id for key, account_id in target_by_key.items() if key in archived_keys]
+        if clear_ids:
+            self.db.execute(update(LedgerAccount).where(LedgerAccount.id.in_(clear_ids)).values(number=None))
+            self.db.flush()
         mapping: dict[int, int] = {}
-        for row in self._t("ledger_account"):
-            if row.get("kind") not in CATEGORY_KINDS or row.get("id") is None:
+        # Gruppen zuerst (ohne Eltern), dann Konten; Geldkonten hängen am Kassenbuch-Konto
+        for row in sorted(rows, key=lambda item: (not item.get("is_group"), item["id"])):
+            if row.get("finance_account_id"):
+                new_finance = finance_account_map.get(row["finance_account_id"])
+                if new_finance is None:
+                    continue
+                money_id = ledger_service.money_account_id(self.db, new_finance, book_id)
+                money = self.db.get(LedgerAccount, money_id)
+                number = row.get("number")
+                if isinstance(number, str) and ledger_service.NUMBER_PATTERN.fullmatch(number) and not ledger_service.number_taken(
+                    self.db, book_id, number, exclude_id=money_id
+                ):
+                    money.number = number
+                if isinstance(row.get("description"), str):
+                    money.description = row["description"][:500]
+                self.db.flush()
+                mapping[row["id"]] = money_id
                 continue
             name = row.get("name")
-            mapping[row["id"]] = ledger_service.copy_category(self.db, new_tenant_id, target_by_key, {
+            mapping[row["id"]] = ledger_service.copy_category(self.db, book_id, target_by_key, {
                 "kind": row.get("kind"),
                 "number": str(row["number"])[:12] if row.get("number") else None,
                 "name": str(name)[:120] if name else None,
                 "template_key": row.get("template_key") if isinstance(row.get("template_key"), str) else None,
                 "is_system": bool(row.get("is_system")), "is_archived": bool(row.get("is_archived")),
                 "sort_index": row.get("sort_index") if isinstance(row.get("sort_index"), int) else 0,
+                "is_group": bool(row.get("is_group")),
+                "description": str(row["description"])[:500] if row.get("description") else None,
             })
+        # Gruppen: erst Gruppen unter Gruppen (Ebene 1), dann Konten - Trigger prüft Mandant/Art/Tiefe
+        dropped = 0
+        for row in sorted(rows, key=lambda item: (not item.get("is_group"), item["id"])):
+            child, parent = mapping.get(row["id"]), mapping.get(row.get("parent_id")) if row.get("parent_id") else None
+            if child is None or parent is None:
+                continue
+            savepoint = self.db.begin_nested()
+            try:
+                self.db.execute(update(LedgerAccount).where(LedgerAccount.id == child).values(parent_id=parent))
+                savepoint.commit()
+            except SQLAlchemyError:  # erwartet (Trigger HX003/HX005): unstimmige Gruppe im Archiv
+                savepoint.rollback()  # Konto bleibt ohne Gruppe, Warnung im Importbericht
+                dropped += 1
+        if dropped:
+            self.warnings.append(f"ledger_account: {dropped} Gruppen-Zuordnung(en) nicht übernommen.")
+        for row in self._t("tenant_finance_settings")[:1]:
+            data = self._resolve_row("tenant_finance_settings", row)
+            chart = data.get("accounting_chart") if data.get("accounting_chart") in ("jugendverein", "verein") else None
+            enabled = bool(data.get("accounting_enabled")) and chart is not None and data.get("accounting_enabled_at") is not None
+            self.db.add(self._build(TenantFinanceSettings, data, {
+                "tenant_id": new_tenant_id, "accounting_enabled": enabled, "accounting_chart": chart, "updated_by": None,
+            }))
+            # FB (1730): die Methode/der Kontenrahmen ist die Wahrheit im Standard-Buch.
+            if enabled:
+                book = self.db.get(finance_book_service.FinanceBook, book_id)
+                if book is not None:
+                    book.method = "double"
+                    book.chart = chart
+        self.db.flush()
         return mapping
 
     def _import_fiscal_years(self, new_tenant_id: int, cycle_config_map: dict[int, int], finance_account_map: dict[int, int]) -> None:
@@ -2244,8 +2310,8 @@ class TenantImportService:
                 return None
             if new_finance_account_id not in money_map:
                 money_map[new_finance_account_id] = self.db.scalar(
-                    text("SELECT public.hocx_ledger_money_account(:account, :tenant)"),
-                    {"account": new_finance_account_id, "tenant": new_tenant_id},
+                    text("SELECT public.hocx_ledger_money_account(:account, :book)"),
+                    {"account": new_finance_account_id, "book": getattr(self, "_default_book_id", None)},
                 )
             return money_map[new_finance_account_id]
 
@@ -2276,12 +2342,19 @@ class TenantImportService:
                     "template_key": item["template_key"][:64] if isinstance(item.get("template_key"), str) else None,
                     "finance_account_id": finance_account_map.get(finance_id) if finance_id is not None else None,
                     "finance_account_name": str(item["finance_account_name"])[:200] if item.get("finance_account_name") else None,
+                    # Kontenrahmen (1700): Gruppe umgeschlüsselt
+                    "parent_id": category_map.get(int_id(item.get("parent_id"))) if int_id(item.get("parent_id")) is not None else None,
+                    "parent_number": str(item["parent_number"])[:12] if item.get("parent_number") else None,
+                    "is_group": bool(item.get("is_group")),
                 })
             return items
 
+        from app.services import finance_book_service
+        book_id = getattr(self, "_default_book_id", None) or finance_book_service.ensure_default(self.db, new_tenant_id).id
         for row in self._t("fiscal_year"):
             year = self._build(FiscalYear, row, {
                 "tenant_id": new_tenant_id,
+                "book_id": book_id,  # FB (1730): Geschäftsjahre je Buch (hier das Standard-Buch der Kopie)
                 "cycle_config_id": cycle_config_map.get(row["cycle_config_id"]) if row.get("cycle_config_id") else None,
                 "closed_by": None,
                 "reopened_by": None,

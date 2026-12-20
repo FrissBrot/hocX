@@ -20,10 +20,14 @@ export type RetentionPolicy = {
   unlinked_gallery_years: number | null;
   /** Verlauf alter Kontaktwerte (1.17): Monate, null = unbegrenzt (ab Werk) */
   contact_history_months: number | null;
+  /** Löschfrist Kontaktdaten Ausgetretener (P7, 1.18): Monate nach Austritt, null = aus (ab Werk) */
+  contact_exit_months: number | null;
+  /** Aufbewahrung Finanzen (FX, 1.18): Pflichtfrist in Jahren, immer aktiv, nie unter 10 */
+  finance_years: number;
   auto_apply: boolean;
 };
 
-export type ProposalKind = "submission_upload" | "gallery_image";
+export type ProposalKind = "submission_upload" | "gallery_image" | "finance_year" | "contact_exit";
 
 export type RetentionProposal = {
   id: string;
@@ -35,13 +39,16 @@ export type RetentionProposal = {
 
 type DecisionResult = { applied: number; dismissed: number; failed: number; missing: number };
 
-const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply">; unit: "months" | "years"; max: number; initial: number }[] = [
+// finance_years ist eine Pflichtfrist (immer aktiv, >= 10), kein ein-/ausschaltbarer Regel-Eintrag.
+const RULES: { key: keyof Omit<RetentionPolicy, "auto_apply" | "finance_years">; unit: "months" | "years"; max: number; initial: number }[] = [
   { key: "submissions_months", unit: "months", max: 240, initial: 12 },
   { key: "unlinked_gallery_years", unit: "years", max: 50, initial: 5 },
   // Aus = Verlauf unbegrenzt (Entscheid R5); eingeschaltet löscht der Job contact_history_purge ältere Zeilen
   { key: "contact_history_months", unit: "months", max: 600, initial: 24 },
+  // Aus = Kontaktdaten Ausgetretener bleiben (ab Werk); eingeschaltet schlägt der Job die Löschung vor (P7)
+  { key: "contact_exit_months", unit: "months", max: 600, initial: 24 },
 ];
-const KINDS: ProposalKind[] = ["submission_upload", "gallery_image"];
+const KINDS: ProposalKind[] = ["submission_upload", "gallery_image", "finance_year", "contact_exit"];
 const PAGE_SIZE = 25;
 
 type RuleKey = (typeof RULES)[number]["key"];
@@ -59,12 +66,14 @@ function draftsFrom(policy: RetentionPolicy): Record<RuleKey, string> {
     submissions_months: policy.submissions_months === null ? "" : String(policy.submissions_months),
     unlinked_gallery_years: policy.unlinked_gallery_years === null ? "" : String(policy.unlinked_gallery_years),
     contact_history_months: policy.contact_history_months === null || policy.contact_history_months === undefined ? "" : String(policy.contact_history_months),
+    contact_exit_months: policy.contact_exit_months === null || policy.contact_exit_months === undefined ? "" : String(policy.contact_exit_months),
   };
 }
 
 function samePolicy(a: RetentionPolicy, b: RetentionPolicy): boolean {
   return a.submissions_months === b.submissions_months && a.unlinked_gallery_years === b.unlinked_gallery_years
-    && (a.contact_history_months ?? null) === (b.contact_history_months ?? null) && a.auto_apply === b.auto_apply;
+    && (a.contact_history_months ?? null) === (b.contact_history_months ?? null)
+    && (a.contact_exit_months ?? null) === (b.contact_exit_months ?? null) && a.auto_apply === b.auto_apply;
 }
 
 /** Anzahl eingeschalteter Fristen (für die Übersicht der Seite). */
@@ -121,6 +130,8 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
     all: proposals.length,
     submission_upload: proposals.filter((item) => item.kind === "submission_upload").length,
     gallery_image: proposals.filter((item) => item.kind === "gallery_image").length,
+    finance_year: proposals.filter((item) => item.kind === "finance_year").length,
+    contact_exit: proposals.filter((item) => item.kind === "contact_exit").length,
   }), [proposals]);
   const shown = filter === "all" ? proposals : proposals.filter((item) => item.kind === filter);
   const page = shown.slice(offset, offset + PAGE_SIZE);
@@ -164,13 +175,15 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
     if (!ids.length) return;
     const chosen = proposals.filter((item) => selected.has(item.id));
     const submissions = chosen.filter((item) => item.kind === "submission_upload").length;
-    const gallery = chosen.length - submissions;
+    const contactExit = chosen.filter((item) => item.kind === "contact_exit").length;
+    const gallery = chosen.length - submissions - contactExit;
     const ok = action === "apply"
       ? await confirm({
         title: t("applyTitle", { count: ids.length }),
         message: [
           submissions ? t("applySubmissions", { count: submissions }) : null,
           gallery ? t("applyGallery", { count: gallery }) : null,
+          contactExit ? t("applyContactExit", { count: contactExit }) : null,
           t("applyIrreversible"),
         ].filter(Boolean).join(" "),
         tone: "danger",
@@ -236,7 +249,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                         step={1}
                         value={drafts[rule.key]}
                         aria-invalid={invalid || undefined}
-                        aria-describedby={`${baseId}-${rule.key}-suffix`}
+                        aria-describedby={`${baseId}-${rule.key}-suffix ${baseId}-${rule.key}-hint${invalid ? ` ${baseId}-${rule.key}-error` : ""}`}
                         onChange={(event) => {
                           const raw = event.target.value;
                           setDrafts((current) => ({ ...current, [rule.key]: raw }));
@@ -246,7 +259,8 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                       />
                       <span className="muted" id={`${baseId}-${rule.key}-suffix`}>{t(`suffix.${rule.key}`)}</span>
                     </span>
-                    {invalid ? <span className="field-help">{t("valueRange", { max: rule.max })}</span> : null}
+                    <span className="field-help" id={`${baseId}-${rule.key}-hint`}>{t("rangeHint", { max: rule.max, initial: rule.initial })}</span>
+                    {invalid ? <span className="field-help" id={`${baseId}-${rule.key}-error`}>{t("valueRange", { max: rule.max })}</span> : null}
                   </div>
                 ) : null}
               </div>
@@ -334,7 +348,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                   />
                 </td>
                 <td>{label}</td>
-                <td><Badge variant={item.kind === "submission_upload" ? "warning" : "neutral"}>{t(`kindLabel.${item.kind}`)}</Badge></td>
+                <td><Badge variant={item.kind === "submission_upload" || item.kind === "contact_exit" ? "warning" : item.kind === "finance_year" ? "info" : "neutral"}>{t(`kindLabel.${item.kind}`)}</Badge></td>
                 <td className="muted num">{item.reference_date ? formatDate(item.reference_date) : "–"}</td>
               </tr>
             );

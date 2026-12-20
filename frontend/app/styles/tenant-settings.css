@@ -1305,14 +1305,24 @@
 .tenant-nonprofit-heading { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .tenant-nonprofit-actions { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 .tenant-nonprofit-form { gap: var(--space-4); }
+/* Abschnittsüberschrift im Antragsformular (Organisation · Kontakt · Bestätigung) mit Trennlinie */
+.tenant-nonprofit-section { margin: var(--space-1) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: var(--text-sm); font-weight: 600; }
+/* Pflichtfeld-Sternchen im field-label (rein visuell, das Feld trägt selbst required) */
+.tenant-nonprofit-req { margin-left: 2px; color: var(--danger-fg); }
 .tenant-nonprofit-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2) var(--space-4); border: 0; padding: 0; margin: 0; }
 .tenant-nonprofit-areas legend { margin-bottom: var(--space-2); }
 .tenant-nonprofit-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-base); line-height: var(--leading-normal); cursor: pointer; }
 .tenant-nonprofit-check input { margin-top: 3px; flex-shrink: 0; }
+.tenant-nonprofit-hero-title { display: grid; gap: var(--space-1); min-width: 0; }
 .tenant-nonprofit-plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); }
-.tenant-nonprofit-plan { display: grid; gap: var(--space-1); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); }
+.tenant-nonprofit-plan { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); }
 .tenant-nonprofit-plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.tenant-nonprofit-plan-price { font-size: var(--text-xl); font-weight: 700; }
+.tenant-nonprofit-plan-price { margin: 0; font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); }
+.tenant-nonprofit-plan-unit { font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
+.tenant-nonprofit-plan-mon { margin: 0; font-size: var(--text-sm); }
+.tenant-nonprofit-plan-stats { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: var(--space-1); }
+.tenant-nonprofit-plan-stats li { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-base); }
+.tenant-nonprofit-plan-check { color: var(--success); font-weight: 700; flex-shrink: 0; }
 @media (max-width: 640px) {
   .tenant-nonprofit-check { min-height: var(--touch-target); align-items: center; }
   .tenant-nonprofit-check input { margin-top: 0; }
@@ -1570,3 +1580,73 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Finanzbücher (FB, 1.18): Aktionszeile über der Bücherliste */
+.finance-books-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+/* Finanzbücher (FB, 1.18): Methode als Radio-Kartengruppe im Dialog «Neues Buch» */
+.finance-book-methods {
+  display: grid;
+  gap: var(--space-2);
+}
+.finance-book-method {
+  display: grid;
+  gap: var(--space-1);
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+.finance-book-method-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.finance-book-method-name {
+  font-weight: 600;
+}
+.finance-book-method-desc {
+  font-size: var(--text-sm);
+}
+
+/* Finanzbücher (FB, 1.18): Hinweis unter der Bücherliste (Umschalter/Archiv) */
+.finance-books-help {
+  font-size: var(--text-sm);
+  margin-top: var(--space-3);
+}
+
+/* Buchhaltung einschalten (F-Journal, 1.18) ───────────────────────────────── */
+/* Buchhaltung einschalten (Mockup Nr. 27) */
+.finance-accounting-switch { display: grid; gap: var(--space-3); }
+.finance-accounting-state { margin: 0; }
+.finance-accounting-wizard { display: grid; gap: var(--space-3); }
+.finance-accounting-charts { display: grid; gap: var(--space-3); }
+.finance-accounting-chart-card {
+  display: grid;
+  gap: var(--space-1);
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+.finance-accounting-chart-card-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.finance-accounting-chart-name { font-weight: 600; }
+.finance-accounting-chart-desc { font-size: var(--text-sm); }
+.finance-accounting-money { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.finance-accounting-money-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.finance-accounting-money-number { width: 120px; text-align: right; }

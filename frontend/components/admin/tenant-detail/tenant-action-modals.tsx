@@ -8,6 +8,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch, stepUpHeaders } from "@/lib/admin-step-up";
@@ -210,6 +211,174 @@ export function TenantExportModal({ tenant, onClose }: { tenant: AdminTenantSumm
           </button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+type FinanceArchiveJob = {
+  id: string;
+  status: "queued" | "running" | "done" | "failed" | "expired";
+  created_at: string;
+  finished_at?: string | null;
+  expires_at?: string | null;
+  size_bytes?: number | null;
+  books: number;
+  years: number;
+  invoices: number;
+  receipts_missing: number;
+};
+
+/** Finanzarchiv vor der Löschung (FX/Paket 7, 1.18): verschlüsseltes AES-ZIP mit Buchhaltung,
+ *  Rechnungen und Belegen aller Bücher. Passwort ist Pflicht (§4.4). Der Bau läuft asynchron im
+ *  Hintergrundjob (POST stösst ihn nur an, Passkey wie beim Löschen); der Dialog verfolgt den
+ *  Fortschritt und bietet den Download, sobald das Archiv fertig ist. */
+export function TenantFinanceArchiveModal({ tenant, onClose }: { tenant: AdminTenantSummary | null; onClose: () => void }) {
+  const t = useTranslations("admin.tenants");
+  const showToast = useToast();
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [job, setJob] = useState<FinanceArchiveJob | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!tenant) return;
+    setPassword("");
+    setPasswordConfirm("");
+    setJob(null);
+    setBusy(false);
+    // Beim Öffnen den Stand eines laufenden/fertigen Auftrags holen (z. B. nach erneutem Öffnen).
+    let active = true;
+    void (async () => {
+      const latest = await loadLatest(tenant.id);
+      if (active && latest) setJob(latest);
+    })();
+    return () => { active = false; };
+  }, [tenant]);
+
+  // Fortschritt verfolgen, solange ein Auftrag läuft.
+  useEffect(() => {
+    if (!tenant || !job || (job.status !== "queued" && job.status !== "running")) return;
+    const timer = setInterval(async () => {
+      const latest = await loadLatest(tenant.id);
+      if (latest) setJob(latest);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [tenant, job]);
+
+  async function loadLatest(tenantId: string): Promise<FinanceArchiveJob | null> {
+    try {
+      const { browserApiBaseUrl } = await import("@/lib/api/client");
+      const res = await fetch(`${browserApiBaseUrl}/api/admin/tenants/${tenantId}/finance-archives`, { credentials: "include" });
+      if (!res.ok) return null;
+      const jobs = (await res.json()) as FinanceArchiveJob[];
+      return jobs[0] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  const tooShort = password !== "" && password.length < EXPORT_PASSWORD_MIN_LENGTH;
+  const mismatch = passwordConfirm !== "" && password !== passwordConfirm;
+  const running = job?.status === "queued" || job?.status === "running";
+
+  async function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!tenant) return;
+    setBusy(true);
+    try {
+      const { browserApiBaseUrl } = await import("@/lib/api/client");
+      const path = `/api/admin/tenants/${tenant.id}/finance-archive`;
+      const body = JSON.stringify({ password });
+      const confirmHeaders = await stepUpHeaders("tenant-delete", "POST", path, body);
+      const res = await fetch(`${browserApiBaseUrl}${path}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...confirmHeaders },
+        body,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setJob((await res.json()) as FinanceArchiveJob);
+      setPassword("");
+      setPasswordConfirm("");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("financeArchiveFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function download() {
+    if (!tenant || !job || job.status !== "done") return;
+    try {
+      const { browserApiBaseUrl } = await import("@/lib/api/client");
+      const res = await fetch(`${browserApiBaseUrl}/api/admin/tenants/${tenant.id}/finance-archives/${job.id}/download`, { credentials: "include" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") ?? "";
+      const filenameMatch = /filename="?([^";]+)"?/i.exec(disposition);
+      const filename = filenameMatch?.[1] ?? `Finanzarchiv-${tenant.name}.zip`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("financeArchiveFailed"), "error");
+    }
+  }
+
+  return (
+    <Modal
+      open={tenant !== null}
+      onClose={onClose}
+      title={tenant ? t("financeArchiveTitleNamed", { name: tenant.name }) : t("financeArchiveTitle")}
+      description={t("financeArchiveDescription")}
+    >
+      {job && job.status !== "failed" ? (
+        <div className="grid">
+          {running ? (
+            <p className="field-help" role="status">{t("financeArchiveBuilding")}</p>
+          ) : job.status === "done" ? (
+            <>
+              <StatusBanner tone="success" message={t("financeArchiveReady", { books: job.books, years: job.years, invoices: job.invoices })} />
+              {job.receipts_missing > 0 ? (
+                <StatusBanner tone="warning" message={t("financeArchiveReceiptsMissing", { count: job.receipts_missing })} />
+              ) : null}
+            </>
+          ) : (
+            <StatusBanner tone="info" message={t("financeArchiveExpired")} />
+          )}
+          <div className="modal-actions">
+            <button type="button" className="button-ghost" onClick={onClose}>{t("cancel")}</button>
+            {job.status === "done" ? (
+              <button type="button" className="button-primary" onClick={() => void download()}>{t("financeArchiveDownload")}</button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <form className="grid" onSubmit={start}>
+          {job?.status === "failed" ? <StatusBanner tone="error" message={t("financeArchiveFailed")} /> : null}
+          <label className="field-stack">
+            <span className="field-label">{t("financeArchivePasswordLabel")}</span>
+            <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+            <span className="field-help">
+              {tooShort ? t("exportPasswordTooShort", { min: EXPORT_PASSWORD_MIN_LENGTH }) : t("financeArchivePasswordHelp")}
+            </span>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("exportPasswordConfirmLabel")}</span>
+            <input type="password" autoComplete="new-password" value={passwordConfirm} onChange={(event) => setPasswordConfirm(event.target.value)} />
+            {mismatch ? <span className="field-help">{t("exportPasswordMismatch")}</span> : null}
+          </label>
+          <div className="modal-actions">
+            <button type="button" className="button-ghost" onClick={onClose}>{t("cancel")}</button>
+            <button type="submit" className="button-primary" disabled={busy || password.length < EXPORT_PASSWORD_MIN_LENGTH || mismatch}>
+              {t("financeArchiveStart")}
+            </button>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }

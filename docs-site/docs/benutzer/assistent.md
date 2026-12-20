@@ -87,17 +87,24 @@ kann** (Admins eurer Organisation). Rechte vergibt ein Admin unter *Einstellunge
 Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach
 (Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von
 Dateien) – immer mit **deinen Rechten**: Was du in hocX nicht siehst, sieht auch der Assistent nicht.
-Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.
+Entwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. **Finanzzahlen** liest
+er nur, wenn eure Organisation den eigenen Schalter **Fragen zu Finanzzahlen** eingeschaltet hat und
+du Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,
+Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
 
 - **Fortschritt:** Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder
   «Sucht in Protokollen …». **Abbrechen** beendet die Frage nach dem laufenden Schritt; eine
   abgebrochene Frage zählt nicht zum Kontingent.
 - **Quellen:** Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie
-  sich stützt. Ein Klick öffnet sie in hocX. Findet der Assistent nichts, was du sehen darfst, sagt
-  er «Dazu finde ich nichts, was du sehen darfst.»
+  sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der
+  Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten
+  Abfrage). Findet der Assistent nichts, was du sehen darfst, sagt er «Dazu finde ich nichts, was du
+  sehen darfst.»
 - **Zahlen rechnet hocX:** Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie
   stehen in einer Karte (z. B. **Pendenzen in Zahlen**) mit dem Stand und dem Knopf **Gefilterte
-  Liste öffnen**.
+  Liste öffnen**. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie
+  durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den
+  nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.
 - **Beschlüsse:** hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen
   nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
@@ -110,21 +117,40 @@ Entwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe lie
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
 
+### Finanzzahlen {#finanzzahlen}
+
+Ist **Fragen zu Finanzzahlen** eingeschaltet (siehe [Einschalten](#einschalten)) und hast du Leserecht
+für Finanzen, beantwortet der Assistent Fragen wie «Wie war das Ergebnis letztes Jahr?», «Wie viel ist
+noch offen oder überfällig?» oder «Wie steht die Kasse?». Geantwortet wird nur mit von hocX gerechneten
+**Summen und Anzahlen**: je Buch und Geschäftsjahr Ergebnis, Ertrag und Aufwand, offene und überfällige
+Rechnungen (Anzahl und Betrag), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung und der Saldo
+je Geldkonto. Jeder **Geldbetrag** geht nur als Platzhalter an den KI-Anbieter und wird erst in der
+Antwort wieder eingesetzt; **einzelne Buchungen, Namen, Rechnungsnummern und IBAN** bleiben immer in
+hocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahlen-Karte mit dem Knopf zur
+gefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne
+diesen Schalter.
+
 ### Vertrauliche Inhalte {#vertraulich}
 
 Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
 Bestätigung je Frage** eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem
 Faktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt
-der Assistent nach der Antwort **Mit vertraulichen Inhalten fragen?** mit der Liste dieser Inhalte
-(Titel anonymisiert). Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut
+der Assistent nach der Antwort die Karte **Mit vertraulichen Inhalten fragen?** (Schloss-Symbol, ein
+Hauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit **Betroffene Objekte
+anzeigen** auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut
 mit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer
 Organisation festgehalten (ohne Inhalt) und zählt als neue Frage.
 
 ## Einschalten für die Organisation {#einschalten}
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für
-die Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen
-KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
+die Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander
+aufbauen: **1 KI-Assistent**, **2 Fragen zu euren Daten** und **3 Vertrauliche Inhalte** (mit
+**Fragen zu Finanzzahlen** und dem **Verlauf** darin). Alles ist ab Werk aus («Standard aus»); ein
+Schritt ohne den vorigen bleibt sichtbar, ist aber ausgegraut mit «Braucht Schritt 1». Oben am
+Schritt zeigt ein Etikett **Aktiv**, **Aus** oder **Nicht im Abo**, und bei eingeschaltetem
+Assistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). Beim Einschalten bestätigst
+du, dass Fragen an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
 
 Wer fragen darf, regelt das Recht **Assistent nutzen** in den Rollen. Beim Update erhalten alle
 Rollen dieses Recht; ein Admin kann es einer Rolle unter *Einstellungen › Zugriff* entziehen.
@@ -134,11 +160,16 @@ setzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX 
 Organisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten
 anonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter
 **Freigegebene Bereiche** wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und
-Statistiken laufen unter Protokolle bzw. Termine). Der Schalter **Vertrauliche Inhalte mit
-Bestätigung je Frage** hat einen eigenen Hinweis und eine eigene Bestätigung.
+Statistiken laufen unter diesen Bereichen).
 
 Wer Fragen zu Daten stellen darf, regelt das Recht **Assistent: Fragen zu Daten**. Beim Update erhalten
 es alle Rollen mit «Assistent nutzen».
+
+Im Schritt **3 Vertrauliche Inhalte** schaltest du **Vertrauliche Inhalte mit Bestätigung je Frage**
+ein (eigener Hinweis und eigene Bestätigung; nur für Personen mit Freigabe «vertraulich» und zweitem
+Faktor). Darin lässt sich zusätzlich **Fragen zu Finanzzahlen** erlauben (Standard aus, nur zusammen
+mit vertraulichen Inhalten): An den KI-Anbieter gehen dann nur anonymisierte Summen und Anzahlen;
+Einzelheiten zu den Finanzen stellt ihr unter *Einstellungen › Finanzen* ein.
 
 Unter **Verlauf** wählst du **Kein Verlauf** (Standard), **7 Tage** oder **30 Tage** und speicherst. hocX
 kann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder
@@ -153,8 +184,8 @@ hocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang 
 Kontingent neu, Reste werden nicht übertragen.
 
 Unter *Einstellungen › Abo & Nutzung › Assistent* sehen Personen mit dem Recht «Einstellungen
-verwalten» **Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,
-Daten und Gründlich, die **Zusammensetzung des Kontingents** (im Abo enthalten plus gebuchte Pakete)
+verwalten» **Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», **Verbraucht**, **Noch übrig** und
+**Verfällt am** (Monatsende), die Aufteilung nach Hilfe, Daten und Gründlich mit dem Tarif je Stufe, die **Zusammensetzung des Kontingents** (im Abo enthalten plus gebuchte Pakete)
 und die **Letzten Monate**. Gezählt wird je Organisation, nicht je Person.
 
 ### Pakete anfragen {#pakete}
@@ -167,11 +198,13 @@ ist, steht sie mit «Angefragt» im Reiter und lässt sich **Zurückziehen**. Je
 eine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;
 ein Rest verfällt am Monatsende.
 
-Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
+Im Assistenten selbst zeigt eine ruhige Zeile ab 80 % «Noch x von y Fragen diesen Monat · bald
+aufgebraucht». Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
 
 - Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.
 - Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach
-  meldet der Assistent, dass es morgen wieder geht.
+  meldet der Assistent, dass es morgen wieder geht. Der Assistent zeigt dazu eine Karte
+  «Kontingent aufgebraucht»; wer Einstellungen verwalten darf, findet darin den Weg zu **Paket anfragen**.
 - Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der
   Standardstufe; der Assistent sagt das in der Antwort.
 

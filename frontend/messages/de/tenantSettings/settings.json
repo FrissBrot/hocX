@@ -125,7 +125,44 @@
     "finesSaveFailed": "Die Einstellung konnte nicht gespeichert werden.",
     "finesOffConfirmTitle": "Bussen ausschalten?",
     "finesOffConfirmMessage": "Bussen verschwinden für alle Personen der Organisation aus hocX, und es entstehen keine neuen Bussen. Bestehende Bussen, Tarife und Regeln bleiben gespeichert; gebuchte Einnahmen bleiben in der Kasse.",
-    "finesOffConfirmLabel": "Ausschalten"
+    "finesOffConfirmLabel": "Ausschalten",
+    "accountingTitle": "Buchhaltung",
+    "accountingDescription": "Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision.",
+    "accountingConsequences": "Doppelte Buchhaltung mit Bilanz und Erfolgsrechnung. Unter «Kasse» kommen Kontenplan, Journal und Berichte dazu. Das Kassenbuch bleibt, wie es ist. Rechnungen werden beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.",
+    "accountingReadOnly": "Die Buchhaltung ist nicht mehr voll im Abo enthalten. Einschalten geht erst wieder, wenn sie gebucht ist.",
+    "accountingEnabledLabel": "Buchhaltung eingeschaltet",
+    "accountingSince": "seit {date}",
+    "accountingEnabledHelp": "Kontenplan, Journal und Berichte stehen unter «Kasse» bereit.",
+    "accountingTurnOn": "Buchhaltung einschalten",
+    "accountingTurnOff": "Buchhaltung ausschalten",
+    "accountingOn": "Buchhaltung eingeschaltet",
+    "accountingOff": "Buchhaltung ausgeschaltet",
+    "accountingSaveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "accountingNumberTaken": "Eine Kontonummer ist schon vergeben oder für die Vorlage reserviert.",
+    "accountingOffConfirmTitle": "Buchhaltung ausschalten?",
+    "accountingOffConfirmMessage": "Kontenplan, Journal und Berichte verschwinden. Die Daten bleiben erhalten und sind nach dem Einschalten wieder da. Das Kassenbuch läuft unverändert weiter.",
+    "accountingOffConfirmLabel": "Ausschalten",
+    "accountingWizardTitle": "Buchhaltung einschalten",
+    "accountingStep": "Schritt {step} von {total}",
+    "accountingBack": "Zurück",
+    "accountingCancel": "Abbrechen",
+    "accountingNext": "Weiter",
+    "accountingSaving": "Wird eingeschaltet …",
+    "accountingChartIntro": "Wähle einen Kontenrahmen als Grundlage. Die Vorlage ergänzt nur Konten, die noch fehlen.",
+    "accountingChartLabel": "Vorlage wählen",
+    "accountingChartNote": "Ändert nichts am Kassenbuch. Du kannst später jederzeit Konten ändern.",
+    "accountingMoneyIntro": "Deine Geldkonten aus dem Kassenbuch bekommen eine Kontonummer. Die Vorschläge kannst du ändern.",
+    "accountingNoMoney": "Keine Geldkonten im Kassenbuch gefunden.",
+    "accountingMoneyNumberAria": "Kontonummer für {name}",
+    "accountingMoneyNote": "Die Geldkonten bleiben im Kassenbuch, wie sie sind.",
+    "accountingChart": {
+      "jugendverein": "Jugendorganisation (100–500)",
+      "verein": "Organisation allgemein"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Kontenrahmen nach dem Vorbild der Jungwacht, mit Lagergruppen.",
+      "verein": "Schlanker Kontenrahmen für Organisationen ohne Lager."
+    }
   },
   "financeSettingsPage": {
     "description": "Einstellungen für Konten und Bussen der Organisation."
@@ -423,9 +460,7 @@
     "loadFailed": "Der Nonprofit-Status konnte nicht geladen werden.",
     "error": "Die Aktion ist fehlgeschlagen.",
     "verificationMissing": "Die Verifizierung eurer Organisation ist aufgehoben. Solange sie fehlt, könnt ihr kein Nonprofit-Abo neu buchen.",
-    "rejectedInfo": "Der letzte Antrag wurde abgelehnt: {reason} Ihr könnt Angaben ergänzen und einen neuen Antrag stellen.",
     "revokedInfo": "Die Nonprofit-Zulassung wurde entzogen. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert; danach sind seine Funktionen nur noch lesbar, bis ein anderes Abo gebucht ist. Eure Daten bleiben vollständig erhalten.",
-    "noAutoBooking": "Ein Antrag oder eine Genehmigung ändert euer Abo nicht. Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache um.",
     "withdraw": "Antrag zurückziehen",
     "withdrawConfirm": "Den offenen Nonprofit-Antrag zurückziehen?",
     "withdrawn": "Antrag zurückgezogen.",
@@ -433,7 +468,10 @@
     "docsLink": "Mehr dazu in der Hilfe",
     "form": {
       "title": "Nonprofit-Status beantragen",
-      "intro": "Beschreibt kurz, wer ihr seid und was ihr für die Gesellschaft leistet. Eine vorgängige Verifizierung braucht es nicht – bei einer Genehmigung verifizieren wir die Organisation gleich mit.",
+      "intro": "Beschreibt kurz, wer ihr seid und was ihr für die Gesellschaft leistet. Wir prüfen jeden Antrag persönlich – eine Steuerbefreiung setzen wir nicht voraus.",
+      "sectionOrg": "Organisation",
+      "sectionContact": "Kontakt",
+      "sectionConfirm": "Bestätigung",
       "legalForm": "Form der Organisation",
       "purpose": "Zweck der Organisation",
       "purposeHelp": "Ein paar Sätze oder der Zweckartikel aus den Statuten. Überschüsse bleiben in der Organisation.",
@@ -448,38 +486,33 @@
       "evidenceHelp": "Zum Beispiel J+S-Organisation, Verfügung zur Steuerbefreiung oder Registereintrag. Beschleunigt die Prüfung, ist aber keine Voraussetzung.",
       "confirmNoProfit": "Wir arbeiten nicht gewinnorientiert und schütten keine Gewinne aus.",
       "confirmVolunteer": "Vorstand und Leitung arbeiten überwiegend ehrenamtlich.",
-      "submit": "Antrag einreichen"
+      "submit": "Antrag einreichen",
+      "noChange": "Ein Antrag ändert euer Abo nicht.",
+      "later": "Später weitermachen",
+      "cancel": "Abbrechen"
     },
     "plans": {
       "title": "Nonprofit-Abos",
-      "eligibleHint": "Eure Organisation kann diese Abos buchen.",
-      "notEligibleHint": "Buchbar nach der Genehmigung eures Antrags. Preise und Umfang aus dem aktuellen Preiskatalog.",
-      "howToBook": "Buchen: hocX stellt das Nonprofit-Abo nach Absprache für euch um. Habt ihr nach der Zusage noch nichts gehört, meldet euch beim Betreiber.",
+      "eligibleHint": "Eure Organisation kann diese Abos nutzen – hocX stellt nach Absprache um.",
+      "notEligibleHint": "Buchbar nach der Genehmigung. hocX stellt nach der Zusage für euch um.",
       "empty": "Zurzeit sind keine Nonprofit-Abos im Preiskatalog.",
-      "current": "Aktuelles Abo",
-      "perYear": "{price} / Jahr",
-      "perMonth": "{price} / Monat",
       "orMonthly": "oder {price} monatlich",
       "onRequest": "Auf Anfrage",
       "users": "{count, plural, one {# Benutzer} other {Bis # Benutzer}}",
       "unlimitedUsers": "Unbegrenzt Benutzer",
       "storage": "{size} Speicher",
       "unlimitedStorage": "Unbegrenzter Speicher",
-      "howToBookAfterApproval": "Nach der Zusage meldet sich hocX bei euch und stellt das gewünschte Nonprofit-Abo um – selbst buchen müsst ihr nichts.",
-      "columns": {
-        "plan": "Abo",
-        "price": "Preis",
-        "users": "Benutzer",
-        "storage": "Speicher"
-      }
+      "yours": "Euer Abo",
+      "yearUnit": "/ Jahr",
+      "monthUnit": "/ Monat",
+      "footNote": "In CHF, exkl. MWST, aus dem aktuellen Preiskatalog"
     },
-    "nextSteps": "Das Nonprofit-Abo stellt hocX für euch um: Nach der Zusage melden wir uns, oder ihr wendet euch an den Betreiber. Bis dahin bleibt euer bisheriges Abo unverändert.",
     "revokedWithVerificationInfo": "Die Nonprofit-Zulassung wurde zusammen mit der Verifizierung eurer Organisation entzogen. Eine erneute Verifizierung stellt sie nicht wieder her – dafür braucht es einen neuen Antrag. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode, danach sind seine Funktionen nur noch lesbar. Eure Daten bleiben vollständig erhalten.",
     "expiredInfo": "Die Zulassung ist abgelaufen. Bitte bestätigt eure Angaben unten – hocX prüft sie und verlängert die Zulassung. Gesperrt wird nichts.",
     "readOnlyInfo": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Es wurden keine Daten gelöscht. Sobald hocX ein anderes Abo für euch gebucht hat, ist wieder alles nutzbar – meldet euch dafür beim Betreiber.",
     "confirm": {
       "title": "Nonprofit-Zulassung bestätigen",
-      "intro": "Stimmen eure Angaben noch? Prüft sie kurz, passt sie bei Bedarf an und bestätigt. Die Zulassung gilt danach wieder zwei Jahre; hocX nimmt die Angaben zur Kenntnis.",
+      "intro": "Stimmen eure Angaben noch? Prüft sie kurz, passt sie bei Bedarf an und bestätigt. Die Zulassung gilt danach wieder zwei Jahre.",
       "submit": "Angaben bestätigen",
       "done": "Danke – die Zulassung ist für zwei Jahre bestätigt.",
       "due": "Die Zulassung läuft am {date} ab. Bitte bestätigt eure Angaben unten.",
@@ -496,58 +529,84 @@
       "apply": "Antrag stellen",
       "applyAgain": "Neuen Antrag stellen"
     },
-    "rows": {
-      "columnDate": "Datum",
-      "columnState": "Stand",
-      "none": "Noch kein Antrag gestellt.",
-      "requested": "Antrag eingereicht, in Prüfung",
-      "rejected": "Antrag abgelehnt",
-      "approved": "Als Nonprofit zugelassen und verifiziert",
-      "reconfirmed": "Angaben bestätigt",
-      "validUntil": "Zulassung gültig bis",
-      "renewalRequested": "Verlängerung beantragt, in Prüfung",
-      "revoked": "Zulassung entzogen",
-      "readOnly": "Funktionen des Nonprofit-Abos nur noch lesbar"
-    },
-    "submittedData": {
-      "title": "Eingereichte Angaben"
-    },
     "draft": {
-      "title": "Entwurf",
       "badge": "Entwurf",
-      "lastEdited": "Zuletzt bearbeitet von {name} am {date}.",
-      "lastEditedAnon": "Zuletzt bearbeitet am {date}.",
-      "missing": "Es fehlen noch: {fields}.",
-      "complete": "Alle Pflichtangaben sind ausgefüllt. Die beiden Bestätigungen setzt ihr beim Einreichen.",
-      "sharedHint": "Der Entwurf ist für alle Administratorinnen und Administratoren eurer Organisation sichtbar, nicht für hocX.",
       "resume": "Weiter bearbeiten",
       "discard": "Entwurf verwerfen",
-      "discardConfirm": "Den Entwurf verwerfen? Die bisherigen Eingaben gehen verloren.",
+      "discardConfirm": "Den Entwurf verwerfen? Die bisher eingegebenen Angaben werden gelöscht. Ihr könnt jederzeit einen neuen Antrag beginnen.",
       "discarded": "Entwurf verworfen.",
-      "saving": "Entwurf wird gespeichert …",
-      "saved": "Entwurf gespeichert.",
+      "saving": "Wird gespeichert …",
       "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
-      "autosaveHint": "Eure Eingaben werden als Entwurf zwischengespeichert."
-    }
+      "autosaveHint": "Eure Eingaben werden als Entwurf zwischengespeichert.",
+      "progressValue": "{filled} von 6 Pflichtangaben · es fehlen {list}",
+      "confirmationsLabel": "die Bestätigungen",
+      "lastEditedValue": "{date} von {name}",
+      "savedAt": "Als Entwurf gespeichert · {time}"
+    },
+    "hero": {
+      "none": {
+        "title": "Nonprofit-Abos für nicht gewinnorientierte Organisationen"
+      },
+      "revokedLead": "Die Nonprofit-Zulassung wurde entzogen.",
+      "draft": {
+        "title": "Euer Antrag ist noch ein Entwurf",
+        "lead": "Ihr habt einen Antrag angefangen. Er ist noch nicht eingereicht – hocX sieht ihn erst nach dem Einreichen."
+      },
+      "pending": {
+        "title": "Euer Antrag ist in Prüfung",
+        "lead": "Wir prüfen euren Antrag persönlich und melden uns. Bis dahin bleibt euer Abo unverändert."
+      },
+      "approved": {
+        "title": "Ihr seid als Nonprofit zugelassen",
+        "lead": "Eure Organisation ist als Nonprofit zugelassen.",
+        "leadVerified": "Eure Organisation ist als Nonprofit zugelassen und damit auch von hocX verifiziert. Den Namen ändert ab jetzt nur noch der Support."
+      },
+      "rejected": {
+        "title": "Der letzte Antrag wurde abgelehnt",
+        "lead": "Der letzte Antrag wurde abgelehnt. Ihr könnt Angaben ergänzen und einen neuen Antrag stellen."
+      }
+    },
+    "facts": {
+      "lastEdited": "Zuletzt bearbeitet",
+      "progress": "Ausgefüllt",
+      "submitted": "Eingereicht",
+      "form": "Form",
+      "areas": "Bereiche",
+      "evidence": "Nachweis",
+      "approvedSince": "Zugelassen seit",
+      "validUntil": "Gültig bis",
+      "validUntilNote": "{date} · wird alle zwei Jahre kurz bestätigt",
+      "abo": "Abo",
+      "decided": "Entschieden",
+      "reason": "Begründung",
+      "readOnlySince": "Nur lesbar seit"
+    },
+    "renewalPendingInfo": "Die Verlängerung ist beantragt. hocX prüft euren Antrag; bis dahin bleibt die Zulassung bestehen."
   },
   "peopleSettingsPage": {
     "description": "Funktions-Liste der Organisation: Ihre Einträge erscheinen im Profil der Mitglieder unter «Funktionen und Zuweisungen»."
   },
   "functionList": {
     "title": "Funktions-Liste",
-    "description": "Ab Werk die Liste «Funktionen». Führt die Organisation schon eine eigene Ämter- oder Funktionsliste, kann diese die Rolle übernehmen.",
-    "label": "Funktions-Liste",
+    "description": "Diese Liste zeigt im Profil jeder Person, welche Funktion sie hat.",
+    "label": "Liste",
     "option": "{name} ({count, plural, one {# Eintrag} other {# Einträge}})",
-    "help": "Wählbar sind aktive Listen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und Verantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+    "help": "Wählbar sind aktive Listen mit einer Textspalte (Bezeichnung) und einer Personenspalte. Ab Werk gilt die Liste «Funktionen».",
     "confirm": "«{list}» wird zur Funktions-Liste und erscheint immer im Profil der Mitglieder. «{previous}» bleibt als gewöhnliche Liste bestehen. Weiter?",
     "confirmLabel": "Übernehmen",
     "saved": "«{list}» ist jetzt die Funktions-Liste.",
     "saveFailed": "Funktions-Liste konnte nicht gespeichert werden.",
     "loadFailed": "Funktions-Liste konnte nicht geladen werden.",
-    "openList": "Funktions-Liste öffnen",
+    "openList": "Liste öffnen",
     "errors": {
       "list_function_unsuitable": "Diese Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte und muss aktiv sein.",
       "list_not_found": "Liste nicht gefunden."
-    }
+    },
+    "changesTitle": "Was sich beim Wechsel ändert",
+    "changeProfile": "Im Profil erscheinen die Einträge der neuen Liste.",
+    "changeBindings": "Lesekreise und Abgaben bleiben an ihrer Liste gebunden. Nur das Kennzeichen «Funktions-Liste» wandert.",
+    "changePrevious": "Die bisherige Funktions-Liste wird eine gewöhnliche Liste; ihr Verlauf bleibt erhalten.",
+    "confirmTitle": "Funktions-Liste wechseln?",
+    "confirmWithNumbers": "«{list}» ({entries, plural, one {# Eintrag} other {# Einträge}}) wird Funktions-Liste. {circles, plural, =0 {Es hängen keine Lesekreise an der Liste.} one {# Lesekreis bleibt an der Liste gebunden.} other {# Lesekreise bleiben an der Liste gebunden.}} {people, plural, =0 {Niemand sieht im Profil neue Einträge.} one {# Person sieht} other {# Personen sehen}} in ihrem Profil die neuen Einträge. «{previous}» bleibt als gewöhnliche Liste bestehen."
   }
 }

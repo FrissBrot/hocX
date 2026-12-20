@@ -83,6 +83,8 @@ export type RoleRef = {
   // NULL für unbenannte Standardrollen - angezeigt wird dann nav.roles.<system_key>.
   name: string | null;
   system_key: "admin" | "writer" | "kassier" | "reader" | null;
+  // Ablaufdatum DIESER Zuweisung (1.18, Paket 7): ISO-Zeitpunkt oder null = unbefristet.
+  expires_at?: string | null;
 };
 
 /** Mitglied eines Kreises (1.15, K2): Rolle oder Person (`id` = public_id). */
@@ -181,7 +183,7 @@ export type MatrixOptions = {
 };
 
 export type MatrixPreview = {
-  circles: { name: string; column_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  circles: { name: string; column_id: string | null; existing_circle_id: string | null; final_name?: string | null; people: CircleSourcePerson[] }[];
   people_count: number;
   lacks_read_count: number;
   lacks_login_count: number;
@@ -2383,12 +2385,92 @@ export type ParticipantImportPreviewRow = {
 export type ParticipantImportPreview = {
   format: "csv" | "xlsx";
   detected_columns: string[];
+  /** Spaltenkopf -> erster Beispielwert aus der Datei (Zuordnungsschritt). */
+  samples: Record<string, string>;
   resolved_map: Record<string, string>;
   rows: ParticipantImportPreviewRow[];
   new_count: number;
   duplicate_count: number;
   error_count: number;
   skipped_count: number;
+};
+
+// ── Mitgliederliste, Server-seitig (1.18, P8) ──────────────────────────────────────────────
+
+export type TableColumnType = "text" | "date" | "age" | "roles" | "tariff" | "list" | "dues";
+
+export type TableColumnInfo = {
+  key: string;
+  type: TableColumnType;
+  /** Listenname bei `list:`-Spalten, sonst null */
+  label: string | null;
+};
+
+export type TableRow = {
+  participant_id: string;
+  display_name: string;
+  is_active: boolean;
+  left_at: string | null;
+  cells: Record<string, unknown>;
+};
+
+export type TableGroup = {
+  /** null = Gruppe «ohne» */
+  label: string | null;
+  count: number;
+  participant_ids: string[];
+};
+
+export type ParticipantTable = {
+  at: string;
+  columns: TableColumnInfo[];
+  rows: TableRow[];
+  total: number;
+  truncated: boolean;
+  group_by: string | null;
+  groups: TableGroup[] | null;
+};
+
+export type TableFilterSpec = {
+  column: string;
+  op: "has" | "empty" | "contains" | "date";
+  value?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+};
+
+export type ParticipantUpdateFieldChange = { field: string; old: string | null; new: string | null };
+
+export type ParticipantUpdatePreviewRow = {
+  row_number: number;
+  status: "new" | "updated" | "unchanged" | "unclear" | "error";
+  display_name: string;
+  email: string | null;
+  changes: ParticipantUpdateFieldChange[];
+  skipped_managed: string[];
+  error_code: string | null;
+};
+
+export type ParticipantUpdatePreview = {
+  format: "csv" | "xlsx";
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  rows: ParticipantUpdatePreviewRow[];
+  new_count: number;
+  updated_count: number;
+  unchanged_count: number;
+  unclear_count: number;
+  error_count: number;
+  managed_fields_skipped: string[];
+};
+
+export type ParticipantUpdateResult = {
+  created: ParticipantSummary[];
+  updated_count: number;
+  unchanged_count: number;
+  unclear: string[];
+  errors: string[];
+  managed_fields_skipped: string[];
 };
 
 export type StructuredListValueType = "text" | "participant" | "participants" | "event" | "number" | "date" | "choice" | "boolean";
@@ -2425,6 +2507,12 @@ export type StructuredListDefinition = {
   system_key?: "function" | null;
   /** Kernspalten der Funktions-Liste (Keys): nicht löschbar, Typ fest. */
   protected_column_ids?: string[];
+  /** Klassifizierung (1.18, P5): wirksame Stufe (1 intern, 2 vertraulich). */
+  classification?: number;
+  /** Person darf die Stufe senken (settings.manage); nur in GET /api/lists und nach dem Ändern. */
+  can_lower?: boolean;
+  /** Hinweis «Prüfen, ob vertraulich»: interne Liste mit heiklem Spaltentitel (Telefon, Adresse …). */
+  review_hint?: boolean;
   content_version: number;
   created_at: string;
   updated_at: string;
@@ -2434,6 +2522,8 @@ export type StructuredListDefinition = {
  * `list_id` nur für Personen, die Listen bearbeiten dürfen. */
 export type ProfileAssignment = {
   list_id: string | null;
+  /** Journal-Zeile (1.18, P10): nur für Personen mit `meetings.edit`, sonst null. */
+  assignment_id: string | null;
   list_name: string;
   label: string;
   is_function: boolean;
@@ -2442,11 +2532,30 @@ export type ProfileAssignment = {
   valid_from: string | null;
   valid_to: string | null;
   current: boolean;
+  /** `sync` = abgeglichen, `manual` = von Hand nachgetragen (nur diese löschbar). */
+  origin: "sync" | "manual";
+  /** Eintrag aus der Mitgliederdatenbank (hitobito): in hocX gesperrt. */
+  managed: boolean;
+  can_edit: boolean;
+};
+
+/** Verlauf-Zeile eines Listen-Eintrags (Seitenbereich «Verlauf», 1.18, P10). */
+export type EntryAssignmentRow = {
+  assignment_id: string;
+  person: string;
+  person_id: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+  origin: "sync" | "manual";
+  note: string | null;
 };
 
 export type FunctionListOption = { id: string; name: string; entries: number };
 
 /** Einstellungen › Personen: welche Liste die Funktions-Liste ist (settings.manage). */
+/** Zahlen für die Rückfrage beim Wechsel der Funktions-Liste (1.18) */
+export type FunctionListPreview = { list_id: string; name: string; entries: number; people: number; circles: number };
 export type FunctionListSettings = { current: FunctionListOption | null; candidates: FunctionListOption[] };
 
 /** Spalte einer Liste. `id` ist ein undurchsichtiger Spalten-Key - nie auf einen Wert prüfen. */
@@ -2846,6 +2955,39 @@ export type TodoListItem = ProtocolTodo & {
   due_session_title?: string | null;
   /** Titel der Abgabe, die die Pendenz automatisch schliesst. */
   submission_title?: string | null;
+  /** 1.18: Termin dieser Pendenz (Gruppenkopf der Liste); nur über todoLinkedEvent lesen. */
+  linked_event?: TodoLinkedEvent | null;
+};
+
+/** Termin einer Pendenz (backend services/todo_event_link.py). Titel/Datum nur, wenn sichtbar. */
+export type TodoLinkedEvent = {
+  id: string;
+  visible: boolean;
+  title: string | null;
+  event_date: string | null;
+  /** «due_event» (Frist = Termin, 1.18); ab 1.19 die Verknüpfung */
+  via: string;
+};
+
+/** GET /api/protocol-todos/{id}/reminder (1.18): Stand für «Erinnern» im Pendenz-Popup. */
+export type TodoReminderRecipient = {
+  participant_id: string;
+  name: string;
+  is_self: boolean;
+  /** «email»/«app» nach den Benachrichtigungs-Einstellungen der Person; leer = erhielte nichts */
+  channels: string[];
+  last_reminded_at: string | null;
+  available: boolean;
+  retry_at: string | null;
+};
+
+export type TodoReminderStatus = {
+  released: boolean;
+  recipients: TodoReminderRecipient[];
+  last_reminded_at: string | null;
+  last_reminded_by: string | null;
+  last_reminded_by_self: boolean;
+  last_reminded_names: string[];
 };
 
 export type TodoBlock = {
@@ -2948,6 +3090,789 @@ export type ProtocolFinanceView = {
   balances_at_protocol_date: Record<string, number>;
 };
 
+/** Finanzbuch (FB, 1.18): mehrere unabhängige Bücher/Kassen je Organisation. */
+export type FinanceBook = {
+  id: string;
+  name: string;
+  method: "cashbook" | "double";
+  chart: "jugendverein" | "verein" | null;
+  currency: string;
+  is_default: boolean;
+  is_archived: boolean;
+  created_at: string;
+};
+
+// Rechnungen mit QR (F4, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
+export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "cancelled" | "credited";
+export type InvoiceReferenceType = "QRR" | "SCOR" | "NON";
+
+export type InvoiceAddress = {
+  name: string;
+  street: string;
+  building_number: string;
+  postal_code: string;
+  town: string;
+  country: string;
+};
+
+export type InvoiceDeliveryChannel = "email" | "print" | "app";
+
+export type InvoiceListItem = {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  recipient_name: string;
+  currency: string;
+  total_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  overdue: boolean;
+  delivery_channel: InvoiceDeliveryChannel | null;
+};
+
+export type InvoiceSummary = {
+  open_count: number;
+  open_rappen: number;
+  overdue_count: number;
+  overdue_rappen: number;
+  paid_count: number;
+  paid_rappen: number;
+  all_count: number;
+  status_counts: Partial<Record<InvoiceStatus, number>>;
+};
+
+/** Wählbare Empfängerperson im Rechnungs-Editor (nur Name + Ja/Nein-Merkmale, keine Kontaktdaten). */
+export type InvoiceRecipientOption = {
+  id: string;
+  display_name: string;
+  has_address: boolean;
+  has_email: boolean;
+};
+
+export type InvoiceListResponse = {
+  invoices: InvoiceListItem[];
+  summary: InvoiceSummary;
+};
+
+// Zahlungsaufträge (pain.001-Export, Paket 9, 1.18)
+export type PaymentReferenceType = "QRR" | "SCOR" | "NON";
+export type PaymentOrderStatus = "draft" | "exported";
+
+export type PaymentOrderLine = {
+  id: string;
+  position: number;
+  creditor_name: string;
+  creditor_street: string | null;
+  creditor_building: string | null;
+  creditor_postal_code: string;
+  creditor_town: string;
+  creditor_country: string;
+  creditor_iban: string;
+  amount_rappen: number;
+  reference_type: PaymentReferenceType;
+  reference: string | null;
+  message: string | null;
+};
+
+export type PaymentOrderLineWrite = {
+  creditor_name: string;
+  creditor_street?: string;
+  creditor_building?: string;
+  creditor_postal_code: string;
+  creditor_town: string;
+  creditor_country?: string;
+  creditor_iban: string;
+  amount_rappen: number;
+  reference_type: PaymentReferenceType;
+  reference?: string | null;
+  message?: string | null;
+};
+
+export type PaymentOrderRead = {
+  id: string;
+  book_id: string;
+  title: string;
+  debtor_name: string;
+  debtor_iban: string;
+  account_id: string | null;
+  execution_date: string | null;
+  currency: string;
+  status: PaymentOrderStatus;
+  exported_at: string | null;
+  total_rappen: number;
+  line_count: number;
+  lines: PaymentOrderLine[];
+};
+
+export type PaymentOrderListItem = {
+  id: string;
+  title: string;
+  status: PaymentOrderStatus;
+  execution_date: string | null;
+  exported_at: string | null;
+  total_rappen: number;
+  line_count: number;
+};
+
+export type PaymentOrderListResponse = {
+  orders: PaymentOrderListItem[];
+};
+
+export type InvoiceLine = {
+  id: string;
+  position: number;
+  description: string;
+  quantity: number;
+  unit_rappen: number;
+  amount_rappen: number;
+  income_account_id: string | null;
+  event_id: string | null;
+};
+
+export type InvoicePayment = {
+  id: string;
+  amount_rappen: number;
+  paid_on: string;
+  source: string;
+  auto: boolean;
+  note: string | null;
+  created_at: string;
+};
+
+export type InvoiceDelivery = {
+  id: string;
+  channel: string;
+  status: string;
+  to_address: string;
+  attempts: number;
+  sent_at: string | null;
+  error_code: string | null;
+  created_at: string;
+};
+
+export type InvoiceRead = {
+  id: string;
+  book_id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  recipient: InvoiceAddress;
+  recipient_address_visible: boolean;
+  recipient_has_address: boolean;
+  creditor: InvoiceAddress;
+  account: string;
+  account_type: string;
+  currency: string;
+  total_rappen: number;
+  paid_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  draft_issue_date: string | null;
+  reference: string | null;
+  reference_type: InvoiceReferenceType;
+  message: string | null;
+  event_id: string | null;
+  reminder_level: number;
+  lines: InvoiceLine[];
+  payments: InvoicePayment[];
+  deliveries: InvoiceDelivery[];
+};
+
+/** Eingabe einer Rechnungsposition (POST/PATCH). Betrag als Ganzzahl in Rappen. */
+export type InvoiceLineInput = {
+  description: string;
+  quantity: number;
+  unit_rappen: number;
+  income_account_id: string;
+  event_id?: string | null;
+};
+
+/** Dritt-Adresse (Empfänger ohne Konto) für POST/PATCH. */
+export type InvoiceThirdParty = {
+  name: string;
+  street?: string;
+  building_number?: string;
+  postal_code: string;
+  town: string;
+  country?: string;
+  email?: string | null;
+  language?: "de" | "en" | "fr" | "it";
+};
+
+export type InvoiceSettings = {
+  qr_iban: string | null;
+  qr_iban_type: "qr_iban" | "iban" | "none";
+  invoice_prefix: string | null;
+  payment_terms_days: number;
+  reminder_after_days: number[];
+};
+
+export type MyInvoice = {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  currency: string;
+  total_rappen: number;
+  open_rappen: number;
+  issue_date: string | null;
+  due_date: string | null;
+  paid_on: string | null;
+};
+
+/** Kontenplan-Knoten (Buchhaltung F1, GET /api/finance/ledger-accounts): Ertragskonto an einer
+ * Rechnungsposition (kind "income"). Das Geldkonto einer Zahlung kommt aus /api/finance/accounts. */
+export type LedgerAccountBalance = {
+  currency: string;
+  debit_rappen: number;
+  credit_rappen: number;
+  balance_rappen: number;
+};
+
+export type LedgerAccountNode = {
+  id: string;
+  parent_id: string | null;
+  kind: AccountKind;
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  description?: string | null;
+  is_group: boolean;
+  /** Systemkonto (Debitoren, Kreditoren, Eigenkapital, Eröffnung, Umbuchung …): nicht löschbar. */
+  is_system?: boolean;
+  is_archived: boolean;
+  is_money_account: boolean;
+  finance_account_name: string | null;
+  sort_index?: number;
+  /** Anzahl Buchungszeilen auf diesem Konto (Löschen nur bei 0). */
+  usage_count?: number;
+  balances?: LedgerAccountBalance[];
+};
+
+/** Konto, das beim Update auf 1.18 seine doppelte Nummer verloren hat (noch ohne neue Nummer). */
+export type LedgerNumberHint = {
+  account_id: string;
+  lost_number: string;
+};
+
+export type LedgerAccountChart = {
+  accounts: LedgerAccountNode[];
+  fiscal_year_id?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  number_hints?: LedgerNumberHint[];
+};
+
+// Journal (Buchhaltung F2/F-Journal, 1.18): freie Soll/Haben-Buchungen. Beträge in Rappen (F0).
+export type JournalSource = "journal" | "opening" | "reversal" | "simple" | "invoice" | "payment" | "bank";
+
+export type JournalLine = {
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  is_group: boolean;
+  debit_rappen: number;
+  credit_rappen: number;
+  currency: string;
+  text: string | null;
+  event_id: string | null;
+  event_title: string | null;
+  task_package_id?: string | null;
+  task_package_name?: string | null;
+};
+
+export type JournalEntry = {
+  id: string;
+  entry_number: number | null;
+  entry_date: string;
+  description: string;
+  source: JournalSource;
+  currency: string;
+  total_rappen: number;
+  reversal_of_id: string | null;
+  reversal_of_number: number | null;
+  reversed_by_id: string | null;
+  reversal_reason: string | null;
+  is_reversal: boolean;
+  is_reversed: boolean;
+  fiscal_year_closed: boolean;
+  affects_cashbook: boolean;
+  created_at: string;
+  created_by_name: string | null;
+  receipt_count: number;
+  lines: JournalLine[];
+};
+
+export type JournalList = {
+  items: JournalEntry[];
+  has_more: boolean;
+};
+
+export type JournalTemplateLine = {
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  side: "debit" | "credit";
+  amount_rappen: number | null;
+  text: string | null;
+};
+
+export type JournalTemplate = {
+  id: string;
+  name: string;
+  sort_index: number;
+  lines: JournalTemplateLine[];
+};
+
+// Abschreibungen (Anlagegüter, Paket 4, 1.18): nur in doppischen Büchern. Beträge in Rappen (F0).
+export type FinanceAssetFirstYearMode = "full" | "prorata";
+
+export type FinanceAssetAccountRef = {
+  id: string;
+  number: string | null;
+  name: string | null;
+};
+
+export type FinanceAsset = {
+  id: string;
+  name: string;
+  description: string | null;
+  acquisition_value_rappen: number;
+  acquisition_date: string;
+  useful_life_years: number;
+  method: string;
+  first_year_mode: FinanceAssetFirstYearMode;
+  currency: string;
+  asset_account: FinanceAssetAccountRef;
+  depreciation_account: FinanceAssetAccountRef;
+  is_archived: boolean;
+  booked_total_rappen: number;
+  residual_rappen: number;
+  fully_depreciated: boolean;
+  next_bookable_year: number | null;
+  created_at: string;
+  lock_version: number;
+};
+
+export type FinanceAssetPeriod = {
+  year: number;
+  depreciation_rappen: number;
+  opening_rappen: number;
+  closing_rappen: number;
+  booked: boolean;
+  booked_rappen: number;
+  booked_entry_id: string | null;
+  booked_entry_number: number | null;
+  year_closed: boolean;
+  can_book: boolean;
+};
+
+export type FinanceAssetPlan = {
+  asset: FinanceAsset;
+  periods: FinanceAssetPeriod[];
+};
+
+// Buchhaltung einschalten (F1, 1.18): Schalter + Vorschau für den zweistufigen Dialog.
+export type AccountingMoneyAccount = {
+  account_id: string;
+  finance_account_name: string;
+  number: string | null;
+  suggested_number: string | null;
+};
+
+export type AccountingChartKey = "jugendverein" | "verein";
+
+export type AccountingSettings = {
+  enabled: boolean;
+  chart: AccountingChartKey | null;
+  enabled_at: string | null;
+  /** Buchungsstand des Abo-Features accounting ('full', 'read_only' oder null = nicht im Abo). */
+  feature: "full" | "read_only" | null;
+  charts: AccountingChartKey[];
+  money_accounts: AccountingMoneyAccount[];
+  preview_chart: AccountingChartKey;
+};
+
+// Buchhaltungs-Berichte (F3, 1.18): Bilanz, Erfolgsrechnung, Gruppe, Konsolidierung, Liquidität.
+export type AccountKind = "asset" | "liability" | "equity" | "income" | "expense" | "clearing";
+
+export type ReportRow = {
+  account_id: string | null;
+  number: string | null;
+  name: string;
+  kind: AccountKind;
+  is_group: boolean;
+  is_virtual: boolean;
+  is_archived: boolean;
+  amount_rappen: number;
+  prior_rappen: number | null;
+};
+
+export type ReportSection = {
+  rows: ReportRow[];
+  total_rappen: number;
+  prior_total_rappen: number | null;
+};
+
+export type BalanceSheet = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  as_of: string;
+  fiscal_year_label: string | null;
+  is_closed: boolean;
+  assets: ReportSection;
+  liabilities: ReportSection;
+  assets_total_rappen: number;
+  liabilities_total_rappen: number;
+  result_current_rappen: number;
+  carryforward_rappen: number;
+  clearing_rappen: number;
+  difference_rappen: number;
+  balanced: boolean;
+};
+
+export type IncomeStatement = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  prior_label: string | null;
+  is_closed: boolean;
+  income: ReportSection;
+  expense: ReportSection;
+  result_rappen: number;
+  prior_result_rappen: number | null;
+};
+
+export type GroupReport = {
+  book_id: string | null;
+  book_name: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  event_id: string | null;
+  group: ReportRow;
+  rows: ReportRow[];
+  total_rappen: number;
+};
+
+// Jahresbudget (Budget-Kern, 1.18): Budget und Ist je Ertrags-/Aufwandkonto bzw. -Gruppe.
+export type BudgetLine = {
+  line_id: string;
+  account_id: string;
+  number: string | null;
+  name: string | null;
+  kind: "income" | "expense";
+  is_group: boolean;
+  parent_id: string | null;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  /** Ausnutzung in Promille (Ist/Budget · 1000); null ohne Budget > 0. */
+  usage_permille: number | null;
+  /** true, wenn ein übergeordnetes Konto ebenfalls budgetiert ist (zählt nicht in die Summen). */
+  subsumed: boolean;
+  /** true, wenn die Budgetzeile aus einem Finanzbeschluss stammt (1.18, Paket 2): im manuellen
+   * Budget schreibgeschützt (Änderung nur über den Beschluss). */
+  from_decision?: boolean;
+  /** Anzahl Beschlüsse, die in diese Zeile summiert sind (1.18, Paket 2b): > 1 = mit Nachträgen. */
+  decision_count?: number;
+  /** Ein Beschluss hat hier ein ehemals manuelles Budget übernommen (Hinweis «ersetzt»). */
+  replaced_manual_budget?: boolean;
+  note: string | null;
+  lock_version: number;
+};
+
+export type Budget = {
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  has_budget: boolean;
+  lines: BudgetLine[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  over_count: number;
+};
+
+// Projekt-/Lagerbudget je Termin (Anlass) (Paket 3, 1.18): Budget und Ist je Konto/Gruppe eines
+// Termins; das Ist kommt aus den Hauptbuch-Zeilen dieses Anlasses (buch-/jahr-scoped).
+export type ProjectBudgetLine = {
+  line_id: string;
+  account_id: string;
+  number: string | null;
+  name: string | null;
+  kind: "income" | "expense";
+  is_group: boolean;
+  parent_id: string | null;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  /** Ausnutzung in Promille (Ist/Budget · 1000); null ohne Budget > 0. */
+  usage_permille: number | null;
+  /** true, wenn ein übergeordnetes Konto ebenfalls budgetiert ist (zählt nicht in die Summen). */
+  subsumed: boolean;
+  note: string | null;
+  lock_version: number;
+};
+
+export type ProjectBudgetDetail = {
+  event_id: string;
+  event_title: string;
+  event_date: string;
+  event_end_date: string | null;
+  is_cancelled: boolean;
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  has_budget: boolean;
+  note: string | null;
+  lines: ProjectBudgetLine[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type ProjectBudgetSummary = {
+  event_id: string;
+  event_title: string;
+  event_date: string;
+  event_end_date: string | null;
+  is_cancelled: boolean;
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type ProjectBudgetOverview = {
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  items: ProjectBudgetSummary[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  over_count: number;
+};
+
+// Aufgabenpaket-Budget je Aufgabenpaket (Kostenstelle) (Paket 3b, 1.18): Budget und Ist je
+// Konto/Gruppe eines Aufgabenpakets; das Ist kommt aus den Hauptbuch-Zeilen dieses Aufgabenpakets
+// (buch-/jahr-scoped). Zum Termin orthogonale Achse; Aufgabenpakete haben kein Datum.
+export type TaskPackageBudgetLine = {
+  line_id: string;
+  account_id: string;
+  number: string | null;
+  name: string | null;
+  kind: "income" | "expense";
+  is_group: boolean;
+  parent_id: string | null;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  /** Ausnutzung in Promille (Ist/Budget · 1000); null ohne Budget > 0. */
+  usage_permille: number | null;
+  /** true, wenn ein übergeordnetes Konto ebenfalls budgetiert ist (zählt nicht in die Summen). */
+  subsumed: boolean;
+  note: string | null;
+  lock_version: number;
+};
+
+export type TaskPackageBudgetDetail = {
+  task_package_id: string;
+  task_package_name: string;
+  is_active: boolean;
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  has_budget: boolean;
+  note: string | null;
+  lines: TaskPackageBudgetLine[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type TaskPackageBudgetSummary = {
+  task_package_id: string;
+  task_package_name: string;
+  is_active: boolean;
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  /** Rest zum Aufwandbudget (Budget − Ist); negativ = über dem Budget. */
+  expense_remaining_rappen: number;
+  over_count: number;
+};
+
+export type TaskPackageBudgetOverview = {
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  items: TaskPackageBudgetSummary[];
+  income_budget_rappen: number;
+  income_actual_rappen: number;
+  expense_budget_rappen: number;
+  expense_actual_rappen: number;
+  over_count: number;
+};
+
+export type BookBalanceSummary = {
+  book_id: string;
+  book_name: string;
+  assets_rappen: number;
+  liabilities_rappen: number;
+  difference_rappen: number;
+};
+
+export type CashbookSummary = {
+  book_id: string;
+  book_name: string;
+  income_rappen: number;
+  expense_rappen: number;
+  net_rappen: number;
+};
+
+export type ConsolidatedBalanceSheet = {
+  currency: string;
+  as_of: string;
+  books: BookBalanceSummary[];
+  cashbooks: CashbookSummary[];
+  assets_total_rappen: number;
+  liabilities_total_rappen: number;
+  difference_rappen: number;
+  balanced: boolean;
+  /** Eliminiertes Brutto-Volumen der Innentransfers im Kreis (1.18, Paket 5), bis zum Stichtag. */
+  internal_transfer_rappen?: number;
+};
+
+/** Konsolidierte Erfolgsrechnung über die doppische Bücher einer Währung im Zeitraum (1.18, Paket 5
+ * in der UI; Endpunkt aus F3). Kassenbücher als E/A-Summe daneben. Keine testierte Rechnung. */
+export type ConsolidatedIncomeStatement = {
+  currency: string;
+  start: string;
+  end: string;
+  books: CashbookSummary[];
+  cashbooks: CashbookSummary[];
+  income_total_rappen: number;
+  expense_total_rappen: number;
+  result_total_rappen: number;
+  /** Eliminiertes Brutto-Volumen der Innentransfers im Zeitraum (1.18, Paket 5). */
+  internal_transfer_rappen?: number;
+};
+
+/** Buchübergreifende Umbuchung / Innentransfer (1.18, Paket 5): Antwort beim Anlegen. */
+export type Transfer = {
+  transfer_group: string;
+  out_transaction_id: string;
+  in_transaction_id: string;
+  amount_rappen: number;
+  transaction_date: string;
+};
+
+// Kassenübergabe-Assistent (Paket 6, 1.18): eingefrorener Stand je Geldkonto zum Stichtag, von beiden
+// Seiten bestätigt. Beträge in Rappen (Ganzzahl). Funktioniert für Kassenbuch und doppisches Buch.
+export type HandoverLine = {
+  line_id: string;
+  account_id: string;
+  account_name: string;
+  currency: string;
+  balance_rappen: number;
+  live_balance_rappen: number;
+  drift_rappen: number;
+};
+
+export type HandoverTotal = {
+  currency: string;
+  total_rappen: number;
+};
+
+export type HandoverConfirmation = {
+  confirmed: boolean;
+  confirmed_at: string | null;
+  confirmed_by_name: string | null;
+};
+
+export type CashHandover = {
+  id: string;
+  book_id: string;
+  as_of_date: string;
+  status: "open" | "confirmed" | "cancelled";
+  outgoing_name: string | null;
+  incoming_name: string | null;
+  note: string | null;
+  outgoing: HandoverConfirmation;
+  incoming: HandoverConfirmation;
+  both_confirmed: boolean;
+  confirmed_at: string | null;
+  lines: HandoverLine[];
+  totals: HandoverTotal[];
+  has_drift: boolean;
+  created_at: string;
+};
+
+export type CashHandoverSummary = {
+  id: string;
+  book_id: string;
+  as_of_date: string;
+  status: "open" | "confirmed" | "cancelled";
+  outgoing_name: string | null;
+  incoming_name: string | null;
+  both_confirmed: boolean;
+  confirmed_at: string | null;
+  account_count: number;
+  created_at: string;
+};
+
+export type BookLiquidity = {
+  book_id: string;
+  book_name: string;
+  method: "cashbook" | "double";
+  balance_rappen: number;
+};
+
+export type LiquidityTotal = {
+  currency: string;
+  as_of: string;
+  books: BookLiquidity[];
+  total_rappen: number;
+};
+
+/** Kennzahlen oben auf der Berichtsseite (Berichte-PDF, 1.18): Kacheln + «Jahr abgeschlossen». */
+export type ReportKpis = {
+  currency: string;
+  as_of: string;
+  fiscal_year_label: string | null;
+  fiscal_year_is_closed: boolean;
+  assets_total_rappen: number;
+  result_rappen: number;
+  prior_result_rappen: number | null;
+  prior_label: string | null;
+  liquidity_total_rappen: number;
+};
+
 export type FinanceAccount = {
   /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
   is_foreign_currency?: boolean;
@@ -3011,7 +3936,7 @@ export type FinanceTransaction = {
   running_balance: number | null;
   /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse, abgeschlossenes Protokoll,
    * abgeschlossenes Geschäftsjahr (1.13, nur noch Storno), storniert bzw. selbst ein Storno. */
-  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | null;
+  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | "transfer_leg" | null;
   /** Person der Busse, Protokollnummer bzw. Geschäftsjahr. */
   locked_detail?: string | null;
   /** 1.13: Betrag in Rappen (ganzzahlig). */
@@ -3027,8 +3952,78 @@ export type FinanceTransaction = {
   event_id?: string | null;
   event_title?: string | null;
   event_date?: string | null;
+  /** Aufgabenpaket der Buchung (Kostenstelle, 1.18, Paket 3b). Name nur, wenn die Person das
+   * Aufgabenpaket sieht (templates.manage). Orthogonal zum Termin. */
+  task_package_id?: string | null;
+  task_package_name?: string | null;
   /** Anzahl der für die Person sichtbaren Belege (1.16). */
   receipt_count?: number;
+  /** Finanzbeschluss (1.18, Paket 2): Bezug der Ausgabe zum Beschluss (public_id). */
+  decision_id?: string | null;
+  /** Buchübergreifende Umbuchung (1.18, Paket 5): beide Beine teilen diese Gruppe. Gesetzt =
+   * über die Umbuchung stornieren (beide Beine), nicht einzeln. */
+  transfer_group?: string | null;
+  /** Budget-Warnung (1.18): gesetzt, wenn die soeben gebuchte Ausgabe das (Beschluss-)Budget
+   * ihres Aufwandkontos übersteigt. Nur ein Hinweis - die Buchung ist gültig. */
+  budget_warning?: BudgetWarning | null;
+};
+
+/** Budget-Warnung beim Buchen (1.18, Paket 2). Beträge in Rappen; remaining_rappen negativ = über. */
+export type BudgetWarning = {
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  currency: string;
+  budget_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  from_decision: boolean;
+};
+
+/** Finanzbeschluss im Protokoll (1.18, Paket 2): schafft ein Budget und zeigt Ist gegen den
+ * beschlossenen Betrag. Beträge in Rappen. */
+/** Ein Beschluss in der Nachtrags-Liste eines Kontos (Verlauf, 1.18 Paket 2b). */
+export type FinanceDecisionSupplement = {
+  id: string;
+  title: string;
+  amount_rappen: number;
+  status: "draft" | "decided";
+  decided_at: string | null;
+  /** Dieser Eintrag ist der gerade angezeigte Beschluss. */
+  is_current: boolean;
+};
+
+export type FinanceDecisionRead = {
+  id: string;
+  element_id: string;
+  status: "draft" | "decided";
+  decided_at: string | null;
+  editable: boolean;
+  title: string;
+  note: string | null;
+  /** Eigener Betrag dieses Beschlusses. */
+  amount_rappen: number;
+  account_id: string;
+  account_number: string | null;
+  account_name: string | null;
+  account_kind: "income" | "expense";
+  account_is_group: boolean;
+  book_id: string | null;
+  currency: string;
+  fiscal_year_label: string | null;
+  fiscal_year_closed: boolean;
+  /** Beschlossenes Gesamtbudget des Kontos = Summe aller Beschlüsse (Nachtragskredit). Ist/Rest/
+   * Ausnutzung/Überschreitung beziehen sich auf diese Gesamtsumme. */
+  budget_total_rappen: number;
+  actual_rappen: number;
+  remaining_rappen: number;
+  over_budget: boolean;
+  usage_permille: number | null;
+  /** Dieser Beschluss hat beim Anlegen ein manuelles Budget übernommen (Hinweis «ersetzt»). */
+  replaced_manual_budget: boolean;
+  /** Alle Beschlüsse desselben Kontos (Nachträge) in Anlagereihenfolge, inkl. diesem. */
+  supplements: FinanceDecisionSupplement[];
+  lock_version: number;
 };
 
 /** Beleg einer Buchung (GET /api/finance/transactions/{id}/receipts, 1.16). */
@@ -3054,6 +4049,15 @@ export type FinanceReceiptUploadResult = {
   rejected: { name: string; code: string | null; params: Record<string, string | number> }[];
 };
 
+/** Vorschläge der lokalen Beleg-OCR (1.18, POST /api/finance/receipts/scan). Reine Vorbefüllung,
+ * nichts gespeichert; available=false = lokale Engine fehlt. Jedes Feld kann null sein. */
+export type ReceiptScanResult = {
+  available: boolean;
+  amount_rappen: number | null;
+  date: string | null;
+  vendor: string | null;
+};
+
 /** Termin in der Auswahl an der Buchung (GET /api/finance/event-options, 1.16). */
 export type FinanceEventOption = {
   id: string;
@@ -3061,6 +4065,13 @@ export type FinanceEventOption = {
   event_date: string;
   event_end_date: string | null;
   is_cancelled: boolean;
+};
+
+/** Aufgabenpaket-Auswahl an einer Buchung (Kostenstelle, Paket 3b, 1.18); nur Name + Aktiv-Status. */
+export type FinanceTaskPackageOption = {
+  id: string;
+  name: string;
+  is_active: boolean;
 };
 
 /** Abrechnung je Termin (GET /api/finance/events/{id}/settlement, 1.16). */
@@ -3238,6 +4249,44 @@ export type StatisticsOverview = {
   groups_source_configured?: boolean;
   /** "own": Bussen/Anwesenheit je Person enthalten nur die eigene Zeile (Leser, PRIV-001). */
   per_person_scope?: "all" | "own";
+};
+
+// ── Finanz-Diagramme (FD, 1.18): GET /statistics/finance-charts ───────────
+// Eine Datenquelle für Statistikseite, Protokoll-Block und PDF; Beträge in Rappen, nur Aggregate.
+
+export type FinanceChartsBook = { id: string; name: string; method: string; is_default: boolean };
+export type FinanceGroupPoint = { name: string; number?: string | null; current_rappen: number; prior_rappen: number };
+export type FinanceMonthTrendPoint = { month: string; current_net_rappen: number; prior_net_rappen?: number | null };
+export type FinanceProjection = {
+  fiscal_year_label?: string | null;
+  income_to_date_rappen: number;
+  expense_to_date_rappen: number;
+  result_to_date_rappen: number;
+  income_projected_rappen: number;
+  expense_projected_rappen: number;
+  result_projected_rappen: number;
+  elapsed_days: number;
+  total_days: number;
+};
+export type FinanceOpenItemsPoint = { month: string; overdue_rappen: number; open_rappen: number };
+export type FinanceAccountBalance = { account_name: string; book_name?: string | null; balance_rappen: number };
+export type FinanceChartsGroup = { id: string; number?: string | null; name: string; kind: string; depth: number };
+
+export type FinanceCharts = {
+  currency: string;
+  consolidated: boolean;
+  book_id?: string | null;
+  book_name?: string | null;
+  books: FinanceChartsBook[];
+  group_year: { current_label?: string | null; prior_label?: string | null; income: FinanceGroupPoint[]; expense: FinanceGroupPoint[] };
+  month_trend: FinanceMonthTrendPoint[];
+  projection?: FinanceProjection | null;
+  open_items: FinanceOpenItemsPoint[];
+  account_balances: FinanceAccountBalance[];
+  // Filter (nur Einzelbuch): verfügbare Gruppen, aktive Gruppe/Zeitraum.
+  groups: FinanceChartsGroup[];
+  group_id?: string | null;
+  period: string;
 };
 
 // ── Aufgabenpakete ───────────────────────────────────────────────────────
@@ -4574,7 +5623,7 @@ export type ProtocolClassification = {
   classification: number;
   classification_min: number;
   level: number;
-  reasons: ("fines" | "personnel" | "images" | "person_contacts")[];
+  reasons: ("fines" | "personnel" | "images" | "person_contacts" | "confidential_list")[];
   projected_minimum: number | null;
   exception_active: boolean;
   final: boolean;
@@ -4600,3 +5649,188 @@ export type ClassificationPolicy = {
   max_stored_level: number;
   sensitive_internal_allowed: boolean;
 };
+
+// Beiträge / Rechnungslauf (F5, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
+export type DuesRunStatus = "draft" | "ready" | "issuing" | "issued" | "cancelled";
+export type DuesDelivery = "email" | "print";
+export type DuesMemberStatus = "open" | "paid" | "overdue";
+
+export type DuesType = {
+  id: string;
+  name: string;
+  amount_rappen: number;
+  income_account_id: string;
+  income_account_name: string | null;
+  assign_list_id: string | null;
+  assign_role_id: string | null;
+  assign_label: string;
+  priority: number;
+  is_archived: boolean;
+};
+
+export type DuesTypeListResponse = { dues_types: DuesType[] };
+
+export type DuesTypeWrite = {
+  name: string;
+  amount_rappen: number;
+  income_account_id: string;
+  assign_list_id?: string | null;
+  assign_role_id?: string | null;
+  priority: number;
+};
+
+export type DuesPreview = {
+  count: number;
+  sum_rappen: number;
+  email: number;
+  print: number;
+  without_address_email: number;
+  excluded: number;
+  total_members: number;
+};
+
+export type DuesRunItem = {
+  id: string;
+  member_name: string;
+  dues_type_id: string;
+  dues_type_name: string;
+  amount_rappen: number;
+  excluded: boolean;
+  exclude_reason: string | null;
+  delivery: DuesDelivery | null;
+  has_email: boolean;
+  has_address: boolean;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  invoice_status: string | null;
+};
+
+export type DuesRunRead = {
+  id: string;
+  book_id: string;
+  title: string;
+  status: DuesRunStatus;
+  fiscal_year_id: string;
+  issue_date: string | null;
+  due_date: string | null;
+  is_followup: boolean;
+  preview: DuesPreview | null;
+  preview_hash: string | null;
+  issued_count: number;
+  total_count: number;
+  created_at: string;
+  issued_at: string | null;
+  items: DuesRunItem[];
+};
+
+export type DuesRunListItem = {
+  id: string;
+  title: string;
+  status: DuesRunStatus;
+  is_followup: boolean;
+  issue_date: string | null;
+  due_date: string | null;
+  total_count: number;
+  issued_count: number;
+  sum_rappen: number;
+  created_at: string;
+};
+
+export type DuesRunListResponse = { runs: DuesRunListItem[] };
+
+// ── Bankabgleich (camt) und Erinnerungen (F6, 1.18) ──────────────────────────────
+
+export type BankMatchMode = "suggest" | "auto";
+export type BankLineStatus = "new" | "suggested" | "matched" | "booked" | "ignored";
+export type BankBucket = "clear" | "review" | "unassigned" | "booked" | "ignored";
+
+export type BankSettings = {
+  bank_match_mode: BankMatchMode;
+  reminder_mode: BankMatchMode;
+  reminder_after_days: number[];
+};
+
+export type BankMoneyAccount = { id: string; name: string; open_lines: number };
+export type BankMoneyAccountList = { accounts: BankMoneyAccount[] };
+
+export type BankBucketCounts = {
+  clear: number;
+  review: number;
+  unassigned: number;
+  booked: number;
+  ignored: number;
+};
+
+export type BankImport = {
+  id: string;
+  format: string;
+  message_id: string | null;
+  period_from: string | null;
+  period_to: string | null;
+  line_count: number;
+  auto_booked_count: number;
+  status: string;
+  imported_at: string;
+  account_id: string | null;
+  account_name: string | null;
+  buckets: BankBucketCounts;
+};
+
+export type BankImportList = { imports: BankImport[] };
+
+export type BankLineSuggestion = {
+  type: "invoice_payment" | "simple_booking" | string;
+  confidence: "exact" | "probable" | "unclear" | string;
+  reason: string;
+  cross_book: boolean;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  open_rappen: number | null;
+  category_id: string | null;
+  category_name: string | null;
+};
+
+export type BankLine = {
+  id: string;
+  booking_date: string | null;
+  value_date: string | null;
+  amount_rappen: number;
+  currency: string;
+  reference: string | null;
+  remittance: string | null;
+  counterparty_name: string | null;
+  counterparty_iban: string | null;
+  status: BankLineStatus;
+  bucket: BankBucket;
+  auto: boolean;
+  suggestion: BankLineSuggestion | null;
+};
+
+export type BankImportDetail = { import: BankImport; lines: BankLine[] };
+
+export type BankActionResult = { booked: number; skipped: number; failed: number };
+
+export type BankInvoiceCandidate = {
+  id: string;
+  number: string | null;
+  recipient_name: string;
+  open_rappen: number;
+  book_id: string | null;
+};
+export type BankInvoiceCandidateList = { candidates: BankInvoiceCandidate[] };
+
+export type InvoiceReminder = {
+  id: string;
+  invoice_id: string;
+  invoice_number: string | null;
+  recipient_name: string;
+  amount_rappen: number;
+  open_rappen: number;
+  due_date: string | null;
+  level: number;
+  status: "proposed" | "sent" | "cancelled" | string;
+  mode: "manual" | "auto" | string;
+  created_at: string;
+};
+export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
+export type SendRemindersResult = { sent: number; skipped: number };

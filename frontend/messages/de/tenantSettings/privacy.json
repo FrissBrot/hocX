@@ -222,6 +222,10 @@
       "contact_history_months": {
         "label": "Verlauf alter Kontaktwerte begrenzen",
         "hint": "Aus: alte Adressen, Telefonnummern und Geburtsdaten bleiben unbegrenzt im Verlauf (Standard). Ein: hocX löscht ältere Verlaufseinträge täglich; der aktuelle Stand bleibt."
+      },
+      "contact_exit_months": {
+        "label": "Kontaktdaten Ausgetretener löschen",
+        "hint": "Aus: Adresse, Telefon und Geburtsdatum ausgetretener Personen bleiben erhalten (Standard). Ein: hocX schlägt vor, sie nach der Frist zu löschen; Übername, Name und E-Mail bleiben."
       }
     },
     "unit": {
@@ -229,6 +233,7 @@
       "years": "Jahre"
     },
     "valueRange": "Ganze Zahl von 1 bis {max}",
+    "rangeHint": "1–{max} · Vorschlag {initial}",
     "autoApplyHint": "Galeriebilder bleiben immer ein Vorschlag. Jede Umsetzung steht im Verlauf.",
     "save": "Speichern",
     "saved": "Aufbewahrung gespeichert.",
@@ -245,7 +250,8 @@
     "suffix": {
       "submissions_months": "nach Abgabeschluss",
       "unlinked_gallery_years": "nach Aufnahme",
-      "contact_history_months": "nach der Änderung"
+      "contact_history_months": "nach der Änderung",
+      "contact_exit_months": "nach Austritt"
     },
     "formerTitle": "Ausgetretene Mitglieder",
     "formerText": "Sind ab dem Tag nach dem Austritt automatisch gesperrt. Ihre Daten bleiben erhalten – dafür braucht es keine Frist.",
@@ -255,11 +261,15 @@
     "filter": {
       "all": "Alle",
       "submission_upload": "Einreichungen",
-      "gallery_image": "Galeriebilder"
+      "gallery_image": "Galeriebilder",
+      "finance_year": "Finanzen",
+      "contact_exit": "Ausgetretene"
     },
     "kindLabel": {
       "submission_upload": "Einreichung",
-      "gallery_image": "Galeriebild"
+      "gallery_image": "Galeriebild",
+      "finance_year": "Finanzdaten",
+      "contact_exit": "Kontaktdaten Ausgetretener"
     },
     "columns": {
       "select": "Auswahl",
@@ -275,6 +285,7 @@
     "applyTitle": "{count, plural, one {Einen Vorschlag umsetzen?} other {# Vorschläge umsetzen?}}",
     "applySubmissions": "{count, plural, one {# Einreichung: Dateien samt Vorschau werden endgültig gelöscht.} other {# Einreichungen: Dateien samt Vorschau werden endgültig gelöscht.}}",
     "applyGallery": "{count, plural, one {# Galeriebild wird endgültig gelöscht.} other {# Galeriebilder werden endgültig gelöscht.}}",
+    "applyContactExit": "{count, plural, one {# Person: Adresse, Telefon und Geburtsdatum samt Verlauf werden gelöscht.} other {# Personen: Adresse, Telefon und Geburtsdatum samt Verlauf werden gelöscht.}}",
     "applyIrreversible": "Das lässt sich nicht rückgängig machen. Jede Umsetzung steht im Verlauf.",
     "applyConfirmLabel": "Endgültig löschen",
     "dismissTitle": "{count, plural, one {Einen Vorschlag verwerfen?} other {# Vorschläge verwerfen?}}",

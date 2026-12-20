@@ -213,6 +213,24 @@ Keine Vorlage enthält Administrationsrechte (die verlangen MFA); dafür gibt es
 Berechtigungen, die du selbst nicht hast, übernimmt eine Vorlage nicht – die Auswahl zeigt, wie
 viele weggelassen werden, und das Formular nennt sie.
 
+## Rolle befristen {#befristen}
+
+Eine zugewiesene **eigene** Rolle – etwa «Revisor» für die Rechnungsprüfung – kann ein **Ablaufdatum**
+bekommen. Auf der Personenseite im Abschnitt **Login & Rollen** erscheint unter den gewählten Rollen
+je eigener Rolle ein Feld **Ablauf des Revisor-Rechts**. Trägst du ein Datum ein, endet der Zugriff
+dieser Person über diese Rolle automatisch nach diesem Tag – auch ohne manuelles Entziehen. Die Liste
+zeigt dann «läuft ab am …» bzw. «abgelaufen».
+
+- Der Ablauf wirkt serverseitig: Nach dem Datum gibt die Rolle keine Berechtigung mehr, auch wenn die
+  Zuweisung noch sichtbar ist.
+- **Standardrollen** (Admin, Präsident, Aktuar/Schreibrechte, Kassier, Leser) lassen sich nicht
+  befristen – nur eigene Rollen.
+- Das Erteilen und das Verlängern einer Rollenzuweisung verlangen eine frische Anmeldung mit dem
+  zweiten Faktor (wie jede Rollenänderung).
+
+Zum **Verlängern** trägst du einfach ein neues, späteres Datum ein; zum dauerhaften Erteilen entfernst
+du das Datum wieder («unbefristet machen»).
+
 ## Ansehen als … {#ansehen-als}
 
 Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt **Ansehen als …**, was dieses Konto mit seinen
@@ -371,9 +389,18 @@ bleibt der Lesekreis, wie er ist, bis wieder eines abgeschlossen wird. Fehlt die
   **Spalte** («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene
   Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). **Speichern** bindet die Zeile
   und übernimmt diesen Stand gleich.
-- **Kreise aus Matrix** (neben **Kreise aus Gruppenliste**): Vorlage und Zeile wählen; die Vorschau
-  zeigt je Spalte den künftigen Lesekreis. **Lesekreise anlegen** legt sie an. Solche Lesekreise
-  heissen immer wie ihre Spalte.
+- Im Dialog eines Matrix-Lesekreises steht je Zustand genau ein Hinweis: **Abgleich wartet** (mit
+  dem Knopf **Abgleich übernehmen**), **Noch kein abgeschlossenes Protokoll**, **Diese Vorlage hat
+  keine Matrix mit einer Personen-Zeile** oder «Im Protokoll fehlt diese Zeile». Die Mitglieder
+  zeigen ihre Herkunft: **Matrix** oder **von Hand**. **Matrix lösen** fragt nach und lässt die
+  Personen als von Hand gewählte Mitglieder im Lesekreis; es wirkt mit **Speichern**.
+- **Kreise aus Matrix** (neben **Kreise aus Gruppenliste**): Vorlage und Zeile wählen; die Liste
+  zeigt je Spalte ein Häkchen mit der Zahl der Personen. Gibt es den Kreisnamen schon, steht der
+  Hinweis «Lesekreis «Pfadi» gibt es schon: Der neue Kreis heisst «Pfadi (2)»»; diese Spalte ist
+  vorab nicht angehakt, der bestehende Kreis und seine Leserechte bleiben unberührt. Der Knopf
+  nennt die Zahl («3 Lesekreise anlegen»). Wer alle Spalten anhakt, bekommt auch später dazukommende
+  Spalten als Lesekreise; mit einer Auswahl bleibt es bei den angehakten. Solche Lesekreise heissen
+  immer wie ihre Spalte.
 - In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein
   Abgleich, zeigt das Kennzeichen **Abgleich wartet**; im Aktionsmenü übernimmt **Abgleich
   übernehmen** ihn. **Matrix lösen** löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen

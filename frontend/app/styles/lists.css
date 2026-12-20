@@ -236,6 +236,8 @@
 .list-definition-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .list-definition-side-section { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
 .list-definition-side-title { margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+/* Klassifizierung der Liste (1.18, P5): Stufe als Badge neben «Stufe ändern» */
+.list-definition-classification { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .list-definition-profile { display: grid; gap: var(--space-3); }
 .list-definition-profile-columns { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; }
 .list-definition-protected { display: inline-flex; align-items: center; justify-content: center; min-width: var(--button-height); min-height: var(--button-height); }
@@ -302,3 +304,9 @@
   .list-option-removed-row { grid-template-columns: 1fr; }
   .list-column-conversion, .list-definition-column-hint { margin-left: 0; }
 }
+
+/* Verlauf eines Listen-Eintrags (1.18, P10): Seitenbereich «Verlauf» und «Nachfolge erfassen». */
+.la-history-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.la-history-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.la-history-row:last-child { border-bottom: 0; }
+.la-history-main { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

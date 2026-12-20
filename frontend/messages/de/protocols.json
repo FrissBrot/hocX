@@ -151,7 +151,12 @@
     "options": {
       "attendanceByParticipant": "Anwesenheit pro Mitglied",
       "attendanceOverTime": "Anwesenheit über Zeit",
+      "financeAccountBalance": "Finanzen: Saldo je Konto",
       "financeByMonth": "Finanzen pro Monat",
+      "financeGroupYear": "Finanzen: Jahresvergleich",
+      "financeMonthTrend": "Finanzen: Monatsverlauf",
+      "financeOpenItems": "Finanzen: Offene Posten",
+      "financeProjection": "Finanzen: Hochrechnung",
       "finesByParticipant": "Bussen pro Mitglied",
       "finesByType": "Bussen nach Typ",
       "groupsAvg": "Ø Teilnehmer pro Gruppe",
@@ -172,7 +177,19 @@
       "present": "Anwesend",
       "withParticipants": "Mit Teilnehmern"
     },
-    "staleWarning": "Aktualisierung fehlgeschlagen – zeige zwischengespeicherte Daten."
+    "staleWarning": "Aktualisierung fehlgeschlagen – zeige zwischengespeicherte Daten.",
+    "financeLabels": {
+      "current": "Laufendes Jahr",
+      "prior": "Vorjahr",
+      "income": "Einnahmen",
+      "expenses": "Ausgaben",
+      "result": "Ergebnis",
+      "toDate": "Bisher",
+      "projected": "Hochrechnung",
+      "overdue": "Überfällig",
+      "open": "Offen",
+      "balance": "Saldo"
+    }
   },
   "chooseColumns": "Spalten auswählen",
   "chooseEvent": "Termin wählen",
@@ -305,7 +322,8 @@
       "backShort": "Protokolle",
       "searchShort": "Suchen",
       "outlineToggle": "Gliederung",
-      "designChange": "Design ändern"
+      "designChange": "Design ändern",
+      "closeCheckItem": "Protokoll prüfen"
     },
     "frozenBannerTitle": "Abgeschlossen",
     "frozenBannerText": "Diese Daten sind eingefroren und schreibgeschützt. Das signierte PDF wurde erzeugt.",
@@ -627,7 +645,7 @@
           "birthdate": "Geburtsdatum"
         },
         "contactsBefore": "Adresse, Telefon oder Geburtsdatum machen das Protokoll vertraulich.",
-        "contactsConfidential": "Mit «{columns}» wird dieses Protokoll vertraulich. Nur Personen mit Freigabe «Vertraulich» können es lesen.",
+        "contactsConfidential": "Das Protokoll wird jetzt «vertraulich». Wegen «{columns}». Lesen können es dann nur Personen mit Freigabe «vertraulich» und zweitem Faktor.",
         "contactsFrozen": "Ein abgeschlossenes Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden.",
         "display": "Darstellung",
         "displayTable": "Tabelle",
@@ -646,7 +664,10 @@
         "knownFrom": "Zuweisungen sind erst ab {date} bekannt.",
         "hiddenColumns": "Spalte ausgeblendet: {columns} (nur mit dem Recht «Kontaktdaten ansehen»).",
         "noGroup": "ohne",
-        "vacant": "unbesetzt"
+        "vacant": "unbesetzt",
+        "confidentialChip": "vertraulich",
+        "contactNeedsRight": "nur mit dem Recht «Kontaktdaten ansehen»",
+        "contactsConfidentialReaders": "Das Protokoll wird jetzt «vertraulich». Wegen «{columns}». Lesen können es dann nur Personen mit Freigabe «vertraulich» und zweitem Faktor: {ready} von {total} im Lesekreis «{circle}» haben einen zweiten Faktor eingerichtet."
       }
     },
     "elementVisibilityFailed": "Sichtbarkeit konnte nicht geändert werden",
@@ -727,6 +748,145 @@
         "pdfDone": "PDF erstellt",
         "pdfBackground": "PDF wird im Hintergrund erstellt und beim Protokoll abgelegt",
         "hint": "Du kannst das Fenster offen lassen – das dauert meist wenige Sekunden."
+      }
+    },
+    "closeCheck": {
+      "title": "Protokoll prüfen",
+      "summary": "{count, plural, one {# Hinweis} other {# Hinweise}}",
+      "summaryNone": "Keine offenen Hinweise",
+      "part": {
+        "incomplete": "{count} unvollständig",
+        "suggestion": "{count, plural, one {# Vorschlag} other {# Vorschläge}}"
+      },
+      "noteDialog": "Nur Empfehlungen – das Abschliessen geht trotzdem.",
+      "noteEditor": "Nur Empfehlungen – du kannst weiterschreiben.",
+      "show": "Anzeigen",
+      "hide": "Ausblenden",
+      "loading": "Das Protokoll wird geprüft",
+      "loadingNote": "Du kannst trotzdem abschliessen.",
+      "loadingNoteEditor": "Du kannst weiterschreiben.",
+      "error": "Die Prüfung ist gerade nicht möglich.",
+      "unavailable": "Dieses Protokoll lässt sich nicht prüfen (kein Recht oder schon abgeschlossen).",
+      "again": "Nochmals prüfen",
+      "checkedAt": "Prüfung von {time} · nur Empfehlungen",
+      "clean": {
+        "title": "Nichts aufgefallen",
+        "text": "Pendenzen, Anwesenheit, Termine und Text sind geprüft.",
+        "titleOpen": "Alles Offene ist erledigt oder ignoriert"
+      },
+      "group": {
+        "incomplete": "Unvollständig",
+        "suggestion": "Vorschläge"
+      },
+      "more": "{count, plural, one {weiteren # anzeigen} other {weitere # anzeigen}}",
+      "fewer": "Weniger anzeigen",
+      "undo": "Rückgängig",
+      "ignored": {
+        "title": "{count} ignoriert",
+        "by": "ignoriert von {name}, {date}",
+        "byYou": "ignoriert, {date}",
+        "note": "Ein ignorierter Hinweis kommt nur wieder, wenn sich die Stelle deutlich ändert."
+      },
+      "muted": {
+        "title": "Für dich ausgeschaltete Arten",
+        "enable": "Wieder einschalten"
+      },
+      "action": {
+        "ignore": "Ignorieren",
+        "jump": "Zur Stelle springen",
+        "createTodo": "Als Pendenz anlegen",
+        "createEvent": "Als Termin anlegen",
+        "linkEvent": "Mit Termin verknüpfen",
+        "raise": "Protokoll vertraulich machen",
+        "edit": "Bearbeiten",
+        "editDone": "Fertig",
+        "menu": "Weitere Aktionen zu «{title}»",
+        "mute": "Diese Art nicht mehr vorschlagen",
+        "muteScope": "Gilt nur für dich, in allen Protokollen."
+      },
+      "field": {
+        "task": "Pendenz",
+        "assignee": "Verantwortlich",
+        "due": "Frist",
+        "title": "Titel",
+        "date": "Datum",
+        "time": "Uhrzeit",
+        "noTime": "keine Uhrzeit"
+      },
+      "kinds": {
+        "phone": "Telefonnummer",
+        "email": "E-Mail-Adresse",
+        "address": "Adresse"
+      },
+      "ai": {
+        "both": "auch von der KI gefunden",
+        "suggested": "von der KI vorgeschlagen"
+      },
+      "confidential": {
+        "title": "Auch vertrauliche Blöcke prüfen?",
+        "intro": "{count, plural, one {# Block ist vertraulich und wurde nicht an die KI geschickt} other {# Blöcke sind vertraulich und wurden nicht an die KI geschickt}}.",
+        "privacy": "Prüfst du mit, gehen Auszüge daraus anonymisiert an den KI-Anbieter – protokolliert und zählt wie 2 Fragen.",
+        "confirm": "Mit vertraulichen Blöcken prüfen",
+        "decline": "Nicht prüfen",
+        "expired": "Die Bestätigung ist abgelaufen. Bitte prüfe noch einmal.",
+        "done": "{count, plural, one {Geprüft inkl. # vertraulichem Block} other {Geprüft inkl. # vertraulicher Blöcke}}"
+      },
+      "toast": {
+        "ignored": "Hinweis ignoriert.",
+        "muted": "Diese Art wird dir nicht mehr vorgeschlagen.",
+        "changed": "Der Hinweis hat sich inzwischen geändert.",
+        "failed": "Das hat nicht geklappt.",
+        "todoCreated": "Pendenz angelegt.",
+        "eventCreated": "Termin «{title}» am {date} angelegt.",
+        "eventLinked": "Mit dem Termin verknüpft.",
+        "classified": "Das Protokoll ist jetzt vertraulich.",
+        "undoRefused": "Der Termin wurde inzwischen verändert und bleibt im Kalender."
+      },
+      "rule": {
+        "todo_no_due": "Pendenz ohne Frist",
+        "todo_no_assignee": "Pendenz ohne verantwortliche Person",
+        "todo_due_past": "Frist der Pendenz vorbei",
+        "todo_assignee_absent": "Verantwortliche Person war abwesend",
+        "todo_assignee_left": "Verantwortliche Person ausgetreten",
+        "todo_duplicate": "Ähnliche Pendenz schon offen",
+        "todos_not_discussed": "Fällige Pendenzen nicht besprochen",
+        "event_no_time": "Termin ohne Uhrzeit",
+        "event_overlap": "Termine überschneiden sich",
+        "attendance_missing": "Anwesenheit nicht erfasst",
+        "agenda_empty": "Leeres Traktandum",
+        "series_no_next_event": "Kein nächster Termin der Serie",
+        "reading_circle_empty": "Lesekreis ohne weitere Mitglieder",
+        "person_not_in_circle": "Person nicht im Lesekreis",
+        "attachment_missing": "Anhang fehlt",
+        "placeholder_text": "Platzhaltertext",
+        "contacts_in_text": "Kontaktdaten im Text",
+        "text_event": "Termin im Text",
+        "text_todo": "Pendenz im Text",
+        "text_confidential": "Vertrauliches im Text",
+        "unknown": "Hinweis"
+      },
+      "reason": {
+        "todo_no_due": "Ohne Frist erinnert hocX niemanden daran.",
+        "todo_no_assignee": "Ohne verantwortliche Person bleibt unklar, wer die Pendenz erledigt.",
+        "todo_due_past": "Die Frist ({due_date}) liegt schon in der Vergangenheit.",
+        "todo_assignee_absent": "{person} war an dieser Sitzung abwesend.",
+        "todo_assignee_left": "{person} ist ausgetreten und kann die Pendenz nicht mehr erledigen.",
+        "todo_duplicate": "Eine ähnliche Pendenz ist schon offen: «{other_task}».",
+        "todos_not_discussed": "{count, plural, one {Eine fällige Pendenz aus einer früheren Sitzung wurde} other {# fällige Pendenzen aus früheren Sitzungen wurden}} in diesem Protokoll nicht besprochen.",
+        "event_no_time": "Der Termin vom {event_date} hat keine Uhrzeit.",
+        "event_overlap": "Überschneidet sich mit «{other_title}» am {event_date}.",
+        "attendance_missing": "Wer anwesend war, steht später im PDF und in der Statistik.",
+        "agenda_empty": "Das Traktandum «{title}» ist leer.",
+        "series_no_next_event": "Zu dieser Sitzungsreihe ist noch kein nächster Termin angelegt.",
+        "reading_circle_empty": "Der Lesekreis hat keine weiteren Mitglieder. Wähle oben im Kopf einen anderen Lesekreis.",
+        "person_not_in_circle": "{person} wird im Text genannt, ist aber nicht im Lesekreis.",
+        "attachment_missing": "Im Text steht ein Verweis auf einen Anhang, aber es ist keiner angehängt.",
+        "placeholder_text": "Hier steht noch ein Platzhalter.",
+        "contacts_in_text": "Im Text stehen Kontaktdaten ({kinds}). In einem internen Protokoll sehen sie alle mit Leserecht.",
+        "text_event": "Datum und Uhrzeit stehen im Text, aber es gibt keinen Termin dazu.",
+        "text_event_link": "Am {event_date} gibt es schon einen Termin im Kalender. Du kannst ihn mit dem Protokoll verknüpfen.",
+        "text_todo": "Klingt nach einer Aufgabe, ist aber keine Pendenz.",
+        "text_confidential": "Das klingt nach vertraulichem Inhalt, das Protokoll ist aber nicht als vertraulich eingestuft."
       }
     }
   },
@@ -1203,10 +1363,12 @@
       "fines": "Bussen",
       "personnel": "Ein- und Austritte",
       "images": "vertrauliche Bilder",
-      "person_contacts": "Kontaktdaten"
+      "person_contacts": "Kontaktdaten",
+      "confidential_list": "vertrauliche Liste"
     },
     "contactsReason": "enthält Kontaktdaten",
     "contactsNow": "Enthält Kontaktdaten: das Protokoll ist schon jetzt mindestens «{level}». Ohne Kontaktspalten fällt die Stufe zurück.",
+    "listNow": "Enthält einen Block aus einer vertraulichen Liste: das Protokoll ist schon jetzt mindestens «{level}». Ohne diesen Block fällt die Stufe zurück.",
     "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",
     "legacyHint": "Enthält {reasons}. Das Protokoll stammt aus der Zeit vor der Klassifizierung und bleibt «Intern», bis es jemand hochstuft.",
@@ -1240,12 +1402,14 @@
     "optionHelp": {
       "internal": "Lesen alle, die das Protokoll lesen dürfen.",
       "confidential": "Nur Rollen mit «Vertraulich», mit zweitem Faktor."
-    }
+    },
+    "contactsJustChanged": "eben geändert: Kontaktspalten"
   },
   "editListAutosave": "Automatisch gespeichert",
   "editListDone": "Fertig",
   "editListLive": "Änderungen gelten für die Liste selbst – in allen Protokollen und unter «Listen».",
   "candidateFilter": "Anzeigen",
   "candidateFilterAll": "Alle {count}",
-  "candidateFilterChecked": "Gewählt {count}"
+  "candidateFilterChecked": "Gewählt {count}",
+  "blockTypeFinanceDecision": "Finanzbeschluss"
 }

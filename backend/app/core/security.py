@@ -20,6 +20,7 @@ from app.core import passkey_policy
 from app.core.mfa_policy import account_requires_mfa, mfa_grace_until, role_requires_mfa_for_level
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
+from app.core import accounting_switch
 from app.core.fines_switch import DISABLED_CODE as FINES_DISABLED_CODE, effective_features as fines_effective_features
 from app.core.tenant_mfa import tenant_requires_mfa
 from app.core.tenant_scope import bind_account_tenant, bind_tenant_scope, bound_tenant_id
@@ -503,6 +504,12 @@ def _load_role_rows(db: Session, user_id: int):
         .join(TenantRole, TenantRole.id == UserRole.role_id)
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
         .where(UserRole.user_id == user_id)
+        # Befristete Zuweisung (1.18, Paket 7): eine abgelaufene Rolle gibt KEINEN Zugriff mehr -
+        # weder Permissions, Scopes, MFA-/Passkey-Pflicht noch Klassifizierungsstufe. Dies ist das
+        # einzige Berechtigungstor je Anfrage (build_current_user/load_role_permissions/-scopes laden
+        # frisch, ohne Cache), darum wirkt der Ablauf serverseitig sofort beim nächsten Request. Die
+        # Zeit vergleicht die Datenbank (func.now(), timestamptz, UTC), nicht die App.
+        .where((UserRole.expires_at.is_(None)) | (UserRole.expires_at > func.now()))
     ).all()
 
 
@@ -555,6 +562,13 @@ def build_current_user(
     full_features, read_only_features, disabled_features = fines_effective_features(
         *tenant_features, switch_on=bool(tenant.fines_enabled),
     )
+    # Buchhaltung aus (tenant_finance_settings, 1.18, core/accounting_switch.py): accounting wirkt
+    # nicht. Abfrage nur, wenn accounting gebucht ist (sonst keine zusätzliche Abfrage je Request).
+    if accounting_switch.booked(full_features, read_only_features):
+        full_features, read_only_features, accounting_hidden = accounting_switch.effective_features(
+            full_features, read_only_features, switch_on=accounting_switch.switch_on(db, tenant.id),
+        )
+        disabled_features = disabled_features | accounting_hidden
     return CurrentUser(
         user_id=user.id,
         user_public_id=user.public_id,
@@ -795,10 +809,12 @@ def require_feature(user: CurrentUser, code: str, *, write: bool = True) -> Curr
     if user.has_feature(code, write=write):
         return user
     if code in user.current_tenant_disabled_features:
-        # Gebucht, aber von der Organisation ausgeschaltet (Bussen, core/fines_switch.py)
+        # Gebucht, aber von der Organisation ausgeschaltet (Bussen, core/fines_switch.py;
+        # Buchhaltung, core/accounting_switch.py)
+        disabled_code = accounting_switch.DISABLED_CODE if code in accounting_switch.ACCOUNTING_FEATURES else FINES_DISABLED_CODE
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": FINES_DISABLED_CODE, "message": f"Feature '{code}' von der Organisation ausgeschaltet", "params": {"feature": code}},
+            detail={"code": disabled_code, "message": f"Feature '{code}' von der Organisation ausgeschaltet", "params": {"feature": code}},
         )
     if code in user.current_tenant_read_only_features:
         raise HTTPException(

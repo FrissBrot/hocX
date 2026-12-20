@@ -9,15 +9,17 @@ zusätzlich in der Datenbank.
 """
 from __future__ import annotations
 
-from typing import Any
+import re
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.security import CurrentUser
 from app.models.entities import UserUiPreference
+from app.services.close_check.rules import RULE_CODES
 
 
 class StudioPanels(BaseModel):
@@ -29,9 +31,48 @@ class StudioPanels(BaseModel):
     right: bool
 
 
+class CloseCheckMuted(BaseModel):
+    """Abschluss-Check (1.18): «Diese Art nicht mehr vorschlagen» - Regel-Codes, die die Person nicht
+    mehr sehen will (``services/close_check/rules.py``)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    rules: list[Literal[RULE_CODES]] = Field(default_factory=list, max_length=40)  # type: ignore[valid-type]
+
+
+# Spalten-Keys der Mitgliederliste: feste Spalten (Buchstaben/Unterstrich) oder ``list:<uuid>``.
+_TABLE_COLUMN = re.compile(r"^(?:[a-z_]{1,40}|list:[0-9a-fA-F-]{36})$")
+
+
+class ParticipantsTable(BaseModel):
+    """Mitgliederliste (1.18, P8): gewählte Spalten und optional «Gruppieren nach» der Person. Der
+    Server prüft die Sichtbarkeit bei jeder Anfrage erneut - hier nur Form und Obergrenzen."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    columns: list[str] = Field(default_factory=list, max_length=40)
+    group_by: str | None = Field(default=None, max_length=42)
+
+    @field_validator("columns")
+    @classmethod
+    def _check_columns(cls, value: list[str]) -> list[str]:
+        if any(not _TABLE_COLUMN.fullmatch(key) for key in value):
+            raise ValueError("invalid column key")
+        return value
+
+    @field_validator("group_by")
+    @classmethod
+    def _check_group(cls, value: str | None) -> str | None:
+        if value is not None and not _TABLE_COLUMN.fullmatch(value):
+            raise ValueError("invalid group key")
+        return value
+
+
 # Schlüssel -> Wertform. Neuer Schlüssel: hier eintragen (kleines, streng geprüftes Modell).
 ALLOWED: dict[str, type[BaseModel]] = {
     "document_studio.panels": StudioPanels,
+    "close_check.muted": CloseCheckMuted,
+    "participants.table": ParticipantsTable,
 }
 
 

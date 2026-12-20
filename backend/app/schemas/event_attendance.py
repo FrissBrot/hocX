@@ -73,13 +73,23 @@ class EventAttendanceRead(BaseModel):
     rsvp_deadline_hours: int | None = None
     effective_deadline_hours: int | None = None
     deadline_at: datetime | None = None
+    # Anmeldeschluss am Termin (1.18, Entscheid 1): fester Zeitpunkt, NULL = kein Schluss.
+    rsvp_deadline_at: datetime | None = None
     can_manage: bool = False
-    # Liste «wer kommt / wer fehlt» sichtbar (Leitung, Leser des Termins bzw. Eingeladene nach Q6)
+    # Liste «wer kommt / wer fehlt» sichtbar für MICH (Leitung, Leser des Termins bzw. Eingeladene nach Q6)
     list_visible: bool = False
+    # Sichtbarkeit der Liste für alle Eingeladenen (1.18, Entscheid 3): Einstellung am Termin (NULL =
+    # Vorgabe der Organisation) und der daraus wirksame Wert für den Schalter in der Oberfläche.
+    attendance_list_visible: bool | None = None
+    attendance_list_visible_effective: bool = True
     counts: AttendanceCounts
     rows: list[AttendanceRow] = []
     me: AttendanceRow | None = None
     protocols: list[AttendanceProtocolRef] = []
+    # Ansprechperson(en) des Termins (Leitung) - nur gefüllt, wenn die eingeladene Person nicht mehr
+    # an-/abmelden kann («Rückmeldung nicht mehr möglich · Fragen an …», Design 1.18). Gleiche Quelle
+    # wie MyEventItem.contact (services.event_attendance_service.leader_names), kein neues Feld.
+    contact: str | None = None
 
 
 class AttendanceSummaryItem(BaseModel):
@@ -97,6 +107,11 @@ class AttendanceSettingsUpdate(BaseModel):
     # NULL = Vorgabe von Sitzungsvorlage bzw. Tag (Feld weglassen = unverändert)
     invitation_circle_id: uuid.UUID | None = None
     rsvp_deadline_hours: int | None = Field(default=None, ge=0, le=8760)
+    # Anmeldeschluss (1.18, Entscheid 1): fester Zeitpunkt, null = kein Schluss (Feld weglassen = unverändert).
+    rsvp_deadline_at: datetime | None = None
+    # Sichtbarkeit der An-/Abmeldeliste pro Termin (1.18, Entscheid 3): true/false, null = Vorgabe der
+    # Organisation (Feld weglassen = unverändert).
+    attendance_list_visible: bool | None = None
 
 
 class RsvpUpdate(BaseModel):
@@ -132,6 +147,9 @@ class MyEventItem(BaseModel):
     reason: AttendanceReason | None = None
     deadline_at: datetime | None = None
     can_respond: bool = True
+    # Ansprechperson(en) des Termins (Leitung) - nur gefüllt, wenn nicht mehr geantwortet werden kann
+    # («Anmeldung geschlossen · Fragen an …», Design 1.18)
+    contact: str | None = None
 
 
 class TemplateAttendanceDefaults(BaseModel):

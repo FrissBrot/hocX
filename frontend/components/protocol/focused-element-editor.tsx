@@ -7,6 +7,7 @@ import { Dispatch, Fragment, ReactNode, SetStateAction, memo, useEffect, useMemo
 import { useLocale, useTranslations } from "next-intl";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { FinanceTransactionForm } from "@/components/protocol/finance-transaction-form";
+import { FinanceDecisionBlock } from "@/components/protocol/finance-decision-block";
 import { TodoTaskInput } from "@/components/protocol/todo-task-input";
 
 import { useConfirm } from "@/contexts/confirm-context";
@@ -1934,7 +1935,7 @@ function FocusedElementEditorImpl({
             todo: t("blockTypeTodo"), image: t("blockTypeImage"), bullet_list: t("blockTypeBulletList"),
             event_list: t("eventsLabel"), attendance: t("blockTypeAttendance"), matrix: t("blockTypeMatrix"),
             session_date: t("blockTypeSessionDate"), finance_balance: t("blockTypeFinanceBalance"),
-            finance_transactions: t("blockTypeFinanceTransactions"), fine_list: t("blockTypeFineList"),
+            finance_transactions: t("blockTypeFinanceTransactions"), finance_decision: t("blockTypeFinanceDecision"), fine_list: t("blockTypeFineList"),
             chart: t("blockTypeChart"), entry_exit: t("blockTypeEntryExit"),
             session_notes: t("blockTypeSessionNotes"),
             event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"), people: t("editor.blocks.type.people"),
@@ -4477,6 +4478,15 @@ function FocusedElementEditorImpl({
                   config={blockConfig as { chart_type?: string; cycle_key?: string }}
                   editable={false}
                   onSave={(cfg) => void saveBlockConfiguration(block.id, cfg)}
+                />
+              )}
+
+              {elementType === "finance_decision" && (
+                <FinanceDecisionBlock
+                  elementId={element.id}
+                  canManage={canManageFinances}
+                  canRead={canReadFinances}
+                  editable={blockEditable}
                 />
               )}
 

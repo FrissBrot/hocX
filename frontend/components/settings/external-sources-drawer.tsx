@@ -26,6 +26,8 @@ import { HITOBITO_PROVIDER, type HitobitoPersonLinkPage } from "./hitobito/hitob
 
 const HISTORY_LIMIT = 5;
 const UPCOMING_LIMIT = 5;
+// P6 (1.18): die vier Kontaktfeld-Schalter einer hitobito-Verbindung (für den Zähler im Drawer)
+const FIELD_FLAGS = ["nickname", "address", "phone", "birthdate"] as const;
 /** Fehlercodes im Verlauf mit eigener Kurzbezeichnung (`run.failed.<code>`), sonst «Fehlgeschlagen». */
 const RUN_ERROR_LABELS = new Set(["auth_failed", "auth_failed_paused", "network", "server_error", "throttled", "access_denied", "not_found"]);
 
@@ -76,7 +78,7 @@ function ListPending({ failed }: { failed: boolean }) {
   return <p className="muted" role={failed ? undefined : "status"}>{failed ? t("drawer.loadFailed") : t("drawer.loading")}</p>;
 }
 
-export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, lastResult, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents, onPeople }: {
+export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, lastResult, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents, onPeople, onFields }: {
   connection: ExternalConnection; provider: ExternalProvider | null; busy: boolean; anyBusy: boolean; togglingId: string | null;
   /** Ergebnis des letzten manuellen Abgleichs dieser Verbindung (1.13) */
   lastResult?: SyncSummary | null;
@@ -87,6 +89,8 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
   onEvents?: () => void;
   /** hitobito (1.12): verknüpfte bzw. nicht übernommene Personen */
   onPeople?: () => void;
+  /** hitobito (1.18, P6): Übernahme einstellen (Kontaktfelder, Rollen → Funktion) */
+  onFields?: () => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const tHolidays = useTranslations("tenantSettings.externalSources.holidays");
@@ -225,6 +229,18 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
               </span>
             ) : null}
             <p className="field-help">{tPeople("drawerNote")}</p>
+          </section>
+        ) : null}
+
+        {people && onFields ? (
+          <section className="external-sources-block" aria-labelledby={`es-fields-${connection.id}`}>
+            <h3 className="external-sources-block-title" id={`es-fields-${connection.id}`}>{tPeople("fieldsDialog.drawerTitle", { source: sourceName })}</h3>
+            <p className="muted">{tPeople("fieldsDialog.drawerText", {
+              fields: FIELD_FLAGS.filter((key) => people.person_fields?.[key]).length,
+              roles: people.roles_to_function?.enabled ? tPeople("fieldsDialog.rolesOn") : tPeople("fieldsDialog.rolesOff"),
+            })}</p>
+            <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onFields}
+              data-help-id="hitobito_people_fields">{tPeople("fieldsDialog.drawerButton")}</button>
           </section>
         ) : null}
 

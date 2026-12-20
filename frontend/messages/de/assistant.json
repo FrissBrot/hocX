@@ -1,5 +1,5 @@
 {
-  "button": "Assistent",
+  "button": "Fragen",
   "buttonAria": "Assistent öffnen ({shortcut})",
   "panel": {
     "title": "Assistent",
@@ -99,12 +99,11 @@
     "intro": "Der Assistent hilft Mitgliedern bei der Bedienung von hocX. Er kennt die hocX-Hilfe, zeigt den Weg zur richtigen Seite und erklärt fehlende Rechte.",
     "docsLink": "Hilfe zum Assistenten",
     "switchLabel": "Assistent für die Organisation einschalten",
-    "privacyTitle": "Was der Assistent sieht",
     "privacy": {
-      "0": "Die Frage, den Bereich der Seite und die Sprache. Keine Inhalte eurer Organisation (keine Pendenzen, Protokolle, Personen, Dateien).",
-      "1": "Ohne Verlauf werden Fragen und Antworten nicht gespeichert; hocX zählt nur, wie viele Fragen gestellt wurden. Mit Verlauf speichert hocX sie 7 oder 30 Tage, nur für die Person selbst.",
-      "2": "Beantwortet wird von einem europäischen KI-Anbieter{provider, select, none {} other { ({provider})}}, ohne Training mit euren Fragen.",
-      "3": "Wer fragen darf, legt das Recht «Assistent nutzen» in den Rollen fest (Standard: alle Rollen)."
+      "0": "Sieht nur, was die fragende Person sehen darf.",
+      "1": "Nie vertrauliche Inhalte ohne Bestätigung.",
+      "2": "Namen, Kontakte und Beträge gehen nur als Platzhalter hinaus.",
+      "3": "Beantwortet von einem europäischen oder Schweizer KI-Anbieter."
     },
     "ack": "Ich habe zur Kenntnis genommen, dass Fragen an einen externen KI-Anbieter gehen.",
     "save": "Speichern",
@@ -127,6 +126,7 @@
       "bar": "{used, number} von {quota, number} Fragen diesen Monat",
       "kpiLabel": "Verbrauch des Assistenten",
       "used": "Verbraucht",
+      "quota": "Kontingent",
       "remaining": "Noch übrig",
       "help": "Hilfe",
       "data": "Daten",
@@ -135,7 +135,6 @@
       "free": "{count, plural, one {# Hilfe-Frage lief} other {# Hilfe-Fragen liefen}} ohne Kontingent (Tageslimit je Person).",
       "historyTitle": "Letzte Monate",
       "month": "Monat",
-      "questions": "Antworten",
       "privacy": "Gezählt wird je Organisation, nicht je Person. Das Kontingent beginnt jeden Kalendermonat neu.",
       "limitReached": "Die Monatsgrenze eurer Organisation ist erreicht. Der Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.",
       "compositionTitle": "Zusammensetzung des Kontingents",
@@ -144,21 +143,23 @@
       "compositionSum": "Fragen je Monat",
       "compositionPlan": "Im Abo enthalten",
       "compositionPackage": "Paket «{name}» ({credits} Fragen)",
-      "compositionTotal": "Kontingent"
+      "compositionTotal": "Kontingent",
+      "expires": "Verfällt am",
+      "tariffNote": "zählt wie {tariff, number}",
+      "tariffCount": "{count, number} × wie {tariff, number}"
     },
     "data": {
       "title": "Fragen zu euren Daten",
       "intro": "Zusätzlich zur Hilfe kann der Assistent Fragen zu Inhalten eurer Organisation beantworten, z. B. «Welche Pendenzen sind überfällig?». Standard: aus.",
-      "privacyTitle": "Was dabei hinausgeht",
       "privacy": {
-        "0": "Die Frage und Auszüge aus Pendenzen, Protokollen, Terminen, Listen und Dateitexten bis zur Stufe «intern» – nur was die fragende Person selbst sehen darf.",
-        "1": "Namen, Kontaktangaben, Beträge und Kennnummern ersetzt hocX immer durch Platzhalter und setzt sie erst in der Antwort wieder ein.",
-        "2": "Beantwortet wird vom KI-Anbieter{provider, select, none {} other { {provider}}}. Laut Vereinbarung mit dem Anbieter werden die Daten dort nicht gespeichert und nicht zum Training verwendet.",
-        "3": "Ohne Verlauf speichert hocX Fragen und Antworten nicht, gezählt wird nur die Anzahl. Mit Verlauf speichert hocX sie in hocX für die gewählte Frist, sichtbar nur für die Person selbst.",
-        "4": "Wer Fragen zu Daten stellen darf, legt das Recht «Assistent: Fragen zu Daten» in den Rollen fest."
+        "0": "Auszüge aus den freigegebenen Bereichen, anonymisiert.",
+        "1": "Namen und Kontakte als Platzhalter.",
+        "2": "Beträge als Platzhalter.",
+        "3": "Nur mit den Rechten der fragenden Person.",
+        "4": "Protokolliert, ohne Inhalt."
       },
       "switchLabel": "Fragen zu euren Daten einschalten",
-      "ack": "Ich habe zur Kenntnis genommen, dass Auszüge aus unseren Inhalten anonymisiert an einen externen KI-Anbieter gehen.",
+      "ack": "Wir erlauben, dass Auszüge aus unseren Inhalten anonymisiert an einen externen KI-Anbieter gehen.",
       "areasLabel": "Freigegebene Bereiche",
       "areas": {
         "protocols": "Protokolle",
@@ -166,9 +167,8 @@
         "events": "Termine",
         "files": "Dateien"
       },
-      "areasHelp": "Listen und Statistiken laufen unter Protokolle bzw. Termine.",
+      "areasHelp": "Listen und Statistiken laufen unter diesen Bereichen.",
       "confidentialLabel": "Vertrauliche Inhalte mit Bestätigung je Frage",
-      "confidentialHelp": "Ohne diesen Schalter bleiben vertrauliche Inhalte immer draussen. Mit ihm bietet der Assistent an, eine Frage mit vertraulichen Inhalten zu wiederholen – nur wenn die Person das bei der einzelnen Frage bestätigt; jede Bestätigung wird protokolliert.",
       "confidentialNeedsData": "Erst möglich, wenn Fragen zu euren Daten eingeschaltet sind.",
       "confidentialAck": "Ich habe zur Kenntnis genommen, dass nach Bestätigung je Frage auch vertrauliche Inhalte anonymisiert an den KI-Anbieter gehen.",
       "save": "Speichern",
@@ -186,7 +186,16 @@
         "confidentialAckRequired": "Bitte bestätige den Hinweis zu vertraulichen Inhalten.",
         "areasRequired": "Wähle mindestens einen Bereich.",
         "unavailable": "Fragen zu Daten sind zurzeit nicht verfügbar."
-      }
+      },
+      "defaultOff": "Standard aus",
+      "needsStep1": "Braucht Schritt 1.",
+      "switchHelp": "z. B. «Welche Pendenzen sind offen?»",
+      "confidentialTitle": "Vertrauliche Inhalte",
+      "confidentialSub": "Nur für Personen mit Freigabe «vertraulich» und zweitem Faktor.",
+      "confidentialNote": "Vertrauliche Auszüge gehen nur nach einer Bestätigung je Frage hinaus, anonymisiert und protokolliert.",
+      "financeLabel": "Fragen zu Finanzzahlen",
+      "financeHelp": "Standard aus · nur Summen und Anzahlen (siehe Einstellungen › Finanzen)",
+      "financeNeedsConfidential": "Erst möglich, wenn vertrauliche Inhalte eingeschaltet sind."
     },
     "usageMoved": "Verbrauch, Kontingent und Pakete: Abo & Nutzung › Assistent",
     "history": {
@@ -204,7 +213,17 @@
       "save": "Speichern",
       "saved": "Gespeichert.",
       "saveFailed": "Speichern fehlgeschlagen."
-    }
+    },
+    "stepsIntro": "Alles ist ab Werk aus. Jeder Schritt baut auf dem vorigen auf.",
+    "step1Title": "KI-Assistent",
+    "defaultOff": "Standard aus",
+    "switchHelp": "Hilfe zu hocX, für alle mit Zugang",
+    "ackRequired": "Bitte bestätige den Hinweis zu Fragen an den KI-Anbieter.",
+    "statusOn": "Aktiv",
+    "statusOff": "Aus",
+    "statusNotBooked": "Nicht im Abo",
+    "discard": "Verwerfen",
+    "enabledSaved": "Assistent eingeschaltet. Mitglieder sehen ihn ab sofort."
   },
   "steps": {
     "label": "Fortschritt",
@@ -277,7 +296,8 @@
     "ask": "Mit vertraulichen Inhalten fragen",
     "used": "Erneut gefragt.",
     "withConfidential": "mit vertraulichen Inhalten",
-    "context": "{count, plural, one {Dazu käme eine frühere Antwort mit vertraulichen Inhalten aus dieser Unterhaltung.} other {Dazu kämen # frühere Antworten mit vertraulichen Inhalten aus dieser Unterhaltung.}}"
+    "context": "{count, plural, one {Dazu käme eine frühere Antwort mit vertraulichen Inhalten aus dieser Unterhaltung.} other {Dazu kämen # frühere Antworten mit vertraulichen Inhalten aus dieser Unterhaltung.}}",
+    "objectsShow": "{count, plural, one {Betroffenes Objekt anzeigen} other {# betroffene Objekte anzeigen}}"
   },
   "history": {
     "open": "Verlauf",
@@ -296,5 +316,11 @@
     "deleteAllTitle": "Ganzen Verlauf löschen?",
     "deleteAllMessage": "Alle deine gespeicherten Unterhaltungen mit dem Assistenten werden gelöscht.",
     "back": "Zur Unterhaltung"
+  },
+  "usage": {
+    "nearlyEmpty": "Noch {remaining, number} von {quota, number} Fragen diesen Monat · bald aufgebraucht",
+    "emptyTitle": "Kontingent aufgebraucht",
+    "emptyText": "Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Hilfe-Fragen zur Bedienung gehen weiter, mit einem Tageslimit je Person.",
+    "requestPackage": "Paket anfragen"
   }
 }

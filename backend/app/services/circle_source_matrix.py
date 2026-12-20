@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.element_types import element_type_code
@@ -286,11 +286,12 @@ def _plans(db: Session, source: CircleSource, snap: Snapshot) -> tuple[list[base
         return [base._Plan(circle=circle, entry_id=None, name=None, desired=desired) for circle in circles], None
     by_key = {circle.source_key: circle for circle in circles if circle.source_key is not None}
     plans = []
-    for column_id in sorted(snap.stable, key=lambda key: list(snap.columns).index(key) if key in snap.columns else 0):
+    stable = snap.stable
+    for column_id in sorted(stable, key=lambda key: list(snap.columns).index(key) if key in snap.columns else 0):
         name = (snap.titles.get(column_id) or "")[: base.NAME_MAX].strip() or f"Spalte {column_id[-8:]}"
         circle = by_key.get(column_id)
         plans.append(base._Plan(circle=circle, entry_id=None, name=name, desired=snap.people(column_id), key=column_id, restore=True))
-    return plans, set(snap.stable)
+    return plans, set(stable)
 
 
 def _diffs(db: Session, source: CircleSource, snap: Snapshot) -> list[base._Diff]:
@@ -586,9 +587,16 @@ def bind_row(db: Session, actor: CurrentUser, circle: Circle, *, template_elemen
     return circle
 
 
-def create_column_set(db: Session, actor: CurrentUser, *, template_element_id: uuid.UUID, block_key: str, row_id: str) -> CircleSource:
-    """Je Spalte der Matrix ein Kreis (Personen aus der Zeile)."""
+def create_column_set(db: Session, actor: CurrentUser, *, template_element_id: uuid.UUID, block_key: str, row_id: str,
+                      column_ids: list[str] | None = None) -> CircleSource:
+    """Je Spalte der Matrix ein Kreis (Personen aus der Zeile). Ohne ``column_ids`` alle Spalten mit fester
+    Kennung als Kreis-Satz, auch später dazukommende. Mit ``column_ids`` (1.18, Häkchen im Dialog) wird je
+    gewählter Spalte ein eigener Kreis angelegt und an diese Spalte gebunden (Name = Spaltentitel, bei
+    gleichem Namen «(2)»); später dazukommende Spalten ergeben dann keinen Kreis."""
     anchor = resolve_anchor(db, actor.current_tenant_id, template_element_id=template_element_id, block_key=block_key, row_id=row_id)
+    if column_ids is not None:
+        return _create_chosen_columns(db, actor, anchor, template_element_id=template_element_id, block_key=block_key, row_id=row_id,
+                                      column_ids=list(dict.fromkeys(column_ids)))
     source = CircleSource(tenant_id=anchor.template.tenant_id, kind=KIND_COLUMNS, created_by=actor.user_id)
     _set_anchor(source, anchor, row_id=row_id, column_id=None, block_key=block_key)
     db.add(source)
@@ -599,6 +607,34 @@ def create_column_set(db: Session, actor: CurrentUser, *, template_element_id: u
     _initial_sync(db, actor, source, anchor.template)
     db.commit()
     return source
+
+
+def _create_chosen_columns(db: Session, actor: CurrentUser, anchor: "Anchor", *, template_element_id: uuid.UUID, block_key: str,
+                           row_id: str, column_ids: list[str]) -> CircleSource:
+    known = _template_column_ids(_definition_block(db, anchor.template_element, block_key))
+    if not column_ids or any(key not in known and not key.startswith("gen-l-") for key in column_ids):
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "circle_source_column_invalid", "Diese Spalten haben keine feste Kennung.")
+    options_block = next((b for b in options(db, actor.current_tenant_id, anchor.template.public_id)["blocks"]
+                          if b["block_key"] == block_key and b["template_element_id"] == template_element_id), None)
+    titles = {column["id"]: column["title"] for column in (options_block or {}).get("columns", [])}
+    latest = latest_closed_protocol(db, anchor.template.tenant_id, anchor.template.id)
+    probe = CircleSource(tenant_id=anchor.template.tenant_id, kind=KIND_COLUMNS, template_element_id=anchor.template_element.id,
+                         matrix_block_key=block_key, matrix_row_id=row_id)
+    snap = snapshot(db, probe, latest) if latest is not None else None
+    first: CircleSource | None = None
+    refs: list[Circle] = []
+    for key in column_ids:
+        title = ((snap.titles.get(key) if snap else None) or titles.get(key) or "").strip()
+        name = base._unique_name(db, anchor.template.tenant_id, title or f"Spalte {key[-8:]}")
+        circle = Circle(tenant_id=anchor.template.tenant_id, name=name)
+        db.add(circle)
+        db.flush()
+        bind_row(db, actor, circle, template_element_id=template_element_id, block_key=block_key, row_id=row_id, column_id=key)
+        refs.append(circle)
+        first = first or db.get(CircleSource, circle.source_id)
+    assert first is not None
+    first._chosen_circles = refs  # type: ignore[attr-defined]  # nur für die Antwort der Route
+    return first
 
 
 # ── Lesen (Auswahl, Vorschau, Kennzeichen) ───────────────────────────────────────────────────
@@ -633,6 +669,17 @@ def options(db: Session, tenant_id: int, template_id: uuid.UUID) -> dict[str, An
     return {"template_id": template.public_id, "template_name": template.name, "blocks": result}
 
 
+def _taken_names(db: Session, tenant_id: int, names: list[str]) -> dict[str, uuid.UUID]:
+    """Bestehende Kreise (ohne eingefrorene Kopien) mit gleichem Namen: Name (klein) → public_id."""
+    wanted = {name.strip().lower() for name in names if name.strip()}
+    if not wanted:
+        return {}
+    rows = db.execute(select(Circle.name, Circle.public_id).where(
+        Circle.tenant_id == tenant_id, Circle.frozen_from_id.is_(None), func.lower(func.btrim(Circle.name)).in_(wanted),
+    ).order_by(Circle.id)).all()
+    return {name.strip().lower(): public_id for name, public_id in rows}
+
+
 def preview(db: Session, tenant_id: int, *, kind: str, template_element_id: uuid.UUID, block_key: str, row_id: str, column_id: str | None,
             circle: Circle | None) -> dict[str, Any]:
     """Was eine Bindung heute ergäbe (Stand des jüngsten abgeschlossenen Protokolls) - schreibt nichts."""
@@ -652,9 +699,13 @@ def preview(db: Session, tenant_id: int, *, kind: str, template_element_id: uuid
     everyone = set().union(*(plan[2] for plan in plans)) if plans else set()
     info = base.people(db, tenant_id, everyone)
     persons = [info[pid] for pid in everyone if pid in info]
+    taken = _taken_names(db, tenant_id, [name for name, _key, _ids in plans]) if kind == KIND_COLUMNS else {}
     return {
         "circles": [
-            {"name": name, "column_id": key, "existing_circle_id": circle.public_id if (circle and kind == KIND_ROW) else None,
+            {"name": name, "column_id": key,
+             "existing_circle_id": circle.public_id if (circle and kind == KIND_ROW) else taken.get(name.lower()),
+             # Gleicher Name wie ein bestehender Kreis: neuer Kreis bekommt «(2)» (Entscheid 9), der bestehende bleibt unberührt
+             "final_name": base._unique_name(db, tenant_id, name) if name.lower() in taken else None,
              "people": sorted((info[pid] for pid in ids if pid in info), key=lambda person: person.display_name.lower())}
             for name, key, ids in plans
         ],

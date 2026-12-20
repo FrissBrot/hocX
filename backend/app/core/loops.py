@@ -327,6 +327,18 @@ async def tenant_data_export_loop() -> None:
     )
 
 
+async def finance_archive_export_loop() -> None:
+    """Baut bestellte Finanzarchive vor der Organisations-Löschung und löscht abgelaufene
+    (services/data_export/finance_archive.py, 1.18 Paket 7)."""
+    from app.services.data_export import finance_archive
+
+    await run_advisory_locked_loop(
+        name="finance_archive_export",
+        interval_seconds=60,
+        task=finance_archive.process_pending,
+    )
+
+
 async def notification_dispatch_loop() -> None:
     """Versendet fällige Benachrichtigungen gebündelt per E-Mail (app/notifications/dispatch.py)."""
     from app.notifications import dispatch
@@ -334,11 +346,34 @@ async def notification_dispatch_loop() -> None:
     await run_advisory_locked_loop(name="notification_dispatch", interval_seconds=60, task=dispatch.run)
 
 
+async def finance_invoice_dispatch_loop() -> None:
+    """Versendet ausstehende QR-Rechnungen per E-Mail mit PDF-Anhang (app/notifications/invoice_dispatch.py)."""
+    from app.notifications import invoice_dispatch
+
+    await run_advisory_locked_loop(name="finance_invoice_dispatch", interval_seconds=60, task=invoice_dispatch.run)
+
+
+async def finance_dues_issue_loop() -> None:
+    """Stellt Beitragsläufe im Status 'issuing' aus: je Lauf unter Advisory-Lock in 50er-Portionen,
+    idempotent je Zeile; Abbruch/Fortsetzen ohne Doppelrechnung (services/dues_service.py)."""
+    from app.services import dues_service
+
+    await run_advisory_locked_loop(name="finance_dues_issue", interval_seconds=15, task=dues_service.run_issue_job)
+
+
 async def todo_reminders_loop() -> None:
     """Legt einmal täglich ab 07:00 die Erinnerungen «fällig in 3 Tagen» und «überfällig» an."""
     from app.notifications import todos as todo_notifications
 
     await run_advisory_locked_loop(name="todo_reminders", interval_seconds=30 * 60, task=todo_notifications.scan_reminders)
+
+
+async def finance_reminders_loop() -> None:
+    """Legt täglich ab 06:00 für überfällige Rechnungen je Stufe eine Zahlungserinnerung an; im
+    Auto-Modus sofort über finance_invoice_dispatch versandfertig (services/invoice_reminder_service.py)."""
+    from app.services import invoice_reminder_service
+
+    await run_advisory_locked_loop(name="finance_reminders", interval_seconds=30 * 60, task=invoice_reminder_service.scan)
 
 
 async def file_trash_purge_loop() -> None:
@@ -630,6 +665,13 @@ async def assistant_models_check_loop() -> None:
     await run_advisory_locked_loop(name="assistant_models_check", interval_seconds=24 * 60 * 60, task=reconcile.run_models)
 
 
+async def close_check_rule_review_loop() -> None:
+    """Abschluss-Check (1.18): Selbstkorrektur der Regeln aus Zählern ohne Inhalt (täglich, idempotent)."""
+    from app.services.close_check import review
+
+    await run_advisory_locked_loop(name="close_check_rule_review", interval_seconds=24 * 60 * 60, task=review.run)
+
+
 async def nonprofit_lifecycle_loop() -> None:
     """hocX Nonprofit (services/nonprofit_lifecycle_service.py): täglich Nur-Lesen nach Entzug und
     Ende der bezahlten Periode, Erinnerung 30 Tage vor Ablauf der Zulassung, Ablaufmeldung an die
@@ -748,6 +790,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     assistant_credits_loop,
     assistant_reconcile_loop,
     assistant_models_check_loop,
+    close_check_rule_review_loop,
     contact_history_purge_loop,
     photo_display_cache_cleanup_loop,
 )
@@ -771,7 +814,11 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     hitobito_sync_loop,
     hitobito_events_sync_loop,
     tenant_data_export_loop,
+    finance_archive_export_loop,
     notification_dispatch_loop,
+    finance_invoice_dispatch_loop,
+    finance_dues_issue_loop,
+    finance_reminders_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,

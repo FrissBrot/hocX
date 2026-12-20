@@ -115,11 +115,12 @@ def test_call_retries_once_with_fallback_on_unusable_reply(monkeypatch):
     monkeypatch.setattr(service, "within_limit", lambda *args, **kwargs: True)
     stage = settings_service.StageModel(model="primary", fallback="backup", max_tokens=300, weight_in=1, weight_out=1, tariff=1, price_in=0, price_out=0)
     request = ChatRequest(model="primary", system="s", user="u", max_tokens=300, schema={"type": "object"}, schema_name="x")
-    result = service._call(stage, request)
-    assert seen == ["primary", "backup"] and service._json(result) == {"ok": True}
+    # _call_json (1.18): nachsichtig gelesen, bei unbrauchbarem JSON einmal das Ersatzmodell der Stufe
+    assert service._call_json(stage, request, service._Usage(), counts=True) == {"ok": True}
+    assert seen == ["primary", "backup"]
     # ohne Rückfallmodell bleibt es beim Fehler, ohne dritten Versuch
     seen.clear()
     solo = settings_service.StageModel(model="primary", fallback=None, max_tokens=300, weight_in=1, weight_out=1, tariff=1, price_in=0, price_out=0)
     with pytest.raises(provider.ProviderError):
-        service._call(solo, request)
+        service._call_json(solo, request, service._Usage(), counts=True)
     assert seen == ["primary"]

@@ -45,12 +45,16 @@ function makeData(overrides: Partial<EventAttendance> = {}): EventAttendance {
     rsvp_deadline_hours: null,
     effective_deadline_hours: 24,
     deadline_at: null,
+    rsvp_deadline_at: null,
     can_manage: true,
     list_visible: true,
+    attendance_list_visible: null,
+    attendance_list_visible_effective: true,
     counts: { invited: 3, accepted: 1, declined: 1, open: 1, present: 0, late: 0, excused: 0, absent: 0 },
     rows: [row("Anna", { rsvp: "accepted" }), row("Beat", { rsvp: "declined", reason: { category: "holiday", note: null } }), row("Carla")],
     me: null,
     protocols: [],
+    contact: null,
     ...overrides,
   };
 }
@@ -81,6 +85,17 @@ describe("EventAttendanceTab", () => {
       fireEvent.click(toggle);
     });
     expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/attendance/settings", { method: "PUT", body: JSON.stringify({ attendance_enabled: true }) });
+  });
+
+  it("Einstellungen: «überschrieben» erscheint nur bei abweichender Sichtbarkeit", () => {
+    const def = renderTab(makeData({ attendance_list_visible: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    expect(screen.queryByText("überschrieben")).toBeNull();
+    def.unmount();
+
+    renderTab(makeData({ attendance_list_visible: false, attendance_list_visible_effective: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    expect(screen.getByText("überschrieben")).toBeInTheDocument();
   });
 
   it("vor Beginn: Rückmeldungen mit Filter, ohne Status-Knöpfe, Hinweis auf den Beginn", () => {
@@ -175,6 +190,13 @@ describe("EventAttendanceTab", () => {
     expect(screen.getByText("Kommst du an «Gesamtprobe»?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ich komme" })).toBeInTheDocument();
     expect(screen.getByText("Die Liste der Eingeladenen ist in deiner Organisation nur für die Leitung sichtbar.")).toBeInTheDocument();
+  });
+
+  it("Mitglied nach Anmeldeschluss: statt der Knöpfe die Ansprechperson, keine Rückmeldung mehr", () => {
+    renderTab(makeData({ can_manage: false, list_visible: false, rows: [], me: row("Ich"), rsvp_deadline_at: "2020-01-01T12:00:00+01:00", contact: "Anna Bucher" }));
+    expect(screen.getByText(/Rückmeldung nicht mehr möglich · Anmeldeschluss war .*\. Fragen an Anna Bucher\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ich komme" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ich komme nicht" })).toBeNull();
   });
 });
 

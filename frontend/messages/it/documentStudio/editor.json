@@ -361,6 +361,18 @@
     "transactions_list": {
       "description": "Movimenti con subtotali.",
       "name": "Elenco movimenti"
+    },
+    "members_addresses": {
+      "description": "Membri con blocco indirizzo su più righe.",
+      "name": "Elenco indirizzi"
+    },
+    "members_functions": {
+      "description": "Membri raggruppati per funzione.",
+      "name": "Funzioni"
+    },
+    "annual_accounts_standard": {
+      "name": "Conto annuale",
+      "description": "Frontespizio, bilancio, conto economico e campo firma per la revisione."
     }
   },
   "toolbar": {

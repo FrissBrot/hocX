@@ -102,7 +102,7 @@ class UserService:
             tenant.id: tenant
             for tenant in db.scalars(select(Tenant).where(Tenant.id.in_({user.tenant_id for user in users})))
         }
-        roles = role_service.roles_by_user(db, [user.id for user in users])
+        roles = role_service.assignments_by_user(db, [user.id for user in users])
         # Nur ob ein Faktor existiert (MFA-Status in «Logins & Rollen»), keine Faktordetails.
         with_mfa = set(
             db.scalars(select(UserMfaFactor.user_id).where(UserMfaFactor.user_id.in_([user.id for user in users])).distinct())
@@ -124,7 +124,7 @@ class UserService:
                     id=user.public_id,
                     tenant_id=tenant.public_id,
                     tenant_name=tenant.name,
-                    roles=[role_service.role_ref(role) for role in roles.get(user.id, [])],
+                    roles=[role_service.role_ref(role, expires_at) for role, expires_at in roles.get(user.id, [])],
                     first_name=user.first_name,
                     last_name=user.last_name,
                     display_name=user.display_name,
@@ -305,7 +305,7 @@ class UserService:
         if actor is not None and payload.login_enabled and not was_login_enabled:
             _ensure_dpa_for_login(db, actor.current_tenant_id)
         old_email = user.email
-        values = payload.model_dump(exclude_unset=True, exclude={"password", "role_ids", "system_role"})
+        values = payload.model_dump(exclude_unset=True, exclude={"password", "role_ids", "role_expirations", "system_role"})
         _drop_null_required(values)
         if "email" in values:
             values["email"] = values["email"].strip().lower() if values["email"] and values["email"].strip() else None
@@ -321,12 +321,26 @@ class UserService:
             # Keine Konto-Übernahme Höherberechtigter (Passwort, Login, E-Mail, Aktiv).
             role_service.ensure_can_manage_account(db, actor, user.id)
         roles = self._requested_roles(db, user.tenant_id, payload.role_ids, payload.system_role)
+        # Ablaufdaten je Rolle (1.18, Paket 7): public_id -> Zeitpunkt (None = unbefristet), nur für die
+        # Rollen dieser Zuweisung bzw. die bereits zugewiesenen. apply_role_expirations prüft, dass die
+        # Rolle zugewiesen und benutzerdefiniert ist (Systemrollen 400).
+        expirations_internal: dict[int, datetime | None] = {}
+        if payload.role_expirations:
+            scope = roles if roles is not None else role_service.resolve_roles(db, user.tenant_id, list(payload.role_expirations))
+            by_public = {r.public_id: r.id for r in scope}
+            for public_id, when in payload.role_expirations.items():
+                internal = by_public.get(public_id)
+                if internal is None:
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unbekannte Rolle")
+                expirations_internal[internal] = when
         if actor is not None:
             current_role_ids = {role.id for role in role_service.roles_by_user(db, [user.id]).get(user.id, [])}
             if (
                 payload.password
                 or (payload.login_enabled is not None and payload.login_enabled != bool(user.login_enabled))
                 or (roles is not None and {role.id for role in roles} != current_role_ids)
+                # Erteilen/Verlängern eines befristeten Rechts verlangt ebenfalls den 2. Faktor (Paket 7)
+                or bool(expirations_internal)
                 or (was_login_enabled and login_email_changes(user.email, values))
             ):
                 # Passwort setzen, Login und Rollen ändern = Konto- bzw. Rechtevergabe: frische
@@ -394,7 +408,8 @@ class UserService:
         from app.services.participant_service import _newly_left, _newly_returned
 
         # Austritt bzw. Wiedereintritt: alte Sitzungen und Einmal-Links enden (wie Deaktivieren)
-        newly_left = _newly_left(user, values) or _newly_returned(user, values)
+        returned = _newly_returned(user, values)
+        newly_left = _newly_left(user, values) or returned
         if payload.password or payload.is_active is False or payload.login_enabled is False or newly_left or (
             "email" in values and (values["email"] or "") != (user.email or "").strip().lower()
         ):
@@ -417,6 +432,9 @@ class UserService:
                 self.repository.update(db, user, values)
             if roles is not None:
                 role_service.set_user_roles(db, actor, user, roles)
+            # Nach dem Zuweisen: Ablaufdaten einzelner Rollen setzen/entfernen (1.18, Paket 7).
+            if expirations_internal:
+                role_service.apply_role_expirations(db, actor, user, expirations_internal)
 
         if payload.is_active is not None:
             self.access_service.sync_user_access_from_participants(db, user_id=user.id, tenant_id=user.tenant_id)
@@ -430,6 +448,11 @@ class UserService:
         if was_login_enabled and "email" in values:
             # Login-E-Mail geändert: Hinweis an die bisherige Adresse (Audit Bereich 05)
             account_notifications.notify_email_changed(db, user, old_email, by_admin=actor is None or actor.user_id != user.id)
+        if returned:
+            # Wiedereintritt: offenen/abgelehnten Löschvorschlag für die Kontaktdaten entfernen (P7).
+            from app.services import tenant_retention_service
+
+            tenant_retention_service.drop_contact_exit_proposals(db, user.tenant_id, user.id)
         db.commit()
         return self._read_model(db, user)
 

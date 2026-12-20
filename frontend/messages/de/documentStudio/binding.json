@@ -102,7 +102,14 @@
     "status_code": "Status (Code)",
     "tag": "Tag",
     "task": "Aufgabe",
-    "title": "Titel"
+    "title": "Titel",
+    "nickname": "Übername",
+    "phone_mobile": "Mobile",
+    "address_block": "Adressblock",
+    "street": "Strasse",
+    "zip": "PLZ",
+    "town": "Ort",
+    "birthdate": "Geburtsdatum"
   },
   "bindingGroup": {
     "brand": "Corporate Design",
@@ -252,7 +259,19 @@
     "spezial_count2": "Spezial Zahl 2",
     "spezial_count3": "Spezial Zahl 3",
     "yes": "Nur Ja",
-    "no": "Nur Nein"
+    "no": "Nur Nein",
+    "nickname": "Übername",
+    "phone_mobile": "Mobile",
+    "address_block": "Adressblock",
+    "street": "Strasse",
+    "zip": "PLZ",
+    "town": "Ort",
+    "birthdate": "Geburtsdatum",
+    "finance_group_year": "Jahresvergleich je Gruppe",
+    "finance_month_trend": "Monatsverlauf (Jahr vs. Vorjahr)",
+    "finance_projection": "Hochrechnung",
+    "finance_open_items": "Offene und überfällige Posten",
+    "finance_account_balance": "Saldo je Geldkonto"
   },
   "fields": {
     "addBinding": "+ Datenfeld",

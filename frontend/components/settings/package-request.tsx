@@ -1,11 +1,12 @@
 "use client";
 
+import "@/app/styles/package-request.css";
+
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
@@ -71,14 +72,16 @@ export function PackageRequestPanel({ kind }: { kind: PackageRequestKind }) {
   const pending = state.items.find((item) => item.kind === kind && item.status === "open") ?? null;
   const last = state.items.find((item) => item.kind === kind && item.status !== "open") ?? null;
 
-  function optionLabel(option: AssistantOption | StorageOption): string {
-    const amount = "credits" in option
+  function optionAmount(option: AssistantOption | StorageOption): string {
+    return "credits" in option
       ? t("questionsPerMonth", { count: option.credits, value: formatInteger(option.credits, locale) })
       : formatFileSize(option.bytes, locale);
-    const price = option.price_monthly_rp !== null
+  }
+
+  function optionPrice(option: AssistantOption | StorageOption): string | null {
+    return option.price_monthly_rp !== null
       ? t("pricePerMonth", { price: formatRappen(option.price_monthly_rp, locale) })
       : option.price_yearly_rp !== null ? t("pricePerYear", { price: formatRappen(option.price_yearly_rp, locale) }) : null;
-    return price ? `${option.name} · ${amount} · ${price}` : `${option.name} · ${amount}`;
   }
 
   function openDialog() {
@@ -105,7 +108,7 @@ export function PackageRequestPanel({ kind }: { kind: PackageRequestKind }) {
   }
 
   async function withdraw(item: PackageRequestItem) {
-    if (!(await confirm({ message: t("withdrawConfirm"), confirmLabel: t("withdraw"), tone: "danger" }))) return;
+    if (!(await confirm({ message: t("withdrawConfirm"), confirmLabel: t("withdraw") }))) return;
     setBusy(true);
     try {
       setState(await browserApiFetch<PackageRequestState>(`${PACKAGE_REQUESTS_API}/${item.id}/withdraw`, { method: "POST" }));
@@ -143,12 +146,19 @@ export function PackageRequestPanel({ kind }: { kind: PackageRequestKind }) {
       <Modal open={open} title={t(`title.${kind}`)} onClose={() => setOpen(false)}>
         <div className="section-stack">
           <p className="muted">{t("intro")}</p>
-          <label className="field-stack">
-            <span className="field-label">{t("package")}</span>
-            <Select value={code} onChange={(event) => setCode(event.target.value)}>
-              {options.map((option) => <option key={option.code} value={option.code}>{optionLabel(option)}</option>)}
-            </Select>
-          </label>
+          <fieldset className="fieldset-plain package-request-options">
+            <legend className="field-label">{t("package")}</legend>
+            {options.map((option) => (
+              <label key={option.code} className={code === option.code ? "package-request-option is-selected" : "package-request-option"}>
+                <input type="radio" name={`package-request-${kind}`} value={option.code} checked={code === option.code} onChange={() => setCode(option.code)} />
+                <span className="package-request-option-text">
+                  <strong>{option.name}</strong>
+                  <span className="muted">{optionAmount(option)}</span>
+                </span>
+                {optionPrice(option) ? <span className="num package-request-option-price">{optionPrice(option)}</span> : null}
+              </label>
+            ))}
+          </fieldset>
           <label className="field-stack">
             <span className="field-label">{t("quantity")}</span>
             <input type="number" min={1} max={state.max_quantity} step={1} value={quantity}

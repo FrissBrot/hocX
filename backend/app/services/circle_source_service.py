@@ -112,9 +112,13 @@ def _now() -> datetime:
 # ── Laden (immer mandantengebunden) ──────────────────────────────────────────────────────────
 
 
-def get_definition(db: Session, tenant_id: int, list_id: uuid.UUID) -> ListDefinition:
+def get_definition(db: Session, tenant_id: int, list_id: uuid.UUID, actor: Any = None) -> ListDefinition:
+    """Liste des Mandanten; mit ``actor`` nur, wenn die Person ihre Stufe sieht (1.18, P5: eine
+    vertrauliche Liste ohne Stufe gilt wie unbekannt - auch für Vorschau und Filter)."""
+    from app.services import list_classification
+
     definition = db.scalar(select(ListDefinition).where(ListDefinition.public_id == list_id, ListDefinition.tenant_id == tenant_id))
-    if definition is None:
+    if definition is None or (actor is not None and not list_classification.can_see(actor, definition)):
         raise _error(status.HTTP_404_NOT_FOUND, "circle_source_list_not_found", "Liste nicht gefunden")
     return definition
 
@@ -760,6 +764,75 @@ def after_list_change(db: Session, actor: CurrentUser | None, definition: ListDe
         record_system_error(db, exc=exc, tenant_id=definition.tenant_id)
 
 
+def _audit_held(db: Session, source: CircleSource, diff: _Diff, reason: str) -> None:
+    audit.log(
+        db, action="circle.sync_held", tenant_id=source.tenant_id, entity_type="circle",
+        entity_id=diff.circle.id if diff.circle is not None else None,
+        details={"source": source.id, "list": source.list_definition_id, "reason": reason, "added": len(diff.added), "held": True},
+        commit=False,
+    )
+
+
+def _recently_held(db: Session, tenant_id: int, circle_id: int) -> bool:
+    """Wurde dieser Kreis in den letzten ~20 h schon als zurückgehalten gemeldet? (gegen
+    Benachrichtigungs-Flut, wenn ein über der Grenze liegender Kreis Abgleich für Abgleich hält)."""
+    from sqlalchemy import text as _sql
+
+    return db.scalar(
+        _sql(
+            "SELECT 1 FROM audit_log WHERE tenant_id = :t AND action = 'circle.sync_held'"
+            " AND entity_type = 'circle' AND entity_id = :c AND created_at > now() - interval '20 hours' LIMIT 1"
+        ),
+        {"t": tenant_id, "c": circle_id},
+    ) is not None
+
+
+def _notify_held(db: Session, tenant_id: int, diff: _Diff) -> None:
+    from app.notifications import publish
+
+    if diff.circle is None:
+        return
+    recipients = circle_managers(db, tenant_id)
+    if not recipients:
+        return
+    publish(
+        db, kind="circle.sync_held", tenant_id=tenant_id, recipient_ids=recipients, subject_id=diff.circle.id,
+        payload={"circle_id": str(diff.circle.public_id), "added": len(diff.added)},
+    )
+
+
+def sync_bound_list_held(db: Session, definition: ListDefinition, *, actor: CurrentUser | None = None, reason: str) -> int:
+    """P6 (Rollen → Funktion): gebundene Kreise einer Liste aus dem hitobito-Abgleich nachführen.
+    Bringt ein einzelner Lauf ohne Kreis-Recht mehr als ``MASS_LIMIT`` neue Mitglieder in einen Kreis,
+    wird dieser Kreis **zurückgehalten** (Audit ``circle.sync_held``, Meldung an die Kreis-Verwaltung)
+    statt angewendet; die übrigen Kreise laufen normal. Gleicht eine kreisberechtigte Person selbst ab
+    (``actor`` mit ``reading_circles.manage``), wird übernommen – das ist zugleich die Übernahme eines
+    zurückgehaltenen Abgleichs (Muster #438). Gibt die Zahl zurückgehaltener Kreise zurück. Ohne Commit."""
+    sources = sources_of_list(db, definition.tenant_id, definition.id)
+    if not sources:
+        return 0
+    has_right = actor is not None and actor.can(P.READING_CIRCLES_MANAGE)
+    held = 0
+    for source in sources:
+        if source.kind in MATRIX_KINDS or source.list_definition_id is None:
+            continue
+        db.execute(select(CircleSource.id).where(CircleSource.id == source.id).with_for_update())
+        diffs = _diffs(db, source, definition, _entries(db, definition.id))
+        over_limit = [diff for diff in diffs if diff.changed and len(diff.added) > MASS_LIMIT]
+        if over_limit and not has_right:
+            held_ids = {id(diff) for diff in over_limit}
+            for diff in over_limit:
+                # Nur beim Eintritt in den gehaltenen Zustand melden/auditieren, nicht bei jedem Lauf.
+                if diff.circle is not None and not _recently_held(db, source.tenant_id, diff.circle.id):
+                    _audit_held(db, source, diff, reason)
+                    _notify_held(db, source.tenant_id, diff)
+            write_diffs(db, source, [diff for diff in diffs if id(diff) not in held_ids], actor=actor, reason=reason)
+            held += len(over_limit)
+        else:
+            write_diffs(db, source, diffs, actor=actor, reason=reason)
+    return held
+
+
 def archive_entry_circles(db: Session, actor: CurrentUser | None, entry: ListEntry, definition: ListDefinition) -> None:
     """Vor dem Löschen eines Eintrags einer Gruppenliste: seine Kreise archivieren (Mitglieder
     bleiben; der Fremdschlüssel setzt danach source_entry_id auf NULL). Ohne Commit."""
@@ -817,7 +890,7 @@ def bind_column(
 ) -> Circle:
     """Ein Kreis ← Personenspalte (neu binden oder Bindung ändern)."""
     _ensure_bindable(circle)
-    definition = get_definition(db, actor.current_tenant_id, list_id)
+    definition = get_definition(db, actor.current_tenant_id, list_id, actor)
     person = _column(definition, person_column, allowed=list_columns.PARTICIPANT_TYPES, field_name="person_column")
     filter_ = _validated_filter(definition, filter_column, filter_value, filter_option_id, filter_bool)
     filter_col = filter_.column
@@ -927,7 +1000,11 @@ def unbind(db: Session, actor: CurrentUser, circle: Circle, *, keep_members: boo
 
 def create_set(db: Session, actor: CurrentUser, *, list_id: uuid.UUID, label_column: str, person_column: str) -> CircleSource:
     """Je Eintrag einer Gruppenliste ein Kreis."""
-    definition = get_definition(db, actor.current_tenant_id, list_id)
+    from app.services import list_classification
+
+    definition = get_definition(db, actor.current_tenant_id, list_id, actor)
+    # Kreisnamen kämen aus der Bezeichnung: vertrauliche Liste gesperrt (1.18, P5)
+    list_classification.ensure_usable_as_source(definition, "circle_entries", db)
     label = _column(definition, label_column, allowed=SET_LABEL_TYPES, field_name="label_column")
     person = _column(definition, person_column, allowed=list_columns.PARTICIPANT_TYPES, field_name="person_column")
     source = CircleSource(
@@ -1012,10 +1089,14 @@ def list_editor_count(db: Session, tenant_id: int) -> int:
 def preview(
     db: Session, tenant_id: int, *, kind: str, list_id: uuid.UUID, person_column: str, label_column: str | None,
     filter_column: str | None, filter_value: str | None, circle: Circle | None,
-    filter_option_id: str | None = None, filter_bool: bool | None = None,
+    filter_option_id: str | None = None, filter_bool: bool | None = None, actor: Any = None,
 ) -> CircleSourcePreview:
     """Was eine Bindung heute ergäbe - schreibt nichts."""
-    definition = get_definition(db, tenant_id, list_id)
+    from app.services import list_classification
+
+    definition = get_definition(db, tenant_id, list_id, actor)
+    if kind != KIND_COLUMN:
+        list_classification.ensure_usable_as_source(definition, "circle_entries")
     person = _column(definition, person_column, allowed=list_columns.PARTICIPANT_TYPES, field_name="person_column")
     entries = _entries(db, definition.id)
     plans: list[tuple[str, int | None, set[int]]] = []
@@ -1061,7 +1142,8 @@ def _column_key(definition: ListDefinition | None, column_id: int | None) -> str
     return column.key if column else None
 
 
-def read_sources(db: Session, tenant_id: int, sources: list[CircleSource] | None = None) -> list[CircleSourceRead]:
+def read_sources(db: Session, tenant_id: int, sources: list[CircleSource] | None = None, viewer: Any = None) -> list[CircleSourceRead]:
+    """``viewer``: Name einer vertraulichen Liste nur, wenn die Person ihre Stufe sieht (1.18, P5)."""
     if sources is None:
         sources = list(db.scalars(select(CircleSource).where(CircleSource.tenant_id == tenant_id).order_by(CircleSource.id)))
     if not sources:
@@ -1095,7 +1177,7 @@ def read_sources(db: Session, tenant_id: int, sources: list[CircleSource] | None
         definition = definitions.get(source.list_definition_id) if source.list_definition_id else None
         result.append(CircleSourceRead(
             id=source.public_id, kind=source.kind, list_id=definition.public_id if definition else None,
-            list_name=definition.name if definition else None, person_column=_column_key(definition, source.person_column_id),
+            list_name=definition.name if definition and (viewer is None or _visible(viewer, definition)) else None, person_column=_column_key(definition, source.person_column_id),
             label_column=_column_key(definition, source.label_column_id), filter_column=_column_key(definition, source.filter_column_id),
             filter_value=source.filter_value, filter_option_id=source.filter_option_id, filter_bool=source.filter_bool,
             missing=definition is None, filter_missing=_source_filter(definition, source).missing,
@@ -1113,13 +1195,24 @@ def sources_by_id(db: Session, tenant_id: int, source_ids: Iterable[int]) -> dic
     return {source.id: read for source, read in zip(sources, reads)}
 
 
-def list_bindings(db: Session, tenant_id: int) -> list[ListCircleBinding]:
+def _visible(viewer: Any, definition: ListDefinition) -> bool:
+    from app.services import list_classification
+
+    return list_classification.can_see(viewer, definition)
+
+
+def list_bindings(db: Session, tenant_id: int, viewer: Any = None) -> list[ListCircleBinding]:
     """Kennzeichen an den Listen: welche Kreise sie steuern und welche Spalten gesperrt sind."""
     sources = list(db.scalars(
         select(CircleSource).where(CircleSource.tenant_id == tenant_id, CircleSource.list_definition_id.is_not(None)).order_by(CircleSource.id)
     ))
     if not sources:
         return []
+    if viewer is not None:
+        # Kennzeichen nur an Listen, die die Person sieht (1.18, P5)
+        hidden = {d.id for d in db.scalars(select(ListDefinition).where(
+            ListDefinition.id.in_({source.list_definition_id for source in sources}))) if not _visible(viewer, d)}
+        sources = [source for source in sources if source.list_definition_id not in hidden]
     reads = read_sources(db, tenant_id, sources)
     grouped: dict[uuid.UUID, ListCircleBinding] = {}
     for read in reads:
@@ -1256,7 +1349,8 @@ def restore_sources(
             source = CircleSource(
                 tenant_id=tenant_id, kind=row["kind"], matrix_block_key=str(row["matrix_block_key"])[:64],
                 matrix_row_id=str(row["matrix_row_id"])[:128],
-                matrix_column_id=str(row["matrix_column_id"])[:128] if row.get("matrix_column_id") and row["kind"] == KIND_MATRIX_ROW else None,
+                matrix_column_id=str(row["matrix_column_id"])[:128] if row.get("matrix_column_id") and row["kind"] == KIND_MATRIX_ROW
+                else str(row["matrix_column_id"])[:8000] if row.get("matrix_column_id") else None,  # je Spalte: Auswahl (1.18)
             )
             db.add(source)
             db.flush()

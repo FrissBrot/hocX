@@ -38,6 +38,7 @@ ENCRYPTED_COLUMNS: tuple[EncryptedColumn, ...] = (
     EncryptedColumn("user_mfa_factor", "secret_encrypted"),
     EncryptedColumn("calendar_feed", "token_encrypted"),
     EncryptedColumn("tenant_data_export", "password_encrypted"),
+    EncryptedColumn("finance_archive_export", "password_encrypted"),
     EncryptedColumn("caldav_profile_ticket", "secret_encrypted"),
     EncryptedColumn("platform_notification_settings", "ntfy_token_encrypted"),
     EncryptedColumn("platform_notification_settings", "status_token_encrypted"),

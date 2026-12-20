@@ -383,6 +383,8 @@ function TransactionSheet({
   const [saving, setSaving] = useState(false);
   // Belege (1.16): an einer neuen Buchung vorgemerkt (fotografieren und nach dem Speichern hochladen)
   const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
+  // Felder, die die lokale Beleg-OCR zuletzt gefüllt hat (Hinweis «aus Beleg · bitte prüfen»).
+  const [scanMark, setScanMark] = useState<{ amount: boolean; date: boolean; description: boolean }>({ amount: false, date: false, description: false });
   const receiptsModule = useReceiptsModule(true);
   const parsedAmount = parseAmountInput(amount);
   const parsed = parsedAmount ?? 0;
@@ -473,17 +475,20 @@ function TransactionSheet({
             { value: "expense", label: t("expense") },
           ]}
         />
-        <label className="field-stack">
+        <label className={`field-stack${scanMark.amount ? " finance-scan-marked" : ""}`}>
           <span className="field-label">{t("amountWithCurrencyLabel", { currency: account.currency_label })}</span>
-          <input className="mobile-amount-input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" />
+          <input className="mobile-amount-input" inputMode="decimal" value={amount} onChange={(event) => { setAmount(event.target.value); setScanMark((m) => (m.amount ? { ...m, amount: false } : m)); }} placeholder="0.00" />
+          {scanMark.amount ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
         </label>
-        <label className="field-stack">
+        <label className={`field-stack${scanMark.description ? " finance-scan-marked" : ""}`}>
           <span className="field-label">{t("txDescriptionLabel")}</span>
-          <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder={t("txDescriptionPlaceholder")} />
+          <input value={description} onChange={(event) => { setDescription(event.target.value); setScanMark((m) => (m.description ? { ...m, description: false } : m)); }} placeholder={t("txDescriptionPlaceholder")} />
+          {scanMark.description ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
         </label>
-        <label className="field-stack">
+        <label className={`field-stack${scanMark.date ? " finance-scan-marked" : ""}`}>
           <span className="field-label">{t("dateLabel")}</span>
-          <DateInput value={date} onChange={setDate} />
+          <DateInput value={date} onChange={(value) => { setDate(value); setScanMark((m) => (m.date ? { ...m, date: false } : m)); }} />
+          {scanMark.date ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
         </label>
         {categories.length > 0 ? (
           <div className="field-stack">
@@ -510,7 +515,24 @@ function TransactionSheet({
             <receiptsModule.ReceiptList transactionId={transaction.id} canWrite />
           </div>
         ) : (
-          <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={saving} />
+          <div className="field-stack">
+            <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={saving} />
+            <receiptsModule.ReceiptScanButton
+              file={receiptsModule.scannableReceipt(pendingReceipts)}
+              disabled={saving}
+              onApply={(result) => {
+                // Vorschläge der lokalen Beleg-OCR: nur leere Felder füllen, nichts überschreiben.
+                const fillAmount = result.amount_rappen !== null && amount.trim() === "";
+                // Datum nur übernehmen, solange es noch der Vorgabe (heute) entspricht – eine bewusste Eingabe bleibt.
+                const fillDate = Boolean(result.date) && date === todayIso();
+                const fillDesc = Boolean(result.vendor) && description.trim() === "";
+                if (fillAmount && result.amount_rappen !== null) setAmount((result.amount_rappen / 100).toFixed(2));
+                if (fillDate && result.date) setDate(result.date);
+                if (fillDesc && result.vendor) setDescription(result.vendor.slice(0, 200));
+                setScanMark({ amount: fillAmount, date: fillDate, description: fillDesc });
+              }}
+            />
+          </div>
         )}
       </div>
     </Modal>

@@ -657,7 +657,7 @@ def reopen(db: Session, fine_id: int, tenant_id: int) -> TodoFine | None:
             # Buchung in einem abgeschlossenen Geschäftsjahr (1.13): bleibt, Wiedereröffnen geht nicht
             from app.services import fiscal_year_service
 
-            if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
+            if fiscal_year_service.closed_year_for(db, tx.book_id, tx.transaction_date) is not None:
                 raise TodoFineError("fiscal_year_closed", "Die Buchung liegt in einem abgeschlossenen Geschäftsjahr")
             db.delete(tx)
     fine.status = "pending"

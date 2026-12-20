@@ -54,12 +54,20 @@ export type EventAttendance = {
   rsvp_deadline_hours: number | null;
   effective_deadline_hours: number | null;
   deadline_at: string | null;
+  /** Anmeldeschluss am Termin (1.18): fester Zeitpunkt (ISO), null = kein Schluss. */
+  rsvp_deadline_at: string | null;
   can_manage: boolean;
   list_visible: boolean;
+  /** Sichtbarkeit der An-/Abmeldeliste pro Termin (1.18): Einstellung am Termin (null = Vorgabe der
+   * Organisation) und der daraus wirksame Wert für den Schalter. */
+  attendance_list_visible: boolean | null;
+  attendance_list_visible_effective: boolean;
   counts: AttendanceCounts;
   rows: AttendanceRow[];
   me: AttendanceRow | null;
   protocols: { id: string; title: string | null; status: string }[];
+  /** Ansprechperson(en) des Termins; nur gesetzt, wenn nicht mehr an-/abgemeldet werden kann (Design 1.18). */
+  contact: string | null;
 };
 
 export type AttendanceSummaryItem = {
@@ -86,7 +94,12 @@ export type MyEventItem = {
   reason: AttendanceReason | null;
   deadline_at: string | null;
   can_respond: boolean;
+  /** Ansprechperson(en) des Termins; nur gesetzt, wenn nicht mehr geantwortet werden kann (Design 1.18). */
+  contact: string | null;
 };
+
+/** Antwortstatus einer Anmeldung für die Terminliste (Design 1.18). */
+export type AttendanceTaskStatus = "open" | "accepted" | "declined" | "closed";
 
 export type RsvpPayload = { rsvp: Rsvp | null; reason_category?: ReasonCategory | null; reason_note?: string | null };
 

@@ -39,7 +39,14 @@
     "left": "Austritt",
     "spezialCount1": "Spezial Zahl 1",
     "spezialCount2": "Spezial Zahl 2",
-    "spezialCount3": "Spezial Zahl 3"
+    "spezialCount3": "Spezial Zahl 3",
+    "nickname": "Übername",
+    "address": "Adresse",
+    "street": "Strasse",
+    "zip": "PLZ",
+    "town": "Ort",
+    "birthdate": "Geburtsdatum",
+    "priorYear": "Vorjahr"
   },
   "label": {
     "nextSession": "Nächste Sitzung",
@@ -65,7 +72,16 @@
     "byMonth": "Nach Monat",
     "openFines": "Offene Bussen",
     "agenda": "Traktanden",
-    "asOfPrefix": "Stand"
+    "asOfPrefix": "Stand",
+    "assets": "Aktiven",
+    "liabilities": "Passiven",
+    "income": "Ertrag",
+    "expense": "Aufwand",
+    "result": "Ergebnis",
+    "annualResult": "Jahresergebnis",
+    "carryforward": "Gewinn-/Verlustvortrag",
+    "clearingOpen": "Offene Umbuchungen",
+    "balanceCheck": "Differenz Aktiven/Passiven"
   },
   "month": {
     "1": "Januar",
@@ -213,7 +229,10 @@
       "event_attendance": "Anwesenheit an Terminen",
       "contact": "Kontaktdaten",
       "contact_history": "Kontaktdaten – Verlauf",
-      "assistant_history": "KI-Assistent – Verlauf"
+      "assistant_history": "KI-Assistent – Verlauf",
+      "invoices": "Rechnungen",
+      "invoice_payments": "Zahlungen",
+      "invoice_reminders": "Zahlungserinnerungen"
     },
     "col": {
       "first_name": "Vorname",
@@ -341,7 +360,14 @@
       "question": "Frage",
       "answer_kind": "Art der Antwort",
       "answer": "Antwort",
-      "confidential": "Vertraulich"
+      "confidential": "Vertraulich",
+      "number": "Nummer",
+      "issue_date": "Rechnungsdatum",
+      "paid": "Bezahlt",
+      "reference": "Referenz",
+      "paid_on": "Zahldatum",
+      "level": "Stufe",
+      "book": "Buch"
     },
     "file": {
       "workbook": "Auskunft",
@@ -407,6 +433,18 @@
       "protocolsWithoutPdf": "Abgeschlossene Protokolle ohne gespeichertes PDF (in hocX öffnen und als PDF exportieren):",
       "missingFiles": "Nicht enthalten, weil im Speicher nicht gefunden: {count} Datei(en)."
     },
-    "tenantReadme": "Gesamtexport von {tenant}, erstellt am {date}.\n\nTabellen (Excel): Mitglieder, Termine, Anwesenheit (Person × Sitzung), Bussen, Finanzen (ein Blatt je Konto), Aufgaben und im Ordner Listen je Liste eine Datei. Namen statt interner Nummern, Datum im Format TT.MM.JJJJ, Beträge als Zahl.\nProtokolle: das zuletzt erzeugte PDF jedes abgeschlossenen Protokolls.\n{files}\n\nZugangsdaten (Passwörter, Zwei-Faktor-Schlüssel, Links) sind nicht enthalten. Bitte sicher aufbewahren: die Datei enthält Personendaten."
+    "tenantReadme": "Gesamtexport von {tenant}, erstellt am {date}.\n\nTabellen (Excel): Mitglieder, Termine, Anwesenheit (Person × Sitzung), Bussen, Finanzen (ein Blatt je Konto), Aufgaben und im Ordner Listen je Liste eine Datei. Namen statt interner Nummern, Datum im Format TT.MM.JJJJ, Beträge als Zahl.\nProtokolle: das zuletzt erzeugte PDF jedes abgeschlossenen Protokolls.\n{files}\n\nZugangsdaten (Passwörter, Zwei-Faktor-Schlüssel, Links) sind nicht enthalten. Bitte sicher aufbewahren: die Datei enthält Personendaten.",
+    "finance": {
+      "folderJournal": "Journal",
+      "folderAnnual": "Jahresrechnungen",
+      "folderInvoices": "Rechnungen",
+      "balanceSheet": "Bilanz",
+      "incomeStatement": "Erfolgsrechnung",
+      "invoices": "Rechnungen",
+      "recipient": "Empfänger",
+      "total": "Total",
+      "result": "Jahresergebnis",
+      "readme": "Finanzarchiv der Organisation {tenant}, erstellt am {date}.\\n\\nDieses Archiv enthält die Buchhaltung (Journal), die Jahresrechnungen, alle Rechnungen (Liste und PDF) und die Belege aller Bücher - zur gesetzlichen Aufbewahrung von zehn Jahren. Bitte sicher aufbewahren."
+    }
   }
 }

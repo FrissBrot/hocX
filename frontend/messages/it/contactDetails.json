@@ -25,7 +25,10 @@
     "note": "Visibile solo con «Vedere i dati di contatto» e un secondo fattore"
   },
   "profile": {
-    "description": "Il tuo indirizzo, i numeri di telefono, la data di nascita e il soprannome. Puoi modificarli tu stesso; il soprannome è visibile a tutti i membri, il resto solo alle persone con il diritto «Vedere i dati di contatto»."
+    "description": "Il tuo indirizzo, i numeri di telefono, la data di nascita e il soprannome. Puoi modificarli tu stesso; il soprannome è visibile a tutti i membri, il resto solo alle persone con il diritto «Vedere i dati di contatto».",
+    "title": "I miei dati di contatto",
+    "foot": "Vedi solo i tuoi dati. Le modifiche compaiono nella cronologia con il vecchio valore.",
+    "mfaMessage": "hocX mostra i tuoi dati di contatto solo dopo la conferma con il secondo fattore."
   },
   "mfa": {
     "message": "I dati di contatto sono visibili solo in una sessione confermata con il secondo fattore. Conferma con il tuo codice o la tua passkey.",
@@ -118,9 +121,35 @@
     "until": "fino al {date}",
     "valueWithColumn": "{value} ({column})",
     "noLabel": "Senza denominazione",
+    "originAuto": "automatico",
+    "originManual": "manuale",
     "listLink": "Lista ›",
     "openList": "Apri la lista «{list}»",
-    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}"
+    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}",
+    "edit": {
+      "addHistory": "Aggiungi funzione passata",
+      "menuLabel": "Azioni per {value}",
+      "correctDate": "Correggi la data",
+      "correctTitle": "Correggi la data",
+      "correctRunningHint": "Per un’assegnazione in corso si può correggere solo l’inizio; ha la precedenza in «Dal».",
+      "validFrom": "Dal",
+      "validTo": "Al",
+      "note": "Nota",
+      "addTitle": "Aggiungi funzione passata",
+      "addHint": "Un’assegnazione passata interamente conclusa.",
+      "list": "Elenco",
+      "listPlaceholder": "Scegli un elenco",
+      "label": "Denominazione",
+      "labelPlaceholder": "p. es. Cassiere (se nessuna voce è adatta)",
+      "addRequired": "Elenco, Dal e Al sono obbligatori.",
+      "added": "Aggiunto.",
+      "saved": "Salvato.",
+      "saveFailed": "Impossibile salvare.",
+      "deleted": "Eliminato.",
+      "deleteConfirm": "Rimuovere «{value}» dallo storico?"
+    },
+    "originManaged": "Banca dati membri",
+    "managedNotice": "Le funzioni dalla banca dati membri sono bloccate qui. Modificale là; hocX le riprende alla prossima sincronizzazione."
   },
   "age": "{years, plural, one {# anno} other {# anni}}"
 }

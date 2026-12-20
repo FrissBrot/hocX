@@ -18,12 +18,39 @@ export function dashboardTabs(t: TFunc): RouteTab[] {
 /** Bussen aller Arten (Anwesenheit, Pendenzen) stehen in einer Liste unter /fines; ihre
  * Einstellungen unter Konfiguration > Bussen-Konfiguration (/fine-settings). Ohne Bussen-System
  * (1.15, `finesEnabled` aus lib/fines-access.ts) entfällt der Reiter «Bussen». */
-export function financeTabs(t: TFunc, includeFines: boolean): RouteTab[] {
+export function financeTabs(
+  t: TFunc, includeFines: boolean, includeDouble = false, includeInvoices = false, includeBank = false,
+): RouteTab[] {
   return [
     { href: "/finances", label: t("financeAccounts") },
     ...(includeFines ? [{ href: "/fines", label: t("fines") }] : []),
+    // Rechnungen mit QR (F4, 1.18) - nur mit Feature «invoicing»
+    ...(includeInvoices ? [{ href: "/finances/invoices", label: t("financeInvoices") }] : []),
+    // Beiträge und Rechnungslauf (F5, 1.18) - dasselbe Feature «invoicing»
+    ...(includeInvoices ? [{ href: "/finances/dues", label: t("financeDues") }] : []),
+    // Kontenplan und Journal (F-Journal, 1.18) - nur für ein doppisches Buch (method=double)
+    ...(includeDouble ? [{ href: "/finances/accounts", label: t("financeChart") }] : []),
+    ...(includeDouble ? [{ href: "/finances/journal", label: t("financeJournal") }] : []),
+    // Abschreibungen (Anlagegüter, Paket 4, 1.18) - nur für ein doppisches Buch (method=double)
+    ...(includeDouble ? [{ href: "/finances/assets", label: t("financeAssets") }] : []),
+    // Bankabgleich (camt) (F6, 1.18) - mit Buchhaltung (accounting)
+    ...(includeBank ? [{ href: "/finances/bank", label: t("financeBank") }] : []),
     // Geschäftsjahre und Kategorien (1.13)
     { href: "/finances/years", label: t("financeYears") },
+    // Kassenübergabe-Assistent (Paket 6, 1.18): für beide Methoden (Saldo je Geldkonto gibt es im
+    // Kassenbuch und im doppischen Buch), darum ohne includeDouble.
+    { href: "/finances/handover", label: t("financeHandover") },
+    // Zahlungsaufträge mit pain.001-Export (Paket 9, 1.18): für beide Methoden (ausgehende Zahlungen
+    // vom Geldkonto gibt es überall), nur Feature «finance».
+    { href: "/finances/payment-orders", label: t("financePaymentOrders") },
+    // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
+    // Jahresbudget mit Ist-Abgleich (Budget-Kern, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/budget", label: t("financeBudget") }] : []),
+    // Projekt-/Lagerbudget je Termin mit Ist-Abgleich (Paket 3, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/project-budget", label: t("financeProjectBudget") }] : []),
+    // Aufgabenpaket-Budget je Aufgabenpaket mit Ist-Abgleich (Paket 3b, 1.18) - nur für ein doppisches Buch
+    ...(includeDouble ? [{ href: "/finances/task-package-budget", label: t("financeTaskPackageBudget") }] : []),
   ];
 }
 

@@ -35,6 +35,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from app.models import Circle, Protocol, Template
 from app.schemas.circle_source import (
+    CircleSourceCircleRef,
     CircleHistoryEntry,
     CircleMatrixPreviewRequest,
     CircleMatrixSetCreate,
@@ -173,7 +174,7 @@ def set_template_reading_circle(template_id: uuid.UUID, payload: ReadingCircleAs
 def list_circle_sources(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Alle Quellen (Personenspalten und Kreis-Sätze aus Gruppenlisten) mit ihren Kreisen."""
     require_permission(user, P.READING_CIRCLES_MANAGE)
-    return circle_source_service.read_sources(db, user.current_tenant_id)
+    return circle_source_service.read_sources(db, user.current_tenant_id, viewer=user)
 
 
 @router.post("/reading-circle-sources/preview", response_model=CircleSourcePreview)
@@ -185,7 +186,7 @@ def preview_circle_source(payload: CircleSourcePreviewRequest, db: Session = Dep
     return circle_source_service.preview(
         db, user.current_tenant_id, kind=payload.kind, list_id=payload.list_id, person_column=payload.person_column,
         label_column=payload.label_column, filter_column=payload.filter_column, filter_value=payload.filter_value, circle=circle,
-        filter_option_id=payload.filter_option_id, filter_bool=payload.filter_bool,
+        filter_option_id=payload.filter_option_id, filter_bool=payload.filter_bool, actor=user,
     )
 
 
@@ -196,7 +197,7 @@ def create_circle_set(payload: CircleSetCreate, db: Session = Depends(get_db), u
     source = circle_source_service.create_set(
         db, user, list_id=payload.list_id, label_column=payload.label_column, person_column=payload.person_column,
     )
-    return circle_source_service.read_sources(db, user.current_tenant_id, [source])[0]
+    return circle_source_service.read_sources(db, user.current_tenant_id, [source], viewer=user)[0]
 
 
 @router.post("/reading-circle-sources/{source_id}/sync", response_model=CircleSourceSyncResult)
@@ -269,8 +270,14 @@ def create_matrix_set(payload: CircleMatrixSetCreate, db: Session = Depends(get_
     require_permission(user, P.READING_CIRCLES_MANAGE)
     source = circle_source_matrix.create_column_set(
         db, user, template_element_id=payload.template_element_id, block_key=payload.block_key, row_id=payload.row_id,
+        column_ids=payload.column_ids,
     )
-    return circle_source_service.read_sources(db, user.current_tenant_id, [source])[0]
+    read = circle_source_service.read_sources(db, user.current_tenant_id, [source], viewer=user)[0]
+    chosen = getattr(source, "_chosen_circles", None)
+    if chosen:
+        # Auswahl je Spalte: jeder Kreis hat eine eigene Quelle; die Antwort nennt alle angelegten Kreise
+        read.circles = [CircleSourceCircleRef(id=circle.public_id, name=circle.name, column_id=circle.source_key) for circle in chosen]
+    return read
 
 
 @router.put("/reading-circles/{circle_id}/matrix-source", response_model=CircleRead)

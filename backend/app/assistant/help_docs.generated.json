@@ -448,7 +448,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Finanzen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie.\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. Findet der Assistent nichts, was du sehen darfst, sagt\n er «Dazu finde ich nichts, was du sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle",
+   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. Finanzzahlen liest\ner nur, wenn eure Organisation den eigenen Schalter Fragen zu Finanzzahlen eingeschaltet hat und\ndu Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,\nRechnungsnummern oder IBAN (siehe Finanzzahlen unten).\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der\n Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, w",
    "part": 0
   },
   {
@@ -457,56 +457,83 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": " (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "as du sehen darfst, sagt er «Dazu finde ich nichts, was du\n sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt",
    "part": 1
   },
   {
-   "id": "assistent#vertraulich#9",
+   "id": "assistent#daten#9",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": ". Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "part": 2
+  },
+  {
+   "id": "assistent#finanzzahlen#10",
+   "page": "benutzer/assistent/",
+   "anchor": "finanzzahlen",
+   "page_title": "KI-Assistent",
+   "heading": "Finanzzahlen",
+   "text": "Ist Fragen zu Finanzzahlen eingeschaltet (siehe Einschalten) und hast du Leserecht\nfür Finanzen, beantwortet der Assistent Fragen wie «Wie war das Ergebnis letztes Jahr?», «Wie viel ist\nnoch offen oder überfällig?» oder «Wie steht die Kasse?». Geantwortet wird nur mit von hocX gerechneten\nSummen und Anzahlen: je Buch und Geschäftsjahr Ergebnis, Ertrag und Aufwand, offene und überfällige\nRechnungen (Anzahl und Betrag), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung und der Saldo\nje Geldkonto. Jeder Geldbetrag geht nur als Platzhalter an den KI-Anbieter und wird erst in der\nAntwort wieder eingesetzt; einzelne Buchungen, Namen, Rechnungsnummern und IBAN bleiben immer in\nhocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahlen-Karte mit dem Knopf zur\ngefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne\ndiesen Schalter.",
+   "part": 0
+  },
+  {
+   "id": "assistent#vertraulich#11",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
    "heading": "Vertrauliche Inhalte",
-   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort Mit vertraulichen Inhalten fragen? mit der Liste dieser Inhalte\n(Titel anonymisiert). Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
+   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt\nder Assistent nach der Antwort die Karte Mit vertraulichen Inhalten fragen? (Schloss-Symbol, ein\nHauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit Betroffene Objekte\nanzeigen auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
    "part": 0
   },
   {
-   "id": "assistent#einschalten#10",
+   "id": "assistent#einschalten#12",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Beim Einschalten bestätigst du, dass Fragen an einen externen\nKI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter Protokolle bzw. Termine). Der Schalter Vertrauliche Inhalte mit\nBestätigung je Frage hat einen eigenen Hinweis und eine eigene Bestätigung.\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Ro",
+   "text": "Unter Einstellungen › Assistent (Recht «Einstellungen verwalten») schaltest du den Assistenten für\ndie Organisation ein oder aus. Die Seite ist in nummerierte Schritte gegliedert, die aufeinander\naufbauen: 1 KI-Assistent, 2 Fragen zu euren Daten und 3 Vertrauliche Inhalte (mit\nFragen zu Finanzzahlen und dem Verlauf darin). Alles ist ab Werk aus («Standard aus»); ein\nSchritt ohne den vorigen bleibt sichtbar, ist aber ausgegraut mit «Braucht Schritt 1». Oben am\nSchritt zeigt ein Etikett Aktiv, Aus oder Nicht im Abo, und bei eingeschaltetem\nAssistenten steht darunter der Verbrauch («x von y Fragen diesen Monat»). Beim Einschalten bestätigst\ndu, dass Fragen an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.\nWer fragen darf, regelt das Recht Assistent nutzen in den Rollen. Beim Update erhalten alle\nRollen dieses Recht; ein Admin kann es einer Rolle unter Einstellungen › Zugriff entziehen.\nFragen zu euren Daten ist ein zweiter, eigener Schalter im selben Bereich (Standard: aus). Er\nsetzt den eingeschalteten Assistenten voraus und ist erst verfügbar, wenn hocX Datenfragen für eure\nOrganisation freigegeben hat. Beim Einschalten bestätigst du, dass Auszüge aus ",
    "part": 0
   },
   {
-   "id": "assistent#einschalten#11",
+   "id": "assistent#einschalten#13",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
    "heading": "Einschalten für die Organisation",
-   "text": "llen mit «Assistent nutzen».\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
+   "text": "euren Inhalten\nanonymisiert an einen externen KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung. Unter\nFreigegebene Bereiche wählst du Protokolle, Pendenzen, Termine und Dateien einzeln ab (Listen und\nStatistiken laufen unter diesen Bereichen).\nWer Fragen zu Daten stellen darf, regelt das Recht Assistent: Fragen zu Daten. Beim Update erhalten\nes alle Rollen mit «Assistent nutzen».\nIm Schritt 3 Vertrauliche Inhalte schaltest du Vertrauliche Inhalte mit Bestätigung je Frage\nein (eigener Hinweis und eigene Bestätigung; nur für Personen mit Freigabe «vertraulich» und zweitem\nFaktor). Darin lässt sich zusätzlich Fragen zu Finanzzahlen erlauben (Standard aus, nur zusammen\nmit vertraulichen Inhalten): An den KI-Anbieter gehen dann nur anonymisierte Summen und Anzahlen;\nEinzelheiten zu den Finanzen stellt ihr unter Einstellungen › Finanzen ein.\nUnter Verlauf wählst du Kein Verlauf (Standard), 7 Tage oder 30 Tage und speicherst. hocX\nkann eine kürzere Obergrenze festlegen; längere Fristen sind dann nicht wählbar. Kürzer stellen oder\nausschalten löscht beim Speichern sofort, was ausserhalb der neuen Frist liegt. Siehe Verlauf.",
    "part": 1
   },
   {
-   "id": "assistent#kontingent#12",
+   "id": "assistent#kontingent#14",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
    "heading": "Kontingent",
-   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe,\nDaten und Gründlich, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
+   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Abo & Nutzung › Assistent sehen Personen mit dem Recht «Einstellungen\nverwalten» Verbrauch im laufenden Monat: «x von y Fragen diesen Monat», Verbraucht, Noch übrig und\nVerfällt am (Monatsende), die Aufteilung nach Hilfe, Daten und Gründlich mit dem Tarif je Stufe, die Zusammensetzung des Kontingents (im Abo enthalten plus gebuchte Pakete)\nund die Letzten Monate. Gezählt wird je Organisation, nicht je Person.",
    "part": 0
   },
   {
-   "id": "assistent#pakete#13",
+   "id": "assistent#pakete#15",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
    "heading": "Pakete anfragen",
-   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "text": "Reicht das Kontingent nicht, fragt ihr im Reiter Assistent von Abo & Nutzung mit Paket\nanfragen ein Paket mit zusätzlichen Fragen je Monat an: Paket und Menge wählen, Anfrage senden.\nDie Anfrage bucht noch nichts. Der Betreiber eurer hocX-Instanz bucht das Paket (oder lehnt ab) und\nstellt es wie das Abo in Rechnung; ihr bekommt eine Mitteilung in hocX. Solange die Anfrage offen\nist, steht sie mit «Angefragt» im Reiter und lässt sich Zurückziehen. Je Art gibt es höchstens\neine offene Anfrage. Gebuchte Pakete laufen wie das Abo weiter und erhöhen das Kontingent jeden Monat;\nein Rest verfällt am Monatsende.\nIm Assistenten selbst zeigt eine ruhige Zeile ab 80 % «Noch x von y Fragen diesen Monat · bald\naufgebraucht». Ist das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht. Der Assistent zeigt dazu eine Karte\n «Kontingent aufgebraucht»; wer Einstellungen verwalten darf, findet darin den Weg zu Paket anfragen.\n- Reicht das Kontingent nicht für eine g",
    "part": 0
   },
   {
-   "id": "assistent#monatsgrenze#14",
+   "id": "assistent#pakete#16",
+   "page": "benutzer/assistent/",
+   "anchor": "pakete",
+   "page_title": "KI-Assistent",
+   "heading": "Pakete anfragen",
+   "text": "ründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig\nabgeschickt wird.",
+   "part": 1
+  },
+  {
+   "id": "assistent#monatsgrenze#17",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -515,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#15",
+   "id": "assistent#datenschutz#18",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -524,7 +551,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#16",
+   "id": "assistent#datenschutz#19",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -533,7 +560,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#17",
+   "id": "assistent#datenschutz#20",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -1411,11 +1438,20 @@
    "anchor": "modus-erweitert",
    "page_title": "Dokumente & Document Studio",
    "heading": "Modus «Erweitert» und «Experte»",
-   "text": " bzw. am Ende des\ngewählten Bereichs eingefügt. Die Bereichsknöpfe links neben der Seite (Kopfzeile, Inhalt,\nFusszeile) wählen, wohin neue Elemente kommen.\nDatenfelder: Im Tab Daten stehen alle Felder, die hocX füllen kann (Organisation,\nDokument, Protokoll, Pendenzen, Termine, Mitglieder, Finanzen, Statistik). Ein Feld einfügen\nergibt einen Text mit Platzhalter, eine Liste (z. B. «Aktive Mitglieder») eine Tabelle mit einer\nZeile pro Eintrag. In Texten lassen sich Datenfelder mit festem Text mischen, mit Format (z. B.\nDatum lang oder kurz) und einem Ersatztext, falls das Feld leer ist.\nFachkomponenten wie Anwesenheit, Pendenzen, Kontostände, Diagramme oder\nUnterschriftsfelder haben eigene Einstellungen (Zeitraum, Spalten, Filter, Gruppierung) im\nEigenschaftenbereich.",
+   "text": " bzw. am Ende des\ngewählten Bereichs eingefügt. Die Bereichsknöpfe links neben der Seite (Kopfzeile, Inhalt,\nFusszeile) wählen, wohin neue Elemente kommen.\nDatenfelder: Im Tab Daten stehen alle Felder, die hocX füllen kann (Organisation,\nDokument, Protokoll, Pendenzen, Termine, Mitglieder, Finanzen, Statistik). Ein Feld einfügen\nergibt einen Text mit Platzhalter, eine Liste (z. B. «Aktive Mitglieder») eine Tabelle mit einer\nZeile pro Eintrag. In Texten lassen sich Datenfelder mit festem Text mischen, mit Format (z. B.\nDatum lang oder kurz) und einem Ersatztext, falls das Feld leer ist.\nFachkomponenten wie Anwesenheit, Pendenzen, Kontostände, Diagramme oder\nUnterschriftsfelder haben eigene Einstellungen (Zeitraum, Spalten, Filter, Gruppierung) im\nEigenschaftenbereich.\nKontaktdaten der Mitglieder: Die Mitgliederliste und das Feld «Aktive Mitglieder» kennen\nneben Name, E-Mail und Rollen auch den Übername, die Mobilnummer, das Geburtsdatum und einen\nmehrzeiligen Adressblock in Schweizer Form (Name, Strasse, PLZ und Ort, Land nur ausserhalb\nder Schweiz) – gut für Serienbriefe und Rechnungen. Adresse, Telefon und Geburtsdatum erscheinen\nnur, wenn du das Recht Kontaktdaten ansehen und ein",
    "part": 1
   },
   {
-   "id": "dokumente#modi#18",
+   "id": "dokumente#modus-erweitert#18",
+   "page": "benutzer/dokumente/",
+   "anchor": "modus-erweitert",
+   "page_title": "Dokumente & Document Studio",
+   "heading": "Modus «Erweitert» und «Experte»",
+   "text": "en zweiten Faktor hast; sonst bleibt die\nSpalte mit einem Hinweis leer. Ein Dokument mit diesen Angaben ist vertraulich und verlässt\nhocX nur verschlüsselt. Der Übername ist für alle sichtbar, die Mitglieder sehen.\nDas Verzeichnis Funktionen gruppiert die Mitglieder nach ihrer Funktion (aus der\nFunktions-Liste der Organisation, Stand wählbar). Eine als vertraulich eingestufte Liste bleibt\nauch hier für Unberechtigte unsichtbar. Die Beispielvorlagen Adressliste und Funktionen\nsind damit bereits vorbereitet.",
+   "part": 2
+  },
+  {
+   "id": "dokumente#modi#19",
    "page": "benutzer/dokumente/",
    "anchor": "modi",
    "page_title": "Dokumente & Document Studio",
@@ -1424,7 +1460,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#darstellung-der-elemente-und-bausteine#19",
+   "id": "dokumente#darstellung-der-elemente-und-bausteine#20",
    "page": "benutzer/dokumente/",
    "anchor": "darstellung-der-elemente-und-bausteine",
    "page_title": "Dokumente & Document Studio",
@@ -1433,7 +1469,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#bedingungen-und-wiederholen#20",
+   "id": "dokumente#bedingungen-und-wiederholen#21",
    "page": "benutzer/dokumente/",
    "anchor": "bedingungen-und-wiederholen",
    "page_title": "Dokumente & Document Studio",
@@ -1442,7 +1478,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#seiten#21",
+   "id": "dokumente#seiten#22",
    "page": "benutzer/dokumente/",
    "anchor": "seiten",
    "page_title": "Dokumente & Document Studio",
@@ -1451,7 +1487,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#arbeitsflaeche#22",
+   "id": "dokumente#arbeitsflaeche#23",
    "page": "benutzer/dokumente/",
    "anchor": "arbeitsflaeche",
    "page_title": "Dokumente & Document Studio",
@@ -1460,7 +1496,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#arbeitsflaeche#23",
+   "id": "dokumente#arbeitsflaeche#24",
    "page": "benutzer/dokumente/",
    "anchor": "arbeitsflaeche",
    "page_title": "Dokumente & Document Studio",
@@ -1469,7 +1505,7 @@
    "part": 1
   },
   {
-   "id": "dokumente#arbeitsflaeche#24",
+   "id": "dokumente#arbeitsflaeche#25",
    "page": "benutzer/dokumente/",
    "anchor": "arbeitsflaeche",
    "page_title": "Dokumente & Document Studio",
@@ -1478,7 +1514,7 @@
    "part": 2
   },
   {
-   "id": "dokumente#speichern-und-tastatur#25",
+   "id": "dokumente#speichern-und-tastatur#26",
    "page": "benutzer/dokumente/",
    "anchor": "speichern-und-tastatur",
    "page_title": "Dokumente & Document Studio",
@@ -1487,7 +1523,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#corporate-design#26",
+   "id": "dokumente#corporate-design#27",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1496,7 +1532,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#corporate-design#27",
+   "id": "dokumente#corporate-design#28",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1505,7 +1541,7 @@
    "part": 1
   },
   {
-   "id": "dokumente#corporate-design#28",
+   "id": "dokumente#corporate-design#29",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1514,7 +1550,7 @@
    "part": 2
   },
   {
-   "id": "dokumente#corporate-design#29",
+   "id": "dokumente#corporate-design#30",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1523,7 +1559,7 @@
    "part": 3
   },
   {
-   "id": "dokumente#corporate-design#30",
+   "id": "dokumente#corporate-design#31",
    "page": "benutzer/dokumente/",
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
@@ -1532,7 +1568,7 @@
    "part": 4
   },
   {
-   "id": "dokumente#bilder-schriften-und-komponenten#31",
+   "id": "dokumente#bilder-schriften-und-komponenten#32",
    "page": "benutzer/dokumente/",
    "anchor": "bilder-schriften-und-komponenten",
    "page_title": "Dokumente & Document Studio",
@@ -1541,7 +1577,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#versionen-und-echtheit#32",
+   "id": "dokumente#versionen-und-echtheit#33",
    "page": "benutzer/dokumente/",
    "anchor": "versionen-und-echtheit",
    "page_title": "Dokumente & Document Studio",
@@ -1550,7 +1586,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#pruefvermerk#33",
+   "id": "dokumente#pruefvermerk#34",
    "page": "benutzer/dokumente/",
    "anchor": "pruefvermerk",
    "page_title": "Dokumente & Document Studio",
@@ -1559,7 +1595,7 @@
    "part": 0
   },
   {
-   "id": "dokumente#faq#34",
+   "id": "dokumente#faq#35",
    "page": "benutzer/dokumente/",
    "anchor": "faq",
    "page_title": "Dokumente & Document Studio",
@@ -1978,11 +2014,20 @@
    "anchor": "aufbewahrung",
    "page_title": "Einstellungen und Domains",
    "heading": "Aufbewahrung",
-   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine\nRegel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.",
+   "text": "Im Tab Aufbewahrung legst du Fristen fest, z. B. wann Einreichungen der Abgabebox nach dem\nAbgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. hocX schlägt passende\nEinträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder sind ab dem Tag nach\ndem Austritt automatisch gesperrt; ihre Daten bleiben erhalten, solange du nicht die folgende\nLöschfrist einschaltest.\nVerlauf alter Kontaktwerte begrenzen: Ab Werk bleiben alte Adressen, Telefonnummern und\nGeburtsdaten unbegrenzt im Verlauf der Kontaktdaten. Eingeschaltet\ngibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand\nbleibt.\nKontaktdaten Ausgetretener löschen: Ab Werk bleiben die Kontaktdaten ausgetretener Personen\nerhalten. Eingeschaltet gibst du eine Frist in Monaten nach dem Austritt an. Danach schlägt hocX vor,\nAdresse, Telefon und Geburtsdatum dieser Personen samt Verlauf zu löschen («N Personen, ausgetreten\nvor mehr als X Monaten»); Übername, Name, E-Mail und Protokolle bleiben. Mit der Automatik geschieht\ndas direkt, sonst bestätigst du die Vorschläge. Personen mit offenen Rechnungen bleiben ausgenommen,\nbis die Rechnung erledigt ist. ",
    "part": 0
   },
   {
-   "id": "einstellungen#aktivitaet#26",
+   "id": "einstellungen#aufbewahrung#26",
+   "page": "benutzer/einstellungen/",
+   "anchor": "aufbewahrung",
+   "page_title": "Einstellungen und Domains",
+   "heading": "Aufbewahrung",
+   "text": "Tritt eine Person wieder ein, verschwindet ihr Vorschlag.\nFinanzdaten (Pflicht, zehn Jahre): Rechnungen, Zahlungen, Kontoauszüge und Belege eines\nabgeschlossenen Geschäftsjahres müssen gesetzlich zehn Jahre aufbewahrt werden. Diese Regel ist\nimmer aktiv und lässt sich nicht unter zehn Jahre stellen (nur verlängern). Zehn Jahre nach dem\nJahresende schlägt hocX die Finanzdaten des Jahres zum Löschen vor – über alle Bücher, immer als\nVorschlag, den du bestätigen musst; das Journal und der Jahresabschluss bleiben. Soll eine\nOrganisation gelöscht werden, lässt sich vorher ein verschlüsseltes Finanzarchiv mit\nBuchhaltung, Jahresrechnungen, Rechnungen und Belegen herunterladen.",
+   "part": 1
+  },
+  {
+   "id": "einstellungen#aktivitaet#27",
    "page": "benutzer/einstellungen/",
    "anchor": "aktivitaet",
    "page_title": "Einstellungen und Domains",
@@ -2248,11 +2293,38 @@
    "anchor": "hitobito-abgleich",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
    "heading": "Was beim Abgleich passiert",
-   "text": "u zuordnen (beim nächsten\n Abgleich wie eine neue Person).\n- Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.\n- Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.\n- Trennen beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.\n Lösche den Schlüssel auch in MiData, jubla.db oder cevi.db.",
+   "text": "u zuordnen (beim nächsten\n Abgleich wie eine neue Person).\n- Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.\n- Übername, Adresse, Telefon und Geburtsdatum übernimmt hocX nur, wenn du sie ausdrücklich zuschaltest\n (siehe «Kontaktangaben übernehmen»); ab Werk sind alle vier aus. J+S- und AHV-Nummer übernimmt hocX nie.\n- Trennen beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.\n Lösche den Schlüssel auch in MiData, jubla.db oder cevi.db.",
    "part": 2
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse#15",
+   "id": "externe-quellen#hitobito-kontaktangaben#15",
+   "page": "benutzer/externe-quellen/",
+   "anchor": "hitobito-kontaktangaben",
+   "page_title": "Externe Quellen und Aktivitäten (eCamp)",
+   "heading": "Kontaktangaben übernehmen",
+   "text": "Unter Einstellungen › Externe Quellen › (Verbindung) › Übernahme einstellen legst du fest, welche\nKontaktangaben hocX aus der Mitgliederdatenbank übernimmt – je Feld einzeln und ab Werk alle aus:\n- Übername, Adresse (Strasse, Hausnummer, PLZ, Ort, Land), Telefon (Mobile in «Mobil», die\n erste andere Nummer in «Weitere») und Geburtsdatum.\nEingeschaltete Felder gehören danach der Mitgliederdatenbank: Sie sind in hocX gesperrt, mit «Verwaltet\nüber MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet und werden beim nächsten Abgleich übernommen.\nEin leeres Feld in der Mitgliederdatenbank überschreibt nie einen Wert in hocX. Ausschalten gibt\ndas Feld wieder frei und lässt den zuletzt übernommenen Wert stehen. Möchtest du einen gesperrten Wert\nentfernen, kannst du ihn als Löschwunsch leeren – der nächste Abgleich übernimmt ihn jedoch neu, solange\ndas Feld eingeschaltet ist. Die vier Felder brauchen das Recht «Externe Quellen verwalten» und «Personen\nverwalten»; die Änderung verlangt eine frische Anmeldung.",
+   "part": 0
+  },
+  {
+   "id": "externe-quellen#hitobito-rollen-funktion#16",
+   "page": "benutzer/externe-quellen/",
+   "anchor": "hitobito-rollen-funktion",
+   "page_title": "Externe Quellen und Aktivitäten (eCamp)",
+   "heading": "Rollen als Funktion",
+   "text": "Ebenfalls unter Übernahme einstellen kannst du Rollen aus der Mitgliederdatenbank als Einträge der Funktions-Liste\nführen (ab Werk aus). Dann entsteht je gezähltem Rollentyp ein Eintrag mit den Personen, die diese Rolle\naktuell haben, und dem Beginn («Seit») aus der Mitgliederdatenbank. Beendete Rollen fallen aus dem Eintrag;\nder Verlauf bleibt im Journal (mit «bis»-Datum). In der Tabelle der Rollentypen wählst du je Typ, ob er\nzählt, ausgeschlossen ist oder mit einem anderen Typ zusammengelegt wird. Solche Einträge sind\nin hocX gesperrt (Hinweis «Verwaltet über …»); ändern lässt sich die Besetzung nur in der\nMitgliederdatenbank. Beim Ausschalten verlieren die Einträge ihre Herkunft und bleiben als gewöhnliche\nEinträge stehen – wer sie loswerden will, löscht sie in der Liste.\nIst die Funktions-Liste an einen Lesekreis gebunden, folgt der Kreis dann der Mitgliederdatenbank:\nDas Einschalten verlangt das Recht «Lesekreise verwalten» und die ausdrückliche Bestätigung, dass die\nLeserechte dann der Datenbank folgen. Bringt ein einzelner Abgleich sehr viele neue Mitglieder in einen\nKreis, hält hocX den Abgleich für diesen Kreis zurück und meldet ihn der Kreis-Verwaltung; gleicht eine\nPers",
+   "part": 0
+  },
+  {
+   "id": "externe-quellen#hitobito-rollen-funktion#17",
+   "page": "benutzer/externe-quellen/",
+   "anchor": "hitobito-rollen-funktion",
+   "page_title": "Externe Quellen und Aktivitäten (eCamp)",
+   "heading": "Rollen als Funktion",
+   "text": "on mit dem Recht «Lesekreise verwalten» selbst ab, wird er übernommen.",
+   "part": 1
+  },
+  {
+   "id": "externe-quellen#hitobito-anlaesse#18",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2261,7 +2333,7 @@
    "part": 0
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-zuordnung#16",
+   "id": "externe-quellen#hitobito-anlaesse-zuordnung#19",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-zuordnung",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2270,7 +2342,7 @@
    "part": 0
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-zuordnung#17",
+   "id": "externe-quellen#hitobito-anlaesse-zuordnung#20",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-zuordnung",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2279,7 +2351,7 @@
    "part": 1
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-sperre#18",
+   "id": "externe-quellen#hitobito-anlaesse-sperre#21",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-sperre",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2288,7 +2360,7 @@
    "part": 0
   },
   {
-   "id": "externe-quellen#hitobito-anlaesse-vorlage#19",
+   "id": "externe-quellen#hitobito-anlaesse-vorlage#22",
    "page": "benutzer/externe-quellen/",
    "anchor": "hitobito-anlaesse-vorlage",
    "page_title": "Externe Quellen und Aktivitäten (eCamp)",
@@ -2410,7 +2482,7 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "An jede Buchung kannst du Belege hängen: eine oder mehrere Dateien, zum Beispiel die Quittung\nals PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX\nliest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.\n- Beleg zuerst: Aus Beleg erfassen neben Buchung hinzufügen öffnet die Dateiauswahl.\n Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als\n Beschreibung); Betrag, Datum, Kategorie und Termin ergänzt du wie gewohnt. Die Belege werden\n beim Hinzufügen hochgeladen.\n- Beim Erfassen oder Bearbeiten: Unter «Belege» wählst du mit Beleg hinzufügen Dateien\n aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit Foto aufnehmen. An\n einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.\n- In der Liste: Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick\n auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb\n löscht sie (mit Rückfrage, endgültig).\nJede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,\nGrösse, Virenprüfung, Speicherplatz de",
+   "text": "An jede Buchung kannst du Belege hängen: eine oder mehrere Dateien, zum Beispiel die Quittung\nals PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB).\n- Beleg zuerst: Aus Beleg erfassen neben Buchung hinzufügen öffnet die Dateiauswahl.\n Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als\n Beschreibung); Betrag, Datum, Kategorie und Termin ergänzt du wie gewohnt. Die Belege werden\n beim Hinzufügen hochgeladen.\n- Felder aus Beleg übernehmen: Beim Erfassen aus einem Beleg-Foto oder -PDF liest hocX Betrag,\n Datum und Lieferant/Text lokal auf dem Server aus und trägt sie als Vorschlag ins Formular ein\n (keine externe KI, nichts verlässt den Server, nichts wird gespeichert). Die Werte sind nur ein\n Vorschlag: Du prüfst und korrigierst sie, rechnen und buchen tut hocX. Wird ein Feld nicht sicher\n erkannt, bleibt es leer – lieber nichts als ein falscher Wert. Schon ausgefüllte Felder werden\n nicht überschrieben.\n- Beim Erfassen oder Bearbeiten: Unter «Belege» wählst du mit Beleg hinzufügen Dateien\n aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit Foto aufnehmen. An\n einer neuen Buchung werden die Beleg",
    "part": 0
   },
   {
@@ -2419,7 +2491,7 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "r Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du\nsie selbst sehen darfst.\nStufe eines Belegs: Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen\nverwalten» klickst du in der Belegliste auf das Stufen-Zeichen eines Belegs und wählst\nvertraulich, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in\nder Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur\nPersonen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.\nAlle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchste",
+   "text": "e beim Speichern hochgeladen, an einer bestehenden sofort.\n- In der Liste: Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick\n auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb\n löscht sie (mit Rückfrage, endgültig).\nJede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,\nGrösse, Virenprüfung, Speicherplatz der Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du\nsie selbst sehen darfst.\nStufe eines Belegs: Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen\nverwalten» klickst du in der Belegliste auf",
    "part": 1
   },
   {
@@ -2428,11 +2500,20 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "ns bis zur\neigenen Stufe; herabstufen geht nur mit zweitem Faktor, erneuter Bestätigung und einer\nBegründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt\nsich die Stufe ändern.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und\n lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird eine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und\n in der Kassenliste als Dateinamen.",
+   "text": " das Stufen-Zeichen eines Belegs und wählst\nvertraulich, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in\nder Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur\nPersonen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.\nAlle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchstens bis zur\neigenen Stufe; herabstufen geht nur mit zweitem Faktor, erneuter Bestätigung und einer\nBegründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt\nsich die Stufe ändern.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und\n lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird e",
    "part": 2
   },
   {
-   "id": "finanzen#provisorischer-saldo#9",
+   "id": "finanzen#belege#9",
+   "page": "benutzer/finanzen/",
+   "anchor": "belege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Belege",
+   "text": "ine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und\n in der Kassenliste als Dateinamen.",
+   "part": 3
+  },
+  {
+   "id": "finanzen#provisorischer-saldo#10",
    "page": "benutzer/finanzen/",
    "anchor": "provisorischer-saldo",
    "page_title": "Finanzen & Bussen",
@@ -2441,7 +2522,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#jahresabschluss#10",
+   "id": "finanzen#jahresabschluss#11",
    "page": "benutzer/finanzen/",
    "anchor": "jahresabschluss",
    "page_title": "Finanzen & Bussen",
@@ -2450,7 +2531,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kategorien#11",
+   "id": "finanzen#kategorien#12",
    "page": "benutzer/finanzen/",
    "anchor": "kategorien",
    "page_title": "Finanzen & Bussen",
@@ -2459,7 +2540,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#12",
+   "id": "finanzen#geschaeftsjahr#13",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2468,7 +2549,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#13",
+   "id": "finanzen#geschaeftsjahr#14",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2477,7 +2558,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#storno#14",
+   "id": "finanzen#storno#15",
    "page": "benutzer/finanzen/",
    "anchor": "storno",
    "page_title": "Finanzen & Bussen",
@@ -2486,7 +2567,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#buchungen-korrigieren#15",
+   "id": "finanzen#buchungen-korrigieren#16",
    "page": "benutzer/finanzen/",
    "anchor": "buchungen-korrigieren",
    "page_title": "Finanzen & Bussen",
@@ -2495,7 +2576,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-einkassieren#16",
+   "id": "finanzen#bussen-einkassieren#17",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-einkassieren",
    "page_title": "Finanzen & Bussen",
@@ -2504,7 +2585,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-zurueckerstatten#17",
+   "id": "finanzen#bussen-zurueckerstatten#18",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-zurueckerstatten",
    "page_title": "Finanzen & Bussen",
@@ -2513,7 +2594,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-schalter#18",
+   "id": "finanzen#bussen-schalter#19",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-schalter",
    "page_title": "Finanzen & Bussen",
@@ -2522,7 +2603,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussentarif#19",
+   "id": "finanzen#bussentarif#20",
    "page": "benutzer/finanzen/",
    "anchor": "bussentarif",
    "page_title": "Finanzen & Bussen",
@@ -2531,7 +2612,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#pendenzen-bussen#20",
+   "id": "finanzen#pendenzen-bussen#21",
    "page": "benutzer/finanzen/",
    "anchor": "pendenzen-bussen",
    "page_title": "Finanzen & Bussen",
@@ -2540,7 +2621,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#nur-lesen#21",
+   "id": "finanzen#nur-lesen#22",
    "page": "benutzer/finanzen/",
    "anchor": "nur-lesen",
    "page_title": "Finanzen & Bussen",
@@ -2549,13 +2630,256 @@
    "part": 0
   },
   {
-   "id": "finanzen#faq#22",
+   "id": "finanzen#faq#23",
    "page": "benutzer/finanzen/",
    "anchor": "faq",
    "page_title": "Finanzen & Bussen",
    "heading": "Häufige Fragen",
-   "text": "Warum ist eine Buchung gesperrt?\nSiehe Warum eine Buchung gesperrt ist: Sie gehört zu einer Busse, einem\nabgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per\nStorno.\nWarum wird mein Betrag abgelehnt?\nErlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.\nWarum wähle ich ein Konto für eine Busse nicht?\nBussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.",
+   "text": "Warum ist eine Buchung gesperrt?\nSiehe Warum eine Buchung gesperrt ist: Sie gehört zu einer Busse, einem\nabgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per\nStorno.\nWas bedeutet «Journalbuchung Nr. n» im Kassenbuch?\nMit eingeschalteter Buchhaltung kannst du im Journal freie Buchungen mit mehreren Soll- und\nHaben-Zeilen erfassen. Betrifft eine Zeile die Kasse oder die Bank, erscheint sie zusätzlich im\nKassenbuch – dort nur zum Lesen, mit der Nummer der Journalbuchung. Geändert oder storniert wird eine\nsolche Buchung nur im Journal. (Die Journal-Seite kommt mit der Buchhaltungs-Oberfläche.)\nWarum wird mein Betrag abgelehnt?\nErlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.\nWarum wähle ich ein Konto für eine Busse nicht?\nBussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.",
    "part": 0
+  },
+  {
+   "id": "finanzen#buchhaltung-einschalten#24",
+   "page": "benutzer/finanzen/",
+   "anchor": "buchhaltung-einschalten",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Buchhaltung einschalten",
+   "text": "Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision. Unter Einstellungen › Finanzen › Buchhaltung schaltest du die doppelte Buchhaltung ein. Der zweistufige Dialog fragt zuerst nach einem Kontenrahmen (Jugendorganisation oder Organisation allgemein) und danach nach den Kontonummern für deine Geldkonten aus dem Kassenbuch. Danach erscheinen unter Kasse die Reiter Kontenplan, Journal und Berichte. Das Kassenbuch bleibt unverändert; ausgeschaltet ändert sich nichts. Rechnungen werden mit Buchhaltung beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#kontenplan#25",
+   "page": "benutzer/finanzen/",
+   "anchor": "kontenplan",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Kontenplan",
+   "text": "Der Kontenplan (Kasse › Kontenplan) zeigt alle Konten der Buchhaltung nach Nummer, gegliedert in Gruppen (zum Beispiel 100 Aktiven, 300 Aufwand, 400 Ertrag). Jede Gruppe lässt sich auf- und zuklappen und zeigt ihre Summe. Mit «Konto hinzufügen» legst du ein Konto an (Nummer, Name, Art, Gruppe), mit «Gruppe hinzufügen» eine Gruppe, mit «Vorlage anwenden» ergänzt du einen fertigen Kontenrahmen. Die Kontonummer ist 1 bis 6 Ziffern lang und je Organisation eindeutig. Systemkonten (Debitoren, Kreditoren, Eigenkapital, Eröffnung, Umbuchung) kannst du nicht löschen; ein Konto mit Buchungen lässt sich nur archivieren. Im Kassenbuch wählst du weiter eine Kategorie – dafür musst du nichts ändern.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#journal#26",
+   "page": "benutzer/finanzen/",
+   "anchor": "journal",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Journal",
+   "text": "Das Journal (Kasse › Journal) listet alle Buchungen mit Nummer, Datum, Text, Soll- und Haben-Konto und Betrag. Sammelbuchungen mit mehr als zwei Zeilen kannst du aufklappen. Mit «Neue Buchung» öffnest du die Buchungsmaske: Jede Zeile hat ein Konto und einen Betrag auf der Soll- oder der Haben-Seite. Soll steht links (wohin das Geld fliesst), Haben rechts (woher es kommt). Die Summe Soll muss gleich der Summe Haben sein; erst dann lässt sich buchen. Vorlagen füllen häufige Buchungen vor, und du kannst Belege anhängen. Gebuchtes korrigierst du nur über einen Storno mit Begründung – Bearbeiten und Löschen gibt es nicht. In einem abgeschlossenen Geschäftsjahr sind alle Buchungen gesperrt.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#abschreibungen#27",
+   "page": "benutzer/finanzen/",
+   "anchor": "abschreibungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Abschreibungen",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Abschreibungen. Dort erfasst du Anlagegüter, die sich über mehrere Jahre abnutzen (zum Beispiel Zelte, Mobiliar oder ein Fahrzeug). Im Kassenbuch gibt es keine Abschreibung; der Reiter erscheint nur bei einem doppisch geführten Buch.\nMit «Neue Anlage» erfasst du die Bezeichnung, den Anschaffungswert, das Anschaffungsdatum, die Nutzungsdauer in Jahren sowie das Anlagekonto (ein Aktivkonto) und das Abschreibungskonto (ein Aufwandkonto). Für das Anschaffungsjahr wählst du «volle Jahresrate» oder «anteilig (pro rata temporis)»: anteilig schreibt im ersten Jahr nur die Monate ab dem Anschaffungsmonat ab und verschiebt den Rest in ein zusätzliches Schlussjahr.\nhocX berechnet daraus den linearen Abschreibungsplan: Die jährliche Abschreibung ist der Anschaffungswert geteilt durch die Nutzungsdauer; der Rundungsrest fällt ins letzte Jahr, sodass der Restbuchwert genau auf null sinkt. Der Plan zeigt je Jahr die Abschreibung, den Restbuchwert und ob das Jahr schon gebucht ist.\nMit «Buchen» erfasst du die Abschreibung eines Jahres als Journalbuchung (Soll Abschreibungsaufwand, Haben Anlagekonto) auf den 31. Dezember ",
+   "part": 0
+  },
+  {
+   "id": "finanzen#abschreibungen#28",
+   "page": "benutzer/finanzen/",
+   "anchor": "abschreibungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Abschreibungen",
+   "text": "des Jahres. «Alle fälligen buchen» holt alle vergangenen, noch offenen Jahre auf einmal nach. Jedes Jahr lässt sich nur einmal buchen; ein abgeschlossenes Geschäftsjahr ist gesperrt. Eine falsche Buchung korrigierst du mit Stornieren (Gegenbuchung mit Begründung) – danach ist das Jahr wieder buchbar. Solange für eine Anlage noch nicht abgeschrieben wurde, kannst du ihre Eckwerte ändern; danach sind Wert, Datum, Nutzungsdauer, Modus und Konten gesperrt, und du korrigierst nur noch über Storno.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#berichte#29",
+   "page": "benutzer/finanzen/",
+   "anchor": "berichte",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Berichte",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Berichte. Oben wählst du Geschäftsjahr und Stichtag; darunter zeigen drei Kacheln die wichtigsten Kennzahlen: Vermögen (Total Aktiven am Stichtag), Ergebnis des Geschäftsjahres (mit Vorjahr) und Liquidität (alle Geldkonten zusammen). Alle Beträge rechnet hocX aus den Buchungen; sie sind dieselben wie in den Berichten darunter. Ist das gewählte Geschäftsjahr abgeschlossen, steht ein Hinweis «Geschäftsjahr … ist abgeschlossen» – Kontonamen und Beträge stehen dann so, wie sie beim Abschluss waren.\nDie Berichte selbst haben vier Ansichten:\n- Bilanz. Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.\n- Erfolgsrechnung. Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.\n- Gruppen/Lager. Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.\n- Gesamtsicht (ab dem zweiten Buch). Die Liquidität über alle Bücher und ",
+   "part": 0
+  },
+  {
+   "id": "finanzen#berichte#30",
+   "page": "benutzer/finanzen/",
+   "anchor": "berichte",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Berichte",
+   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahresrechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Formaten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personenname",
+   "part": 1
+  },
+  {
+   "id": "finanzen#berichte#31",
+   "page": "benutzer/finanzen/",
+   "anchor": "berichte",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Berichte",
+   "text": "n) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
+   "part": 2
+  },
+  {
+   "id": "finanzen#umbuchung#32",
+   "page": "benutzer/finanzen/",
+   "anchor": "umbuchung",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Umbuchung zwischen Büchern",
+   "text": "Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf Umbuchung zwischen Büchern.\nIm Dialog wählst du den Betrag, das Von-Buch und das Von-Konto, das Nach-Buch und das Nach-Konto, das Datum und einen Text. hocX erfasst daraus zwei verknüpfte Buchungen – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.\nEine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen Umbuchung stornieren: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten Faktor.\nUmbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).",
+   "part": 0
+  },
+  {
+   "id": "finanzen#budget#33",
+   "page": "benutzer/finanzen/",
+   "anchor": "budget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Budget",
+   "text": "Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter Budget. Dort planst du je Geschäftsjahr, wie viel du bei den Ertrags- und Aufwandkonten erwartest, und siehst daneben das Ist aus den gebuchten Beträgen. Das Budget gehört zum aktiven Buch und zum gewählten Geschäftsjahr.\nBudgetwert erfassen. Mit Budgetwert erfassen wählst du ein Konto oder eine Gruppe und gibst den geplanten Betrag ein. Du kannst grob eine Gruppe (zum Beispiel «300 Aufwand») budgetieren und zusätzlich einzelne Konten darunter feiner planen. Ist eine Gruppe und ein Konto darunter budgetiert, zählt in den Summen nur die Gruppe, damit nichts doppelt gerechnet wird.\nIst und Rest. Je Zeile zeigt hocX Budget, Ist, den Rest (Budget minus Ist) und die Ausnutzung in Prozent. Das Ist ist dieselbe Zahl wie in der Erfolgsrechnung, je Buch und Geschäftsjahr.\nÜberschreitung. Gibt eine Organisation bei einem Aufwand mehr aus als budgetiert, markiert hocX die Zeile mit über Budget und zeigt oben einen Hinweis. Die Buchungen bleiben trotzdem möglich – hocX blockiert nichts. Für eine höhere Ausgabe braucht es einen Beschluss oder eine Erhöhung des Budgets.\nBudget lesen darf, wer Finanzen sehen darf (Recht",
+   "part": 0
+  },
+  {
+   "id": "finanzen#budget#34",
+   "page": "benutzer/finanzen/",
+   "anchor": "budget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Budget",
+   "text": " «Finanzen lesen»); Budgetwerte erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).",
+   "part": 1
+  },
+  {
+   "id": "finanzen#finanzbeschluss#35",
+   "page": "benutzer/finanzen/",
+   "anchor": "finanzbeschluss",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Finanzbeschluss",
+   "text": "Ein Finanzbeschluss hält im Protokoll fest, dass die Organisation für einen Zweck ein Budget beschliesst – und legt genau dieses Budget an. Du fügst in einem Protokoll den Block Finanzbeschluss hinzu und gibst einen Titel, ein Ertrags- oder Aufwandkonto (oder eine Gruppe) und den beschlossenen Betrag ein. hocX legt daraus die Budgetzeile für das Konto im gewählten Buch und Geschäftsjahr an; in der Budget-Ansicht ist sie als aus Beschluss gekennzeichnet und wird nur über den Beschluss geändert, nicht im manuellen Budget.\nNachträge summieren. Für dasselbe Konto und Geschäftsjahr sind mehrere Finanzbeschlüsse möglich (Nachtragskredit). Das beschlossene Budget des Kontos ist dann die Summe aller Beschlüsse. Der Block zeigt die einzelnen Nachträge und die Gesamtsumme; in der Budget-Ansicht steht beim Konto, aus wie vielen Beschlüssen die Summe stammt.\nBestehendes manuelles Budget. Hat das Konto schon ein von Hand erfasstes Budget, übernimmt der Beschluss es: Die Zeile wird zu aus Beschluss, und hocX zeigt den deutlichen Hinweis «manuelles Budget durch Beschluss ersetzt». Es ändert sich nichts still.\nIst gegen Beschluss. Der Block zeigt neben dem beschlossenen Betrag (Gesamtsumme) das Is",
+   "part": 0
+  },
+  {
+   "id": "finanzen#finanzbeschluss#36",
+   "page": "benutzer/finanzen/",
+   "anchor": "finanzbeschluss",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Finanzbeschluss",
+   "text": "t aus den gebuchten Beträgen des Kontos – dieselbe Zahl wie im Budget und in der Erfolgsrechnung.\nAbschluss. Mit dem Abschliessen des Protokolls friert der Finanzbeschluss ein, wie die übrigen Blöcke. Danach ist er unveränderlich; ein weiterer Beschluss in einem neuen Protokoll erhöht das Budget als Nachtrag.\nAusgaben auf den Beschluss buchen. Beim Erfassen einer Ausgabe kannst du einen Bezug zum Finanzbeschluss setzen. Übersteigt eine Ausgabe das beschlossene Budget ihres Aufwandkontos, zeigt hocX beim Buchen einen Hinweis mit dem Vermerk, dass ein Beschluss bzw. eine Erhöhung nötig ist. Die Buchung bleibt möglich – hocX blockiert nichts.\nFinanzbeschlüsse lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); anlegen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten») und das Protokoll bearbeiten kann. Nur mit eingeschalteter Buchhaltung.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#projektbudget#37",
+   "page": "benutzer/finanzen/",
+   "anchor": "projektbudget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projektbudget",
+   "text": "Neben dem Jahresbudget planst du ein Budget je Projekt/Lager – das ist ein Termin (Anlass), zum Beispiel ein J+S-Lager. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter Projektbudget.\nÜbersicht. Die Übersicht zeigt eine Zeile je Projekt/Lager mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Anlasses) und Rest. Ist ein Projekt über dem Budget, steht in der Zeile über Budget und oben ein Hinweis. Mit Projekt-/Lagerbudget hinzufügen wählst du einen Termin aus; danach öffnet sich dessen Detail.\nBudget je Konto. Im Detail eines Projekts/Lagers budgetierst du mit Budgetwert erfassen ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahresbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.\nIst je Termin. Das Ist zählt die Buchungen auf diesen Anlass – aus dem Kassenbuch (Termin an der Buchung) und aus dem Journal (Kostenstelle der Zeile) – je Buch und Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Termin oder auf ein anderes Lager zählen nicht mit.\nÜberschreitung. Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit über Budget und zeigt oben einen Hinwe",
+   "part": 0
+  },
+  {
+   "id": "finanzen#projektbudget#38",
+   "page": "benutzer/finanzen/",
+   "anchor": "projektbudget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projektbudget",
+   "text": "is; die Buchungen bleiben möglich – hocX blockiert nichts.\nProjektbudget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Termine, die du sehen darfst; Termine fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#aufgabenpaket-budget#39",
+   "page": "benutzer/finanzen/",
+   "anchor": "aufgabenpaket-budget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Aufgabenpaket-Budget",
+   "text": "Neben dem Termin kannst du ein Aufgabenpaket als eigene Kostenstelle budgetieren – unabhängig vom Termin. Eine Buchung darf einen Termin und/oder ein Aufgabenpaket tragen; beide Achsen zählen getrennt. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter Aufgabenpaket-Budget.\nBeim Buchen. In der Buchungsmaske (Kassenbuch und Journal) wählst du optional ein Aufgabenpaket. Es erscheinen nur Aufgabenpakete, die du sehen darfst.\nÜbersicht. Die Übersicht zeigt eine Zeile je Aufgabenpaket mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Aufgabenpakets) und Rest. Ist ein Aufgabenpaket über dem Budget, steht in der Zeile über Budget und oben ein Hinweis. Mit Aufgabenpaket-Budget hinzufügen wählst du ein Aufgabenpaket aus; danach öffnet sich dessen Detail.\nBudget je Konto. Im Detail eines Aufgabenpakets budgetierst du mit Budgetwert erfassen ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahres- und Projektbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.\nIst je Aufgabenpaket. Das Ist zählt die Buchungen auf dieses Aufgabenpaket – aus dem Kassenbuch und aus dem Journal – je Buch und ",
+   "part": 0
+  },
+  {
+   "id": "finanzen#aufgabenpaket-budget#40",
+   "page": "benutzer/finanzen/",
+   "anchor": "aufgabenpaket-budget",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Aufgabenpaket-Budget",
+   "text": "Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Aufgabenpaket oder auf ein anderes zählen nicht mit.\nÜberschreitung. Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit über Budget und zeigt oben einen Hinweis; die Buchungen bleiben möglich – hocX blockiert nichts.\nAufgabenpaket-Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Aufgabenpakete, die du sehen darfst; Aufgabenpakete fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#41",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplanten Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und ",
+   "part": 0
+  },
+  {
+   "id": "finanzen#rechnungen#42",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jed",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#43",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "e Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.",
+   "part": 2
+  },
+  {
+   "id": "finanzen#beitraege#44",
+   "page": "benutzer/finanzen/",
+   "anchor": "beitraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Beiträge",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse unter Beiträge die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.\nBeitragsarten. Eine Beitragsart hat einen Betrag und ein Ertragskonto. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine Liste oder über eine Funktion (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten Priorität.\nRechnungslauf. Der Assistent führt in vier Schritten:\n- Was. Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.\n- Wer. hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.\n- Prüfen. Anzahl, Gesamtsumme und Ausnahmen auf einen Blick.\n- Ausstellen und senden. hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.\nJe Geschäftsjahr und Beitragsart erhält eine Person höchstens eine Rechnung – ein zweiter Lauf schliesst b",
+   "part": 0
+  },
+  {
+   "id": "finanzen#beitraege#45",
+   "page": "benutzer/finanzen/",
+   "anchor": "beitraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Beiträge",
+   "text": "ereits verrechnete Personen automatisch aus (ausser im Nachlauf).\nSammeldruck. Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in ein PDF. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.\nBeitragsstatus. In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»).",
+   "part": 1
+  },
+  {
+   "id": "finanzen#bankabgleich#46",
+   "page": "benutzer/finanzen/",
+   "anchor": "bankabgleich",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Bankabgleich",
+   "text": "Unter Kasse › Bankabgleich gleicht hocX die Zahlungen auf eurem Bankkonto mit den Rechnungen ab.\n1. Ladet den Kontoauszug eurer Bank als Datei im Format camt.053 oder camt.054 herunter (im E-Banking, oft unter «Export» oder «Dokumente»).\n2. Wählt bei Geldkonto das passende Konto, wählt die Datei (camt.053/054) und klickt Importieren. Die Datei wird nicht gespeichert, nur ausgewertet.\n3. hocX zeigt die Buchungen in drei Spalten: Eindeutig (Referenz passt, Betrag stimmt), Zu prüfen (Vorschlag, aber nicht sicher) und Ohne Zuordnung.\n4. Pro Zeile wählt ihr Bestätigen (Vorschlag übernehmen), Andere Rechnung (eine andere offene Rechnung zuordnen), Als Buchung (ohne Rechnung, mit Kategorie) oder Ignorieren. Mit Alle n eindeutigen bestätigen bucht ihr alle sicheren Treffer auf einmal.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
+   "part": 0
+  },
+  {
+   "id": "finanzen#erinnerungen#47",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten keine Gebühren. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#kassenuebergabe#48",
+   "page": "benutzer/finanzen/",
+   "anchor": "kassenuebergabe",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Kassenübergabe",
+   "text": "Wenn der Kassier wechselt oder der Revisor die Kasse prüft, hält der Kassenübergabe-Assistent den Stand fest. Ihr findet ihn unter Kasse › Kassenübergabe.\nMit Übergabe starten wählt ihr den Stichtag und tragt die übergebende und die übernehmende Person ein. hocX rechnet daraufhin den Saldo jedes Geldkontos (Kasse, Bank) zum Stichtag unabhängig aus den Buchungen aus und friert ihn ein. Der Assistent führt euch durch drei Schritte: Starten, Stand prüfen und Bestätigen.\nIm Schritt Stand prüfen seht ihr je Geldkonto den eingefrorenen Stand, den aktuellen Stand und die Abweichung. Weicht etwas ab (zum Beispiel wegen einer nachgetragenen Buchung), erscheint ein Hinweis und ihr berechnet den Stand mit Stand neu berechnen neu. Im Feld Bemerkung haltet ihr Differenzen oder Hinweise fest.\nIm Schritt Bestätigen bestätigen beide Seiten den eingefrorenen Stand mit Bestätigen; hocX hält fest, wer wann bestätigt hat. Sobald beide bestätigt haben, ist die Übergabe abgeschlossen und unveränderlich. Eine noch offene Übergabe könnt ihr mit Übergabe abbrechen verwerfen. Die Kassenübergabe funktioniert für das einfache Kassenbuch und für die doppelte Buchhaltung.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#zahlungsauftraege#49",
+   "page": "benutzer/finanzen/",
+   "anchor": "zahlungsauftraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Zahlungsaufträge (pain.001)",
+   "text": "Mit Zahlungsaufträgen stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als pain.001-Datei (ISO 20022, Format der Banken) herunter. Ihr findet sie unter Kasse › Zahlungsaufträge.\nhocX sendet nichts an die Bank: Die erzeugte Datei ladet ihr selbst in euer E-Banking hoch und gebt die Zahlungen dort frei.\nSo geht ihr vor:\n1. Neuer Zahlungsauftrag: Bezeichnung, Auftraggeber (eure Organisation), IBAN des Organisationskontos und – wenn gewünscht – ein Ausführungsdatum erfassen. Optional könnt ihr ein Geldkonto zuordnen.\n2. Zahlung hinzufügen: Je Empfänger Name und Adresse, IBAN oder QR-IBAN und den Betrag erfassen. Als Referenz wählt ihr:\n - QR-Referenz (QRR) mit einer QR-IBAN (die 27-stellige Referenz von der QR-Rechnung des Empfängers),\n - Creditor Reference (SCOR) mit einer normalen IBAN (die RF…-Referenz), oder\n - Ohne Referenz / Mitteilung mit einer freien Mitteilung.\n3. pain.001 herunterladen: hocX erzeugt die Datei und ihr ladet sie im E-Banking hoch.\nhocX prüft dabei jede IBAN (Prüfziffer) und die Referenz; Beträge sind immer in Rappen genau. Für Release 1.18 sind Zahlungen in CHF mit IBAN/QR-IBAN aus der Schweiz oder Liechten",
+   "part": 0
+  },
+  {
+   "id": "finanzen#zahlungsauftraege#50",
+   "page": "benutzer/finanzen/",
+   "anchor": "zahlungsauftraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Zahlungsaufträge (pain.001)",
+   "text": "stein möglich.",
+   "part": 1
   },
   {
    "id": "fotos##0",
@@ -2779,7 +3103,7 @@
    "anchor": "kontaktdaten",
    "page_title": "Konto & Anmeldung",
    "heading": "Meine Kontaktdaten",
-   "text": "Ebenfalls im Bereich Profil steht die Karte Kontaktdaten mit Übername, Adresse, Telefon und\nGeburtsdatum. Bearbeiten öffnet Meine Kontaktdaten; Änderungen gelten sofort, ohne Freigabe\ndurch die Verwaltung. Ein leeres Feld entfernt den Wert.\n- Der Übername ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und\n Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».\n- Mein Verlauf zeigt deine früheren Werte, wann und durch wen sie geändert wurden. Mit\n Wert samt Verlauf entfernen löschst du ein Feld samt allen früheren Werten endgültig.\n- Name, Ein- und Austritt sowie die Login-E-Mail (eigener Bestätigungsweg) ändert weiterhin die\n Verwaltung bzw. der Abschnitt Login-E-Mail.",
+   "text": "Ebenfalls im Bereich Profil steht die Karte Meine Kontaktdaten mit Übername, Adresse, Telefon und\nGeburtsdatum. Bearbeiten öffnet Meine Kontaktdaten; Änderungen gelten sofort, ohne Freigabe\ndurch die Verwaltung. Ein leeres Feld entfernt den Wert. Du siehst nur deine eigenen Angaben;\nÄnderungen stehen mit dem alten Wert im Verlauf. Ist die Sitzung nicht mit dem zweiten Faktor\nbestätigt, zeigt die Karte «Geschützt mit zweitem Faktor» und den Knopf Mit zweitem Faktor\nbestätigen.\n- Der Übername ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und\n Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».\n- Mein Verlauf zeigt deine früheren Werte, wann und durch wen sie geändert wurden. Mit\n Wert samt Verlauf entfernen löschst du ein Feld samt allen früheren Werten endgültig.\n- Name, Ein- und Austritt sowie die Login-E-Mail (eigener Bestätigungsweg) ändert weiterhin die\n Verwaltung bzw. der Abschnitt Login-E-Mail.",
    "part": 0
   },
   {
@@ -3125,7 +3449,34 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#22",
+   "id": "listen#nachfolge-verlauf#22",
+   "page": "benutzer/listen/",
+   "anchor": "nachfolge-verlauf",
+   "page_title": "Listen",
+   "heading": "Nachfolge und Verlauf",
+   "text": "Bei einer Liste mit Im Profil zeigen stehen je Eintrag zwei Aktionen bereit (Recht «Sitzungen\nbearbeiten»):\n- Nachfolge: eine Person übergibt per Datum an eine andere. hocX trägt die neue Person im Eintrag\n ein und nimmt die bisherige heraus – über den normalen Weg, damit Lesekreise mitlaufen. Im Verlauf\n endet die bisherige Zuweisung am Vortag des Wechsels, die neue beginnt am Wechseldatum – so\n überschneiden sich die beiden Besetzungen nicht. Der Dialog zeigt dazu eine Vorschau («… endet\n am …, … beginnt am …»). Der Wechsel kann frühestens einen Tag nach dem Beginn der bisherigen\n Besetzung liegen. Steuert die Liste Lesekreise, verlangt die Nachfolge wie jede Änderung einen\n zweiten Faktor.\n- Verlauf: zeigt alle bisherigen und laufenden Besetzungen dieses Eintrags mit Zeitraum. Von Hand\n nachgetragene Zeilen lassen sich hier löschen.\nDatum korrigieren und frühere Funktionen nachtragen geht auf der Personenseite unter\nFunktionen und Zuweisungen.",
+   "part": 0
+  },
+  {
+   "id": "listen#klassifizierung#23",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
+   "text": "Jede Liste hat eine Stufe: Intern (Standard) oder Vertraulich. Beim Anlegen stellst du sie im\nBereich Klassifizierung mit dem Schalter Vertraulich ein, bei einer bestehenden Liste über\nStufe ändern. Vertrauliche Listen tragen in der Übersicht und in der Auswahl «Liste anzeigen» im\nProtokoll das Kennzeichen Vertraulich.\nEine vertrauliche Liste:\n- sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.\n Allen anderen fehlt sie ganz: in den Listen, im Profil, im Block «Personen anzeigen», in der Suche,\n im Document Studio, in der Statistik und in der historischen Ansicht.\n- erreichen der KI-Assistent, der Claude-Connector und die Abgabebox nie. Der KI-Assistent liest sie\n nur in einer Frage, für die du vertrauliche Inhalte ausdrücklich bestätigt hast.\n- lässt sich nicht als Quelle für Verantwortliche, für Abgaben, für Matrix-Spalten und für\n Kreise aus Gruppenliste wählen (sonst wären ihre Einträge über diese Wege sichtbar). Sie hat\n darum keine Spalte «Verantwortliche». Ein Lesekreis aus einer Personenspalte bleibt möglich.\n- macht ein Protokoll vertraulich, sobald es einen Block aus der Liste enthält (Liste anzeigen,\n Zeile aus Liste oder ",
+   "part": 0
+  },
+  {
+   "id": "listen#klassifizierung#24",
+   "page": "benutzer/listen/",
+   "anchor": "klassifizierung",
+   "page_title": "Listen",
+   "heading": "Klassifizierung",
+   "text": "«Personen anzeigen» mit Spalte, Gruppe oder Quelle aus der Liste) – schon im\n offenen Protokoll, ohne Ausnahme.\n- macht ein Dokument aus dem Document Studio vertraulich, das die Liste enthält.\nHochstufen dürfen alle, die Listen bearbeiten. Dient die Liste noch als Quelle (Verantwortliche,\nAbgabe, Matrix oder Kreis je Eintrag), lehnt hocX das ab und nennt die Verbindungen; zuerst diese\nlösen. Senken darf nur, wer die Einstellungen verwaltet, mit Begründung und Bestätigung mit dem\nzweiten Faktor. Jede Änderung wird protokolliert.\nBestehende Listen blieben beim Update auf diese Version Intern. Listen mit Spalten, deren Titel\nauf heikle Angaben deutet (z. B. Telefon, Adresse, Geburtsdatum, Gesundheit, Allergie), tragen in der\nÜbersicht den Hinweis Prüfen, ob vertraulich. Ob die Liste vertraulich sein soll, entscheidest du.",
+   "part": 1
+  },
+  {
+   "id": "listen#lesekreise#25",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -3134,7 +3485,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#23",
+   "id": "listen#loeschen#26",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -3193,7 +3544,7 @@
    "anchor": "kontaktdaten",
    "page_title": "Mitglieder & Logins",
    "heading": "Kontaktdaten",
-   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt).",
+   "text": "te dieses Felds werden gelöscht; das lässt\n sich nicht rückgängig machen.\nIst ein Feld über eine Verbindung zur Mitgliederdatenbank eingeschaltet,\nführt die Mitgliederdatenbank es: Es ist in der Karte gesperrt und mit «Verwaltet über …» gekennzeichnet.\n«Wert samt Verlauf entfernen» bleibt als Löschwunsch möglich, der nächste Abgleich übernimmt ihn aber neu.\nJede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe Mein Profil.\nWie lange alte Werte im Verlauf bleiben, legt die Organisation unter\nEinstellungen › Aufbewahrung fest (ab Werk unbegrenzt). Dort lässt\nsich auch eine Löschfrist für ausgetretene Personen einschalten: Adresse, Telefon und\nGeburtsdatum werden dann eine gewählte Zahl von Monaten nach dem Austritt samt Verlauf gelöscht,\nwährend Übername, Name und E-Mail bleiben (ab Werk aus).",
    "part": 1
   },
   {
@@ -3211,29 +3562,47 @@
    "anchor": "hitobito",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitglieder aus MiData, jubla.db oder cevi.db",
-   "text": "Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet (Externe Quellen),\ntragen die Personen das Abzeichen «aus MiData», «aus jubla.db» bzw. «aus cevi.db». Vorname, Nachname,\nAnzeigename, E-Mail sowie Ein- und Austritt führt dann die Mitgliederdatenbank: auf der Personenseite, auf dem\nSmartphone und unter «Mein Konto» sind sie nur lesbar und mit «Verwaltet über MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet,\nmit Link zur Person dort. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich. Eine abweichende\nE-Mail aus der Mitgliederdatenbank ist bei Konten mit Login nur ein Vorschlag («Übernehmen» oder «Ignorieren»); sie\ngilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse. Mit «Verknüpfung mit\nMiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder\nin hocX bearbeitbar (Details).",
+   "text": "Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet (Externe Quellen),\ntragen die Personen das Abzeichen «aus MiData», «aus jubla.db» bzw. «aus cevi.db». Vorname, Nachname,\nAnzeigename, E-Mail sowie Ein- und Austritt führt dann die Mitgliederdatenbank: auf der Personenseite, auf dem\nSmartphone und unter «Mein Konto» sind sie nur lesbar und mit «Verwaltet über MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet,\nmit Link zur Person dort. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich. Eine abweichende\nE-Mail aus der Mitgliederdatenbank ist bei Konten mit Login nur ein Vorschlag («Übernehmen» oder «Ignorieren»); sie\ngilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse. Mit «Verknüpfung mit\nMiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder\nin hocX bearbeitbar (Details).\nZusätzlich kann die Verbindung – je Feld zuschaltbar und ab Werk aus – Übername, Adresse, Telefon und\nGeburtsdatum übernehmen; dann tragen diese Karten-Felder ebenfalls «Verwaltet über …» und werden in\nhocX nur angezeigt. Ebenso lassen sich Rollen aus der Mitgliederdatenbank als Einträge de",
    "part": 0
   },
   {
-   "id": "mitglieder#funktionen#8",
+   "id": "mitglieder#hitobito#8",
+   "page": "benutzer/mitglieder/",
+   "anchor": "hitobito",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Mitglieder aus MiData, jubla.db oder cevi.db",
+   "text": "r Funktions-Liste führen. Beides\nstellst du unter Externe Quellen › Übernahme einstellen ein.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#funktionen#9",
    "page": "benutzer/mitglieder/",
    "anchor": "funktionen",
    "page_title": "Mitglieder & Logins",
    "heading": "Funktionen und Zuweisungen",
-   "text": "Auf der Personenseite steht die Karte Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
+   "text": "Auf der Personenseite steht die Karte Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Wer Listen bearbeiten darf (Recht «Sitzungen bearbeiten»), pflegt den\nVerlauf direkt hier (Verlauf pflegen); wer die Person nur ansehen darf, sieht\ndie Karte nur lesend.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
    "part": 0
   },
   {
-   "id": "mitglieder#funktions-liste#9",
+   "id": "mitglieder#funktionen-verlauf#10",
+   "page": "benutzer/mitglieder/",
+   "anchor": "funktionen-verlauf",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Verlauf pflegen",
+   "text": "Mit dem Recht «Sitzungen bearbeiten» stehen auf der Karte Pflege-Aktionen bereit:\n- Datum korrigieren (im Menü einer Zeile): Bei einer laufenden Zuweisung lässt sich nur das\n Von korrigieren; es hat in «seit» Vorrang vor dem abgeglichenen Datum. Bei einer beendeten\n Zuweisung lassen sich Von und Bis setzen. Dazu gehört eine optionale Notiz.\n- Frühere Funktion nachtragen: eine Besetzung, die ganz in der Vergangenheit liegt. Liste wählen,\n eine Bezeichnung eingeben (falls kein Eintrag passt), Von und Bis angeben (beide Pflicht).\n- Löschen erscheint im Zeilen-Menü nur bei von Hand nachgetragenen Zeilen; abgeglichene Zeilen\n ändern sich nur über die Liste selbst.\n- Einträge, die aus einer Verbindung zur Mitgliederdatenbank stammen,\n sind gesperrt («Verwaltet über …») und lassen sich hier nicht von Hand pflegen – Besetzung und «Seit»\n führt die Mitgliederdatenbank.\nEine Person kann sich im selben Eintrag nicht überschneiden. Den Wechsel von einer Person zur\nnächsten erfasst man in der Liste mit Nachfolge (Listen).",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#funktions-liste#11",
    "page": "benutzer/mitglieder/",
    "anchor": "funktions-liste",
    "page_title": "Mitglieder & Logins",
    "heading": "Funktions-Liste",
-   "text": "Jede Organisation hat genau eine Funktions-Liste. Ab Werk ist es die leere Liste «Funktionen» mit\nden Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen\nFunktions-Liste, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die\nSpalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und\nweitere Spalten anlegen geht.\nFührt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter\nEinstellungen › Personen › Funktions-Liste (Recht «Einstellungen verwalten»). Wählbar sind aktive\nListen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und\nVerantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+   "text": "Jede Organisation hat genau eine Funktions-Liste. Ab Werk ist es die leere Liste «Funktionen» mit\nden Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen\nFunktions-Liste, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die\nSpalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und\nweitere Spalten anlegen geht.\nFührt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter\nEinstellungen › Personen › Funktions-Liste (Recht «Einstellungen verwalten») die Liste und\nbestätigt mit Übernehmen. Wählbar sind aktive Listen mit Textspalte (Bezeichnung) und\nPersonenspalte. Die Seite erklärt Was sich beim Wechsel ändert, die Rückfrage nennt Zahlen\n(Einträge, Lesekreise an der Liste, Personen, die im Profil die neuen Einträge sehen):\n- Im Profil erscheinen die Einträge der neuen Liste.\n- Lesekreise und Abgaben bleiben an ihrer Liste gebunden. Nur das Kennzeichen «Funktions-Liste» wandert.\n- Die bisherige Funktions-Liste wird eine gewöhnliche Liste; ihr Verlauf bleibt erhalten.",
    "part": 0
   },
   {
-   "id": "mitglieder#login#10",
+   "id": "mitglieder#login#12",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3242,7 +3611,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#11",
+   "id": "mitglieder#einladung#13",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3251,7 +3620,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#12",
+   "id": "mitglieder#login-entziehen#14",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3260,16 +3629,61 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#13",
+   "id": "mitglieder#import#15",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitglieder importieren (CSV)",
-   "text": "Mitglieder → CSV-Import → Datei wählen. Vor dem Import zeigt hocX eine Vorschau.\nErkannte Spalten (erste Zeile, Gross-/Kleinschreibung egal; Trennzeichen Semikolon oder Komma):\n · Inhalt · Spaltenname · \n · Vorname · Vorname (oder First name) · \n · Nachname · Nachname (oder Last name) · \n · Anzeigename · Übername oder Anzeigename (oder Display name, Name) · \n · Firma · Firmenname oder Firma · \n · E-Mail · Haupt-E-Mail oder E-Mail (oder Email, Mail) · \nDer Anzeigename ist der Übername, sonst «Vorname Nachname», sonst der Firmenname. Zeilen ohne\nNamen werden übersprungen. Über Vorlage herunterladen bekommst du eine passende Datei.\n- Duplikate: Personen mit gleichem Anzeigenamen oder gleicher E-Mail-Adresse wie ein\n bestehendes Mitglied werden nicht doppelt angelegt, sondern als «übersprungen» gemeldet.\n Du kannst dieselbe Liste deshalb gefahrlos erneut importieren.\n- Wird keine Person oder keine E-Mail-Spalte erkannt, warnt die Vorschau; ohne erkannte Person\n bleibt der Import gesperrt.\n- Importierte Personen sind aktiv, haben keinen Login und die Rolle «Leser».",
+   "text": "Mitglieder → CSV-Import → Datei wählen. Vor dem Import zeigt hocX eine Vorschau.\nErkannte Spalten (erste Zeile, Gross-/Kleinschreibung egal; Trennzeichen Semikolon oder Komma):\n · Inhalt · Spaltenname · \n · Vorname · Vorname (oder First name) · \n · Nachname · Nachname (oder Last name) · \n · Anzeigename · Übername oder Anzeigename (oder Display name, Name) · \n · Firma · Firmenname oder Firma · \n · E-Mail · Haupt-E-Mail oder E-Mail (oder Email, Mail) · \nDer Anzeigename ist der Übername, sonst «Vorname Nachname», sonst der Firmenname. Zeilen ohne\nNamen werden übersprungen. Über Vorlage herunterladen bekommst du eine passende Datei.\nIm Schritt Zuordnung steht zu jeder zugeordneten Spalte ein Beispielwert aus deiner Datei,\ndamit du die richtige Spalte triffst.\n- Duplikate: Personen mit gleichem Anzeigenamen oder gleicher E-Mail-Adresse wie ein\n bestehendes Mitglied werden nicht doppelt angelegt, sondern als «übersprungen» gemeldet.\n Du kannst dieselbe Liste deshalb gefahrlos erneut importieren.\n- Wird keine Person oder keine E-Mail-Spalte erkannt, warnt die Vorschau; ohne erkannte Person\n bleibt der Import gesperrt.\n- Fehlerzeilen herunterladen: Gibt es abgewiesene Zeilen (Fehler, übers",
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#14",
+   "id": "mitglieder#import#16",
+   "page": "benutzer/mitglieder/",
+   "anchor": "import",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Mitglieder importieren (CSV)",
+   "text": "prungen oder Dublette),\n lädst du sie über Fehlerzeilen herunterladen als CSV mit dem jeweiligen Grund herunter, um sie\n in der Datei zu berichtigen und erneut zu importieren.\n- Importierte Personen sind aktiv, haben keinen Login und die Rolle «Leser».",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#import-update#17",
+   "page": "benutzer/mitglieder/",
+   "anchor": "import-update",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Bestehende aktualisieren",
+   "text": "Bestehende aktualisieren (Knopf oben in der Mitgliederliste) gleicht eine Datei mit den\nbestehenden Personen ab, statt nur neue anzulegen. hocX ordnet jede Zeile zu – über die Kennung aus\nder verbundenen Mitgliederdatenbank, sonst über E-Mail und Name. Teilen sich mehrere Personen\ndieselbe E-Mail (z. B. Geschwister), zeigt die Vorschau «unklar» und ändert nichts – hocX rät nie.\nIn der Vorschau steht je Zeile neu, aktualisiert (mit den betroffenen Feldern alt → neu),\nunverändert, unklar oder Fehler. Regeln:\n- Leere Zellen ändern nichts. Wer einen Wert löschen will, tut das in hocX.\n- Adresse, Telefon und Geburtsdatum werden nur mit der Berechtigung «Kontaktdaten» (und zweitem\n Faktor) aktualisiert; sonst werden diese Spalten ignoriert.\n- Von der verbundenen Mitgliederdatenbank (MiData, jubla.db oder cevi.db) geführte Felder werden\n übersprungen und gezählt; sie ändern sich nur dort.\n- Zuweisungen zu Listen und Funktionen laufen nicht über diesen Import, sondern in der jeweiligen\n Liste.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#tabelle#18",
+   "page": "benutzer/mitglieder/",
+   "anchor": "tabelle",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Tabellenansicht, Filter und Gruppen",
+   "text": "Über den Umschalter Tabelle zeigt die Mitgliederliste frei wählbare Spalten. Mit Spalten\nwählst du, was erscheint: Übername, E-Mail, Adresse, Telefon, Geburtsdatum/Alter, Eintritt, Austritt,\nRollen, Tarifgruppe und je Profil-Liste eine eigene Spalte. Die Auswahl wird für dich gemerkt.\n- Beitrag: Mit der Berechtigung «Finanzen ansehen» und dem Rechnungs-Abo lässt sich die Spalte\n Beitrag einblenden. Sie zeigt je Person aus den Rechnungen bezahlt, offen oder\n überfällig (leer, wenn keine Rechnung vorliegt); Beträge stehen nie in der Liste.\n- Filter je Spalte: Textspalten «enthält …», Datumsspalten «von–bis», Listenspalten «mit\n Eintrag» (auch einer bestimmten Bezeichnung) oder «ohne Eintrag».\n- Gruppieren nach einer Profil-Liste fasst die Personen je Bezeichnung zusammen (eine Person\n erscheint in jeder ihrer Gruppen; wer nichts hat, steht unter «Ohne»), mit Anzahl je Gruppe.\n- Stand: «Heute» oder ein frei gewählter Stichtag – die Listenspalten und Gruppen zeigen dann\n den Stand an diesem Datum.\nKontaktdaten (Adresse, Telefon, Geburtsdatum, Alter) erscheinen nur mit der Berechtigung\n«Kontaktdaten» und zweitem Faktor. Vertrauliche Listen, die du nicht sehen darfst, erscheinen gar\nnich",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#tabelle#19",
+   "page": "benutzer/mitglieder/",
+   "anchor": "tabelle",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Tabellenansicht, Filter und Gruppen",
+   "text": "t – weder als Spalte noch als Gruppe.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#export#20",
+   "page": "benutzer/mitglieder/",
+   "anchor": "export",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Mitgliederliste exportieren",
+   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#loeschen#21",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3278,7 +3692,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#15",
+   "id": "mitglieder#datenauskunft#22",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -3337,7 +3751,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren,\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öf",
+   "text": "Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nÜber den Folgen steht, sofern hocX etwas gefunden hat, die Zeile n Hinweise (siehe Abschluss-Check); sie ist nur eine Empfehlung und blockiert das Abschliessen nie.\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpasse",
    "part": 1
   },
   {
@@ -3346,7 +3760,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "fnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
+   "text": "n).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren,\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Computer geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
    "part": 2
   },
   {
@@ -3490,7 +3904,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort\n vertraulich – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der\n Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit\n Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis enthält\n Kontaktdaten. Ab dann sehe",
+   "text": "Kontaktdaten ansehen» und angemeldet mit dem zweiten\n Faktor – Adresse, Telefon und Geburtsdatum. Darstellung: Tabelle, Gruppen\n oder Namensliste («Kassier: Anna Muster · Revision: Ben Keller, Cla Moser»); mit Gruppieren\n nach einer Profil-Liste steht eine Person in jeder ihrer Gruppen, Personen ohne Zuweisung unter\n «ohne», Unbesetzte zeigen ergänzt leere Einträge. Sortieren nach Nachname, Vorname oder\n einer gewählten Spalte. Zuweisungen gelten per Sitzungsdatum (nicht «heute»); liegt das Datum vor\n dem Beginn des Verlaufs, steht im Block «Zuweisungen sind erst ab … bekannt». Daten\n aktualisieren holt im offenen Protokoll den aktuellen Stand (mit Rückgängig), beim\n Abschliessen wird der Block eingefroren: spätere Wechsel, Umbenennungen oder Austritte ändern das\n abgeschlossene Protokoll nicht.\n Kontaktdaten: Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort\n vertraulich – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der\n Dialog zeigt das beim Wählen: die Spalten tragen den Hinweis vertraulich, und die Warnung («Das\n Protokoll wird jetzt «vertraulich». Wegen «Telefon».») nennt bei einem Protokoll mit Lesekreis, wie\n viele Mitglieder es dan",
    "part": 4
   },
   {
@@ -3499,7 +3913,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "n Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder\n in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise\n im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,\n ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere neue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden /",
+   "text": "n lesen können («4 von 11 im Lesekreis «Vorstand» haben einen zweiten Faktor\n eingerichtet»; gezählt wird, wer Freigabe «Vertraulich» und einen zweiten Faktor eingerichtet hat,\n nicht wer gerade damit angemeldet ist). Die Stufe im Protokollkopf trägt zuerst «eben geändert:\n Kontaktspalten», danach enthält Kontaktdaten. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder\n in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise\n im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,\n ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes\n Protokoll behält die Kontaktdaten, auch wenn sie später geändert oder gelöscht werden. Wer das\n Recht nicht hat, sieht die Kontaktspalten in der Auswahl nicht; aktualisiert so jemand die Daten\n oder entsteht das Protokoll aus einer Vorlage mit Kontaktspalten, bleiben die bisherigen Werte\n stehen bzw. der Block zeigt «Spalte ausgeblendet». Über die Claude-Verbindung und den Assistenten\n erscheint der Block nur als Namensliste. Beim Abschliessen lässt sich der Block wie andere ne",
    "part": 5
   },
   {
@@ -3508,7 +3922,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": " Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Ti",
+   "text": "ue\n Blöcke in die Vorlage übernehmen.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: öffnen sich als Seitenbereich rechts, das Protokoll bleibt daneben sichtbar;\n Escape oder ✕ schliesst ihn. Sie speichern sofort («Wird automatisch gespeichert»); der Fuss\n zeigt «Gespeichert» bzw. «Nicht gespeichert · Nochmals». Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die ",
    "part": 6
   },
   {
@@ -3517,7 +3931,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "tel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Tra",
+   "text": "Spalten (als Chips zum\n An- und Abwählen). Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». ",
    "part": 7
   },
   {
@@ -3526,7 +3940,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "ktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "text": "In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
    "part": 8
   },
   {
@@ -3593,7 +4007,34 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#34",
+   "id": "protokolle#abschluss-check#34",
+   "page": "benutzer/protokolle/",
+   "anchor": "abschluss-check",
+   "page_title": "Protokolle",
+   "heading": "Abschluss-Check: Protokoll prüfen",
+   "text": "hocX prüft ein offenes Protokoll auf Unvollständiges und auf Dinge, die nur im Fliesstext stehen, aber nicht als hocX-Objekt angelegt sind. Das geschieht rein lokal auf dem Server, ohne KI. Die Hinweise sind nur Empfehlungen: Sie blockieren nie, Protokoll abschliessen bleibt immer möglich. Sie sehen nur Personen, die das Protokoll bearbeiten dürfen.\nZu sehen sind sie an zwei Orten:\n- Im Dialog «Protokoll abschliessen?»: eine ruhige Zeile «3 Hinweise» über den Folgen, standardmässig zugeklappt. Anzeigen öffnet die Karten.\n- Im Editor über das Menü ⋯ › Protokoll prüfen: ein Seitenbereich ohne Abdunkelung, das Protokoll daneben bleibt bedienbar. Nochmals prüfen rechnet neu.\nDie Karten stehen in zwei Gruppen. Unvollständig kommt aus den Daten: Pendenz ohne Frist oder ohne verantwortliche Person, Frist vorbei, verantwortliche Person ausgetreten oder abwesend, ähnliche Pendenz schon offen, fällige Pendenzen früherer Sitzungen nicht besprochen, Termin ohne Uhrzeit oder mit Überschneidung, Anwesenheit nicht erfasst, leeres Traktandum, Lesekreis ohne weitere Mitglieder, «siehe Anhang» ohne Anhang sowie Kontaktdaten im Fliesstext. Vorschläge deuten den Text: ein Termin im Text ohne verknüpft",
+   "part": 0
+  },
+  {
+   "id": "protokolle#abschluss-check#35",
+   "page": "benutzer/protokolle/",
+   "anchor": "abschluss-check",
+   "page_title": "Protokolle",
+   "heading": "Abschluss-Check: Protokoll prüfen",
+   "text": "en Termin (bei einem Termin am selben Tag: Mit Termin verknüpfen). Höchstens fünf Karten sind offen, der Rest steht hinter weitere anzeigen.\nJede Karte zeigt die Art, den Textausschnitt, einen Satz Begründung und einen Hauptknopf:\n- Als Termin anlegen und Als Pendenz anlegen legen direkt aus der Karte an, mit dem Vorausgefüllten. Bearbeiten ändert Titel, Datum, Uhrzeit bzw. Pendenztext und Frist in der Karte; es öffnet sich kein zweiter Dialog. Ein angelegter Termin lässt sich über Rückgängig im Hinweis wieder entfernen, solange er niemand sonst verändert hat.\n- Protokoll vertraulich machen hebt die Stufe an (bei Kontaktdaten im Text).\n- Zur Stelle springen schliesst den Dialog, holt das Traktandum ins Bild und hebt den Block kurz hervor. Im Seitenbereich bleibt der Bereich am Computer offen, auf dem Smartphone schliesst er sich.\n- Ignorieren blendet den Hinweis aus. Er erscheint unter der eingeklappten Zeile n ignoriert mit Name und Datum und Rückgängig. Ein ignorierter Hinweis kommt beim selben Protokoll nicht wieder, solange sich die Stelle nicht deutlich ändert.\n- Im Menü der Karte steht Diese Art nicht mehr vorschlagen. Das gilt nur für dich, in allen Protokollen. Unter den Hi",
+   "part": 1
+  },
+  {
+   "id": "protokolle#abschluss-check#36",
+   "page": "benutzer/protokolle/",
+   "anchor": "abschluss-check",
+   "page_title": "Protokolle",
+   "heading": "Abschluss-Check: Protokoll prüfen",
+   "text": "nweisen stehen die für dich ausgeschalteten Arten mit Wieder einschalten.\nHinweise, die zu oft ignoriert werden, werden von hocX automatisch leiser und danach ausgeschaltet. Gezählt wird nur, wie oft eine Art angezeigt, übernommen oder ignoriert wird, nie der Inhalt. Die Betreiber der Plattform sehen die Zähler unter Konsole › Assistent › Prüfregeln und können den Modus je Regel setzen (aktiv, leise, Schatten, aus).",
+   "part": 2
+  },
+  {
+   "id": "protokolle#klassifizierung#37",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3602,7 +4043,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#35",
+   "id": "protokolle#klassifizierung#38",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3611,7 +4052,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#36",
+   "id": "protokolle#historisch#39",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3620,7 +4061,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#37",
+   "id": "protokolle#loeschen#40",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3629,7 +4070,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#38",
+   "id": "protokolle#rechte#41",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3638,7 +4079,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#39",
+   "id": "protokolle#rechte#42",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3647,7 +4088,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#40",
+   "id": "protokolle#lesekreis-stand#43",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3656,7 +4097,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#41",
+   "id": "protokolle#lesekreis-stand#44",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3665,7 +4106,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#42",
+   "id": "protokolle#matrix-lesekreis#45",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -3674,7 +4115,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#43",
+   "id": "protokolle#faq#46",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3836,12 +4277,12 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#17",
+   "id": "rollen#befristen#17",
    "page": "benutzer/rollen/",
-   "anchor": "ansehen-als",
+   "anchor": "befristen",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Ansehen als …",
-   "text": "Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken",
+   "heading": "Rolle befristen",
+   "text": "Eine zugewiesene eigene Rolle – etwa «Revisor» für die Rechnungsprüfung – kann ein Ablaufdatum\nbekommen. Auf der Personenseite im Abschnitt Login & Rollen erscheint unter den gewählten Rollen\nje eigener Rolle ein Feld Ablauf des Revisor-Rechts. Trägst du ein Datum ein, endet der Zugriff\ndieser Person über diese Rolle automatisch nach diesem Tag – auch ohne manuelles Entziehen. Die Liste\nzeigt dann «läuft ab am …» bzw. «abgelaufen».\n- Der Ablauf wirkt serverseitig: Nach dem Datum gibt die Rolle keine Berechtigung mehr, auch wenn die\n Zuweisung noch sichtbar ist.\n- Standardrollen (Admin, Präsident, Aktuar/Schreibrechte, Kassier, Leser) lassen sich nicht\n befristen – nur eigene Rollen.\n- Das Erteilen und das Verlängern einer Rollenzuweisung verlangen eine frische Anmeldung mit dem\n zweiten Faktor (wie jede Rollenänderung).\nZum Verlängern trägst du einfach ein neues, späteres Datum ein; zum dauerhaften Erteilen entfernst\ndu das Datum wieder («unbefristet machen»).",
    "part": 0
   },
   {
@@ -3850,11 +4291,20 @@
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Ansehen als …",
+   "text": "Auf der Personenseite (oben im Kopf, neben dem Menü) zeigt Ansehen als …, was dieses Konto mit seinen\ngespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,\nMFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.\n- Nur mit «Benutzer & Rollen verwalten» und nur für Konten, die nicht mehr Rechte haben als du.\n- Reine Vorschau: Es wird keine Sitzung des anderen Kontos geöffnet, man kann damit nichts ändern\n und sieht keine Inhalte anderer Personen.\n- Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.\n- Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.\n- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto\n deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit\n Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet\n fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst\n nicht hast), erklärt ein eigener Zustand den Grund.\nBerechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken",
+   "part": 0
+  },
+  {
+   "id": "rollen#ansehen-als#19",
+   "page": "benutzer/rollen/",
+   "anchor": "ansehen-als",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Ansehen als …",
    "text": " erst, wenn das Modul\ngebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)\nsind immer zugänglich.",
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#19",
+   "id": "rollen#lesekreise#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3863,7 +4313,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#20",
+   "id": "rollen#lesekreise#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3872,7 +4322,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#21",
+   "id": "rollen#lesekreise-aus-listen#22",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3881,7 +4331,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#22",
+   "id": "rollen#lesekreise-aus-listen#23",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3890,7 +4340,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#23",
+   "id": "rollen#lesekreise-aus-listen#24",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3899,7 +4349,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#24",
+   "id": "rollen#lesekreise-aus-listen#25",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3908,7 +4358,7 @@
    "part": 3
   },
   {
-   "id": "rollen#lesekreise-aus-listen#25",
+   "id": "rollen#lesekreise-aus-listen#26",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3917,7 +4367,7 @@
    "part": 4
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#26",
+   "id": "rollen#lesekreise-aus-matrizen#27",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -3926,22 +4376,13 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#27",
-   "page": "benutzer/rollen/",
-   "anchor": "lesekreise-aus-matrizen",
-   "page_title": "Rollen & Berechtigungen",
-   "heading": "Lesekreise aus Matrizen",
-   "text": "cht ab und vermerkt das im Verlauf.\nBedienen (unter Zugriff → Lesekreise):\n- Im Dialog eines Lesekreises Personen aus einer Liste oder Matrix übernehmen einschalten,\n Matrix wählen, dann Sitzungsvorlage, Matrix-Zeile (Traktandum › Block › Zeile) und\n Spalte («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene\n Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). Speichern bindet die Zeile\n und übernimmt diesen Stand gleich.\n- Kreise aus Matrix (neben Kreise aus Gruppenliste): Vorlage und Zeile wählen; die Vorschau\n zeigt je Spalte den künftigen Lesekreis. Lesekreise anlegen legt sie an. Solche Lesekreise\n heissen immer wie ihre Spalte.\n- In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein\n Abgleich, zeigt das Kennzeichen Abgleich wartet; im Aktionsmenü übernimmt Abgleich\n übernehmen ihn. Matrix lösen löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen\n werden zu von Hand gewählten Mitgliedern).\nRegeln:\n- Binden, Lösen und Übernehmen kann nur, wer «Lesekreise verwalten» hat.\n- Der Abgleich geschieht beim Abschliessen des Protokolls, und zwar bevor hocX den Stand des\n Lesekreises festhält: W",
-   "part": 1
-  },
-  {
    "id": "rollen#lesekreise-aus-matrizen#28",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die ",
-   "part": 2
+   "text": "cht ab und vermerkt das im Verlauf.\nBedienen (unter Zugriff → Lesekreise):\n- Im Dialog eines Lesekreises Personen aus einer Liste oder Matrix übernehmen einschalten,\n Matrix wählen, dann Sitzungsvorlage, Matrix-Zeile (Traktandum › Block › Zeile) und\n Spalte («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene\n Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). Speichern bindet die Zeile\n und übernimmt diesen Stand gleich.\n- Im Dialog eines Matrix-Lesekreises steht je Zustand genau ein Hinweis: Abgleich wartet (mit\n dem Knopf Abgleich übernehmen), Noch kein abgeschlossenes Protokoll, Diese Vorlage hat\n keine Matrix mit einer Personen-Zeile oder «Im Protokoll fehlt diese Zeile». Die Mitglieder\n zeigen ihre Herkunft: Matrix oder von Hand. Matrix lösen fragt nach und lässt die\n Personen als von Hand gewählte Mitglieder im Lesekreis; es wirkt mit Speichern.\n- Kreise aus Matrix (neben Kreise aus Gruppenliste): Vorlage und Zeile wählen; die Liste\n zeigt je Spalte ein Häkchen mit der Zahl der Personen. Gibt es den Kreisnamen schon, steht der\n Hinweis «Lesekreis «Pfadi» gibt es schon: Der neue Kreis heisst «Pfadi (2)»»; diese Spalte ist\n vorab nicht ",
+   "part": 1
   },
   {
    "id": "rollen#lesekreise-aus-matrizen#29",
@@ -3949,11 +4390,29 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "text": "angehakt, der bestehende Kreis und seine Leserechte bleiben unberührt. Der Knopf\n nennt die Zahl («3 Lesekreise anlegen»). Wer alle Spalten anhakt, bekommt auch später dazukommende\n Spalten als Lesekreise; mit einer Auswahl bleibt es bei den angehakten. Solche Lesekreise heissen\n immer wie ihre Spalte.\n- In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein\n Abgleich, zeigt das Kennzeichen Abgleich wartet; im Aktionsmenü übernimmt Abgleich\n übernehmen ihn. Matrix lösen löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen\n werden zu von Hand gewählten Mitgliedern).\nRegeln:\n- Binden, Lösen und Übernehmen kann nur, wer «Lesekreise verwalten» hat.\n- Der Abgleich geschieht beim Abschliessen des Protokolls, und zwar bevor hocX den Stand des\n Lesekreises festhält: Wer in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten",
+   "part": 2
+  },
+  {
+   "id": "rollen#lesekreise-aus-matrizen#30",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organi",
    "part": 3
   },
   {
-   "id": "rollen#wer-fehlt#30",
+   "id": "rollen#lesekreise-aus-matrizen#31",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "sationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "part": 4
+  },
+  {
+   "id": "rollen#wer-fehlt#32",
    "page": "benutzer/rollen/",
    "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
@@ -3962,7 +4421,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#31",
+   "id": "rollen#schutzregeln#33",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3971,7 +4430,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#32",
+   "id": "rollen#schutzregeln#34",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3980,7 +4439,7 @@
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#33",
+   "id": "rollen#sicherheit#35",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3989,7 +4448,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#34",
+   "id": "rollen#sicherheit#36",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3998,7 +4457,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#35",
+   "id": "rollen#mandantenuebergreifend#37",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -4007,7 +4466,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#36",
+   "id": "rollen#faq#38",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",
@@ -4061,7 +4520,25 @@
    "part": 1
   },
   {
-   "id": "statistik#gruppen#5",
+   "id": "statistik#finanzdiagramme#5",
+   "page": "benutzer/statistik/",
+   "anchor": "finanzdiagramme",
+   "page_title": "Statistik",
+   "heading": "Finanz-Diagramme",
+   "text": "Mit dem Recht, Finanzen zu sehen, zeigt der Bereich Finanzen zusätzlich Diagramme: den\nJahresvergleich je Gruppe (laufendes Jahr gegen das Vorjahr), den Monatsverlauf des\nErgebnisses, eine Hochrechnung aufs Jahresende bei gleichem Tempo, die offenen und\nüberfälligen Posten nach Fälligkeitsmonat und den Saldo je Geldkonto. Führt die Organisation\nmehrere Bücher, lässt sich oben das Buch wählen oder eine konsolidierte Sicht über die Bücher der\ndoppelten Buchhaltung anzeigen. Die Diagramme rechnen mit denselben Zahlen wie die\nJahresrechnung und zeigen nur Summen – nie einzelne Personen. Dieselben Diagramme\nstehen als Block im Protokoll und als Baustein im Document Studio zur Verfügung; im abgeschlossenen\nProtokoll und im PDF sind die Werte eingefroren.\nUnter jedem Diagramm lässt sich mit Werte als Tabelle die genaue Zahlenreihe aufklappen. Beim\nJahresvergleich steht dort auch die Veränderung gegenüber dem Vorjahr; eine deutliche Zu- oder\nAbnahme ist als auffällig markiert.\nOben lassen sich die Diagramme eingrenzen: Mit Gruppe wird eine einzelne Ertrags- oder\nAufwandgruppe gewählt – der Jahresvergleich zeigt dann deren Unterkonten, und Monatsverlauf wie\nHochrechnung beziehen sich nur au",
+   "part": 0
+  },
+  {
+   "id": "statistik#finanzdiagramme#6",
+   "page": "benutzer/statistik/",
+   "anchor": "finanzdiagramme",
+   "page_title": "Statistik",
+   "heading": "Finanz-Diagramme",
+   "text": "f diese Gruppe. Mit Zeitraum lässt sich statt des ganzen Jahres\nein Quartal betrachten (der Saldo je Geldkonto gilt dann zum Quartalsende). hocX rechnet die Summen\nje gewählter Gruppe und Periode selbst, damit nie falsche Teilzahlen erscheinen. Diese beiden Filter\ngelten je Einzelbuch; in der konsolidierten Sicht bleibt die Übersicht über das ganze Jahr.",
+   "part": 1
+  },
+  {
+   "id": "statistik#gruppen#7",
    "page": "benutzer/statistik/",
    "anchor": "gruppen",
    "page_title": "Statistik",
@@ -4070,7 +4547,7 @@
    "part": 0
   },
   {
-   "id": "statistik#sichtbarkeit#6",
+   "id": "statistik#sichtbarkeit#8",
    "page": "benutzer/statistik/",
    "anchor": "sichtbarkeit",
    "page_title": "Statistik",
@@ -4219,7 +4696,7 @@
    "anchor": "anwesenheit",
    "page_title": "Termine",
    "heading": "Anwesenheit am Termin",
-   "text": "im Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …).\n- Die Zahlen zeigen vor dem Termin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit ab Beginn des Termins direkt in der Liste: je Person\n vier Knöpfe Anwesend, Verspätet, Entschuldigt, Unentschuldigt (auf dem Handy als Kürzel). Mit der\n Tastatur ist jede Zeile ein Halt; die Pfeiltasten wandern zwischen den Knöpfen, Leertaste oder\n Enter setzt den Status, ein erneuter Druck auf den gewählten Knopf setzt ihn wieder auf offen.\n Ab",
+   "text": "im Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …); sie entscheidet nur,\n ob eine Abmeldung als «verspätet» gilt, und sperrt die Rückmeldung nicht.\n- Anmeldeschluss (optional, Datum und Uhrzeit) sperrt das An- und Abmelden für die Eingeladenen:\n Nach dem Schluss können nur noch Leitungspersonen nachtragen. Ohne Uhrzeit gilt der Schluss bis\n zum Tagesende; ohne Datum gibt es keinen Schluss (Standard). In der Übersicht steht der Schluss\n wie eine Frist unter dem Termin, ab drei Tagen davor orange.\n- An-/Abmeldungen sichtbar steuert, ob alle Eingeladenen sehen, wer zu- oder abgesagt hat. Ist\n der Schalter aus, sieht nur die Leitung die ganze Liste; die Eingeladenen sehen dann nur ihre\n eigene Antwort. Ohne Einstellung am Termin gilt die Vorgabe der Organisation.\n- Die Zahlen zeigen vor dem T",
    "part": 1
   },
   {
@@ -4228,11 +4705,20 @@
    "anchor": "anwesenheit",
    "page_title": "Termine",
    "heading": "Anwesenheit am Termin",
-   "text": "gemeldete sind nicht automatisch entschuldigt. Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik («Die Liste ändert sich nicht mehr und zählt\n in der Statistik.»). Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst («Die Anwesenheit wird im\n Protokoll erfasst», mit Link); der Reiter zeigt dann nur die Rückmeldungen. Der Abschluss des\n Protokolls schliesst auch die Anwesenheit des Termins ab.",
+   "text": "ermin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit ab Beginn des Termins direkt in der Liste: je Person\n vier Knöpfe Anwesend, Verspätet, Entschuldigt, Unentschuldigt (auf dem Handy als Kürzel). Mit der\n Tastatur ist jede Zeile ein Halt; die Pfeiltasten wandern zwischen den Knöpfen, Leertaste oder\n Enter setzt den Status, ein erneuter Druck auf den gewählten Knopf setzt ihn wieder auf offen.\n Abgemeldete sind nicht automatisch entschuldigt. Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik («Die Liste ändert sich nicht mehr und zählt\n in der Statistik.»). Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst («Die Anwesenheit wird im\n Protokoll erfasst», mit Link); der Reiter zeigt dann nur die Rückmeldungen. Der Abschluss des\n Protokoll",
    "part": 2
   },
   {
-   "id": "termine#abmelden#17",
+   "id": "termine#anwesenheit#17",
+   "page": "benutzer/termine/",
+   "anchor": "anwesenheit",
+   "page_title": "Termine",
+   "heading": "Anwesenheit am Termin",
+   "text": "s schliesst auch die Anwesenheit des Termins ab.",
+   "part": 3
+  },
+  {
+   "id": "termine#abmelden#18",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4241,7 +4727,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#18",
+   "id": "termine#abmelden#19",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4250,7 +4736,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#19",
+   "id": "termine#ferien-feiertage#20",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -4259,7 +4745,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#20",
+   "id": "termine#mobil#21",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",
@@ -4318,11 +4804,20 @@
    "anchor": "faelligkeit",
    "page_title": "Pendenzen",
    "heading": "Fälligkeit",
-   "text": "Über das Fälligkeitsmenü einer Pendenz wählst du:\n- Kein Enddatum: Die Pendenz hat keine Fälligkeit.\n- Nächster Hock: Ein Sitzungsmarker. Die Pendenz ist auf die nächste Sitzung fällig und\n rutscht automatisch mit, bis sie erledigt ist.\n- Schnellwahl: «Ende Woche», «Ende Monat» oder «In 2 Wochen» – das berechnete Datum steht\n jeweils daneben.\n- Eigenes Datum: ein beliebiges Datum (TT.MM.JJJJ).\n- Suche: Im Feld «Datum oder Termin suchen …» findest du Daten wie «Morgen» oder «Ende\n nächster Monat» und Termine. Wählst du einen Termin, ist die Pendenz auf dessen Datum\n fällig und folgt ihm, wenn der Termin verschoben wird.",
+   "text": "Über das Fälligkeitsmenü einer Pendenz wählst du:\n- Kein Enddatum: Die Pendenz hat keine Fälligkeit.\n- Nächster Hock: Ein Sitzungsmarker. Die Pendenz ist auf die nächste Sitzung fällig und\n rutscht automatisch mit, bis sie erledigt ist.\n- Schnellwahl: «Ende Woche», «Ende Monat» oder «In 2 Wochen» – das berechnete Datum steht\n jeweils daneben.\n- Eigenes Datum: ein beliebiges Datum (TT.MM.JJJJ).\n- Suche: Im Feld «Datum oder Termin suchen …» findest du Daten wie «Morgen» oder «Ende\n nächster Monat» und Termine. Wählst du einen Termin, ist die Pendenz auf dessen Datum\n fällig und folgt ihm, wenn der Termin verschoben wird.\nPendenzen desselben Termins. Hängen zwei oder mehr Pendenzen am selben Termin, fasst die Liste\nsie wie eine Sammelpendenz zusammen, auch in «Meine Aufgaben» und auf dem Smartphone: oben ein Kopf\nmit dem Termin (Titel, Datum, «2 Pendenzen» und dem Fortschritt, z. B. «1 von 2»), darunter jede\nPendenz mit eigener Frist und eigener verantwortlicher Person. Mit dem Pfeil links klappst du die\nPendenzen ein und aus. Darfst du den Termin selbst nicht sehen, heisst der Kopf nur «Gemeinsamer\nTermin», ohne Titel und Datum. Eine einzelne Pendenz eines Termins bleibt eine normale",
    "part": 0
   },
   {
-   "id": "todos#verantwortliche#6",
+   "id": "todos#faelligkeit#6",
+   "page": "benutzer/todos/",
+   "anchor": "faelligkeit",
+   "page_title": "Pendenzen",
+   "heading": "Fälligkeit",
+   "text": " Zeile.",
+   "part": 1
+  },
+  {
+   "id": "todos#verantwortliche#7",
    "page": "benutzer/todos/",
    "anchor": "verantwortliche",
    "page_title": "Pendenzen",
@@ -4331,7 +4826,7 @@
    "part": 0
   },
   {
-   "id": "todos#sichtbarkeit#7",
+   "id": "todos#sichtbarkeit#8",
    "page": "benutzer/todos/",
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
@@ -4340,7 +4835,7 @@
    "part": 0
   },
   {
-   "id": "todos#sichtbarkeit#8",
+   "id": "todos#sichtbarkeit#9",
    "page": "benutzer/todos/",
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
@@ -4349,7 +4844,7 @@
    "part": 1
   },
   {
-   "id": "todos#sammelpendenz#9",
+   "id": "todos#sammelpendenz#10",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
@@ -4358,7 +4853,7 @@
    "part": 0
   },
   {
-   "id": "todos#sammelpendenz#10",
+   "id": "todos#sammelpendenz#11",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
@@ -4367,61 +4862,70 @@
    "part": 1
   },
   {
-   "id": "todos#sammelpendenz#11",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern. Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».\nFrist je Person. In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das\nAktionen-Menü mit Frist ändern eine Eigene Frist (nur ein Datum). Die Tabelle zeigt sie mit\n«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; Gemeinsame\nFrist verwenden setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der\nPerson. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.\nÜbernahme ins nächste Protokoll. Offene Pendenzen, die ins nächste Protokoll übernommen w",
-   "part": 2
-  },
-  {
    "id": "todos#sammelpendenz#12",
    "page": "benutzer/todos/",
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "erden,\nbehalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der\nVorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.\nAls Abgabe einsammeln. Eine Sammelpendenz lässt sich Als Abgabe einsammeln: ein Abgabefeld\nje Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch\nmit «Auch über einen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben\nerledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der\nAbgabebox.\nFristen bei einer Abgabe. Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe\noder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also\nverschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe\n«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,\nz. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald\nkommt. Eine eingesammelte Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum\neinsortiert (z. B. unter «",
+   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "part": 2
+  },
+  {
+   "id": "todos#erinnern-dialog#13",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "Im Pendenz-Dialog steht Erinnern im Feld «Fällig» neben dem Stand der Frist («Überfällig seit 46\nTagen», «in 5 Tagen»). Der Knopf öffnet Erinnerung senden:\n- Die verantwortlichen Personen mit Häkchen. Neben dem Namen steht, wie die Erinnerung sie erreicht\n («E-Mail, App», nach ihren Benachrichtigungs-Einstellungen). Erhält jemand keine Erinnerungen,\n steht dort «Erhält keine Erinnerungen (eigene Einstellungen)» und die Person lässt sich nicht\n wählen. Dich selbst («(du)») erinnerst du nie. Angezeigt wird nur der Kanal, nie die Adresse.\n- Unter Diese Nachricht geht raus steht der feste Text, z. B. «Erinnerung: «Hütte reservieren»\n war am 30.10.2026 fällig. Bitte erledigen oder melden.»\n- An 1 Person senden schickt die Erinnerung an die gewählten Personen; danach meldet hocX z. B.\n «Erinnerung an Lukas Weber gesendet.».\nUnter dem Knopf steht die letzte Erinnerung: «Erinnert heute 20:51 · Lukas Weber» bzw. «Zuletzt\nerinnert am 05.11.2026». Sind alle Personen in den letzten 24 Stunden schon erinnert, heisst der\nKnopf «Heute erinnert» und ist gesperrt; darunter steht z. B. «Heute 14:10 von dir erinnert · morgen\nab 14:10 wieder möglich». Bei einer erledigten Pendenz steht «Erledigt am …»",
+   "part": 0
+  },
+  {
+   "id": "todos#erinnern-dialog#14",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": ", Erinnern gibt es dann\nnicht. Es gelten dieselben Regeln wie oben (fester Text, einmal pro Person und Tag, Grenze der\nOrganisation).\nFrist je Person. In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das\nAktionen-Menü mit Frist ändern eine Eigene Frist (nur ein Datum). Die Tabelle zeigt sie mit\n«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; Gemeinsame\nFrist verwenden setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der\nPerson. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.\nÜbernahme ins nächste Protokoll. Offene Pendenzen, die ins nächste Protokoll übernommen werden,\nbehalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der\nVorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.\nAls Abgabe einsammeln. Eine Sammelpendenz lässt sich Als Abgabe einsammeln: ein Abgabefeld\nje Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch\nmit «Auch über e",
+   "part": 1
+  },
+  {
+   "id": "todos#erinnern-dialog#15",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "inen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben\nerledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der\nAbgabebox.\nFristen bei einer Abgabe. Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe\noder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also\nverschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe\n«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,\nz. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald\nkommt. Eine eingesammelte Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum\neinsortiert (z. B. unter «Später»), solange jede offene Person eine Frist hat; massgebend ist die\nfrüheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7\nWochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,\nstehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14\nTage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt si",
+   "part": 2
+  },
+  {
+   "id": "todos#erinnern-dialog#16",
+   "page": "benutzer/todos/",
+   "anchor": "erinnern-dialog",
+   "page_title": "Pendenzen",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "ch mit der Datei»), ohne\nAbhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf\ndem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,\n«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …\nTagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene\nPendenz trägt, sieht wie bisher nur diese.\nAnlass, «öffnet am» und laufende Busse je Person. Bei einer Termin- oder Listen-Abgabe kennt jede\nPerson zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch\nnicht offen ist, das Datum «öffnet am». Läuft für eine Person eine Busse, ist das vermerkt («Busse\nläuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der\nOrganisation aus, gibt es keinen Hinweis auf Bussen.\nDialog der Sammelpendenz. Oben stehen drei Kennzahlen: Erledigt (z. B. «1 von 9»),\nÜberfällig (mit «am längsten seit … Tagen») und Nächste Frist (Person und «in … Tagen»). Die\nPersonen filterst du nach Alle, Offen, Überfällig, Öffnet spä",
    "part": 3
   },
   {
-   "id": "todos#sammelpendenz#13",
+   "id": "todos#erinnern-dialog#17",
    "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
+   "anchor": "erinnern-dialog",
    "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Später»), solange jede offene Person eine Frist hat; massgebend ist die\nfrüheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7\nWochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,\nstehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14\nTage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt sich mit der Datei»), ohne\nAbhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf\ndem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,\n«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …\nTagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene\nPendenz trägt, sieht wie bisher nur diese.\nAnlass, «öffnet am» und laufende Busse je Person. Bei einer Termin- oder Listen-Abgabe kennt jede\nPerson zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch\nnicht offen ist, das Datum «öffnet am». Läuft für e",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "ter (Abgabefeld noch nicht offen)\nund Erledigt. Die Tabelle zeigt je Person Anlass (nur bei Termin- und Listen-Abgaben), Status,\nFrist («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder\nBerichtsrecht die Spalte Busse («läuft · CHF …»); ohne dieses Recht steht beim Status nur\n«Busse läuft». Das Menü Aktionen für … je Person bietet Pendenz öffnen, bei einer Abgabe\nAbgabefeld öffnen und bei einer von Hand erfassten Sammelpendenz … entfernen.\nLäuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und In Abgaben\nöffnen. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene\nabbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je\nPerson · Frist des Abgabefelds».\nMit dem Zusatzmodul Pendenzen-Bussen fasst eine Zeile die Busse in Klartext zusammen,\nz. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet\nBusse bei verpasster Frist zwischen automatisch nach Regeln und keiner Busse um (gilt nach\n«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.\nDie eigene Pendenz einer ",
    "part": 4
   },
   {
-   "id": "todos#sammelpendenz#14",
+   "id": "todos#erinnern-dialog#18",
    "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
+   "anchor": "erinnern-dialog",
    "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "ine Person eine Busse, ist das vermerkt («Busse\nläuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der\nOrganisation aus, gibt es keinen Hinweis auf Bussen.\nDialog der Sammelpendenz. Oben stehen drei Kennzahlen: Erledigt (z. B. «1 von 9»),\nÜberfällig (mit «am längsten seit … Tagen») und Nächste Frist (Person und «in … Tagen»). Die\nPersonen filterst du nach Alle, Offen, Überfällig, Öffnet später (Abgabefeld noch nicht offen)\nund Erledigt. Die Tabelle zeigt je Person Anlass (nur bei Termin- und Listen-Abgaben), Status,\nFrist («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder\nBerichtsrecht die Spalte Busse («läuft · CHF …»); ohne dieses Recht steht beim Status nur\n«Busse läuft». Das Menü Aktionen für … je Person bietet Pendenz öffnen, bei einer Abgabe\nAbgabefeld öffnen und bei einer von Hand erfassten Sammelpendenz … entfernen.\nLäuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und In Abgaben\nöffnen. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene\nabbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je\nPe",
+   "heading": "Erinnern im Pendenz-Dialog",
+   "text": "Sammelpendenz. Öffnest du deine eigene Pendenz, steht oben\n«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst\ndabei ist, siehst du nicht – nur die Zahl.». Rechts steht Deine Frist mit «in … Tagen» bzw.\n«in … Wochen». Mit dem Zusatzmodul Pendenzen-Bussen zeigt der Kasten Busse, was\nanfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls\ndie Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das\nBussen-System ausgeschaltet, fehlt der Kasten. Mit Als erledigt markieren setzt du den Status\nund speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der\nhochgeladenen Datei.\nAuf dem Smartphone. Eine Sammelpendenz klappst du in der Liste mit dem Pfeil links auf: zuerst\nerscheinen fünf Personen mit Status, Frist und «Busse läuft», mit Alle N Personen die übrigen.\nEin Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer\nSammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», Deine Frist und die Busse.",
    "part": 5
   },
   {
-   "id": "todos#sammelpendenz#15",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "rson · Frist des Abgabefelds».\nMit dem Zusatzmodul Pendenzen-Bussen fasst eine Zeile die Busse in Klartext zusammen,\nz. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet\nBusse bei verpasster Frist zwischen automatisch nach Regeln und keiner Busse um (gilt nach\n«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.\nDie eigene Pendenz einer Sammelpendenz. Öffnest du deine eigene Pendenz, steht oben\n«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst\ndabei ist, siehst du nicht – nur die Zahl.». Rechts steht Deine Frist mit «in … Tagen» bzw.\n«in … Wochen». Mit dem Zusatzmodul Pendenzen-Bussen zeigt der Kasten Busse, was\nanfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls\ndie Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das\nBussen-System ausgeschaltet, fehlt der Kasten. Mit Als erledigt markieren setzt du den Status\nund speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der\nhochgeladenen Datei.\nAuf dem Smartphone. Eine Sammelpend",
-   "part": 6
-  },
-  {
-   "id": "todos#sammelpendenz#16",
-   "page": "benutzer/todos/",
-   "anchor": "sammelpendenz",
-   "page_title": "Pendenzen",
-   "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "enz klappst du in der Liste mit dem Pfeil links auf: zuerst\nerscheinen fünf Personen mit Status, Frist und «Busse läuft», mit Alle N Personen die übrigen.\nEin Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer\nSammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», Deine Frist und die Busse.",
-   "part": 7
-  },
-  {
-   "id": "todos#abgabe-pendenzen#17",
+   "id": "todos#abgabe-pendenzen#19",
    "page": "benutzer/todos/",
    "anchor": "abgabe-pendenzen",
    "page_title": "Pendenzen",
@@ -4430,7 +4934,7 @@
    "part": 0
   },
   {
-   "id": "todos#erinnerungen#18",
+   "id": "todos#erinnerungen#20",
    "page": "benutzer/todos/",
    "anchor": "erinnerungen",
    "page_title": "Pendenzen",
@@ -4439,7 +4943,7 @@
    "part": 0
   },
   {
-   "id": "todos#notizen-und-dateien#19",
+   "id": "todos#notizen-und-dateien#21",
    "page": "benutzer/todos/",
    "anchor": "notizen-und-dateien",
    "page_title": "Pendenzen",
@@ -4448,7 +4952,7 @@
    "part": 0
   },
   {
-   "id": "todos#busse#20",
+   "id": "todos#busse#22",
    "page": "benutzer/todos/",
    "anchor": "busse",
    "page_title": "Pendenzen",
@@ -4457,7 +4961,7 @@
    "part": 0
   },
   {
-   "id": "todos#faq#21",
+   "id": "todos#faq#23",
    "page": "benutzer/todos/",
    "anchor": "faq",
    "page_title": "Pendenzen",
@@ -4480,7 +4984,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "Welche Widgets erscheinen, hängt nur von deinen Rechten und vom Abo deiner Organisation ab – nicht\nvom Namen deiner Rolle. Ein Widget, das du nicht nutzen darfst, siehst du nicht, auch nicht beim\nAnpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der Knopf.\n · Widget · Was es zeigt · Direkt im Widget · \n · Nächste Sitzung · Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung · Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) · \n · Meine Pendenzen · deine offenen Pendenzen, überfällige markiert · abhaken · \n · Termine & Fristen · Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen · – · \n · Protokolle in Arbeit / Zur Freigabe · «In Arbeit»: Protokolle in Vorbereitung, Sitzung oder Nachbearbeitung; «Zur Freigabe»: Protokolle in der Nachbearbeitung, die noch freigegeben werden müssen · Neues Protokoll · \n · Kasse · Kontostände · Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) · \n · Offene Bussen · offene Bussen aller Personen · einkassieren · \n · Meine Bussen · deine eigenen offenen B",
+   "text": "Welche Widgets erscheinen, hängt nur von deinen Rechten und vom Abo deiner Organisation ab – nicht\nvom Namen deiner Rolle. Ein Widget, das du nicht nutzen darfst, siehst du nicht, auch nicht beim\nAnpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der Knopf.\n · Widget · Was es zeigt · Direkt im Widget · \n · Nächste Sitzung · Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung · Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) · \n · Meine Pendenzen · deine offenen Pendenzen, überfällige markiert; zuoberst die Gruppe Anmeldung für Termine, zu denen eine Rückmeldung aussteht · abhaken; an- oder abmelden · \n · Termine & Fristen · Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen; bei Terminen mit Anmeldung dein eigener Antwortstatus (Antwort offen, angemeldet, abgemeldet, geschlossen) · – · \n · Protokolle in Arbeit / Zur Freigabe · «In Arbeit»: Protokolle in Vorbereitung, Sitzung oder Nachbearbeitung; «Zur Freigabe»: Protokolle in der Nachbearbeitung, die noch freigegeben werden müssen · Neues Protokoll · \n ",
    "part": 0
   },
   {
@@ -4489,7 +4993,7 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "ussen (sobald Finanzen gebucht sind) · – · \n · Letzte Buchungen, Einnahmen und Ausgaben · neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle · – · \n · Abgaben / Abgaben prüfen · offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten · Abgabe anfordern · \n · Dateien, Aufgabenpakete, Anwesenheit · zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr · Hochladen · \n · Organisation · offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags · Einrichtung fortsetzen · \n · Mitglieder & Zugriff, Sicherheit · Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage · Einladen · \nFreigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe\nfolgt dem Vier-Augen-Prinzip und gehört zum Protokoll.\nSteht das Widget Organisation auf deiner Übersicht, zeigt es den Stand der Einrichtung; die\nKarte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder\nsiehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.\nHast d",
+   "text": "· Kasse · Kontostände · Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) · \n · Offene Bussen · offene Bussen aller Personen · einkassieren · \n · Meine Bussen · deine eigenen offenen Bussen (sobald Finanzen gebucht sind) · – · \n · Letzte Buchungen, Einnahmen und Ausgaben · neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle · – · \n · Abgaben / Abgaben prüfen · offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten · Abgabe anfordern · \n · Dateien, Aufgabenpakete, Anwesenheit · zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr · Hochladen · \n · Organisation · offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags · Einrichtung fortsetzen · \n · Mitglieder & Zugriff, Sicherheit · Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage · Einladen · \nFreigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe\nfolgt dem Vier-Augen-Prinzip und gehört zum Protokoll.\nSteht das Widget Organisation auf deiner Übersicht, zeigt es den",
    "part": 1
   },
   {
@@ -4498,11 +5002,20 @@
    "anchor": "widgets",
    "page_title": "Übersicht (Startseite)",
    "heading": "Was du siehst",
-   "text": "u nur Leserechte für die Finanzen, stehen Kasse, Letzte Buchungen und Einnahmen\nund Ausgaben im Schwerpunkt Mitglied hinten, nach den Widgets für deine eigene Arbeit.\nDie Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,\nwenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur\ndieses Widget einen Hinweis mit Erneut laden; die übrigen bleiben nutzbar.\n Eine Benachrichtigung meldet ein Ereignis (neu, fällig), ein Widget\n zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder\n eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.",
+   "text": " Stand der Einrichtung; die\nKarte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder\nsiehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.\nHast du nur Leserechte für die Finanzen, stehen Kasse, Letzte Buchungen und Einnahmen\nund Ausgaben im Schwerpunkt Mitglied hinten, nach den Widgets für deine eigene Arbeit.\nDie Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,\nwenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur\ndieses Widget einen Hinweis mit Erneut laden; die übrigen bleiben nutzbar.\n Eine Benachrichtigung meldet ein Ereignis (neu, fällig), ein Widget\n zeigt den aktuellen Stand. Erledigst du etwas im Widget – zum Beispiel eine Pendenz abhaken oder\n eine Busse einkassieren –, gelten die passenden Benachrichtigungen automatisch als gelesen.",
    "part": 2
   },
   {
-   "id": "uebersicht#schwerpunkt#4",
+   "id": "uebersicht#anmeldung#4",
+   "page": "benutzer/uebersicht/",
+   "anchor": "anmeldung",
+   "page_title": "Übersicht (Startseite)",
+   "heading": "Anmeldung zu Terminen",
+   "text": "Bist du zu einem Termin mit Anmeldung erforderlich eingeladen und hast noch nicht geantwortet,\nerscheint er zuoberst in Meine Pendenzen unter Anmeldung – ein eigenes Menü «Meine Termine»\ngibt es nicht mehr. Du meldest dich mit Ich komme oder Ich komme nicht zurück; beim Abmelden\nkannst du freiwillig einen kurzen Grund angeben. Nach der Antwort verschwindet die Aufgabe und lässt\nsich gleich wieder rückgängig machen, wie beim Abhaken einer Pendenz.\nHat der Termin einen Anmeldeschluss, steht er wie eine Frist unter dem Titel (ab drei Tagen\ndavor orange). Danach ist das An- und Abmelden gesperrt; die Zeile zeigt Anmeldung geschlossen\nmit der Ansprechperson (Leitung). Wer den Termin verwaltet, kann weiterhin nachtragen.",
+   "part": 0
+  },
+  {
+   "id": "uebersicht#schwerpunkt#5",
    "page": "benutzer/uebersicht/",
    "anchor": "schwerpunkt",
    "page_title": "Übersicht (Startseite)",
@@ -4511,7 +5024,7 @@
    "part": 0
   },
   {
-   "id": "uebersicht#anpassen#5",
+   "id": "uebersicht#anpassen#6",
    "page": "benutzer/uebersicht/",
    "anchor": "anpassen",
    "page_title": "Übersicht (Startseite)",
@@ -4520,7 +5033,7 @@
    "part": 0
   },
   {
-   "id": "uebersicht#smartphone#6",
+   "id": "uebersicht#smartphone#7",
    "page": "benutzer/uebersicht/",
    "anchor": "smartphone",
    "page_title": "Übersicht (Startseite)",

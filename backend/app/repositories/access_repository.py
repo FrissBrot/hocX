@@ -54,7 +54,14 @@ class AccessRepository:
         den Protokollen, die sie tragen."""
         if user_id is None or tenant_id is None:
             return []
-        roles = select(UserRole.role_id).where(UserRole.user_id == user_id, UserRole.tenant_id == tenant_id)
+        # Befristete Rollenzuweisung (1.18, Paket 7): eine abgelaufene Rolle gibt KEINEN Zugriff mehr -
+        # auch nicht über ihre Lesekreise/Klassifizierung. Darum hier derselbe Ablauf-Filter wie in
+        # core/security.py::_load_role_rows; sonst bliebe dieser Rollen->Kreis-Pfad ein Schlupfloch.
+        roles = select(UserRole.role_id).where(
+            UserRole.user_id == user_id,
+            UserRole.tenant_id == tenant_id,
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),
+        )
         statement = (
             select(CircleMember.circle_id)
             .distinct()

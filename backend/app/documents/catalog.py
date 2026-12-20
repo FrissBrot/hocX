@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.documents.model import BLOCK_MODELS
 
 BlockGroup = Literal["protocol", "people", "tasks", "events", "lists", "finance", "statistics", "forms"]
-Access = Literal["reader", "writer", "finance"]
+Access = Literal["reader", "writer", "finance", "accounting"]
 
 
 def _source(name: str) -> dict:
@@ -147,13 +147,30 @@ class AttendanceMatrixParams(PeriodParams):
     show_rates: bool = True
 
 
-MemberColumn = Literal["email", "role", "joined_at", "left_at", "status"]
+# Übername (nickname) ist für alle sichtbar; phone_mobile/address_block/street/zip/town/birthdate
+# tragen die Marke «contact_details» (nur mit participants.contact_details + MFA, 1.18 P9).
+MemberColumn = Literal[
+    "nickname", "email", "role", "joined_at", "left_at", "status",
+    "phone_mobile", "address_block", "street", "zip", "town", "birthdate",
+]
 
 
 class MemberListParams(_Params):
     active_only: bool = True
     columns: list[MemberColumn] = Field(default_factory=lambda: ["email", "joined_at"])
     template_id: uuid.UUID | None = Field(None, json_schema_extra=_source("templates"))
+
+
+class MemberDirectoryParams(_Params):
+    """Verzeichnis nach Funktion (1.18, P9): je Eintrag einer Profil-Liste (Standard: Funktions-Liste)
+    die am Stichtag zugewiesenen Mitglieder. Nur sichtbare Listen (P5); eine vertrauliche Liste macht
+    den Export «vertraulich»."""
+
+    # Profil-Liste; leer = Funktions-Liste der Organisation
+    list_id: uuid.UUID | None = Field(None, json_schema_extra=_source("lists"))
+    at: date | None = None
+    active_only: bool = True
+    columns: list[MemberColumn] = Field(default_factory=list)
 
 
 class SignatureFieldParam(_Params):
@@ -325,6 +342,20 @@ class FinanceTransactionsParams(_Params):
     event_id: uuid.UUID | None = Field(None, json_schema_extra=_source("events"))
 
 
+class BalanceSheetParams(_Params):
+    """Bilanz eines Buchs zum Stichtag (F3, 1.18). Ohne Buch das Standard-Buch, ohne Stichtag heute."""
+
+    book_id: uuid.UUID | None = None
+    as_of: date | None = None
+
+
+class IncomeStatementParams(_Params):
+    """Erfolgsrechnung eines Buchs je Geschäftsjahr (F3, 1.18). Ohne Jahr das laufende."""
+
+    book_id: uuid.UUID | None = None
+    fiscal_year_id: uuid.UUID | None = None
+
+
 class FinesParams(ProtocolRefParams):
     status: Literal["all", "open"] = "all"
     relative: RelativePeriod = ""
@@ -345,8 +376,23 @@ ChartType = Literal[
     "todos",
     "groups_sessions",
     "groups_avg",
+    # Finanz-Diagramme (FD, 1.18): buch-fähig, eine Datenquelle (services/finance_charts).
+    "finance_group_year",
+    "finance_month_trend",
+    "finance_projection",
+    "finance_open_items",
+    "finance_account_balance",
 ]
 StatTableType = Literal["attendance_by_participant", "fines_by_participant", "groups", "finance_by_month"]
+
+# Finanz-Diagramme (FD, 1.18): buch-fähige Diagramme über services/finance_charts. Optionales Buch je
+# Baustein; ohne Angabe das Standard-Buch der Organisation (konsolidiert über die Oberfläche).
+FD_CHART_TYPES: frozenset[str] = frozenset({
+    "finance_group_year", "finance_month_trend", "finance_projection", "finance_open_items", "finance_account_balance",
+})
+# Alle Diagramme, die Geldbeträge der Organisation zeigen (heben die Protokollstufe auf «intern»,
+# protocol_classification). Bussen-Diagramme zählen über ihren eigenen Weg.
+FINANCE_MONEY_CHART_TYPES: frozenset[str] = FD_CHART_TYPES | {"finance_by_month"}
 
 
 class KpiTilesParams(PeriodParams):
@@ -356,6 +402,10 @@ class KpiTilesParams(PeriodParams):
 class ChartParams(PeriodParams):
     chart_type: ChartType = "attendance_over_time"
     cycle_key: str | None = Field(None, max_length=200, json_schema_extra={"x-widget": "hidden"})
+    # Finanz-Diagramme (FD): optionales Buch (public_id) bzw. konsolidiert über double-Bücher. Ohne
+    # Angabe das Standard-Buch der Organisation. Für andere Diagramme ohne Wirkung.
+    book: uuid.UUID | None = Field(None, json_schema_extra={"x-widget": "finance-book"})
+    consolidated: bool = Field(False, json_schema_extra={"x-widget": "hidden"})
 
 
 class StatTableParams(PeriodParams):
@@ -396,6 +446,7 @@ CATALOG: dict[str, CatalogEntry] = {
         CatalogEntry("attendance", "people", ProtocolRefParams),
         CatalogEntry("attendance_matrix", "people", AttendanceMatrixParams),
         CatalogEntry("member_list", "people", MemberListParams, access="writer"),
+        CatalogEntry("member_directory", "people", MemberDirectoryParams, access="writer"),
         CatalogEntry("signature_fields", "forms", SignatureFieldsParams),
         CatalogEntry("attendance_sheet", "people", AttendanceSheetParams, access="writer"),
         CatalogEntry("todo_table", "tasks", TodoTableParams),
@@ -406,6 +457,9 @@ CATALOG: dict[str, CatalogEntry] = {
         CatalogEntry("list_table", "lists", ListTableParams, access="writer"),
         CatalogEntry("finance_balance", "finance", FinanceBalanceParams, access="finance"),
         CatalogEntry("finance_transactions", "finance", FinanceTransactionsParams, access="finance"),
+        # Jahresrechnung (F3): braucht zusätzlich das Feature «accounting» (double-Buchhaltung)
+        CatalogEntry("balance_sheet", "finance", BalanceSheetParams, access="accounting"),
+        CatalogEntry("income_statement", "finance", IncomeStatementParams, access="accounting"),
         CatalogEntry("fines", "finance", FinesParams, access="finance"),
         CatalogEntry("kpi_tiles", "statistics", KpiTilesParams),
         CatalogEntry("chart", "statistics", ChartParams),
@@ -428,7 +482,7 @@ def validate_spec(spec: BlockSpec) -> _Params:
 
 # Elementarten (brand.APPEARANCE_VARIANTS), deren Darstellung ein Block dieser Komponente im
 # Designer übersteuern kann. Traktanden enthalten alle Blockarten eines Protokolls.
-_TABLE_COMPONENTS = ("matrix", "attendance_matrix", "member_list", "attendance_sheet", "todo_table", "event_table", "list_table", "finance_transactions", "fines", "stat_table")
+_TABLE_COMPONENTS = ("matrix", "attendance_matrix", "member_list", "member_directory", "attendance_sheet", "todo_table", "event_table", "list_table", "finance_transactions", "balance_sheet", "income_statement", "fines", "stat_table")
 APPEARANCE_KINDS: dict[str, tuple[str, ...]] = {
     **{name: ("table",) for name in _TABLE_COMPONENTS},
     "matrix": ("matrix", "table"),

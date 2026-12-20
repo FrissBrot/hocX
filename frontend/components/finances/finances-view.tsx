@@ -4,6 +4,7 @@ import { parseAmountInput } from "@/lib/utils/amount";
 import { useEffect, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { DateInput } from "@/components/ui/date-input";
@@ -16,8 +17,9 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
-import { FinanceAccount, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
+import { BudgetWarning, FinanceAccount, FinanceBook, FinanceEventOption, FinancePeriodSummary, FinanceTaskPackageOption, FinanceTransaction, LedgerCategory, ReceiptScanResult } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
+import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
@@ -26,6 +28,8 @@ import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonTex
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 import { EventPicker, eventOptionLabel } from "./booking-event-select";
+import { TaskPackagePicker } from "./booking-task-package-select";
+import { TransferModal } from "./transfer-modal";
 // Belegablage (1.16): Zeilenknopf im Startbündel, alles Weitere erst beim Öffnen (Bundle-Budget)
 import { loadReceipts, RECEIPT_ACCEPT, ReceiptCountButton, useReceiptsModule } from "./receipts-lazy";
 
@@ -41,6 +45,8 @@ type Props = {
   readOnly?: boolean;
   /** Anzahl offener Bussen für den Zähler am Reiter «Bussen» (null = unbekannt). */
   openFineCount?: number | null;
+  /** Finanzbücher der Organisation (FB, 1.18): Umschalter im Kopf ab dem zweiten Buch. */
+  books?: FinanceBook[];
 };
 
 const ALL_YEARS = "all";
@@ -50,9 +56,12 @@ const FISCAL_PREFIX = "fy:";
 /** Wie lange eine neu erfasste Buchung hervorgehoben bleibt. */
 const HIGHLIGHT_MS = 2400;
 
-export function FinancesView({ initialAccounts, currency: tenantCurrency, canWrite, readOnly = false, openFineCount = null }: Props) {
+export function FinancesView({ initialAccounts, currency: tenantCurrency, canWrite, readOnly = false, openFineCount = null, books = [] }: Props) {
   const t = useTranslations("finances");
   const tCommon = useTranslations("common");
+  // Aktives Buch (FB, 1.18): aus ?book= (sonst Standard); scoped alle Finanz-Abrufe dieser Ansicht.
+  const bookQ = useSearchParams()?.get("book") ?? null;
+  const bk = (path: string) => withBook(path, bookQ);
   const locale = useLocale();
   const confirm = useConfirm();
   const showToast = useToast();
@@ -83,14 +92,25 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 
   // Transaction form
   const [showTxForm, setShowTxForm] = useState(false);
+  // Buchübergreifende Umbuchung (Paket 5): nur sinnvoll ab zwei aktiven Büchern
+  const [showTransfer, setShowTransfer] = useState(false);
+  const activeBooks = books.filter((book) => !book.is_archived);
+  // Budget-Warnung (1.18, Paket 2): nach dem Buchen gesetzt, wenn die Ausgabe das (Beschluss-)Budget
+  // ihres Kontos übersteigt. Nur ein Hinweis – die Buchung ist gültig (Entscheid 18.12.).
+  const [budgetWarning, setBudgetWarning] = useState<BudgetWarning | null>(null);
   const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
-  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null; event_id: string | null }>(
-    { amount: "", description: "", transaction_date: today(), category_id: null, event_id: null }
+  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null; event_id: string | null; task_package_id: string | null }>(
+    { amount: "", description: "", transaction_date: today(), category_id: null, event_id: null, task_package_id: null }
   );
   // Termin der Buchung (1.16): Beschriftung der Auswahl, auch für einen nicht sichtbaren Termin
   const [txEvent, setTxEvent] = useState<FinanceEventOption | null>(null);
+  // Aufgabenpaket der Buchung (Kostenstelle, 1.18, Paket 3b): Beschriftung der Auswahl, auch für ein
+  // nicht sichtbares Aufgabenpaket. Zum Termin orthogonal.
+  const [txTaskPackage, setTxTaskPackage] = useState<FinanceTaskPackageOption | null>(null);
   // Belege (1.16): vorgemerkte Dateien einer neuen Buchung, Dialog «Belege» einer Zeile
   const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
+  // Welche Felder die lokale Beleg-OCR zuletzt gefüllt hat (für den Hinweis «aus Beleg · bitte prüfen»).
+  const [scanMarks, setScanMarks] = useState<{ amount: boolean; date: boolean; description: boolean }>({ amount: false, date: false, description: false });
   const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
   const receiptsModule = useReceiptsModule(showTxForm || receiptTx !== null);
@@ -106,7 +126,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Wie im Design ist immer ein Konto offen: beim Laden das erste wählen.
   useEffect(() => {
     if (initialAccounts.length > 0) void openAccount(initialAccounts[0]);
-    browserApiFetch<LedgerCategory[]>("/api/finance/categories")
+    browserApiFetch<LedgerCategory[]>(bk("/api/finance/categories"))
       .then((data) => setCategories(data ?? []))
       .catch(() => setCategories([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,8 +170,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     const summaryParams = filterParams(forYear, forEvent);
     try {
       const [data, period] = await Promise.all([
-        browserApiFetch<FinanceTransaction[]>(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear, forEvent)}`),
-        browserApiFetch<FinancePeriodSummary>(`/api/finance/accounts/${accountId}/summary${summaryParams.length ? `?${summaryParams.join("&")}` : ""}`),
+        browserApiFetch<FinanceTransaction[]>(bk(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear, forEvent)}`)),
+        browserApiFetch<FinancePeriodSummary>(bk(`/api/finance/accounts/${accountId}/summary${summaryParams.length ? `?${summaryParams.join("&")}` : ""}`)),
       ]);
       if (requestId !== requestRef.current) return;
       setTransactions(data ?? []);
@@ -185,7 +205,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setIsLoadingMoreTx(true);
     try {
       const next = await browserApiFetch<FinanceTransaction[]>(
-        `/api/finance/accounts/${selected.id}/transactions?skip=${transactions.length}&limit=${PAGE_SIZE}${yearQuery(year)}`
+        bk(`/api/finance/accounts/${selected.id}/transactions?skip=${transactions.length}&limit=${PAGE_SIZE}${yearQuery(year)}`)
       );
       if (requestId !== requestRef.current) return;
       setTransactions((current) => [...current, ...next]);
@@ -207,7 +227,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // aggregate query (list_accounts) — refetch it instead of resumming the currently
   // loaded transaction page, which since pagination only ever holds a partial view.
   async function refreshAccounts(accountId: string) {
-    const data = await browserApiFetch<FinanceAccount[]>("/api/finance/accounts").catch(() => null);
+    const data = await browserApiFetch<FinanceAccount[]>(bk("/api/finance/accounts")).catch(() => null);
     if (!data) return;
     setAccounts(data);
     const updated = data.find((a) => a.id === accountId);
@@ -246,7 +266,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
           if (selected?.id === updated.id) setSelected((prev) => prev ? { ...prev, ...updated } : prev);
         }
       } else {
-        const created = await browserApiFetch<FinanceAccount>("/api/finance/accounts", {
+        const created = await browserApiFetch<FinanceAccount>(bk("/api/finance/accounts"), {
           method: "POST",
           body: JSON.stringify({
             name: accountDraft.name,
@@ -285,8 +305,11 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setEditingTx(null);
     // Mit gesetztem Filter «Termin» gehört eine neue Buchung meist zu diesem Termin
     const description = receipts.length > 0 ? receipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200) : "";
-    setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null });
+    setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null, task_package_id: null });
+    setScanMarks({ amount: false, date: false, description: false });
     setTxEvent(eventFilter);
+    setTxTaskPackage(null);
+    setBudgetWarning(null);
     setPendingReceipts(receipts);
     setShowTxForm(true);
   }
@@ -294,8 +317,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   function startEditTx(tx: FinanceTransaction) {
     setEditingTx(tx);
     setTxDirection(tx.amount < 0 ? "expense" : "income");
-    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null, event_id: tx.event_id ?? null });
+    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null, event_id: tx.event_id ?? null, task_package_id: tx.task_package_id ?? null });
     setTxEvent(txEventOption(tx, t("events.hidden")));
+    setTxTaskPackage(txTaskPackageOption(tx, t("taskPackages.hidden")));
     setPendingReceipts([]);
     setShowTxForm(true);
   }
@@ -311,6 +335,25 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       showToast(financeErrorMessage(error, t, "receipts.savedWithoutReceipts"), "error");
     }
     setPendingReceipts([]);
+  }
+
+  // Vorschläge der lokalen Beleg-OCR übernehmen (1.18, Paket 8): nur leere Felder füllen, nichts
+  // überschreiben, was der Nutzer schon getippt hat. Betrag kommt als Rappen (Ganzzahl).
+  function applyReceiptScan(result: ReceiptScanResult) {
+    const autoDesc = pendingReceipts[0]
+      ? pendingReceipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200)
+      : "";
+    const fillAmount = result.amount_rappen !== null && txDraft.amount.trim() === "";
+    // Datum nur übernehmen, solange es noch der Vorgabe (heute) entspricht – eine bewusste Eingabe bleibt.
+    const fillDate = Boolean(result.date) && txDraft.transaction_date === today();
+    const fillDesc = Boolean(result.vendor) && (txDraft.description.trim() === "" || txDraft.description === autoDesc);
+    setTxDraft((d) => ({
+      ...d,
+      amount: fillAmount && result.amount_rappen !== null ? (result.amount_rappen / 100).toFixed(2) : d.amount,
+      transaction_date: fillDate && result.date ? result.date : d.transaction_date,
+      description: fillDesc && result.vendor ? result.vendor.slice(0, 200) : d.description,
+    }));
+    setScanMarks({ amount: fillAmount, date: fillDate, description: fillDesc });
   }
 
   // Anzahl Belege einer Zeile nach Upload/Löschen im Dialog nachführen (ohne die Liste neu zu laden)
@@ -331,18 +374,21 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id,
             // Termin nur senden, wenn geändert (ein nicht sichtbarer Termin bleibt so unberührt)
             ...((txDraft.event_id ?? null) !== (editingTx.event_id ?? null) ? { event_id: txDraft.event_id } : {}),
+            // Aufgabenpaket (Paket 3b) ebenso: nur senden, wenn geändert; sonst unberührt
+            ...((txDraft.task_package_id ?? null) !== (editingTx.task_package_id ?? null) ? { task_package_id: txDraft.task_package_id } : {}),
             lock_version: editingTx.lock_version,
           }),
         });
       } else {
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${selected.id}/transactions`, {
           method: "POST",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, event_id: txDraft.event_id }),
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, event_id: txDraft.event_id, task_package_id: txDraft.task_package_id }),
         });
         if (created?.id) {
           setHighlightTxId(created.id);
           await uploadPendingReceipts(created.id);
         }
+        setBudgetWarning(created?.budget_warning ?? null);
       }
       // A single mutated transaction can shift the running balance of every transaction
       // after it, so reload the first page fresh rather than patching state locally.
@@ -403,6 +449,28 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       showToast(t("reversal.done"), "success");
     } catch (error) {
       showToast(financeErrorMessage(error, t, "reversal.failed"), "error");
+    }
+  }
+
+  // Buchübergreifende Umbuchung stornieren (Paket 5): storniert BEIDE Beine über die transfer_group.
+  async function reverseTransfer(tx: FinanceTransaction) {
+    if (!selected || !tx.transfer_group) return;
+    const reason = await requestReason({
+      title: t("transfer.reverseTitle"),
+      description: t("transfer.reverseDescription", { amount: formatAmount(tx.amount, currency, locale), description: tx.description }),
+      confirmLabel: t("transfer.reverseConfirm"),
+      help: t("transfer.reverseHelp"),
+    });
+    if (!reason) return;
+    try {
+      await browserApiFetch(`/api/finance/transfers/${tx.transfer_group}/reverse`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      await Promise.all([reloadFirstPage(selected.id), refreshAccounts(selected.id)]);
+      showToast(t("transfer.reverseDone"), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "transfer.reverseFailed"), "error");
     }
   }
 
@@ -482,7 +550,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   );
 
 
-  const header = <KasseHeader active="/finances" showAccountsTab openCount={openFineCount} lead={t(showsFines ? "kasse.leadAccounts" : "kasse.leadAccountsNoFines")} />;
+  const header = <KasseHeader active="/finances" showAccountsTab openCount={openFineCount} lead={t(showsFines ? "kasse.leadAccounts" : "kasse.leadAccountsNoFines")} books={books} />;
 
   if (accounts.length === 0) {
     return (
@@ -510,6 +578,15 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     <div className="grid kasse">
     {header}
     {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
+    {budgetWarning ? (
+      <StatusBanner
+        tone="warning"
+        message={t(budgetWarning.from_decision ? "decision.bookingWarning" : "decision.bookingWarningNoDecision", {
+          account: `${budgetWarning.account_number ? `${budgetWarning.account_number} ` : ""}${budgetWarning.account_name ?? ""}`.trim() || "—",
+          amount: formatMoney(Math.abs(budgetWarning.remaining_rappen) / 100, budgetWarning.currency, locale, { currencyFirst: true }),
+        })}
+      />
+    ) : null}
     <div className="finance-layout">
       {/* ── Account sidebar ── */}
       <aside className="finance-sidebar">
@@ -601,6 +678,11 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     </button>
                   </>
                 )}
+                {canWrite && activeBooks.length >= 2 && (
+                  <button type="button" className="button-secondary" data-help-id="finances.transfer" disabled={showTxForm} onClick={() => setShowTransfer(true)}>
+                    {t("transfer.openButton")}
+                  </button>
+                )}
                 {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={() => startCreateTx()}>{t("addTransaction")}</button>}
               </div>
             </div>
@@ -668,13 +750,13 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                   <button type="button" className="button-icon-soft finance-tx-close" aria-label={tCommon("close")} disabled={savingTx} onClick={() => { setShowTxForm(false); setEditingTx(null); }}><ActionIcon name="close" /></button>
                 </div>
                 <div className="finance-tx-form-row">
-                  <label className="field-stack finance-tx-field-amount">
+                  <label className={`field-stack finance-tx-field-amount${scanMarks.amount ? " finance-scan-marked" : ""}`}>
                     <span className="field-label">{t("amountLabel")}</span>
                     <span className="finance-tx-amount-input">
                       <span className="finance-tx-currency" aria-hidden="true">{currency}</span>
                       <input
                         value={txDraft.amount}
-                        onChange={(e) => setTxDraft((d) => ({ ...d, amount: e.target.value }))}
+                        onChange={(e) => { setTxDraft((d) => ({ ...d, amount: e.target.value })); setScanMarks((m) => (m.amount ? { ...m, amount: false } : m)); }}
                         aria-label={t("amountWithCurrencyLabel", { currency })}
                         inputMode="decimal"
                         placeholder="0.00"
@@ -682,22 +764,25 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         autoFocus
                       />
                     </span>
+                    {scanMarks.amount ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
                   </label>
-                  <label className="field-stack finance-tx-field-desc">
+                  <label className={`field-stack finance-tx-field-desc${scanMarks.description ? " finance-scan-marked" : ""}`}>
                     <span className="field-label">{t("txDescriptionLabel")}</span>
                     <input
                       value={txDraft.description}
-                      onChange={(e) => setTxDraft((d) => ({ ...d, description: e.target.value }))}
+                      onChange={(e) => { setTxDraft((d) => ({ ...d, description: e.target.value })); setScanMarks((m) => (m.description ? { ...m, description: false } : m)); }}
                       placeholder={t("txDescriptionPlaceholder")}
                       required
                     />
+                    {scanMarks.description ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
                   </label>
-                  <div className="field-stack finance-tx-field-date">
+                  <div className={`field-stack finance-tx-field-date${scanMarks.date ? " finance-scan-marked" : ""}`}>
                     <label className="field-label" htmlFor="finance-tx-date">{t("dateLabel")}</label>
                     <div className="finance-tx-date-input">
-                      <DateInput id="finance-tx-date" value={txDraft.transaction_date} onChange={(value) => setTxDraft((d) => ({ ...d, transaction_date: value }))} required />
-                      <button type="button" className="button-ghost finance-tx-today" onClick={() => setTxDraft((d) => ({ ...d, transaction_date: today() }))}>{t("today")}</button>
+                      <DateInput id="finance-tx-date" value={txDraft.transaction_date} onChange={(value) => { setTxDraft((d) => ({ ...d, transaction_date: value })); setScanMarks((m) => (m.date ? { ...m, date: false } : m)); }} required />
+                      <button type="button" className="button-ghost finance-tx-today" onClick={() => { setTxDraft((d) => ({ ...d, transaction_date: today() })); setScanMarks((m) => (m.date ? { ...m, date: false } : m)); }}>{t("today")}</button>
                     </div>
+                    {scanMarks.date ? <span className="field-help finance-scan-mark">{t("receipts.scan.fieldMark")}</span> : null}
                   </div>
                 </div>
                 {categories.length > 0 ? (
@@ -731,6 +816,20 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     labelledBy="finance-tx-event-label"
                   />
                 </div>
+                {/* Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b) */}
+                <div className="field-stack finance-tx-field-task-package">
+                  <span className="field-label" id="finance-tx-task-package-label">{t("taskPackages.label")}</span>
+                  <TaskPackagePicker
+                    value={txDraft.task_package_id}
+                    selected={txTaskPackage}
+                    onChange={(option) => {
+                      setTxTaskPackage(option);
+                      setTxDraft((d) => ({ ...d, task_package_id: option?.id ?? null }));
+                    }}
+                    nullLabel={t("taskPackages.none")}
+                    labelledBy="finance-tx-task-package-label"
+                  />
+                </div>
                 {/* Belege (1.16): an einer gespeicherten Buchung direkt, an einer neuen nach dem Speichern */}
                 {!receiptsModule ? null : editingTx ? (
                   <div className="field-stack finance-tx-field-receipts">
@@ -740,6 +839,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                 ) : (
                   <div className="finance-tx-field-receipts">
                     <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={savingTx} />
+                    <receiptsModule.ReceiptScanButton file={receiptsModule.scannableReceipt(pendingReceipts)} onApply={applyReceiptScan} disabled={savingTx} />
                   </div>
                 )}
                 <div className="finance-tx-form-footer">
@@ -837,6 +937,18 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                                 <ActionIcon name="reverse" />
                               </button>
                             ) : null}
+                            {canWrite && tx.locked_reason === "transfer_leg" && !tx.reversal_of_id && !tx.reversed_by_id ? (
+                              // Buchübergreifende Umbuchung stornieren: beide Beine über die transfer_group
+                              <button
+                                type="button"
+                                className="button-icon-soft-sm"
+                                title={t("transfer.reverseAction")}
+                                aria-label={t("transfer.reverseActionFor", { description: tx.description })}
+                                onClick={() => void reverseTransfer(tx)}
+                              >
+                                <ActionIcon name="reverse" />
+                              </button>
+                            ) : null}
                             {canWrite && tx.locked_reason === "reversal" ? (
                               // Storno im offenen Jahr rückgängig machen: die Gegenbuchung löschen
                               <button type="button" className="button-icon-soft-sm button-icon-soft-danger" onClick={() => void deleteTx(tx)} title={t("reversal.undo")} aria-label={t("reversal.undo")}><ActionIcon name="delete" /></button>
@@ -879,6 +991,16 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
         ) : null}
       </main>
     </div>
+    {showTransfer && (
+      <TransferModal
+        books={books}
+        onClose={() => setShowTransfer(false)}
+        onDone={async () => {
+          setShowTransfer(false);
+          if (selected) await Promise.all([reloadFirstPage(selected.id), refreshAccounts(selected.id)]);
+        }}
+      />
+    )}
     {reasonDialog}
     </div>
   );
@@ -888,6 +1010,12 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 function txEventOption(tx: FinanceTransaction, hiddenLabel: string): FinanceEventOption | null {
   if (!tx.event_id) return null;
   return { id: tx.event_id, title: tx.event_title ?? hiddenLabel, event_date: tx.event_title ? tx.event_date ?? "" : "", event_end_date: null, is_cancelled: false };
+}
+
+/** Auswahl-Eintrag für das Aufgabenpaket einer Buchung; ein nicht sichtbares Paket nur mit Hinweistext. */
+function txTaskPackageOption(tx: FinanceTransaction, hiddenLabel: string): FinanceTaskPackageOption | null {
+  if (!tx.task_package_id) return null;
+  return { id: tx.task_package_id, name: tx.task_package_name ?? hiddenLabel, is_active: true };
 }
 
 function today(): string {

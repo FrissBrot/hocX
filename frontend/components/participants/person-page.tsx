@@ -81,7 +81,31 @@ type Draft = {
   template_ids: string[];
   tariff_id: string;
   role_ids: string[];
+  // Ablaufdatum je Rolle (public_id -> «YYYY-MM-DD» oder leer = unbefristet), 1.18 Paket 7.
+  role_expirations: Record<string, string>;
 };
+
+/** ISO-Zeitpunkt der Zuweisung -> lokales Datum «YYYY-MM-DD» (leer = unbefristet). */
+function expiryDateOf(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Lokales Datum «YYYY-MM-DD» -> ISO am Tagesende (die Zuweisung gilt bis zum Ende dieses Tages). */
+function expiryToIso(date: string): string | null {
+  if (!date) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d, 23, 59, 59).toISOString();
+}
+
+function sameExpiry(a: Record<string, string>, b: Record<string, string>): boolean { // i18n-ok: TypeScript-Generics, kein UI-Text
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) if ((a[key] ?? "") !== (b[key] ?? "")) return false;
+  return true;
+}
 
 function draftOf(person: ParticipantSummary, templateIds: string[]): Draft {
   return {
@@ -96,6 +120,9 @@ function draftOf(person: ParticipantSummary, templateIds: string[]): Draft {
     template_ids: [...templateIds].sort(),
     tariff_id: person.tariff_id ?? "",
     role_ids: (person.roles ?? []).map((role) => role.id).sort(),
+    role_expirations: Object.fromEntries(
+      (person.roles ?? []).filter((role) => role.expires_at).map((role) => [role.id, expiryDateOf(role.expires_at)]),
+    ),
   };
 }
 
@@ -106,6 +133,7 @@ function changedKeys(draft: Draft, saved: Draft): (keyof Draft)[] {
   return (Object.keys(draft) as (keyof Draft)[]).filter((key) => {
     const a = draft[key];
     const b = saved[key];
+    if (key === "role_expirations") return !sameExpiry(a as Record<string, string>, b as Record<string, string>); // i18n-ok: TypeScript-Generics, kein UI-Text
     return Array.isArray(a) && Array.isArray(b) ? !sameList(a, b) : a !== b;
   });
 }
@@ -118,7 +146,7 @@ const GROUPS: Record<SaveKey, (keyof Draft)[]> = {
   person: ["first_name", "last_name", "display_name", "email", "notify_without_login"],
   membership: ["is_active", "joined_at", "left_at", "template_ids"],
   tariff: ["tariff_id"],
-  roles: ["role_ids"],
+  roles: ["role_ids", "role_expirations"],
 };
 
 function todayIso(): string {
@@ -280,7 +308,15 @@ export function PersonPage({
       }
       if (keys.includes("is_active") && draft.is_active !== saved.is_active) fields.is_active = draft.is_active;
       if (keys.includes("notify_without_login") && draft.notify_without_login !== saved.notify_without_login) fields.notify_without_login = draft.notify_without_login;
-      if (card === "roles" && permissions.access && !sameList(draft.role_ids, saved.role_ids)) fields.role_ids = draft.role_ids;
+      if (card === "roles" && permissions.access) {
+        if (!sameList(draft.role_ids, saved.role_ids)) fields.role_ids = draft.role_ids;
+        // Ablaufdaten (1.18, Paket 7): nur für zugewiesene Rollen, als ISO am Tagesende bzw. null = unbefristet.
+        if (!sameExpiry(draft.role_expirations, saved.role_expirations)) {
+          fields.role_expirations = Object.fromEntries(
+            draft.role_ids.map((id) => [id, expiryToIso(draft.role_expirations[id] ?? "")]),
+          );
+        }
+      }
       if (Object.keys(fields).length) {
         await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`, { method: "PATCH", body: JSON.stringify(fields) });
       }
@@ -338,7 +374,13 @@ export function PersonPage({
     const updated = await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`);
     setPerson(updated);
     // Nur Login-Status/Rollen übernehmen, laufende Eingaben im Entwurf bleiben
-    setDraft((current) => ({ ...current, role_ids: dirty ? current.role_ids : (updated.roles ?? []).map((role) => role.id).sort() }));
+    setDraft((current) => dirty ? current : {
+      ...current,
+      role_ids: (updated.roles ?? []).map((role) => role.id).sort(),
+      role_expirations: Object.fromEntries(
+        (updated.roles ?? []).filter((role) => role.expires_at).map((role) => [role.id, expiryDateOf(role.expires_at)]),
+      ),
+    });
     return updated;
   }
 
@@ -751,7 +793,7 @@ export function PersonPage({
           </PersonCard>
 
           {permissions.contactDetails && ContactSection ? (
-            <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
+            <ContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} ownership={person} />
           ) : null}
 
           {assignmentsSection}
@@ -949,6 +991,8 @@ export function PersonPage({
           draftRoleIds={draft.role_ids}
           savedRoleIds={saved.role_ids}
           onRoleIdsChange={(ids) => set("role_ids", [...ids].sort())}
+          draftExpirations={draft.role_expirations}
+          onExpirationChange={(roleId, date) => setDraft((current) => ({ ...current, role_expirations: { ...current.role_expirations, [roleId]: date } }))}
           actorPermissions={actorPermissions}
           enabledFeatures={enabledFeatures}
           previewAllowed={previewAllowed}

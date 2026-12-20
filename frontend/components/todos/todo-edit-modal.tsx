@@ -30,7 +30,7 @@ import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective-parts";
-import { useTodoReminder } from "./todo-collective-members";
+import { TodoReminderControl } from "./todo-reminder";
 
 const CLOSED_CODES = new Set(["done", "cancelled"]);
 import { TodoOwnFineHint, TodoOwnOnlyCount } from "./todo-own-parts";
@@ -69,9 +69,6 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   useInboxSubjectSeen("todo", todo.id);
   const tCommon = useTranslations("common");
   const tOwn = useTranslations("todosOwn");
-  const tcol = useTranslations("todosCollective");
-  // «Erinnern» (1.16 T1): Verantwortliche bzw. bei der Pendenz einer Person dieser Sammelpendenz die Person
-  const remindTodo = useTodoReminder();
   const [draft, setDraft] = useState(todo);
   const assignedIds = draft.assigned_participant_ids?.length ? draft.assigned_participant_ids : draft.assigned_participant_id ? [draft.assigned_participant_id] : [];
   const canRemind = canEdit && !todo.pending_delete && assignedIds.length > 0 && !CLOSED_CODES.has(todo.todo_status_code ?? "");
@@ -113,6 +110,12 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   const canMarkDone = (isChild || (ownOnly && !canEdit)) && (editable || ownEditable) && !draft.submission_assignment_id
     && !["done", "cancelled"].includes(todo.todo_status_code || "");
   const overdueDays = draft.resolved_due_date ? Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(`${draft.resolved_due_date}T00:00:00`).getTime()) / 86400000) : 0;
+
+  const closed = CLOSED_CODES.has(draft.todo_status_code ?? "");
+  const dueStatus = duePatch ? null
+    : closed ? (todo.completed_at && CLOSED_CODES.has(todo.todo_status_code ?? "") ? <small className="muted">{t("doneOn", { date: formatDate(todo.completed_at) })}</small> : null)
+    : overdueDays > 0 ? <small className="todo-edit-overdue">{t("overdueSince", { count: overdueDays })}</small>
+    : dueHint ? <small className="muted">{dueHint}</small> : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -372,13 +375,10 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
         </> : null}
         <div className="field-stack"><span className="field-label">{isChild ? tOwn("yourDue") : t("dueFieldLabel")}</span>{fieldsEditable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={draft.due_date} onApply={(patch, label) => { setDuePatch(patch); setDraft({ ...draft, ...patch, resolved_due_date: patch.due_date ?? null, resolved_due_label: label }); }} /> : <span>{dueLabel}</span>}
           {duePatch && <small className="muted">{t("appliedOnSaveHint")}</small>}
-          {!duePatch && dueHint && overdueDays <= 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') ? <small className="muted">{dueHint}</small> : null}
-          {!duePatch && overdueDays > 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') && <small className="todo-edit-overdue">{t("overdueSince", { count: overdueDays })}</small>} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
+          {/* Stand der Frist und «Erinnern» (1.18, Design «Pendenz Erinnern»): Knopf neben dem Stand,
+              darunter die letzte Erinnerung; erledigt: «Erledigt am …» ohne Erinnern */}
+          {canRemind ? <TodoReminderControl todoId={todo.id} task={todo.task} dueDate={todo.resolved_due_date ?? null} overdue={overdueDays > 0} disabled={busy} statusText={dueStatus} /> : dueStatus ? <div className="todo-edit-due-status">{dueStatus}</div> : null} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
         </div>
-        {canRemind ? <div className="field-stack">
-          <button type="button" className="button-secondary" disabled={busy} onClick={() => { setBusy(true); void remindTodo(todo.id).finally(() => setBusy(false)); }}>{tcol("action.remind")}</button>
-          <small className="field-help">{tcol("remind.hint")}</small>
-        </div> : null}
         {ownFine ? <TodoOwnFineHint todo={draft} /> : null}
         {showFine && !isChild && <TodoFineSection todoId={todo.id} assigneeCount={assignedIds.length} onDraftChange={canEdit ? setFineDraft : undefined} />}
       </aside>

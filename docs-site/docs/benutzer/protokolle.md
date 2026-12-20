@@ -80,6 +80,8 @@ Protokoll übernommen.
 - **E-Mails** – die Verantwortlichen der offenen Pendenzen erhalten ihre Benachrichtigung; der
   Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).
 
+Über den Folgen steht, sofern hocX etwas gefunden hat, die Zeile **n Hinweise** (siehe [Abschluss-Check](#abschluss-check)); sie ist nur eine Empfehlung und blockiert das Abschliessen nie.
+
 Darunter steht klein der Weg zurück (**Status zurücksetzen**). Haben andere das Protokoll gerade
 offen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.
 
@@ -316,9 +318,12 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   abgeschlossene Protokoll nicht.
   **Kontaktdaten:** Mit Adresse, Telefon oder Geburtsdatum ist das Protokoll sofort
   **vertraulich** – schon das offene Protokoll, ohne Ausnahme der Organisation oder Vorlage. Der
-  Dialog zeigt das beim Wählen («Mit «Telefon» wird dieses Protokoll vertraulich. Nur Personen mit
-  Freigabe «Vertraulich» können es lesen.»), die Stufe im Protokollkopf trägt den Hinweis **enthält
-  Kontaktdaten**. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder
+  Dialog zeigt das beim Wählen: die Spalten tragen den Hinweis **vertraulich**, und die Warnung («Das
+  Protokoll wird jetzt «vertraulich». Wegen «Telefon».») nennt bei einem Protokoll mit Lesekreis, wie
+  viele Mitglieder es dann lesen können («4 von 11 im Lesekreis «Vorstand» haben einen zweiten Faktor
+  eingerichtet»; gezählt wird, wer Freigabe «Vertraulich» und einen zweiten Faktor eingerichtet hat,
+  nicht wer gerade damit angemeldet ist). Die Stufe im Protokollkopf trägt zuerst «eben geändert:
+  Kontaktspalten», danach **enthält Kontaktdaten**. Ab dann sehen Personen ohne Freigabe «Vertraulich» das Protokoll nicht mehr – weder
   in der Liste noch in der Suche, im PDF, über die Claude-Verbindung oder den Assistenten; Hinweise
   im Postfach erscheinen ohne Titel. Entfernt man die Kontaktspalten wieder, fällt die Stufe zurück,
   ausser die gewählte Stufe, vertrauliche Bilder oder ein früherer Abschluss halten sie oben. Ein abgeschlossenes
@@ -469,6 +474,27 @@ Kopfzeile und Farbflächen, und lässt sich weder hier noch im Designer ausblend
 Den Knopf sehen Personen mit «Vorlagen gestalten», wenn das Abo den Dokument-Designer enthält. Dieselbe
 Gestaltung bearbeitet ihr auch in der Sitzungsvorlage unter **PDF** (siehe
 [Dokumente](dokumente.md#sitzungsvorlage)).
+
+## Abschluss-Check: Protokoll prüfen {#abschluss-check}
+
+hocX prüft ein offenes Protokoll auf Unvollständiges und auf Dinge, die nur im Fliesstext stehen, aber nicht als hocX-Objekt angelegt sind. Das geschieht rein lokal auf dem Server, ohne KI. Die Hinweise sind **nur Empfehlungen**: Sie blockieren nie, **Protokoll abschliessen** bleibt immer möglich. Sie sehen nur Personen, die das Protokoll bearbeiten dürfen.
+
+Zu sehen sind sie an zwei Orten:
+
+- **Im Dialog «Protokoll abschliessen?»**: eine ruhige Zeile «3 Hinweise» über den Folgen, standardmässig zugeklappt. **Anzeigen** öffnet die Karten.
+- **Im Editor** über das Menü **⋯ › Protokoll prüfen**: ein Seitenbereich ohne Abdunkelung, das Protokoll daneben bleibt bedienbar. **Nochmals prüfen** rechnet neu.
+
+Die Karten stehen in zwei Gruppen. **Unvollständig** kommt aus den Daten: Pendenz ohne Frist oder ohne verantwortliche Person, Frist vorbei, verantwortliche Person ausgetreten oder abwesend, ähnliche Pendenz schon offen, fällige Pendenzen früherer Sitzungen nicht besprochen, Termin ohne Uhrzeit oder mit Überschneidung, Anwesenheit nicht erfasst, leeres Traktandum, Lesekreis ohne weitere Mitglieder, «siehe Anhang» ohne Anhang sowie Kontaktdaten im Fliesstext. **Vorschläge** deuten den Text: ein Termin im Text ohne verknüpften Termin (bei einem Termin am selben Tag: **Mit Termin verknüpfen**). Höchstens fünf Karten sind offen, der Rest steht hinter **weitere anzeigen**.
+
+Jede Karte zeigt die Art, den Textausschnitt, einen Satz Begründung und einen Hauptknopf:
+
+- **Als Termin anlegen** und **Als Pendenz anlegen** legen direkt aus der Karte an, mit dem Vorausgefüllten. **Bearbeiten** ändert Titel, Datum, Uhrzeit bzw. Pendenztext und Frist in der Karte; es öffnet sich kein zweiter Dialog. Ein angelegter Termin lässt sich über **Rückgängig** im Hinweis wieder entfernen, solange er niemand sonst verändert hat.
+- **Protokoll vertraulich machen** hebt die Stufe an (bei Kontaktdaten im Text).
+- **Zur Stelle springen** schliesst den Dialog, holt das Traktandum ins Bild und hebt den Block kurz hervor. Im Seitenbereich bleibt der Bereich am Computer offen, auf dem Smartphone schliesst er sich.
+- **Ignorieren** blendet den Hinweis aus. Er erscheint unter der eingeklappten Zeile **n ignoriert** mit Name und Datum und **Rückgängig**. Ein ignorierter Hinweis kommt beim selben Protokoll nicht wieder, solange sich die Stelle nicht deutlich ändert.
+- Im Menü der Karte steht **Diese Art nicht mehr vorschlagen**. Das gilt **nur für dich**, in allen Protokollen. Unter den Hinweisen stehen die für dich ausgeschalteten Arten mit **Wieder einschalten**.
+
+Hinweise, die zu oft ignoriert werden, werden von hocX automatisch leiser und danach ausgeschaltet. Gezählt wird nur, wie oft eine Art angezeigt, übernommen oder ignoriert wird, nie der Inhalt. Die Betreiber der Plattform sehen die Zähler unter **Konsole › Assistent › Prüfregeln** und können den Modus je Regel setzen (aktiv, leise, Schatten, aus).
 
 ## Klassifizierung {#klassifizierung}
 

@@ -10,6 +10,7 @@ import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { ActionIcon } from "@/components/ui/action-icons";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
@@ -363,6 +364,7 @@ function ListPickDialog({ lists, onClose, onPickList }: ListProps) {
                   <ActionIcon name="list" />
                   <span className="protocol-link-text">
                     <strong>{list.name}</strong>
+                    {(list.classification ?? 1) > 1 ? <ClassificationBadge level={list.classification ?? 2} /> : null}
                     <span className="muted">
                       {t("listMeta", { columns: list.columns.length })}
                       {list.responsible_column_id ? ` · ${t("listWithPeople")}` : ""}

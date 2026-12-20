@@ -27,6 +27,7 @@ from app.claude_access.anon import KINDS, KnownEntities, Pseudonymizer, load_kno
 from app.claude_access.assistant_context import ASSISTANT_AREAS, AssistantPrincipal, build_assistant_principal
 from app.claude_access.policy import Output, ToolDenied, emit
 from app.claude_access.tools.registry import load_all
+from app.core.permissions import P
 from tests.anon_testset import CASES, KNOWN, KNOWN_LIMITS, MAX_FALSE_ALARM, MIN_RECALL
 from tests.factories import make_current_user
 
@@ -361,3 +362,54 @@ def test_protocol_tools_send_no_contact_amount_or_id(db, club):  # noqa: F811
     amount = re.search(r"\[Betrag \d+\]", full).group(0)
     assert principal.unmask(f"Es sind {amount}.") == "Es sind CHF 480.–."
     assert _payload(results[2])["protokolle"]
+
+
+# ── Finanzzahlen (1.18, Paket FK): Werkzeug finance_numbers ────────────────
+
+def test_finance_numbers_offered_only_with_area_and_finance_read():
+    """Werkzeug nur, wenn der Bereich «finance» freigegeben ist (Org-Schalter) UND die Person
+    Leserecht Finanzen hat; sonst nie angeboten (unabhängig von den anderen Bereichen)."""
+    from app.assistant.data_service import offered_tools
+
+    with_read = frozenset({P.FINANCES_READ.value, P.MEETINGS_READ.value})
+    user = make_current_user(1, role="kassier", permissions=with_read)
+    # Bereich finance + Leserecht Finanzen -> angeboten
+    on = build_assistant_principal(user, areas=frozenset({"protocols", "finance"}), known=KNOWN)
+    assert "finance_numbers" in offered_tools(on, None)
+    # Schalter aus (kein Bereich finance) -> nicht angeboten
+    off = build_assistant_principal(user, areas=frozenset({"protocols"}), known=KNOWN)
+    assert "finance_numbers" not in offered_tools(off, None)
+    # Bereich finance, aber ohne Leserecht Finanzen -> nicht angeboten
+    no_read = make_current_user(2, role="president", permissions=frozenset({P.MEETINGS_READ.value}))
+    missing = build_assistant_principal(no_read, areas=frozenset({"finance"}), known=KNOWN)
+    assert "finance_numbers" not in offered_tools(missing, None)
+
+
+def test_finance_numbers_sends_no_amount_or_iban(db):  # noqa: F811
+    """Die Ausgabe an das Modell enthält keine Ziffernfolge mit Währungsbezug und keine IBAN; Beträge
+    kommen als [Betrag n] (Rückersetzung zeigt den echten Wert), Anzahlen bleiben Klartext."""
+    from app.core.permissions import P as _P  # noqa: N811
+    from tests import bank_setup
+
+    tenant, _bank, book, admin = bank_setup.setup_book(db, "FK Anon")
+    bank_setup.make_open_invoice(db, book, admin, amount_rappen=4995, name="Pia Muster", overdue_days=40)
+    db.flush()
+    assert admin.can(_P.FINANCES_READ)
+    principal = build_assistant_principal(admin, areas=frozenset({"finance"}),
+                                          known=load_known_entities(db, tenant.id))
+    result = _run(db, principal, "finance_numbers", {})
+    assert result.outcome == "ok", (result.reason, result.text)
+
+    text_without_ids = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", result.text)
+    for secret in ("CHF 49", "49.95", "4995", bank_setup.QR_IBAN, "CH4431999"):
+        assert secret not in text_without_ids, secret
+    # Keine Ziffernfolge unmittelbar an einer Währung (CHF/EUR/Fr./€)
+    assert re.search(r"(?:CHF|EUR|Fr\.?|€)\s*\d", text_without_ids) is None, text_without_ids
+    # Beträge als Platzhalter vorhanden, Rückersetzung liefert den echten Betrag mit Währung
+    assert "[Betrag " in result.text
+    amount = re.search(r"\[Betrag \d+\]", result.text).group(0)
+    assert "CHF" in principal.unmask(f"Offen: {amount}.")
+    # Anzahlen bleiben (Zählung), stehen im Block zahlen
+    payload = _payload(result)
+    assert payload["zahlen"]["offene_rechnungen_total"] >= 1
+    assert payload["zahlen"]["ueberfaellig_total"] >= 1

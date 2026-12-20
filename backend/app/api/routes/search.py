@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.permissions import P
+from app.services.list_classification import max_level as list_max_level
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_any_permission
 from app.models.entities import ElementDefinition, ListDefinition, Participant
@@ -113,13 +114,16 @@ def search_elements(db: Session, tenant_id: int, query: str, limit: int = GROUP_
     return [SearchElement(id=row.public_id, title=row.display_title or row.title, description=row.description) for row in rows]
 
 
-def search_lists(db: Session, tenant_id: int, query: str, limit: int = GROUP_LIMIT) -> list[SearchList]:
-    """Strukturierte Listen nach Namen (wie GET /api/lists: alle Listen des Mandanten, auch inaktive)."""
+def search_lists(db: Session, tenant_id: int, query: str, limit: int = GROUP_LIMIT, *, max_level: int = -1) -> list[SearchList]:
+    """Strukturierte Listen nach Namen (wie GET /api/lists: alle sichtbaren Listen des Mandanten, auch
+    inaktive). ``max_level``: höchste Listen-Stufe der Person (1.18, P5; vertrauliche fehlen sonst ganz)."""
+    from app.services.list_classification import level_clause
+
     pattern = _like_pattern(query)
     name = _fold(ListDefinition.name)
     rows = db.execute(
         select(ListDefinition.public_id, ListDefinition.name, ListDefinition.description)
-        .where(ListDefinition.tenant_id == tenant_id, name.like(pattern, escape="\\"))
+        .where(ListDefinition.tenant_id == tenant_id, level_clause(max_level), name.like(pattern, escape="\\"))
         .order_by(name.like(pattern[1:], escape="\\").desc(), ListDefinition.name.asc(), ListDefinition.id.asc())
         .limit(limit)
     ).all()
@@ -193,5 +197,5 @@ def global_search(
         ),
         elements=search_elements(db, tenant_id, query) if templates else [],
         blocks=search_blocks(db, tenant_id, query) if templates else [],
-        lists=search_lists(db, tenant_id, query) if user.can(P.MEETINGS_EDIT) else [],
+        lists=search_lists(db, tenant_id, query, max_level=list_max_level(user)) if user.can(P.MEETINGS_EDIT) else [],
     )

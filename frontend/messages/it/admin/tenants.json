@@ -494,6 +494,18 @@
     "deletionCancel": "Annulla eliminazione",
     "deletionCancelled": "Eliminazione annullata, organizzazione sbloccata",
     "deletionCancelFailed": "Non è stato possibile annullare l’eliminazione",
-    "deletionPendingBanner": "Programmata per l’eliminazione: l’organizzazione è bloccata e sarà eliminata definitivamente dal {date}. Fino ad allora l’eliminazione può essere annullata."
+    "deletionPendingBanner": "Programmata per l’eliminazione: l’organizzazione è bloccata e sarà eliminata definitivamente dal {date}. Fino ad allora l’eliminazione può essere annullata.",
+    "financeArchiveTitle": "Scarica l'archivio finanziario",
+    "financeArchiveTitleNamed": "Archivio finanziario di «{name}»",
+    "financeArchiveDescription": "Contabilità, conti annuali, fatture e giustificativi di tutti i libri in un file ZIP cifrato - per la conservazione legale (10 anni) prima dell'eliminazione dell'organizzazione.",
+    "financeArchivePasswordLabel": "Password",
+    "financeArchivePasswordHelp": "Protegge l'archivio (AES-256). Senza questa password non potrà essere aperto.",
+    "financeArchiveDownload": "Scarica",
+    "financeArchiveFailed": "Impossibile creare l'archivio finanziario",
+    "financeArchiveStart": "Crea archivio",
+    "financeArchiveBuilding": "L’archivio è in fase di creazione - può richiedere alcuni minuti. Puoi chiudere la finestra; la creazione continua in background.",
+    "financeArchiveReady": "Archivio pronto: {books} libri, {years} esercizi, {invoices} fatture.",
+    "financeArchiveReceiptsMissing": "{count} giustificativi mancavano nell’archiviazione e non è stato possibile includerli.",
+    "financeArchiveExpired": "Questo archivio è scaduto ed è stato eliminato. Creane uno nuovo se necessario."
   }
 }

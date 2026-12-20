@@ -1,0 +1,128 @@
+/* Kasse › Abschreibungen (Anlagegüter, Paket 4, 1.18). Nur Tokens aus design/tokens.css. */
+
+.finance-assets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.finance-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .finance-stat-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .finance-stat-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.asset-account-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.finance-assets-archived-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.asset-name-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.asset-name-link:hover {
+  text-decoration: underline;
+}
+
+.asset-entry-ref {
+  font-size: var(--text-sm);
+}
+
+/* Formular zum Anlegen/Bearbeiten */
+.asset-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.asset-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .asset-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.asset-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.asset-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.asset-mode-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.asset-mode-option-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.asset-mode:disabled .asset-mode-option {
+  cursor: default;
+}
+
+.asset-mode-hint {
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 480px) {
+  .asset-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Abschreibungsplan */
+.asset-plan-meta {
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-3);
+}

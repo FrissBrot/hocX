@@ -230,7 +230,8 @@
     "memberDueSoon": "Due {date} · {count, plural, =0 {today} one {tomorrow} other {in # days}}",
     "orDragHere": "or drag it here",
     "dropToUpload": "Drop to upload",
-    "rowUploaded": "{count, plural, one {{name} uploaded} other {# files uploaded}}"
+    "rowUploaded": "{count, plural, one {{name} uploaded} other {# files uploaded}}",
+    "viewLoadFailed": "The view could not be loaded."
   },
   "createEyebrow": "New to-do",
   "toSubmission": {
@@ -380,5 +381,13 @@
     "collectText": "Each person gets a submission field, e.g. for a confirmation. {open} open – completes with the file; {done} already done – field closed right away.",
     "collectButton": "Create submission",
     "fromSubmissionHint": "Group task from a submission: task, due date and people come from the submission and are changed there. Each task completes with its file."
+  },
+  "doneOn": "Done on {date}",
+  "eventGroup": {
+    "sourceLine": "Event",
+    "hiddenTitle": "Shared event",
+    "count": "{count, plural, one {# todo} other {# todos}}",
+    "show": "Show todos for “{title}”",
+    "hide": "Hide todos for “{title}”"
   }
 }

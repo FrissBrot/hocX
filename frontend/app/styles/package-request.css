@@ -1,0 +1,16 @@
+/* Paket anfragen 1.18: Auswahl als Karten (Radio) */
+.package-request-options { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.package-request-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.package-request-option:hover { border-color: var(--border-strong); }
+.package-request-option.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.package-request-option:focus-within { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
+.package-request-option-text { display: grid; flex: 1 1 auto; min-width: 0; }
+.package-request-option-price { font-weight: 600; white-space: nowrap; }

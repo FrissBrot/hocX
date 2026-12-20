@@ -60,6 +60,17 @@
       "platform": true,
       "admin_level": "O"
     },
+    "GET /api/admin/assistant/close-check": {
+      "handler": "admin_assistant.get_close_check_rules",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant/close-check/{rule}": {
+      "handler": "admin_assistant.put_close_check_rule",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "PUT /api/admin/assistant/cost-cap": {
       "handler": "admin_assistant.put_assistant_cost_cap",
       "platform": true,
@@ -1246,6 +1257,23 @@
       "platform": true,
       "admin_level": "W"
     },
+    "POST /api/admin/tenants/{tenant_id}/finance-archive": {
+      "handler": "admin.request_finance_archive",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-delete"
+    },
+    "GET /api/admin/tenants/{tenant_id}/finance-archives": {
+      "handler": "admin.list_finance_archives",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download": {
+      "handler": "admin.download_finance_archive",
+      "platform": true,
+      "admin_level": "W",
+      "serves_files": true
+    },
     "GET /api/admin/tenants/{tenant_id}/identity-verification": {
       "handler": "admin_identity_verification.get_tenant_identity_verification",
       "platform": true,
@@ -1515,7 +1543,8 @@
     "GET /api/assistant/status": {
       "handler": "assistant.get_assistant_status",
       "branches": [
-        "assistant.use"
+        "assistant.use",
+        "settings.manage"
       ],
       "note": "eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use"
     },
@@ -3474,6 +3503,28 @@
         "finance"
       ]
     },
+    "GET /api/finance/accounting/settings": {
+      "handler": "finance_accounting.get_accounting_settings",
+      "requires": [
+        "finances.read"
+      ]
+    },
+    "PUT /api/finance/accounting/settings": {
+      "handler": "finance_accounting.put_accounting_settings",
+      "requires": [
+        "settings.manage"
+      ],
+      "requires_if": [
+        "finances.close",
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.close"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "requires": [
@@ -3522,6 +3573,279 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/assets": {
+      "handler": "finance_assets.list_assets",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/assets": {
+      "handler": "finance_assets.create_asset",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.delete_asset",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.get_asset",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "PATCH /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.update_asset",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book": {
+      "handler": "finance_assets.book_year",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book-due": {
+      "handler": "finance_assets.book_due",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse": {
+      "handler": "finance_assets.reverse_depreciation",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/bank/accounts": {
+      "handler": "finance_bank.list_money_accounts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/bank/imports": {
+      "handler": "finance_bank.list_imports",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/bank/imports": {
+      "handler": "finance_bank.import_statement",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/bank/imports/{import_id}": {
+      "handler": "finance_bank.get_import",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/bank/imports/{import_id}/confirm-clear": {
+      "handler": "finance_bank.confirm_clear",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/bank/invoice-candidates": {
+      "handler": "finance_bank.invoice_candidates",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/bank/lines/confirm": {
+      "handler": "finance_bank.confirm_lines",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/assign-invoice": {
+      "handler": "finance_bank.assign_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/book": {
+      "handler": "finance_bank.book_simple",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/ignore": {
+      "handler": "finance_bank.ignore_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/undo": {
+      "handler": "finance_bank.undo_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/bank/settings": {
+      "handler": "finance_bank.get_settings",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "PUT /api/finance/bank/settings": {
+      "handler": "finance_bank.put_settings",
+      "requires": [
+        "finances.manage"
+      ],
+      "requires_if": [
+        "settings.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/books": {
+      "handler": "finance_book.list_books",
+      "requires": [
+        "finances.read"
+      ],
+      "branches": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/books": {
+      "handler": "finance_book.create_book",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "PATCH /api/finance/books/{book_id}": {
+      "handler": "finance_book.rename_book",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/archive": {
+      "handler": "finance_book.archive_book",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/default": {
+      "handler": "finance_book.set_default_book",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/unarchive": {
+      "handler": "finance_book.unarchive_book",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/finance/budget": {
+      "handler": "finance_budget.read_budget",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "DELETE /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.delete_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PUT /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.set_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "GET /api/finance/categories": {
       "handler": "finance_ledger.list_categories",
       "requires": [
@@ -3555,6 +3879,159 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/decisions": {
+      "handler": "finance_decision.list_decisions",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/decisions": {
+      "handler": "finance_decision.create_decision",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.delete_decision",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.read_decision",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "PUT /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.update_decision",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/dues/member-status": {
+      "handler": "finance_dues.member_status",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "GET /api/finance/dues/runs": {
+      "handler": "finance_dues.list_dues_runs",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/dues/runs": {
+      "handler": "finance_dues.create_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "DELETE /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.delete_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.get_dues_run",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/issue": {
+      "handler": "finance_dues.issue_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "PATCH /api/finance/dues/runs/{run_id}/items/{item_id}": {
+      "handler": "finance_dues.patch_dues_run_item",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/recompute": {
+      "handler": "finance_dues.recompute_dues_run",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/dues/types": {
+      "handler": "finance_dues.list_dues_types",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/dues/types": {
+      "handler": "finance_dues.create_dues_type",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "PATCH /api/finance/dues/types/{type_id}": {
+      "handler": "finance_dues.update_dues_type",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/dues/types/{type_id}/archive": {
+      "handler": "finance_dues.archive_dues_type",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "GET /api/finance/event-options": {
       "handler": "finance.list_event_options",
       "requires": [
@@ -3574,6 +4051,16 @@
         "finances.read"
       ]
     },
+    "POST /api/finance/export/banana": {
+      "handler": "finance_reports.export_banana",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "requires": [
@@ -3591,21 +4078,541 @@
     },
     "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
       "handler": "finance_ledger.close_fiscal_year",
-      "requires": [
+      "requires_if": [
+        "finances.close",
         "finances.manage"
       ]
     },
     "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
       "handler": "finance_ledger.reopen_fiscal_year",
       "requires": [
-        "finances.manage",
         "history.edit"
+      ],
+      "requires_if": [
+        "finances.close",
+        "finances.manage"
+      ]
+    },
+    "GET /api/finance/handovers": {
+      "handler": "finance_handover.list_handovers",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/handovers": {
+      "handler": "finance_handover.create_handover",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/finance/handovers/{handover_id}": {
+      "handler": "finance_handover.get_handover",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "PATCH /api/finance/handovers/{handover_id}": {
+      "handler": "finance_handover.update_note",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/cancel": {
+      "handler": "finance_handover.cancel_handover",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/confirm": {
+      "handler": "finance_handover.confirm_handover",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/refresh": {
+      "handler": "finance_handover.refresh_handover",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/import/chart": {
+      "handler": "finance_reports.import_chart_preview",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/import/chart/apply": {
+      "handler": "finance_reports.import_chart_apply",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/invoices": {
+      "handler": "finance_invoices.list_invoices",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/invoices": {
+      "handler": "finance_invoices.create_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/print": {
+      "handler": "finance_invoices.print_invoices",
+      "requires": [
+        "finances.manage"
+      ],
+      "requires_if": [
+        "participants.contact_details"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/invoices/recipients": {
+      "handler": "finance_invoices.list_invoice_recipients",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/invoices/reminders": {
+      "handler": "finance_bank.list_reminders",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/invoices/reminders/send": {
+      "handler": "finance_bank.send_reminders",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/invoices/reminders/{reminder_id}/cancel": {
+      "handler": "finance_bank.cancel_reminder",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/invoices/settings": {
+      "handler": "finance_invoices.get_invoice_settings",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "PUT /api/finance/invoices/settings": {
+      "handler": "finance_invoices.put_invoice_settings",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.get_invoice",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "PATCH /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.update_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/cancel": {
+      "handler": "finance_invoices.cancel_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/credit": {
+      "handler": "finance_invoices.credit_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/issue": {
+      "handler": "finance_invoices.issue_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/payments": {
+      "handler": "finance_invoices.add_payment",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/pdf": {
+      "handler": "finance_invoices.invoice_pdf_route",
+      "requires": [
+        "finances.read"
+      ],
+      "requires_if": [
+        "participants.contact_details"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "serves_files": true
+    },
+    "POST /api/finance/invoices/{invoice_id}/send": {
+      "handler": "finance_invoices.send_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "GET /api/finance/journal": {
+      "handler": "finance_journal.list_journal",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/journal": {
+      "handler": "finance_journal.create_journal",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/journal-templates": {
+      "handler": "finance_journal.list_templates",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/journal-templates": {
+      "handler": "finance_journal.create_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.delete_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PATCH /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.update_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.list_entry_receipts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.upload_entry_receipts",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/reverse": {
+      "handler": "finance_journal.reverse_journal",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.list_accounts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "POST /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.create_account",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/ledger-accounts/apply-template": {
+      "handler": "finance_accounting.apply_account_template",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "DELETE /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.delete_account",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PATCH /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.update_account",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
       ]
     },
     "GET /api/finance/ledger/balances": {
       "handler": "finance_ledger.ledger_balances",
       "requires": [
         "finances.read"
+      ]
+    },
+    "GET /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.list_payment_orders",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
+    "POST /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.create_payment_order",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.delete_payment_order",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.get_payment_order",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.update_payment_order",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/lines": {
+      "handler": "finance_payment_orders.add_payment_order_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.delete_payment_order_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.update_payment_order_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/pain001": {
+      "handler": "finance_payment_orders.export_pain001",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/project-budget": {
+      "handler": "finance_project_budget.read_overview",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/project-budget/events/{event}": {
+      "handler": "finance_project_budget.read_event_budget",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "DELETE /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.delete_project_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PUT /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.set_project_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/receipts/scan": {
+      "handler": "finance_receipts.scan_receipt",
+      "requires": [
+        "finances.manage"
       ]
     },
     "DELETE /api/finance/receipts/{receipt_id}": {
@@ -3640,6 +4647,111 @@
       ],
       "serves_files": true
     },
+    "GET /api/finance/reports/balance-sheet": {
+      "handler": "finance_reports.balance_sheet",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/balance-sheet": {
+      "handler": "finance_reports.consolidated_balance_sheet",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/income-statement": {
+      "handler": "finance_reports.consolidated_income_statement",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/group/{account_id}": {
+      "handler": "finance_reports.group_report",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/income-statement": {
+      "handler": "finance_reports.income_statement",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/kpis": {
+      "handler": "finance_reports.report_kpis",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/reports/liquidity": {
+      "handler": "finance_reports.liquidity",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/task-package-budget": {
+      "handler": "finance_task_package_budget.read_overview",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/task-package-budget/packages/{package}": {
+      "handler": "finance_task_package_budget.read_package_budget",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.delete_task_package_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "PUT /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.set_task_package_budget_line",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "GET /api/finance/task-package-options": {
+      "handler": "finance.list_task_package_options",
+      "requires": [
+        "finances.read"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "requires": [
@@ -3668,6 +4780,24 @@
       "handler": "finance.reverse_transaction",
       "requires": [
         "finances.manage"
+      ]
+    },
+    "POST /api/finance/transfers": {
+      "handler": "finance_transfer.create_transfer",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/transfers/{transfer_group}/reverse": {
+      "handler": "finance_transfer.reverse_transfer",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "GET /api/fines": {
@@ -3997,6 +5127,23 @@
         "participants.manage"
       ]
     },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/person-fields": {
+      "handler": "hitobito_sources.update_hitobito_person_fields",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/roles-to-function": {
+      "handler": "hitobito_sources.update_hitobito_roles_to_function",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "reading_circles.manage"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "requires": [
@@ -4082,6 +5229,18 @@
         "settings.manage"
       ]
     },
+    "DELETE /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.delete_assignment",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "PATCH /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.patch_assignment",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/list-circle-bindings": {
       "handler": "lists.list_circle_bindings",
       "requires": [
@@ -4162,6 +5321,12 @@
     },
     "PATCH /api/lists/{list_definition_id}": {
       "handler": "lists.patch_definition",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "PUT /api/lists/{list_definition_id}/classification": {
+      "handler": "lists.put_list_classification",
       "requires": [
         "meetings.edit"
       ]
@@ -4267,6 +5432,24 @@
         "participants.contacts",
         "participants.manage",
         "participants.read"
+      ]
+    },
+    "POST /api/lists/{list_id}/assignments/history": {
+      "handler": "list_profiles.add_assignment_history",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/lists/{list_id}/entries/{entry_id}/assignments": {
+      "handler": "list_profiles.get_entry_assignments",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/lists/{list_id}/entries/{entry_id}/succession": {
+      "handler": "list_profiles.record_succession",
+      "requires": [
+        "meetings.edit"
       ]
     },
     "GET /api/media-settings": {
@@ -4412,6 +5595,13 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/export": {
+      "handler": "participants.export_participants",
+      "requires": [
+        "participants.export"
+      ],
+      "serves_files": true
+    },
     "POST /api/participants/import": {
       "handler": "participants.import_participants",
       "requires": [
@@ -4430,10 +5620,34 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/import/preview-update": {
+      "handler": "participants.preview_participant_update",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/import/update": {
+      "handler": "participants.update_participants_from_import",
+      "requires": [
+        "participants.manage"
+      ]
+    },
     "GET /api/participants/invites": {
       "handler": "participants.list_participant_invites",
       "requires": [
         "access.manage"
+      ]
+    },
+    "GET /api/participants/table": {
+      "handler": "participants.participants_table",
+      "requires": [
+        "participants.read"
+      ]
+    },
+    "GET /api/participants/table/columns": {
+      "handler": "participants.participants_table_columns",
+      "requires": [
+        "participants.read"
       ]
     },
     "DELETE /api/participants/{participant_id}": {
@@ -4664,6 +5878,12 @@
     },
     "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells": {
       "handler": "protocol_elements.set_matrix_cells",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/protocol-element-blocks/{protocol_element_block_id}/people-readers": {
+      "handler": "protocol_elements.get_people_block_readers",
       "requires": [
         "meetings.edit"
       ]
@@ -4909,6 +6129,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/protocol-todos/{todo_id}/reminder": {
+      "handler": "todos.todo_reminder_status",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
       "handler": "todos.stop_submission_from_todo",
       "requires": [
@@ -5091,6 +6317,24 @@
     },
     "PUT /api/protocols/{protocol_id}/classification": {
       "handler": "classification.put_protocol_classification",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check": {
+      "handler": "protocol_close_check.run_close_check",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check/decisions": {
+      "handler": "protocol_close_check.post_close_check_decision",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "DELETE /api/protocols/{protocol_id}/close-check/decisions/{key}": {
+      "handler": "protocol_close_check.delete_close_check_decision",
       "requires": [
         "meetings.edit"
       ]
@@ -5646,6 +6890,13 @@
         "settings.manage"
       ]
     },
+    "GET /api/settings/function-list/preview": {
+      "handler": "list_profiles.get_function_list_preview",
+      "requires": [
+        "meetings.edit",
+        "settings.manage"
+      ]
+    },
     "GET /api/setup": {
       "handler": "setup.get_setup",
       "note": "Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte"
@@ -5741,6 +6992,15 @@
       ],
       "features": [
         "photo_sharing"
+      ]
+    },
+    "GET /api/statistics/finance-charts": {
+      "handler": "finance_charts.get_finance_charts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
       ]
     },
     "GET /api/statistics/overview": {

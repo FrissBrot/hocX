@@ -41,6 +41,29 @@ in der Währung der Organisation ([Einstellungen](einstellungen.md#finanzen)).
   nicht.
 - **Finanzen** sind die Buchungen der Konten. Sie erscheinen nur mit dem Recht, Finanzen zu sehen.
 
+## Finanz-Diagramme {#finanzdiagramme}
+
+Mit dem Recht, Finanzen zu sehen, zeigt der Bereich **Finanzen** zusätzlich Diagramme: den
+**Jahresvergleich je Gruppe** (laufendes Jahr gegen das Vorjahr), den **Monatsverlauf** des
+Ergebnisses, eine **Hochrechnung** aufs Jahresende bei gleichem Tempo, die **offenen und
+überfälligen Posten** nach Fälligkeitsmonat und den **Saldo je Geldkonto**. Führt die Organisation
+mehrere Bücher, lässt sich oben das Buch wählen oder eine konsolidierte Sicht über die Bücher der
+doppelten Buchhaltung anzeigen. Die Diagramme rechnen mit denselben Zahlen wie die
+[Jahresrechnung](finanzen.md) und zeigen nur Summen – nie einzelne Personen. Dieselben Diagramme
+stehen als Block im Protokoll und als Baustein im Document Studio zur Verfügung; im abgeschlossenen
+Protokoll und im PDF sind die Werte eingefroren.
+
+Unter jedem Diagramm lässt sich mit **Werte als Tabelle** die genaue Zahlenreihe aufklappen. Beim
+Jahresvergleich steht dort auch die **Veränderung** gegenüber dem Vorjahr; eine deutliche Zu- oder
+Abnahme ist als **auffällig** markiert.
+
+Oben lassen sich die Diagramme eingrenzen: Mit **Gruppe** wird eine einzelne Ertrags- oder
+Aufwandgruppe gewählt – der Jahresvergleich zeigt dann deren Unterkonten, und Monatsverlauf wie
+Hochrechnung beziehen sich nur auf diese Gruppe. Mit **Zeitraum** lässt sich statt des ganzen Jahres
+ein Quartal betrachten (der Saldo je Geldkonto gilt dann zum Quartalsende). hocX rechnet die Summen
+je gewählter Gruppe und Periode selbst, damit nie falsche Teilzahlen erscheinen. Diese beiden Filter
+gelten je Einzelbuch; in der konsolidierten Sicht bleibt die Übersicht über das ganze Jahr.
+
 ## Gruppen {#gruppen}
 
 Gruppen sind die Einträge einer [Stammliste](listen.md#gruppen-statistik), die im Listenformular

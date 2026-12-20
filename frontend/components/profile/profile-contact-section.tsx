@@ -1,6 +1,7 @@
 "use client";
 
 import "@/app/styles/contacts.css";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ContactFacts } from "@/components/contacts/contact-facts";
@@ -9,6 +10,8 @@ import { useContact } from "@/components/contacts/use-contact";
 import { ProfileCard } from "@/components/profile/profile-blocks";
 import { PmGroup } from "@/components/profile/profile-mobile-ui";
 import { LoadState } from "@/components/ui/load-state";
+import { StatusBanner } from "@/components/ui/status-banner";
+import { requestStepUp } from "@/lib/api/client";
 import type { PersonContact } from "@/lib/contacts/contact-format";
 
 const PATH = "/api/users/me/contact";
@@ -23,6 +26,13 @@ export function ProfileContactSection({ variant = "card", onSaved }: { variant?:
   const { load, reload, set } = useContact(PATH);
   const dialogs = useContactDialogs();
   const contact = load.state === "ready" ? load.contact : null;
+  const [stepUpFailed, setStepUpFailed] = useState(false);
+
+  // Ohne zweiten Faktor in dieser Sitzung: Hinweis mit Bestätigung statt der Daten (kein Fehlerzustand)
+  async function confirmFactor() {
+    if (!(await requestStepUp(t("mfa.stepUpDescription")))) return;
+    setStepUpFailed(!(await reload()));
+  }
 
   function saved(next: PersonContact) {
     set(next);
@@ -33,13 +43,21 @@ export function ProfileContactSection({ variant = "card", onSaved }: { variant?:
   const body = load.state === "ready" && contact ? (
     <>
       <ContactFacts contact={contact} />
+      <p className="field-help">{t("profile.foot")}</p>
       <div className="table-actions table-actions-start">
         <button type="button" className="button-secondary" data-help-id="profile.contact" onClick={() => void dialogs.show("edit")}>{t("actions.edit")}</button>
         <button type="button" className="button-ghost" onClick={() => void dialogs.show("history")}>{t("actions.historyOwn")}</button>
       </div>
     </>
+  ) : load.state === "mfa" ? (
+    <div className="grid" data-testid="profile-contact-mfa">
+      <StatusBanner tone="info" message={`${t("mfa.title")}. ${stepUpFailed ? t("mfa.stillMissing") : t("profile.mfaMessage")}`} />
+      <div className="table-actions table-actions-start">
+        <button type="button" className="button-primary" onClick={() => void confirmFactor()}>{t("mfa.confirm")}</button>
+      </div>
+    </div>
   ) : (
-    <LoadState failed={load.state === "failed" || load.state === "mfa"} onRetry={() => void reload()} />
+    <LoadState failed={load.state === "failed"} onRetry={() => void reload()} />
   );
 
   const dialogNodes = contact ? (
@@ -55,7 +73,7 @@ export function ProfileContactSection({ variant = "card", onSaved }: { variant?:
 
   if (variant === "mobile") {
     return (
-      <PmGroup label={t("title")} foot={t("profile.description")}>
+      <PmGroup label={t("profile.title")} foot={t("profile.description")}>
         <div className="pm-card contact-profile-mobile" data-testid="profile-contact-section">{body}</div>
         {dialogNodes}
       </PmGroup>
@@ -63,7 +81,7 @@ export function ProfileContactSection({ variant = "card", onSaved }: { variant?:
   }
 
   return (
-    <ProfileCard width="full" title={t("title")} description={t("profile.description")} className="contact-profile-card">
+    <ProfileCard width="full" title={t("profile.title")} description={t("profile.description")} className="contact-profile-card">
       <div className="contact-profile-body" data-testid="profile-contact-section">{body}</div>
       {dialogNodes}
     </ProfileCard>

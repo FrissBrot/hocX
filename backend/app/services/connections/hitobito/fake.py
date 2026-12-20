@@ -95,11 +95,19 @@ class FakePerson:
     first_name: str
     last_name: str
     email: str | None
-    # Felder, die hocX nie übernehmen darf (Datenminimierung)
+    # Kontaktfelder (P6): werden nur mit den passenden Fieldsets geliefert
     birthday: str = "2012-04-01"
+    nickname: str | None = None
+    street: str | None = "Musterweg"
+    housenumber: str | None = "3"
+    zip_code: str | None = "3000"
+    town: str | None = "Bern"
+    country: str | None = "CH"
+    # Liste (Nummer, Label); Label "mobile" → phone_mobile, sonst phone_other
+    phone_numbers: list[tuple[str, str]] = field(default_factory=list)
+    # Felder, die hocX nie übernehmen darf (Datenminimierung)
     gender: str = "w"
     j_s_number: str = "123456"
-    nickname: str | None = None
 
 
 @dataclass
@@ -224,6 +232,23 @@ class FakeHitobito:
                     wanted.add((data["type"], data["id"]))
                 elif isinstance(data, list):  # has_many (Anlass-Daten, Rollen einer Teilnahme)
                     wanted.update((entry["type"], entry["id"]) for entry in data if isinstance(entry, dict))
+        # Verschachtelte includes (z. B. person.phone_numbers): Beziehungen bereits aufgenommener
+        # included-Einträge mitziehen, bis nichts Neues mehr dazukommt.
+        present = {(entry["type"], entry["id"]): entry for entry in included}
+        changed = True
+        while changed:
+            changed = False
+            for key in list(wanted):
+                entry = present.get(key)
+                if entry is None:
+                    continue
+                for rel in (entry.get("relationships") or {}).values():
+                    data = rel.get("data") if isinstance(rel, dict) else None
+                    refs = [data] if isinstance(data, dict) else (data if isinstance(data, list) else [])
+                    for ref in refs:
+                        if isinstance(ref, dict) and (ref.get("type"), ref.get("id")) not in wanted:
+                            wanted.add((ref["type"], ref["id"]))
+                            changed = True
         if included:
             body["included"] = [entry for entry in included if (entry["type"], entry["id"]) in wanted and (entry["type"], entry["id"]) not in ids]
         if number * size < len(items):
@@ -284,16 +309,27 @@ class FakeHitobito:
                 },
             })
         included: list[dict] = []
-        if "person" in include:
+        want_phone = any("phone_numbers" in token for token in include)
+        if "person" in include or any(token.startswith("person") for token in include):
             fields = self._fields(query, "people")
+            phone_fields = self._fields(query, "phone_numbers")
             for person in self.people.values():
                 if person.id not in visible:
                     continue
                 attributes = {
                     "first_name": person.first_name, "last_name": person.last_name, "email": person.email, "nickname": person.nickname,
-                    "birthday": person.birthday, "gender": person.gender, "j_s_number": person.j_s_number, "street": "Musterweg",
+                    "birthday": person.birthday, "street": person.street, "housenumber": person.housenumber,
+                    "zip_code": person.zip_code, "town": person.town, "country": person.country,
+                    "gender": person.gender, "j_s_number": person.j_s_number,
                 }
-                included.append({"id": str(person.id), "type": "people", "attributes": self._pick(attributes, fields)})
+                entry: dict = {"id": str(person.id), "type": "people", "attributes": self._pick(attributes, fields)}
+                if want_phone:
+                    number_ids = [f"{person.id}-{index}" for index in range(len(person.phone_numbers))]
+                    entry["relationships"] = {"phone_numbers": {"data": [{"type": "phone_numbers", "id": nid} for nid in number_ids]}}
+                    for nid, (number, label) in zip(number_ids, person.phone_numbers, strict=False):
+                        included.append({"id": nid, "type": "phone_numbers",
+                                         "attributes": self._pick({"number": number, "label": label}, phone_fields)})
+                included.append(entry)
         if "layer_group" in include:
             fields = self._fields(query, "groups")
             included.extend(self._group_json(group, fields) for group in self.groups if group.layer_group_id == group.id)

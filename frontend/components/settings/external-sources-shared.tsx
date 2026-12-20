@@ -54,6 +54,27 @@ export type PeopleStatus = {
   /** 1.12.2: davon ausgetreten bzw. fehlen im letzten Abruf (Austritt noch nicht übernommen) */
   exited?: number;
   missing?: number;
+  /** P6 (1.18): übernommene Kontaktfelder (ab Werk alle aus) */
+  person_fields?: HitobitoPersonFields;
+  /** P6 (1.18): Rollen → Funktion je Verbindung */
+  roles_to_function?: HitobitoRolesToFunction;
+  /** P6 (1.18): Ist die Funktions-Liste an einen Lesekreis gebunden? (Einschalten dann mit Kreis-Recht) */
+  function_circle_bound?: boolean;
+};
+
+/** P6 (1.18): die vier Schalter «Personenangaben übernehmen» (ab Werk alle aus). */
+export type HitobitoPersonFields = {
+  nickname: boolean;
+  address: boolean;
+  phone: boolean;
+  birthdate: boolean;
+};
+
+/** P6 (1.18): Rollen als Funktion. ``include`` = gezählte Rollentypen (leer = alle), ``merge`` = Rollentyp → Ziel. */
+export type HitobitoRolesToFunction = {
+  enabled: boolean;
+  include: string[];
+  merge: Record<string, string>;
 };
 
 export type ExternalSource = {

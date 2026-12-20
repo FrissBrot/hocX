@@ -159,6 +159,7 @@ def _component_entries() -> list[LibraryEntry]:
         ("attendance_matrix", "attendance_matrix", {"title_mode": "auto"}),
         ("attendance_sheet", "attendance_sheet", {}),
         ("members", "member_list", {"title_mode": "auto"}),
+        ("member_directory", "member_directory", {"title_mode": "auto"}),
         ("entry_exit", "entry_exit", {"title_mode": "auto"}),
         ("events_agenda", "event_agenda", {"params": {"event_filter": {"range": {"mode": "future"}}}}),
         ("events_table", "event_table", {"params": {"event_filter": {"range": {"mode": "future"}}}}),

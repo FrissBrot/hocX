@@ -284,9 +284,11 @@ def audit_view(db: Session, *, viewer: CurrentUser, user_id: int, view: str) -> 
 
 def update(
     db: Session, *, tenant_id: int, user_id: int, values: dict[str, Any], actor: CurrentUser | None, source: str,
+    commit: bool = True,
 ) -> list[str]:
     """Felder setzen (nur die übergebenen; leer = entfernen). Gibt die geänderten Felder zurück.
-    Verlauf je Feld, Audit nur mit Feldnamen. Committet."""
+    Verlauf je Feld, Audit nur mit Feldnamen. Committet (``commit=False`` für den hitobito-Abgleich,
+    der je Person in einer gemeinsamen Transaktion schreibt und selbst committet)."""
     if source not in SOURCES:
         raise ValueError(f"unbekannte Quelle {source!r}")
     clean = normalize(values)
@@ -306,6 +308,13 @@ def update(
     changed = [field for field in ALL_FIELDS if field in clean and clean[field] != current[field]]
     if not changed:
         return []
+    # Hoheit hitobito (P6): ein über die Verbindung geführtes Kontaktfeld lässt sich in hocX nicht
+    # von Hand (self/manual/import) ändern - geändert wird in hitobito. Der Abgleich selbst
+    # (source='hitobito') und der Löschlauf (source='retention') sind die Schreibwege der Quelle.
+    if source in ("self", "manual", "import"):
+        from app.services.connections.hitobito import ownership
+
+        ownership.ensure_contact_editable(db, person, changed)
     actor_id = actor.user_id if actor is not None else None
     now = datetime.now(UTC)
     for field in changed:
@@ -329,7 +338,8 @@ def update(
         db, action="participant.contact_updated", actor=actor, tenant_id=tenant_id, entity_type="participant", entity_id=user_id,
         details={"fields": changed, "count": len(changed), "source": source}, commit=False,
     )
-    db.commit()
+    if commit:
+        db.commit()
     return changed
 
 
@@ -357,6 +367,47 @@ def erase_field(db: Session, *, tenant_id: int, user_id: int, field: str, actor:
     )
     db.commit()
     return removed
+
+
+def apply_contact_exit(db: Session, *, tenant_id: int, user_id: int) -> dict[str, int]:
+    """Löschfrist bei Austritt (P7): Adresse, Telefon und Geburtsdatum einer Person leeren und deren
+    Verlauf löschen (Weg wie ``erase_field``, aber alle Kontaktfelder auf einmal). Übername, Name,
+    E-Mail und Journal bleiben unberührt. Je geleertem Feld bleibt eine Verlaufszeile mit
+    ``source='retention'`` ohne alten/neuen Wert als Nachweis, dass hier gelöscht wurde. Audit nur
+    mit Zählern, nie mit Werten. Committet NICHT (der Aufrufer/Vorschlags-Entscheid committet).
+
+    Idempotent: ein zweiter Lauf findet keine Werte und keinen fremden Verlauf mehr. Eingefrorene
+    Protokolle und Snapshots in Bussen/Rechnungen liegen nicht in diesen Tabellen und bleiben so
+    unberührt."""
+    _person(db, tenant_id, user_id)  # existiert, eigener Mandant (sonst LookupError)
+    now = datetime.now(UTC)
+    row = _contact_row(db, tenant_id, user_id, for_update=True)
+    cleared: list[str] = []
+    if row is not None:
+        for field in CONTACT_FIELDS:
+            if getattr(row, field) is not None:
+                cleared.append(field)
+                setattr(row, field, None)
+        if cleared:
+            row.updated_at = now
+            row.updated_by = None
+    # Verlauf aller Kontaktfelder löschen (Übername-Verlauf bleibt: der Übername bleibt bestehen).
+    result = db.execute(delete(PersonContactChange).where(
+        PersonContactChange.tenant_id == tenant_id, PersonContactChange.user_id == user_id, PersonContactChange.field != NICKNAME,
+    ))
+    removed = int(result.rowcount or 0)
+    # Nachweis: je tatsächlich geleertem Feld eine Zeile ohne Werte (nach dem Löschen eingefügt).
+    for field in cleared:
+        db.add(PersonContactChange(
+            tenant_id=tenant_id, user_id=user_id, field=field, old_value=None, new_value=None,
+            actor_id=None, source="retention", changed_at=now,
+        ))
+    db.flush()
+    AuditService().log(
+        db, action="retention.contact_exit_applied", tenant_id=tenant_id, entity_type="participant", entity_id=user_id,
+        details={"fields_cleared": len(cleared), "history_removed": removed}, commit=False,
+    )
+    return {"fields_cleared": len(cleared), "history_removed": removed}
 
 
 # ── Aufbewahrung des Verlaufs ────────────────────────────────────────────

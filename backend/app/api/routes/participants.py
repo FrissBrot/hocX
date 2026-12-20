@@ -53,7 +53,10 @@ from app.services.user_service import UserService, login_email_changes
 from app.schemas.user import UserUpdate
 from app.schemas.template import TemplateRead
 from app.schemas.data_export import ProtectedExportRequest
+from app.schemas.participant import ParticipantUpdatePreview, ParticipantUpdateResult
+from app.schemas.participant_table import ParticipantExportRequest, ParticipantTableRead, TableColumnInfo, TableFilterSpec
 from app.services.data_export import personal as personal_data
+from app.services import participant_table_service, participant_export_service, participant_update_import
 from app.core.offload import run_coroutine_in_thread
 
 router = APIRouter()
@@ -135,11 +138,13 @@ def _last_logins(db: Session, user: CurrentUser, user_ids: list[int]) -> dict[in
     }
 
 
-def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant], *, with_last_login: bool = False) -> list[ParticipantOverviewRead]:
+def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant], *, with_last_login: bool = False,
+                    with_ownership_contact: bool = False) -> list[ParticipantOverviewRead]:
     """Mitgliederliste/Personenseite: Login-Status, Rollen und - nur mit finances.read - Tarif; die letzte
     Anmeldung (access.manage) nur auf Verlangen (Personenseite), nicht in der Liste (Abfragebudget)."""
     ids = [participant.id for participant in participants]
-    roles = role_service.roles_by_user(db, ids)
+    # assignments_by_user statt roles_by_user: trägt das Ablaufdatum der Zuweisung mit (1.18, Paket 7).
+    assignments = role_service.assignments_by_user(db, ids)
     invited = _pending_invite_user_ids(db, user.current_tenant_id, ids)
     pending_emails = account_links.pending_email_changes(db, ids) if user.can(P.ACCESS_MANAGE) or user.can(P.PARTICIPANTS_MANAGE) else {}
     tariffs: dict[int, uuid.UUID] = {}
@@ -159,6 +164,10 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
 
     external = sources_for_people(db, user.current_tenant_id, ids)
     managed = ownership.managed_for(db, user.current_tenant_id, ids)
+    # P6: die eingeschalteten Kontaktfelder der führenden Verbindung (Kennzeichnung der Kontaktkarte)
+    # nur auf der Personenseite (``with_ownership_contact``); die Liste zeigt keine Kontaktkarte und
+    # bleibt so im Abfragebudget. Wiederverwendung von ``managed`` (keine zweite Abfrage).
+    contact_managed = ownership.managed_contact_fields_for(db, user.current_tenant_id, managed) if with_ownership_contact else {}
     result = []
     for participant in participants:
         read = ParticipantOverviewRead.model_validate(participant)
@@ -171,7 +180,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
                 read.login_status = "active"
             else:
                 read.login_status = "invited" if participant.id in invited and not participant.has_left else "none"
-            read.roles = [role_service.role_ref(role) for role in roles.get(participant.id, [])]
+            read.roles = [role_service.role_ref(role, exp) for role, exp in assignments.get(participant.id, [])]
             read.last_login_at = last_logins.get(participant.id)
             pending = pending_emails.get(participant.id)
             if pending is not None and show_contacts and pending.tenant_id == user.current_tenant_id:
@@ -187,7 +196,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
             read.external_source, read.external_source_name = source
         owner = managed.get(participant.id)
         if owner is not None:
-            read.external_managed_fields = list(ownership.MANAGED_FIELDS)
+            read.external_managed_fields = list(ownership.MANAGED_FIELDS) + contact_managed.get(participant.id, [])
             read.external_url = owner.url
             read.external_pending_email = bool(
                 read.pending_email and owner.email_requested and read.pending_email.strip().lower() == owner.email_requested
@@ -223,6 +232,79 @@ def list_participants(
         db, tenant_id=user.current_tenant_id, active_only=active_only, include_former=include_former, skip=skip, limit=limit,
     )
     return _overview_reads(db, user, list(participants))
+
+
+def _parse_table_filters(raw: str) -> list[TableFilterSpec]:
+    """``filters`` kommt als JSON-Array im Query-Parameter (strukturiert, nie Werte in Spaltennamen).
+    Leerer oder ungültiger Aufbau = 422 (Eingabefehler); unsichtbare Spalten prüft der Service (403)."""
+    if not raw.strip():
+        return []
+    from pydantic import TypeAdapter, ValidationError
+
+    try:
+        return TypeAdapter(list[TableFilterSpec]).validate_json(raw)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="Invalid filters") from exc
+
+
+@router.get("/participants/table", response_model=ParticipantTableRead)
+def participants_table(
+    at: date | None = Query(default=None),
+    columns: list[str] | None = Query(default=None),
+    group_by: str | None = Query(default=None),
+    status_filter: str = Query(default="all", alias="status"),
+    filters: str = Query(default=""),
+    skip: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
+    limit: int = Query(default=1000, ge=1, le=2000),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Mitgliederliste, im Server zusammengestellt (P8): gewählte Spalten, Filter je Spaltentyp und
+    «Gruppieren nach» einer Profil-Liste zu einem Stichtag. Spalten/Filter/Gruppen, die die Person
+    nicht sehen darf, fehlen ganz; ein unzulässiger Parameter ergibt 403 ohne Inhalt."""
+    require_permission(user, P.PARTICIPANTS_READ)
+    query = participant_table_service.make_query(
+        at, columns, _parse_table_filters(filters), group_by, status_filter, skip, limit
+    )
+    return participant_table_service.build_table(db, user, query)
+
+
+@router.get("/participants/table/columns", response_model=list[TableColumnInfo])
+def participants_table_columns(
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Die Spalten, die diese Person in der Mitgliederliste wählen darf (Spaltenwahl, «Gruppieren
+    nach», Export). Nur sichtbare Spalten - kein Orakel."""
+    require_permission(user, P.PARTICIPANTS_READ)
+    return participant_table_service.available_columns(db, user)
+
+
+@router.post("/participants/export")
+def export_participants(
+    payload: ParticipantExportRequest,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Mitgliederliste exportieren (P8): gewählte und sichtbare Spalten als XLSX/CSV im
+    passwortgeschützten ZIP (gleicher Baustein wie die Datenauskunft, SECURITY-RULES §4.4). Recht
+    ``participants.export`` (MFA + Passkey) und frische Anmeldung. Audit mit Spaltennamen und Anzahl,
+    nie Werten. Unsichtbare Spalten/Filter ergeben 403 ohne Inhalt (wie die Tabelle)."""
+    from fastapi import Response
+
+    require_permission(user, P.PARTICIPANTS_EXPORT)
+    require_recent_auth(user, kind=ADMIN, action="participants.export")
+    enforce_rate_limit(f"participant-export:{user.user_id}", limit=30, period_seconds=3600)
+    query = participant_table_service.make_query(
+        payload.at, payload.columns, payload.filters, payload.group_by, payload.status, skip=0, limit=2000
+    )
+    try:
+        blob, filename, details = participant_export_service.build_export(db, user, query, fmt=payload.format, password=payload.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    audit.log(db, action="participant.exported", actor=user, entity_type="participant",
+              details={"format": payload.format, **details})
+    return Response(content=blob, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.post("/participants", response_model=ParticipantRead, status_code=status.HTTP_201_CREATED)
@@ -294,7 +376,9 @@ def patch_participant(
     elif foreign_login_email:
         email_confirmation.require(user)
     try:
-        if payload.model_fields_set & {"login_enabled", "password", "role_ids"}:
+        if payload.model_fields_set & {"login_enabled", "password", "role_ids", "role_expirations"}:
+            # role_expirations (1.18, Paket 7) ist eine Zugangsänderung und muss - auch allein, ohne
+            # role_ids - über den Zugangs-Pfad laufen (access.manage + Step-up in UserService).
             require_permission(user, P.ACCESS_MANAGE)
             UserService().update_user(db, participant.id, UserUpdate(**payload.model_dump(exclude_unset=True)), user)
             updated = participant
@@ -460,6 +544,76 @@ async def _import_participants_impl(  # loop-ok: nur über run_coroutine_in_thre
             "duplicates": len(result.duplicates),
             "errors": len(result.errors),
             "skipped": len(result.skipped),
+        },
+    )
+    return result
+
+
+@router.post("/participants/import/preview-update", response_model=ParticipantUpdatePreview)
+async def preview_participant_update(
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau des Imports «Bestehende aktualisieren» (P8): je Zeile neu/aktualisiert/unverändert/
+    unklar/Fehler und die betroffenen Felder. Schreibt nichts; die Datei wird nicht gespeichert."""
+    return await run_coroutine_in_thread(_preview_participant_update_impl, file=file, column_map=column_map, db=db, user=user)
+
+
+async def _preview_participant_update_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile, column_map: str, db: Session, user: CurrentUser
+) -> ParticipantUpdatePreview:
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
+    from app.services.person_contact_service import can_see_contact_details
+
+    try:
+        mapping = tabular_import.parse_column_map(column_map)
+        table = await _read_import_table(db, user, file)
+        return participant_update_import.preview(
+            db, table, tenant_id=user.current_tenant_id, column_map=mapping, may_contact=can_see_contact_details(user)
+        )
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+
+
+@router.post("/participants/import/update", response_model=ParticipantUpdateResult, status_code=status.HTTP_200_OK)
+async def update_participants_from_import(
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Import «Bestehende aktualisieren» (P8): bestehende Personen abgleichen und aktualisieren,
+    neue anlegen. Kontaktfelder nur mit ``participants.contact_details`` (sonst ignoriert);
+    hitobito-geführte Felder übersprungen und gezählt. Verlauf mit Quelle ``import``."""
+    return await run_coroutine_in_thread(_update_participants_from_import_impl, file=file, column_map=column_map, db=db, user=user)
+
+
+async def _update_participants_from_import_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile, column_map: str, db: Session, user: CurrentUser
+) -> ParticipantUpdateResult:
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
+    from app.services.person_contact_service import can_see_contact_details
+
+    try:
+        mapping = tabular_import.parse_column_map(column_map)
+        table = await _read_import_table(db, user, file)
+        result = participant_update_import.apply(
+            db, participant_service, table, tenant_id=user.current_tenant_id, column_map=mapping, actor=user,
+            may_contact=can_see_contact_details(user),
+        )
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+    # Ohne Personendaten: nur Zahlen (SECURITY-RULES 4.3).
+    audit.log(
+        db, action="participant.import_updated", actor=user, entity_type="participant",
+        details={
+            "format": table.format, "created": len(result.created), "updated": result.updated_count,
+            "unchanged": result.unchanged_count, "unclear": len(result.unclear), "errors": len(result.errors),
+            "managed_skipped": len(result.managed_fields_skipped),
         },
     )
     return result
@@ -1029,4 +1183,4 @@ def get_participant(
     """Personenseite /participants/[id]."""
     require_permission(user, P.PARTICIPANTS_READ)
     participant = _get_participant_or_404(db, participant_id, user)
-    return _overview_reads(db, user, [participant], with_last_login=True)[0]
+    return _overview_reads(db, user, [participant], with_last_login=True, with_ownership_contact=True)[0]

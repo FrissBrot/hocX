@@ -361,6 +361,18 @@
     "transactions_list": {
       "description": "Buchungen mit Zwischensummen.",
       "name": "Buchungsliste"
+    },
+    "members_addresses": {
+      "description": "Mitglieder mit mehrzeiligem Adressblock.",
+      "name": "Adressliste"
+    },
+    "members_functions": {
+      "description": "Mitglieder nach Funktion gruppiert.",
+      "name": "Funktionen"
+    },
+    "annual_accounts_standard": {
+      "name": "Jahresrechnung",
+      "description": "Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision."
     }
   },
   "toolbar": {

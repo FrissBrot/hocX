@@ -161,6 +161,7 @@ STEP_UP = {
     ("PUT", "/api/admin/assistant"): "platform-settings",
     ("PUT", "/api/admin/assistant/pilot"): "platform-settings",
     ("PUT", "/api/admin/assistant/cost-cap"): "platform-settings",
+    ("PUT", "/api/admin/assistant/close-check/{rule}"): "platform-settings",
     ("PUT", "/api/admin/notifications"): "platform-settings",
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",
@@ -168,6 +169,8 @@ STEP_UP = {
     # 1.13: Löschen nur noch vormerken - Abbrechen ebenfalls mit Passkey
     ("POST", "/api/admin/tenants/{tenant_id}/deletion/cancel"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/cleanup"): "tenant-delete",
+    # FX (1.18): Finanzarchiv vor der Löschung - gleiche Bestätigung wie das Vormerken/Löschen
+    ("POST", "/api/admin/tenants/{tenant_id}/finance-archive"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/export"): "tenant-export",
     ("POST", "/api/admin/tenants/{tenant_id}/clone"): "tenant-export",
     ("PUT", "/api/admin/features/{code}"): "catalog-change",

@@ -208,6 +208,42 @@
    }
   },
   {
+   "id": "protocols.close_check",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Protokoll prüfen",
+    "en": "Check protocol",
+    "fr": "Vérifier le procès-verbal",
+    "it": "Controlla il verbale"
+   },
+   "hint": {
+    "de": "Im Protokoll-Editor über «⋯ › Protokoll prüfen» das offene Protokoll auf Unvollständiges und Termine oder Pendenzen im Text prüfen; die Hinweise erscheinen auch vor dem Abschliessen.",
+    "en": "In the protocol editor use «⋯ › Check protocol» to check the open protocol for incomplete items and for events or todos hidden in the text; the notes also appear before finishing.",
+    "fr": "Dans l'éditeur de procès-verbal, «⋯ › Vérifier le procès-verbal» contrôle le procès-verbal ouvert (éléments incomplets, rendez-vous ou tâches dans le texte); les remarques apparaissent aussi avant la clôture.",
+    "it": "Nell'editor del verbale «⋯ › Controlla il verbale» controlla il verbale aperto (elementi incompleti, appuntamenti o compiti nel testo); gli avvisi compaiono anche prima della chiusura."
+   },
+   "keywords": {
+    "de": "protokoll prüfen abschluss check hinweise unvollständig pendenz ohne frist termin im text abschliessen empfehlung",
+    "en": "check protocol close check notes incomplete todo without due date event in text finish recommendation",
+    "fr": "vérifier procès-verbal clôture remarques incomplet tâche sans échéance rendez-vous dans le texte",
+    "it": "controllare verbale chiusura avvisi incompleto compito senza scadenza appuntamento nel testo"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": "abschluss-check",
+    "title": "Protokolle"
+   }
+  },
+  {
    "id": "events",
    "kind": "page",
    "route": "/events",
@@ -241,6 +277,37 @@
     "page": "benutzer/termine/",
     "anchor": null,
     "title": "Termine"
+   }
+  },
+  {
+   "id": "events.attendance.rsvp",
+   "kind": "action",
+   "route": "/",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Anmeldung",
+    "en": "Registration",
+    "fr": "Inscription",
+    "it": "Iscrizione"
+   },
+   "hint": {
+    "de": "In der Übersicht unter «Anmeldung» zu einem Termin «Ich komme» oder «Ich komme nicht» melden; nach dem Anmeldeschluss nur noch über die Leitung.",
+    "en": "Respond to an event with “I'll come” or “I won't come” under “Registration” on the overview; after the registration deadline only via the leaders.",
+    "fr": "Répondre à un rendez-vous par « Je viens » ou « Je ne viens pas » sous « Inscription » sur l'aperçu ; après le délai, uniquement via les responsables.",
+    "it": "Rispondere a un appuntamento con «Vengo» o «Non vengo» sotto «Iscrizione» nella panoramica; dopo il termine solo tramite le persone responsabili."
+   },
+   "keywords": {
+    "de": "anmelden abmelden anmeldung zusage absage ich komme termin anmeldeschluss aufgabe",
+    "en": "register cancel rsvp accept decline attend event deadline task",
+    "fr": "inscription désinscription réponse rendez-vous délai tâche",
+    "it": "iscrizione disdetta risposta appuntamento termine attività"
+   },
+   "docs": {
+    "page": "benutzer/uebersicht/",
+    "anchor": "anmeldung",
+    "title": "Übersicht (Startseite)"
    }
   },
   {
@@ -342,6 +409,42 @@
    }
   },
   {
+   "id": "todos.remind",
+   "kind": "action",
+   "route": "/todos",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Erinnern",
+    "en": "Remind",
+    "fr": "Rappeler",
+    "it": "Ricorda"
+   },
+   "hint": {
+    "de": "Im Pendenz-Dialog verantwortliche Personen an eine Pendenz erinnern.",
+    "en": "Remind the people responsible for a todo from the todo dialog.",
+    "fr": "Rappeler une tâche aux personnes responsables depuis la fenêtre de la tâche.",
+    "it": "Ricordare un'attività alle persone responsabili dalla finestra dell'attività."
+   },
+   "keywords": {
+    "de": "erinnern erinnerung pendenz verantwortlich mahnen",
+    "en": "remind reminder todo responsible",
+    "fr": "rappel rappeler tâche responsable",
+    "it": "promemoria ricordare attività responsabile"
+   },
+   "docs": {
+    "page": "benutzer/todos/",
+    "anchor": "erinnern-dialog",
+    "title": "Pendenzen"
+   }
+  },
+  {
    "id": "submissions",
    "kind": "page",
    "route": "/submission-assignments",
@@ -414,6 +517,294 @@
    }
   },
   {
+   "id": "finances.reports",
+   "kind": "page",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Berichte",
+    "en": "Reports",
+    "fr": "Rapports",
+    "it": "Rapporti"
+   },
+   "hint": {
+    "de": "Bilanz, Erfolgsrechnung, Gruppen und Gesamtsicht über mehrere Bücher.",
+    "en": "Balance sheet, income statement, groups and an overview across books.",
+    "fr": "Bilan, compte de résultat, groupes et vue d’ensemble sur plusieurs livres.",
+    "it": "Bilancio, conto economico, gruppi e vista d’insieme su più libri."
+   },
+   "keywords": {
+    "de": "bilanz erfolgsrechnung jahresrechnung konsolidierung liquidität banana export gruppe lager",
+    "en": "balance sheet income statement annual accounts consolidation liquidity banana export group",
+    "fr": "bilan compte de résultat comptes annuels consolidation liquidités banana export groupe",
+    "it": "bilancio conto economico rendiconto consolidamento liquidità banana export gruppo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reports_print",
+   "kind": "action",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Drucken / PDF",
+    "en": "Print / PDF",
+    "fr": "Imprimer / PDF",
+    "it": "Stampa / PDF"
+   },
+   "hint": {
+    "de": "Den angezeigten Bericht drucken oder als PDF speichern.",
+    "en": "Print the shown report or save it as a PDF.",
+    "fr": "Imprimer le rapport affiché ou l’enregistrer en PDF.",
+    "it": "Stampare il rapporto mostrato o salvarlo come PDF."
+   },
+   "keywords": {
+    "de": "drucken pdf bericht",
+    "en": "print pdf report",
+    "fr": "imprimer pdf rapport",
+    "it": "stampare pdf rapporto"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reports_export",
+   "kind": "action",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Exportieren",
+    "en": "Export",
+    "fr": "Exporter",
+    "it": "Esporta"
+   },
+   "hint": {
+    "de": "Finanzdaten als Excel oder als CSV für Banana exportieren.",
+    "en": "Export financial data as Excel or as CSV for Banana.",
+    "fr": "Exporter les données financières en Excel ou en CSV pour Banana.",
+    "it": "Esportare i dati finanziari in Excel o in CSV per Banana."
+   },
+   "keywords": {
+    "de": "export excel csv banana",
+    "en": "export excel csv banana",
+    "fr": "export excel csv banana",
+    "it": "export excel csv banana"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reports_annual",
+   "kind": "action",
+   "route": "/finances/reports",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Jahresrechnung erstellen",
+    "en": "Create annual accounts",
+    "fr": "Créer les comptes annuels",
+    "it": "Crea il conto annuale"
+   },
+   "hint": {
+    "de": "Jahresrechnung (Titelblatt, Bilanz, Erfolgsrechnung, Revision) als PDF erstellen.",
+    "en": "Create the annual accounts (cover, balance sheet, income statement, audit) as a PDF.",
+    "fr": "Créer les comptes annuels (page de titre, bilan, compte de résultat, révision) en PDF.",
+    "it": "Creare il conto annuale (copertina, bilancio, conto economico, revisione) in PDF."
+   },
+   "keywords": {
+    "de": "jahresrechnung abschluss pdf revision",
+    "en": "annual accounts closing pdf audit",
+    "fr": "comptes annuels clôture pdf révision",
+    "it": "conto annuale chiusura pdf revisione"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "berichte",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.budget",
+   "kind": "page",
+   "route": "/finances/budget",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Budget",
+    "en": "Budget",
+    "fr": "Budget",
+    "it": "Budget"
+   },
+   "hint": {
+    "de": "Jahresbudget je Konto und Gruppe mit Ist-Abgleich und Warnung bei Überschreitung.",
+    "en": "Annual budget per account and group with actuals and a warning when exceeded.",
+    "fr": "Budget annuel par compte et groupe avec le réel et une alerte en cas de dépassement.",
+    "it": "Budget annuale per conto e gruppo con il consuntivo e un avviso in caso di superamento."
+   },
+   "keywords": {
+    "de": "budget voranschlag ist soll ist-abgleich überschreitung plan jahresbudget konto gruppe",
+    "en": "budget plan actual variance overspend forecast account group annual",
+    "fr": "budget prévision réel écart dépassement compte groupe annuel",
+    "it": "budget preventivo consuntivo scostamento superamento conto gruppo annuale"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "budget",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.project_budget",
+   "kind": "page",
+   "route": "/finances/project-budget",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Projektbudget",
+    "en": "Project budget",
+    "fr": "Budget de projet",
+    "it": "Budget di progetto"
+   },
+   "hint": {
+    "de": "Budget je Projekt/Lager (Termin) mit Ist-Abgleich und Warnung bei Überschreitung.",
+    "en": "Budget per project/camp (event) with actuals and a warning when exceeded.",
+    "fr": "Budget par projet/camp (événement) avec le réel et une alerte en cas de dépassement.",
+    "it": "Budget per progetto/campo (evento) con il consuntivo e un avviso in caso di superamento."
+   },
+   "keywords": {
+    "de": "projektbudget lagerbudget termin anlass ist soll überschreitung lager projekt kostenstelle",
+    "en": "project budget camp budget event actual variance overspend cost center",
+    "fr": "budget projet budget camp événement réel écart dépassement centre de coûts",
+    "it": "budget progetto budget campo evento consuntivo scostamento superamento centro di costo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "projektbudget",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.task_package_budget",
+   "kind": "page",
+   "route": "/finances/task-package-budget",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Aufgabenpaket-Budget",
+    "en": "Task package budget",
+    "fr": "Budget de paquet de tâches",
+    "it": "Budget pacchetto di compiti"
+   },
+   "hint": {
+    "de": "Budget je Aufgabenpaket (Kostenstelle) mit Ist-Abgleich und Warnung bei Überschreitung.",
+    "en": "Budget per task package (cost center) with actuals and a warning when exceeded.",
+    "fr": "Budget par paquet de tâches (centre de coûts) avec le réel et une alerte en cas de dépassement.",
+    "it": "Budget per pacchetto di compiti (centro di costo) con il consuntivo e un avviso in caso di superamento."
+   },
+   "keywords": {
+    "de": "aufgabenpaket budget ist soll überschreitung kostenstelle paket aufgaben",
+    "en": "task package budget actual variance overspend cost center",
+    "fr": "paquet de tâches budget réel écart dépassement centre de coûts",
+    "it": "pacchetto di compiti budget consuntivo scostamento superamento centro di costo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "aufgabenpaket-budget",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "statistics.finance_charts",
+   "kind": "action",
+   "route": "/statistics",
+   "permission": "finances.read",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Finanz-Diagramme",
+    "en": "Finance charts",
+    "fr": "Graphiques financiers",
+    "it": "Grafici finanziari"
+   },
+   "hint": {
+    "de": "Finanz-Diagramme: Jahresvergleich, Monatsverlauf, Hochrechnung, offene Posten und Saldi je Konto.",
+    "en": "Finance charts: year comparison, monthly trend, projection, open items and balances by account.",
+    "fr": "Graphiques financiers : comparaison annuelle, évolution mensuelle, projection, postes ouverts et soldes par compte.",
+    "it": "Grafici finanziari: confronto annuale, andamento mensile, proiezione, voci aperte e saldi per conto."
+   },
+   "keywords": {
+    "de": "finanzen diagramme jahresvergleich hochrechnung saldo offene posten",
+    "en": "finance charts year comparison projection balance open items",
+    "fr": "finances graphiques comparaison projection solde postes ouverts",
+    "it": "finanze grafici confronto proiezione saldo voci aperte"
+   },
+   "docs": {
+    "page": "benutzer/statistik/",
+    "anchor": "finanzdiagramme",
+    "title": "Statistik"
+   }
+  },
+  {
    "id": "finances.from_receipt",
    "kind": "action",
    "route": "/finances",
@@ -446,6 +837,186 @@
    "docs": {
     "page": "benutzer/finanzen/",
     "anchor": "belege",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.receipt_scan",
+   "kind": "action",
+   "route": "/finances",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Felder aus Beleg übernehmen",
+    "en": "Fill fields from receipt",
+    "fr": "Reprendre les champs du justificatif",
+    "it": "Compila i campi dalla ricevuta"
+   },
+   "hint": {
+    "de": "Betrag, Datum und Text werden lokal aus dem Beleg gelesen und als Vorschlag ins Formular übernommen (keine externe KI); du prüfst und buchst.",
+    "en": "Amount, date and text are read locally from the receipt and suggested in the form (no external AI); you check and book.",
+    "fr": "Le montant, la date et le texte sont lus localement sur le justificatif et proposés dans le formulaire (pas d’IA externe) ; vous vérifiez et comptabilisez.",
+    "it": "Importo, data e testo vengono letti localmente dalla ricevuta e proposti nel modulo (nessuna IA esterna); tu verifichi e registri."
+   },
+   "keywords": {
+    "de": "beleg erkennen ocr betrag datum scannen lesen",
+    "en": "receipt scan ocr amount date read",
+    "fr": "justificatif scanner ocr montant date lire",
+    "it": "ricevuta scansione ocr importo data leggere"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "belege",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.transfer",
+   "kind": "action",
+   "route": "/finances",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Umbuchung zwischen Büchern",
+    "en": "Transfer between books",
+    "fr": "Transfert entre livres",
+    "it": "Trasferimento tra libri"
+   },
+   "hint": {
+    "de": "Geld von einem Buch in ein anderes übertragen - hocX bucht es in beiden Büchern als verknüpfte Umbuchung.",
+    "en": "Move money from one book to another - hocX records it in both books as a linked transfer.",
+    "fr": "Déplacer de l'argent d'un livre à un autre - hocX l'enregistre dans les deux livres comme un transfert lié.",
+    "it": "Spostare denaro da un libro a un altro - hocX lo registra in entrambi i libri come trasferimento collegato."
+   },
+   "keywords": {
+    "de": "umbuchung innentransfer buch übertrag transfer buchübergreifend",
+    "en": "transfer between books internal transfer move money",
+    "fr": "transfert entre livres transfert interne virement",
+    "it": "trasferimento tra libri trasferimento interno giro"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "umbuchung",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.handover",
+   "kind": "page",
+   "route": "/finances/handover",
+   "permission": "finances.read",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Kassenübergabe",
+    "en": "Cash handover",
+    "fr": "Remise de caisse",
+    "it": "Consegna di cassa"
+   },
+   "hint": {
+    "de": "Kassenübergabe/-prüfung: Stand je Geldkonto zum Stichtag einfrieren und von beiden Seiten bestätigen lassen.",
+    "en": "Cash handover/review: freeze the balance per cash account on the cut-off date and have both sides confirm it.",
+    "fr": "Remise/contrôle de caisse : figer le solde par compte de liquidités à la date de référence et le faire confirmer par les deux parties.",
+    "it": "Consegna/verifica di cassa: congelare il saldo per conto di cassa alla data di riferimento e farlo confermare da entrambe le parti."
+   },
+   "keywords": {
+    "de": "kassenübergabe kassenprüfung revisor kassier wechsel übergabe stichtag saldo einfrieren",
+    "en": "cash handover audit auditor treasurer change cut-off balance freeze",
+    "fr": "remise de caisse contrôle vérificateur caissier changement date solde figer",
+    "it": "consegna di cassa verifica revisore cassiere cambio data saldo congelare"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "kassenuebergabe",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.handover.start",
+   "kind": "action",
+   "route": "/finances/handover",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Übergabe starten",
+    "en": "Start handover",
+    "fr": "Démarrer la remise",
+    "it": "Avvia la consegna"
+   },
+   "hint": {
+    "de": "Eine Kassenübergabe starten: Stichtag und Personen wählen, hocX friert den Stand je Geldkonto ein.",
+    "en": "Start a cash handover: pick the cut-off date and people, hocX freezes the balance per cash account.",
+    "fr": "Démarrer une remise de caisse : choisir la date et les personnes, hocX fige le solde par compte.",
+    "it": "Avviare una consegna di cassa: scegliere data e persone, hocX congela il saldo per conto."
+   },
+   "keywords": {
+    "de": "übergabe starten neue kassenübergabe stichtag",
+    "en": "start handover new cash handover cut-off",
+    "fr": "démarrer remise nouvelle date",
+    "it": "avviare consegna nuova data"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "kassenuebergabe",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.handover.confirm",
+   "kind": "action",
+   "route": "/finances/handover",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Bestätigen",
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "it": "Conferma"
+   },
+   "hint": {
+    "de": "Eine Seite der Kassenübergabe bestätigen; nach beidseitiger Bestätigung ist der Stand unveränderlich.",
+    "en": "Confirm one side of the cash handover; after both sides the balance is immutable.",
+    "fr": "Confirmer une partie de la remise ; après les deux parties, le solde est immuable.",
+    "it": "Confermare una parte della consegna; dopo entrambe le parti il saldo è immutabile."
+   },
+   "keywords": {
+    "de": "bestätigen übergabe übernehmen übergeben einfrieren",
+    "en": "confirm handover accept freeze",
+    "fr": "confirmer remise figer",
+    "it": "confermare consegna congelare"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "kassenuebergabe",
     "title": "Finanzen & Bussen"
    }
   },
@@ -518,6 +1089,114 @@
    "docs": {
     "page": "benutzer/mitglieder/",
     "anchor": null,
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
+   "id": "participants.columns",
+   "kind": "action",
+   "route": "/participants",
+   "permission": "participants.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Mitglieder ansehen",
+    "en": "View members",
+    "fr": "Voir les membres",
+    "it": "Vedere i membri"
+   },
+   "title": {
+    "de": "Spalten",
+    "en": "Columns",
+    "fr": "Colonnes",
+    "it": "Colonne"
+   },
+   "hint": {
+    "de": "Spalten der Mitgliederliste wählen (Tabellenansicht).",
+    "en": "Choose the columns of the member list (table view).",
+    "fr": "Choisir les colonnes de la liste des membres (vue tableau).",
+    "it": "Scegliere le colonne dell'elenco membri (vista tabella)."
+   },
+   "keywords": {
+    "de": "spalten wählen tabelle mitgliederliste adresse telefon",
+    "en": "choose columns table member list",
+    "fr": "choisir colonnes tableau membres",
+    "it": "scegliere colonne tabella membri"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": "tabelle",
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
+   "id": "participants.group",
+   "kind": "action",
+   "route": "/participants",
+   "permission": "participants.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Mitglieder ansehen",
+    "en": "View members",
+    "fr": "Voir les membres",
+    "it": "Vedere i membri"
+   },
+   "title": {
+    "de": "Gruppieren nach",
+    "en": "Group by",
+    "fr": "Grouper par",
+    "it": "Raggruppa per"
+   },
+   "hint": {
+    "de": "Mitglieder nach einer Profil-Liste gruppieren.",
+    "en": "Group members by a profile list.",
+    "fr": "Grouper les membres par une liste de profil.",
+    "it": "Raggruppare i membri per un elenco di profilo."
+   },
+   "keywords": {
+    "de": "gruppieren nach liste funktion vorstand gruppen",
+    "en": "group by list function groups",
+    "fr": "grouper par liste fonction groupes",
+    "it": "raggruppare per elenco funzione gruppi"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": "tabelle",
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
+   "id": "participants.export",
+   "kind": "action",
+   "route": "/participants",
+   "permission": "participants.export",
+   "feature": null,
+   "permission_label": {
+    "de": "Personendaten exportieren",
+    "en": "Export personal data",
+    "fr": "Exporter des données personnelles",
+    "it": "Esportare dati personali"
+   },
+   "title": {
+    "de": "Exportieren",
+    "en": "Export",
+    "fr": "Exporter",
+    "it": "Esporta"
+   },
+   "hint": {
+    "de": "Mitgliederliste als Excel oder CSV im passwortgeschützten ZIP exportieren.",
+    "en": "Export the member list as Excel or CSV in a password-protected ZIP.",
+    "fr": "Exporter la liste des membres en Excel ou CSV dans un ZIP protégé par mot de passe.",
+    "it": "Esportare l'elenco membri in Excel o CSV in uno ZIP protetto da password."
+   },
+   "keywords": {
+    "de": "export exportieren mitgliederliste excel csv zip herunterladen",
+    "en": "export member list excel csv zip download",
+    "fr": "export liste membres excel csv zip télécharger",
+    "it": "esporta elenco membri excel csv zip scaricare"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": "export",
     "title": "Mitglieder & Logins"
    }
   },
@@ -698,6 +1377,42 @@
    "docs": {
     "page": "benutzer/listen/",
     "anchor": "datentypen",
+    "title": "Listen"
+   }
+  },
+  {
+   "id": "lists.classification",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Klassifizierung",
+    "en": "Classification",
+    "fr": "Classification",
+    "it": "Classificazione"
+   },
+   "hint": {
+    "de": "Liste als «Intern» oder «Vertraulich» einstufen (Liste bearbeiten › Klassifizierung). Vertrauliche Listen sehen nur Personen mit Stufe «Vertraulich» und zweitem Faktor.",
+    "en": "Classify a list as «Internal» or «Confidential» (edit list › Classification). Only people with the «Confidential» level and the second factor see confidential lists.",
+    "fr": "Classer une liste comme «Interne» ou «Confidentiel» (modifier la liste › Classification). Seules les personnes avec le niveau «Confidentiel» et le second facteur voient les listes confidentielles.",
+    "it": "Classificare una lista come «Interno» o «Confidenziale» (modifica lista › Classificazione). Solo le persone con il livello «Confidenziale» e il secondo fattore vedono le liste confidenziali."
+   },
+   "keywords": {
+    "de": "klassifizierung vertraulich intern stufe liste geheim",
+    "en": "classification confidential internal level list",
+    "fr": "classification confidentiel interne niveau liste",
+    "it": "classificazione confidenziale interno livello lista"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "klassifizierung",
     "title": "Listen"
    }
   },
@@ -1224,10 +1939,10 @@
     "it": "Assistente"
    },
    "hint": {
-    "de": "KI-Assistent für die Organisation ein- oder ausschalten.",
-    "en": "Turn the AI assistant on or off for the organisation.",
-    "fr": "Activer ou désactiver l'assistant IA pour l'organisation.",
-    "it": "Attivare o disattivare l'assistente IA per l'organizzazione."
+    "de": "KI-Assistent in Schritten ein- oder ausschalten: Assistent, Fragen zu Daten, vertrauliche Inhalte, Verlauf.",
+    "en": "Turn the AI assistant on or off in steps: assistant, data questions, confidential content, history.",
+    "fr": "Activer ou désactiver l'assistant IA par étapes : assistant, questions sur les données, contenus confidentiels, historique.",
+    "it": "Attivare o disattivare l'assistente IA per passi: assistente, domande sui dati, contenuti riservati, cronologia."
    },
    "keywords": {
     "de": "assistent ki einschalten",
@@ -1337,6 +2052,865 @@
     "page": "benutzer/konto/",
     "anchor": "kontaktdaten",
     "title": "Konto & Anmeldung"
+   }
+  },
+  {
+   "id": "finances.invoices",
+   "kind": "page",
+   "route": "/finances/invoices",
+   "permission": "finances.read",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Rechnungen",
+    "en": "Invoices",
+    "fr": "Factures",
+    "it": "Fatture"
+   },
+   "hint": {
+    "de": "Rechnungen mit QR-Einzahlschein erstellen, ausstellen, versenden und begleichen.",
+    "en": "Create, issue, send and settle invoices with a QR payment slip.",
+    "fr": "Créer, émettre, envoyer et régler des factures avec un bulletin QR.",
+    "it": "Creare, emettere, inviare e saldare fatture con polizza QR."
+   },
+   "keywords": {
+    "de": "rechnung rechnungen qr einzahlschein debitoren fakturierung mahnung",
+    "en": "invoice invoices qr payment slip receivables billing reminder",
+    "fr": "facture factures qr bulletin débiteurs facturation rappel",
+    "it": "fattura fatture qr polizza debitori fatturazione sollecito"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.invoices.new",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Neue Rechnung",
+    "en": "New invoice",
+    "fr": "Nouvelle facture",
+    "it": "Nuova fattura"
+   },
+   "hint": {
+    "de": "Eine neue Rechnung als Entwurf erfassen (Empfänger, Positionen).",
+    "en": "Create a new invoice as a draft (recipient, line items).",
+    "fr": "Créer une nouvelle facture en brouillon (destinataire, positions).",
+    "it": "Creare una nuova fattura come bozza (destinatario, posizioni)."
+   },
+   "keywords": {
+    "de": "neue rechnung erstellen entwurf",
+    "en": "new invoice create draft",
+    "fr": "nouvelle facture créer brouillon",
+    "it": "nuova fattura creare bozza"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.invoices.settings",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Einstellungen",
+    "en": "Settings",
+    "fr": "Paramètres",
+    "it": "Impostazioni"
+   },
+   "hint": {
+    "de": "QR-IBAN, Präfix der Rechnungsnummer und Zahlungsfrist je Buch einstellen.",
+    "en": "Set the QR-IBAN, invoice number prefix and payment term per book.",
+    "fr": "Définir la QR-IBAN, le préfixe du numéro et le délai de paiement par livre.",
+    "it": "Impostare QR-IBAN, prefisso del numero e termine di pagamento per libro."
+   },
+   "keywords": {
+    "de": "einstellungen qr-iban präfix zahlungsfrist",
+    "en": "settings qr-iban prefix payment term",
+    "fr": "paramètres qr-iban préfixe délai paiement",
+    "it": "impostazioni qr-iban prefisso termine pagamento"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.dues",
+   "kind": "page",
+   "route": "/finances/dues",
+   "permission": "finances.read",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Beiträge",
+    "en": "Dues",
+    "fr": "Cotisations",
+    "it": "Contributi"
+   },
+   "hint": {
+    "de": "Beitragsarten verwalten und mit dem Rechnungslauf Mitgliederbeiträge als Rechnungen ausstellen.",
+    "en": "Manage dues types and issue membership dues as invoices with a billing run.",
+    "fr": "Gérer les types de cotisation et émettre les cotisations comme factures avec une série de facturation.",
+    "it": "Gestire i tipi di contributo ed emettere i contributi come fatture con una serie di fatturazione."
+   },
+   "keywords": {
+    "de": "beitrag beiträge mitgliederbeitrag rechnungslauf sammeldruck lauf",
+    "en": "dues membership fee billing run batch print run",
+    "fr": "cotisation cotisations série facturation impression groupée",
+    "it": "contributo contributi quota serie fatturazione stampa collettiva"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.dues.new_type",
+   "kind": "action",
+   "route": "/finances/dues",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Neue Beitragsart",
+    "en": "New dues type",
+    "fr": "Nouveau type de cotisation",
+    "it": "Nuovo tipo di contributo"
+   },
+   "hint": {
+    "de": "Eine Beitragsart anlegen (Betrag, Konto, Zuordnung über Liste oder Funktion).",
+    "en": "Create a dues type (amount, account, assignment by list or function).",
+    "fr": "Créer un type de cotisation (montant, compte, attribution par liste ou fonction).",
+    "it": "Creare un tipo di contributo (importo, conto, assegnazione per lista o funzione)."
+   },
+   "keywords": {
+    "de": "neue beitragsart",
+    "en": "new dues type",
+    "fr": "nouveau type cotisation",
+    "it": "nuovo tipo contributo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.dues.new_run",
+   "kind": "action",
+   "route": "/finances/dues",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Neuer Lauf",
+    "en": "New run",
+    "fr": "Nouvelle série",
+    "it": "Nuova serie"
+   },
+   "hint": {
+    "de": "Einen Rechnungslauf starten (Was, Wer, Prüfen, Ausstellen und senden).",
+    "en": "Start a billing run (what, who, review, issue and send).",
+    "fr": "Démarrer une série de facturation (quoi, qui, vérifier, émettre et envoyer).",
+    "it": "Avviare una serie di fatturazione (cosa, chi, verifica, emetti e invia)."
+   },
+   "keywords": {
+    "de": "neuer lauf rechnungslauf ausstellen",
+    "en": "new run billing run issue",
+    "fr": "nouvelle série facturation émettre",
+    "it": "nuova serie fatturazione emettere"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.dues.print",
+   "kind": "action",
+   "route": "/finances/dues",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Sammeldruck",
+    "en": "Batch print",
+    "fr": "Impression groupée",
+    "it": "Stampa collettiva"
+   },
+   "hint": {
+    "de": "Alle Rechnungen eines Laufs als ein PDF drucken (Kasse mit zweitem Faktor).",
+    "en": "Print all invoices of a run as one PDF (treasurer with a second factor).",
+    "fr": "Imprimer toutes les factures d'une série en un PDF (caisse avec deuxième facteur).",
+    "it": "Stampare tutte le fatture di una serie in un PDF (cassa con secondo fattore)."
+   },
+   "keywords": {
+    "de": "sammeldruck drucken pdf",
+    "en": "batch print pdf",
+    "fr": "impression groupée pdf",
+    "it": "stampa collettiva pdf"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "my_invoices",
+   "kind": "page",
+   "route": "/my-invoices",
+   "permission": null,
+   "feature": "invoicing",
+   "permission_label": {},
+   "title": {
+    "de": "Meine Rechnungen",
+    "en": "My invoices",
+    "fr": "Mes factures",
+    "it": "Le mie fatture"
+   },
+   "hint": {
+    "de": "Die eigenen Rechnungen mit Status, Fälligkeit und QR-Rechnung als PDF.",
+    "en": "Your own invoices with status, due date and the QR invoice as a PDF.",
+    "fr": "Vos factures avec statut, échéance et la facture QR en PDF.",
+    "it": "Le tue fatture con stato, scadenza e la fattura QR in PDF."
+   },
+   "keywords": {
+    "de": "meine rechnungen eigene rechnung zahlen pdf",
+    "en": "my invoices own invoice pay pdf",
+    "fr": "mes factures facture payer pdf",
+    "it": "le mie fatture fattura pagare pdf"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.bank",
+   "kind": "page",
+   "route": "/finances/bank",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Bankabgleich",
+    "en": "Bank matching",
+    "fr": "Rapprochement",
+    "it": "Riconciliazione"
+   },
+   "hint": {
+    "de": "Kontoauszüge (camt) importieren und Zahlungen den Rechnungen zuordnen.",
+    "en": "Import bank statements (camt) and match payments to invoices.",
+    "fr": "Importer des relevés (camt) et rapprocher les paiements des factures.",
+    "it": "Importare estratti conto (camt) e abbinare i pagamenti alle fatture."
+   },
+   "keywords": {
+    "de": "bank kontoauszug camt abgleich zahlung erinnerung mahnung iso20022",
+    "en": "bank statement camt reconciliation payment reminder iso20022",
+    "fr": "banque relevé camt rapprochement paiement rappel iso20022",
+    "it": "banca estratto camt riconciliazione pagamento sollecito iso20022"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "bankabgleich",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.bank.import",
+   "kind": "action",
+   "route": "/finances/bank",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Importieren",
+    "en": "Import",
+    "fr": "Importer",
+    "it": "Importa"
+   },
+   "hint": {
+    "de": "Eine camt.053/054-Datei der Bank hochladen und abgleichen.",
+    "en": "Upload and match a bank camt.053/054 file.",
+    "fr": "Téléverser et rapprocher un fichier camt.053/054 de la banque.",
+    "it": "Caricare e riconciliare un file camt.053/054 della banca."
+   },
+   "keywords": {
+    "de": "import hochladen kontoauszug camt",
+    "en": "import upload statement camt",
+    "fr": "import téléverser relevé camt",
+    "it": "importa carica estratto camt"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "bankabgleich",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.bank.settings",
+   "kind": "setting",
+   "route": "/finances/bank",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Einstellungen",
+    "en": "Settings",
+    "fr": "Réglages",
+    "it": "Impostazioni"
+   },
+   "hint": {
+    "de": "Vollautomatik und Erinnerungen je Buch einstellen.",
+    "en": "Configure automatic booking and reminders per book.",
+    "fr": "Configurer l'automatisation et les rappels par livre.",
+    "it": "Configurare l'automazione e i solleciti per libro."
+   },
+   "keywords": {
+    "de": "einstellung automatik erinnerung mahnung schalter",
+    "en": "settings automatic reminder toggle",
+    "fr": "réglages automatique rappel",
+    "it": "impostazioni automatico sollecito"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "bankabgleich",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.reminders.send_all",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Erinnerungen",
+    "en": "Reminders",
+    "fr": "Rappels",
+    "it": "Solleciti"
+   },
+   "hint": {
+    "de": "Vorgeschlagene Zahlungserinnerungen gesammelt senden.",
+    "en": "Send proposed payment reminders in bulk.",
+    "fr": "Envoyer en bloc les rappels de paiement proposés.",
+    "it": "Inviare in blocco i solleciti di pagamento proposti."
+   },
+   "keywords": {
+    "de": "erinnerung mahnung senden überfällig",
+    "en": "reminder send overdue",
+    "fr": "rappel envoyer en retard",
+    "it": "sollecito inviare scaduto"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "erinnerungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "participants.assignments_history",
+   "kind": "action",
+   "route": "/participants",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Frühere Funktion nachtragen",
+    "en": "Add past function",
+    "fr": "Ajouter une fonction passée",
+    "it": "Aggiungi funzione passata"
+   },
+   "hint": {
+    "de": "Verlauf einer Person pflegen: Datum korrigieren und frühere Funktion nachtragen.",
+    "en": "Maintain a person's history: correct a date and add a past function.",
+    "fr": "Gérer l'historique d'une personne : corriger une date et ajouter une fonction passée.",
+    "it": "Gestire lo storico di una persona: correggere una data e aggiungere una funzione passata."
+   },
+   "keywords": {
+    "de": "verlauf funktion zuweisung datum korrigieren nachtragen früher",
+    "en": "history function assignment date correct add past",
+    "fr": "historique fonction affectation date corriger ajouter passé",
+    "it": "storico funzione assegnazione data correggere aggiungere passato"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": "funktionen-verlauf",
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
+   "id": "lists.succession",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Nachfolge",
+    "en": "Succession",
+    "fr": "Succession",
+    "it": "Successione"
+   },
+   "hint": {
+    "de": "Nachfolge erfassen: eine Person übergibt per Datum an eine andere.",
+    "en": "Record a succession: one person hands over to another on a date.",
+    "fr": "Enregistrer une succession : une personne transmet à une autre à une date.",
+    "it": "Registrare una successione: una persona subentra a un'altra a una data."
+   },
+   "keywords": {
+    "de": "nachfolge übergabe wechsel person eintrag verlauf",
+    "en": "succession handover change person entry history",
+    "fr": "succession passation changement personne entrée historique",
+    "it": "successione passaggio cambio persona voce storico"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "nachfolge-verlauf",
+    "title": "Listen"
+   }
+  },
+  {
+   "id": "lists.assignment_history",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Verlauf",
+    "en": "History",
+    "fr": "Historique",
+    "it": "Storico"
+   },
+   "hint": {
+    "de": "Verlauf eines Eintrags: alle bisherigen und laufenden Besetzungen mit Zeitraum.",
+    "en": "History of an entry: all past and current holders with period.",
+    "fr": "Historique d'une entrée : toutes les affectations passées et en cours avec période.",
+    "it": "Storico di una voce: tutte le assegnazioni passate e in corso con periodo."
+   },
+   "keywords": {
+    "de": "verlauf eintrag besetzung zeitraum historie liste",
+    "en": "history entry holder period list",
+    "fr": "historique entrée affectation période liste",
+    "it": "storico voce assegnazione periodo elenco"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "nachfolge-verlauf",
+    "title": "Listen"
+   }
+  },
+  {
+   "id": "hitobito_people_fields",
+   "kind": "action",
+   "route": "/tenant-settings/external-sources",
+   "permission": "integrations.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Externe Quellen verwalten",
+    "en": "Manage external sources",
+    "fr": "Gérer les sources externes",
+    "it": "Gestire le fonti esterne"
+   },
+   "title": {
+    "de": "Personenangaben übernehmen",
+    "en": "Take over personal details",
+    "fr": "Reprendre les coordonnées",
+    "it": "Riprendi i dati personali"
+   },
+   "hint": {
+    "de": "Festlegen, welche Kontaktangaben (Übername, Adresse, Telefon, Geburtsdatum) hocX aus hitobito übernimmt.",
+    "en": "Choose which contact details (nickname, address, phone, date of birth) hocX takes from hitobito.",
+    "fr": "Définir quelles coordonnées (surnom, adresse, téléphone, date de naissance) hocX reprend de hitobito.",
+    "it": "Stabilire quali recapiti (soprannome, indirizzo, telefono, data di nascita) hocX riprende da hitobito."
+   },
+   "keywords": {
+    "de": "hitobito kontaktfelder übername adresse telefon geburtsdatum übernehmen externe quellen",
+    "en": "hitobito contact fields nickname address phone birthdate import external sources",
+    "fr": "hitobito coordonnées surnom adresse téléphone date de naissance sources externes",
+    "it": "hitobito recapiti soprannome indirizzo telefono data di nascita fonti esterne"
+   },
+   "docs": {
+    "page": "benutzer/externe-quellen/",
+    "anchor": "hitobito-kontaktangaben",
+    "title": "Externe Quellen und Aktivitäten (eCamp)"
+   }
+  },
+  {
+   "id": "hitobito_roles_to_function",
+   "kind": "action",
+   "route": "/tenant-settings/external-sources",
+   "permission": "integrations.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Externe Quellen verwalten",
+    "en": "Manage external sources",
+    "fr": "Gérer les sources externes",
+    "it": "Gestire le fonti esterne"
+   },
+   "title": {
+    "de": "Rollen als Funktion",
+    "en": "Roles as function",
+    "fr": "Rôles comme fonction",
+    "it": "Ruoli come funzione"
+   },
+   "hint": {
+    "de": "Hitobito-Rollen als Einträge der Funktions-Liste führen (zählen, ausschliessen, zusammenlegen).",
+    "en": "Keep hitobito roles as entries in the function list (count, exclude, merge).",
+    "fr": "Gérer les rôles hitobito comme entrées de la liste des fonctions (compter, exclure, fusionner).",
+    "it": "Gestire i ruoli hitobito come voci della lista delle funzioni (contare, escludere, unire)."
+   },
+   "keywords": {
+    "de": "hitobito rollen funktion funktionsliste zählen ausschliessen zusammenlegen lesekreis",
+    "en": "hitobito roles function list count exclude merge reading circle",
+    "fr": "hitobito rôles fonction liste compter exclure fusionner cercle de lecture",
+    "it": "hitobito ruoli funzione lista contare escludere unire circolo di lettura"
+   },
+   "docs": {
+    "page": "benutzer/externe-quellen/",
+    "anchor": "hitobito-rollen-funktion",
+    "title": "Externe Quellen und Aktivitäten (eCamp)"
+   }
+  },
+  {
+   "id": "finances.accounts",
+   "kind": "page",
+   "route": "/finances/accounts",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Kontenplan",
+    "en": "Chart of accounts",
+    "fr": "Plan comptable",
+    "it": "Piano dei conti"
+   },
+   "hint": {
+    "de": "Konten der doppelten Buchhaltung nach Nummer, mit Gruppen und Saldo.",
+    "en": "Accounts of the double-entry accounting by number, with groups and balance.",
+    "fr": "Comptes de la comptabilité en partie double par numéro, avec groupes et solde.",
+    "it": "Conti della contabilità in partita doppia per numero, con gruppi e saldo."
+   },
+   "keywords": {
+    "de": "kontenplan konto nummer gruppe aktiven passiven aufwand ertrag kontenrahmen",
+    "en": "chart of accounts account number group assets liabilities expense income",
+    "fr": "plan comptable compte numéro groupe actif passif charge produit",
+    "it": "piano dei conti conto numero gruppo attivo passivo costo ricavo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "kontenplan",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.journal",
+   "kind": "page",
+   "route": "/finances/journal",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Journal",
+    "en": "Journal",
+    "fr": "Journal",
+    "it": "Giornale"
+   },
+   "hint": {
+    "de": "Alle Soll/Haben-Buchungen ansehen, filtern, stornieren und neu erfassen.",
+    "en": "View, filter, reverse and create all debit/credit entries.",
+    "fr": "Consulter, filtrer, extourner et créer toutes les écritures débit/crédit.",
+    "it": "Visualizzare, filtrare, stornare e creare tutte le registrazioni dare/avere."
+   },
+   "keywords": {
+    "de": "journal buchung soll haben storno sammelbuchung beleg buchungsmaske",
+    "en": "journal entry debit credit reversal compound receipt",
+    "fr": "journal écriture débit crédit extourne composée justificatif",
+    "it": "giornale registrazione dare avere storno composta giustificativo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "journal",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.assets",
+   "kind": "page",
+   "route": "/finances/assets",
+   "permission": "finances.read",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Abschreibungen",
+    "en": "Depreciation",
+    "fr": "Amortissements",
+    "it": "Ammortamenti"
+   },
+   "hint": {
+    "de": "Anlagegüter abschreiben: Anlagen erfassen, den Abschreibungsplan ansehen und die jährliche Abschreibung buchen (nur doppelte Buchhaltung).",
+    "en": "Depreciate assets: record assets, view the depreciation schedule and post the yearly depreciation (double-entry accounting only).",
+    "fr": "Amortir les immobilisations : saisir les immobilisations, consulter le plan d'amortissement et comptabiliser l'amortissement annuel (comptabilité en partie double).",
+    "it": "Ammortizzare i beni: registrare i beni, consultare il piano di ammortamento e contabilizzare l'ammortamento annuale (solo contabilità in partita doppia)."
+   },
+   "keywords": {
+    "de": "abschreibung abschreibungen anlage anlagegut anlagevermögen nutzungsdauer restbuchwert linear",
+    "en": "depreciation asset fixed asset useful life residual value straight line",
+    "fr": "amortissement immobilisation durée utilisation valeur résiduelle linéaire",
+    "it": "ammortamento bene immobilizzazione durata valore residuo lineare"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "abschreibungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.assets.new",
+   "kind": "action",
+   "route": "/finances/assets",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Neue Anlage",
+    "en": "New asset",
+    "fr": "Nouvelle immobilisation",
+    "it": "Nuovo bene"
+   },
+   "hint": {
+    "de": "Eine neue Anlage mit Anschaffungswert, Nutzungsdauer sowie Anlage- und Abschreibungskonto erfassen.",
+    "en": "Record a new asset with acquisition value, useful life and asset/depreciation accounts.",
+    "fr": "Saisir une nouvelle immobilisation avec valeur d'acquisition, durée et comptes d'immobilisation/amortissement.",
+    "it": "Registrare un nuovo bene con valore di acquisto, durata e conti del bene/di ammortamento."
+   },
+   "keywords": {
+    "de": "neue anlage anlagegut erfassen abschreibung",
+    "en": "new asset record depreciation",
+    "fr": "nouvelle immobilisation amortissement",
+    "it": "nuovo bene ammortamento"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "abschreibungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.assets.book",
+   "kind": "action",
+   "route": "/finances/assets",
+   "permission": "finances.manage",
+   "feature": "accounting",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Buchen",
+    "en": "Post",
+    "fr": "Comptabiliser",
+    "it": "Contabilizza"
+   },
+   "hint": {
+    "de": "Die planmässige Abschreibung eines Jahres als Journalbuchung buchen (Soll Abschreibungsaufwand, Haben Anlagekonto).",
+    "en": "Post a year's scheduled depreciation as a journal entry (debit depreciation expense, credit asset account).",
+    "fr": "Comptabiliser l'amortissement planifié d'une année comme écriture de journal (débit charge d'amortissement, crédit compte d'immobilisation).",
+    "it": "Contabilizzare l'ammortamento pianificato di un anno come registrazione di giornale (dare costo di ammortamento, avere conto del bene)."
+   },
+   "keywords": {
+    "de": "abschreibung buchen jahr journal",
+    "en": "post depreciation year journal",
+    "fr": "comptabiliser amortissement année journal",
+    "it": "contabilizzare ammortamento anno giornale"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "abschreibungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.payment_orders",
+   "kind": "page",
+   "route": "/finances/payment-orders",
+   "permission": "finances.read",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Zahlungsaufträge",
+    "en": "Payment orders",
+    "fr": "Ordres de paiement",
+    "it": "Ordini di pagamento"
+   },
+   "hint": {
+    "de": "Ausgehende Zahlungen zusammenstellen und als pain.001-Datei (ISO 20022) fürs E-Banking herunterladen. hocX sendet nichts an die Bank.",
+    "en": "Compile outgoing payments and download them as a pain.001 file (ISO 20022) for your e-banking. hocX sends nothing to the bank.",
+    "fr": "Composer des paiements sortants et les télécharger en fichier pain.001 (ISO 20022) pour l'e-banking. hocX n'envoie rien à la banque.",
+    "it": "Comporre i pagamenti in uscita e scaricarli come file pain.001 (ISO 20022) per l'e-banking. hocX non invia nulla alla banca."
+   },
+   "keywords": {
+    "de": "zahlungsauftrag pain001 pain.001 iso 20022 e-banking überweisung vergütung lieferant auszahlung qr-iban",
+    "en": "payment order pain001 iso 20022 e-banking credit transfer vendor payout qr-iban",
+    "fr": "ordre de paiement pain001 iso 20022 e-banking virement fournisseur qr-iban",
+    "it": "ordine di pagamento pain001 iso 20022 e-banking bonifico fornitore qr-iban"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "zahlungsauftraege",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.payment_orders.download",
+   "kind": "action",
+   "route": "/finances/payment-orders",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "pain.001 herunterladen",
+    "en": "Download pain.001",
+    "fr": "Télécharger pain.001",
+    "it": "Scarica pain.001"
+   },
+   "hint": {
+    "de": "pain.001-Datei des Zahlungsauftrags erzeugen und herunterladen; danach selbst im E-Banking hochladen.",
+    "en": "Generate and download the payment order's pain.001 file, then upload it yourself in your e-banking.",
+    "fr": "Générer et télécharger le fichier pain.001 de l'ordre de paiement, puis le téléverser soi-même dans l'e-banking.",
+    "it": "Generare e scaricare il file pain.001 dell'ordine di pagamento, poi caricarlo nel proprio e-banking."
+   },
+   "keywords": {
+    "de": "pain001 herunterladen export zahlungsdatei e-banking",
+    "en": "download pain001 export payment file e-banking",
+    "fr": "télécharger pain001 export fichier paiement e-banking",
+    "it": "scaricare pain001 esportazione file pagamento e-banking"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "zahlungsauftraege",
+    "title": "Finanzen & Bussen"
    }
   }
  ]

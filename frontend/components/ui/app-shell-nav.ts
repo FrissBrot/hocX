@@ -84,8 +84,8 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       links: [
         { href: "/", labelKey: "dashboard", icon: "dashboard", match: ["/statistics"], exact: true },
         { href: "/my-tasks", labelKey: "myTasks", icon: "todos" },
-        // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage, ohne eigenes Recht
-        { href: "/my-events", labelKey: "myEvents", icon: "events" },
+        // «Meine Termine» (1.16) ist in die Übersicht integriert (Design 1.18: An-/Abmeldung als
+        // Aufgabe in «Meine Pendenzen», Status in «Termine & Fristen») - kein eigenes Menü mehr.
       ],
     },
     {
@@ -109,7 +109,7 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       titleKey: "groups.cash",
       links: readsFinances
         ? [
-            { href: "/finances", labelKey: "financeAccounts", icon: "finances", crumbs: { "/finances/years": "financeYears" } },
+            { href: "/finances", labelKey: "financeAccounts", icon: "finances", crumbs: { "/finances/years": "financeYears", "/finances/reports": "financeReports", "/finances/budget": "financeBudget", "/finances/project-budget": "financeProjectBudget", "/finances/task-package-budget": "financeTaskPackageBudget", "/finances/bank": "financeBank", "/finances/assets": "financeAssets", "/finances/handover": "financeHandover", "/finances/payment-orders": "financePaymentOrders" } },
             ...(showsFines ? [{ href: "/fines", labelKey: "fines", icon: "fines" as const }] : []),
           ]
         : [],

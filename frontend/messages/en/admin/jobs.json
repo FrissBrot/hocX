@@ -248,6 +248,10 @@
         "title": "Organization export",
         "description": "Builds requested organization exports (AES ZIP with tables, minutes PDFs and files) and deletes them after 7 days."
       },
+      "finance_archive_export": {
+        "title": "Finance archive",
+        "description": "Builds requested finance archives before an organisation is deleted (AES ZIP of all books) and deletes them after 7 days."
+      },
       "retention_proposals": {
         "title": "Retention periods",
         "description": "Creates suggestions according to each organization’s retention periods (submissions, former members, old gallery images) and applies them when set to automatic."
@@ -263,6 +267,10 @@
       "notification_dispatch": {
         "title": "Email notifications",
         "description": "Sends due notifications by email, bundled per person (new tasks, reminders)."
+      },
+      "finance_invoice_dispatch": {
+        "title": "Invoice dispatch (QR-bill)",
+        "description": "Sends pending QR invoices by e-mail with a PDF attachment, rate-limited per organisation."
       },
       "todo_reminders": {
         "title": "Task reminders",
@@ -431,7 +439,16 @@
       "assistant_models_check": {
         "title": "Assistant: model list check",
         "description": "Checks the models of the model table against the provider's list every day (price, beta, removed)."
-      }
+      },
+      "close_check_rule_review": {
+        "title": "Close check: adjust rules",
+        "description": "Checks daily how often hints of the close check are applied or ignored (counters only, no content). A rule ignored more than 60 % of at least 30 cases becomes quieter, the second time it is switched off."
+      },
+      "finance_dues_issue": {
+        "title": "Issue dues run",
+        "description": "Issues dues runs as invoices in the background (batches of 50, no double billing)."
+      },
+      "finance_reminders": "Invoice reminders"
     },
     "kpis": {
       "title": "Job figures",
@@ -517,5 +534,6 @@
       }
     },
     "groupsLoadFailed": "The groups could not be loaded."
-  }
+  },
+  "jobNames": null
 }

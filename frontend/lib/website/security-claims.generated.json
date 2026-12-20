@@ -1,7 +1,7 @@
 {
   "_hinweis": "Generiert von scripts/check-security-claims.py aus website/content/security-claims.json und security-audit/REGISTER.md - nicht von Hand bearbeiten.",
-  "version": "1.17.0",
-  "reviewed_at": "2026-12-16",
+  "version": "1.18.0",
+  "reviewed_at": "2026-12-20",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
@@ -2266,6 +2266,79 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-FINANCE",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Finanzzahlen beantwortet der KI-Assistent nur, wenn die Organisation es eigens einschaltet (Standard aus). Dann gehen ausschliesslich von hocX gerechnete Summen und Anzahlen hinaus, jeder Geldbetrag als Platzhalter – nie Einzelbuchungen, Personen, Rechnungsnummern oder IBAN. Der Assistent liest dafür nur zwei Aggregat-Sichten, nie die Finanztabellen",
+        "en": "The AI assistant answers questions about financial figures only if the organisation turns this on separately (off by default). Then only totals and counts computed by hocX leave the system, every amount of money as a placeholder – never individual entries, people, invoice numbers or IBANs. For this the assistant reads only two aggregate views, never the finance tables",
+        "fr": "L’assistant IA ne répond aux questions sur les chiffres financiers que si l’organisation l’active expressément (désactivé par défaut). Seuls des totaux et des nombres calculés par hocX sortent alors, chaque montant sous forme d’espace réservé – jamais d’écritures individuelles, de personnes, de numéros de facture ou d’IBAN. Pour cela, l’assistant ne lit que deux vues agrégées, jamais les tables financières",
+        "it": "L’assistente IA risponde a domande sui dati finanziari solo se l’organizzazione lo attiva espressamente (disattivato di default). Allora escono solo totali e conteggi calcolati da hocX, ogni importo come segnaposto – mai singole registrazioni, persone, numeri di fattura o IBAN. A tale scopo l’assistente legge solo due viste aggregate, mai le tabelle finanziarie"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/tools/finance.py",
+          "label": "def finance_numbers"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "label": "def amount"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1780_assistant_finance.py",
+          "label": "v_assistant_finance_open"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "label": "test_finance_numbers_sends_no_amount_or_iban"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "label": "test_tool_role_reads_only_finance_views_not_base_tables"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CLOSE-CHECK",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Prüfung vor dem Abschliessen eines Protokolls läuft vollständig in hocX, ohne KI-Anbieter. Hinweise zeigt sie nur Personen, die das Protokoll bearbeiten dürfen, und nennt nur, was diese ohnehin lesen dürfen. Ignorierte Hinweise sind Daten der Organisation und von der Datenbank je Organisation getrennt; plattformweit gezählt wird nur, wie oft eine Regel angezeigt, übernommen oder ignoriert wird, nie der Inhalt oder die Organisation",
+        "en": "The check before closing minutes runs entirely inside hocX, without an AI provider. It only shows hints to people who may edit the minutes, and only mentions what they may read anyway. Ignored hints belong to the organisation and are separated per organisation by the database itself; across the platform hocX only counts how often a rule was shown, applied or ignored, never the content or the organisation",
+        "fr": "Le contrôle avant la clôture d’un procès-verbal s’exécute entièrement dans hocX, sans prestataire d’IA. Il n’affiche des indications qu’aux personnes autorisées à modifier le procès-verbal et ne mentionne que ce qu’elles peuvent déjà lire. Les indications ignorées appartiennent à l’organisation et sont séparées par organisation par la base de données elle-même ; à l’échelle de la plateforme, hocX compte seulement combien de fois une règle a été affichée, reprise ou ignorée, jamais le contenu ni l’organisation",
+        "it": "Il controllo prima della chiusura di un verbale avviene interamente in hocX, senza fornitori di IA. Mostra indicazioni solo a chi può modificare il verbale e cita solo ciò che queste persone possono già leggere. Le indicazioni ignorate appartengono all’organizzazione e sono separate per organizzazione dal database stesso; a livello di piattaforma hocX conta solo quante volte una regola è stata mostrata, applicata o ignorata, mai il contenuto o l’organizzazione"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/api/routes/protocol_close_check.py",
+          "label": "def _open_protocol"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1690_close_check.py",
+          "label": "hocx_close_check_count"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_close_check.py",
+          "label": "test_decisions_are_tenant_isolated_under_rls"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_close_check.py",
+          "label": "test_only_editors_of_readable_open_protocols"
+        }
+      ]
+    },
+    {
       "id": "MT-D-ASSISTANT-HISTORY",
       "section": "mandanten",
       "slot": "detail",
@@ -2345,7 +2418,7 @@
         "fr": "Les questions sur les contenus de votre organisation sont préparées mais désactivées sur la plateforme jusqu’à ce que le prestataire ait confirmé par écrit le lieu de traitement, le stockage temporaire et les sous-traitants. Ensuite uniquement si votre organisation les active avec un interrupteur distinct : l’assistant ne lit alors que ce que la personne qui pose la question peut voir, au plus « interne », toujours pseudonymisé ; les contenus confidentiels uniquement avec votre autorisation et une confirmation par question.",
         "it": "Le domande sui contenuti della vostra organizzazione sono pronte ma disattivate sulla piattaforma finché il fornitore non avrà confermato per iscritto luogo di trattamento, memorizzazione temporanea e subfornitori. Poi solo se la vostra organizzazione le attiva con un interruttore separato: l’assistente legge solo ciò che la persona che chiede può vedere, al massimo «interno», sempre pseudonimizzato; contenuti confidenziali solo con il vostro permesso e una conferma per ogni domanda."
       },
-      "planned_version": "1.18",
+      "planned_version": "1.19",
       "evidence": [
         {
           "type": "register",
@@ -2737,16 +2810,26 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Adresse, Telefon und Geburtsdatum der Mitglieder liegen getrennt von den übrigen Personendaten. Andere Personen sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen Angaben selbst. Jede Änderung steht mit dem alten Wert im Verlauf; Änderungen und das Ansehen fremder Angaben stehen im Audit-Log (wer, wessen, wann, ohne Werte). Die Claude-Verbindung und die Abgabebox haben keinen Zugriff darauf, und erfasste Übernamen werden bei der Namensmaskierung ersetzt",
-        "en": "Members' address, phone and date of birth are stored separately from other personal data. Other people see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; every person sees and changes their own details themselves. Every change is kept with the old value in the history; changes and views of other people’s details are logged in the audit log (who, whose, when, no values). The Claude connection and the submission box have no access to them, and recorded nicknames are replaced when names are masked",
-        "fr": "Adresse, téléphone et date de naissance des membres sont stockés à part des autres données personnelles. Les autres ne les voient qu’avec une autorisation propre exigeant le deuxième facteur, par défaut réservée à l’administration ; chacun voit et modifie ses propres données. Chaque modification garde l’ancienne valeur dans l’historique ; modifications et consultations des données d’autrui figurent au journal d’audit (qui, de qui, quand, sans valeurs). La connexion Claude et la boîte de dépôt n’y ont pas accès ; les surnoms sont remplacés lors du masquage des noms",
-        "it": "Indirizzo, telefono e data di nascita dei membri sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione propria che richiede il secondo fattore e che di default ha solo l’amministrazione; ogni persona vede e modifica da sé i propri dati. Ogni modifica resta con il valore precedente nello storico; modifiche e consultazioni dei dati altrui sono nel registro di audit (chi, di chi, quando, senza valori). La connessione Claude e la casella di consegna non vi hanno accesso, e i soprannomi registrati vengono sostituiti nel mascheramento dei nomi"
+        "de": "Adresse, Telefon und Geburtsdatum liegen getrennt von den übrigen Personendaten. Andere sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen selbst. Jede Änderung steht mit altem Wert im Verlauf; Ändern und Ansehen fremder Angaben stehen im Audit-Log (ohne Werte). Claude-Verbindung und Abgabebox haben keinen Zugriff. Optional übernimmt eine verbundene Mitgliederdatenbank diese Felder und den Übernamen – je Feld zuschaltbar, ab Werk aus, dann in hocX gesperrt",
+        "en": "Address, phone and date of birth are stored separately from other personal data. Others see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; everyone sees and changes their own. Every change keeps the old value in the history; changing and viewing others' details are in the audit log (no values). The Claude connection and submission box have no access. Optionally a connected membership database takes over these fields and the nickname – per field, off by default, then read-only in hocX",
+        "fr": "Adresse, téléphone et date de naissance sont stockés à part des autres données personnelles. Les autres ne les voient qu’avec une autorisation propre exigeant le deuxième facteur, par défaut réservée à l’administration ; chacun voit et modifie les siennes. Chaque modification garde l’ancienne valeur dans l’historique ; modifier et consulter les données d’autrui sont au journal d’audit (sans valeurs). La connexion Claude et la boîte de dépôt n’y accèdent pas. En option, une base des membres connectée reprend ces champs et le surnom – par champ, désactivé par défaut, puis en lecture seule",
+        "it": "Indirizzo, telefono e data di nascita sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione che richiede il secondo fattore e che di default ha solo l’amministrazione; ognuno vede e modifica i propri. Ogni modifica tiene il valore precedente nello storico; modificare e consultare i dati altrui sono nel registro di audit (senza valori). Connessione Claude e casella di consegna non vi accedono. Facoltativo: una banca dati dei membri collegata riprende questi campi e il soprannome – per campo, di default disattivato, poi di sola lettura"
       },
       "evidence": [
         {
           "type": "code",
           "path": "backend/app/services/person_contact_service.py",
           "label": "def require_contact_details"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/connections/hitobito/ownership.py",
+          "label": "def ensure_contact_editable"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_hitobito_person_fields.py",
+          "label": "test_managed_contact_field_blocks_hocx_write"
         },
         {
           "type": "code",
@@ -3139,6 +3222,60 @@
       ]
     },
     {
+      "id": "MT-D-LIST-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Listen lassen sich als vertraulich einstufen; dann sehen sie nur Berechtigte mit zweitem Faktor, und KI, Connector und Abgabebox erreichen sie nie – den KI-Assistenten nur in einer ausdrücklich bestätigten Frage. Die Datenbank hält diese Grenze zusätzlich für jede dieser Rollen. Eine vertrauliche Liste lässt sich nicht als Quelle für Verantwortliche, Abgaben oder Kreisnamen nutzen, und ein Protokoll mit einem Block aus ihr wird sofort vertraulich",
+        "en": "Lists can be classified as confidential; then only authorised people with a second factor see them, and AI, the connector and the submission box never reach them – the AI assistant only in an explicitly confirmed question. The database additionally enforces this limit for each of these roles. A confidential list cannot serve as a source for responsible people, submissions or circle names, and minutes containing a block from it become confidential at once",
+        "fr": "Les listes peuvent être classées confidentielles ; seules les personnes autorisées avec un second facteur les voient alors, et l'IA, le connecteur et la boîte de dépôt ne les atteignent jamais – l'assistant IA uniquement dans une question explicitement confirmée. La base de données applique en plus cette limite pour chacun de ces rôles. Une liste confidentielle ne peut pas servir de source pour les responsables, les dépôts ou les noms de cercles, et un procès-verbal contenant un bloc de cette liste devient immédiatement confidentiel",
+        "it": "Le liste possono essere classificate come confidenziali; allora le vedono solo le persone autorizzate con un secondo fattore, e l'IA, il connettore e la casella di consegna non le raggiungono mai – l'assistente IA solo in una domanda confermata esplicitamente. La banca dati applica inoltre questo limite per ciascuno di questi ruoli. Una lista confidenziale non può servire come fonte per responsabili, consegne o nomi di cerchie, e un verbale con un blocco di questa lista diventa subito confidenziale"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/list_classification.py",
+          "label": "def visible_clause"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1540_list_classification.py",
+          "label": "CONDITIONS"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "label": "test_lists_routes_hide_confidential_without_clearance"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "label": "test_connector_role_never_sees_confidential_lists"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "label": "test_assistant_role_sees_confidential_lists_only_when_confirmed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "label": "test_restrictive_policy_per_runtime_role"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "label": "test_sources_are_locked_for_confidential_lists"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_classification.py",
+          "label": "test_open_protocol_with_confidential_list_block_is_confidential_at_once"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOTIFY-CLASSIFICATION",
       "section": "mandanten",
       "slot": "detail",
@@ -3223,6 +3360,16 @@
           "type": "test",
           "path": "backend/tests/test_classification_protection.py",
           "label": "test_verify_confirms_only_authenticity_for_confidential_documents"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/participant_export_service.py",
+          "label": "def build_export"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_participant_export.py",
+          "label": "test_export_produces_password_protected_zip"
         }
       ]
     },
@@ -4355,7 +4502,7 @@
         "fr": "Comme type de cible supplémentaire, les sauvegardes doivent pouvoir aller vers un stockage objet avec verrou de conservation, et les points de restauration existants doivent pouvoir être transférés entre cibles.",
         "it": "Come ulteriore tipo di destinazione, i backup dovranno poter andare in uno storage a oggetti con blocco di conservazione, e i punti di ripristino esistenti dovranno potersi trasferire tra destinazioni."
       },
-      "planned_version": "1.18",
+      "planned_version": "1.19",
       "evidence": [
         {
           "type": "register",
@@ -5254,6 +5401,112 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "I-04"
+        }
+      ]
+    },
+    {
+      "id": "DAT-FINANCE-RETENTION",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Finanzdaten (Rechnungen, Zahlungen, Kontoauszüge, Belege) bewahrt hocX zehn Jahre auf und schlägt sie erst danach zum Löschen vor - immer als Vorschlag, nie automatisch.",
+        "en": "hocX keeps financial data (invoices, payments, bank statements, receipts) for ten years and only then proposes it for deletion - always as a suggestion, never automatically.",
+        "fr": "hocX conserve les données financières (factures, paiements, relevés bancaires, justificatifs) pendant dix ans et ne les propose à la suppression qu'ensuite - toujours comme proposition, jamais automatiquement.",
+        "it": "hocX conserva i dati finanziari (fatture, pagamenti, estratti conto, giustificativi) per dieci anni e solo dopo ne propone la cancellazione - sempre come proposta, mai in automatico."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1790_finance_retention.py",
+          "label": "finance_years >= 10"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/finance_retention_service.py",
+          "label": "delete_fiscal_year_data"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_retention.py",
+          "label": "test_finance_retention_due_years"
+        }
+      ]
+    },
+    {
+      "id": "DAT-FINANCE-ARCHIVE",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Vor dem Löschen einer Organisation lässt sich ein verschlüsseltes Finanzarchiv mit Buchhaltung, Rechnungen und Belegen herunterladen.",
+        "en": "Before an organisation is deleted, an encrypted finance archive with the bookkeeping, invoices and receipts can be downloaded.",
+        "fr": "Avant la suppression d'une organisation, une archive financière chiffrée contenant la comptabilité, les factures et les justificatifs peut être téléchargée.",
+        "it": "Prima dell'eliminazione di un'organizzazione è possibile scaricare un archivio finanziario cifrato con contabilità, fatture e giustificativi."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/data_export/finance_archive.py",
+          "label": "_write_contents"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_archive.py",
+          "label": "test_finance_archive_only_own_tenant"
+        }
+      ]
+    },
+    {
+      "id": "DAT-INVOICE-SELF",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Rechnung per E-Mail an die betroffene Person selbst ist keine Weitergabe an Dritte; die eigenen Rechnungen und Zahlungen stehen zudem in der persönlichen Datenauskunft.",
+        "en": "An invoice e-mailed to the person it concerns is not a disclosure to third parties; your own invoices and payments are also included in your personal data report.",
+        "fr": "Une facture envoyée par e-mail à la personne concernée n'est pas une communication à des tiers; vos propres factures et paiements figurent aussi dans votre rapport de données personnelles.",
+        "it": "Una fattura inviata via e-mail alla persona interessata non è una comunicazione a terzi; le proprie fatture e i pagamenti figurano anche nel rapporto dati personale."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/data_export/personal.py",
+          "label": "invoice_payments"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_retention.py",
+          "label": "test_personal_export_includes_own_invoices"
+        }
+      ]
+    },
+    {
+      "id": "DAT-CONTACT-EXIT",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Organisation kann festlegen, dass hocX die Kontaktdaten (Adresse, Telefon, Geburtsdatum) ausgetretener Personen nach einer selbst gewählten Frist samt Verlauf löscht; ab Werk ist das aus, Name und Übername bleiben.",
+        "en": "An organisation can decide that hocX deletes the contact details (address, phone, date of birth) of people who have left, including their history, after a period it chooses; this is off by default, and name and nickname remain.",
+        "fr": "Une organisation peut décider que hocX supprime les coordonnées (adresse, téléphone, date de naissance) des personnes sorties, historique compris, après un délai qu'elle choisit; désactivé par défaut, le nom et le surnom restent.",
+        "it": "Un'organizzazione può stabilire che hocX elimini i dati di contatto (indirizzo, telefono, data di nascita) delle persone uscite, storico compreso, dopo un termine a sua scelta; disattivato per impostazione predefinita, nome e soprannome restano."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/person_contact_service.py",
+          "label": "apply_contact_exit"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1800_contact_exit_retention.py",
+          "label": "contact_exit_months"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_contact_exit_retention.py",
+          "label": "test_auto_apply_clears_contact_keeps_nickname_and_name"
         }
       ]
     }

@@ -239,14 +239,18 @@ class OpenAICompatibleProvider:
         return data
 
 
-def parse_json_object(text: str) -> dict | None:
-    """JSON-Objekt aus einer Modellantwort, tolerant gegenüber Kleinigkeiten: Zeilenumbrüche und Tabs in
-    Zeichenketten (``strict=False``), Codezaun (```json) und Text vor/nach dem Objekt. None, wenn nichts
-    Brauchbares drinsteht (nie ein Inhalt im Fehler)."""
+def parse_json_object(text: str | None) -> dict | None:
+    """JSON-Objekt aus einer Modellantwort, nachsichtig (1.18): Codeblock-Zäune (```json … ```) und Text
+    vor/nach dem Objekt werden entfernt, Zeilenumbrüche und Tabs in Zeichenketten toleriert
+    (``strict=False``). None, wenn kein Objekt lesbar ist (der Aufrufer versucht dann einmal das
+    Ersatzmodell; nie ein Inhalt im Fehler)."""
     raw = (text or "").strip()
     if not raw:
         return None
     candidates = [raw]
+    fenced = re.search(r"```(?:json|JSON)?\s*(.*?)```", raw, re.DOTALL)
+    if fenced:
+        candidates.append(fenced.group(1).strip())
     start, end = raw.find("{"), raw.rfind("}")
     if 0 <= start < end:
         candidates.append(raw[start:end + 1])

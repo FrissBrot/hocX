@@ -222,6 +222,10 @@
       "contact_history_months": {
         "label": "Limit history of old contact values",
         "hint": "Off: old addresses, phone numbers and dates of birth stay in the history indefinitely (default). On: hocX deletes older history entries daily; the current values stay."
+      },
+      "contact_exit_months": {
+        "label": "Delete contact details of former members",
+        "hint": "Off: address, phone and date of birth of people who have left are kept (default). On: hocX proposes deleting them after the period; nickname, name and e-mail remain."
       }
     },
     "unit": {
@@ -229,6 +233,7 @@
       "years": "Years"
     },
     "valueRange": "Whole number from 1 to {max}",
+    "rangeHint": "1–{max} · suggested {initial}",
     "autoApplyHint": "Gallery images always remain a suggestion. Every action is listed in the activity log.",
     "save": "Save",
     "saved": "Retention saved.",
@@ -245,7 +250,8 @@
     "suffix": {
       "submissions_months": "after the deadline",
       "unlinked_gallery_years": "after the photo was taken",
-      "contact_history_months": "after the change"
+      "contact_history_months": "after the change",
+      "contact_exit_months": "after leaving"
     },
     "formerTitle": "Former members",
     "formerText": "Are blocked automatically from the day after they leave. Their data is kept – no retention period is needed for this.",
@@ -255,11 +261,15 @@
     "filter": {
       "all": "All",
       "submission_upload": "Submissions",
-      "gallery_image": "Gallery images"
+      "gallery_image": "Gallery images",
+      "finance_year": "Finance",
+      "contact_exit": "Former members"
     },
     "kindLabel": {
       "submission_upload": "Submission",
-      "gallery_image": "Gallery image"
+      "gallery_image": "Gallery image",
+      "finance_year": "Financial data",
+      "contact_exit": "Contact details of former members"
     },
     "columns": {
       "select": "Selection",
@@ -275,6 +285,7 @@
     "applyTitle": "{count, plural, one {Apply one suggestion?} other {Apply # suggestions?}}",
     "applySubmissions": "{count, plural, one {# submission: files including previews are deleted permanently.} other {# submissions: files including previews are deleted permanently.}}",
     "applyGallery": "{count, plural, one {# gallery image is deleted permanently.} other {# gallery images are deleted permanently.}}",
+    "applyContactExit": "{count, plural, one {# person: address, phone and date of birth including history are deleted.} other {# people: address, phone and date of birth including history are deleted.}}",
     "applyIrreversible": "This cannot be undone. Every action is recorded in the activity log.",
     "applyConfirmLabel": "Delete permanently",
     "dismissTitle": "{count, plural, one {Discard one suggestion?} other {Discard # suggestions?}}",

@@ -65,6 +65,7 @@ class DocumentAccessMissing(DocumentPermissionError):
 # Platzhalter-Schlüssel (restriction_note) → Datenmarke des fehlenden Rechts
 RESTRICTION_TAGS = {
     "contactsHidden": "contacts",
+    "contactDetailsHidden": "contact_details",
     "rolesHidden": "roles",
     "financeHidden": "finance",
     "finesHidden": "fines_all",
@@ -308,6 +309,18 @@ class BuildContext:
             if user is not None and not user.can(P.FINANCES_READ):
                 self.note_missing("finance")
                 raise DocumentPermissionError("finance")
+        elif access == "accounting":
+            # Buchhaltungsberichte (F3): Leserecht UND das Feature «accounting» voll (der
+            # Buchhaltungs-Schalter blendet es sonst aus). Markiert wie «finance» (Finanzdaten,
+            # vertraulich); so gelten Export-Nachprüfung und Einstufung unverändert.
+            from app.core.features_generated import F
+
+            if user is not None and not (user.can(P.FINANCES_READ) and user.has_feature(F.ACCOUNTING, write=False)):
+                self.note_missing("finance")
+                raise DocumentPermissionError("accounting")
+            self.used_access.add("finance")
+            self.tenant_wide_access = True
+            return
         else:
             if user is not None:
                 self.note_missing(access)
@@ -361,6 +374,14 @@ class BuildContext:
         from app.core.permissions import P
 
         return self.user is None or self.user.can(P.PARTICIPANTS_MANAGE) or self.user.can(P.ACCESS_MANAGE)
+
+    def sees_contact_details(self) -> bool:
+        """Adresse, Telefon, Geburtsdatum der Mitglieder (1.18, P9): wie die Kontaktdaten-API
+        (``participants.contact_details`` **und** MFA-Nachweis der Sitzung,
+        ``person_contact_service.can_see_contact_details``). Ohne Benutzer (Systemlauf) sichtbar."""
+        from app.services.person_contact_service import can_see_contact_details
+
+        return self.user is None or can_see_contact_details(self.user)
 
     def fines_on(self, *, todo: bool = False) -> bool:
         """Bussen der Organisation wirksam (Abo + Organisationsschalter, core/fines_switch.py),

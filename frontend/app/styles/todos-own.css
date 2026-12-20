@@ -127,3 +127,17 @@
 .todos-own-members-more {
   padding-top: var(--space-1);
 }
+
+/* Mobile Liste: Pendenzen desselben Termins (1.18, mobile-todo-event.tsx): Kopf und Führungslinie
+   in der Terminfarbe (--chart-2), wie im Mockup «Pendenzen nach Termin» */
+.todos-own-event-head { background: color-mix(in srgb, var(--chart-2) 5%, var(--panel-solid)); }
+.todos-own-event-head .todos-own-expand-open { color: var(--chart-2); }
+.todos-own-event-children {
+  padding-left: var(--space-5);
+  border-top: 1px solid var(--border);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--chart-2) 35%, var(--border));
+}
+
+.todos-own-event-children + .mobile-todo-row {
+  border-top: 1px solid var(--border);
+}

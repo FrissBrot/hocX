@@ -137,6 +137,7 @@ INSERT INTO public.element_type (id, code, description) VALUES (14, 'fine_list',
 INSERT INTO public.element_type (id, code, description) VALUES (15, 'chart', 'Statistics chart block');
 INSERT INTO public.element_type (id, code, description) VALUES (16, 'entry_exit', 'Participant entry/exit block');
 INSERT INTO public.element_type (id, code, description) VALUES (17, 'session_notes', 'Session notes block');
+INSERT INTO public.element_type (id, code, description) VALUES (18, 'finance_decision', 'Finance decision block');
 
 
 --
@@ -422,7 +423,7 @@ SELECT pg_catalog.setval('public.element_definition_id_seq', 1, false);
 -- Name: element_type_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.element_type_id_seq', 16, true);
+SELECT pg_catalog.setval('public.element_type_id_seq', 18, true);
 
 
 --

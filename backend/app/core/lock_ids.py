@@ -36,10 +36,26 @@ FINE_TARIFF_LOCK_NAMESPACE = 909100024  # Bussentarife je Mandant (fine_tariff_s
 REGENERATE_LOCK_NAMESPACE = 909100030  # Traefik-Konfiguration neu erzeugen (traefik_config_service)
 CAPS_LOCK_NAMESPACE = 909100031  # Obergrenzen Claude-Zugriff (claude_access/settings_service)
 AUTO_ALBUM_LOCK_NAMESPACE = 909100040  # Auto-Alben je Mandant (photo_album_service)
-# Geschäftsjahre je Mandant anlegen/abschliessen (fiscal_year_service); die SQL-Funktion
-# hocx_fiscal_year_closed (Migration 0860) nimmt dieselbe Sperre geteilt, der Wert steht dort als Literal.
+# Geschäftsjahre anlegen/abschliessen (fiscal_year_service). Ab FB (1.18, Migration 1730) ist der
+# zweite Schlüssel die BUCH-ID (vorher die Mandanten-ID): die SQL-Funktion hocx_fiscal_year_closed
+# (0860, umgeschrieben in 1730) nimmt dieselbe Sperre geteilt je Buch, der Wert steht dort als Literal.
 FISCAL_YEAR_LOCK_NAMESPACE = 909100074
 TODO_REMINDER_LOCK_NAMESPACE = 909100075  # Tagesgrenze manueller Erinnerungen je Mandant (todo_reminder_service, 1.16)
+# Kontenplan je Mandant (1.18 F1): der Trigger hocx_ledger_account_guard (Migration 1700) nimmt sie bei
+# Gruppen-Änderungen, damit Zyklen/Tiefe auch unter Gleichzeitigkeit halten; der Wert steht dort als Literal.
+LEDGER_CHART_LOCK_NAMESPACE = 909101700
+# Buchungsnummer je Geschäftsjahr (1.18 F2): der Trigger hocx_ledger_entry_number (Migration 1710)
+# nimmt sie je Mandant, damit zwei gleichzeitige Buchungen keine Lücke/Doppelung erzeugen; der Wert
+# steht dort als Literal.
+LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE = 909101710
+# Rechnungsnummer je Mandant (1.18 F4): der Trigger hocx_invoice_number (Migration 1740) nimmt sie
+# je Mandant (nicht je Buch; Nummernkreis mandantenweit konsistent), damit zwei gleichzeitige
+# Ausstellungen keine Lücke/Doppelung erzeugen; der Wert steht dort als Literal.
+INVOICE_NUMBER_LOCK_NAMESPACE = 909101740
+# Finanzarchiv-Auftrag je Mandant (1.18 Paket 7, services/data_export/finance_archive.py): request_archive
+# prüft und legt unter pg_advisory_xact_lock(ns, tenant_id) an, damit nie zwei Archive je Mandant
+# gleichzeitig entstehen. 909101930 nach der Migrationsnummer.
+FINANCE_ARCHIVE_LOCK_NAMESPACE = 909101930
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -57,6 +73,10 @@ LOCK_NAMESPACES: dict[str, int] = {
     "auto_album": AUTO_ALBUM_LOCK_NAMESPACE,
     "fiscal_year": FISCAL_YEAR_LOCK_NAMESPACE,
     "todo_reminder": TODO_REMINDER_LOCK_NAMESPACE,
+    "ledger_chart": LEDGER_CHART_LOCK_NAMESPACE,
+    "ledger_entry_number": LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE,
+    "invoice_number": INVOICE_NUMBER_LOCK_NAMESPACE,
+    "finance_archive": FINANCE_ARCHIVE_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---
@@ -188,6 +208,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Token-Summe mit /consumptions und der Modelltabelle mit /models. 202601640/202601641 nach der Migrationsnummer.
     "assistant_reconcile": 202601640,
     "assistant_models_check": 202601641,
+    # Abschluss-Check (1.18, Migration 1690, app/services/close_check/review.py): tägliche Selbstkorrektur
+    # der Regeln (zu oft ignoriert -> leiser -> aus). 202601690 nach der Migrationsnummer.
+    "close_check_rule_review": 202601690,
     # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
     # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
     "publication_consistency": 202601430,
@@ -197,6 +220,23 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Zuweisungs-Journal (1.17, P3, Migration 1520, services/list_profile_service.py): nächtlicher
     # Abgleich der Profil-Listen und Funktions-Liste je Mandant. 202601520 nach der Migrationsnummer.
     "list_assignment_sync": 202601520,
+    # Rechnungsversand (1.18 F4, Migration 1740, notifications/invoice_dispatch.py): schickt
+    # ausstehende Rechnungs-E-Mails mit QR-PDF, rate-limitiert je Mandant. 202601740 nach der
+    # Migrationsnummer.
+    "finance_invoice_dispatch": 202601740,
+    # Beitragslauf ausstellen (1.18 F5, Migration 1750, services/dues_service.py): arbeitet Läufe im
+    # Status 'issuing' in 50er-Portionen ab und stellt je Zeile idempotent eine Rechnung aus; der Lock
+    # verhindert, dass zwei Worker denselben Lauf gleichzeitig ausstellen (kein Doppelbon).
+    # 202601750 nach der Migrationsnummer.
+    "finance_dues_issue": 202601750,
+    # Rechnungs-Erinnerungen (1.18 F6, Migration 1770, services/invoice_reminder_service.py): täglich
+    # ab 06:00 Europe/Zurich je überfällige Rechnung und Stufe einen Vorschlag anlegen; im Auto-Modus
+    # sofort über finance_invoice_dispatch versenden. 202601770 nach der Migrationsnummer.
+    "finance_reminders": 202601770,
+    # Finanzarchiv asynchron (1.18 Paket 7, Migration 1930, services/data_export/finance_archive.py):
+    # baut bestellte Finanzarchive vor der Organisations-Löschung und löscht abgelaufene Dateien.
+    # 202601930 nach der Migrationsnummer.
+    "finance_archive_export": 202601930,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

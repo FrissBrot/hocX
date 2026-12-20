@@ -142,6 +142,98 @@ def ensure_editable(db: Session, person, values: dict) -> None:
         values.pop(name, None)
 
 
+# ── Kontaktfelder (P6, 1.18) ──────────────────────────────────────────────────────────────────
+# Je Verbindung schaltbar (``config["person_fields"]``, ab Werk alle aus). Ein eingeschaltetes Feld
+# wird beim Abgleich übernommen und ist in hocX gesperrt (409 ``hitobito_managed``); geändert wird in
+# hitobito. ``erase_field`` bleibt als Löschbegehren erlaubt (der nächste Abgleich übernimmt neu).
+PERSON_FIELD_GROUPS: dict[str, tuple[str, ...]] = {
+    "nickname": ("nickname",),
+    # Nur Felder, die hitobito liefert; ``address_extra`` bleibt frei (hitobito kennt es nicht und
+    # würde es nie füllen - gesperrt-und-leer wäre sinnlos).
+    "address": ("street", "zip", "town", "country"),
+    "phone": ("phone_mobile", "phone_other"),
+    "birthdate": ("birthdate",),
+}
+PERSON_FIELD_KEYS: tuple[str, ...] = tuple(PERSON_FIELD_GROUPS)
+
+
+def person_fields_config(connection: IntegrationConnection) -> dict[str, bool]:
+    """Schalter je Kontaktfeld-Gruppe (ab Werk alle aus)."""
+    raw = (connection.config or {}).get("person_fields")
+    raw = raw if isinstance(raw, dict) else {}
+    return {key: bool(raw.get(key)) for key in PERSON_FIELD_KEYS}
+
+
+def enabled_contact_fields(connection: IntegrationConnection) -> set[str]:
+    """Die einzelnen ``person_contact``-Felder, die diese Verbindung führt."""
+    config = person_fields_config(connection)
+    return {field for key, fields in PERSON_FIELD_GROUPS.items() if config.get(key) for field in fields}
+
+
+def _leading_connection(db: Session, person) -> tuple[Managed, IntegrationConnection] | None:
+    managed = is_managed(db, person.tenant_id, person.id)
+    if managed is None:
+        return None
+    connection = db.scalar(select(IntegrationConnection).where(
+        IntegrationConnection.id == managed.connection_id, IntegrationConnection.tenant_id == person.tenant_id,
+    ))
+    return (managed, connection) if connection is not None else None
+
+
+def managed_contact_fields(db: Session, person) -> set[str]:
+    """Eingeschaltete Kontaktfelder der führenden Verbindung (leer, wenn keine oder nichts an)."""
+    found = _leading_connection(db, person)
+    return enabled_contact_fields(found[1]) if found is not None else set()
+
+
+def managed_contact_fields_for(db: Session, tenant_id: int, managed: dict[int, "Managed"]) -> dict[int, list[str]]:
+    """Gebündelt (eine Abfrage): je verknüpftem Konto die eingeschalteten Kontaktfelder seiner
+    führenden Verbindung. ``managed`` ist das bereits geladene Ergebnis von ``managed_for`` (nicht
+    erneut abfragen - das Abfragebudget der Personenliste). Leere Einträge fehlen."""
+    if not managed:
+        return {}
+    connection_ids = {entry.connection_id for entry in managed.values()}
+    connections = {
+        connection.id: connection
+        for connection in db.scalars(select(IntegrationConnection).where(
+            IntegrationConnection.tenant_id == tenant_id, IntegrationConnection.id.in_(connection_ids),
+        ))
+    }
+    result: dict[int, list[str]] = {}
+    for user_id, entry in managed.items():
+        connection = connections.get(entry.connection_id)
+        if connection is None:
+            continue
+        fields = enabled_contact_fields(connection)
+        if fields:
+            result[user_id] = sorted(fields)
+    return result
+
+
+def managed_fields(db: Session, person) -> set[str]:
+    """Von hitobito geführte Felder: Grundfelder plus die eingeschalteten Kontaktfelder der
+    führenden Verbindung (P6, statt des globalen Tupels). Leer ohne führende Verbindung."""
+    found = _leading_connection(db, person)
+    if found is None:
+        return set()
+    return set(MANAGED_FIELDS) | enabled_contact_fields(found[1])
+
+
+def ensure_contact_editable(db: Session, person, fields: list[str]) -> None:
+    """409 ``hitobito_managed``, wenn ein über die Verbindung geführtes Kontaktfeld (P6) geändert
+    würde. ``fields`` sind die tatsächlich geänderten ``person_contact``-Felder (leer = frei)."""
+    if not fields:
+        return
+    found = _leading_connection(db, person)
+    if found is None:
+        return
+    managed, connection = found
+    enabled = enabled_contact_fields(connection)
+    hit = [field for field in fields if field in enabled]
+    if hit:
+        raise managed_error(hit, managed.instance, managed.source_name)
+
+
 def audit_platform_override(db: Session, person, values: dict) -> None:
     """Plattform-Admin ändert ein von hitobito geführtes Feld: erlaubt, aber protokolliert (nur
     Feldnamen). Der nächste Abgleich überschreibt den Wert wieder mit dem aus hitobito."""

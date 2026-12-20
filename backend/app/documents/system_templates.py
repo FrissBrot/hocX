@@ -406,6 +406,16 @@ def _members_standard() -> dict[str, Any]:
     return content([*doc_heading(), data("members", "member_list", params={"columns": ["email", "role", "joined_at"]})])
 
 
+def _members_addresses() -> dict[str, Any]:
+    # Adressliste (1.18, P9): Name und mehrzeiliger Adressblock; nur mit participants.contact_details
+    return content([*doc_heading(), data("members", "member_list", params={"columns": ["address_block", "phone_mobile"]})])
+
+
+def _members_functions() -> dict[str, Any]:
+    # Funktionen (1.18, P9): Verzeichnis nach Funktion (Funktions-Liste der Organisation, Stand heute)
+    return content([*doc_heading(), data("members", "member_directory", params={"columns": ["email"]})])
+
+
 def _todos_standard() -> dict[str, Any]:
     return content([*doc_heading(), data("todos", "todo_table", params={"status": "open", "columns": ["status", "assignee", "due", "protocol"]})])
 
@@ -451,6 +461,19 @@ def _finance_report() -> dict[str, Any]:
 
 def _transactions_list() -> dict[str, Any]:
     return content([*doc_heading(), data("transactions", "finance_transactions", params={"relative": "current_year", "subtotals": "month"})])
+
+
+def _annual_accounts() -> dict[str, Any]:
+    """Jahresrechnung (F3, 1.18): Titelblatt, Bilanz, Erfolgsrechnung, Unterschriftsfeld Revision."""
+    return content(
+        [
+            *doc_heading(),
+            data("balance", "balance_sheet", title=txt(key("blockType.balance_sheet"))),
+            data("income", "income_statement", title=txt(key("blockType.income_statement"))),
+            node("section", "signatures", title=txt(key("label.signature")), keep_together=True, style={"margin_top": 10}, children=[data("signature-fields", "signature_fields")]),
+        ],
+        title_page=cover_title_page(subtitle_key="docType.annual_accounts"),
+    )
 
 
 def _fines_overview() -> dict[str, Any]:
@@ -540,6 +563,8 @@ SYSTEM_TEMPLATES: tuple[SystemTemplate, ...] = (
     SystemTemplate("attendance_sheet_standard", "attendance_sheet", "standard", _attendance_sheet_standard, platform_default=True, sort_index=1),
     SystemTemplate("signature_sheet", "attendance_sheet", "signature", _signature_sheet, sort_index=2),
     SystemTemplate("members_standard", "members", "standard", _members_standard, platform_default=True),
+    SystemTemplate("members_addresses", "members", "addresses", _members_addresses, sort_index=2),
+    SystemTemplate("members_functions", "members", "functions", _members_functions, sort_index=3),
     SystemTemplate("todos_standard", "todos", "standard", _todos_standard, platform_default=True, sort_index=1),
     SystemTemplate("todos_by_person", "todos", "by_person", _todos_by_person, sort_index=2),
     SystemTemplate("events_agenda", "events", "agenda", _events_agenda, platform_default=True, sort_index=1),
@@ -547,6 +572,7 @@ SYSTEM_TEMPLATES: tuple[SystemTemplate, ...] = (
     SystemTemplate("calendar_month", "calendar", "month", _calendar_month, platform_default=True),
     SystemTemplate("finance_report", "finance", "report", _finance_report, platform_default=True),
     SystemTemplate("transactions_list", "transactions", "standard", _transactions_list, platform_default=True),
+    SystemTemplate("annual_accounts_standard", "annual_accounts", "standard", _annual_accounts, platform_default=True),
     SystemTemplate("fines_overview", "fines", "standard", _fines_overview, platform_default=True),
     SystemTemplate("statistics_report", "statistics", "report", _statistics_report, platform_default=True, sort_index=1),
     SystemTemplate("statistics_charts", "statistics", "charts", _statistics_charts, sort_index=2),

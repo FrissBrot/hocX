@@ -1,0 +1,523 @@
+"""Bankabgleich: Import, Abgleich, Bestätigen, Vollautomatik, Rückgängig (F6, 1.18), buch-fähig.
+
+Baut auf dem camt-Parser (``services/bank_import/camt.py``), dem Abgleich (``services/bank_match.py``)
+und der Rechnungs-Zahlungslogik (F4, ``services/invoice_service.py``) auf. Rappen-Integer überall;
+die Rohdatei wird nie gespeichert (nur ``file_sha256``). Jede Abfrage ist auf ``tenant_id``/``book_id``
+gescoped (Mandantentrennung). Vollautomatik bucht **nur** ``exact`` und nie buchübergreifend.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models.entities import (
+    BankStatementImport,
+    BankStatementLine,
+    FinanceAccount,
+    FinanceBook,
+    FinanceTransaction,
+    Invoice,
+    InvoicePayment,
+)
+from app.services import bank_match, fiscal_year_service, invoice_service, public_id_service
+from app.services.audit_service import AuditService
+from app.services.bank_import import camt
+from app.services.event_service import swiss_today
+
+audit = AuditService()
+
+
+class BankStatementError(ValueError):
+    """Fachlicher, kuratierter Fehler (Route: 409/422). ``code`` übersetzt das Frontend."""
+
+    def __init__(self, message: str, *, code: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _rappen_to_decimal(rappen: int) -> Decimal:
+    """Rappen-Integer -> CHF-Decimal (nie float; Rappen-Disziplin, finance-zero-error)."""
+    return Decimal(rappen) / Decimal(100)
+
+
+# ── Import ────────────────────────────────────────────────────────────────────────────────────
+
+
+def _bank_ref(line: dict, account_id: int) -> str:
+    """Stabile Zeilen-Kennung: AcctSvcrRef, sonst ein Hash aus Datum/Betrag/Referenz/Text/Gegenpartei.
+    Zusammen mit ``finance_account_id`` eindeutig (UNIQUE) - verhindert Doppelzeilen überlappender
+    Auszüge."""
+    svcr = (line.get("acct_svcr_ref") or "").strip()
+    if svcr:
+        return svcr[:140]
+    parts = [
+        str(account_id),
+        line.get("booking_date") or line.get("value_date") or "",
+        str(line.get("amount_rappen") or 0),
+        (line.get("reference") or ""),
+        (line.get("remittance") or "")[:60],
+        (line.get("counterparty_iban") or line.get("counterparty_name") or "")[:60],
+        line.get("end_to_end_id") or "",
+    ]
+    digest = hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
+    return f"h:{digest[:48]}"
+
+
+def _parse_date(value: str | None) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def import_statement(
+    db: Session,
+    *,
+    tenant_id: int,
+    finance_account: FinanceAccount,
+    actor_user_id: int,
+    data: bytes,
+    has_invoicing: bool,
+) -> BankStatementImport:
+    """Importiert eine camt-Datei für ein Geldkonto: Doppelimport-Prüfung (Hash), Parsen im
+    Kindprozess, Zeilen anlegen (überlappende überspringen), Abgleich und - bei ``bank_match_mode='auto'``
+    - Vollautomatik der ``exact``-Zeilen. ``data`` wird nie gespeichert."""
+    sha = camt.file_sha256(data)
+    existing = db.scalar(
+        select(BankStatementImport).where(
+            BankStatementImport.tenant_id == tenant_id, BankStatementImport.file_sha256 == sha
+        )
+    )
+    if existing is not None:
+        raise BankStatementError("Dieser Kontoauszug wurde bereits importiert.", code="duplicate_import")
+
+    statement = camt.parse_camt(data)
+
+    record = BankStatementImport(
+        tenant_id=tenant_id,
+        book_id=finance_account.book_id,
+        finance_account_id=finance_account.id,
+        format=statement.format,
+        file_sha256=sha,
+        message_id=(statement.message_id or None),
+        period_from=_parse_date(statement.period_from),
+        period_to=_parse_date(statement.period_to),
+        line_count=0,
+        status="parsed",
+        imported_by=actor_user_id,
+    )
+    db.add(record)
+    db.flush()
+
+    existing_refs = set(
+        db.scalars(
+            select(BankStatementLine.bank_ref).where(BankStatementLine.finance_account_id == finance_account.id)
+        )
+    )
+    created = 0
+    for raw in statement.lines:
+        bank_ref = _bank_ref(raw, finance_account.id)
+        if bank_ref in existing_refs:
+            continue  # überlappender Auszug: Zeile schon da
+        existing_refs.add(bank_ref)
+        line = BankStatementLine(
+            tenant_id=tenant_id,
+            book_id=finance_account.book_id,
+            import_id=record.id,
+            finance_account_id=finance_account.id,
+            bank_ref=bank_ref,
+            booking_date=_parse_date(raw.get("booking_date")),
+            value_date=_parse_date(raw.get("value_date")),
+            amount_rappen=int(raw.get("amount_rappen") or 0),
+            currency=(raw.get("currency") or "CHF")[:3],
+            reference=(raw.get("reference") or None),
+            remittance=(raw.get("remittance") or None),
+            counterparty_name=(raw.get("counterparty_name") or None),
+            counterparty_iban=(raw.get("counterparty_iban") or None),
+            status="new",
+        )
+        db.add(line)
+        created += 1
+    record.line_count = created
+    db.flush()
+
+    rematch_import(db, record, has_invoicing=has_invoicing)
+
+    book = db.get(FinanceBook, finance_account.book_id)
+    if book is not None and book.bank_match_mode == "auto":
+        auto_book_exact(db, record, actor_user_id=actor_user_id)
+
+    audit.log(
+        db, action="finance.bank_statement_imported", tenant_id=tenant_id, actor_user_id=actor_user_id,
+        entity_type="bank_statement_import", entity_id=record.id,
+        details={"format": statement.format, "lines": created, "account_id": finance_account.id}, commit=False,
+    )
+    db.flush()
+    return record
+
+
+def rematch_import(db: Session, record: BankStatementImport, *, has_invoicing: bool) -> None:
+    """Berechnet die Abgleichsvorschläge aller noch offenen Zeilen (status new/suggested) neu."""
+    lines = db.scalars(
+        select(BankStatementLine).where(
+            BankStatementLine.import_id == record.id, BankStatementLine.status.in_(("new", "suggested"))
+        )
+    )
+    any_suggested = False
+    for line in lines:
+        suggestion = bank_match.match_line(db, line, has_invoicing=has_invoicing)
+        line.suggestion = suggestion
+        line.status = "suggested"
+        any_suggested = True
+    if any_suggested and record.status == "parsed":
+        record.status = "matched"
+    db.flush()
+
+
+# ── Buchen einer Zeile ─────────────────────────────────────────────────────────────────────────
+
+
+def _open_rappen(db: Session, invoice: Invoice) -> int:
+    settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
+    return invoice.total_rappen - settled
+
+
+def _money_account_of_book(db: Session, tenant_id: int, book_id: int) -> FinanceAccount | None:
+    return db.scalar(
+        select(FinanceAccount)
+        .where(FinanceAccount.tenant_id == tenant_id, FinanceAccount.book_id == book_id)
+        .order_by(FinanceAccount.id)
+        .limit(1)
+    )
+
+
+def _mark_booked(line: BankStatementLine, *, auto: bool, actor_user_id: int | None) -> None:
+    line.status = "booked"
+    line.auto = auto
+    line.decided_by = actor_user_id
+    line.decided_at = _now()
+    line.undone_at = None
+    line.undone_by = None
+
+
+def _book_invoice_payment(
+    db: Session, line: BankStatementLine, invoice: Invoice, *, auto: bool, actor_user_id: int | None,
+) -> None:
+    """Bucht die Zahlung einer Zeile auf eine Rechnung (F4-Logik). Überzahlung: offener Betrag als
+    Zahlung, Rest als einfache Buchung auf das Ertragskonto der ersten Position. Buchübergreifend
+    (Rechnung in anderem Buch): Zahlung im Buch der Rechnung, Wahl dokumentiert; kein Innentransfer."""
+    if line.amount_rappen <= 0:
+        raise BankStatementError("Nur Gutschriften lassen sich einer Rechnung zuordnen.", code="not_a_credit")
+    if invoice.status not in ("issued", "partially_paid"):
+        raise BankStatementError("Die Rechnung ist nicht offen.", code="invoice_not_open")
+    # Fremdwährung wird nie 1:1 gegen eine Rechnung gebucht (Release 1.18: nur CHF).
+    if line.currency != invoice.currency:
+        raise BankStatementError("Währung der Zahlung passt nicht zur Rechnung.", code="currency_mismatch")
+
+    open_rappen = _open_rappen(db, invoice)
+    if open_rappen <= 0:
+        raise BankStatementError("Die Rechnung ist bereits beglichen.", code="invoice_settled")
+    pay_amount = min(line.amount_rappen, open_rappen)
+
+    cross_book = invoice.book_id != line.book_id
+    if cross_book:
+        account = _money_account_of_book(db, invoice.tenant_id, invoice.book_id)
+        if account is None:
+            raise BankStatementError(
+                "Das Buch der Rechnung hat kein Geldkonto, auf das die Zahlung gebucht werden könnte.",
+                code="cross_book_no_account",
+            )
+        note = f"Bankabgleich buchübergreifend: Geld auf Konto des Buchs {line.book_id}, Zahlung im Buch der Rechnung."
+    else:
+        account = db.get(FinanceAccount, line.finance_account_id)
+        if account is None:
+            raise BankStatementError("Geldkonto nicht gefunden.", code="finance_account_not_found")
+        note = None
+
+    paid_on = line.value_date or line.booking_date or swiss_today()
+    payment, payment_tx_ids = invoice_service.add_payment(
+        db, invoice, actor_user_id=actor_user_id or 0, amount_rappen=pay_amount, paid_on=paid_on,
+        finance_account_public_id=account.public_id, source="bank", auto=auto, note=note,
+    )
+    line.invoice_payment_id = payment.id
+    line.finance_transaction_id = payment.finance_transaction_id
+
+    # Die in DIESEM Vorgang erzeugten Buchungen exakt erfassen (Zahlung inkl. Kassenbuch-Splits und
+    # Überzahlungs-Rest), nie über einen ID-Bereich: eine gleichzeitige Zahlung auf demselben Geldkonto,
+    # die zwischen zwei Abfragen committet, darf nicht fälschlich als «eigene» Buchung eingesammelt werden
+    # (sonst würde «Rückgängig» fremde Buchungen stornieren - Race B1/M3). «Rückgängig» storniert genau
+    # diese Menge.
+    booked = list(payment_tx_ids)
+    remainder = line.amount_rappen - pay_amount
+    if remainder > 0:
+        rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, actor_user_id=actor_user_id)
+        booked.append(rest_tx.id)
+    db.flush()
+    line.booked_transaction_ids = sorted(dict.fromkeys(booked))
+    _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
+    db.flush()
+
+
+def _book_overpayment_remainder(
+    db: Session, line: BankStatementLine, invoice: Invoice, remainder: int, *, actor_user_id: int | None
+) -> FinanceTransaction:
+    """Überzahlungs-Rest als einfache Einnahme auf das Geldkonto der Zeile (Ertragskonto der ersten
+    Rechnungsposition). Hält den Kassenstand korrekt; eine spätere Rückzahlung ist ein eigener Schritt.
+    Gibt die erzeugte Buchung zurück, damit der Aufrufer ihre ID exakt erfasst."""
+    lines = invoice_service.lines_of(db, invoice.id)
+    category_id = next((ln.income_account_id for ln in lines if ln.income_account_id is not None), None)
+    tx = FinanceTransaction(
+        account_id=line.finance_account_id,
+        book_id=line.book_id,
+        amount=_rappen_to_decimal(remainder),
+        description=f"Überzahlung Rechnung {invoice.number}",
+        transaction_date=line.value_date or line.booking_date or swiss_today(),
+        category_id=category_id,
+    )
+    db.add(tx)
+    db.flush()
+    return tx
+
+
+def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | None, actor_user_id: int | None) -> None:
+    """Zeile als einfache Buchung auf dem Geldkonto buchen (keine Rechnung). Betrag vorzeichenbehaftet."""
+    description = (line.remittance or line.counterparty_name or "Kontoauszug").strip()[:200]
+    tx = FinanceTransaction(
+        account_id=line.finance_account_id,
+        book_id=line.book_id,
+        amount=_rappen_to_decimal(line.amount_rappen),
+        description=description,
+        transaction_date=line.value_date or line.booking_date or swiss_today(),
+        category_id=category_id,
+    )
+    db.add(tx)
+    db.flush()
+    line.finance_transaction_id = tx.id
+    line.booked_transaction_ids = [tx.id]
+    _mark_booked(line, auto=False, actor_user_id=actor_user_id)
+    db.flush()
+
+
+# ── Bestätigen (einzeln/gesammelt) ──────────────────────────────────────────────────────────────
+
+
+def confirm_line(
+    db: Session, line: BankStatementLine, *, actor_user_id: int, has_invoicing: bool,
+    override_invoice_public_id: uuid.UUID | None = None, category_public_id: uuid.UUID | None = None,
+) -> None:
+    """Bestätigt den Vorschlag einer Zeile (oder eine vom Nutzer gewählte Rechnung/Kategorie)."""
+    if line.status in ("booked", "ignored"):
+        raise BankStatementError("Diese Zeile ist bereits entschieden.", code="already_decided")
+
+    if override_invoice_public_id is not None:
+        if not has_invoicing:
+            raise BankStatementError("Das Rechnungsmodul ist nicht eingeschaltet.", code="no_invoicing")
+        invoice = public_id_service.get_by_public_id(db, Invoice, override_invoice_public_id, tenant_id=line.tenant_id)
+        if invoice is None:
+            raise BankStatementError("Rechnung nicht gefunden.", code="invoice_not_found")
+        _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        return
+
+    if category_public_id is not None:
+        category = _resolve_category(db, line.tenant_id, line.book_id, category_public_id)
+        _book_simple(db, line, category_id=category.id, actor_user_id=actor_user_id)
+        return
+
+    suggestion = line.suggestion or {}
+    kind = suggestion.get("type")
+    if kind == "invoice_payment":
+        if not has_invoicing:
+            raise BankStatementError("Das Rechnungsmodul ist nicht eingeschaltet.", code="no_invoicing")
+        inv_pub = suggestion.get("invoice_public_id")
+        invoice = public_id_service.get_by_public_id(db, Invoice, uuid.UUID(inv_pub), tenant_id=line.tenant_id) if inv_pub else None
+        if invoice is None:
+            raise BankStatementError("Die vorgeschlagene Rechnung ist nicht mehr vorhanden.", code="invoice_not_found")
+        _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        return
+    if kind == "simple_booking":
+        cat_pub = suggestion.get("category_public_id")
+        category = _resolve_category(db, line.tenant_id, line.book_id, uuid.UUID(cat_pub)) if cat_pub else None
+        if category is None:
+            raise BankStatementError("Für diese Buchung ist eine Kategorie nötig.", code="category_required")
+        _book_simple(db, line, category_id=category.id, actor_user_id=actor_user_id)
+        return
+    raise BankStatementError("Für diese Zeile gibt es keinen bestätigbaren Vorschlag.", code="no_suggestion")
+
+
+def _resolve_category(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID):
+    from app.models.entities import LedgerAccount
+
+    account = public_id_service.get_by_public_id(db, LedgerAccount, public_id, tenant_id=tenant_id)
+    if account is None or account.book_id != book_id or account.is_group or account.is_archived:
+        raise BankStatementError("Kategorie nicht gefunden (anderes Buch oder Gruppe?).", code="category_invalid")
+    return account
+
+
+def ignore_line(db: Session, line: BankStatementLine, *, actor_user_id: int) -> None:
+    if line.status == "booked":
+        raise BankStatementError("Eine gebuchte Zeile kann nicht ignoriert werden (erst rückgängig machen).", code="already_booked")
+    line.status = "ignored"
+    line.decided_by = actor_user_id
+    line.decided_at = _now()
+    db.flush()
+
+
+# ── Vollautomatik (nur exact, nie buchübergreifend) ──────────────────────────────────────────────
+
+
+def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: int | None) -> int:
+    """Bucht automatisch nur Zeilen mit sicherem Treffer (``exact``) und nur innerhalb des Buchs.
+    Jede Auto-Buchung ist ``auto=true``, auditiert und rückgängig machbar. Gibt die Anzahl zurück."""
+    lines = list(
+        db.scalars(
+            select(BankStatementLine).where(
+                BankStatementLine.import_id == record.id, BankStatementLine.status == "suggested"
+            )
+        )
+    )
+    booked = 0
+    for line in lines:
+        suggestion = line.suggestion or {}
+        if suggestion.get("confidence") != "exact" or suggestion.get("type") != "invoice_payment":
+            continue
+        if suggestion.get("cross_book"):
+            continue  # buchübergreifend nie automatisch (zu heikel, F-später)
+        inv_pub = suggestion.get("invoice_public_id")
+        invoice = public_id_service.get_by_public_id(db, Invoice, uuid.UUID(inv_pub), tenant_id=record.tenant_id) if inv_pub else None
+        if invoice is None or invoice.status not in ("issued", "partially_paid"):
+            continue
+        # Zeilensperre auf der Rechnung: zwei gleichzeitige Importe desselben Zahlungseingangs können
+        # nicht beide buchen (der zweite sieht den geänderten offenen Betrag unter der Sperre).
+        db.execute(select(Invoice.id).where(Invoice.id == invoice.id).with_for_update())
+        if _open_rappen(db, invoice) != line.amount_rappen:
+            continue  # zwischenzeitlich verändert: nicht mehr sicher
+        _book_invoice_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id)
+        booked += 1
+    if booked:
+        record.auto_booked_count += booked
+        audit.log(
+            db, action="finance.bank_auto_booked", tenant_id=record.tenant_id, actor_user_id=actor_user_id,
+            entity_type="bank_statement_import", entity_id=record.id, details={"count": booked}, commit=False,
+        )
+    db.flush()
+    return booked
+
+
+# ── Rückgängig (nur im offenen Jahr) ─────────────────────────────────────────────────────────────
+
+
+def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today: date | None = None) -> None:
+    """Macht eine gebuchte Zeile rückgängig: Storno der Zahlung/Buchung, Rechnung wieder offen,
+    Saldo wiederhergestellt. Nur wenn die Original-Buchung in einem offenen Jahr liegt."""
+    if line.status != "booked":
+        raise BankStatementError("Nur gebuchte Zeilen lassen sich rückgängig machen.", code="not_booked")
+    today = today or swiss_today()
+
+    tx_ids = list(line.booked_transaction_ids or [])
+    if not tx_ids and line.finance_transaction_id:
+        tx_ids = [line.finance_transaction_id]
+    txs = [tx for tid in tx_ids if (tx := db.get(FinanceTransaction, tid)) is not None]
+
+    # Rückgängig nur, wenn KEINE der zugehörigen Buchungen in einem abgeschlossenen Jahr liegt
+    # (je Buch geprüft; die Zahlung kann buchübergreifend in einem anderen Buch liegen).
+    for tx in txs:
+        if fiscal_year_service.closed_year_for(db, tx.book_id, tx.transaction_date) is not None:
+            raise BankStatementError("Das Geschäftsjahr der Buchung ist abgeschlossen; Rückgängig nicht möglich.", code="year_closed")
+
+    # Gegen-Zahlung (die Rechnung wird wieder offen) ...
+    payment = db.get(InvoicePayment, line.invoice_payment_id) if line.invoice_payment_id else None
+    if payment is not None:
+        invoice = db.get(Invoice, payment.invoice_id)
+        _reverse_payment(db, payment, invoice, reverse_on=today, actor_user_id=actor_user_id)
+
+    # ... und Storno ALLER beim Bestätigen erzeugten Buchungen (Zahlung, Kassenbuch-Splits, Rest),
+    # jede im offenen Jahr ihres eigenen Buchs.
+    for tx in txs:
+        reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, tx.book_id, today)
+        _reverse_transaction(db, tx, reverse_on=reverse_on)
+
+    line.status = "suggested"
+    line.invoice_payment_id = None
+    line.finance_transaction_id = None
+    line.booked_transaction_ids = None
+    line.auto = False
+    line.undone_at = _now()
+    line.undone_by = actor_user_id
+    audit.log(
+        db, action="finance.bank_undo", tenant_id=line.tenant_id, actor_user_id=actor_user_id,
+        entity_type="bank_statement_line", entity_id=line.id, details={}, commit=False,
+    )
+    db.flush()
+
+
+def _reverse_payment(db: Session, payment: InvoicePayment, invoice: Invoice | None, *, reverse_on: date, actor_user_id: int) -> None:
+    """Storno einer Bank-Zahlung: Gegen-Zahlung (negativ), damit die Rechnung wieder offen wird. Die
+    zugehörigen Buchungen storniert ``undo_line`` über ``booked_transaction_ids`` (hier NICHT, sonst
+    doppelt)."""
+    reversal = InvoicePayment(
+        tenant_id=payment.tenant_id, invoice_id=payment.invoice_id, amount_rappen=-payment.amount_rappen,
+        paid_on=reverse_on, source=payment.source, auto=False, reversed_payment_id=payment.id,
+        note="Storno Bankabgleich", created_by=actor_user_id,
+    )
+    db.add(reversal)
+    db.flush()
+    if invoice is not None:
+        invoice_service._recompute_status(db, invoice)
+
+
+def _reverse_transaction(db: Session, tx: FinanceTransaction, *, reverse_on: date) -> None:
+    if _is_reversed(db, tx.id) or tx.reversal_of_id is not None:
+        return
+    db.add(
+        FinanceTransaction(
+            account_id=tx.account_id, book_id=tx.book_id, amount=-tx.amount, description=tx.description,
+            transaction_date=reverse_on, category_id=tx.category_id, event_id=tx.event_id,
+            reversal_of_id=tx.id, reversal_reason="Storno Bankabgleich",
+        )
+    )
+    db.flush()
+
+
+def _is_reversed(db: Session, tx_id: int) -> bool:
+    return db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx_id)) is not None
+
+
+# ── Listen / Zählungen für die UI ─────────────────────────────────────────────────────────────────
+
+
+def bucket_counts(db: Session, record: BankStatementImport) -> dict[str, int]:
+    """Zählt offene Zeilen je UI-Spalte (eindeutig/zu prüfen/ohne Zuordnung) plus gebucht/ignoriert."""
+    counts = {"clear": 0, "review": 0, "unassigned": 0, "booked": 0, "ignored": 0}
+    for line in db.scalars(select(BankStatementLine).where(BankStatementLine.import_id == record.id)):
+        if line.status == "booked":
+            counts["booked"] += 1
+        elif line.status == "ignored":
+            counts["ignored"] += 1
+        else:
+            counts[bank_match.confidence_bucket(line.suggestion)] += 1
+    return counts
+
+
+def open_line_count(db: Session, tenant_id: int, finance_account_id: int) -> int:
+    return int(
+        db.scalar(
+            select(func.count()).select_from(BankStatementLine).where(
+                BankStatementLine.tenant_id == tenant_id,
+                BankStatementLine.finance_account_id == finance_account_id,
+                BankStatementLine.status.in_(("new", "suggested")),
+            )
+        )
+        or 0
+    )

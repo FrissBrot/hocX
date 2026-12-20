@@ -105,6 +105,26 @@ export function ParticipantImportDialog({
     return row.status === "new" ? t("importModal.status.new") : t("importModal.status.duplicate");
   }
 
+  /** CSV der abgewiesenen Zeilen (Fehler, übersprungen, Dublette) mit Grund – nur aus den Daten, die
+   * die Vorschau ohnehin schon zeigt (kein neuer Serverweg, keine zusätzliche Datenpreisgabe). */
+  function downloadRejectedRows(preview: ParticipantImportPreview) {
+    const rejected = preview.rows.filter((row) => row.status !== "new");
+    if (!rejected.length) return;
+    const cell = (value: string | null | undefined) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const header = [t("importModal.columns.row"), t("csvPreview.displayName"), t("columns.email"), t("importModal.errorCsv.reason")];
+    const lines = [header.map(cell).join(";")];
+    for (const row of rejected) {
+      lines.push([cell(String(row.row_number)), cell(row.display_name), cell(row.email), cell(importRowStatus(row))].join(";"));
+    }
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "hocx-import-fehlerzeilen.csv"; // i18n-ok: Dateiname
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <ColumnMappingModal<ImportField, ParticipantImportPreview>
       open={open}
@@ -139,6 +159,11 @@ export function ParticipantImportDialog({
           {preview.duplicate_count > 0 ? <Badge variant="warning">{t("importModal.summary.duplicates", { count: preview.duplicate_count })}</Badge> : null}
           {preview.skipped_count > 0 ? <Badge variant="neutral">{t("importModal.summary.skipped", { count: preview.skipped_count })}</Badge> : null}
           {preview.error_count > 0 ? <Badge variant="danger">{t("importModal.summary.errors", { count: preview.error_count })}</Badge> : null}
+          {preview.error_count + preview.skipped_count + preview.duplicate_count > 0 ? (
+            <button type="button" className="button-ghost csv-import-error-download" onClick={() => downloadRejectedRows(preview)}>
+              {t("importModal.errorCsv.download")}
+            </button>
+          ) : null}
         </>
       )}
       renderRows={(preview) =>

@@ -59,6 +59,8 @@ export type ListSaveRequest = {
   description: string;
   is_active: boolean;
   is_group_source: boolean;
+  /** Stufe beim Anlegen (1.18, P5): 1 intern, 2 vertraulich; bestehende Listen über PUT …/classification */
+  classification?: number;
   columns: ColumnFormState[];
   /** localId der Spalten mit Rolle «Bezeichnung» bzw. «Verantwortliche» ("" = keine) */
   labelColumn: string;
@@ -197,6 +199,7 @@ export async function createListDefinition(request: ListSaveRequest): Promise<St
       description: request.description || null,
       is_active: request.is_active,
       is_group_source: request.is_group_source,
+      classification: request.classification ?? 1,
       columns: request.columns.map((column) => ({ title: column.title.trim(), value_type: column.value_type, config: configOf(column), is_required: requiredOf(column) })),
     }),
   });

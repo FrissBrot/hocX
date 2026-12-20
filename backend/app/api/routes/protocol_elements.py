@@ -765,6 +765,20 @@ def get_people_block_options(db: Session = Depends(get_db), user: CurrentUser = 
     return people_block_service.options(db, user)
 
 
+@router.get("/protocol-element-blocks/{protocol_element_block_id}/people-readers")
+def get_people_block_readers(protocol_element_block_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> dict:
+    """Hinweis im Einstellungsdialog «Personen anzeigen» (1.18): wie viele Mitglieder des Lesekreises ein
+    vertrauliches Protokoll lesen könnten (Höchststufe «vertraulich» und zweiter Faktor eingerichtet).
+    ``readers`` ist null ohne Lesekreis. Nur lesend, nur Zahlen."""
+    require_permission(user, P.MEETINGS_EDIT)
+    block = public_id_service.get_by_public_id(db, ProtocolElementBlock, protocol_element_block_id, tenant_id=user.current_tenant_id)
+    if block is None:
+        raise HTTPException(status_code=404, detail="Protocol element block not found")
+    protocol_id = access_service.repository.protocol_id_for_block(db, protocol_element_block_id=block.id)
+    _ensure_readable_protocol_or_404(db, user, protocol_id, "Protocol element block not found")
+    return {"readers": people_block_service.reader_counts(db, user.current_tenant_id, protocol_id)}
+
+
 @router.post("/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync", response_model=ProtocolElementBlockRead)
 def sync_block_list_snapshot(
     protocol_element_block_id: uuid.UUID,
@@ -1065,9 +1079,15 @@ def _linkable_list_or_400(db: Session, user: CurrentUser, list_id: uuid.UUID) ->
     wie GET /lists, prüft die Route vorher). Fremd und unbekannt ergeben dieselbe Antwort."""
     from app.services.list_service import lock_linked_list_definitions
 
+    from app.services.list_classification import max_level
+
     definition = public_id_service.get_by_public_id(db, ListDefinition, list_id, tenant_id=user.current_tenant_id)
-    # Gegen gleichzeitiges Löschen der Liste sperren (wie beim Verknüpfen im Baustein, Audit 07 C10)
-    if definition is None or definition.id not in lock_linked_list_definitions(db, [definition.id], tenant_id=user.current_tenant_id):
+    # Gegen gleichzeitiges Löschen der Liste sperren (wie beim Verknüpfen im Baustein, Audit 07 C10);
+    # vertrauliche Liste ohne Stufe der Person wie unbekannt (1.18, P5) - das Protokoll wird mit ihr
+    # sofort «vertraulich» (protocol_classification.list_level, Session-Hook)
+    if definition is None or definition.id not in lock_linked_list_definitions(
+        db, [definition.id], tenant_id=user.current_tenant_id, max_level=max_level(user),
+    ):
         raise HTTPException(status_code=400, detail={"code": "list_not_available", "message": "List is not available"})
     return definition
 

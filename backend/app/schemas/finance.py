@@ -87,6 +87,11 @@ class FinanceTransactionCreate(BaseModel):
     category_id: uuid.UUID | None = None
     # Termin (1.16): nur ein Termin, den die Person sieht (sonst 404 wie unbekannt)
     event_id: uuid.UUID | None = None
+    # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b): nur ein
+    # Aufgabenpaket, das die Person sieht (sonst 404 wie unbekannt). Unabhängig vom Termin wählbar.
+    task_package_id: uuid.UUID | None = None
+    # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (nur im selben Buch, sonst 404)
+    decision_id: uuid.UUID | None = None
 
 
 class FinanceTransactionUpdate(BaseModel):
@@ -97,6 +102,10 @@ class FinanceTransactionUpdate(BaseModel):
     category_id: uuid.UUID | None = None
     # Termin (1.16): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
     event_id: uuid.UUID | None = None
+    # Aufgabenpaket (1.18, Paket 3b): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
+    task_package_id: uuid.UUID | None = None
+    # Finanzbeschluss (1860): gesendet null = Bezug lösen; nicht gesendet = unverändert
+    decision_id: uuid.UUID | None = None
     # Stand, von dem die Oberfläche ausging (Entscheid E12): weicht er ab, hat inzwischen jemand
     # anderes die Buchung geändert -> 409 «stale_version». Ohne Angabe wie bisher.
     lock_version: int | None = Field(default=None, ge=1)
@@ -136,8 +145,37 @@ class FinanceTransactionRead(BaseModel):
     event_id: uuid.UUID | None = None
     event_title: str | None = None
     event_date: date | None = None
+    # Aufgabenpaket (1.18, Paket 3b): ID immer; Name nur, wenn die Person das Aufgabenpaket sieht
+    # (finance_task_package_service.label_transactions), sonst null («Aufgabenpaket nicht sichtbar»)
+    task_package_id: uuid.UUID | None = None
+    task_package_name: str | None = None
     # Belege (1.16): Anzahl der für die Person sichtbaren Belege (finance_receipt_service)
     receipt_count: int = 0
+    # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (öffentliche ID)
+    decision_id: uuid.UUID | None = None
+    # Buchübergreifende Umbuchung (Paket 5, 1910): die beiden Beine teilen diese Gruppe. Gesetzt =
+    # die Oberfläche storniert über die Umbuchung (beide Beine), nicht über das einzelne Storno.
+    transfer_group: uuid.UUID | None = None
+    # Budget-Warnung (1860, Entscheid 18.12.: warnen, nie blockieren): nur gesetzt, wenn die soeben
+    # erfasste/änderte Buchung das (Beschluss-)Budget ihres Aufwandkontos übersteigt.
+    budget_warning: BudgetWarning | None = None
+
+
+class BudgetWarning(BaseModel):
+    """Hinweis beim Buchen, dass ein Aufwandkonto sein beschlossenes/budgetiertes Jahresbudget
+    übersteigt. Die Buchung bleibt gültig; die Oberfläche zeigt einen Warnhinweis mit dem Vermerk,
+    dass ein Beschluss bzw. eine Erhöhung nötig ist. Beträge in Rappen."""
+
+    account_id: uuid.UUID
+    account_number: str | None = None
+    account_name: str | None = None
+    currency: str
+    budget_rappen: int
+    actual_rappen: int
+    # Rest zum Budget (negativ = Überschreitung).
+    remaining_rappen: int
+    # True, wenn das Budget aus einem Finanzbeschluss stammt (Hinweis «Beschluss/Erhöhung nötig»).
+    from_decision: bool
 
 
 class FinancePeriodSummary(BaseModel):
@@ -177,6 +215,13 @@ class FinanceEventOption(BaseModel):
     is_cancelled: bool
 
 
+class FinanceTaskPackageOption(BaseModel):
+    """Eintrag der Aufgabenpaket-Auswahl an der Buchung (nur sichtbare Aufgabenpakete, Paket 3b)."""
+    id: uuid.UUID
+    name: str
+    is_active: bool
+
+
 class EventSettlementAccount(BaseModel):
     """Abrechnung je Konto: Einnahmen, Ausgaben (negativ), Saldo und die Buchungen (Belege)."""
     account_id: uuid.UUID
@@ -197,9 +242,12 @@ class EventSettlementTotal(BaseModel):
 
 
 class FinanceReceiptRead(BaseModel):
-    """Beleg einer Buchung (1.16). Inhalt nur über /finance/receipts/{id}/content|thumbnail."""
+    """Beleg einer Buchung (1.16) oder einer Journalbuchung (F2). Inhalt nur über
+    /finance/receipts/{id}/content|thumbnail. Genau eines von ``transaction_id`` / ``entry_id``."""
     id: uuid.UUID
-    transaction_id: uuid.UUID
+    transaction_id: uuid.UUID | None = None
+    # Journalbuchung (F2): Beleg hängt an einer ledger_entry statt an einer einfachen Buchung
+    entry_id: uuid.UUID | None = None
     file_name: str
     mime_type: str | None
     size_bytes: int | None
@@ -223,6 +271,18 @@ class FinanceReceiptRejected(BaseModel):
 class FinanceReceiptUploadResult(BaseModel):
     created: list[FinanceReceiptRead]
     rejected: list[FinanceReceiptRejected]
+
+
+class ReceiptScanResult(BaseModel):
+    """Vorschläge aus der lokalen Beleg-OCR (1.18, Paket 8) - reine Vorbefüllung, nichts gespeichert.
+    ``available`` False = lokale OCR-Engine fehlt. Jedes Feld kann leer sein (nichts erkannt); hocX
+    rechnet/bucht, der Nutzer bestätigt/korrigiert - das Modell erfindet nichts."""
+    model_config = ConfigDict(populate_by_name=True)
+    available: bool = True
+    amount_rappen: int | None = None
+    # Feldname nicht ``date`` (würde den importierten Typ ``date`` überdecken); nach aussen «date».
+    receipt_date: date | None = Field(default=None, alias="date")
+    vendor: str | None = None
 
 
 class EventSettlementReceiptsExport(BaseModel):

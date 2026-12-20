@@ -288,7 +288,12 @@
         "fines_by_type": "Multe per tipo",
         "groups_sessions": "Eventi per gruppo",
         "groups_avg": "Media partecipanti per gruppo",
-        "todos": "Panoramica attività"
+        "todos": "Panoramica attività",
+        "finance_group_year": "Finanze: confronto annuale",
+        "finance_month_trend": "Finanze: andamento mensile",
+        "finance_projection": "Finanze: proiezione",
+        "finance_open_items": "Finanze: voci aperte",
+        "finance_account_balance": "Finanze: saldo per conto"
       }
     },
     "tableBlock": {

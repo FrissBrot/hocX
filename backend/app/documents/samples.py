@@ -31,10 +31,12 @@ from app.documents.model import (
     EntryExitItem,
     EventAgendaBlock,
     EventCalendarMonthBlock,
+    BalanceSheetBlock,
     EventTableBlock,
     FinanceBalanceBlock,
     FinanceTransactionsBlock,
     FinesBlock,
+    IncomeStatementBlock,
     FormBlock,
     FormRow,
     ImageBlock,
@@ -43,6 +45,7 @@ from app.documents.model import (
     KpiTilesBlock,
     ListTableBlock,
     MatrixBlock,
+    MemberDirectoryBlock,
     MemberListBlock,
     Paragraph,
     ProtocolElementBlock,
@@ -174,6 +177,16 @@ def _member_list(spec, params, strings):
     return [MemberListBlock(**_fields(spec), table=TableData(columns=columns, groups=[TableGroup(rows=rows)]))]
 
 
+def _member_directory(spec, params, strings):
+    columns = [TableColumn(key="name", label_key="col.name", width="fill"), TableColumn(key="joined_at", label_key="col.joined")]
+    functions = [(_t(strings, "listColumn1"), [1, 2]), (_t(strings, "listColumn2"), [3, 4, 5])]
+    groups = [
+        TableGroup(label=label, rows=[TableRow(cells=[_text(_t(strings, f"person{index}")), _text(format_date(date(2019 + index, 1, 15)))]) for index in members])
+        for label, members in functions
+    ]
+    return [MemberDirectoryBlock(**_fields(spec), table=TableData(columns=columns, groups=groups))]
+
+
 def _signature_fields(spec, params, strings):
     fields = [SignatureField(label=field.label, name=field.name) for field in getattr(params, "fields", [])] or [SignatureField(), SignatureField()]
     return [SignatureFieldsBlock(**_fields(spec), fields=fields, with_place_date=getattr(params, "with_place_date", True))]
@@ -231,6 +244,28 @@ def _finance_transactions(spec, params, strings):
     return [FinanceTransactionsBlock(**_fields(spec), table=_amount_table(strings, subtotal=True))]
 
 
+def _statement_group(label_key: str, entries: list[tuple[str, float]], total: float) -> TableGroup:
+    rows = [TableRow(cells=[_text(name), Cell(k="amount", v=format_amount(value))]) for name, value in entries]
+    subtotal = [Cell(k="text", v="", note_key="label.subtotal"), Cell(k="amount", v=format_amount(total))]
+    return TableGroup(label_key=label_key, rows=rows, subtotal=subtotal)
+
+
+def _balance_sheet(spec, params, strings):
+    columns = [TableColumn(key="account", label_key="col.account", width="fill"), TableColumn(key="amount", label_key="col.amount", align="right")]
+    assets = _statement_group("label.assets", [("111 " + _t(strings, "account1"), 4360.0), ("112 " + _t(strings, "account2"), 7)], 4367.0)
+    liabilities = _statement_group("label.liabilities", [("221 " + _t(strings, "account1"), 1000.0), ("", 3367.0)], 4367.0)
+    totals = [Cell(k="text", v="", note_key="label.balanceCheck"), Cell(k="amount", v=format_amount(0))]
+    return [BalanceSheetBlock(**_fields(spec), table=TableData(columns=columns, groups=[assets, liabilities], totals=totals))]
+
+
+def _income_statement(spec, params, strings):
+    columns = [TableColumn(key="account", label_key="col.account", width="fill"), TableColumn(key="amount", label_key="col.amount", align="right")]
+    income = _statement_group("label.income", [("410 " + _t(strings, "account1"), 1800.0)], 1800.0)
+    expense = _statement_group("label.expense", [("310 " + _t(strings, "account2"), 933.0)], 933.0)
+    totals = [Cell(k="text", v="", note_key="label.result"), Cell(k="amount", v=format_amount(867.0))]
+    return [IncomeStatementBlock(**_fields(spec), table=TableData(columns=columns, groups=[income, expense], totals=totals))]
+
+
 def _fines(spec, params, strings):
     columns = [TableColumn(key="person", label_key="col.person", width="fill"), TableColumn(key="status", label_key="col.status"), TableColumn(key="amount", label_key="col.amount", align="right")]
     rows = [TableRow(cells=[_text(_t(strings, f"person{index}")), Cell(k="status", status="fineStatus.open" if index % 2 else "fineStatus.collected"), Cell(k="amount", v=format_amount(5 * index))]) for index in range(1, 4)]
@@ -268,6 +303,7 @@ SAMPLES: dict[str, SampleFn] = {
     "attendance": _attendance,
     "attendance_matrix": _attendance_matrix,
     "member_list": _member_list,
+    "member_directory": _member_directory,
     "signature_fields": _signature_fields,
     "attendance_sheet": _attendance_sheet,
     "todo_table": _todo_table_block,
@@ -277,6 +313,8 @@ SAMPLES: dict[str, SampleFn] = {
     "list_table": _list_table,
     "finance_balance": _finance_balance,
     "finance_transactions": _finance_transactions,
+    "balance_sheet": _balance_sheet,
+    "income_statement": _income_statement,
     "fines": _fines,
     "kpi_tiles": _kpis,
     "chart": _chart,

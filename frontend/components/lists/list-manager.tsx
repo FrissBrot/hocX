@@ -10,10 +10,12 @@ import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { StructuredListTable } from "@/components/lists/structured-list-table";
+import { EntryAssignmentActions } from "@/components/lists/entry-assignment-actions";
 import { HistoricalEditConfirmModal, HistoricalViewBanner, ReconstructionBanner } from "@/components/ui/historical-view-banner";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { formatDate } from "@/lib/utils/format";
 import { SearchInput } from "@/components/ui/search-input";
 import { browserApiFetch } from "@/lib/api/client";
@@ -412,6 +414,8 @@ export function ListManager({
               {definition.name} <span className="muted">{(entriesByList[definition.id] ?? []).length}</span>
               {!definition.is_active && <Badge variant="neutral">{t("inactive")}</Badge>}
               {definition.system_key ? <Badge variant="info">{t("profile.systemBadge")}</Badge> : null}
+              {(definition.classification ?? 1) > 1 ? <ClassificationBadge level={definition.classification ?? 2} /> : null}
+              {definition.review_hint ? <Badge variant="warning">{t("classification.reviewHint")}</Badge> : null}
               <span className="list-manager-dot" aria-hidden="true" />
             </button>
           ))}
@@ -551,6 +555,18 @@ export function ListManager({
                           ? deleteDraftEntry
                           : deleteHistoricalEntry
                     }
+                    entryActions={
+                      isLive && selectedList.show_in_profile
+                        ? (entryId) => (
+                            <EntryAssignmentActions
+                              listId={selectedList.id}
+                              entryId={entryId}
+                              stepUp={stepUpFor(selectedList.id)}
+                              onChanged={() => void reloadEntries(selectedList.id)}
+                            />
+                          )
+                        : undefined
+                    }
                   />
                 )
               )}
@@ -601,6 +617,7 @@ export function ListManager({
           binding={dialogFor === "new" ? null : bindingOf(dialogFor.id)}
           onClose={() => setDialogFor(null)}
           onSaved={handleSaved}
+          onClassificationChanged={(saved) => setLists((current) => current.map((item) => (item.id === saved.id ? { ...item, classification: saved.classification, can_lower: saved.can_lower, review_hint: saved.review_hint } : item)))}
         />
       ) : null}
 

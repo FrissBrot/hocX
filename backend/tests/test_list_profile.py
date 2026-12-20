@@ -259,6 +259,29 @@ def test_take_over_existing_list_keeps_circles_and_entries(db, org):
     assert exc.value.status_code == 409
 
 
+def test_function_list_preview_counts_people_and_bound_circles_read_only(db, org):
+    """1.18: Zahlen für die Rückfrage beim Wechsel; ändert nichts, fremde Listen wie unbekannte."""
+    circle = Circle(tenant_id=org.tenant.id, name="Kommissionsleitung")
+    db.add(circle)
+    db.flush()
+    manager = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.READING_CIRCLES_MANAGE}))
+    circle_source_service.bind_column(db, manager, circle, list_id=org.commissions.public_id, person_column="k2", filter_column=None, filter_value=None)
+    db.commit()
+    admin = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.SETTINGS_MANAGE}))
+    preview = profile_routes.get_function_list_preview(list_id=org.commissions.public_id, db=db, user=admin)
+    assert (preview.entries, preview.people, preview.circles) == (1, 1, 1)
+    db.expire_all()
+    assert db.get(ListDefinition, org.commissions.id).system_key is None
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.get_function_list_preview(list_id=org.commissions.public_id, db=db, user=org.editor)
+    assert exc.value.status_code == 403
+    foreign = make_list_definition(db, org.other.id, "Fremd", second_title="P", second_type="participants")
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.get_function_list_preview(list_id=foreign.public_id, db=db, user=admin)
+    assert exc.value.status_code == 404
+
+
 def test_function_list_setting_needs_settings_manage_and_own_tenant(db, org):
     with pytest.raises(HTTPException) as exc:
         profile_routes.get_function_list(db=db, user=org.editor)
@@ -417,3 +440,289 @@ def test_import_keeps_only_one_function_list(db, org):
     imported, _warnings = _export_import(db, org.tenant.id, new_name="Profil (doppelt)", before_import=lambda path: _rewrite_manifest(path, damage))
     assert db.scalar(select(func.count()).select_from(ListDefinition).where(
         ListDefinition.tenant_id == imported.id, ListDefinition.system_key.is_not(None))) == 1
+
+
+# ── Verlauf von Hand pflegen (1.18, P10) ───────────────────────────────────────────────────────
+
+from app.schemas.list_profile import (  # noqa: E402
+    AssignmentDateCorrection, AssignmentHistoryCreate, AssignmentSuccessionCreate,
+)
+from app.services import people_block_service  # noqa: E402
+
+
+def _close_annas_row(db, org):
+    """Anna aus der laufenden Besetzung nehmen → ihre Zeile wird heute beendet (bleibt lesbar)."""
+    _enable(db, org)
+    list_routes.patch_entry(list_entry_id=org.finance.public_id, payload=ListEntryUpdate(values={"k2": _people(org.beat)}),
+                            db=db, user=org.editor)
+    return next(r for r in _rows(db, org.commissions) if r.user_id == org.anna.id and r.valid_to is not None)
+
+
+def test_correct_finished_row_sets_both_dates_and_stamps_editor(db, org):
+    row = _close_annas_row(db, org)
+    out = profile_routes.patch_assignment(
+        assignment_id=row.public_id,
+        payload=AssignmentDateCorrection(valid_from=date(2024, 1, 1), valid_to=date(2024, 6, 30), note="korrigiert"),
+        db=db, user=org.editor,
+    )
+    assert (out.valid_from, out.valid_to, out.current, out.origin) == (date(2024, 1, 1), date(2024, 6, 30), False, "sync")
+    db.refresh(row)
+    assert (row.valid_from, row.valid_to, row.edited_by, row.note) == (date(2024, 1, 1), date(2024, 6, 30), org.cora.id, "korrigiert")
+
+
+def test_correct_running_row_stores_manual_from_and_rejects_valid_to(db, org):
+    _enable(db, org)
+    running = next(r for r in _rows(db, org.commissions) if r.valid_to is None)
+    out = profile_routes.patch_assignment(
+        assignment_id=running.public_id, payload=AssignmentDateCorrection(valid_from=date(2025, 3, 1)), db=db, user=org.editor,
+    )
+    assert out.valid_from == date(2025, 3, 1) and out.current is True
+    db.refresh(running)
+    assert running.manual_valid_from == date(2025, 3, 1) and running.valid_from is None  # valid_from (sync) bleibt
+    # Laufende Zeile: valid_to lässt sich nicht setzen
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.patch_assignment(assignment_id=running.public_id, payload=AssignmentDateCorrection(valid_to=date(2026, 1, 1)),
+                                        db=db, user=org.editor)
+    assert exc.value.status_code == 422 and _code(exc) == "assignment_running_valid_to"
+
+
+def test_manual_from_has_precedence_in_visible_rows_and_survives_nightly(db, org):
+    _enable(db, org)
+    running = next(r for r in _rows(db, org.commissions) if r.valid_to is None)
+    profile_routes.patch_assignment(assignment_id=running.public_id, payload=AssignmentDateCorrection(valid_from=date(2025, 3, 1)),
+                                    db=db, user=org.editor)
+    view = profile_routes.get_participant_assignments(participant_id=org.anna.public_id, history=False, db=db, user=org.editor)
+    row = next(r for r in view if r["value"] == "Finanzen")
+    assert row["valid_from"] == date(2025, 3, 1) and row["assignment_id"] is not None and row["can_edit"] is True
+    # Nachtlauf lässt manual_valid_from stehen
+    list_profile_service.sync_definition(db, org.commissions)
+    db.refresh(running)
+    assert running.manual_valid_from == date(2025, 3, 1)
+
+
+def test_reader_sees_no_assignment_id(db, org):
+    _enable(db, org)
+    db.commit()
+    view = profile_routes.get_participant_assignments(participant_id=org.anna.public_id, history=False, db=db, user=org.reader)
+    assert view and all(r["assignment_id"] is None and r["can_edit"] is False for r in view)
+
+
+def test_hitobito_managed_entry_marks_row_and_locks_edit(db, org):
+    # P6/P10: ist der zugrunde liegende Eintrag aus hitobito, zeigt die Read-API ``managed`` und
+    # sperrt die Pflege je Zeile, auch mit meetings.edit (Schreibwege lehnen ohnehin mit 409 ab).
+    _enable(db, org)
+    normal = profile_routes.get_participant_assignments(participant_id=org.anna.public_id, history=False, db=db, user=org.editor)
+    row = next(r for r in normal if r["value"] == "Finanzen")
+    assert row["managed"] is False and row["can_edit"] is True and row["origin"] == "sync"
+    org.finance.source = "hitobito"
+    db.commit()
+    managed = profile_routes.get_participant_assignments(participant_id=org.anna.public_id, history=False, db=db, user=org.editor)
+    row = next(r for r in managed if r["value"] == "Finanzen")
+    assert row["managed"] is True and row["can_edit"] is False and row["origin"] == "sync"
+
+
+def test_add_history_past_occupancy_as_manual(db, org):
+    _enable(db, org)
+    out = profile_routes.add_assignment_history(
+        list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                        valid_from=date(2020, 1, 1), valid_to=date(2021, 1, 1), note="Archiv"),
+        db=db, user=org.editor,
+    )
+    assert out.origin == "manual" and out.current is False
+    row = next(r for r in _rows(db, org.commissions) if r.origin == "manual")
+    assert (row.user_id, row.label_text, row.note, row.list_entry_id) == (org.beat.id, "Finanzen", "Archiv", org.finance.id)
+
+
+def test_add_history_free_label_without_entry(db, org):
+    _enable(db, org)
+    profile_routes.add_assignment_history(
+        list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, label="Alt-Kassier", valid_from=date(2019, 1, 1), valid_to=date(2019, 12, 31)),
+        db=db, user=org.editor,
+    )
+    row = next(r for r in _rows(db, org.commissions) if r.origin == "manual")
+    assert row.list_entry_id is None and row.label_text == "Alt-Kassier"
+
+
+def test_add_history_rejects_future_and_missing_label(db, org):
+    _enable(db, org)
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+            payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                            valid_from=date(2020, 1, 1), valid_to=swiss_today()), db=db, user=org.editor)
+    assert _code(exc) == "history_not_past"
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+            payload=AssignmentHistoryCreate(person_id=org.beat.public_id, valid_from=date(2019, 1, 1), valid_to=date(2019, 6, 1)),
+            db=db, user=org.editor)
+    assert _code(exc) == "history_label_required"
+
+
+def test_add_history_rejects_overlap(db, org):
+    _enable(db, org)
+    base = dict(person_id=org.beat.public_id, entry_id=org.finance.public_id)
+    profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(**base, valid_from=date(2020, 1, 1), valid_to=date(2021, 1, 1)), db=db, user=org.editor)
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+            payload=AssignmentHistoryCreate(**base, valid_from=date(2020, 6, 1), valid_to=date(2020, 9, 1)), db=db, user=org.editor)
+    assert exc.value.status_code == 409 and _code(exc) == "assignment_overlap"
+
+
+def test_delete_only_manual_rows(db, org):
+    sync_row = _close_annas_row(db, org)
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.delete_assignment(assignment_id=sync_row.public_id, db=db, user=org.editor)
+    assert exc.value.status_code == 409 and _code(exc) == "assignment_not_manual"
+    out = profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                        valid_from=date(2018, 1, 1), valid_to=date(2018, 6, 1)), db=db, user=org.editor)
+    profile_routes.delete_assignment(assignment_id=out.assignment_id, db=db, user=org.editor)
+    assert not any(r.origin == "manual" for r in _rows(db, org.commissions))
+
+
+def test_nightly_leaves_manual_rows_untouched(db, org):
+    _enable(db, org)
+    profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                        valid_from=date(2017, 1, 1), valid_to=date(2017, 6, 1)), db=db, user=org.editor)
+    before = {r.id: (r.origin, r.valid_from, r.valid_to) for r in _rows(db, org.commissions)}
+    list_profile_service.run_job(db)
+    after = {r.id: (r.origin, r.valid_from, r.valid_to) for r in _rows(db, org.commissions)}
+    manual = next(r for r in _rows(db, org.commissions) if r.origin == "manual")
+    assert before[manual.id] == after[manual.id] == ("manual", date(2017, 1, 1), date(2017, 6, 1))
+
+
+def test_succession_writes_list_and_journal(db, org):
+    _enable(db, org)
+    d = date(2026, 6, 1)
+    result = profile_routes.record_succession(
+        list_id=org.commissions.public_id, entry_id=org.finance.public_id,
+        payload=AssignmentSuccessionCreate(from_user=org.anna.public_id, to_user=org.beat.public_id, on_date=d, note="Übergabe"),
+        db=db, user=org.editor,
+    )
+    assert (result.closed, result.opened) == (1, 1)
+    entry = db.get(ListEntry, org.finance.id)
+    assert entry.values_json["k2"]["participant_ids"] == [org.beat.id]
+    rows = {r.user_id: r for r in _rows(db, org.commissions)}
+    # A3 (Entscheid 18.12.): Vorgänger A endet am Vortag (D-1), Nachfolge B beginnt an D - keine
+    # scheinbare Ein-Tages-Doppelbesetzung an D (valid_to wird inklusiv angezeigt).
+    assert rows[org.anna.id].valid_to == d - timedelta(days=1) and rows[org.anna.id].origin == "sync"
+    assert rows[org.beat.id].valid_to is None and rows[org.beat.id].manual_valid_from == d
+
+
+def test_succession_rejects_change_on_predecessors_start_day(db, org):
+    """Randfall A3: Stichtag == Beginn von A. A würde am Vortag seines eigenen Beginns enden (leere
+    Zeitspanne) -> ablehnen, ohne die Liste zu verändern."""
+    _enable(db, org)
+    running = next(r for r in _rows(db, org.commissions) if r.user_id == org.anna.id and r.valid_to is None)
+    start = date(2026, 3, 1)
+    running.valid_from = start
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.record_succession(
+            list_id=org.commissions.public_id, entry_id=org.finance.public_id,
+            payload=AssignmentSuccessionCreate(from_user=org.anna.public_id, to_user=org.beat.public_id, on_date=start),
+            db=db, user=org.editor,
+        )
+    assert exc.value.status_code == 422 and _code(exc) == "succession_date_equals_start"
+    # Liste unverändert: Anna weiterhin laufend, Eintrag trägt noch Anna.
+    db.refresh(running)
+    assert running.valid_to is None
+    assert db.get(ListEntry, org.finance.id).values_json["k2"]["participant_ids"] == [org.anna.id]
+
+
+def test_succession_leaves_plain_fall_on_event_day(db, org):
+    """Regression: der systemweite Abgleich (Wegfall einer Person per patch_entry) beendet weiterhin
+    am Ereignistag (valid_to == heute), nicht am Vortag - nur der Nachfolge-Pfad weicht ab (D-1)."""
+    row = _close_annas_row(db, org)
+    assert row.valid_to == swiss_today() and row.origin == "sync"
+
+
+def test_succession_requires_mfa_on_bound_list(db, org):
+    _enable(db, org)
+    circle = Circle(tenant_id=org.tenant.id, name="Leitungskreis")
+    db.add(circle)
+    db.flush()
+    manager = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.READING_CIRCLES_MANAGE}))
+    circle_source_service.bind_column(db, manager, circle, list_id=org.commissions.public_id, person_column="k2", filter_column=None, filter_value=None)
+    db.commit()
+    no_mfa = make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.READING_CIRCLES_MANAGE})
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.record_succession(list_id=org.commissions.public_id, entry_id=org.finance.public_id,
+            payload=AssignmentSuccessionCreate(from_user=org.anna.public_id, to_user=org.beat.public_id, on_date=date(2026, 6, 1)),
+            db=db, user=no_mfa)
+    assert exc.value.status_code == 403 and _code(exc) == "list_bound_mfa_required"
+
+
+def test_foreign_tenant_assignment_is_not_found(db, org):
+    row = _close_annas_row(db, org)
+    stranger_editor = _proof(make_current_user(org.other.id, user_id=org.stranger.id, permissions=EDIT))
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.patch_assignment(assignment_id=row.public_id, payload=AssignmentDateCorrection(valid_from=date(2024, 1, 1), valid_to=date(2024, 2, 1)),
+                                        db=db, user=stranger_editor)
+    assert exc.value.status_code == 404
+
+
+def test_export_restore_carries_manual_columns(db, org):
+    _enable(db, org)
+    profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                        valid_from=date(2016, 1, 1), valid_to=date(2016, 6, 1), note="alt"), db=db, user=org.editor)
+    exported = list_profile_service.export_rows(db, org.tenant.id, lambda uid: uid)
+    manual = next(r for r in exported if r["origin"] == "manual")
+    assert manual["note"] == "alt" and manual["manual_valid_from"] is None
+    # Nur die beendete manual-Zeile zurückspielen (eine laufende Zeile doppelt wäre eine Kollision);
+    # Identitäts-Abbildungen am selben Mandanten.
+    only_manual = [r for r in exported if r["origin"] == "manual"]
+    count = list_profile_service.restore_rows(db, org.tenant.id, only_manual, list_map={org.commissions.id: org.commissions.id},
+                                              entry_map={org.finance.id: org.finance.id}, user_id_for=lambda uid: uid)
+    assert count == 1
+    restored = db.scalars(select(ListAssignment).where(ListAssignment.origin == "manual", ListAssignment.note == "alt")).all()
+    assert len(restored) == 2 and all(r.valid_to == date(2016, 6, 1) for r in restored)
+
+
+def test_stichtag_person_block_shows_backdated_history(db, org):
+    _enable(db, org)
+    profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                        valid_from=date(2015, 1, 1), valid_to=date(2016, 1, 1)), db=db, user=org.editor)
+    at = people_block_service._assignments_at(db, org.tenant.id, {org.commissions.id}, date(2015, 6, 1))
+    users = [r.user_id for r in at.get(org.commissions.id, [])]
+    assert org.beat.id in users
+
+
+def test_entry_is_managed_placeholder_is_false(db, org):
+    assert list_profile_service.entry_is_managed(db.get(ListEntry, org.finance.id)) is False
+
+
+def test_entry_history_lists_rows_for_entry(db, org):
+    _enable(db, org)
+    profile_routes.add_assignment_history(list_id=org.commissions.public_id,
+        payload=AssignmentHistoryCreate(person_id=org.beat.public_id, entry_id=org.finance.public_id,
+                                        valid_from=date(2014, 1, 1), valid_to=date(2015, 1, 1)), db=db, user=org.editor)
+    rows = profile_routes.get_entry_assignments(list_id=org.commissions.public_id, entry_id=org.finance.public_id, db=db, user=org.editor)
+    users = {r["person_id"] for r in rows}
+    assert org.anna.public_id in users and org.beat.public_id in users
+    # laufende Zeile zuerst
+    assert rows[0]["current"] is True
+
+
+def test_recorrecting_a_closed_row_clears_stale_manual_from(db, org):
+    """B1: eine laufende Zeile korrigiert (manual_valid_from gesetzt), dann beendet; die erneute
+    Korrektur der beendeten Zeile setzt valid_from autoritativ und löscht manual_valid_from."""
+    _enable(db, org)
+    running = next(r for r in _rows(db, org.commissions) if r.valid_to is None)
+    profile_routes.patch_assignment(assignment_id=running.public_id, payload=AssignmentDateCorrection(valid_from=date(2025, 3, 1)),
+                                    db=db, user=org.editor)
+    # Person entfernen → Zeile wird heute beendet (origin bleibt sync, manual_valid_from bleibt vorerst)
+    list_routes.patch_entry(list_entry_id=org.finance.public_id, payload=ListEntryUpdate(values={"k2": _people(org.beat)}), db=db, user=org.editor)
+    db.refresh(running)
+    assert running.valid_to is not None and running.manual_valid_from == date(2025, 3, 1)
+    out = profile_routes.patch_assignment(
+        assignment_id=running.public_id,
+        payload=AssignmentDateCorrection(valid_from=date(2024, 1, 1), valid_to=date(2024, 12, 31)), db=db, user=org.editor)
+    assert out.valid_from == date(2024, 1, 1)  # nicht der alte manual-Wert
+    db.refresh(running)
+    assert running.manual_valid_from is None and running.valid_from == date(2024, 1, 1)

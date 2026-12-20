@@ -9,7 +9,7 @@ from datetime import date
 
 from sqlalchemy import func, or_, select
 
-from app.documents.catalog import BlockSpec, ChartParams, KpiTilesParams, StatTableParams
+from app.documents.catalog import FD_CHART_TYPES, BlockSpec, ChartParams, KpiTilesParams, StatTableParams
 from app.documents.context import BuildContext, format_amount, format_number, format_percent
 from app.documents.model import ChartBlock, ChartSeries, KpiTile, KpiTilesBlock, StatTableBlock, TableData, TableGroup, TableRow
 from app.documents.providers.common import amount_cell, col, sort_key, spec_fields, text_cell
@@ -18,7 +18,7 @@ from app.models import Event, Participant, Protocol
 from app.services import statistics_common as stats
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
-FINANCE_CHARTS = {"finance_by_month", "fines_by_participant", "fines_by_type"}
+FINANCE_CHARTS = {"finance_by_month", "fines_by_participant", "fines_by_type"} | set(FD_CHART_TYPES)
 FINANCE_TABLES = {"fines_by_participant", "finance_by_month"}
 FINANCE_TILES = {"finesTotal"}
 FINE_KPIS = FINANCE_TILES  # Bussen-Kennzahlen (catalog.FINE_KPIS)
@@ -198,6 +198,10 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
         else:
             value_format = "decimal"
             series = [ChartSeries(label_key="chart.avgParticipants", values=[group["avg"] for group in groups], tone="secondary")]
+    elif chart in FD_CHART_TYPES:
+        # Finanz-Diagramme (FD, 1.18): buch-fähig über services/finance_charts; Werte beim Abschluss
+        # eingefroren (Bezug ctx.today). Beträge in Rappen -> Einheiten (/100) für value_format "amount".
+        kind, horizontal, value_format, categories, category_keys, series = _finance_chart(ctx, params)
 
     return [
         ChartBlock(
@@ -211,6 +215,79 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
             value_format=value_format,
         )
     ]
+
+
+def _rp(rappen: int | None) -> float:
+    """Rappen -> Währungseinheiten (float) für value_format «amount»."""
+    return (rappen or 0) / 100
+
+
+def _finance_chart(ctx: BuildContext, params: ChartParams):
+    """Finanz-Diagramm (FD) für den PDF-Baustein aus der einen Datenquelle (services/finance_charts).
+    Buch = ``params.book`` (sonst Standard-Buch) bzw. konsolidiert; Bezug ``ctx.today`` (eingefroren
+    beim Abschluss). Rückgabe: ``(kind, horizontal, value_format, categories, series)``."""
+    from app.services import finance_book_service, finance_charts
+    from sqlalchemy import select as _select
+    from app.models.entities import Tenant as _Tenant
+
+    all_books = finance_book_service.list_books(ctx.db, ctx.tenant_id)
+    currency = ctx.db.scalar(_select(_Tenant.finance_currency).where(_Tenant.id == ctx.tenant_id)) or "CHF"
+    consolidated = bool(getattr(params, "consolidated", False))
+    if consolidated:
+        target = [b for b in all_books if b.method == "double" and b.currency == currency]
+    else:
+        book = finance_book_service.resolve_book(ctx.db, ctx.tenant_id, params.book) if params.book else finance_book_service.get_default(ctx.db, ctx.tenant_id)
+        target = [book] if book is not None else []
+        if book is not None:
+            currency = book.currency
+    data = finance_charts.compute(
+        ctx.db, ctx.tenant_id, books=target, consolidated=consolidated, all_books=all_books, currency=currency, today=ctx.today
+    )
+    chart = params.chart_type
+
+    if chart == "finance_group_year":
+        points = list(data.group_year.income) + list(data.group_year.expense)
+        categories = [p.name for p in points]
+        series = [
+            ChartSeries(label_key="chart.current", values=[_rp(p.current_rappen) for p in points], tone="primary"),
+            ChartSeries(label_key="chart.prior", values=[_rp(p.prior_rappen) for p in points], tone="secondary"),
+        ]
+        return "bar", True, "amount", categories, [], series
+
+    if chart == "finance_month_trend":
+        categories = [_month_label(p.month) for p in data.month_trend]
+        series = [
+            ChartSeries(label_key="chart.current", values=[_rp(p.current_net_rappen) for p in data.month_trend], tone="primary"),
+            ChartSeries(label_key="chart.prior", values=[_rp(p.prior_net_rappen) for p in data.month_trend], tone="secondary"),
+        ]
+        return "line", False, "amount", categories, [], series
+
+    if chart == "finance_projection":
+        proj = data.projection
+        if proj is None:
+            return "bar", False, "amount", [], [], []
+        categories = ["income", "expenses", "result"]
+        to_date = [_rp(proj.income_to_date_rappen), _rp(proj.expense_to_date_rappen), _rp(proj.result_to_date_rappen)]
+        projected = [_rp(proj.income_projected_rappen), _rp(proj.expense_projected_rappen), _rp(proj.result_projected_rappen)]
+        series = [
+            ChartSeries(label_key="chart.toDate", values=to_date, tone="secondary"),
+            ChartSeries(label_key="chart.projected", values=projected, tone="primary"),
+        ]
+        # category_keys werden von provide_chart nicht gesetzt; der Baustein nutzt die Kategorie-Labels.
+        return "bar", False, "amount", ["income", "expenses", "result"], ["chart.income", "chart.expenses", "chart.result"], series
+
+    if chart == "finance_open_items":
+        categories = [_month_label(p.month) for p in data.open_items]
+        series = [
+            ChartSeries(label_key="chart.overdue", values=[_rp(p.overdue_rappen) for p in data.open_items], tone="danger"),
+            ChartSeries(label_key="chart.open", values=[_rp(p.open_rappen) for p in data.open_items], tone="warning"),
+        ]
+        return "stacked_bar", False, "amount", categories, [], series
+
+    # finance_account_balance
+    categories = [(f"{p.book_name}: {p.account_name}" if p.book_name else p.account_name) for p in data.account_balances]
+    series = [ChartSeries(label_key="chart.balance", values=[_rp(p.balance_rappen) for p in data.account_balances], tone="primary")]
+    return "bar", True, "amount", categories, [], series
 
 
 def _protocol_count(ctx: BuildContext, bounds) -> int:

@@ -104,7 +104,13 @@ def responsible_list_definition_ids(db: Session, protocol_id: int) -> set[int]:
     ids.discard(0)
     if not ids:
         return set()
-    return set(db.scalars(select(ListDefinition.id).where(ListDefinition.id.in_(ids), ListDefinition.tenant_id == tenant_id)))
+    from app.services import content_access
+
+    # Vertrauliche Listen (1.18, P5) tragen keine Verantwortlichen: nicht beobachten (keine IDs an Editoren)
+    return set(db.scalars(select(ListDefinition.id).where(
+        ListDefinition.id.in_(ids), ListDefinition.tenant_id == tenant_id,
+        content_access.effective_level_expr(ListDefinition) <= content_access.INTERNAL,
+    )))
 
 
 def resolve_responsible_label(

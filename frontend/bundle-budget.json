@@ -2,9 +2,9 @@
   "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400 = Abnahme-Grenze). Anheben nur begründet im Commit.",
   "routes": {
     "/": {
-      "js_gzip_kb": 311,
-      "css_gzip_kb": 51,
-      "css_raw_kb": 300
+      "js_gzip_kb": 318,
+      "css_gzip_kb": 52,
+      "css_raw_kb": 311
     },
     "/_global-error": {
       "js_gzip_kb": 188,
@@ -12,782 +12,842 @@
       "css_raw_kb": 261
     },
     "/_not-found": {
-      "js_gzip_kb": 211,
+      "js_gzip_kb": 215,
       "css_gzip_kb": 43,
       "css_raw_kb": 261
     },
     "/abgabe/verwalten": {
-      "js_gzip_kb": 220,
+      "js_gzip_kb": 226,
       "css_gzip_kb": 43,
       "css_raw_kb": 261
     },
     "/admin/(console)": {
-      "js_gzip_kb": 241,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/account": {
-      "js_gzip_kb": 237,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/admins": {
-      "js_gzip_kb": 242,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/analytics": {
-      "js_gzip_kb": 239,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/assistant": {
       "js_gzip_kb": 250,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/account": {
+      "js_gzip_kb": 245,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/admins": {
+      "js_gzip_kb": 249,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/analytics": {
+      "js_gzip_kb": 248,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/assistant": {
+      "js_gzip_kb": 262,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
     },
     "/admin/(console)/audit": {
-      "js_gzip_kb": 233,
+      "js_gzip_kb": 242,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/backups": {
-      "js_gzip_kb": 267,
+      "js_gzip_kb": 275,
       "css_gzip_kb": 67,
       "css_raw_kb": 400
     },
     "/admin/(console)/cashflow": {
-      "js_gzip_kb": 253,
+      "js_gzip_kb": 259,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/claude-access": {
-      "js_gzip_kb": 240,
+      "js_gzip_kb": 248,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/cloud-imports": {
-      "js_gzip_kb": 240,
+      "js_gzip_kb": 248,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/document-templates": {
-      "js_gzip_kb": 237,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/domains": {
-      "js_gzip_kb": 244,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/error-logs": {
-      "js_gzip_kb": 243,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/jobs": {
-      "js_gzip_kb": 243,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/legal": {
-      "js_gzip_kb": 251,
-      "css_gzip_kb": 64,
-      "css_raw_kb": 385
-    },
-    "/admin/(console)/maintenance": {
       "js_gzip_kb": 246,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/domains": {
+      "js_gzip_kb": 252,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/error-logs": {
+      "js_gzip_kb": 252,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/jobs": {
+      "js_gzip_kb": 250,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/legal": {
+      "js_gzip_kb": 258,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 386
+    },
+    "/admin/(console)/maintenance": {
+      "js_gzip_kb": 255,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
     },
     "/admin/(console)/nonprofit": {
       "js_gzip_kb": 250,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/notifications": {
-      "js_gzip_kb": 233,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/operations/delivery": {
-      "js_gzip_kb": 241,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/package-requests": {
-      "js_gzip_kb": 250,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/plans": {
-      "js_gzip_kb": 252,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/privacy-breaches": {
-      "js_gzip_kb": 253,
+      "js_gzip_kb": 242,
       "css_gzip_kb": 63,
       "css_raw_kb": 381
     },
-    "/admin/(console)/security": {
+    "/admin/(console)/operations/delivery": {
+      "js_gzip_kb": 250,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/package-requests": {
+      "js_gzip_kb": 245,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/plans": {
+      "js_gzip_kb": 260,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/privacy-breaches": {
       "js_gzip_kb": 262,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 382
+    },
+    "/admin/(console)/security": {
+      "js_gzip_kb": 270,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/security/alerts": {
-      "js_gzip_kb": 241,
+      "js_gzip_kb": 250,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/security/audit": {
-      "js_gzip_kb": 257,
+      "js_gzip_kb": 266,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/security/blocks": {
-      "js_gzip_kb": 244,
+      "js_gzip_kb": 251,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/security/events": {
-      "js_gzip_kb": 256,
+      "js_gzip_kb": 264,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/security/incidents": {
-      "js_gzip_kb": 260,
+      "js_gzip_kb": 268,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/security/policy": {
-      "js_gzip_kb": 235,
+      "js_gzip_kb": 244,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/admin/(console)/settings/integrations": {
-      "js_gzip_kb": 237,
+      "js_gzip_kb": 246,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/settings/notifications": {
-      "js_gzip_kb": 246,
+      "js_gzip_kb": 253,
       "css_gzip_kb": 63,
       "css_raw_kb": 381
     },
     "/admin/(console)/settings/security": {
-      "js_gzip_kb": 237,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/settings/system": {
-      "js_gzip_kb": 237,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/storage": {
-      "js_gzip_kb": 253,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/storage-usage": {
-      "js_gzip_kb": 240,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/system": {
-      "js_gzip_kb": 242,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/tenants": {
-      "js_gzip_kb": 253,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 380
-    },
-    "/admin/(console)/tenants/[id]": {
       "js_gzip_kb": 246,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/settings/system": {
+      "js_gzip_kb": 246,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/storage": {
+      "js_gzip_kb": 260,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/storage-usage": {
+      "js_gzip_kb": 249,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/system": {
+      "js_gzip_kb": 251,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/tenants": {
+      "js_gzip_kb": 260,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
+    },
+    "/admin/(console)/tenants/[id]": {
+      "js_gzip_kb": 254,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/activity": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/domains": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/features": {
-      "js_gzip_kb": 248,
+      "js_gzip_kb": 256,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/profile": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/security": {
-      "js_gzip_kb": 248,
+      "js_gzip_kb": 256,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/storage": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/subscription": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/technical": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/usage": {
-      "js_gzip_kb": 248,
+      "js_gzip_kb": 256,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/users": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 282,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/tenants/[id]/verification": {
-      "js_gzip_kb": 247,
+      "js_gzip_kb": 257,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/upload-pipeline": {
-      "js_gzip_kb": 255,
+      "js_gzip_kb": 265,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/users": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 279,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/(console)/verifications": {
-      "js_gzip_kb": 240,
+      "js_gzip_kb": 249,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/admin/login": {
-      "js_gzip_kb": 216,
+      "js_gzip_kb": 221,
       "css_gzip_kb": 63,
-      "css_raw_kb": 380
+      "css_raw_kb": 381
     },
     "/agenda": {
-      "js_gzip_kb": 264,
+      "js_gzip_kb": 288,
       "css_gzip_kb": 44,
       "css_raw_kb": 263
     },
     "/auth/bridge": {
-      "js_gzip_kb": 213,
+      "js_gzip_kb": 218,
       "css_gzip_kb": 43,
       "css_raw_kb": 261
     },
     "/auth/confirm-email": {
-      "js_gzip_kb": 214,
+      "js_gzip_kb": 221,
       "css_gzip_kb": 47,
       "css_raw_kb": 279
     },
     "/auth/email-change-veto": {
-      "js_gzip_kb": 214,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 47,
       "css_raw_kb": 279
     },
     "/auth/factor-veto": {
-      "js_gzip_kb": 214,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 47,
       "css_raw_kb": 279
     },
     "/auth/forgot-password": {
-      "js_gzip_kb": 220,
+      "js_gzip_kb": 225,
       "css_gzip_kb": 45,
       "css_raw_kb": 272
     },
     "/auth/set-password": {
-      "js_gzip_kb": 239,
+      "js_gzip_kb": 245,
       "css_gzip_kb": 47,
       "css_raw_kb": 279
     },
     "/auth/set-password/faktor": {
-      "js_gzip_kb": 244,
+      "js_gzip_kb": 245,
       "css_gzip_kb": 47,
       "css_raw_kb": 279
     },
     "/auth/set-password/fertig": {
-      "js_gzip_kb": 244,
+      "js_gzip_kb": 245,
       "css_gzip_kb": 47,
       "css_raw_kb": 279
     },
     "/claude-connect": {
-      "js_gzip_kb": 230,
+      "js_gzip_kb": 236,
       "css_gzip_kb": 51,
       "css_raw_kb": 307
     },
     "/connections/apple-profile": {
-      "js_gzip_kb": 242,
+      "js_gzip_kb": 247,
       "css_gzip_kb": 52,
-      "css_raw_kb": 311
+      "css_raw_kb": 310
     },
     "/cycles": {
-      "js_gzip_kb": 276,
+      "js_gzip_kb": 303,
       "css_gzip_kb": 44,
       "css_raw_kb": 263
     },
     "/documents": {
-      "js_gzip_kb": 353,
+      "js_gzip_kb": 299,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/documents/assets": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 292,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/documents/brand": {
-      "js_gzip_kb": 354,
+      "js_gzip_kb": 308,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/documents/components": {
-      "js_gzip_kb": 211,
+      "js_gzip_kb": 215,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/documents/exports": {
-      "js_gzip_kb": 346,
+      "js_gzip_kb": 292,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/documents/protocols": {
-      "js_gzip_kb": 211,
+      "js_gzip_kb": 215,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/documents/templates/[id]": {
-      "js_gzip_kb": 404,
+      "js_gzip_kb": 375,
       "css_gzip_kb": 72,
       "css_raw_kb": 400
     },
     "/elements": {
-      "js_gzip_kb": 575,
+      "js_gzip_kb": 529,
       "css_gzip_kb": 69,
       "css_raw_kb": 400
     },
     "/events": {
-      "js_gzip_kb": 308,
-      "css_gzip_kb": 52,
-      "css_raw_kb": 300
+      "js_gzip_kb": 337,
+      "css_gzip_kb": 53,
+      "css_raw_kb": 308
     },
     "/events/activities": {
-      "js_gzip_kb": 270,
-      "css_gzip_kb": 70,
+      "js_gzip_kb": 295,
+      "css_gzip_kb": 71,
       "css_raw_kb": 400
     },
     "/files": {
-      "js_gzip_kb": 303,
+      "js_gzip_kb": 322,
       "css_gzip_kb": 63,
       "css_raw_kb": 378
     },
     "/files/import": {
-      "js_gzip_kb": 289,
+      "js_gzip_kb": 314,
       "css_gzip_kb": 68,
       "css_raw_kb": 400
     },
     "/files/trash": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 287,
       "css_gzip_kb": 63,
       "css_raw_kb": 378
     },
     "/files/uploads": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 370,
       "css_gzip_kb": 63,
-      "css_raw_kb": 379
+      "css_raw_kb": 378
     },
     "/files/uploads/[id]": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 370,
       "css_gzip_kb": 63,
-      "css_raw_kb": 379
+      "css_raw_kb": 378
     },
     "/finances": {
+      "js_gzip_kb": 328,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/accounts": {
       "js_gzip_kb": 294,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 284
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/assets": {
+      "js_gzip_kb": 297,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 293
+    },
+    "/finances/bank": {
+      "js_gzip_kb": 294,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 294
+    },
+    "/finances/budget": {
+      "js_gzip_kb": 293,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/dues": {
+      "js_gzip_kb": 296,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 295
     },
     "/finances/events/[eventId]": {
-      "js_gzip_kb": 303,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 284
+      "js_gzip_kb": 312,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/handover": {
+      "js_gzip_kb": 295,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/invoices": {
+      "js_gzip_kb": 302,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 297
+    },
+    "/finances/journal": {
+      "js_gzip_kb": 298,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/payment-orders": {
+      "js_gzip_kb": 296,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 293
+    },
+    "/finances/project-budget": {
+      "js_gzip_kb": 294,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/reports": {
+      "js_gzip_kb": 295,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
+    },
+    "/finances/task-package-budget": {
+      "js_gzip_kb": 293,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
     },
     "/finances/years": {
-      "js_gzip_kb": 294,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 284
+      "js_gzip_kb": 299,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 292
     },
     "/fine-settings": {
-      "js_gzip_kb": 277,
+      "js_gzip_kb": 302,
       "css_gzip_kb": 46,
       "css_raw_kb": 279
     },
     "/fines": {
-      "js_gzip_kb": 286,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 300
+      "js_gzip_kb": 316,
+      "css_gzip_kb": 52,
+      "css_raw_kb": 308
     },
     "/google-picker": {
-      "js_gzip_kb": 215,
+      "js_gzip_kb": 220,
       "css_gzip_kb": 47,
       "css_raw_kb": 290
     },
     "/lists": {
-      "js_gzip_kb": 302,
+      "js_gzip_kb": 328,
       "css_gzip_kb": 49,
-      "css_raw_kb": 288
+      "css_raw_kb": 290
     },
     "/login": {
-      "js_gzip_kb": 239,
+      "js_gzip_kb": 245,
       "css_gzip_kb": 45,
       "css_raw_kb": 272
     },
     "/maintenance": {
-      "js_gzip_kb": 216,
+      "js_gzip_kb": 220,
       "css_gzip_kb": 44,
       "css_raw_kb": 266
     },
-    "/my-events": {
-      "js_gzip_kb": 285,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 279
+    "/my-invoices": {
+      "js_gzip_kb": 287,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 268
     },
     "/my-tasks": {
-      "js_gzip_kb": 312,
+      "js_gzip_kb": 346,
       "css_gzip_kb": 47,
       "css_raw_kb": 282
     },
     "/notifications": {
-      "js_gzip_kb": 262,
+      "js_gzip_kb": 286,
       "css_gzip_kb": 44,
-      "css_raw_kb": 266
+      "css_raw_kb": 265
     },
     "/overload": {
-      "js_gzip_kb": 214,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 43,
       "css_raw_kb": 261
     },
     "/participants": {
-      "js_gzip_kb": 306,
+      "js_gzip_kb": 329,
       "css_gzip_kb": 50,
       "css_raw_kb": 304
     },
     "/participants/[id]": {
-      "js_gzip_kb": 281,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 304
+      "js_gzip_kb": 311,
+      "css_gzip_kb": 52,
+      "css_raw_kb": 312
     },
     "/pdf-loading": {
-      "js_gzip_kb": 211,
-      "css_gzip_kb": 44,
+      "js_gzip_kb": 215,
+      "css_gzip_kb": 45,
       "css_raw_kb": 268
     },
     "/photos": {
-      "js_gzip_kb": 340,
+      "js_gzip_kb": 362,
       "css_gzip_kb": 62,
       "css_raw_kb": 372
     },
     "/photos/activities": {
-      "js_gzip_kb": 270,
+      "js_gzip_kb": 215,
       "css_gzip_kb": 61,
-      "css_raw_kb": 370
+      "css_raw_kb": 369
     },
     "/photos/activities/[id]": {
-      "js_gzip_kb": 340,
+      "js_gzip_kb": 362,
       "css_gzip_kb": 62,
       "css_raw_kb": 372
     },
     "/photos/submissions": {
-      "js_gzip_kb": 262,
+      "js_gzip_kb": 286,
       "css_gzip_kb": 62,
       "css_raw_kb": 372
     },
     "/photos/trash": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 287,
       "css_gzip_kb": 62,
       "css_raw_kb": 372
     },
     "/photos/uploads": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 370,
       "css_gzip_kb": 62,
       "css_raw_kb": 372
     },
     "/photos/uploads/[id]": {
-      "js_gzip_kb": 347,
+      "js_gzip_kb": 370,
       "css_gzip_kb": 62,
       "css_raw_kb": 372
     },
     "/profile": {
-      "js_gzip_kb": 292,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 282
-    },
-    "/profile/account": {
-      "js_gzip_kb": 292,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 282
-    },
-    "/profile/connections": {
-      "js_gzip_kb": 315,
-      "css_gzip_kb": 56,
-      "css_raw_kb": 331
-    },
-    "/profile/data": {
-      "js_gzip_kb": 292,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 282
-    },
-    "/profile/notifications": {
-      "js_gzip_kb": 292,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 282
-    },
-    "/profile/security": {
-      "js_gzip_kb": 292,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 282
-    },
-    "/profile/setup": {
-      "js_gzip_kb": 296,
+      "js_gzip_kb": 321,
       "css_gzip_kb": 48,
       "css_raw_kb": 284
     },
+    "/profile/account": {
+      "js_gzip_kb": 321,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 284
+    },
+    "/profile/connections": {
+      "js_gzip_kb": 344,
+      "css_gzip_kb": 57,
+      "css_raw_kb": 334
+    },
+    "/profile/data": {
+      "js_gzip_kb": 321,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 284
+    },
+    "/profile/notifications": {
+      "js_gzip_kb": 321,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 284
+    },
+    "/profile/security": {
+      "js_gzip_kb": 321,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 284
+    },
+    "/profile/setup": {
+      "js_gzip_kb": 327,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 286
+    },
     "/protected-download": {
-      "js_gzip_kb": 286,
+      "js_gzip_kb": 289,
       "css_gzip_kb": 44,
       "css_raw_kb": 263
     },
     "/protocols": {
-      "js_gzip_kb": 280,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 313
+      "js_gzip_kb": 296,
+      "css_gzip_kb": 56,
+      "css_raw_kb": 321
     },
     "/protocols/[id]": {
-      "js_gzip_kb": 407,
-      "css_gzip_kb": 67,
-      "css_raw_kb": 395
+      "js_gzip_kb": 452,
+      "css_gzip_kb": 68,
+      "css_raw_kb": 400
     },
     "/settings": {
-      "js_gzip_kb": 263,
+      "js_gzip_kb": 286,
       "css_gzip_kb": 44,
       "css_raw_kb": 266
     },
     "/settings/verification": {
-      "js_gzip_kb": 211,
+      "js_gzip_kb": 215,
       "css_gzip_kb": 44,
-      "css_raw_kb": 264
+      "css_raw_kb": 263
     },
     "/setup": {
-      "js_gzip_kb": 290,
-      "css_gzip_kb": 72,
+      "js_gzip_kb": 316,
+      "css_gzip_kb": 73,
       "css_raw_kb": 400
     },
     "/share/[token]": {
-      "js_gzip_kb": 223,
+      "js_gzip_kb": 227,
       "css_gzip_kb": 46,
-      "css_raw_kb": 276
+      "css_raw_kb": 275
     },
     "/shared-links": {
-      "js_gzip_kb": 277,
+      "js_gzip_kb": 305,
       "css_gzip_kb": 44,
       "css_raw_kb": 263
     },
     "/statistics": {
-      "js_gzip_kb": 291,
+      "js_gzip_kb": 317,
       "css_gzip_kb": 46,
       "css_raw_kb": 276
     },
     "/submission-assignments": {
-      "js_gzip_kb": 321,
+      "js_gzip_kb": 353,
       "css_gzip_kb": 58,
-      "css_raw_kb": 351
+      "css_raw_kb": 352
     },
     "/task-packages": {
-      "js_gzip_kb": 282,
+      "js_gzip_kb": 306,
       "css_gzip_kb": 64,
       "css_raw_kb": 382
     },
     "/templates": {
-      "js_gzip_kb": 572,
+      "js_gzip_kb": 632,
       "css_gzip_kb": 64,
       "css_raw_kb": 381
     },
     "/templates/[id]": {
-      "js_gzip_kb": 572,
+      "js_gzip_kb": 631,
       "css_gzip_kb": 64,
       "css_raw_kb": 381
     },
     "/tenant-settings": {
-      "js_gzip_kb": 309,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 343,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 309,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 343,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/activity": {
-      "js_gzip_kb": 284,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 311,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/assistant": {
-      "js_gzip_kb": 301,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 307,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 380
     },
     "/tenant-settings/claude": {
-      "js_gzip_kb": 286,
+      "js_gzip_kb": 314,
       "css_gzip_kb": 69,
       "css_raw_kb": 400
     },
     "/tenant-settings/domains": {
-      "js_gzip_kb": 309,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 343,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/events": {
-      "js_gzip_kb": 302,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 305,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/external-sources": {
-      "js_gzip_kb": 307,
-      "css_gzip_kb": 66,
-      "css_raw_kb": 395
+      "js_gzip_kb": 340,
+      "css_gzip_kb": 67,
+      "css_raw_kb": 397
     },
     "/tenant-settings/finance": {
-      "js_gzip_kb": 302,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 310,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/links": {
-      "js_gzip_kb": 282,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 310,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/people": {
-      "js_gzip_kb": 274,
-      "css_gzip_kb": 58,
-      "css_raw_kb": 346
+      "js_gzip_kb": 304,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/privacy": {
-      "js_gzip_kb": 285,
+      "js_gzip_kb": 313,
       "css_gzip_kb": 65,
-      "css_raw_kb": 385
+      "css_raw_kb": 387
     },
     "/tenant-settings/retention": {
-      "js_gzip_kb": 211,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 375
+      "js_gzip_kb": 215,
+      "css_gzip_kb": 63,
+      "css_raw_kb": 377
     },
     "/tenant-settings/search": {
-      "js_gzip_kb": 277,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 304,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/security": {
-      "js_gzip_kb": 277,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 305,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/tenant-settings/setup": {
-      "js_gzip_kb": 266,
+      "js_gzip_kb": 291,
       "css_gzip_kb": 64,
-      "css_raw_kb": 380
+      "css_raw_kb": 382
     },
     "/tenant-settings/verification": {
-      "js_gzip_kb": 278,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 377
+      "js_gzip_kb": 306,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 379
     },
     "/todo-fines": {
-      "js_gzip_kb": 211,
+      "js_gzip_kb": 215,
       "css_gzip_kb": 43,
       "css_raw_kb": 261
     },
     "/todos": {
-      "js_gzip_kb": 312,
+      "js_gzip_kb": 346,
       "css_gzip_kb": 47,
       "css_raw_kb": 282
     },
     "/users": {
-      "js_gzip_kb": 278,
+      "js_gzip_kb": 306,
       "css_gzip_kb": 50,
       "css_raw_kb": 304
     },
     "/users/reading-circles": {
-      "js_gzip_kb": 286,
+      "js_gzip_kb": 302,
       "css_gzip_kb": 50,
       "css_raw_kb": 304
     },
     "/users/roles": {
-      "js_gzip_kb": 268,
+      "js_gzip_kb": 293,
       "css_gzip_kb": 50,
       "css_raw_kb": 304
     },
     "/users/security": {
-      "js_gzip_kb": 265,
+      "js_gzip_kb": 293,
       "css_gzip_kb": 51,
-      "css_raw_kb": 308
+      "css_raw_kb": 307
     },
     "/website": {
-      "js_gzip_kb": 221,
+      "js_gzip_kb": 225,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
     },
     "/website/changes": {
-      "js_gzip_kb": 215,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
     },
     "/website/nonprofit": {
-      "js_gzip_kb": 235,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
     },
     "/website/privacy": {
-      "js_gzip_kb": 215,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
     },
     "/website/roadmap": {
-      "js_gzip_kb": 235,
+      "js_gzip_kb": 220,
       "css_gzip_kb": 55,
       "css_raw_kb": 327
     },
     "/website/security": {
-      "js_gzip_kb": 218,
+      "js_gzip_kb": 220,
       "css_gzip_kb": 58,
       "css_raw_kb": 348
     },
     "/website/subprocessors": {
-      "js_gzip_kb": 215,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
     },
     "/website/terms": {
-      "js_gzip_kb": 215,
+      "js_gzip_kb": 219,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
     }

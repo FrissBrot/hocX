@@ -140,6 +140,9 @@ def test_xlsx_preview_and_import_with_explicit_mapping(db):
     auto = _preview(db, user, data)
     assert auto.format == "xlsx"
     assert auto.detected_columns == ["Spalte 1", "Spalte 2", "Kontakt", "Seit"]
+    # Beispielwerte (erster nicht-leerer Wert je Spalte) für den Zuordnungsschritt (P4-Nachschliff).
+    assert auto.samples["Spalte 1"] == "Anna"
+    assert auto.samples["Kontakt"] == "anna@example.org"
     # Ohne Synonym-Treffer bleibt die Zuordnung leer und keine Zeile hat einen Namen.
     assert auto.resolved_map == {}
     assert auto.new_count == 0 and auto.skipped_count == 3

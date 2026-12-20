@@ -10,8 +10,8 @@ vi.mock("@/lib/api/client", () => ({ browserApiFetch: (path: string, init?: Requ
 
 import { TenantNonprofitPanel, type NonprofitState } from "./tenant-nonprofit-panel";
 
-// hocX Nonprofit: Reiter «Nonprofit» unter Abo & Nutzung - Antrag, Status, Ablehnungsgrund und
-// Nonprofit-Abos aus dem Katalog; Formular per Tastatur bedienbar.
+// hocX Nonprofit: Reiter «Nonprofit» unter Abo & Nutzung (Design «hocX Nonprofit Antrag», 1.18) - je
+// Zustand eine Hero-Karte mit Eckdaten und einer Aktion, Abos als Karten, Antrag/Bestätigung im Popup.
 
 const base: NonprofitState = {
   status: "none",
@@ -28,6 +28,12 @@ const base: NonprofitState = {
   areas: ["youth", "sport"],
 };
 
+/** Formular im Popup senden (der Senden-Knopf steht im Modal-Fuss, ausserhalb des <form>). */
+function submitForm() {
+  const form = document.getElementById("tenant-nonprofit-form") as HTMLFormElement;
+  fireEvent.submit(form);
+}
+
 beforeEach(() => {
   toast.mockReset();
   confirm.mockReset();
@@ -41,15 +47,17 @@ describe("TenantNonprofitPanel", () => {
       return base;
     });
     render(<TenantNonprofitPanel />);
-    // Die Seite zeigt nur Stand und Abos (Tabelle); der Antrag öffnet im Popup
+    // Die Seite zeigt nur Stand und Abos (Karten); der Antrag öffnet im Popup
     expect(screen.queryByRole("button", { name: "Antrag einreichen" })).toBeNull();
-    expect(await screen.findByRole("columnheader", { name: "Preis" })).toBeVisible();
+    // Abos als Karten (kein Tabellenkopf), Preis und Limits aus dem Katalog
+    expect(await screen.findByText("NP Basis")).toBeVisible();
+    expect(screen.getByText("CHF 60.–")).toBeVisible();
+    expect(screen.getByText("oder CHF 5.– monatlich")).toBeVisible();
+    expect(screen.getByText(/Buchbar nach der Genehmigung/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Antrag stellen" }));
     expect(await screen.findByRole("dialog")).toBeVisible();
     const submit = await screen.findByRole("button", { name: "Antrag einreichen" });
     expect(submit).toBeDisabled();
-    expect(screen.getByText("NP Basis")).toBeVisible();
-    expect(screen.getByText(/Buchbar nach der Genehmigung/)).toBeVisible();
     // Alle Felder sind echte, fokussierbare Formularelemente (Tab-Reihenfolge = DOM-Reihenfolge)
     for (const label of [/^Zweck der Organisation/, /^Beitrag zur Gesellschaft/, /^Kontaktperson/, /^Funktion/]) {
       const field = screen.getByLabelText(label);
@@ -69,11 +77,11 @@ describe("TenantNonprofitPanel", () => {
     expect(submit).toBeEnabled();
 
     // Enter in einem Feld sendet das Formular (type="submit")
-    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    submitForm();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/application", expect.objectContaining({ method: "POST" })));
     const body = JSON.parse(fetchMock.mock.calls.find(([, init]) => init?.method === "POST")?.[1].body as string);
     expect(body).toMatchObject({ legal_form: "association", areas: ["youth"], confirms_no_profit: true, confirms_volunteer_led: true, website_url: null });
-    expect(await screen.findAllByText("In Prüfung")).not.toHaveLength(0);
+    expect(await screen.findByText("Euer Antrag ist in Prüfung")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Antrag einreichen" })).toBeNull();
   });
 
@@ -101,15 +109,16 @@ describe("TenantNonprofitPanel", () => {
     fetchMock.mockResolvedValue({
       ...base,
       status: "rejected",
-      applications: [{ status: "rejected", decision_note: "Bezahlte Geschäftsführung.", requested_at: "2026-11-01T10:00:00Z" }],
+      applications: [{ status: "rejected", decision_note: "Bezahlte Geschäftsführung.", decided_at: "2026-11-02T10:00:00Z", requested_at: "2026-11-01T10:00:00Z" }],
     });
     render(<TenantNonprofitPanel />);
-    expect(await screen.findByText(/Bezahlte Geschäftsführung/)).toBeVisible();
+    expect(await screen.findByText("Der letzte Antrag wurde abgelehnt")).toBeVisible();
+    expect(screen.getByText(/Bezahlte Geschäftsführung/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Neuen Antrag stellen" }));
     expect(await screen.findByRole("button", { name: "Antrag einreichen" })).toBeVisible();
   });
 
-  it("offener Antrag: zurückziehen nach Rückfrage", async () => {
+  it("offener Antrag: Eckdaten der Einreichung sichtbar, zurückziehen nach Rückfrage", async () => {
     const pending = {
       ...base,
       status: "pending",
@@ -121,11 +130,11 @@ describe("TenantNonprofitPanel", () => {
     fetchMock.mockImplementation(async (_path: string, init?: RequestInit) => (init?.method === "DELETE" ? base : pending));
     confirm.mockResolvedValue(true);
     render(<TenantNonprofitPanel />);
-    // Während der Prüfung: eingereichte Angaben sichtbar
-    expect(await screen.findByText("Turnen für Kinder")).toBeVisible();
-    expect(screen.getByText("Anna (Präsidentin)")).toBeVisible();
+    // Während der Prüfung: Eckdaten (Form, Bereiche, Nachweis) sichtbar
+    expect(await screen.findByText("Euer Antrag ist in Prüfung")).toBeVisible();
     expect(screen.getByText("J+S 123")).toBeVisible();
-    fireEvent.click(await screen.findByRole("button", { name: "Antrag zurückziehen" }));
+    expect(screen.getByText("Sport und Bewegung")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Antrag zurückziehen" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/application", { method: "DELETE" }));
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ tone: "danger" }));
   });
@@ -165,13 +174,13 @@ describe("TenantNonprofitPanel", () => {
     fireEvent.click(screen.getByLabelText(/nicht gewinnorientiert/));
     fireEvent.click(screen.getByLabelText(/überwiegend ehrenamtlich/));
     expect(submit).toBeEnabled();
-    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    submitForm();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/confirmation", expect.objectContaining({ method: "POST" })));
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/zwei Jahre bestätigt/), "success");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Angaben bestätigen" })).toBeNull());
   });
 
-  it("nach Ablauf: Bestätigung wird zum Antrag auf Verlängerung, danach Hinweis «wird geprüft»", async () => {
+  it("nach Ablauf: Bestätigung wird zum Antrag auf Verlängerung, danach aktualisierbar", async () => {
     const expired: NonprofitState = {
       ...base,
       status: "approved",
@@ -195,11 +204,11 @@ describe("TenantNonprofitPanel", () => {
     const submit = within(await screen.findByRole("dialog")).getByRole("button", { name: "Verlängerung beantragen" });
     fireEvent.click(screen.getByLabelText(/nicht gewinnorientiert/));
     fireEvent.click(screen.getByLabelText(/überwiegend ehrenamtlich/));
-    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    expect(submit).toBeEnabled();
+    submitForm();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/confirmation", expect.objectContaining({ method: "POST" })));
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/prüft euren Antrag auf Verlängerung/), "success");
-    // Antrag offen: Zeile im Stand statt Formular, Aktualisieren über den Knopf (öffnet das Popup)
-    expect(await screen.findByText("Verlängerung beantragt, in Prüfung")).toBeVisible();
+    // Antrag offen: Popup geschlossen, Aktualisieren über den Knopf (öffnet das Popup erneut)
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Antrag aktualisieren" }));
     expect(await screen.findByRole("button", { name: "Verlängerung beantragen" })).toBeVisible();
@@ -208,16 +217,16 @@ describe("TenantNonprofitPanel", () => {
   it("nur lesen nach Entzug und Entzug mit der Verifizierung werden erklärt", async () => {
     fetchMock.mockResolvedValue({ ...base, revoked_at: "2026-10-01T10:00:00Z", revoked_reason: "verification_revoked", read_only_since: "2027-01-02T06:00:00Z" });
     const { unmount } = render(<TenantNonprofitPanel />);
-    // Höchstens ein Hinweis: «nur lesbar» geht vor; der Entzug steht als Zeile im Stand
+    // Höchstens ein Hinweis: «nur lesbar» geht vor
     expect(await screen.findByText(/nur noch lesbar \(Zulassung entzogen/)).toBeVisible();
     expect(screen.queryByText(/zusammen mit der Verifizierung/)).toBeNull();
-    expect(screen.getByText("Zulassung entzogen")).toBeVisible();
+    // Eckdatum «Nur lesbar seit» in der Hero-Karte
+    expect(screen.getByText("Nur lesbar seit")).toBeVisible();
     unmount();
     fetchMock.mockResolvedValue({ ...base, revoked_at: "2026-10-01T10:00:00Z", revoked_reason: "verification_revoked" });
     render(<TenantNonprofitPanel />);
     expect(await screen.findByText(/zusammen mit der Verifizierung/)).toBeVisible();
-    // Kein Self-Service: Hinweis, dass hocX umstellt
-    expect(screen.getByText(/selbst buchen müsst ihr nichts/)).toBeVisible();
+    expect(screen.getByText("Die Nonprofit-Zulassung wurde entzogen.")).toBeVisible();
   });
 
   it("Entwurf: speichert ca. 1 s nach der letzten Eingabe und beim Schliessen, ohne Bestätigungen", async () => {
@@ -248,9 +257,10 @@ describe("TenantNonprofitPanel", () => {
     fireEvent.change(screen.getByLabelText(/^Kontaktperson/), { target: { value: "Anna" } });
     fireEvent.click(screen.getByRole("button", { name: "Schliessen" }));
     await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(2));
-    // Entwurf auf der Seite: wer/wann, fehlende Pflichtangaben, Weiter bearbeiten
-    expect(await screen.findByText(/Zuletzt bearbeitet von Anna am/)).toBeVisible();
-    expect(screen.getByText(/Es fehlen noch: Beitrag zur Gesellschaft, Kontaktperson, Funktion/)).toBeVisible();
+    // Entwurf auf der Seite: wer/wann, Fortschritt der Pflichtangaben, Weiter bearbeiten
+    expect(await screen.findByText("Euer Antrag ist noch ein Entwurf")).toBeVisible();
+    expect(screen.getByText(/von Anna$/)).toBeVisible();
+    expect(screen.getByText(/1 von 6 Pflichtangaben · es fehlen Beitrag zur Gesellschaft, Kontaktperson, Funktion und die Bestätigungen/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Antrag stellen" })).toBeNull();
   });
 
@@ -259,7 +269,8 @@ describe("TenantNonprofitPanel", () => {
     fetchMock.mockImplementation(async (_path: string, init?: RequestInit) => (init?.method === "DELETE" ? base : { ...base, draft }));
     confirm.mockResolvedValue(true);
     render(<TenantNonprofitPanel />);
-    expect(await screen.findByText(/Alle Pflichtangaben sind ausgefüllt/)).toBeVisible();
+    // Alle Textfelder ausgefüllt: es fehlen nur noch die Bestätigungen
+    expect(await screen.findByText(/4 von 6 Pflichtangaben · es fehlen die Bestätigungen/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Weiter bearbeiten" }));
     expect(await screen.findByLabelText(/^Zweck der Organisation/)).toHaveValue("Aus dem Entwurf");
     expect(screen.getByLabelText("Sport und Bewegung")).toBeChecked();
@@ -267,19 +278,24 @@ describe("TenantNonprofitPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Entwurf verwerfen" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/draft", { method: "DELETE" }));
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ tone: "danger" }));
-    await waitFor(() => expect(screen.queryByText("Entwurf verwerfen")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Entwurf verwerfen" })).toBeNull());
   });
 
-  it("Stand als Zeilen mit Datum, höchstens ein Hinweis, Abos als Tabelle", async () => {
+  it("zugelassen: Eckdaten und Abos als Karten, höchstens ein Hinweis", async () => {
     fetchMock.mockResolvedValue({
       ...base, status: "approved", approved_at: "2024-12-02T10:00:00Z", verified_at: "2024-12-02T10:00:00Z", eligible: true,
       expires_at: "2026-12-20T10:00:00Z", confirm_due: true, expired: false,
+      plans: [{ ...base.plans[0], current: true }],
     });
     render(<TenantNonprofitPanel />);
-    expect(await screen.findByText("Als Nonprofit zugelassen und verifiziert")).toBeVisible();
-    expect(screen.getByText("Zulassung gültig bis")).toBeVisible();
-    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(await screen.findByText("Ihr seid als Nonprofit zugelassen")).toBeVisible();
+    expect(screen.getByText("Zugelassen seit")).toBeVisible();
+    expect(screen.getByText("Gültig bis")).toBeVisible();
+    // Höchstens ein Hinweis
     expect(screen.getAllByText(/läuft am/)).toHaveLength(1);
-    expect(screen.getByRole("cell", { name: /NP Basis/ })).toBeVisible();
+    // Abos als Karten, kein Tabellenlayout mehr; der Planname steht als Abo-Eckdatum und auf der Karte
+    expect(screen.queryAllByRole("table")).toHaveLength(0);
+    expect(screen.getAllByText("NP Basis").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Euer Abo")).toBeVisible();
   });
 });

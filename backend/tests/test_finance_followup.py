@@ -39,6 +39,7 @@ from app.schemas.finance import (
     LedgerCategoryUpdate,
 )
 from app.services import fiscal_year_service, ledger_service
+from app.services import finance_book_service
 from app.services.event_service import swiss_today
 from tests.factories import DEFAULT_TEST_FEATURES, make_current_user, make_finance_account, make_protocol, make_template, make_tenant
 
@@ -71,7 +72,7 @@ def _year(db, tenant_id: int, start: date) -> FiscalYear:
 
 
 def _close_last_year(db, tenant):
-    fiscal_year_service.ensure_years(db, tenant.id, upto=TODAY, since=date(LAST_YEAR, 1, 1))
+    fiscal_year_service.ensure_years(db, tenant.id, finance_book_service.ensure_default(db, tenant.id).id, upto=TODAY, since=date(LAST_YEAR, 1, 1))
     year = _year(db, tenant.id, date(LAST_YEAR, 1, 1))
     ledger_routes.close_fiscal_year(year.public_id, db=db, user=_kassier(tenant.id))
     return year
@@ -100,7 +101,7 @@ def test_closed_year_shows_frozen_category_names(db):
     tenant = make_tenant(db, "Schnappschuss")
     account = make_finance_account(db, tenant.id, "Kasse")
     user = _kassier(tenant.id)
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     material = _template_account(db, tenant.id, "material")
     material.name = "Material alt"
     material.number = "311"
@@ -287,7 +288,7 @@ def test_foreign_currency_accounts_are_reported_separately(db):
     eur = finance_routes.create_account(FinanceAccountCreate(name="Lagerkasse Italien", currency_label="EUR"), db=db, user=user)
     eur_account = db.scalar(select(FinanceAccount).where(FinanceAccount.public_id == eur.id))
     assert eur.currency_label == "EUR"
-    ledger_service.ensure_chart(db, tenant.id)
+    ledger_service.ensure_chart(db, finance_book_service.ensure_default(db, tenant.id).id)
     material = _template_account(db, tenant.id, "material")
     _book(db, chf, user, "100")
     _book(db, eur_account, user, "-30", category=material.public_id)

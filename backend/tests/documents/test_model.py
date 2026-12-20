@@ -22,9 +22,12 @@ def test_block_registry_is_complete():
         "richtext", "static_text",
         "protocol_element", "session_date", "session_notes", "form", "bullet_list", "matrix",
         "entry_exit", "image", "image_gallery", "attendance", "attendance_matrix", "member_list",
+        "member_directory",
         "signature_fields", "attendance_sheet", "todo_table", "event_table",
         "event_calendar_month", "event_agenda", "list_table", "finance_balance",
         "finance_transactions", "fines", "kpi_tiles", "chart", "stat_table",
+        # Buchhaltungs-Berichte (F3, 1.18)
+        "balance_sheet", "income_statement",
     }
     assert set(BLOCK_MODELS) == expected
 

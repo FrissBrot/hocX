@@ -2,7 +2,7 @@
 Funktion ``(ctx, spec, params) -> list[Block]`` zu. Provider enthalten kein Layout."""
 from __future__ import annotations
 
-from app.documents.providers import events, finance, lists, people, protocol, statistics, structure, todos
+from app.documents.providers import accounting, events, finance, lists, people, protocol, statistics, structure, todos
 
 PROVIDERS = {
     "protocol_element": protocol.provide_protocol_element,
@@ -16,6 +16,7 @@ PROVIDERS = {
     "attendance": people.provide_attendance,
     "attendance_matrix": people.provide_attendance_matrix,
     "member_list": people.provide_member_list,
+    "member_directory": people.provide_member_directory,
     "signature_fields": structure.signature_fields,
     "attendance_sheet": people.provide_attendance_sheet,
     "todo_table": todos.provide,
@@ -25,6 +26,8 @@ PROVIDERS = {
     "list_table": lists.provide,
     "finance_balance": finance.provide_balance,
     "finance_transactions": finance.provide_transactions,
+    "balance_sheet": accounting.provide_balance_sheet,
+    "income_statement": accounting.provide_income_statement,
     "fines": finance.provide_fines,
     "kpi_tiles": statistics.provide_kpis,
     "chart": statistics.provide_chart,

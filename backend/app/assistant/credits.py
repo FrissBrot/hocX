@@ -272,9 +272,15 @@ class Measured:
     cost_uchf: int = 0
 
 
-def record_usage(db: Session, tenant_id: int, *, kind: str, free: bool, measured: Measured, month: date | None = None) -> None:
+def record_usage(db: Session, tenant_id: int, *, kind: str, free: bool, measured: Measured,
+                 quota_value: int | None = None, month: date | None = None) -> None:
     """Monatskonto (Zähler, gemessene Credits, Einkauf) und Plattform-Einkauf nachführen - in der
-    Transaktion der Zählzeile. ``kind`` None-artig (``none``) zählt keine Frage (Gruss, Absage)."""
+    Transaktion der Zählzeile. ``kind`` None-artig (``none``) zählt keine Frage (Gruss, Absage).
+
+    ``quota_value`` ist das zum Zeitpunkt der Nutzung geltende Monats-Kontingent (Abo + gebuchte
+    Pakete); es wird als Snapshot in die Monatszeile geschrieben (überschreibend, zählt nicht), damit
+    vergangene Monate ihren damaligen Wert behalten (1840, Entscheid 18.12.). None lässt den Snapshot
+    unverändert."""
     month = month or month_of()
     values = {"measured": measured.credits, "cost_uchf": measured.cost_uchf, "tokens_in": measured.tokens_in,
               "tokens_out": measured.tokens_out}
@@ -285,10 +291,12 @@ def record_usage(db: Session, tenant_id: int, *, kind: str, free: bool, measured
     if not any(values.values()):
         return
     table = AssistantUsageMonth.__table__
-    stmt = pg_insert(AssistantUsageMonth).values(tenant_id=tenant_id, month=month, **values)
+    # Snapshot des Kontingents wird gesetzt (nicht addiert); die Zähler werden aufsummiert.
+    overwrite = {"quota": quota_value} if quota_value is not None else {}
+    stmt = pg_insert(AssistantUsageMonth).values(tenant_id=tenant_id, month=month, **values, **overwrite)
     db.execute(stmt.on_conflict_do_update(
         index_elements=[AssistantUsageMonth.tenant_id, AssistantUsageMonth.month],
-        set_={**{key: table.c[key] + stmt.excluded[key] for key in values}, "updated_at": func.now()},
+        set_={**{key: table.c[key] + stmt.excluded[key] for key in values}, **overwrite, "updated_at": func.now()},
     ))
     if measured.cost_uchf:
         pstmt = pg_insert(AssistantPlatformMonth).values(month=month, cost_uchf=measured.cost_uchf)
@@ -329,8 +337,13 @@ def tenant_usage(db: Session, tenant_id: int, now: datetime | None = None) -> di
     cursor = first
     while cursor <= month:
         row = rows.get(cursor)
+        # Monats-Kontingent als Snapshot (1840, Entscheid 18.12.): vergangene Monate behalten ihren
+        # damaligen Wert (``row.quota``, von ``record_usage`` zur Nutzungszeit geschrieben). Fallback
+        # auf das aktuelle Kontingent nur für Monate vor Einführung (kein Snapshot, ``quota`` NULL)
+        # oder ohne jede Nutzung.
         history.append({"month": cursor.isoformat(), "used": row.booked if row else 0,
-                        "questions": (row.questions_help + row.questions_data + row.questions_deep) if row else 0})
+                        "questions": (row.questions_help + row.questions_data + row.questions_deep) if row else 0,
+                        "quota": row.quota if (row is not None and row.quota is not None) else quota_value})
         cursor = (cursor + timedelta(days=32)).replace(day=1)
     return {
         "month": month.isoformat(), "quota": quota_value, "used": used, "reserved": reserved,

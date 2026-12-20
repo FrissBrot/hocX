@@ -10,11 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { formatDate, formatFileSize } from "@/lib/utils/format";
-import type { FinanceReceipt, FinanceReceiptUploadResult } from "@/types/api";
+import type { FinanceReceipt, FinanceReceiptUploadResult, ReceiptScanResult } from "@/types/api";
 import { financeErrorMessage } from "./finance-errors";
 import { RECEIPT_ACCEPT } from "./receipts-lazy";
 
@@ -45,12 +46,14 @@ export function rejectionMessages(rejected: FinanceReceiptUploadResult["rejected
  * Lädt Belege einzeln hoch (je Anfrage eine Datei: das Grössenlimit gilt je Datei, nicht je Stapel).
  * Wirft beim ersten Netzwerk-/Rechtefehler; abgelehnte Dateien kommen in `rejected` zurück.
  */
-export async function uploadReceipts(transactionId: string, files: File[]): Promise<FinanceReceiptUploadResult> {
+export async function uploadReceipts(
+  transactionId: string, files: File[], basePath = "/api/finance/transactions",
+): Promise<FinanceReceiptUploadResult> {
   const result: FinanceReceiptUploadResult = { created: [], rejected: [] };
   for (const file of files) {
     const body = new FormData();
     body.append("files", file, file.name);
-    const part = await browserApiFetch<FinanceReceiptUploadResult>(`/api/finance/transactions/${transactionId}/receipts`, {
+    const part = await browserApiFetch<FinanceReceiptUploadResult>(`${basePath}/${transactionId}/receipts`, {
       method: "POST",
       body,
       timeoutMs: LONG_RUNNING_TIMEOUT_MS,
@@ -59,6 +62,78 @@ export async function uploadReceipts(transactionId: string, files: File[]): Prom
     result.rejected.push(...part.rejected);
   }
   return result;
+}
+
+/** Erster Beleg, den die lokale OCR lesen kann (Bild oder PDF). */
+export function scannableReceipt(files: File[]): File | null {
+  return files.find((file) => file.type.startsWith("image/") || file.type === "application/pdf") ?? null;
+}
+
+/** Beleg lokal auslesen (keine externe KI); Vorschläge für Betrag/Datum/Text. */
+export async function scanReceipt(file: File): Promise<ReceiptScanResult> {
+  const body = new FormData();
+  body.append("file", file, file.name);
+  return browserApiFetch<ReceiptScanResult>("/api/finance/receipts/scan", {
+    method: "POST",
+    body,
+    timeoutMs: LONG_RUNNING_TIMEOUT_MS,
+  });
+}
+
+/**
+ * Knopf «Felder aus Beleg übernehmen» (1.18): liest den ersten Bild-/PDF-Beleg lokal aus und reicht
+ * die erkannten Felder (editierbar) an das Buchungsformular. hocX rechnet/bucht, der Nutzer prüft -
+ * nichts wird erfunden, nichts an eine externe KI geschickt.
+ */
+type ScanStatus = null | "applied" | "nothing" | "unavailable" | "failed";
+
+export function ReceiptScanButton({ file, onApply, disabled = false }: { file: File | null; onApply: (result: ReceiptScanResult) => void; disabled?: boolean }) {
+  const t = useTranslations("finances");
+  const [busy, setBusy] = useState(false);
+  // Ergebnis der lokalen OCR als Hinweis direkt beim Beleg (Design 1.18): lesen, übernommen, nichts
+  // erkannt, nicht verfügbar, Fehler. Erkennung bleibt lokal, nichts geht an eine externe KI.
+  const [status, setStatus] = useState<ScanStatus>(null);
+  if (!file) return null;
+  async function run() {
+    if (!file) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const result = await scanReceipt(file);
+      if (!result.available) {
+        setStatus("unavailable");
+        return;
+      }
+      if (result.amount_rappen === null && result.date === null && !result.vendor) {
+        setStatus("nothing");
+        return;
+      }
+      onApply(result);
+      setStatus("applied");
+    } catch {
+      setStatus("failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="finance-receipt-scan-row">
+      <button type="button" className="button-secondary finance-receipt-scan" data-help-id="finances.receipt_scan" disabled={disabled || busy} onClick={() => void run()}>
+        <ActionIcon name="receipt" /> {t("receipts.scan.button")}
+      </button>
+      {busy ? (
+        <StatusBanner tone="info" message={t("receipts.scan.busy")} />
+      ) : status === "applied" ? (
+        <StatusBanner tone="success" message={t("receipts.scan.applied")} />
+      ) : status === "nothing" ? (
+        <StatusBanner tone="info" message={t("receipts.scan.nothing")} />
+      ) : status === "unavailable" ? (
+        <StatusBanner tone="info" message={t("receipts.scan.unavailable")} />
+      ) : status === "failed" ? (
+        <StatusBanner tone="error" message={t("receipts.scan.failed")} />
+      ) : null}
+    </div>
+  );
 }
 
 /** Zwei Knöpfe (Datei wählen, Foto aufnehmen) mit versteckten Dateifeldern. */
@@ -124,10 +199,12 @@ type ListProps = {
   canWrite: boolean;
   /** Neue Anzahl nach Upload/Löschen (für die Zeile in der Kasse). */
   onCountChange?: (count: number) => void;
+  /** Basis-Pfad der Belege: Standard Kassenbuch-Buchung, für Journalbuchungen `/api/finance/journal`. */
+  basePath?: string;
 };
 
 /** Belege einer gespeicherten Buchung: Liste mit Vorschau, Download, Löschen und Hochladen. */
-export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProps) {
+export function ReceiptList({ transactionId, canWrite, onCountChange, basePath = "/api/finance/transactions" }: ListProps) {
   const t = useTranslations("finances");
   const locale = useLocale();
   const confirm = useConfirm();
@@ -142,13 +219,13 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      const list = await browserApiFetch<FinanceReceipt[]>(`/api/finance/transactions/${transactionId}/receipts`);
+      const list = await browserApiFetch<FinanceReceipt[]>(`${basePath}/${transactionId}/receipts`);
       setReceipts(list ?? []);
       countRef.current?.((list ?? []).length);
     } catch {
       setFailed(true);
     }
-  }, [transactionId]);
+  }, [transactionId, basePath]);
 
   useEffect(() => {
     void load();
@@ -157,7 +234,7 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
   async function add(files: File[]) {
     setBusy(true);
     try {
-      const result = await uploadReceipts(transactionId, files);
+      const result = await uploadReceipts(transactionId, files, basePath);
       if (result.created.length > 0) showToast(t("receipts.uploaded", { count: result.created.length }), "success");
       for (const message of rejectionMessages(result.rejected, t)) showToast(message, "error");
     } catch (error) {
@@ -296,11 +373,12 @@ export function ReceiptsDialog({
   canWrite,
   onClose,
   onCountChange,
+  basePath,
 }: ListProps & { description: string; onClose: () => void }) {
   const t = useTranslations("finances");
   return (
     <Modal open title={t("receipts.dialogTitle")} description={description} onClose={onClose}>
-      <ReceiptList transactionId={transactionId} canWrite={canWrite} onCountChange={onCountChange} />
+      <ReceiptList transactionId={transactionId} canWrite={canWrite} onCountChange={onCountChange} basePath={basePath} />
     </Modal>
   );
 }

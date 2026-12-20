@@ -348,3 +348,14 @@ def test_connector_role_never_reads_the_text_of_a_confidential_file(db):
         finally:
             bind_tenant_scope(db, None)
     assert seen == {extractions["internal"]}
+
+
+def test_connector_has_no_finance_access(db):
+    """Finanzen bleiben für den Connector tabu (Paket FK, 1.18): weder die Aggregat-Sichten des
+    Assistenten noch die Buchhaltungstabellen (1.18) sind für ``hocx_connector`` lesbar. (``finance_account``
+    – Kontoname für Bussen-/Finanzblöcke – liest der Connector seit 1.9 bewusst, das bleibt.)"""
+    with as_connector(db):
+        for name in ("v_assistant_finance_year", "v_assistant_finance_open", "invoice", "invoice_payment",
+                     "ledger_line", "ledger_entry", "finance_book", "fiscal_year", "dues_run",
+                     "bank_statement_line", "bank_statement_import"):
+            _denied(db, f"SELECT count(*) FROM public.{name}")  # noqa: S608 - fester Name

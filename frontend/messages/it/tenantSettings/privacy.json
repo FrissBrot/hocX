@@ -222,6 +222,10 @@
       "contact_history_months": {
         "label": "Limitare la cronologia dei vecchi dati di contatto",
         "hint": "Disattivato: vecchi indirizzi, numeri e date di nascita restano nella cronologia senza limite (predefinito). Attivato: hocX elimina ogni giorno le voci più vecchie; i valori attuali restano."
+      },
+      "contact_exit_months": {
+        "label": "Elimina i dati di contatto delle persone uscite",
+        "hint": "Disattivato: indirizzo, telefono e data di nascita delle persone uscite restano (impostazione predefinita). Attivato: hocX propone di eliminarli dopo il termine; soprannome, nome ed e-mail restano."
       }
     },
     "unit": {
@@ -229,6 +233,7 @@
       "years": "Anni"
     },
     "valueRange": "Numero intero da 1 a {max}",
+    "rangeHint": "1–{max} · suggerito {initial}",
     "autoApplyHint": "Le immagini della galleria restano sempre una proposta. Ogni azione compare nella cronologia.",
     "save": "Salva",
     "saved": "Conservazione salvata.",
@@ -245,7 +250,8 @@
     "suffix": {
       "submissions_months": "dopo la scadenza",
       "unlinked_gallery_years": "dopo lo scatto",
-      "contact_history_months": "dopo la modifica"
+      "contact_history_months": "dopo la modifica",
+      "contact_exit_months": "dopo l’uscita"
     },
     "formerTitle": "Ex membri",
     "formerText": "Vengono bloccati automaticamente dal giorno dopo l’uscita. I loro dati restano – non serve alcun termine.",
@@ -255,11 +261,15 @@
     "filter": {
       "all": "Tutte",
       "submission_upload": "Consegne",
-      "gallery_image": "Immagini della galleria"
+      "gallery_image": "Immagini della galleria",
+      "finance_year": "Finanze",
+      "contact_exit": "Persone uscite"
     },
     "kindLabel": {
       "submission_upload": "Consegna",
-      "gallery_image": "Immagine della galleria"
+      "gallery_image": "Immagine della galleria",
+      "finance_year": "Dati finanziari",
+      "contact_exit": "Dati di contatto delle persone uscite"
     },
     "columns": {
       "select": "Selezione",
@@ -275,6 +285,7 @@
     "applyTitle": "{count, plural, one {Applicare una proposta?} other {Applicare # proposte?}}",
     "applySubmissions": "{count, plural, one {# consegna: i file e le anteprime vengono eliminati definitivamente.} other {# consegne: i file e le anteprime vengono eliminati definitivamente.}}",
     "applyGallery": "{count, plural, one {# immagine della galleria viene eliminata definitivamente.} other {# immagini della galleria vengono eliminate definitivamente.}}",
+    "applyContactExit": "{count, plural, one {# persona: indirizzo, telefono e data di nascita e relativo storico vengono eliminati.} other {# persone: indirizzo, telefono e data di nascita e relativo storico vengono eliminati.}}",
     "applyIrreversible": "Non si può annullare. Ogni applicazione è registrata nella cronologia.",
     "applyConfirmLabel": "Elimina definitivamente",
     "dismissTitle": "{count, plural, one {Scartare una proposta?} other {Scartare # proposte?}}",

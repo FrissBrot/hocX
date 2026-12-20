@@ -102,7 +102,14 @@
     "status_code": "Stato (codice)",
     "tag": "Tag",
     "task": "Attività",
-    "title": "Titolo"
+    "title": "Titolo",
+    "nickname": "Soprannome",
+    "phone_mobile": "Cellulare",
+    "address_block": "Blocco indirizzo",
+    "street": "Via",
+    "zip": "NAP",
+    "town": "Località",
+    "birthdate": "Data di nascita"
   },
   "bindingGroup": {
     "brand": "Corporate design",
@@ -252,7 +259,19 @@
     "spezial_count2": "Numero speciale 2",
     "spezial_count3": "Numero speciale 3",
     "yes": "Solo sì",
-    "no": "Solo no"
+    "no": "Solo no",
+    "nickname": "Soprannome",
+    "phone_mobile": "Cellulare",
+    "address_block": "Blocco indirizzo",
+    "street": "Via",
+    "zip": "NAP",
+    "town": "Località",
+    "birthdate": "Data di nascita",
+    "finance_group_year": "Confronto annuale per gruppo",
+    "finance_month_trend": "Andamento mensile (anno vs precedente)",
+    "finance_projection": "Proiezione",
+    "finance_open_items": "Partite aperte e scadute",
+    "finance_account_balance": "Saldo per conto di liquidità"
   },
   "fields": {
     "addBinding": "+ Campo dati",

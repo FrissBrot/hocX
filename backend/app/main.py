@@ -15,7 +15,8 @@ from starlette.responses import Response
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
-from app.api.routes import activity, admin, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_ledger, finance_receipts, finance_settings, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences
+from app.api.routes import protocol_close_check
+from app.api.routes import activity, admin, finance_decision, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_accounting, finance_book, finance_budget, finance_project_budget, finance_task_package_budget, finance_assets, finance_journal, finance_ledger, finance_receipts, finance_reports, finance_transfer, finance_handover, finance_charts, finance_settings, finance_invoices, finance_payment_orders, finance_dues, finance_bank, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -608,6 +609,7 @@ app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(inbox.router, prefix="/api", tags=["inbox"])
 app.include_router(roles.router, prefix="/api", tags=["roles"])
 app.include_router(classification.router, prefix="/api", tags=["classification"])
+app.include_router(protocol_close_check.router, prefix="/api", tags=["close-check"])
 app.include_router(reading_circles.router, prefix="/api", tags=["reading-circles"])
 app.include_router(event_attendance.router, prefix="/api", tags=["event-attendance"])
 app.include_router(todo_assign_groups.router, prefix="/api", tags=["todos"])
@@ -686,10 +688,27 @@ app.include_router(caldav.router, prefix="/api", tags=["caldav"])
 app.include_router(storage.router, prefix="/api", tags=["storage"])
 app.include_router(finance.router, prefix="/api", tags=["finance"])
 app.include_router(finance_ledger.router, prefix="/api", tags=["finance"])
+app.include_router(finance_accounting.router, prefix="/api", tags=["finance"])
+app.include_router(finance_journal.router, prefix="/api", tags=["finance"])
+app.include_router(finance_assets.router, prefix="/api", tags=["finance"])
 app.include_router(finance_receipts.router, prefix="/api", tags=["finance"])
+app.include_router(finance_book.router, prefix="/api", tags=["finance"])
+app.include_router(finance_reports.router, prefix="/api", tags=["finance"])
+app.include_router(finance_transfer.router, prefix="/api", tags=["finance"])
+app.include_router(finance_handover.router, prefix="/api", tags=["finance"])
+app.include_router(finance_budget.router, prefix="/api", tags=["finance"])
+app.include_router(finance_project_budget.router, prefix="/api", tags=["finance"])
+app.include_router(finance_task_package_budget.router, prefix="/api", tags=["finance"])
+app.include_router(finance_decision.router, prefix="/api", tags=["finance"])
+app.include_router(finance_invoices.router, prefix="/api", tags=["finance"])
+app.include_router(finance_invoices.me_router, prefix="/api", tags=["finance"])
+app.include_router(finance_payment_orders.router, prefix="/api", tags=["finance"])
+app.include_router(finance_dues.router, prefix="/api", tags=["finance"])
+app.include_router(finance_bank.router, prefix="/api", tags=["finance"])
 app.include_router(fines.router, prefix="/api", tags=["fines"])
 app.include_router(todo_fines.router, prefix="/api", tags=["todo-fines"])
 app.include_router(statistics.router, prefix="/api", tags=["statistics"])
+app.include_router(finance_charts.router, prefix="/api", tags=["statistics"])
 app.include_router(system_status.router, prefix="/api", tags=["system-status"])
 app.include_router(submission_assignments.router, prefix="/api", tags=["submission-assignments"])
 app.include_router(collaboration_ws.router, tags=["collaboration"])

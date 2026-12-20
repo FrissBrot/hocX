@@ -1,0 +1,502 @@
+"""Bankabgleich (camt) und Erinnerungen (F6, 1.18), buch-fähig.
+
+Lesen: ``finances.read`` + Feature ``accounting``. Schreiben: ``finances.manage`` + ``accounting``.
+Der Rechnungsabgleich nutzt zusätzlich ``invoicing`` (F4), wo eingeschaltet. Alle Abrufe laufen im
+aktiven Buch (``?book=``); der Import gehört zum Buch des gewählten Geldkontos. Das Umschalten auf die
+Vollautomatik verlangt zusätzlich ``settings.manage`` (zweiter Faktor) und wird auditiert.
+
+Gegenpartei-Namen/IBAN der Auszugszeilen sind mandanten-vertraulich (RLS, nie an externe Rollen).
+Die hochgeladene Rohdatei wird nie gespeichert (nur ihr Hash).
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.features_generated import F
+from app.core.offload import run_coroutine_in_thread
+from app.core.permissions import P
+from app.core.rate_limit import enforce_rate_limit
+from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.models.entities import (
+    BankStatementImport,
+    BankStatementLine,
+    FinanceAccount,
+    FinanceBook,
+    Invoice,
+)
+from app.schemas import finance_bank as sch
+from app.services import (
+    bank_match,
+    bank_statement_service,
+    finance_book_service,
+    invoice_reminder_service,
+    invoice_service,
+    public_id_service,
+)
+from app.services.audit_service import AuditService
+from app.services.bank_import import camt
+from app.services.event_service import swiss_today
+
+router = APIRouter()
+audit = AuditService()
+
+IMPORT_RATE_LIMIT = 60
+IMPORT_RATE_PERIOD_SECONDS = 600
+_OPEN_STATUS = ("issued", "partially_paid")
+
+
+def _resolve_book_id(db: Session, tenant_id: int, book: uuid.UUID | None, *, create: bool = False) -> int:
+    try:
+        return finance_book_service.resolve_book_id(db, tenant_id, book, create_default=create)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
+
+
+def _book_or_404(db: Session, tenant_id: int, book: uuid.UUID | None) -> FinanceBook:
+    resolved = finance_book_service.resolve_book(db, tenant_id, book, create_default=True)
+    if resolved is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    return resolved
+
+
+def _error(exc: Exception, status_code: int = 409) -> HTTPException:
+    code = getattr(exc, "code", "conflict")
+    return HTTPException(status_code=status_code, detail={"code": code, "message": str(exc)})
+
+
+def _db_error(exc: Exception) -> HTTPException:
+    text = str(getattr(exc, "orig", exc))
+    if "HX001" in text or "fiscal_year_closed" in text:
+        return HTTPException(status_code=409, detail={"code": "year_closed", "message": "Geschäftsjahr geschlossen"})
+    if "uq_bank_statement_line_ref" in text:
+        return HTTPException(status_code=409, detail={"code": "duplicate_line", "message": "Zeile bereits vorhanden"})
+    if "uq_bank_statement_import_sha" in text:
+        return HTTPException(status_code=409, detail={"code": "duplicate_import", "message": "Auszug bereits importiert"})
+    return HTTPException(status_code=409, detail={"code": "conflict", "message": "Konflikt"})
+
+
+def _line_or_404(db: Session, user: CurrentUser, line_id: uuid.UUID) -> BankStatementLine:
+    line = public_id_service.get_by_public_id(db, BankStatementLine, line_id, tenant_id=user.current_tenant_id)
+    if line is None:
+        raise HTTPException(status_code=404, detail="Line not found")
+    return line
+
+
+# ── Lesemodelle ────────────────────────────────────────────────────────────────────────────────
+
+
+def _suggestion_read(suggestion: dict | None) -> sch.BankLineSuggestion | None:
+    if not suggestion:
+        return None
+    return sch.BankLineSuggestion(
+        type=suggestion.get("type", ""),
+        confidence=suggestion.get("confidence", ""),
+        reason=suggestion.get("reason", ""),
+        cross_book=bool(suggestion.get("cross_book")),
+        invoice_id=uuid.UUID(suggestion["invoice_public_id"]) if suggestion.get("invoice_public_id") else None,
+        invoice_number=suggestion.get("invoice_number"),
+        open_rappen=suggestion.get("open_rappen"),
+        category_id=uuid.UUID(suggestion["category_public_id"]) if suggestion.get("category_public_id") else None,
+        category_name=suggestion.get("category_name"),
+    )
+
+
+def _line_read(line: BankStatementLine) -> sch.BankLineRead:
+    bucket = "booked" if line.status == "booked" else "ignored" if line.status == "ignored" else bank_match.confidence_bucket(line.suggestion)
+    return sch.BankLineRead(
+        id=line.public_id, booking_date=line.booking_date, value_date=line.value_date,
+        amount_rappen=line.amount_rappen, currency=line.currency, reference=line.reference,
+        remittance=line.remittance, counterparty_name=line.counterparty_name, counterparty_iban=line.counterparty_iban,
+        status=line.status, bucket=bucket, auto=line.auto, suggestion=_suggestion_read(line.suggestion),
+    )
+
+
+def _import_read(db: Session, record: BankStatementImport) -> sch.BankImportRead:
+    account = db.get(FinanceAccount, record.finance_account_id)
+    counts = bank_statement_service.bucket_counts(db, record)
+    return sch.BankImportRead(
+        id=record.public_id, format=record.format, message_id=record.message_id,
+        period_from=record.period_from, period_to=record.period_to, line_count=record.line_count,
+        auto_booked_count=record.auto_booked_count, status=record.status, imported_at=record.imported_at,
+        account_id=account.public_id if account else None, account_name=account.name if account else None,
+        buckets=sch.BankBucketCounts(**counts),
+    )
+
+
+# ── Geldkonten (für den Import) ───────────────────────────────────────────────────────────────
+
+
+@router.get("/finance/bank/accounts")
+def list_money_accounts(book: Annotated[uuid.UUID | None, Query()] = None,
+                        db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.ACCOUNTING, write=False)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    if not book_id:
+        return {"accounts": []}
+    accounts = db.scalars(
+        select(FinanceAccount).where(
+            FinanceAccount.tenant_id == user.current_tenant_id, FinanceAccount.book_id == book_id
+        ).order_by(FinanceAccount.id)
+    )
+    return {
+        "accounts": [
+            {"id": str(a.public_id), "name": a.name,
+             "open_lines": bank_statement_service.open_line_count(db, user.current_tenant_id, a.id)}
+            for a in accounts
+        ]
+    }
+
+
+# ── Einstellungen (zwei Schalter je Buch) ────────────────────────────────────────────────────
+
+
+@router.get("/finance/bank/settings", response_model=sch.BankSettingsRead)
+def get_settings(book: Annotated[uuid.UUID | None, Query()] = None,
+                 db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.ACCOUNTING, write=False)
+    # Leseweg: kein Standard-Buch anlegen (kein Schreiben auf GET, SECURITY-RULES 3.1). Ohne Buch die
+    # Werkseinstellungen zurückgeben.
+    try:
+        book_obj = finance_book_service.resolve_book(db, user.current_tenant_id, book, create_default=False)
+    except finance_book_service.BookError as exc:
+        raise HTTPException(status_code=404, detail="Book not found") from exc
+    if book_obj is None:
+        return sch.BankSettingsRead(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[10, 30])
+    return sch.BankSettingsRead(
+        bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
+        reminder_after_days=list(book_obj.reminder_after_days or [10, 30]),
+    )
+
+
+@router.put("/finance/bank/settings", response_model=sch.BankSettingsRead)
+def put_settings(payload: sch.BankSettingsWrite, book: Annotated[uuid.UUID | None, Query()] = None,
+                 db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    book_obj = _book_or_404(db, user.current_tenant_id, book)
+    # Vollautomatik einschalten verlangt zusätzlich settings.manage (zweiter Faktor) und wird auditiert.
+    enabling_auto = (payload.bank_match_mode == "auto" and book_obj.bank_match_mode != "auto") or (
+        payload.reminder_mode == "auto" and book_obj.reminder_mode != "auto"
+    )
+    if enabling_auto:
+        require_permission(user, P.SETTINGS_MANAGE)
+    book_obj.bank_match_mode = payload.bank_match_mode
+    book_obj.reminder_mode = payload.reminder_mode
+    book_obj.reminder_after_days = list(payload.reminder_after_days)
+    audit.log(db, action="finance.bank_settings_updated", actor=user, entity_type="finance_book",
+              entity_id=book_obj.id, details={"bank_match_mode": payload.bank_match_mode,
+                                              "reminder_mode": payload.reminder_mode}, commit=False)
+    db.commit()
+    return sch.BankSettingsRead(
+        bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
+        reminder_after_days=list(book_obj.reminder_after_days or []),
+    )
+
+
+# ── Import ────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/finance/bank/imports", response_model=sch.BankImportListRead)
+def list_imports(book: Annotated[uuid.UUID | None, Query()] = None,
+                 db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.ACCOUNTING, write=False)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    if not book_id:
+        return sch.BankImportListRead(imports=[])
+    records = db.scalars(
+        select(BankStatementImport).where(
+            BankStatementImport.tenant_id == user.current_tenant_id, BankStatementImport.book_id == book_id
+        ).order_by(BankStatementImport.imported_at.desc(), BankStatementImport.id.desc()).limit(100)
+    )
+    return sch.BankImportListRead(imports=[_import_read(db, r) for r in records])
+
+
+@router.post("/finance/bank/imports", response_model=sch.BankImportDetailRead, status_code=201)
+async def import_statement(
+    file: UploadFile,
+    account_id: Annotated[uuid.UUID, Form()],
+    book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Lädt einen Kontoauszug (camt.053/054) für ein Geldkonto hoch, parst ihn im Kindprozess,
+    gleicht ab und (bei Vollautomatik) bucht sichere Treffer. Die Rohdatei wird nie gespeichert."""
+    return await run_coroutine_in_thread(
+        _import_statement_impl, file=file, account_id=account_id, book=book, db=db, user=user
+    )
+
+
+async def _import_statement_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    *, file: UploadFile, account_id: uuid.UUID, book: uuid.UUID | None, db: Session, user: CurrentUser
+) -> sch.BankImportDetailRead:
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    enforce_rate_limit(f"camt-import:{user.user_id}", limit=IMPORT_RATE_LIMIT, period_seconds=IMPORT_RATE_PERIOD_SECONDS, fail_open=True)
+
+    account = public_id_service.get_by_public_id(db, FinanceAccount, account_id, tenant_id=user.current_tenant_id)
+    if account is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    data = await file.read(camt.MAX_CAMT_BYTES + 1)
+    if len(data) > camt.MAX_CAMT_BYTES:
+        raise HTTPException(status_code=400, detail={"code": "camt_too_large", "message": "Die Datei ist zu gross.",
+                                                     "params": {"max_mb": camt.MAX_CAMT_BYTES // 1024 // 1024}})
+    has_invoicing = user.has_feature(F.INVOICING, write=True)
+    # DB-Verbindung freigeben, bevor der Kindprozess bis zu 20 s parst (wie beim Tabellen-Import).
+    db.commit()
+    try:
+        record = bank_statement_service.import_statement(
+            db, tenant_id=user.current_tenant_id, finance_account=account, actor_user_id=user.user_id,
+            data=data, has_invoicing=has_invoicing,
+        )
+        db.commit()
+    except camt.CamtImportError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(record)
+    return _detail(db, record)
+
+
+@router.get("/finance/bank/imports/{import_id}", response_model=sch.BankImportDetailRead)
+def get_import(import_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.ACCOUNTING, write=False)
+    record = public_id_service.get_by_public_id(db, BankStatementImport, import_id, tenant_id=user.current_tenant_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Import not found")
+    return _detail(db, record)
+
+
+def _detail(db: Session, record: BankStatementImport) -> sch.BankImportDetailRead:
+    lines = db.scalars(select(BankStatementLine).where(BankStatementLine.import_id == record.id).order_by(BankStatementLine.id))
+    return sch.BankImportDetailRead(import_=_import_read(db, record), lines=[_line_read(line) for line in lines])
+
+
+# ── Zeilen-Aktionen ───────────────────────────────────────────────────────────────────────────
+
+
+def _confirm(db: Session, user: CurrentUser, line: BankStatementLine, **kwargs) -> None:
+    has_invoicing = user.has_feature(F.INVOICING, write=True)
+    bank_statement_service.confirm_line(db, line, actor_user_id=user.user_id, has_invoicing=has_invoicing, **kwargs)
+
+
+@router.post("/finance/bank/lines/confirm", response_model=sch.ActionResult)
+def confirm_lines(payload: sch.ConfirmLinesRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Einzeln oder gesammelt bestätigen (jede Zeile nach ihrem Vorschlag)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    result = sch.ActionResult()
+    for line_id in payload.ids:
+        line = public_id_service.get_by_public_id(db, BankStatementLine, line_id, tenant_id=user.current_tenant_id)
+        if line is None:
+            result.skipped += 1
+            continue
+        try:
+            _confirm(db, user, line)
+            db.commit()
+            result.booked += 1
+        except bank_statement_service.BankStatementError:
+            db.rollback()
+            result.skipped += 1
+        except SQLAlchemyError:
+            db.rollback()
+            result.failed += 1
+    return result
+
+
+@router.post("/finance/bank/imports/{import_id}/confirm-clear", response_model=sch.ActionResult)
+def confirm_clear(import_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«Alle n eindeutigen bestätigen»: bucht alle sicheren (``exact``) offenen Zeilen eines Imports."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    record = public_id_service.get_by_public_id(db, BankStatementImport, import_id, tenant_id=user.current_tenant_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Import not found")
+    result = sch.ActionResult()
+    lines = list(db.scalars(select(BankStatementLine).where(BankStatementLine.import_id == record.id, BankStatementLine.status == "suggested")))
+    for line in lines:
+        if (line.suggestion or {}).get("confidence") != "exact":
+            continue
+        try:
+            _confirm(db, user, line)
+            db.commit()
+            result.booked += 1
+        except bank_statement_service.BankStatementError:
+            db.rollback()
+            result.skipped += 1
+        except SQLAlchemyError:
+            db.rollback()
+            result.failed += 1
+    return result
+
+
+@router.post("/finance/bank/lines/{line_id}/assign-invoice", response_model=sch.BankLineRead)
+def assign_invoice(line_id: uuid.UUID, payload: sch.AssignInvoiceRequest,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    line = _line_or_404(db, user, line_id)
+    try:
+        _confirm(db, user, line, override_invoice_public_id=payload.invoice_id)
+        db.commit()
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(line)
+    return _line_read(line)
+
+
+@router.post("/finance/bank/lines/{line_id}/book", response_model=sch.BankLineRead)
+def book_simple(line_id: uuid.UUID, payload: sch.BookSimpleRequest,
+                db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    line = _line_or_404(db, user, line_id)
+    try:
+        _confirm(db, user, line, category_public_id=payload.category_id)
+        db.commit()
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(line)
+    return _line_read(line)
+
+
+@router.post("/finance/bank/lines/{line_id}/ignore", response_model=sch.BankLineRead)
+def ignore_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    line = _line_or_404(db, user, line_id)
+    try:
+        bank_statement_service.ignore_line(db, line, actor_user_id=user.user_id)
+        db.commit()
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    db.refresh(line)
+    return _line_read(line)
+
+
+@router.post("/finance/bank/lines/{line_id}/undo", response_model=sch.BankLineRead)
+def undo_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    line = _line_or_404(db, user, line_id)
+    try:
+        bank_statement_service.undo_line(db, line, actor_user_id=user.user_id, today=swiss_today())
+        db.commit()
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(line)
+    return _line_read(line)
+
+
+# ── Kandidaten-Rechnungen für «Andere Rechnung» ───────────────────────────────────────────────
+
+
+@router.get("/finance/bank/invoice-candidates", response_model=sch.InvoiceCandidateList)
+def invoice_candidates(q: Annotated[str, Query(max_length=120)] = "", book: Annotated[uuid.UUID | None, Query()] = None,
+                       db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Offene Rechnungen zur Auswahl (Volltext über Nummer/Empfänger). Nur mit Rechnungsmodul."""
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    query = select(Invoice).where(
+        Invoice.tenant_id == user.current_tenant_id, Invoice.status.in_(_OPEN_STATUS)
+    ).order_by(Invoice.due_date.asc()).limit(50)
+    needle = (q or "").strip().casefold()
+    candidates: list[sch.InvoiceCandidate] = []
+    for invoice in db.scalars(query):
+        name = (invoice.recipient_snapshot or {}).get("name", "")
+        if needle and needle not in (invoice.number or "").casefold() and needle not in name.casefold():
+            continue
+        settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
+        candidates.append(sch.InvoiceCandidate(
+            id=invoice.public_id, number=invoice.number, recipient_name=name,
+            open_rappen=invoice.total_rappen - settled,
+            book_id=_book_public_id(db, invoice.book_id),
+        ))
+    return sch.InvoiceCandidateList(candidates=candidates[:25])
+
+
+def _book_public_id(db: Session, book_id: int) -> uuid.UUID | None:
+    book = db.get(FinanceBook, book_id)
+    return book.public_id if book else None
+
+
+# ── Erinnerungen (Reiter in /finances/invoices) ───────────────────────────────────────────────
+
+
+@router.get("/finance/invoices/reminders", response_model=sch.ReminderListRead)
+def list_reminders(book: Annotated[uuid.UUID | None, Query()] = None,
+                   db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    rows = invoice_reminder_service.list_proposed(db, user.current_tenant_id, book_id or None)
+    reminders: list[sch.ReminderRead] = []
+    for reminder, invoice in rows:
+        name = (invoice.recipient_snapshot or {}).get("name", "")
+        settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
+        reminders.append(sch.ReminderRead(
+            id=reminder.public_id, invoice_id=invoice.public_id, invoice_number=invoice.number,
+            recipient_name=name, amount_rappen=invoice.total_rappen, open_rappen=invoice.total_rappen - settled,
+            due_date=invoice.due_date, level=reminder.level, status=reminder.status, mode=reminder.mode,
+            created_at=reminder.created_at,
+        ))
+    return sch.ReminderListRead(reminders=reminders, pending=invoice_reminder_service.pending_count(db, user.current_tenant_id, book_id or None))
+
+
+@router.post("/finance/invoices/reminders/send", response_model=sch.SendRemindersResult)
+def send_reminders(payload: sch.SendRemindersRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    try:
+        result = invoice_reminder_service.send_proposed(
+            db, tenant_id=user.current_tenant_id, reminder_public_ids=payload.ids, actor_user_id=user.user_id
+        )
+        audit.log(db, action="finance.reminders_sent", actor=user, entity_type="finance_book",
+                  entity_id=None, details=result, commit=False)
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    return sch.SendRemindersResult(**result)
+
+
+@router.post("/finance/invoices/reminders/{reminder_id}/cancel", status_code=204)
+def cancel_reminder(reminder_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    try:
+        invoice_reminder_service.cancel_proposed(db, tenant_id=user.current_tenant_id, reminder_public_id=reminder_id)
+        db.commit()
+    except invoice_reminder_service.ReminderError as exc:
+        db.rollback()
+        raise _error(exc, status_code=404) from exc

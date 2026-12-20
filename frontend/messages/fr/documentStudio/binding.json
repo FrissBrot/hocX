@@ -102,7 +102,14 @@
     "status_code": "Statut (code)",
     "tag": "Étiquette",
     "task": "Tâche",
-    "title": "Titre"
+    "title": "Titre",
+    "nickname": "Surnom",
+    "phone_mobile": "Mobile",
+    "address_block": "Bloc d’adresse",
+    "street": "Rue",
+    "zip": "NPA",
+    "town": "Localité",
+    "birthdate": "Date de naissance"
   },
   "bindingGroup": {
     "brand": "Identité visuelle",
@@ -252,7 +259,19 @@
     "spezial_count2": "Nombre spécial 2",
     "spezial_count3": "Nombre spécial 3",
     "yes": "Oui seulement",
-    "no": "Non seulement"
+    "no": "Non seulement",
+    "nickname": "Surnom",
+    "phone_mobile": "Mobile",
+    "address_block": "Bloc d’adresse",
+    "street": "Rue",
+    "zip": "NPA",
+    "town": "Localité",
+    "birthdate": "Date de naissance",
+    "finance_group_year": "Comparaison annuelle par groupe",
+    "finance_month_trend": "Évolution mensuelle (année vs précédente)",
+    "finance_projection": "Projection",
+    "finance_open_items": "Postes ouverts et en retard",
+    "finance_account_balance": "Solde par compte de trésorerie"
   },
   "fields": {
     "addBinding": "+ Champ de données",

@@ -248,6 +248,10 @@
         "title": "Gesamtexport",
         "description": "Erstellt bestellte Gesamtexporte (AES-ZIP mit Tabellen, Protokoll-PDFs und Dateien) und löscht sie nach 7 Tagen."
       },
+      "finance_archive_export": {
+        "title": "Finanzarchiv",
+        "description": "Erstellt bestellte Finanzarchive vor der Organisations-Löschung (AES-ZIP aller Bücher) und löscht sie nach 7 Tagen."
+      },
       "retention_proposals": {
         "title": "Aufbewahrungsfristen",
         "description": "Legt nach den Fristen der Organisationen Vorschläge an (Einreichungen, ehemalige Mitglieder, alte Galeriebilder) und setzt sie bei «automatisch» um."
@@ -263,6 +267,10 @@
       "notification_dispatch": {
         "title": "E-Mail-Benachrichtigungen",
         "description": "Versendet fällige Benachrichtigungen gebündelt per E-Mail (neue Aufgaben, Erinnerungen)."
+      },
+      "finance_invoice_dispatch": {
+        "title": "Rechnungsversand (QR-Rechnung)",
+        "description": "Versendet ausstehende QR-Rechnungen per E-Mail mit PDF-Anhang, begrenzt je Organisation."
       },
       "todo_reminders": {
         "title": "Aufgaben-Erinnerungen",
@@ -431,7 +439,16 @@
       "assistant_models_check": {
         "title": "Assistent: Abgleich Modellliste",
         "description": "Prüft täglich die Modelle der Modelltabelle gegen die Liste des Anbieters (Preis, Beta, verschwunden)."
-      }
+      },
+      "close_check_rule_review": {
+        "title": "Abschluss-Check: Regeln nachführen",
+        "description": "Prüft täglich, wie oft Hinweise des Abschluss-Checks übernommen oder ignoriert werden (nur Zähler, kein Inhalt). Eine Regel mit mehr als 60 % ignoriert über mindestens 30 Fälle wird leiser, beim zweiten Mal ausgeschaltet."
+      },
+      "finance_dues_issue": {
+        "title": "Beitragslauf ausstellen",
+        "description": "Stellt Beitragsläufe im Hintergrund als Rechnungen aus (Portionen zu 50, ohne Doppelrechnung)."
+      },
+      "finance_reminders": "Rechnungs-Erinnerungen"
     },
     "kpis": {
       "title": "Kennzahlen der Jobs",
@@ -517,5 +534,6 @@
       }
     },
     "groupsLoadFailed": "Die Gruppen konnten nicht geladen werden."
-  }
+  },
+  "jobNames": null
 }

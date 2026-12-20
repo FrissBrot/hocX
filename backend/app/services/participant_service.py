@@ -73,6 +73,26 @@ def _parse_joined_at(value: str) -> date | None:
     return parsed
 
 
+_SAMPLE_MAX_CHARS = 40
+
+
+def _column_samples(table: TabularData) -> dict[str, str]:
+    """Je erkanntem Spaltenkopf der erste nicht-leere Wert aus den Datenzeilen (gekürzt), als
+    Orientierungshilfe im Zuordnungsschritt. Keine Personendaten-Verarbeitung über die Vorschau hinaus."""
+    samples: dict[str, str] = {}
+    unique_headers = len(set(table.headers))
+    for cells in table.rows:
+        for i, header in enumerate(table.headers):
+            if header in samples:
+                continue
+            text = (cells[i].strip() if i < len(cells) else "")
+            if text:
+                samples[header] = text[:_SAMPLE_MAX_CHARS]
+        if len(samples) == unique_headers:
+            break
+    return samples
+
+
 def _plan_import_row(
     table: TabularData,
     index: int,
@@ -230,7 +250,8 @@ class ParticipantService:
             # Reaktivieren oder Wiedereintritt (Austrittsdatum entfernt/verschoben) eines Kontos mit
             # Login zählt zum Benutzerlimit des Abos
             user_limit_service.ensure_login_capacity(db, tenant_id, for_user_id=participant.id)
-        newly_left = _newly_left(participant, values) or _newly_returned(participant, values)
+        returned = _newly_returned(participant, values)
+        newly_left = _newly_left(participant, values) or returned
         if _account_relevant_change(participant, values) or newly_left:
             # Austritt (Datum vor heute) sperrt den Login wie Deaktivieren: offene Einmal-Links
             # dürfen nach einem späteren Wiedereintritt nicht wieder gelten.
@@ -256,6 +277,11 @@ class ParticipantService:
             if commit:
                 db.rollback()
             raise
+        if returned:
+            # Wiedereintritt: offenen/abgelehnten Löschvorschlag für die Kontaktdaten entfernen (P7).
+            from app.services import tenant_retention_service
+
+            tenant_retention_service.drop_contact_exit_proposals(db, tenant_id, participant.id)
         if not commit:
             db.flush()
             return updated
@@ -398,6 +424,7 @@ class ParticipantService:
         return ParticipantImportPreview(
             format=table.format,
             detected_columns=table.headers,
+            samples=_column_samples(table),
             resolved_map={field: headers[0] for field, headers in columns.items()},
             rows=rows,
             new_count=sum(1 for row in rows if row.status == "new"),

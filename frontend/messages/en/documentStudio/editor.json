@@ -361,6 +361,18 @@
     "transactions_list": {
       "description": "Transactions with subtotals.",
       "name": "Transaction list"
+    },
+    "members_addresses": {
+      "description": "Members with a multi-line address block.",
+      "name": "Address list"
+    },
+    "members_functions": {
+      "description": "Members grouped by function.",
+      "name": "Functions"
+    },
+    "annual_accounts_standard": {
+      "name": "Annual accounts",
+      "description": "Title page, balance sheet, income statement and a signature field for the audit."
     }
   },
   "toolbar": {

@@ -5,10 +5,12 @@ import "@/app/styles/protocol-finish.css";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { CloseCheckDialogSection } from "@/components/protocol/close-check/close-check-section";
 import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
+import type { CloseCheckFinding } from "@/lib/close-check/api";
 import { renderDocument } from "@/lib/documents/api";
 import type { ProtocolTodo } from "@/types/api";
 
@@ -70,6 +72,10 @@ type Props = {
   onCancel: () => void;
   /** Schliessen nach dem Abschliessen */
   onDone: () => void;
+  /** Abschluss-Check (1.18): «Zur Stelle springen» - der Aufrufer schliesst den Dialog und hebt den Block hervor */
+  onJumpToFinding?: (finding: CloseCheckFinding) => void;
+  /** Abschluss-Check: etwas wurde angelegt (Pendenz, Termin, Stufe) - Editor lädt neu */
+  onCheckChanged?: () => void;
 };
 
 function Icon({ name }: { name: "lock" | "doc" | "mail" | "template" | "undo" | "chevron" | "check" }) {
@@ -91,7 +97,7 @@ function Icon({ name }: { name: "lock" | "doc" | "mail" | "template" | "undo" | 
 
 type Group = { id: string; label: string; changes: { key: string; label: string }[] };
 
-export function FinishProtocolDialog({ open, protocolId, protocolTitle, otherEditors, todos, sheet = false, onFinish, onCancel, onDone }: Props) {
+export function FinishProtocolDialog({ open, protocolId, protocolTitle, otherEditors, todos, sheet = false, onFinish, onCancel, onDone, onJumpToFinding, onCheckChanged }: Props) {
   const t = useTranslations("protocols.editor.finish");
   const tChanges = useTranslations("protocols.editor.templateChanges");
   const tBlocks = useTranslations("protocols.editor.blocks");
@@ -326,6 +332,7 @@ export function FinishProtocolDialog({ open, protocolId, protocolTitle, otherEdi
           {otherEditors.length > 0 ? (
             <StatusBanner tone="warning" message={t("others", { names: otherEditors.join(", "), count: otherEditors.length })} />
           ) : null}
+          <CloseCheckDialogSection protocolId={protocolId} active={open} host={{ onJump: onJumpToFinding, onChanged: onCheckChanged }} />
           <ul className="protocol-finish-what">
             <li>
               <span className="protocol-finish-what-icon"><Icon name="lock" /></span>

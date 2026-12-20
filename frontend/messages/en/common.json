@@ -235,7 +235,9 @@
     "fines": "Fines",
     "todo_fines": "Task fines",
     "claude_access": "Claude access",
-    "assistant": "AI assistant"
+    "assistant": "AI assistant",
+    "accounting": "Accounting",
+    "invoicing": "Invoices"
   },
   "featureDescriptions": {
     "finance": "Cash book and fines",
@@ -249,7 +251,9 @@
     "fines": "Fines for attendance and tasks with rates, fine list and collection",
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
     "claude_access": "Members can connect selected organisation data, read-only, to their own Claude",
-    "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation."
+    "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation.",
+    "accounting": "Double-entry accounting with chart of accounts, journal and annual accounts",
+    "invoicing": "Create and send invoices with a Swiss QR payment slip and record payments"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",
@@ -444,7 +448,8 @@
     "requiredMissing": "Map all required fields (*) to a column first.",
     "noRows": "No data rows found.",
     "cancel": "Cancel",
-    "importing": "Importing…"
+    "importing": "Importing…",
+    "sampleValue": "Example: {value}"
   },
   "cycleFilterOnly": "Only annual cycle “{name}”",
   "hitobitoManaged": {
@@ -479,7 +484,9 @@
       "acceptedToast": "Confirmation link sent to {email}. Until it is confirmed, the current login email stays valid.",
       "ignoredToast": "Notice hidden. You can still use the address.",
       "failed": "The action could not be completed."
-    }
+    },
+    "contactText": "Nickname, address, phone or date of birth come from {source} where enabled there and can only be changed there. hocX applies changes at the next sync.",
+    "eraseHint": "Will be taken over again at the next sync – change it in {source}."
   },
   "backgroundUpload": {
     "indicatorTitle": "Uploading images",

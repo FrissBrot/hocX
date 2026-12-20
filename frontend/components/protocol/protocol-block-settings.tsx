@@ -77,7 +77,7 @@ function blockTypeLabel(t: (key: string) => string, code: string): string {
     text: t("blockTypeText"), static_text: t("blockTypeText"), todo: t("blockTypeTodo"), image: t("blockTypeImage"),
     event_list: t("eventsLabel"), form: t("blockTypeForm"), attendance: t("blockTypeAttendance"), matrix: t("blockTypeMatrix"),
     session_date: t("blockTypeSessionDate"), finance_balance: t("blockTypeFinanceBalance"),
-    finance_transactions: t("blockTypeFinanceTransactions"), fine_list: t("blockTypeFineList"), chart: t("blockTypeChart"),
+    finance_transactions: t("blockTypeFinanceTransactions"), finance_decision: t("blockTypeFinanceDecision"), fine_list: t("blockTypeFineList"), chart: t("blockTypeChart"),
     entry_exit: t("blockTypeEntryExit"), bullet_list: t("blockTypeBulletList"), display: t("blockTypeDisplay"),
   };
   return labels[code] ?? code;
@@ -255,7 +255,7 @@ export function ProtocolBlockSettings({
           />
         ) : null}
 
-        {code === "people" ? <PeopleSettings config={config} onSave={save} /> : null}
+        {code === "people" ? <PeopleSettings blockId={block.id} config={config} onSave={save} /> : null}
 
         {code === "event_list" ? (
           <>
@@ -363,7 +363,7 @@ function blockIcon(code: string): ActionIconKey {
   if (code === "list" || code === "bullet_list") return "list";
   if (code === "people") return "people";
   if (code === "matrix" || code === "form") return "grid";
-  if (code === "finance_balance" || code === "finance_transactions" || code === "fine_list") return "receipt";
+  if (code === "finance_balance" || code === "finance_transactions" || code === "finance_decision" || code === "fine_list") return "receipt";
   return "protocol";
 }
 

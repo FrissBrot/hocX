@@ -480,7 +480,8 @@
       "classification_reason_required": "Bitte eine Begründung angeben.",
       "classification_above_clearance": "Diese Stufe kannst du nicht wählen: danach dürftest du die Inhalte selbst nicht mehr sehen.",
       "classification_mfa_required": "Zum Senken der Stufe musst du mit dem zweiten Faktor angemeldet sein.",
-      "classification_follows_context": "Diese Datei gehört zu einem Protokoll oder Export und hat deren Stufe."
+      "classification_follows_context": "Diese Datei gehört zu einem Protokoll oder Export und hat deren Stufe.",
+      "list_classification_bound": "Die Liste dient noch als Quelle (Verantwortliche, Abgabe, Matrix oder Kreis je Eintrag). Zuerst diese Verbindung lösen."
     }
   }
 }

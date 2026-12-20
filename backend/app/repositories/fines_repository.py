@@ -555,7 +555,7 @@ class FinesRepository:
                 from app.repositories.finance_repository import LOCK_FISCAL_YEAR, FinanceConflictError
                 from app.services import fiscal_year_service
 
-                if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
+                if fiscal_year_service.closed_year_for(db, tx.book_id, tx.transaction_date) is not None:
                     raise FinanceConflictError("Die Buchung liegt in einem abgeschlossenen Geschäftsjahr.", code=LOCK_FISCAL_YEAR)
                 db.delete(tx)
 

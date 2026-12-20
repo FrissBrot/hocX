@@ -86,13 +86,18 @@ Smartphone ist sie nur lesend; die Kasse zeigt dort den Termin bei jeder Buchung
 ## Belege {#belege}
 
 An jede Buchung kannst du **Belege** hängen: eine oder mehrere Dateien, zum Beispiel die Quittung
-als PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX
-liest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.
+als PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB).
 
 - **Beleg zuerst:** **Aus Beleg erfassen** neben **Buchung hinzufügen** öffnet die Dateiauswahl.
   Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als
   Beschreibung); Betrag, Datum, Kategorie und **Termin** ergänzt du wie gewohnt. Die Belege werden
   beim **Hinzufügen** hochgeladen.
+- **Felder aus Beleg übernehmen:** Beim Erfassen aus einem Beleg-Foto oder -PDF liest hocX Betrag,
+  Datum und Lieferant/Text **lokal auf dem Server** aus und trägt sie als Vorschlag ins Formular ein
+  (keine externe KI, nichts verlässt den Server, nichts wird gespeichert). Die Werte sind nur ein
+  Vorschlag: Du prüfst und korrigierst sie, rechnen und buchen tut hocX. Wird ein Feld nicht sicher
+  erkannt, bleibt es leer – lieber nichts als ein falscher Wert. Schon ausgefüllte Felder werden
+  nicht überschrieben.
 - **Beim Erfassen oder Bearbeiten:** Unter «Belege» wählst du mit **Beleg hinzufügen** Dateien
   aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit **Foto aufnehmen**. An
   einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.
@@ -279,8 +284,202 @@ Siehe [Warum eine Buchung gesperrt ist](#buchungen-korrigieren): Sie gehört zu 
 abgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per
 [Storno](#storno).
 
+**Was bedeutet «Journalbuchung Nr. n» im Kassenbuch?**
+Mit eingeschalteter Buchhaltung kannst du im Journal freie Buchungen mit mehreren Soll- und
+Haben-Zeilen erfassen. Betrifft eine Zeile die Kasse oder die Bank, erscheint sie zusätzlich im
+Kassenbuch – dort nur zum Lesen, mit der Nummer der Journalbuchung. Geändert oder storniert wird eine
+solche Buchung nur im Journal. (Die Journal-Seite kommt mit der Buchhaltungs-Oberfläche.)
+
 **Warum wird mein Betrag abgelehnt?**
 Erlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.
 
 **Warum wähle ich ein Konto für eine Busse nicht?**
 Bussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.
+
+## Buchhaltung einschalten {#buchhaltung-einschalten}
+
+Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision. Unter **Einstellungen › Finanzen › Buchhaltung** schaltest du die doppelte Buchhaltung ein. Der zweistufige Dialog fragt zuerst nach einem Kontenrahmen (Jugendorganisation oder Organisation allgemein) und danach nach den Kontonummern für deine Geldkonten aus dem Kassenbuch. Danach erscheinen unter **Kasse** die Reiter **Kontenplan**, **Journal** und **Berichte**. Das Kassenbuch bleibt unverändert; ausgeschaltet ändert sich nichts. Rechnungen werden mit Buchhaltung beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.
+
+## Kontenplan {#kontenplan}
+
+Der Kontenplan (**Kasse › Kontenplan**) zeigt alle Konten der Buchhaltung nach Nummer, gegliedert in Gruppen (zum Beispiel 100 Aktiven, 300 Aufwand, 400 Ertrag). Jede Gruppe lässt sich auf- und zuklappen und zeigt ihre Summe. Mit «Konto hinzufügen» legst du ein Konto an (Nummer, Name, Art, Gruppe), mit «Gruppe hinzufügen» eine Gruppe, mit «Vorlage anwenden» ergänzt du einen fertigen Kontenrahmen. Die Kontonummer ist 1 bis 6 Ziffern lang und je Organisation eindeutig. Systemkonten (Debitoren, Kreditoren, Eigenkapital, Eröffnung, Umbuchung) kannst du nicht löschen; ein Konto mit Buchungen lässt sich nur archivieren. Im Kassenbuch wählst du weiter eine Kategorie – dafür musst du nichts ändern.
+
+## Journal {#journal}
+
+Das Journal (**Kasse › Journal**) listet alle Buchungen mit Nummer, Datum, Text, Soll- und Haben-Konto und Betrag. Sammelbuchungen mit mehr als zwei Zeilen kannst du aufklappen. Mit «Neue Buchung» öffnest du die Buchungsmaske: Jede Zeile hat ein Konto und einen Betrag auf der Soll- oder der Haben-Seite. **Soll** steht links (wohin das Geld fliesst), **Haben** rechts (woher es kommt). Die Summe Soll muss gleich der Summe Haben sein; erst dann lässt sich buchen. Vorlagen füllen häufige Buchungen vor, und du kannst Belege anhängen. Gebuchtes korrigierst du nur über einen **Storno mit Begründung** – Bearbeiten und Löschen gibt es nicht. In einem abgeschlossenen Geschäftsjahr sind alle Buchungen gesperrt.
+
+## Abschreibungen {#abschreibungen}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Abschreibungen**. Dort erfasst du **Anlagegüter**, die sich über mehrere Jahre abnutzen (zum Beispiel Zelte, Mobiliar oder ein Fahrzeug). Im Kassenbuch gibt es keine Abschreibung; der Reiter erscheint nur bei einem doppisch geführten Buch.
+
+Mit «Neue Anlage» erfasst du die Bezeichnung, den **Anschaffungswert**, das **Anschaffungsdatum**, die **Nutzungsdauer in Jahren** sowie das **Anlagekonto** (ein Aktivkonto) und das **Abschreibungskonto** (ein Aufwandkonto). Für das **Anschaffungsjahr** wählst du «volle Jahresrate» oder «anteilig (pro rata temporis)»: anteilig schreibt im ersten Jahr nur die Monate ab dem Anschaffungsmonat ab und verschiebt den Rest in ein zusätzliches Schlussjahr.
+
+hocX berechnet daraus den **linearen Abschreibungsplan**: Die jährliche Abschreibung ist der Anschaffungswert geteilt durch die Nutzungsdauer; der Rundungsrest fällt ins letzte Jahr, sodass der Restbuchwert genau auf null sinkt. Der Plan zeigt je Jahr die Abschreibung, den Restbuchwert und ob das Jahr schon gebucht ist.
+
+Mit «Buchen» erfasst du die Abschreibung eines Jahres als Journalbuchung (**Soll Abschreibungsaufwand, Haben Anlagekonto**) auf den 31. Dezember des Jahres. «Alle fälligen buchen» holt alle vergangenen, noch offenen Jahre auf einmal nach. Jedes Jahr lässt sich nur **einmal** buchen; ein abgeschlossenes Geschäftsjahr ist gesperrt. Eine falsche Buchung korrigierst du mit **Stornieren** (Gegenbuchung mit Begründung) – danach ist das Jahr wieder buchbar. Solange für eine Anlage noch nicht abgeschrieben wurde, kannst du ihre Eckwerte ändern; danach sind Wert, Datum, Nutzungsdauer, Modus und Konten gesperrt, und du korrigierst nur noch über Storno.
+
+## Berichte {#berichte}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Berichte**. Oben wählst du **Geschäftsjahr** und **Stichtag**; darunter zeigen drei Kacheln die wichtigsten Kennzahlen: **Vermögen** (Total Aktiven am Stichtag), **Ergebnis** des Geschäftsjahres (mit Vorjahr) und **Liquidität** (alle Geldkonten zusammen). Alle Beträge rechnet hocX aus den Buchungen; sie sind dieselben wie in den Berichten darunter. Ist das gewählte Geschäftsjahr abgeschlossen, steht ein Hinweis **«Geschäftsjahr … ist abgeschlossen»** – Kontonamen und Beträge stehen dann so, wie sie beim Abschluss waren.
+
+Die Berichte selbst haben vier Ansichten:
+
+- **Bilanz.** Aktiven und Passiven zu einem Stichtag, mit Gruppen-Summen. Das Jahresergebnis und der Gewinn-/Verlustvortrag der Vorjahre stehen im Eigenkapital. Aktiven und Passiven stimmen immer überein; tun sie es ausnahmsweise nicht, zeigt hocX die Differenz als Hinweis.
+- **Erfolgsrechnung.** Ertrag und Aufwand je Geschäftsjahr, mit Vorjahresspalte und Ergebnis.
+- **Gruppen/Lager.** Die Konten einer Gruppe (zum Beispiel «Pfingstlager») mit ihrer Summe; so siehst du, was ein Lager gekostet und eingebracht hat.
+- **Gesamtsicht** (ab dem zweiten Buch). Die Liquidität über alle Bücher und – über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit **Von** und **Bis**). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».
+
+Oben rechts stehen drei Aktionen:
+
+- **Drucken / PDF** druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).
+- **Jahresrechnung erstellen** erzeugt die **Jahresrechnung** als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.
+- **Exportieren** öffnet einen Dialog mit zwei Formaten: **Excel** (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und **CSV für Banana** (Kontenplan und Buchungen für **Banana Buchhaltung**). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.
+
+Einen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei **importieren** (mit Vorschau und Eröffnungssaldo).
+
+## Umbuchung zwischen Büchern {#umbuchung}
+
+Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf **Umbuchung zwischen Büchern**.
+
+Im Dialog wählst du den Betrag, das **Von-Buch** und das **Von-Konto**, das **Nach-Buch** und das **Nach-Konto**, das Datum und einen Text. hocX erfasst daraus **zwei verknüpfte Buchungen** – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.
+
+Eine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen **Umbuchung stornieren**: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten Faktor.
+
+Umbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).
+
+## Budget {#budget}
+
+Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Budget**. Dort planst du je Geschäftsjahr, wie viel du bei den Ertrags- und Aufwandkonten erwartest, und siehst daneben das **Ist** aus den gebuchten Beträgen. Das Budget gehört zum aktiven Buch und zum gewählten Geschäftsjahr.
+
+**Budgetwert erfassen.** Mit **Budgetwert erfassen** wählst du ein Konto oder eine Gruppe und gibst den geplanten Betrag ein. Du kannst grob eine Gruppe (zum Beispiel «300 Aufwand») budgetieren und zusätzlich einzelne Konten darunter feiner planen. Ist eine Gruppe und ein Konto darunter budgetiert, zählt in den Summen nur die Gruppe, damit nichts doppelt gerechnet wird.
+
+**Ist und Rest.** Je Zeile zeigt hocX Budget, Ist, den Rest (Budget minus Ist) und die Ausnutzung in Prozent. Das Ist ist dieselbe Zahl wie in der Erfolgsrechnung, je Buch und Geschäftsjahr.
+
+**Überschreitung.** Gibt eine Organisation bei einem Aufwand mehr aus als budgetiert, markiert hocX die Zeile mit **über Budget** und zeigt oben einen Hinweis. Die Buchungen bleiben trotzdem möglich – hocX blockiert nichts. Für eine höhere Ausgabe braucht es einen Beschluss oder eine Erhöhung des Budgets.
+
+Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); Budgetwerte erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).
+
+## Finanzbeschluss {#finanzbeschluss}
+
+Ein **Finanzbeschluss** hält im Protokoll fest, dass die Organisation für einen Zweck ein Budget beschliesst – und legt genau dieses Budget an. Du fügst in einem Protokoll den Block **Finanzbeschluss** hinzu und gibst einen Titel, ein Ertrags- oder Aufwandkonto (oder eine Gruppe) und den beschlossenen Betrag ein. hocX legt daraus die Budgetzeile für das Konto im gewählten Buch und Geschäftsjahr an; in der Budget-Ansicht ist sie als **aus Beschluss** gekennzeichnet und wird nur über den Beschluss geändert, nicht im manuellen Budget.
+
+**Nachträge summieren.** Für dasselbe Konto und Geschäftsjahr sind mehrere Finanzbeschlüsse möglich (Nachtragskredit). Das beschlossene Budget des Kontos ist dann die **Summe aller Beschlüsse**. Der Block zeigt die einzelnen Nachträge und die Gesamtsumme; in der Budget-Ansicht steht beim Konto, aus wie vielen Beschlüssen die Summe stammt.
+
+**Bestehendes manuelles Budget.** Hat das Konto schon ein von Hand erfasstes Budget, übernimmt der Beschluss es: Die Zeile wird zu **aus Beschluss**, und hocX zeigt den deutlichen Hinweis **«manuelles Budget durch Beschluss ersetzt»**. Es ändert sich nichts still.
+
+**Ist gegen Beschluss.** Der Block zeigt neben dem beschlossenen Betrag (Gesamtsumme) das **Ist** aus den gebuchten Beträgen des Kontos – dieselbe Zahl wie im Budget und in der Erfolgsrechnung.
+
+**Abschluss.** Mit dem Abschliessen des Protokolls friert der Finanzbeschluss ein, wie die übrigen Blöcke. Danach ist er unveränderlich; ein weiterer Beschluss in einem neuen Protokoll erhöht das Budget als Nachtrag.
+
+**Ausgaben auf den Beschluss buchen.** Beim Erfassen einer Ausgabe kannst du einen Bezug zum Finanzbeschluss setzen. Übersteigt eine Ausgabe das beschlossene Budget ihres Aufwandkontos, zeigt hocX beim Buchen einen **Hinweis** mit dem Vermerk, dass ein Beschluss bzw. eine Erhöhung nötig ist. Die Buchung bleibt möglich – hocX blockiert nichts.
+
+Finanzbeschlüsse lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); anlegen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten») und das Protokoll bearbeiten kann. Nur mit eingeschalteter Buchhaltung.
+
+## Projektbudget {#projektbudget}
+
+Neben dem Jahresbudget planst du ein Budget je **Projekt/Lager** – das ist ein Termin (Anlass), zum Beispiel ein J+S-Lager. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter **Projektbudget**.
+
+**Übersicht.** Die Übersicht zeigt eine Zeile je Projekt/Lager mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Anlasses) und Rest. Ist ein Projekt über dem Budget, steht in der Zeile **über Budget** und oben ein Hinweis. Mit **Projekt-/Lagerbudget hinzufügen** wählst du einen Termin aus; danach öffnet sich dessen Detail.
+
+**Budget je Konto.** Im Detail eines Projekts/Lagers budgetierst du mit **Budgetwert erfassen** ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahresbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.
+
+**Ist je Termin.** Das Ist zählt die Buchungen auf diesen Anlass – aus dem Kassenbuch (Termin an der Buchung) und aus dem Journal (Kostenstelle der Zeile) – je Buch und Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Termin oder auf ein anderes Lager zählen nicht mit.
+
+**Überschreitung.** Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit **über Budget** und zeigt oben einen Hinweis; die Buchungen bleiben möglich – hocX blockiert nichts.
+
+Projektbudget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Termine, die du sehen darfst; Termine fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.
+
+## Aufgabenpaket-Budget {#aufgabenpaket-budget}
+
+Neben dem Termin kannst du ein **Aufgabenpaket** als eigene Kostenstelle budgetieren – unabhängig vom Termin. Eine Buchung darf einen Termin **und/oder** ein Aufgabenpaket tragen; beide Achsen zählen getrennt. Mit eingeschalteter Buchhaltung erscheint in der Kasse der Reiter **Aufgabenpaket-Budget**.
+
+**Beim Buchen.** In der Buchungsmaske (Kassenbuch und Journal) wählst du optional ein Aufgabenpaket. Es erscheinen nur Aufgabenpakete, die du sehen darfst.
+
+**Übersicht.** Die Übersicht zeigt eine Zeile je Aufgabenpaket mit Soll (Aufwandbudget), Ist (gebuchte Beträge dieses Aufgabenpakets) und Rest. Ist ein Aufgabenpaket über dem Budget, steht in der Zeile **über Budget** und oben ein Hinweis. Mit **Aufgabenpaket-Budget hinzufügen** wählst du ein Aufgabenpaket aus; danach öffnet sich dessen Detail.
+
+**Budget je Konto.** Im Detail eines Aufgabenpakets budgetierst du mit **Budgetwert erfassen** ein Ertrags- oder Aufwandkonto oder eine Gruppe und gibst den geplanten Betrag ein – gleich wie beim Jahres- und Projektbudget. Steht eine Gruppe und ein Konto darunter, zählt in den Summen nur die Gruppe.
+
+**Ist je Aufgabenpaket.** Das Ist zählt die Buchungen auf dieses Aufgabenpaket – aus dem Kassenbuch und aus dem Journal – je Buch und Geschäftsjahr, unabhängig nachgerechnet. Buchungen ohne Aufgabenpaket oder auf ein anderes zählen nicht mit.
+
+**Überschreitung.** Wie beim Jahresbudget markiert hocX eine überschrittene Aufwandzeile mit **über Budget** und zeigt oben einen Hinweis; die Buchungen bleiben möglich – hocX blockiert nichts.
+
+Aufgabenpaket-Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Aufgabenpakete, die du sehen darfst; Aufgabenpakete fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.
+
+## Rechnungen {#rechnungen}
+
+Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.
+
+**Rechnung erstellen.** Unter **Rechnungen › Neue Rechnung** wählst du beim **Empfänger** entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Unter **Daten** wählst du das **Rechnungsdatum**; **Fällig am** rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen **Betreff** (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt **Zahlungsangaben** zeigt Konto, Referenzart, Währung und die geplanten Erinnerungstermine. Rechts siehst du die **Vorschau · A4** mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit **Entwurf schliessen** gehst du zurück zur Liste.
+
+**Ausstellen.** Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine **Gutschrift** oder, solange keine Zahlung erfasst ist, über ein **Storno** (je mit Grund).
+
+**Liste.** Die Reiter (**Alle**, **Entwurf**, **Ausgestellt**, **Teilbezahlt**, **Bezahlt**, **Storniert/Gutgeschrieben**) zeigen die Anzahl je Zustand. Über **Nummer oder Person suchen** findest du einzelne Rechnungen; die Spalte **Versand** zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü **Aktionen** öffnest du eine Rechnung oder lädst ihr PDF herunter.
+
+**Versenden und Drucken.** «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).
+
+**Zahlungen.** «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».
+
+**Meine Rechnungen.** Jede Person sieht unter **Meine Rechnungen** ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.
+
+## Beiträge {#beitraege}
+
+Mit dem Feature **Rechnungen** stellst du in der Kasse unter **Beiträge** die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.
+
+**Beitragsarten.** Eine Beitragsart hat einen Betrag und ein Ertragskonto. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine **Liste** oder über eine **Funktion** (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten **Priorität**.
+
+**Rechnungslauf.** Der Assistent führt in vier Schritten:
+
+- **Was.** Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.
+- **Wer.** hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.
+- **Prüfen.** Anzahl, Gesamtsumme und Ausnahmen auf einen Blick.
+- **Ausstellen und senden.** hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.
+
+Je Geschäftsjahr und Beitragsart erhält eine Person **höchstens eine** Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).
+
+**Sammeldruck.** Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in **ein PDF**. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.
+
+**Beitragsstatus.** In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»).
+
+## Bankabgleich {#bankabgleich}
+
+Unter **Kasse › Bankabgleich** gleicht hocX die Zahlungen auf eurem Bankkonto mit den Rechnungen ab.
+
+1. Ladet den Kontoauszug eurer Bank als Datei im Format **camt.053** oder **camt.054** herunter (im E-Banking, oft unter «Export» oder «Dokumente»).
+2. Wählt bei **Geldkonto** das passende Konto, wählt die **Datei (camt.053/054)** und klickt **Importieren**. Die Datei wird nicht gespeichert, nur ausgewertet.
+3. hocX zeigt die Buchungen in drei Spalten: **Eindeutig** (Referenz passt, Betrag stimmt), **Zu prüfen** (Vorschlag, aber nicht sicher) und **Ohne Zuordnung**.
+4. Pro Zeile wählt ihr **Bestätigen** (Vorschlag übernehmen), **Andere Rechnung** (eine andere offene Rechnung zuordnen), **Als Buchung** (ohne Rechnung, mit Kategorie) oder **Ignorieren**. Mit **Alle n eindeutigen bestätigen** bucht ihr alle sicheren Treffer auf einmal.
+
+Unter **Einstellungen** schaltet ihr je Buch die **Vollautomatik** ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit **Rückgängig** wieder stornieren (nur im offenen Geschäftsjahr).
+
+## Erinnerungen {#erinnerungen}
+
+Im Reiter **Erinnerungen** unter **Kasse › Rechnungen** schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit **Ausgewählte senden** oder alle mit **Alle senden**; mit **Verwerfen** entfernt ihr einen Vorschlag.
+
+In den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten **keine Gebühren**. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.
+
+## Kassenübergabe {#kassenuebergabe}
+
+Wenn der Kassier wechselt oder der Revisor die Kasse prüft, hält der **Kassenübergabe-Assistent** den Stand fest. Ihr findet ihn unter **Kasse › Kassenübergabe**.
+
+Mit **Übergabe starten** wählt ihr den **Stichtag** und tragt die **übergebende** und die **übernehmende Person** ein. hocX rechnet daraufhin den Saldo jedes Geldkontos (Kasse, Bank) zum Stichtag unabhängig aus den Buchungen aus und **friert ihn ein**. Der Assistent führt euch durch drei Schritte: **Starten**, **Stand prüfen** und **Bestätigen**.
+
+Im Schritt **Stand prüfen** seht ihr je Geldkonto den eingefrorenen Stand, den aktuellen Stand und die Abweichung. Weicht etwas ab (zum Beispiel wegen einer nachgetragenen Buchung), erscheint ein Hinweis und ihr berechnet den Stand mit **Stand neu berechnen** neu. Im Feld **Bemerkung** haltet ihr Differenzen oder Hinweise fest.
+
+Im Schritt **Bestätigen** bestätigen **beide Seiten** den eingefrorenen Stand mit **Bestätigen**; hocX hält fest, wer wann bestätigt hat. Sobald beide bestätigt haben, ist die Übergabe **abgeschlossen und unveränderlich**. Eine noch offene Übergabe könnt ihr mit **Übergabe abbrechen** verwerfen. Die Kassenübergabe funktioniert für das einfache Kassenbuch und für die doppelte Buchhaltung.
+
+## Zahlungsaufträge (pain.001) {#zahlungsauftraege}
+
+Mit **Zahlungsaufträgen** stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als **pain.001-Datei** (ISO 20022, Format der Banken) herunter. Ihr findet sie unter **Kasse › Zahlungsaufträge**.
+
+hocX sendet **nichts** an die Bank: Die erzeugte Datei ladet ihr **selbst** in euer E-Banking hoch und gebt die Zahlungen dort frei.
+
+So geht ihr vor:
+
+1. **Neuer Zahlungsauftrag:** Bezeichnung, Auftraggeber (eure Organisation), IBAN des Organisationskontos und – wenn gewünscht – ein Ausführungsdatum erfassen. Optional könnt ihr ein Geldkonto zuordnen.
+2. **Zahlung hinzufügen:** Je Empfänger Name und Adresse, IBAN oder QR-IBAN und den Betrag erfassen. Als **Referenz** wählt ihr:
+   - **QR-Referenz (QRR)** mit einer QR-IBAN (die 27-stellige Referenz von der QR-Rechnung des Empfängers),
+   - **Creditor Reference (SCOR)** mit einer normalen IBAN (die `RF…`-Referenz), oder
+   - **Ohne Referenz / Mitteilung** mit einer freien Mitteilung.
+3. **pain.001 herunterladen:** hocX erzeugt die Datei und ihr ladet sie im E-Banking hoch.
+
+hocX prüft dabei jede IBAN (Prüfziffer) und die Referenz; Beträge sind immer in Rappen genau. Für Release 1.18 sind Zahlungen in **CHF** mit IBAN/QR-IBAN aus der **Schweiz oder Liechtenstein** möglich.

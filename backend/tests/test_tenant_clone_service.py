@@ -191,17 +191,20 @@ def test_clone_full_remaps_responsible_assignments_and_block_repeat_sources(db):
     cloned_participant = db.scalar(select(Participant).where(Participant.tenant_id == cloned.id))
     cloned_definition = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == cloned.id, ListDefinition.system_key.is_(None)))
     cloned_entry = db.scalar(select(ListEntry).where(ListEntry.list_definition_id == cloned_definition.id))
-    cloned_event = db.scalar(select(Event).where(Event.tenant_id == cloned.id))
-    cloned_todo = db.scalar(select(ProtocolTodo).where(ProtocolTodo.tenant_id == cloned.id))
     blocks = db.scalars(
         select(ProtocolElementBlock).where(ProtocolElementBlock.protocol_element_id == cloned_element.id)
         .order_by(ProtocolElementBlock.sort_index)
     ).all()
+    # Den geklonten Termin/Todo über die vom Block referenzierte ID auflösen, nicht per
+    # willkürlichem db.scalar ohne order_by (das ist flaky, sobald der Klon mehrere Events/Todos
+    # enthält). Der Remap muss auf eine Zeile IM KLON zeigen (gleicher Mandant), nicht auf die Quelle.
+    cloned_event = db.get(Event, blocks[1].configuration_snapshot_json["repeat_source_id"])
+    cloned_todo = db.get(ProtocolTodo, blocks[2].configuration_snapshot_json["repeat_source_id"])
     assert cloned_element.responsible_assignments_snapshot == [
         {"participant_id": cloned_participant.id, "list_definition_id": cloned_definition.id, "list_entry_id": cloned_entry.id}
     ]
-    assert blocks[1].configuration_snapshot_json["repeat_source_id"] == cloned_event.id != event.id
-    assert blocks[2].configuration_snapshot_json["repeat_source_id"] == cloned_todo.id != todo.id
+    assert cloned_event is not None and cloned_event.tenant_id == cloned.id and cloned_event.id != event.id
+    assert cloned_todo is not None and cloned_todo.tenant_id == cloned.id and cloned_todo.id != todo.id
 
 
 def test_clone_full_rewrites_abgabe_element_refs_to_the_cloned_rows(db):

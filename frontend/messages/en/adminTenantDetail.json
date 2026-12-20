@@ -36,7 +36,8 @@
     "export": "Export",
     "cleanup": "Clean up",
     "delete": "Delete",
-    "id": "Tenant ID"
+    "id": "Tenant ID",
+    "financeArchive": "Finance archive"
   },
   "overview": {
     "users": "Users",

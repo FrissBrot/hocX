@@ -7,12 +7,14 @@ import { FormEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ListCircleNotice, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
+import { ListClassificationDialog } from "@/components/lists/list-classification-dialog";
 import { ListColumnConversion } from "@/components/lists/list-column-conversion";
 import { ListColumnSettings } from "@/components/lists/list-column-settings";
 import { ListColumnTypeMenu } from "@/components/lists/list-column-type-menu";
 import { ListRoleChips } from "@/components/lists/list-role-chips";
 import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
 import { ActionMenu } from "@/components/ui/action-menu";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
@@ -36,6 +38,8 @@ type ListDefinitionFormState = {
   responsibleColumn: string;
   is_active: boolean;
   is_group_source: boolean;
+  /** Stufe beim Anlegen (1.18, P5): 1 intern, 2 vertraulich; bestehende über «Stufe ändern» */
+  classification: number;
   /** Profil aus Listen (1.17, P3), Spalten als localId */
   profile: ProfileFormState;
 };
@@ -54,6 +58,7 @@ function initialFormState(t: TFunc): ListDefinitionFormState {
     responsibleColumn: "",
     is_active: true,
     is_group_source: false,
+    classification: 1,
     profile: { show: false, label: "", personColumns: [], sinceColumn: "" },
   };
 }
@@ -78,6 +83,7 @@ function formFromDefinitionBase(definition: StructuredListDefinition, columns: C
     responsibleColumn: definition.responsible_column_id && definition.responsible_column_id !== responsibleColumnOf(definition.columns, null)?.id ? definition.responsible_column_id : "",
     is_active: definition.is_active,
     is_group_source: definition.is_group_source ?? false,
+    classification: definition.classification ?? 1,
     // Spalten-Keys bestehender Spalten sind zugleich ihre localId (columnForForm)
     profile: {
       show: Boolean(definition.show_in_profile || definition.system_key),
@@ -101,6 +107,7 @@ export function ListDefinitionDialog({
   binding,
   onClose,
   onSaved,
+  onClassificationChanged,
 }: {
   /** null = neue Liste */
   definition: StructuredListDefinition | null;
@@ -109,6 +116,8 @@ export function ListDefinitionDialog({
   binding: ListCircleBinding | null;
   onClose: () => void;
   onSaved: (saved: StructuredListDefinition, created: boolean) => Promise<void> | void;
+  /** Stufe gespeichert (1.18, P5): sofort, unabhängig vom übrigen Formular */
+  onClassificationChanged?: (saved: StructuredListDefinition) => void;
 }) {
   const t = useTranslations("lists");
   const showToast = useToast();
@@ -116,6 +125,9 @@ export function ListDefinitionDialog({
   const boundListError = useBoundListErrorMessage();
   const [form, setForm] = useState(() => (definition ? formFromDefinition(definition) : initialFormState(t)));
   const [advancedOpen, setAdvancedOpen] = useState(() => rolesDiffer(definition));
+  const [classificationOpen, setClassificationOpen] = useState(false);
+  // Vertrauliche Liste (1.18, P5): keine Rolle «Verantwortliche» (Server sperrt sie, 409)
+  const confidential = form.classification > 1;
 
   /** Einträge, in denen eine gespeicherte Option gewählt ist. */
   function optionUsage(columnId: string, optionId: string) {
@@ -139,9 +151,10 @@ export function ListDefinitionDialog({
       description: form.description,
       is_active: form.is_active,
       is_group_source: form.is_group_source,
+      classification: form.classification,
       columns: form.columns,
       labelColumn: form.labelColumn,
-      responsibleColumn: form.responsibleColumn,
+      responsibleColumn: confidential ? "" : form.responsibleColumn,
       profile: form.profile,
     };
   }
@@ -260,6 +273,7 @@ export function ListDefinitionDialog({
   const conversionPending = form.columns.some((column) => column.id && column.savedType && canConvert(column.savedType, column.value_type) && !convertsOnSave(column));
 
   return (
+    <>
     <Modal
       open
       onClose={onClose}
@@ -442,6 +456,24 @@ export function ListDefinitionDialog({
                 help={t("help.groupSource")}
               />
             </section>
+            <section className="list-definition-side-section" aria-labelledby="list-definition-classification-title" data-help-id="lists.classification">
+              <h3 id="list-definition-classification-title" className="list-definition-side-title">{t("classification.title")}</h3>
+              {definition ? (
+                <div className="list-definition-classification">
+                  <ClassificationBadge level={form.classification} />
+                  <button type="button" className="button-secondary" onClick={() => setClassificationOpen(true)}>{t("classification.change")}</button>
+                </div>
+              ) : (
+                <Switch
+                  checked={confidential}
+                  onChange={(checked) => setForm((current) => ({ ...current, classification: checked ? 2 : 1 }))}
+                  label={t("classification.confidentialSwitch")}
+                  help={t("classification.confidentialHelp")}
+                />
+              )}
+              {definition?.review_hint && !confidential ? <p className="field-help">{t("classification.reviewHintText")}</p> : null}
+              {confidential ? <p className="field-help">{t("classification.confidentialNoResponsible")}</p> : null}
+            </section>
             <section className="list-definition-side-section" aria-labelledby="list-definition-profile-title" data-testid="list-profile-settings">
               <h3 id="list-definition-profile-title" className="list-definition-side-title">{t("profile.title")}</h3>
               <Switch
@@ -488,5 +520,17 @@ export function ListDefinitionDialog({
         </div>
       </ModalSaveForm>
     </Modal>
+    {classificationOpen && definition ? (
+      <ListClassificationDialog
+        definition={{ ...definition, classification: form.classification }}
+        onClose={() => setClassificationOpen(false)}
+        onDone={(saved) => {
+          setForm((current) => ({ ...current, classification: saved.classification ?? 1 }));
+          onClassificationChanged?.(saved);
+          showToast(t("classification.saved"), "success");
+        }}
+      />
+    ) : null}
+    </>
   );
 }

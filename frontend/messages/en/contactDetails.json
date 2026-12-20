@@ -25,7 +25,10 @@
     "note": "Only visible with “View contact details” and a second factor"
   },
   "profile": {
-    "description": "Your address, phone numbers, date of birth and nickname. You can change them yourself; your nickname is visible to all members, the rest only to people with the permission “View contact details”."
+    "description": "Your address, phone numbers, date of birth and nickname. You can change them yourself; your nickname is visible to all members, the rest only to people with the permission “View contact details”.",
+    "title": "My contact details",
+    "foot": "You only see your own details. Changes appear in the history with the old value.",
+    "mfaMessage": "hocX shows your contact details only after you confirm with your second factor."
   },
   "mfa": {
     "message": "Contact details are only visible in a session confirmed with the second factor. Confirm with your code or passkey.",
@@ -118,9 +121,35 @@
     "until": "until {date}",
     "valueWithColumn": "{value} ({column})",
     "noLabel": "No label",
+    "originAuto": "automatic",
+    "originManual": "by hand",
     "listLink": "List ›",
     "openList": "Open list «{list}»",
-    "history": "{count, plural, one {Earlier (# entry)} other {Earlier (# entries)}}"
+    "history": "{count, plural, one {Earlier (# entry)} other {Earlier (# entries)}}",
+    "edit": {
+      "addHistory": "Add past function",
+      "menuLabel": "Actions for {value}",
+      "correctDate": "Correct date",
+      "correctTitle": "Correct date",
+      "correctRunningHint": "For an ongoing assignment only the start can be corrected; it takes precedence in “since”.",
+      "validFrom": "From",
+      "validTo": "To",
+      "note": "Note",
+      "addTitle": "Add past function",
+      "addHint": "A past assignment that lies entirely in the past.",
+      "list": "List",
+      "listPlaceholder": "Choose a list",
+      "label": "Label",
+      "labelPlaceholder": "e.g. Treasurer (if no entry fits)",
+      "addRequired": "List, from and to are required.",
+      "added": "Added.",
+      "saved": "Saved.",
+      "saveFailed": "Could not be saved.",
+      "deleted": "Deleted.",
+      "deleteConfirm": "Remove “{value}” from the history?"
+    },
+    "originManaged": "Member database",
+    "managedNotice": "Functions from the member database are locked here. Change them there; hocX applies them at the next sync."
   },
   "age": "{years, plural, one {# year} other {# years}}"
 }

@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1095 (Plattform-Admin: 262)
-- Mandanten-Routen mit Rechteprüfung: 683
+- Routen gesamt: 1238 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 820
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
-- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
-- Routen, die Dateiinhalt ausliefern: 44
+- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
+- Routen, die Dateiinhalt ausliefern: 50
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -22,6 +22,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 - `PUT /api/events/{event_id}/attendance/settings` (event_attendance.put_attendance_settings)
 - `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` (event_attendance.set_rsvp_on_behalf)
 - `POST /api/events/{event_id}/attendance/{participant_id}/status` (event_attendance.set_attendance_status)
+- `POST /api/finance/fiscal-years/{fiscal_year_id}/close` (finance_ledger.close_fiscal_year)
 - `POST /api/protocol-todos/{todo_id}/submission-upload` (todos.upload_todo_submission)
 
 ## Befunde Phase 0 (18.11.2026)
@@ -45,6 +46,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
 | `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
 | `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
+| `GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download` | admin.download_finance_archive | Plattform-Admin (W) |
 | `POST /api/assistant/ask/stream` | assistant.ask_assistant_stream | assistant.use |
 | `ANY /api/caldav` | caldav.caldav_root | meetings.read |
 | `ANY /api/caldav/{path:path}` | caldav.caldav_endpoint | meetings.read |
@@ -59,9 +61,14 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
+| `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/invoices/print` | finance_invoices.print_invoices | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
+| `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · Feature finance |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
+| `POST /api/participants/export` | participants.export_participants | participants.export |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -539,6 +546,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance-settings` | meetings.read |
 | `PATCH /api/finance-settings` | settings.manage · Feature finance |
 | `PUT /api/finance-settings/fines` | settings.manage · Feature finance |
+| `GET /api/finance/accounting/settings` | finances.read |
+| `PUT /api/finance/accounting/settings` | settings.manage · je nach Fall: finances.close, finances.manage · Feature finance |
 | `GET /api/finance/accounts` | finances.read |
 | `POST /api/finance/accounts` | finances.manage |
 | `DELETE /api/finance/accounts/{account_id}` | finances.manage |
@@ -547,29 +556,145 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/accounts/{account_id}/summary` | finances.read |
 | `GET /api/finance/accounts/{account_id}/transactions` | finances.read |
 | `POST /api/finance/accounts/{account_id}/transactions` | finances.manage |
+| `GET /api/finance/assets` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/assets` | finances.manage · Feature accounting |
+| `DELETE /api/finance/assets/{asset_id}` | finances.manage · Feature accounting |
+| `GET /api/finance/assets/{asset_id}` | finances.read · Feature accounting (lesen) |
+| `PATCH /api/finance/assets/{asset_id}` | finances.manage · Feature accounting |
+| `POST /api/finance/assets/{asset_id}/book` | finances.manage · Feature accounting |
+| `POST /api/finance/assets/{asset_id}/book-due` | finances.manage · Feature accounting |
+| `POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/accounts` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/bank/imports` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/bank/imports` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/imports/{import_id}` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/bank/imports/{import_id}/confirm-clear` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/invoice-candidates` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/bank/lines/confirm` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/assign-invoice` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/book` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/ignore` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/undo` | finances.manage · Feature accounting |
+| `GET /api/finance/bank/settings` | finances.read · Feature accounting (lesen) |
+| `PUT /api/finance/bank/settings` | finances.manage · je nach Fall: settings.manage · Feature accounting |
+| `GET /api/finance/books` | finances.read |
+| `POST /api/finance/books` | finances.manage · Feature finance |
+| `PATCH /api/finance/books/{book_id}` | finances.manage · Feature finance |
+| `POST /api/finance/books/{book_id}/archive` | finances.manage · Feature finance |
+| `POST /api/finance/books/{book_id}/default` | finances.manage · Feature finance |
+| `POST /api/finance/books/{book_id}/unarchive` | finances.manage · Feature finance |
+| `GET /api/finance/budget` | finances.read · Feature accounting (lesen) |
+| `DELETE /api/finance/budget/accounts/{account}` | finances.manage · Feature accounting |
+| `PUT /api/finance/budget/accounts/{account}` | finances.manage · Feature accounting |
 | `GET /api/finance/categories` | finances.read |
 | `POST /api/finance/categories` | finances.manage |
 | `POST /api/finance/categories/apply-template` | finances.manage |
 | `DELETE /api/finance/categories/{category_id}` | finances.manage |
 | `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/decisions` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/decisions` | finances.manage · Feature accounting |
+| `DELETE /api/finance/decisions/{decision}` | finances.manage · Feature accounting |
+| `GET /api/finance/decisions/{decision}` | finances.read · Feature accounting (lesen) |
+| `PUT /api/finance/decisions/{decision}` | finances.manage · Feature accounting |
+| `GET /api/finance/dues/member-status` | finances.read · Feature invoicing (lesen) |
+| `GET /api/finance/dues/runs` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/dues/runs` | finances.manage · Feature invoicing |
+| `DELETE /api/finance/dues/runs/{run_id}` | finances.manage · Feature invoicing |
+| `GET /api/finance/dues/runs/{run_id}` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/dues/runs/{run_id}/issue` | finances.manage · Feature invoicing |
+| `PATCH /api/finance/dues/runs/{run_id}/items/{item_id}` | finances.manage · Feature invoicing |
+| `POST /api/finance/dues/runs/{run_id}/recompute` | finances.manage · Feature invoicing |
+| `GET /api/finance/dues/types` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/dues/types` | finances.manage · Feature invoicing |
+| `PATCH /api/finance/dues/types/{type_id}` | finances.manage · Feature invoicing |
+| `POST /api/finance/dues/types/{type_id}/archive` | finances.manage · Feature invoicing |
 | `GET /api/finance/event-options` | finances.read |
 | `POST /api/finance/events/{event_id}/receipts-export` | finances.read |
 | `GET /api/finance/events/{event_id}/settlement` | finances.read |
+| `POST /api/finance/export/banana` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/fiscal-years` | finances.read |
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
-| `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | finances.manage |
-| `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | finances.manage, history.edit |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | je nach Fall: finances.close, finances.manage |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
+| `GET /api/finance/handovers` | finances.read · Feature finance |
+| `POST /api/finance/handovers` | finances.manage · Feature finance |
+| `GET /api/finance/handovers/{handover_id}` | finances.read · Feature finance |
+| `PATCH /api/finance/handovers/{handover_id}` | finances.manage · Feature finance |
+| `POST /api/finance/handovers/{handover_id}/cancel` | finances.manage · Feature finance |
+| `POST /api/finance/handovers/{handover_id}/confirm` | finances.manage · Feature finance |
+| `POST /api/finance/handovers/{handover_id}/refresh` | finances.manage · Feature finance |
+| `POST /api/finance/import/chart` | finances.manage · Feature accounting |
+| `POST /api/finance/import/chart/apply` | finances.manage · Feature accounting |
+| `GET /api/finance/invoices` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/recipients` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/reminders` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/reminders/send` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/reminders/{reminder_id}/cancel` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
+| `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/{invoice_id}` | finances.read · Feature invoicing (lesen) |
+| `PATCH /api/finance/invoices/{invoice_id}` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/cancel` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/credit` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/issue` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/payments` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/{invoice_id}/pdf` | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/{invoice_id}/send` | finances.manage · Feature invoicing |
+| `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/journal` | finances.manage · Feature accounting |
+| `GET /api/finance/journal-templates` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/journal-templates` | finances.manage · Feature accounting |
+| `DELETE /api/finance/journal-templates/{template_id}` | finances.manage · Feature accounting |
+| `PATCH /api/finance/journal-templates/{template_id}` | finances.manage · Feature accounting |
+| `GET /api/finance/journal/{entry_id}/receipts` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/journal/{entry_id}/receipts` | finances.manage · Feature accounting |
+| `POST /api/finance/journal/{entry_id}/reverse` | finances.manage · Feature accounting |
+| `GET /api/finance/ledger-accounts` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/ledger-accounts` | finances.manage · Feature accounting |
+| `POST /api/finance/ledger-accounts/apply-template` | finances.manage · Feature accounting |
+| `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
+| `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
+| `GET /api/finance/payment-orders` | finances.read · Feature finance (lesen) |
+| `POST /api/finance/payment-orders` | finances.manage · Feature finance |
+| `DELETE /api/finance/payment-orders/{order_id}` | finances.manage · Feature finance |
+| `GET /api/finance/payment-orders/{order_id}` | finances.read · Feature finance (lesen) |
+| `PUT /api/finance/payment-orders/{order_id}` | finances.manage · Feature finance |
+| `POST /api/finance/payment-orders/{order_id}/lines` | finances.manage · Feature finance |
+| `DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}` | finances.manage · Feature finance |
+| `PUT /api/finance/payment-orders/{order_id}/lines/{line_id}` | finances.manage · Feature finance |
+| `POST /api/finance/payment-orders/{order_id}/pain001` | finances.manage · Feature finance |
+| `GET /api/finance/project-budget` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/project-budget/events/{event}` | finances.read · Feature accounting (lesen) |
+| `DELETE /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
+| `PUT /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
+| `POST /api/finance/receipts/scan` | finances.manage |
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
 | `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |
 | `GET /api/finance/receipts/{receipt_id}/content` | finances.read |
 | `POST /api/finance/receipts/{receipt_id}/protected-download` | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finances.read |
+| `GET /api/finance/reports/balance-sheet` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/consolidated/balance-sheet` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/consolidated/income-statement` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/group/{account_id}` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/income-statement` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/kpis` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/reports/liquidity` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/task-package-budget` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/task-package-budget/packages/{package}` | finances.read · Feature accounting (lesen) |
+| `DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}` | finances.manage · Feature accounting |
+| `PUT /api/finance/task-package-budget/packages/{package}/accounts/{account}` | finances.manage · Feature accounting |
+| `GET /api/finance/task-package-options` | finances.read |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
 | `GET /api/finance/transactions/{tx_id}/receipts` | finances.read |
 | `POST /api/finance/transactions/{tx_id}/receipts` | finances.manage |
 | `POST /api/finance/transactions/{tx_id}/reverse` | finances.manage |
+| `POST /api/finance/transfers` | finances.manage · Feature finance |
+| `POST /api/finance/transfers/{transfer_group}/reverse` | finances.manage · Feature finance |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen), fines (lesen) |
 | `POST /api/fines` | fines.manage |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen), fines (lesen) |
@@ -610,6 +735,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/integrations/hitobito/connections/{connection_id}/people` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink` | integrations.manage, participants.manage · je nach Fall: access.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink` | integrations.manage, participants.manage |
+| `PUT /api/integrations/hitobito/connections/{connection_id}/person-fields` | integrations.manage, participants.manage |
+| `PUT /api/integrations/hitobito/connections/{connection_id}/roles-to-function` | integrations.manage, participants.manage · je nach Fall: reading_circles.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/people/{participant_id}/unlink` | integrations.manage, participants.manage |
@@ -622,6 +749,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
 | `GET /api/legal-notices` | settings.manage |
 | `POST /api/legal-notices/subprocessors/ack` | settings.manage |
+| `DELETE /api/list-assignments/{assignment_id}` | meetings.edit |
+| `PATCH /api/list-assignments/{assignment_id}` | meetings.edit |
 | `GET /api/list-circle-bindings` | meetings.edit |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
@@ -633,6 +762,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/lists/from-file/preview` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}` | meetings.edit |
+| `PUT /api/lists/{list_definition_id}/classification` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/columns` | meetings.edit |
 | `PUT /api/lists/{list_definition_id}/columns/order` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |
@@ -646,6 +776,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/errors` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
+| `POST /api/lists/{list_id}/assignments/history` | meetings.edit |
+| `GET /api/lists/{list_id}/entries/{entry_id}/assignments` | meetings.edit |
+| `POST /api/lists/{list_id}/entries/{entry_id}/succession` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
 | `GET /api/my/events` | eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16) |
@@ -667,10 +800,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/participants/assignment-visibility` | meetings.edit oder submissions.manage · je nach Fall: meetings.edit, submissions.manage |
 | `POST /api/participants/bulk-invite` | access.manage, participants.manage |
 | `POST /api/participants/bulk-roles` | access.manage, participants.manage |
+| `POST /api/participants/export` | participants.export |
 | `POST /api/participants/import` | participants.manage |
 | `POST /api/participants/import-csv` | participants.manage |
 | `POST /api/participants/import/preview` | participants.manage |
+| `POST /api/participants/import/preview-update` | participants.manage |
+| `POST /api/participants/import/update` | participants.manage |
 | `GET /api/participants/invites` | access.manage |
+| `GET /api/participants/table` | participants.read |
+| `GET /api/participants/table/columns` | participants.read |
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
@@ -705,6 +843,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/undo` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells` | meetings.edit |
+| `GET /api/protocol-element-blocks/{protocol_element_block_id}/people-readers` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/settings` | meetings.edit |
@@ -735,6 +874,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-todos/{todo_id}/fine/preview` | fines.manage · Feature todo_fines |
 | `PUT /api/protocol-todos/{todo_id}/own-due` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/remind` | meetings.edit |
+| `GET /api/protocol-todos/{todo_id}/reminder` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/stop-submission` | meetings.edit, submissions.manage |
 | `GET /api/protocol-todos/{todo_id}/submission` | submissions.read oder todos.complete_own · je nach Fall: meetings.read, submissions.read · Feature abgabebox (lesen) |
 | `POST /api/protocol-todos/{todo_id}/submission-upload` | je nach Fall: submissions.manage, todos.complete_own · Feature abgabebox |
@@ -758,6 +898,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/block-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/classification` | meetings.read |
 | `PUT /api/protocols/{protocol_id}/classification` | meetings.edit |
+| `POST /api/protocols/{protocol_id}/close-check` | meetings.edit |
+| `POST /api/protocols/{protocol_id}/close-check/decisions` | meetings.edit |
+| `DELETE /api/protocols/{protocol_id}/close-check/decisions/{key}` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/cycle-events` | meetings.read |
 | `POST /api/protocols/{protocol_id}/delete` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/deletion-preview` | meetings.edit |
@@ -843,6 +986,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/search-synonyms` | settings.manage |
 | `GET /api/settings/function-list` | meetings.edit, settings.manage |
 | `PUT /api/settings/function-list` | meetings.edit, settings.manage |
+| `GET /api/settings/function-list/preview` | meetings.edit, settings.manage |
 | `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
 | `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
 | `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |
@@ -857,6 +1001,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
 | `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
+| `GET /api/statistics/finance-charts` | finances.read · Feature finance (lesen) |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/history` | settings.manage |
 | `GET /api/storage/usage` | settings.manage |

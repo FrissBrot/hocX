@@ -1,0 +1,108 @@
+/* Kasse › Zahlungsaufträge (Paket 9, 1.18). Nur Tokens aus design/tokens.css; Light und Dark über
+   die Tokens. Standardbausteine (Panel, DataTable, Modal, Felder) tragen die übrige Optik. */
+
+.po-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.po-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.po-link:hover {
+  text-decoration: underline;
+}
+
+.po-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.po-iban {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.po-editor-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.po-editor-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  flex: 1 1 auto;
+}
+
+/* Aktionen rechts im Editor-Kopf: Bearbeiten (sekundär) und der Primärknopf
+   «pain.001 herunterladen» (Design 1.18 Zahlungsaufträge, Editor). */
+.po-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.po-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.po-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.po-summary dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.po-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-address-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+
+.po-col-full {
+  grid-column: 1 / -1;
+}
+
+.po-col-street {
+  grid-column: span 3;
+}
+
+.po-col-town {
+  grid-column: span 3;
+}
+
+@media (max-width: 640px) {
+  .po-address-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .po-col-street,
+  .po-col-town {
+    grid-column: 1 / -1;
+  }
+}

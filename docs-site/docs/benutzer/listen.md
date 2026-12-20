@@ -281,6 +281,55 @@ welchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine andere
 
 Die [Funktions-Liste](mitglieder.md#funktions-liste) erscheint immer im Profil.
 
+## Nachfolge und Verlauf {#nachfolge-verlauf}
+
+Bei einer Liste mit **Im Profil zeigen** stehen je Eintrag zwei Aktionen bereit (Recht «Sitzungen
+bearbeiten»):
+
+- **Nachfolge**: eine Person übergibt per Datum an eine andere. hocX trägt die neue Person im Eintrag
+  ein und nimmt die bisherige heraus – über den normalen Weg, damit Lesekreise mitlaufen. Im Verlauf
+  endet die bisherige Zuweisung am Vortag des Wechsels, die neue beginnt am Wechseldatum – so
+  überschneiden sich die beiden Besetzungen nicht. Der Dialog zeigt dazu eine Vorschau («… endet
+  am …, … beginnt am …»). Der Wechsel kann frühestens einen Tag nach dem Beginn der bisherigen
+  Besetzung liegen. Steuert die Liste Lesekreise, verlangt die Nachfolge wie jede Änderung einen
+  zweiten Faktor.
+- **Verlauf**: zeigt alle bisherigen und laufenden Besetzungen dieses Eintrags mit Zeitraum. Von Hand
+  nachgetragene Zeilen lassen sich hier löschen.
+
+Datum korrigieren und frühere Funktionen nachtragen geht auf der Personenseite unter
+[Funktionen und Zuweisungen](mitglieder.md#funktionen-verlauf).
+
+## Klassifizierung {#klassifizierung}
+
+Jede Liste hat eine Stufe: **Intern** (Standard) oder **Vertraulich**. Beim Anlegen stellst du sie im
+Bereich **Klassifizierung** mit dem Schalter **Vertraulich** ein, bei einer bestehenden Liste über
+**Stufe ändern**. Vertrauliche Listen tragen in der Übersicht und in der Auswahl «Liste anzeigen» im
+Protokoll das Kennzeichen **Vertraulich**.
+
+Eine vertrauliche Liste:
+
+- sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.
+  Allen anderen fehlt sie ganz: in den Listen, im Profil, im Block «Personen anzeigen», in der Suche,
+  im Document Studio, in der Statistik und in der historischen Ansicht.
+- erreichen der KI-Assistent, der Claude-Connector und die Abgabebox nie. Der KI-Assistent liest sie
+  nur in einer Frage, für die du vertrauliche Inhalte ausdrücklich bestätigt hast.
+- lässt sich nicht als Quelle für **Verantwortliche**, für Abgaben, für Matrix-Spalten und für
+  **Kreise aus Gruppenliste** wählen (sonst wären ihre Einträge über diese Wege sichtbar). Sie hat
+  darum keine Spalte «Verantwortliche». Ein Lesekreis aus einer Personenspalte bleibt möglich.
+- macht ein Protokoll **vertraulich**, sobald es einen Block aus der Liste enthält (Liste anzeigen,
+  Zeile aus Liste oder «Personen anzeigen» mit Spalte, Gruppe oder Quelle aus der Liste) – schon im
+  offenen Protokoll, ohne Ausnahme.
+- macht ein Dokument aus dem Document Studio vertraulich, das die Liste enthält.
+
+**Hochstufen** dürfen alle, die Listen bearbeiten. Dient die Liste noch als Quelle (Verantwortliche,
+Abgabe, Matrix oder Kreis je Eintrag), lehnt hocX das ab und nennt die Verbindungen; zuerst diese
+lösen. **Senken** darf nur, wer die Einstellungen verwaltet, mit Begründung und Bestätigung mit dem
+zweiten Faktor. Jede Änderung wird protokolliert.
+
+Bestehende Listen blieben beim Update auf diese Version **Intern**. Listen mit Spalten, deren Titel
+auf heikle Angaben deutet (z. B. Telefon, Adresse, Geburtsdatum, Gesundheit, Allergie), tragen in der
+Übersicht den Hinweis **Prüfen, ob vertraulich**. Ob die Liste vertraulich sein soll, entscheidest du.
+
 ## Listen, die Lesekreise steuern {#lesekreise}
 
 Eine Liste kann bestimmen, wer Protokolle lesen darf: Unter **Zugriff → Lesekreise** lässt sich ein

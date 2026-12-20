@@ -106,7 +106,7 @@ export const AREA_NAMESPACES = {
   fileImport: ["fileImport", "files", "sharedLinks"],
   finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
-  lists: ["documentStudio", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
+  lists: ["documentStudio", "files", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
   // contactDetails: Karte «Kontaktdaten» der Personenseite (1.17)
   participants: ["contactDetails", "files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
@@ -137,12 +137,12 @@ export const AREA_NAMESPACES = {
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "finances", "protocols", "submissionAssignments", "templates"],
-  tenantSettings: ["claudeAccess", "cycles", "documents", "files", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "users"],
+  tenantSettings: ["claudeAccess", "cycles", "documents", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "users"],
   todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
-  // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage (Texte unter events.attendance)
-  myEvents: ["events"],
+  // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
+  myInvoices: ["finances"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,
   // app/website/terms, app/website/subprocessors)

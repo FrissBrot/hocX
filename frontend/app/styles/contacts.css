@@ -180,3 +180,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Pflege-Aktionen der Karte «Funktionen und Zuweisungen» (1.18, P10). */
+.person-assignment-toolbar { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }

@@ -125,7 +125,44 @@
     "finesSaveFailed": "Non è stato possibile salvare l'impostazione.",
     "finesOffConfirmTitle": "Disattivare le multe?",
     "finesOffConfirmMessage": "Le multe spariscono da hocX per tutte le persone dell'organizzazione e non vengono create nuove multe. Multe, tariffe e regole esistenti restano salvate; le entrate registrate restano nella cassa.",
-    "finesOffConfirmLabel": "Disattiva"
+    "finesOffConfirmLabel": "Disattiva",
+    "accountingTitle": "Contabilità",
+    "accountingDescription": "Per organizzazioni che necessitano di bilancio e conto economico, ad esempio per la revisione.",
+    "accountingConsequences": "Contabilità in partita doppia con bilancio e conto economico. In «Cassa» si aggiungono piano dei conti, giornale e rapporti. Il libro cassa resta invariato. Le fatture sono registrate all’emissione, non solo al pagamento. L’attivazione è registrata nel log di audit.",
+    "accountingReadOnly": "La contabilità non è più inclusa pienamente nell’abbonamento. L’attivazione sarà di nuovo possibile una volta sottoscritta.",
+    "accountingEnabledLabel": "Contabilità attivata",
+    "accountingSince": "dal {date}",
+    "accountingEnabledHelp": "Piano dei conti, giornale e rapporti sono disponibili in «Cassa».",
+    "accountingTurnOn": "Attiva contabilità",
+    "accountingTurnOff": "Disattiva contabilità",
+    "accountingOn": "Contabilità attivata",
+    "accountingOff": "Contabilità disattivata",
+    "accountingSaveFailed": "Impossibile salvare l’impostazione.",
+    "accountingNumberTaken": "Un numero di conto è già in uso o riservato al modello.",
+    "accountingOffConfirmTitle": "Disattivare la contabilità?",
+    "accountingOffConfirmMessage": "Piano dei conti, giornale e rapporti scompaiono. I dati restano e tornano dopo la riattivazione. Il libro cassa continua invariato.",
+    "accountingOffConfirmLabel": "Disattiva",
+    "accountingWizardTitle": "Attiva contabilità",
+    "accountingStep": "Passo {step} di {total}",
+    "accountingBack": "Indietro",
+    "accountingCancel": "Annulla",
+    "accountingNext": "Avanti",
+    "accountingSaving": "Attivazione …",
+    "accountingChartIntro": "Scegli un piano dei conti di base. Il modello aggiunge solo i conti mancanti.",
+    "accountingChartLabel": "Scegli un modello",
+    "accountingChartNote": "Non cambia nulla nel libro cassa. Puoi modificare i conti in seguito.",
+    "accountingMoneyIntro": "I tuoi conti di liquidità dal libro cassa ricevono un numero. Puoi modificare i suggerimenti.",
+    "accountingNoMoney": "Nessun conto di liquidità trovato nel libro cassa.",
+    "accountingMoneyNumberAria": "Numero di conto per {name}",
+    "accountingMoneyNote": "I conti di liquidità restano invariati nel libro cassa.",
+    "accountingChart": {
+      "jugendverein": "Organizzazione giovanile (100–500)",
+      "verein": "Organizzazione generale"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Piano sul modello della Jungwacht, con gruppi campo.",
+      "verein": "Piano snello per organizzazioni senza campi."
+    }
   },
   "financeSettingsPage": {
     "description": "Impostazioni per i conti e le multe dell'organizzazione."
@@ -423,9 +460,7 @@
     "loadFailed": "Non è stato possibile caricare lo stato Nonprofit.",
     "error": "L’azione non è riuscita.",
     "verificationMissing": "La verifica della vostra organizzazione è stata revocata. Finché manca, non potete prenotare un nuovo abbonamento Nonprofit.",
-    "rejectedInfo": "L’ultima richiesta è stata respinta: {reason} Potete completare le indicazioni e inviare una nuova richiesta.",
     "revokedInfo": "L’ammissione Nonprofit è stata revocata. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato e non viene rinnovato; dopo le sue funzioni sono in sola lettura finché non viene prenotato un altro abbonamento. I vostri dati restano integralmente conservati.",
-    "noAutoBooking": "Una domanda o un’approvazione non modifica il vostro abbonamento. Dopo l’approvazione hocX vi contatta e passa all’abbonamento Nonprofit d’intesa con voi.",
     "withdraw": "Ritirare la richiesta",
     "withdrawConfirm": "Ritirare la richiesta Nonprofit aperta?",
     "withdrawn": "Richiesta ritirata.",
@@ -433,7 +468,10 @@
     "docsLink": "Maggiori informazioni nella guida",
     "form": {
       "title": "Richiedere lo stato Nonprofit",
-      "intro": "Descrivete brevemente chi siete e cosa fate per la collettività. Non serve una verifica preliminare – in caso di ammissione verifichiamo contemporaneamente l’organizzazione.",
+      "intro": "Descrivete brevemente chi siete e quale contributo date alla collettività. Esaminiamo ogni domanda personalmente – non è richiesta un’esenzione fiscale.",
+      "sectionOrg": "Organizzazione",
+      "sectionContact": "Contatto",
+      "sectionConfirm": "Conferma",
       "legalForm": "Forma dell’organizzazione",
       "purpose": "Scopo dell’organizzazione",
       "purposeHelp": "Qualche frase o l’articolo sullo scopo dagli statuti. Le eccedenze restano nell’organizzazione.",
@@ -448,38 +486,33 @@
       "evidenceHelp": "Ad esempio organizzazione G+S, decisione di esenzione fiscale o iscrizione a registro. Accelera la verifica, ma non è un requisito.",
       "confirmNoProfit": "Non abbiamo scopo di lucro e non distribuiamo utili.",
       "confirmVolunteer": "Comitato e direzione lavorano prevalentemente a titolo volontario.",
-      "submit": "Inviare la richiesta"
+      "submit": "Inviare la richiesta",
+      "noChange": "Una domanda non modifica il vostro abbonamento.",
+      "later": "Continua più tardi",
+      "cancel": "Annulla"
     },
     "plans": {
       "title": "Abbonamenti Nonprofit",
-      "eligibleHint": "La vostra organizzazione può prenotare questi abbonamenti.",
-      "notEligibleHint": "Prenotabili dopo l’ammissione della vostra richiesta. Prezzi e contenuto secondo il catalogo prezzi attuale.",
-      "howToBook": "Prenotazione: hocX passa all’abbonamento Nonprofit d’intesa con voi. Se dopo l’approvazione non avete ancora notizie, rivolgetevi al gestore.",
+      "eligibleHint": "La vostra organizzazione può utilizzare questi abbonamenti – hocX effettua il passaggio d’accordo con voi.",
+      "notEligibleHint": "Prenotabili dopo l’ammissione. hocX effettua il passaggio dopo il benestare.",
       "empty": "Al momento non ci sono abbonamenti Nonprofit nel catalogo prezzi.",
-      "current": "Abbonamento attuale",
-      "perYear": "{price} / anno",
-      "perMonth": "{price} / mese",
       "orMonthly": "o {price} al mese",
       "onRequest": "Su richiesta",
       "users": "{count, plural, one {# utente} other {Fino a # utenti}}",
       "unlimitedUsers": "Utenti illimitati",
       "storage": "{size} di spazio",
       "unlimitedStorage": "Spazio illimitato",
-      "howToBookAfterApproval": "Dopo l’approvazione hocX vi contatta e imposta l’abbonamento Nonprofit desiderato – non dovete prenotare nulla voi.",
-      "columns": {
-        "plan": "Abbonamento",
-        "price": "Prezzo",
-        "users": "Utenti",
-        "storage": "Spazio"
-      }
+      "yours": "Il vostro abbonamento",
+      "yearUnit": "/ anno",
+      "monthUnit": "/ mese",
+      "footNote": "In CHF, IVA escl., dal catalogo prezzi attuale"
     },
-    "nextSteps": "L’abbonamento Nonprofit lo imposta hocX per voi: dopo l’approvazione vi contattiamo, oppure potete rivolgervi al gestore. Fino ad allora il vostro abbonamento attuale resta invariato.",
     "revokedWithVerificationInfo": "L’ammissione Nonprofit è stata revocata insieme alla verifica della vostra organizzazione. Una nuova verifica non la ripristina – serve una nuova domanda. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato, dopo le sue funzioni sono in sola lettura. I vostri dati restano integralmente conservati.",
     "expiredInfo": "L’ammissione è scaduta. Confermate i vostri dati qui sotto – hocX li verifica e proroga l’ammissione. Non viene bloccato nulla.",
     "readOnlyInfo": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Nessun dato è stato eliminato. Non appena hocX ha prenotato un altro abbonamento per voi, tutto è di nuovo utilizzabile – rivolgetevi al gestore.",
     "confirm": {
       "title": "Confermare l’ammissione Nonprofit",
-      "intro": "I vostri dati sono ancora corretti? Controllateli brevemente, adattateli se necessario e confermate. L’ammissione vale poi di nuovo due anni; hocX prende atto dei dati.",
+      "intro": "Le vostre indicazioni sono ancora corrette? Verificatele brevemente, adattatele se necessario e confermate. L’ammissione è poi di nuovo valida due anni.",
       "submit": "Confermare i dati",
       "done": "Grazie – l’ammissione è confermata per due anni.",
       "due": "L’ammissione scade il {date}. Confermate i vostri dati qui sotto.",
@@ -496,58 +529,84 @@
       "apply": "Presenta richiesta",
       "applyAgain": "Presenta una nuova richiesta"
     },
-    "rows": {
-      "columnDate": "Data",
-      "columnState": "Stato",
-      "none": "Nessuna richiesta finora.",
-      "requested": "Richiesta inviata, in esame",
-      "rejected": "Richiesta respinta",
-      "approved": "Ammessa come organizzazione senza scopo di lucro e verificata",
-      "reconfirmed": "Dati confermati",
-      "validUntil": "Ammissione valida fino al",
-      "renewalRequested": "Proroga richiesta, in esame",
-      "revoked": "Ammissione revocata",
-      "readOnly": "Funzioni dell’abbonamento Nonprofit solo in lettura"
-    },
-    "submittedData": {
-      "title": "Dati inviati"
-    },
     "draft": {
-      "title": "Bozza",
       "badge": "Bozza",
-      "lastEdited": "Ultima modifica di {name} il {date}.",
-      "lastEditedAnon": "Ultima modifica il {date}.",
-      "missing": "Mancano ancora: {fields}.",
-      "complete": "Tutti i dati obbligatori sono compilati. Le due dichiarazioni si confermano all’invio.",
-      "sharedHint": "La bozza è visibile a tutti gli amministratori della vostra organizzazione, ma non a hocX.",
       "resume": "Continua a modificare",
       "discard": "Scarta bozza",
-      "discardConfirm": "Scartare la bozza? Quanto inserito finora andrà perso.",
+      "discardConfirm": "Scartare la bozza? Le indicazioni inserite finora verranno eliminate. Potete iniziare una nuova domanda in qualsiasi momento.",
       "discarded": "Bozza scartata.",
-      "saving": "Salvataggio della bozza …",
-      "saved": "Bozza salvata.",
+      "saving": "Salvataggio …",
       "saveFailed": "Impossibile salvare la bozza.",
-      "autosaveHint": "Quanto inserito viene salvato automaticamente come bozza."
-    }
+      "autosaveHint": "Quanto inserito viene salvato automaticamente come bozza.",
+      "progressValue": "{filled} indicazioni su 6 · mancano {list}",
+      "confirmationsLabel": "le conferme",
+      "lastEditedValue": "{date} da {name}",
+      "savedAt": "Salvato come bozza · {time}"
+    },
+    "hero": {
+      "none": {
+        "title": "Abbonamenti Nonprofit per organizzazioni senza scopo di lucro"
+      },
+      "revokedLead": "L’ammissione Nonprofit è stata revocata.",
+      "draft": {
+        "title": "La vostra domanda è ancora una bozza",
+        "lead": "Avete iniziato una domanda. Non è ancora stata inviata – hocX la vede solo dopo l’invio."
+      },
+      "pending": {
+        "title": "La vostra domanda è in esame",
+        "lead": "Esaminiamo la vostra domanda personalmente e vi contatteremo. Fino ad allora il vostro abbonamento resta invariato."
+      },
+      "approved": {
+        "title": "Siete ammessi come Nonprofit",
+        "lead": "La vostra organizzazione è ammessa come Nonprofit.",
+        "leadVerified": "La vostra organizzazione è ammessa come Nonprofit e quindi anche verificata da hocX. D’ora in poi solo il supporto può modificare il nome."
+      },
+      "rejected": {
+        "title": "L’ultima domanda è stata respinta",
+        "lead": "L’ultima domanda è stata respinta. Potete integrare le indicazioni e presentare una nuova domanda."
+      }
+    },
+    "facts": {
+      "lastEdited": "Ultima modifica",
+      "progress": "Compilato",
+      "submitted": "Inviata",
+      "form": "Forma",
+      "areas": "Ambiti",
+      "evidence": "Documento",
+      "approvedSince": "Ammessi dal",
+      "validUntil": "Valido fino al",
+      "validUntilNote": "{date} · da confermare brevemente ogni due anni",
+      "abo": "Abbonamento",
+      "decided": "Deciso il",
+      "reason": "Motivo",
+      "readOnlySince": "In sola lettura dal"
+    },
+    "renewalPendingInfo": "La proroga è stata richiesta. hocX esamina la vostra domanda; fino ad allora l’ammissione resta valida."
   },
   "peopleSettingsPage": {
     "description": "Lista delle funzioni dell'organizzazione: le sue voci appaiono nel profilo dei membri sotto «Funzioni e assegnazioni»."
   },
   "functionList": {
     "title": "Lista delle funzioni",
-    "description": "Di serie la lista «Funzioni». Se l'organizzazione tiene già una propria lista di cariche o funzioni, questa può assumerne il ruolo.",
-    "label": "Lista delle funzioni",
+    "description": "Questo elenco mostra nel profilo di ogni persona quale funzione ha.",
+    "label": "Elenco",
     "option": "{name} ({count, plural, one {# voce} other {# voci}})",
-    "help": "Si possono scegliere liste attive con una colonna di testo (denominazione) e una colonna di persone. Voci, cerchie di lettura, consegne e responsabili della lista scelta restano; la lista delle funzioni precedente diventa una lista normale.",
+    "help": "Si possono scegliere elenchi attivi con una colonna di testo (denominazione) e una colonna di persone. Di serie vale l’elenco «Funzioni».",
     "confirm": "«{list}» diventa la lista delle funzioni e appare sempre nel profilo dei membri. «{previous}» resta una lista normale. Continuare?",
     "confirmLabel": "Assumere",
     "saved": "«{list}» è ora la lista delle funzioni.",
     "saveFailed": "Impossibile salvare la lista delle funzioni.",
     "loadFailed": "Impossibile caricare la lista delle funzioni.",
-    "openList": "Apri la lista delle funzioni",
+    "openList": "Apri elenco",
     "errors": {
       "list_function_unsuitable": "Questa lista deve essere attiva e avere una colonna di testo come denominazione e una colonna di persone.",
       "list_not_found": "Lista non trovata."
-    }
+    },
+    "changesTitle": "Cosa cambia con il cambio",
+    "changeProfile": "Il profilo mostra le voci del nuovo elenco.",
+    "changeBindings": "I circoli di lettura e le consegne restano legati al loro elenco. Si sposta solo il contrassegno «elenco delle funzioni».",
+    "changePrevious": "Il precedente elenco delle funzioni diventa un elenco ordinario; la sua cronologia resta.",
+    "confirmTitle": "Cambiare l’elenco delle funzioni?",
+    "confirmWithNumbers": "«{list}» ({entries, plural, one {# voce} other {# voci}}) diventa l’elenco delle funzioni. {circles, plural, =0 {Nessun circolo di lettura dipende dall’elenco.} one {# circolo di lettura resta legato all’elenco.} other {# circoli di lettura restano legati all’elenco.}} {people, plural, =0 {Nessuno vede nuove voci nel profilo.} one {# persona vede} other {# persone vedono}} le nuove voci nel proprio profilo. «{previous}» resta un elenco ordinario."
   }
 }

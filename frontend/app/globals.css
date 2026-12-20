@@ -11769,81 +11769,25 @@ html .submission-link-input { flex: 1; min-width: 160px; }
 }
 
 /* ── KI-Assistent A1 (1.16): Knopf in der Kopfzeile, Schublade rechts, Spotlight ───────────── */
+/* Kopfzeile 1.18 (Variante B): eigener Knopf «Fragen», gleich hoch wie die Suche, Symbol und Farbe des Assistenten */
 .assistant-trigger {
   margin-left: auto;
   gap: var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.assistant-trigger:hover { background: var(--accent-soft); border-color: var(--accent-strong); }
+.assistant-trigger::before {
+  content: "";
+  inline-size: 16px;
+  block-size: 16px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .assistant-trigger + .global-search-trigger { margin-left: 0; }
-.modal-shell.assistant-drawer {
-  align-self: stretch;
-  width: min(440px, 100vw);
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: calc(-1 * clamp(var(--space-4), 2.5vw, var(--space-5)));
-  margin-left: auto;
-  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-}
-.assistant-drawer .modal-content { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.assistant-body { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; flex: 1 1 auto; }
-.assistant-messages { display: grid; align-content: start; gap: var(--space-3); overflow-y: auto; min-height: 0; flex: 1 1 auto; }
-.assistant-intro { display: grid; gap: var(--space-2); }
-.assistant-intro p { margin: 0; }
-.assistant-examples { display: grid; gap: var(--space-2); }
-.assistant-example { justify-content: flex-start; text-align: left; }
-.assistant-small { font-size: var(--text-xs); }
-.assistant-message { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--panel); }
-.assistant-message-user { background: var(--accent-soft); border-color: transparent; margin-left: var(--space-5); }
-.assistant-message-error { background: var(--danger-bg); color: var(--danger-fg); border-color: transparent; }
-.assistant-message-role { font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
-.assistant-message-text { margin: 0; white-space: pre-line; line-height: var(--leading-relaxed); overflow-wrap: anywhere; }
-.assistant-access { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--info-bg); color: var(--info-fg); }
-.assistant-access p { margin: 0; }
-.assistant-suggestions, .assistant-sources { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
-.assistant-sources ul { margin: 0; padding-left: var(--space-4); }
-.assistant-goto { justify-self: start; }
-.assistant-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
-.assistant-form { display: grid; gap: var(--space-2); border-top: 1px solid var(--border); padding-top: var(--space-3); }
-.assistant-form-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-/* A2 (1.17): Datenfragen - eingesetzte Werte, Quellen-Chips, Zahlen-Karte, Angebot vertraulich, Fortschritt */
-.assistant-message-role { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-.assistant-inserted { background: var(--accent-soft); color: inherit; border-bottom: 1px dashed var(--accent); border-radius: var(--radius-xs); padding: 0 2px; }
-.assistant-data-sources { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
-.assistant-sources ul.assistant-data-sources { padding-left: 0; }
-.assistant-data-source {
-  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1);
-  padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill);
-  background: var(--panel-solid); color: var(--text); text-decoration: none; overflow-wrap: anywhere;
-}
-a.assistant-data-source:hover { border-color: var(--accent); color: var(--accent-strong); }
-a.assistant-data-source:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
-.assistant-data-source-area { font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
-.assistant-numbers, .assistant-offer { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--panel-solid); }
-.assistant-offer { background: var(--warning-bg); color: var(--warning-fg); border-color: transparent; }
-.assistant-offer p { margin: 0; }
-.assistant-offer-list { margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); }
-.assistant-offer .muted { color: inherit; }
-.assistant-numbers-list { display: grid; gap: var(--space-1); margin: 0; }
-.assistant-numbers-row { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
-.assistant-numbers-row dt { color: var(--muted); }
-.assistant-numbers-row dd { margin: 0; font-weight: 600; }
-.assistant-steps { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); }
-.assistant-step-current { font-weight: 500; }
-/* Verlauf (1.17, Design x1): Knöpfe im Kopf, Liste der eigenen Unterhaltungen */
-.assistant-head-actions { display: flex; align-items: center; gap: var(--space-1); }
-.assistant-head-actions .button-icon[aria-pressed="true"] { color: var(--accent-strong); }
-.assistant-history { display: grid; align-content: start; gap: var(--space-2); overflow-y: auto; min-height: 0; flex: 1 1 auto; }
-.assistant-history-title { margin: 0; font-size: var(--text-base); }
-.assistant-history p { margin: 0; }
-.assistant-history-list { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
-.assistant-history-item { display: flex; align-items: center; gap: var(--space-2); border-bottom: 1px solid var(--border); padding-bottom: var(--space-1); }
-.assistant-history-open {
-  display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; text-align: left; padding: var(--space-2);
-  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; cursor: pointer;
-}
-.assistant-history-open strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.assistant-history-open:hover { background: var(--accent-soft); }
-.assistant-history-open:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
-.assistant-history-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .help-spotlight-target {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
@@ -11855,9 +11799,7 @@ a.assistant-data-source:focus-visible { outline: 2px solid var(--focus-ring-colo
 .help-spotlight-body p { margin: 0; }
 .help-spotlight-actions { display: flex; justify-content: flex-end; }
 @media (max-width: 640px) {
-  .modal-shell.assistant-drawer { border-radius: 0; margin: 0; width: 100vw; }
   .assistant-trigger .global-search-kbd { display: none; }
-  .assistant-data-source { min-height: var(--touch-target); }
 }
 
 /* Klassifizierung K8: Download mit Passwort (/protected-download) */
@@ -11896,3 +11838,65 @@ p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0
 .assignment-visibility-note b { font-weight: 600; color: var(--text); }
 .assignment-visibility-note > span { flex: 1; }
 .assignment-later-mark { display: inline-flex; color: var(--muted); }
+
+/* Finanz-Diagramme (FD, 1.18): gemeinsame Darstellung für Statistikseite und Protokoll-Block
+   (Komponente components/statistics/finance-charts-preview.tsx wird von beiden Routen geladen,
+   deshalb global statt bereichs-CSS). */
+.fd-charts {
+  display: grid;
+  gap: var(--space-5);
+}
+.fd-chart-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fd-chart-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.fd-chart-empty {
+  padding: var(--space-2) 0;
+}
+/* Aufklappbare Wertetabelle unter einem Diagramm (FD-Feinschliff 1.18, Mockup Nr. 50). */
+.fd-chart-values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fd-chart-values-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.fd-chart-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* «Drucken / PDF» der Berichtsseite (Berichte-PDF, 1.18): beim Drucken App-Rahmen und Steuerelemente
+   ausblenden, damit nur Kennzahlen und der aktive Bericht aufs Papier bzw. ins PDF kommen. */
+@media print {
+  body:has(.finance-reports) .sidebar,
+  body:has(.finance-reports) .sidebar-slot,
+  body:has(.finance-reports) .kasse-head-actions,
+  body:has(.finance-reports) .route-tabs,
+  body:has(.finance-reports) .finance-report-topbar,
+  body:has(.finance-reports) .finance-report-controls {
+    display: none !important;
+  }
+  body:has(.finance-reports) .finance-report-panel {
+    margin-top: var(--space-3);
+  }
+}

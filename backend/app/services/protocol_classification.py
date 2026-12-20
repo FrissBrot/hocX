@@ -106,6 +106,51 @@ def people_contact_level(db: Session, protocol_id: int) -> int:
     return people_block_service.contact_level(db, protocol_id)
 
 
+def finance_chart_level(db: Session, protocol_id: int) -> int:
+    """Finanz-Diagramm im Protokoll (FD, 1.18): ein «Diagramm»-Block, der Geldbeträge der Organisation
+    zeigt (``configuration_snapshot_json.chart_type`` in ``FINANCE_MONEY_CHART_TYPES``), hebt die
+    Stufe auf mindestens «intern» - wie die übrigen Finanzdaten. Nie Personenbezug im Diagramm (nur
+    Aggregate, services/finance_charts), darum «intern», nicht «vertraulich». Ohne Ausnahme der
+    Organisation/Vorlage, wie Kontaktdaten/Listen. Rückgabe INTERNAL oder PUBLIC."""
+    from app.documents.catalog import FINANCE_MONEY_CHART_TYPES
+    from app.models.entities import ElementType, ProtocolElement, ProtocolElementBlock
+
+    chart_type = ProtocolElementBlock.configuration_snapshot_json["chart_type"].astext
+    found = db.scalar(
+        select(ProtocolElementBlock.id)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .join(ElementType, ElementType.id == ProtocolElementBlock.element_type_id)
+        .where(
+            ProtocolElement.protocol_id == protocol_id,
+            ElementType.code == "chart",
+            chart_type.in_(tuple(FINANCE_MONEY_CHART_TYPES)),
+        )
+        .limit(1)
+    )
+    return content_access.INTERNAL if found is not None else content_access.PUBLIC
+
+
+def list_level(db: Session, protocol_id: int) -> int:
+    """Block aus einer vertraulichen Liste (Listen-Block, Zeilen/Matrix aus einer Liste, Personen-Block
+    mit Spalte, Gruppe oder Quelle aus einer Profil-Liste; 1.18, P5): «vertraulich» ohne Ausnahme der
+    Organisation/Vorlage und sofort, wie Kontaktdaten (``list_classification.protocol_list_level``)."""
+    from app.services import list_classification
+
+    return list_classification.protocol_list_level(db, protocol_id)
+
+
+def immediate_level(db: Session, protocol_id: int) -> tuple[int, str | None]:
+    """Stufe, die schon im offenen Protokoll gilt (Kontaktdaten P4, vertrauliche Listen P5), und ihr
+    Grund (``confidential_list`` vor ``person_contacts``)."""
+    lists = list_level(db, protocol_id)
+    if lists > content_access.INTERNAL:
+        return lists, "confidential_list"
+    contacts = people_contact_level(db, protocol_id)
+    if contacts > content_access.INTERNAL:
+        return contacts, "person_contacts"
+    return content_access.PUBLIC, None
+
+
 def _open_floor(db: Session, protocol: Protocol) -> int:
     """Untergrenze beim Zurückfallen (zusätzlich zur Stufe vor der Anhebung): Inhaltsstufe des letzten
     Abschlusses (``classification_content`` mit der Ausnahme der Organisation/Vorlage, nur Protokolle
@@ -119,6 +164,9 @@ def _open_floor(db: Session, protocol: Protocol) -> int:
     images = image_level(db, protocol.id)
     if images > content_access.INTERNAL:
         floor = max(floor, images)
+    lists = list_level(db, protocol.id)
+    if lists > content_access.INTERNAL:
+        floor = max(floor, lists)
     return floor
 
 
@@ -143,7 +191,8 @@ def _last_contact_raise(db: Session, protocol: Protocol) -> dict | None:
 
 
 def sync_contact_level(db: Session, protocol_id: int, *, removed: bool) -> None:
-    """Kontaktdaten im Block «Personen anzeigen» stufen das OFFENE Protokoll sofort (1.17, P4-Folge,
+    """Kontaktdaten im Block «Personen anzeigen» (und seit 1.18, P5, Blöcke aus vertraulichen Listen,
+    ``immediate_level``) stufen das OFFENE Protokoll sofort (1.17, P4-Folge,
     Nutzer-Entscheid 15.12.2026): ``classification_min`` mindestens «vertraulich», solange ein
     Personen-Block Kontaktspalten (oder eine Momentaufnahme damit) hat. Alle Lesewege lesen
     ``GREATEST(classification, classification_min)``, darum gilt die Stufe sofort für Liste, Suche,
@@ -167,7 +216,7 @@ def sync_contact_level(db: Session, protocol_id: int, *, removed: bool) -> None:
     if protocol is None or protocol.status == FINAL_PROTOCOL_STATUS:
         return
     current = int(protocol.classification_min or 0)
-    contacts = people_contact_level(db, protocol.id)
+    contacts, why = immediate_level(db, protocol.id)
     if contacts > content_access.INTERNAL:
         if current >= contacts:
             return
@@ -177,7 +226,7 @@ def sync_contact_level(db: Session, protocol_id: int, *, removed: bool) -> None:
 
             publication.withdraw_for_level(db, protocol, level=contacts)
         protocol.classification_min = contacts
-        action, details = RAISED_ACTION, {"reason": "person_contacts", "before": current, "level": contacts}
+        action, details = RAISED_ACTION, {"reason": why, "before": current, "level": contacts}
     elif removed:
         raised = _last_contact_raise(db, protocol)
         if raised is None or int(raised.get("level") or 0) != current:
@@ -186,7 +235,7 @@ def sync_contact_level(db: Session, protocol_id: int, *, removed: bool) -> None:
         if target >= current:
             return
         protocol.classification_min = target
-        action, details = RESTORED_ACTION, {"reason": "person_contacts", "before": current, "level": target}
+        action, details = RESTORED_ACTION, {"reason": raised.get("reason") or "person_contacts", "before": current, "level": target}
     else:
         return
     db.add(protocol)
@@ -213,6 +262,14 @@ def apply_at_close(db: Session, protocol: Protocol) -> None:
     if contacts > content_access.INTERNAL:
         # Kontaktdaten im Block «Personen anzeigen» (1.17, P4): immer «vertraulich», ohne Ausnahme
         protocol.classification_min = max(int(protocol.classification_min or 0), contacts)
+    lists = list_level(db, protocol.id)
+    if lists > content_access.INTERNAL:
+        # Block aus einer vertraulichen Liste (1.18, P5): immer «vertraulich», ohne Ausnahme
+        protocol.classification_min = max(int(protocol.classification_min or 0), lists)
+    finance_chart = finance_chart_level(db, protocol.id)
+    if finance_chart > content_access.PUBLIC:
+        # Finanz-Diagramm (1.18, FD): mindestens «intern», ohne Ausnahme der Organisation/Vorlage
+        protocol.classification_min = max(int(protocol.classification_min or 0), finance_chart)
     db.add(protocol)
     _neutralize_copies(db, protocol)
 
@@ -256,6 +313,11 @@ def info(db: Session, user: CurrentUser, protocol: Protocol) -> ClassificationIn
         # Grund «person_contacts» (P4) nur für die Anzeige, ebenfalls ohne Ausnahme
         reasons = [*reasons, "person_contacts"]
         projected = max(projected or 0, contacts)
+    lists = list_level(db, protocol.id)
+    if lists > content_access.INTERNAL:
+        # Grund «confidential_list» (P5) nur für die Anzeige, ebenfalls ohne Ausnahme und sofort
+        reasons = [*reasons, "confidential_list"]
+        projected = max(projected or 0, lists)
     level = content_access.effective_level(protocol.classification, protocol.classification_min)
     final = protocol.status == FINAL_PROTOCOL_STATUS
     edits = user.can(P.MEETINGS_EDIT) and not final

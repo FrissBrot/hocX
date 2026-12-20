@@ -248,6 +248,10 @@
         "title": "Export de l’organisation",
         "description": "Crée les exports de l’organisation demandés (ZIP AES avec tableaux, PDF des procès-verbaux et fichiers) et les supprime après 7 jours."
       },
+      "finance_archive_export": {
+        "title": "Archive financière",
+        "description": "Crée les archives financières demandées avant la suppression d’une organisation (ZIP AES de tous les livres) et les supprime après 7 jours."
+      },
       "retention_proposals": {
         "title": "Délais de conservation",
         "description": "Crée des propositions selon les délais de chaque organisation (dépôts, anciens membres, anciennes images de la galerie) et les applique en mode automatique."
@@ -263,6 +267,10 @@
       "notification_dispatch": {
         "title": "Notifications par e-mail",
         "description": "Envoie les notifications échues par e-mail, regroupées par personne (nouvelles tâches, rappels)."
+      },
+      "finance_invoice_dispatch": {
+        "title": "Envoi des factures (QR-facture)",
+        "description": "Envoie les QR-factures en attente par e-mail avec le PDF en annexe, limité par organisation."
       },
       "todo_reminders": {
         "title": "Rappels de tâches",
@@ -431,7 +439,16 @@
       "assistant_models_check": {
         "title": "Assistant : contrôle de la liste des modèles",
         "description": "Vérifie chaque jour les modèles de la table par rapport à la liste du fournisseur (prix, bêta, supprimé)."
-      }
+      },
+      "close_check_rule_review": {
+        "title": "Contrôle de clôture : ajuster les règles",
+        "description": "Vérifie chaque jour combien de fois les indications du contrôle de clôture sont reprises ou ignorées (compteurs uniquement, sans contenu). Une règle ignorée à plus de 60 % sur au moins 30 cas devient plus discrète, la deuxième fois elle est désactivée."
+      },
+      "finance_dues_issue": {
+        "title": "Émission de la série de cotisations",
+        "description": "Émet les séries de cotisations comme factures en arrière-plan (par lots de 50, sans double facturation)."
+      },
+      "finance_reminders": "Rappels de factures"
     },
     "kpis": {
       "title": "Chiffres des tâches",
@@ -517,5 +534,6 @@
       }
     },
     "groupsLoadFailed": "Les groupes n’ont pas pu être chargés."
-  }
+  },
+  "jobNames": null
 }

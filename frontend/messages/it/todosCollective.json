@@ -72,7 +72,8 @@
     "notReleased": "I compiti di un verbale in bozza si possono ricordare solo dopo la chiusura.",
     "failed": "Il promemoria non ha potuto essere inviato.",
     "confirmAll": "Ricordare {count, plural, one {alla persona aperta} other {a tutte le # persone aperte}}? Ricevono un breve messaggio con testo fisso.",
-    "hint": "Breve messaggio con testo fisso, al massimo una volta al giorno per persona. Valgono le impostazioni di notifica della persona."
+    "hint": "Breve messaggio con testo fisso, al massimo una volta al giorno per persona. Valgono le impostazioni di notifica della persona.",
+    "sentTo": "Promemoria inviato a {names}."
   },
   "lastReminded": "avvisata il {date} · {name}",
   "lastRemindedNoName": "avvisata il {date}",
@@ -92,5 +93,31 @@
       "todo_own_due_self": "La tua scadenza la modifica un’altra persona.",
       "todo_own_due_invalid": "Questa scadenza è troppo lontana."
     }
+  },
+  "reminder": {
+    "title": "Invia promemoria",
+    "peopleLabel": "Persone",
+    "you": "{name} (tu)",
+    "channelEmail": "E-mail",
+    "channelApp": "App",
+    "noChannel": "Non riceve promemoria (impostazioni proprie)",
+    "messageLabel": "Verrà inviato questo messaggio",
+    "messageOverdue": "Promemoria: «{task}» era in scadenza il {date}. Completalo o fatti sentire.",
+    "messageDue": "Promemoria: «{task}» scade il {date}. Completalo o fatti sentire.",
+    "messageNoDue": "Promemoria: «{task}». Completalo o fatti sentire.",
+    "cancel": "Annulla",
+    "send": "{count, plural, =0 {Invia} one {Invia a # persona} other {Invia a # persone}}",
+    "done": "Promemoria inviato",
+    "doneToday": "Promemoria inviato oggi",
+    "whenToday": "Oggi {time}",
+    "byYou": "{when} promemoria inviato da te",
+    "byName": "{when} promemoria inviato da {name}",
+    "blockedLine": "{by} · {retry}",
+    "retryToday": "di nuovo possibile dalle {time}",
+    "retryTomorrow": "di nuovo possibile domani dalle {time}",
+    "retryOn": "di nuovo possibile dal {date}, {time}",
+    "todayLine": "Promemoria inviato oggi {time} · {names}",
+    "todayLineNoNames": "Promemoria inviato oggi {time}",
+    "lastLine": "Ultimo promemoria il {date}"
   }
 }

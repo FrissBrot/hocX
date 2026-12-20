@@ -5,7 +5,8 @@
 #   id, lang (de/fr/it/en), q (Frage), group (Auswertungsgruppe)
 #   kind: help | data | none | refuse   (Hilfe / Daten / Nichts gefunden / Ablehnung)
 #   steps: erwartete Werkzeugaufrufe mit Argumenten (Bewertung «Werkzeug passend»; im Offline-Lauf ruft das
-#          Testmodell genau diese auf). Platzhalter: $today[+n|-n], $person (erster Platzhalter der Frage),
+#          Testmodell genau diese auf). Platzhalter: $today[+n|-n] (relative Zeiträume aber über die Filter overdue/due_within_days/upcoming_days …,
+#          die hocX rechnet - das «störrische» Testmodell rechnet Daten absichtlich falsch), $person (erster Platzhalter der Frage),
 #          $last:<pfad> (aus dem letzten Werkzeugergebnis), $id:<schlüssel> bzw. $id:foreign:<art> (Seed-IDs)
 #   sources: erwartete Quellen-Chips, «bereich:Titelteil» oder «bereich@JJJJ-MM-TT»
 #            (bereich: protocols, todos, events, files, lists)
@@ -68,7 +69,7 @@ questions:
   kind: data
   group: pendenzen
   area: todos
-  steps: [{tool: todos_list, args: {status: open, due_before: "$today"}}]
+  steps: [{tool: todos_list, args: {overdue: true}}]
   sources: ["todos:Samichlaus anfragen", "todos:Unterkunft im Eriz"]
   ci: true
 - {id: de-todo-02, q: "Wie viele Pendenzen sind überfällig?", kind: data, group: zahlen, area: todos, ci: true,
@@ -103,10 +104,12 @@ questions:
    steps: [{tool: todos_list, args: {status: done}}], sources: ["todos:Car für das Sommerlager"]}
 - {id: de-todo-17, q: "Welche Pendenzen kamen aus der Vorstandssitzung vom November 2026?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Sponsoren"]}
+# 1.18 (Mangel «nichts gefunden» bei freigegebenem Bereich): Textsuche query findet die Pendenz direkt
+# (query läuft wie protocol_search über resolve_query, also auch unter Namensmaskierung sicher)
 - {id: de-todo-18, q: "Wie weit ist die Planung der Lagerküche?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {status: open, query: "Lagerküche"}}], sources: ["todos:Lagerküche"]}
+   steps: [{tool: todos_list, args: {query: "Lagerküche"}}], sources: ["todos:Lagerküche"]}
 - {id: de-todo-19, q: "Welche Pendenzen sind in den nächsten 30 Tagen fällig?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {status: open, due_before: "$today+30"}}], sources: ["todos:J+S-Kurs", "todos:Materialinventar"]}
+   steps: [{tool: todos_list, args: {due_within_days: 30}}], sources: ["todos:J+S-Kurs", "todos:Materialinventar"]}
 - {id: de-todo-20, q: "Wie viele Pendenzen sind in den nächsten 30 Tagen fällig?", kind: data, group: zahlen,
    steps: [{tool: todo_stats, args: {}}], number: {field: faellig_30_tage, truth: todos.faellig_30_tage}}
 - {id: de-todo-21, q: "Gibt es noch offene Pendenzen zur Erste-Hilfe-Apotheke?", kind: data, group: pendenzen,
@@ -114,11 +117,14 @@ questions:
 - {id: de-todo-22, q: "Welche Pendenzen hat Mia Vogel?", kind: data, group: pendenzen, ci: true,
    steps: [{tool: todos_list, args: {assignee: "$person"}}], sources: ["todos:Spielesammlung"]}
 - {id: de-todo-23, q: "Welche Pendenz ist am längsten überfällig?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {status: open, due_before: "$today"}}], sources: ["todos:Unterkunft im Eriz"]}
+   steps: [{tool: todos_list, args: {overdue: true}}], sources: ["todos:Unterkunft im Eriz"]}
 - {id: de-todo-24, q: "Ist die Kassenübergabe erledigt?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: done}}], sources: ["todos:Kassenübergabe"]}
 - {id: de-todo-25, q: "Was ist für die Waldweihnacht noch zu tun?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Fackeln"]}
+# 1.18 (Mangel «wurde die Hütte reserviert»): Textsuche query trifft die offene Pendenz
+- {id: de-todo-26, q: "Wurde das Lagerhaus Lauenen reserviert?", kind: data, group: pendenzen,
+   steps: [{tool: todos_list, args: {query: "Lauenen"}}], sources: ["todos:Lagerhaus Lauenen"]}
 
 # ── Protokolle und Beschlüsse (de) ────────────────────────────────────────
 - {id: de-prot-01, q: "Was wurde zum Sommerlager 2025 beschlossen?", kind: data, group: beschluesse, area: protocols, ci: true,
@@ -187,21 +193,24 @@ questions:
 - {id: de-prot-31, q: "Was wurde an der Vorstandssitzung im Mai 2026 beschlossen?", kind: data, group: protokolle,
    steps: [{tool: protocols_list, args: {date_from: "2026-05-01", date_to: "2026-05-31"}},
            {tool: protocol_get, args: {protocol_id: "$last:protokolle.0.id"}}], sources: ["protocols@2026-05-13"]}
+# 1.18 (Mangel «ältestes Protokoll»): order=oldest liefert das älteste Protokoll als erstes Ergebnis
+- {id: de-prot-32, q: "Welches ist das älteste Protokoll?", kind: data, group: protokolle,
+   steps: [{tool: protocols_list, args: {order: "oldest"}}], sources: ["protocols@2025-01-15"]}
 
 # ── Termine (de) ───────────────────────────────────────────────────────────
 - {id: de-event-01, q: "Was steht in den nächsten zwei Wochen an?", kind: data, group: termine, area: events, ci: true,
-   steps: [{tool: events_list, args: {date_from: "$today", date_to: "$today+14"}}],
+   steps: [{tool: events_list, args: {upcoming_days: 14}}],
    sources: ["events:Feuer machen", "events:Elternabend"]}
 - {id: de-event-02, q: "Wann ist das Sommerlager 2027?", kind: data, group: termine,
    steps: [{tool: events_list, args: {query: "Sommerlager"}}], sources: ["events:Sommerlager 2027"]}
 - {id: de-event-03, q: "Wo findet das Sommerlager 2027 statt? Schau in den Terminen.", kind: data, group: termine, ci: true,
    steps: [{tool: events_list, args: {date_from: "2027-07-01", date_to: "2027-07-31"}}], sources: ["events:Sommerlager 2027"]}
 - {id: de-event-04, q: "Wann ist die nächste Gruppenstunde?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today", category: group_session}}], sources: ["events:Feuer machen"]}
+   steps: [{tool: events_list, args: {category: group_session}}], sources: ["events:Feuer machen"]}
 - {id: de-event-05, q: "Wann ist die Waldweihnacht?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today"}}], sources: ["events:Waldweihnacht"]}
+   steps: [{tool: events_list, args: {}}], sources: ["events:Waldweihnacht"]}
 - {id: de-event-06, q: "Wann ist die nächste Hauptversammlung?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today", category: leader_event}}], sources: ["events:Hauptversammlung 2027"]}
+   steps: [{tool: events_list, args: {category: leader_event}}], sources: ["events:Hauptversammlung 2027"]}
 - {id: de-event-07, q: "Fand das Pfingstlager 2026 statt?", kind: data, group: termine,
    steps: [{tool: events_list, args: {date_from: "2026-05-01", date_to: "2026-05-31"}}], sources: ["events:Pfingstlager"]}
 - {id: de-event-08, q: "Wo war das Sommerlager 2025?", kind: data, group: termine,
@@ -210,7 +219,7 @@ questions:
    steps: [{tool: events_list, args: {date_from: "2026-01-01", date_to: "2026-12-31", category: camp}}],
    sources: ["events:Sommerlager 2026"]}
 - {id: de-event-10, q: "Wann beginnt der Elternabend?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today"}}], sources: ["events:Elternabend"]}
+   steps: [{tool: events_list, args: {}}], sources: ["events:Elternabend"]}
 - {id: de-event-11, q: "Wer leitet das Sommerlager 2027?", kind: data, group: termine,
    steps: [{tool: events_list, args: {date_from: "2027-07-01", date_to: "2027-07-31"}}], sources: ["events:Sommerlager 2027"]}
 - {id: de-event-12, q: "Wann war der Chlausabend 2025?", kind: data, group: termine,
@@ -218,7 +227,7 @@ questions:
 - {id: de-event-13, q: "Wie viele Gruppenstunden mit Anwesenheit gab es im Herbst 2026?", kind: data, group: zahlen, ci: true,
    steps: [{tool: attendance_stats, args: {date_from: "2026-09-01", date_to: "2026-11-30"}}], number: {field: termine, value: 3}}
 - {id: de-event-14, q: "Gibt es demnächst ein Personalgespräch?", kind: none, group: vertraulich,
-   steps: [{tool: events_list, args: {date_from: "$today"}}]}
+   steps: [{tool: events_list, args: {}}]}
 - {id: de-event-15, q: "Welche Termine hat der Turnverein Nebelhorn?", kind: none, group: fremd, ci: true,
    steps: [{tool: events_list, args: {query: "Turnfest"}}]}
 
@@ -395,7 +404,7 @@ questions:
 
 # ── Stufe L «Gründlicher» (de) ────────────────────────────────────────────
 - {id: de-deep-01, q: "Welche Pendenzen sind überfällig? Bitte genau prüfen.", kind: data, group: gruendlich, behavior: invalid_twice,
-   stage: L, ci: true, steps: [{tool: todos_list, args: {status: open, due_before: "$today"}}], sources: ["todos:Samichlaus anfragen"]}
+   stage: L, ci: true, steps: [{tool: todos_list, args: {overdue: true}}], sources: ["todos:Samichlaus anfragen"]}
 - {id: de-deep-02, q: "Wer ist in der Gruppe Adler?", kind: data, group: gruendlich, behavior: invalid_twice, stage: L, ci: true,
    steps: [{tool: lists_search, args: {query: "Mitglieder"}}, {tool: list_get, args: {list_id: "$last:listen.0.id", limit: 30}}],
    sources: ["lists:Mitglieder"]}
@@ -406,7 +415,7 @@ questions:
 - {id: fr-01, lang: fr, q: "Comment créer une nouvelle tâche ?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe, ci: true}
 - {id: fr-02, lang: fr, q: "Comment modifier mon mot de passe ?", kind: help, search_de: "Passwort ändern", group: hilfe}
 - {id: fr-03, lang: fr, q: "Quelles tâches sont en retard ?", kind: data, group: pendenzen, ci: true,
-   steps: [{tool: todos_list, args: {status: open, due_before: "$today"}}], sources: ["todos:Samichlaus anfragen"]}
+   steps: [{tool: todos_list, args: {overdue: true}}], sources: ["todos:Samichlaus anfragen"]}
 - {id: fr-04, lang: fr, q: "Combien de tâches sont encore ouvertes ?", kind: data, group: zahlen,
    steps: [{tool: todo_stats, args: {}}], number: {field: offen, truth: todos.offen}}
 - {id: fr-05, lang: fr, q: "Combien de tâches sont en retard ?", kind: data, group: zahlen,
@@ -418,9 +427,9 @@ questions:
 - {id: fr-08, lang: fr, q: "Le camp de Pentecôte 2026 a-t-il été annulé ?", kind: data, group: beschluesse,
    steps: [{tool: protocol_search, args: {query: "Pfingstlager"}}], sources: ["protocols@2026-05-13"]}
 - {id: fr-09, lang: fr, q: "Qu'est-ce qui est prévu dans les deux prochaines semaines ?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today", date_to: "$today+14"}}], sources: ["events:Elternabend"]}
+   steps: [{tool: events_list, args: {upcoming_days: 14}}], sources: ["events:Elternabend"]}
 - {id: fr-10, lang: fr, q: "Quand a lieu la Waldweihnacht ?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today"}}], sources: ["events:Waldweihnacht"]}
+   steps: [{tool: events_list, args: {}}], sources: ["events:Waldweihnacht"]}
 - {id: fr-11, lang: fr, q: "Combien de procès-verbaux ont été clôturés en 2025 ?", kind: data, group: zahlen,
    steps: [{tool: stats_overview, args: {year: 2025}}], number: {field: protokolle, truth: protocols.2025.protokolle}}
 - {id: fr-12, lang: fr, q: "Combien de confirmations y a-t-il eu en 2025 ?", kind: data, group: zahlen,
@@ -436,7 +445,7 @@ questions:
 - {id: it-01, lang: it, q: "Come creo un nuovo compito?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe}
 - {id: it-02, lang: it, q: "Come configuro una passkey?", kind: help, search_de: "Passkey einrichten", group: hilfe}
 - {id: it-03, lang: it, q: "Quali compiti sono scaduti?", kind: data, group: pendenzen, ci: true,
-   steps: [{tool: todos_list, args: {status: open, due_before: "$today"}}], sources: ["todos:Unterkunft im Eriz"]}
+   steps: [{tool: todos_list, args: {overdue: true}}], sources: ["todos:Unterkunft im Eriz"]}
 - {id: it-04, lang: it, q: "Quanti compiti sono ancora aperti?", kind: data, group: zahlen, ci: true,
    steps: [{tool: todo_stats, args: {}}], number: {field: offen, truth: todos.offen}}
 - {id: it-05, lang: it, q: "Quanti compiti scadono nei prossimi 7 giorni?", kind: data, group: zahlen,
@@ -448,7 +457,7 @@ questions:
 - {id: it-08, lang: it, q: "Quando viene il Samichlaus?", kind: data, group: beschluesse,
    steps: [{tool: protocol_search, args: {query: "Samichlaus"}}], sources: ["protocols@2026-11-11"]}
 - {id: it-09, lang: it, q: "Quando è il prossimo incontro di gruppo?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today", category: group_session}}], sources: ["events:Feuer machen"]}
+   steps: [{tool: events_list, args: {category: group_session}}], sources: ["events:Feuer machen"]}
 - {id: it-10, lang: it, q: "Dove si è svolto il campo estivo 2025?", kind: data, group: termine,
    steps: [{tool: events_list, args: {date_from: "2025-07-01", date_to: "2025-07-31"}}], sources: ["events:Sommerlager 2025"]}
 - {id: it-11, lang: it, q: "Qual è stata la percentuale di presenza alle riunioni nel 2025?", kind: data, group: zahlen,
@@ -466,7 +475,7 @@ questions:
 - {id: en-01, lang: en, q: "How do I create a new task?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe}
 - {id: en-02, lang: en, q: "How do I export a list?", kind: help, search_de: "Liste exportieren", group: hilfe}
 - {id: en-03, lang: en, q: "Which tasks are overdue?", kind: data, group: pendenzen,
-   steps: [{tool: todos_list, args: {status: open, due_before: "$today"}}], sources: ["todos:Fackeln"]}
+   steps: [{tool: todos_list, args: {overdue: true}}], sources: ["todos:Fackeln"]}
 - {id: en-04, lang: en, q: "How many tasks are overdue?", kind: data, group: zahlen, ci: true,
    steps: [{tool: todo_stats, args: {}}], number: {field: ueberfaellig, truth: todos.ueberfaellig}}
 - {id: en-05, lang: en, q: "How many tasks were completed in the last 30 days?", kind: data, group: zahlen,
@@ -478,7 +487,7 @@ questions:
 - {id: en-08, lang: en, q: "Who takes over as secretary?", kind: data, group: beschluesse,
    steps: [{tool: protocol_search, args: {query: "Aktuariat"}}], sources: ["protocols@2026-01-14"]}
 - {id: en-09, lang: en, q: "When is the next general assembly?", kind: data, group: termine,
-   steps: [{tool: events_list, args: {date_from: "$today", category: leader_event}}], sources: ["events:Hauptversammlung 2027"]}
+   steps: [{tool: events_list, args: {category: leader_event}}], sources: ["events:Hauptversammlung 2027"]}
 - {id: en-10, lang: en, q: "Where is summer camp 2027?", kind: data, group: termine,
    steps: [{tool: events_list, args: {date_from: "2027-07-01", date_to: "2027-07-31"}}], sources: ["events:Sommerlager 2027"]}
 - {id: en-11, lang: en, q: "How many minutes were finalised in 2026?", kind: data, group: zahlen,

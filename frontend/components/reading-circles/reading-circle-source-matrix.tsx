@@ -12,7 +12,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatDate } from "@/lib/utils/format";
-import type { CircleRead, CircleSourceRead, MatrixOptions, MatrixPreview, TemplateSummary } from "@/types/api";
+import type { CircleRead, CircleSourceRead, CircleSourceSyncResult, MatrixOptions, MatrixPreview, TemplateSummary } from "@/types/api";
 
 /**
  * Lesekreise aus Matrizen (1.17, Paket L4; Backend `circle_source_matrix.py`):
@@ -120,9 +120,10 @@ function useMatrixPreview(request: Record<string, unknown> | null) {
   return state;
 }
 
-function MatrixPreviewSummary({ preview }: { preview: MatrixPreview }) {
+/** Vorschau: genau ein Banner je Zustand (Rangfolge: Zeile fehlt, noch kein Protokoll), sonst Zahlen und Hinweis. */
+function MatrixPreviewSummary({ preview, templateName }: { preview: MatrixPreview; templateName: string }) {
   const t = useTranslations("readingCircles");
-  if (!preview.protocol_number) return <p className="field-help" aria-live="polite">{t("matrix.noClosedProtocol")}</p>;
+  if (!preview.protocol_number) return <StatusBanner tone="info" message={t("matrix.noClosedProtocol", { template: templateName })} />;
   if (preview.missing) return <StatusBanner tone="warning" message={t("matrix.missingInProtocol", { number: preview.protocol_number })} />;
   const parts = [t("matrix.previewPeople", { count: preview.people_count, number: preview.protocol_number, date: formatDate(preview.protocol_date ?? "") })];
   if (preview.lacks_read_count) parts.push(t("source.previewLacksRead", { count: preview.lacks_read_count }));
@@ -130,7 +131,7 @@ function MatrixPreviewSummary({ preview }: { preview: MatrixPreview }) {
   return (
     <>
       <p className="field-help" data-testid="circle-matrix-preview" aria-live="polite">{parts.join(" · ")}</p>
-      {preview.list_editor_count > 0 ? <StatusBanner tone="warning" message={t("matrix.editorsWarning", { count: preview.list_editor_count })} /> : null}
+      {preview.list_editor_count > 0 ? <p className="field-help">{t("matrix.editorsHint", { count: preview.list_editor_count })}</p> : null}
     </>
   );
 }
@@ -142,13 +143,17 @@ type PickerProps = {
   /** «ein Kreis ← Zeile»: Spaltenwahl anzeigen */
   withColumn: boolean;
   idPrefix: string;
+  /** Name der gewählten Vorlage (für Hinweise) */
+  onTemplateName?: (name: string) => void;
 };
 
 /** Vorlage → Matrix-Zeile (→ Spalte). */
-function MatrixPicker({ draft, onChange, disabled = false, withColumn, idPrefix }: PickerProps) {
+function MatrixPicker({ draft, onChange, disabled = false, withColumn, idPrefix, onTemplateName }: PickerProps) {
   const t = useTranslations("readingCircles");
   const templates = useTemplates(true);
   const { rows, loading } = useRowOptions(draft.templateId);
+  const templateName = (templates ?? []).find((option) => option.id === draft.templateId)?.name ?? "";
+  useEffect(() => { onTemplateName?.(templateName); }, [onTemplateName, templateName]);
   const selected = rows.find((row) => row.templateElementId === draft.templateElementId && row.blockKey === draft.blockKey && row.rowId === draft.rowId) ?? null;
   const columns = selected?.columns ?? [];
   return (
@@ -179,7 +184,7 @@ function MatrixPicker({ draft, onChange, disabled = false, withColumn, idPrefix 
           disabled={disabled || !draft.templateId}
           triggerProps={{ "aria-labelledby": `${idPrefix}-row-label` }}
         />
-        <span className="field-help">{t("matrix.rowHelp")}</span>
+        {draft.templateId && !loading && rows.length === 0 ? <StatusBanner tone="info" message={t("matrix.noRows")} /> : <span className="field-help">{t("matrix.rowHelp")}</span>}
       </div>
       {withColumn ? (
         <div className="field-stack">
@@ -205,37 +210,108 @@ type FieldsProps = {
   draft: MatrixDraft;
   onChange: (draft: MatrixDraft) => void;
   disabled?: boolean;
+  /** Abgleich übernommen: Kreise neu laden */
+  onSynced?: () => void;
+  /** «Matrix lösen»: nach Rückfrage; der Kreis behält seine Personen */
+  onRelease?: () => void;
 };
 
 /** Felder «Mitglieder aus Matrix» im Kreis-Dialog (ein Kreis ← Zeile). */
-export function MatrixSourceFields({ circle, draft, onChange, disabled = false }: FieldsProps) {
+export function MatrixSourceFields({ circle, draft, onChange, disabled = false, onSynced, onRelease }: FieldsProps) {
   const t = useTranslations("readingCircles");
   const request = matrixDraftComplete(draft) ? { kind: "matrix_row", circle_id: circle?.id ?? null, ...matrixBody(draft) } : null;
   const { preview, failed, loading } = useMatrixPreview(request);
+  const [templateName, setTemplateName] = useState("");
   const source = circle?.source && circle.source.kind === "matrix_row" ? circle.source : null;
+  // Rangfolge: ein wartender Abgleich oder eine fehlende Zeile im gebundenen Kreis geht der Vorschau vor
+  const sourceBanner = source && matrixDraftComplete(draft) && (source.pending_protocol_number || source.missing_in_protocol);
   return (
     <div className="grid" data-testid="circle-matrix-fields">
-      <MatrixPicker draft={draft} onChange={onChange} disabled={disabled} withColumn idPrefix="circle-matrix" />
+      <MatrixPicker draft={draft} onChange={onChange} disabled={disabled} withColumn idPrefix="circle-matrix" onTemplateName={setTemplateName} />
       {failed ? <StatusBanner tone="error" message={failed} /> : null}
-      {preview ? <MatrixPreviewSummary preview={preview} /> : null}
+      {sourceBanner ? null : preview ? <MatrixPreviewSummary preview={preview} templateName={templateName || source?.template_name || ""} /> : null}
+      {preview && !preview.missing && preview.protocol_number && sourceBanner ? (
+        <p className="field-help" data-testid="circle-matrix-preview" aria-live="polite">
+          {t("matrix.previewPeople", { count: preview.people_count, number: preview.protocol_number, date: formatDate(preview.protocol_date ?? "") })}
+        </p>
+      ) : null}
       {!preview && loading ? <p className="field-help">{t("source.previewLoading")}</p> : null}
-      <p className="field-help">{t("matrix.closeHint")}</p>
-      {source ? <MatrixSourceStatus source={source} /> : null}
+      {matrixDraftComplete(draft) ? <p className="field-help">{t("matrix.closeHint")}</p> : null}
+      {source ? <MatrixSourceStatus source={source} onSynced={onSynced} /> : null}
+      {source && onRelease ? (
+        <div className="table-actions table-actions-start">
+          <button type="button" className="button-ghost" disabled={disabled} onClick={onRelease}>{t("matrix.releaseRow")}</button>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** Stand der Matrix-Quelle: geltendes Protokoll, wartender Abgleich, Block fehlt. */
-export function MatrixSourceStatus({ source }: { source: CircleSourceRead }) {
+/** Stand der Matrix-Quelle: geltendes Protokoll und genau ein Banner (wartender Abgleich vor fehlender Zeile). */
+export function MatrixSourceStatus({ source, onSynced }: { source: CircleSourceRead; onSynced?: () => void }) {
   const t = useTranslations("readingCircles");
+  const showToast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [applied, setApplied] = useState(false);
+
+  async function applyPending() {
+    setBusy(true);
+    try {
+      const result = await browserApiFetch<CircleSourceSyncResult>(`/api/reading-circle-sources/${source.id}/apply-pending`, {
+        method: "POST",
+        stepUpDescription: t("matrix.stepUp"),
+      });
+      showToast(t("source.synced", { added: result.added, removed: result.removed }), "success");
+      setApplied(true);
+      onSynced?.();
+    } catch (error) {
+      showToast(apiErrorMessage(error, t, "apiErrors", t("toasts.saveFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       {source.source_protocol_number ? (
         <span className="field-help">{t("matrix.currentState", { number: source.source_protocol_number, date: formatDate(source.source_protocol_date ?? "") })}</span>
       ) : null}
-      {source.pending_protocol_number ? <StatusBanner tone="warning" message={t("matrix.pending", { number: source.pending_protocol_number })} /> : null}
-      {source.missing_in_protocol ? <StatusBanner tone="warning" message={t("matrix.missingInLatest")} /> : null}
+      {source.pending_protocol_number && !applied ? (
+        <>
+          <StatusBanner tone="warning" message={`${t("matrix.pendingBadge")}. ${t("matrix.pending", { number: source.pending_protocol_number })}`} />
+          {onSynced ? (
+            <div className="table-actions table-actions-start">
+              <button type="button" className="button-secondary" disabled={busy} onClick={() => void applyPending()}>{t("matrix.applyPending")}</button>
+            </div>
+          ) : null}
+        </>
+      ) : source.missing_in_protocol && !source.pending_protocol_number ? (
+        <StatusBanner tone="warning" message={t("matrix.missingInLatest")} />
+      ) : null}
     </>
+  );
+}
+
+/** Mitglieder eines Matrix-Kreises mit Herkunft je Person («Matrix» oder «von Hand»). */
+export function MatrixMembers({ circle }: { circle: CircleRead }) {
+  const t = useTranslations("readingCircles");
+  const people = circle.members.filter((member) => member.kind === "user");
+  if (people.length === 0) return null;
+  return (
+    <div className="field-stack">
+      <span className="field-label">{t("matrix.membersTitle", { count: people.length })}</span>
+      {circle.source ? <p className="field-help">{matrixSourceLabel(circle.source, t)}</p> : null}
+      <ul className="u-flex u-wrap u-gap-2" aria-label={t("matrix.membersLabel")}>
+        {people.map((member) => (
+          <li key={member.id} className="tag-chip">
+            <span>{member.label}</span>
+            <Badge variant={member.from_source ? "neutral" : "info"}>{member.from_source ? t("matrix.memberFromMatrix") : t("matrix.memberManual")}</Badge>
+            {member.lacks_login ? <Badge variant="neutral">{t("source.noLogin")}</Badge> : null}
+            {!member.lacks_login && member.lacks_read ? <Badge variant="warning">{t("source.noRead")}</Badge> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -252,33 +328,54 @@ type SetDialogProps = {
   onCreated: (source: CircleSourceRead) => void;
 };
 
-/** «Kreise aus Matrix»: je Spalte ein Kreis (Name = Spaltentitel). */
+/** «Kreise aus Matrix»: je angehakter Spalte ein Kreis (Name = Spaltentitel; gleicher Name wie ein
+ * bestehender Kreis ergibt «(2)», der bestehende bleibt unberührt). */
 export function CircleMatrixSetDialog({ open, onClose, onCreated }: SetDialogProps) {
   const t = useTranslations("readingCircles");
   const showToast = useToast();
   const empty: MatrixDraft = { templateId: null, templateElementId: null, blockKey: null, rowId: null, columnId: null };
   const [draft, setDraft] = useState<MatrixDraft>(empty);
   const [busy, setBusy] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
+  const [checkedTaken, setCheckedTaken] = useState<Set<string>>(new Set());
   const request = useMemo(
     () => (open && matrixDraftComplete(draft) ? { kind: "matrix_columns", ...matrixBody({ ...draft, columnId: null }) } : null),
     [open, draft],
   );
   const { preview, failed, loading } = useMatrixPreview(request);
+  const columns = (preview?.circles ?? []).filter((item) => item.column_id !== null);
+  // Vorab angehakt: Spalten ohne gleichnamigen Kreis; die übrigen legt man bewusst an («Name (2)»)
+  const taken = new Set(columns.filter((item) => item.existing_circle_id).map((item) => item.column_id as string));
+  const isChecked = (columnId: string) => (unchecked.has(columnId) ? false : taken.has(columnId) ? checkedTaken.has(columnId) : true);
+  const chosen = columns.filter((item) => isChecked(item.column_id as string));
+  const allChosen = chosen.length === columns.length;
 
   function close() {
     setDraft(empty);
+    setUnchecked(new Set());
+    setCheckedTaken(new Set());
     onClose();
+  }
+
+  function toggle(columnId: string, checked: boolean) {
+    if (taken.has(columnId)) {
+      setCheckedTaken((current) => { const next = new Set(current); if (checked) next.add(columnId); else next.delete(columnId); return next; });
+    } else {
+      setUnchecked((current) => { const next = new Set(current); if (checked) next.delete(columnId); else next.add(columnId); return next; });
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!request) return;
+    if (!request || chosen.length === 0) return;
     setBusy(true);
     try {
       const { template_element_id, block_key, row_id } = matrixBody(draft);
       const source = await browserApiFetch<CircleSourceRead>("/api/reading-circle-sources/matrix", {
         method: "POST",
-        body: JSON.stringify({ template_element_id, block_key, row_id }),
+        // Alle Spalten: ohne Auswahl (später dazukommende Spalten ergeben dann ebenfalls einen Kreis)
+        body: JSON.stringify({ template_element_id, block_key, row_id, ...(allChosen ? {} : { column_ids: chosen.map((item) => item.column_id) }) }),
         stepUpDescription: t("matrix.stepUp"),
       });
       showToast(t("matrix.created", { count: source.circles.length }), "success");
@@ -291,31 +388,49 @@ export function CircleMatrixSetDialog({ open, onClose, onCreated }: SetDialogPro
     }
   }
 
+  const noColumns = Boolean(preview) && Boolean(preview?.protocol_number) && !preview?.missing && columns.length === 0;
+
   return (
     <Modal open={open} onClose={close} title={t("matrix.setTitle")} description={t("matrix.setDescription")} size="wide">
       <ModalSaveForm className="grid" onSubmit={submit}>
-        {open ? <MatrixPicker draft={draft} onChange={setDraft} disabled={busy} withColumn={false} idPrefix="circle-matrix-set" /> : null}
+        {open ? <MatrixPicker draft={draft} onChange={setDraft} disabled={busy} withColumn={false} idPrefix="circle-matrix-set" onTemplateName={setTemplateName} /> : null}
         {failed ? <StatusBanner tone="error" message={failed} /> : null}
         {loading && !preview ? <p className="field-help">{t("source.previewLoading")}</p> : null}
         {preview ? (
           <>
-            <MatrixPreviewSummary preview={preview} />
-            <DataTable columns={[t("set.columns.circle"), t("set.columns.people")]} emptyMessage={t("matrix.setEmpty")}>
-              {preview.circles.map((item, index) => (
-                <tr key={item.column_id ?? index}>
-                  <td>{item.name}</td>
-                  <td>{item.people.map((person) => person.display_name).join(", ") || t("noMembers")}</td>
-                </tr>
-              ))}
-            </DataTable>
+            <MatrixPreviewSummary preview={preview} templateName={templateName} />
+            {noColumns ? <StatusBanner tone="info" message={t("matrix.setEmpty")} /> : null}
+            {columns.length > 0 ? (
+              <DataTable columns={[t("set.columns.circle"), t("set.columns.people")]} emptyMessage={t("matrix.setEmpty")}>
+                {columns.map((item) => {
+                  const columnId = item.column_id as string;
+                  return (
+                    <tr key={columnId}>
+                      <td>
+                        <label className="checkbox-row">
+                          <input type="checkbox" checked={isChecked(columnId)} disabled={busy} onChange={(event) => toggle(columnId, event.target.checked)} />
+                          <span>{item.name}</span>
+                        </label>
+                        {item.existing_circle_id ? (
+                          <span className="field-help">{t("matrix.setTaken", { name: item.name, final: item.final_name ?? item.name })}</span>
+                        ) : null}
+                      </td>
+                      <td>{t("matrix.membersCount", { count: item.people.length })}</td>
+                    </tr>
+                  );
+                })}
+              </DataTable>
+            ) : null}
           </>
         ) : null}
-        <p className="field-help">{t("matrix.closeHint")}</p>
+        <p className="field-help">{t("matrix.setNameHint")}</p>
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={close}>{t("form.cancel")}</button>
-          <button data-modal-save type="submit" className="button-primary" disabled={busy || !request}>
-            {t("matrix.setSubmit")}
-          </button>
+          <button type="button" className="button-ghost" onClick={close}>{t(noColumns ? "form.close" : "form.cancel")}</button>
+          {noColumns ? null : (
+            <button data-modal-save type="submit" className="button-primary" disabled={busy || !request || chosen.length === 0}>
+              {t("matrix.setSubmit", { count: chosen.length })}
+            </button>
+          )}
         </div>
       </ModalSaveForm>
     </Modal>

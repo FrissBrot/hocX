@@ -1,0 +1,38 @@
+"""Schemas für Finanzbücher (FB, 1.18)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, StringConstraints
+
+BookName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+BookCurrency = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+BookMethod = Literal["cashbook", "double"]
+BookChart = Literal["jugendverein", "verein"]
+
+
+class FinanceBookCreate(BaseModel):
+    name: BookName
+    method: BookMethod
+    # Kontenrahmen-Vorlage: Pflicht bei method=double, bei cashbook ignoriert/leer.
+    chart: BookChart | None = None
+    # Ohne Angabe die Organisationswährung.
+    currency: BookCurrency | None = None
+
+
+class FinanceBookRename(BaseModel):
+    name: BookName
+
+
+class FinanceBookRead(BaseModel):
+    id: uuid.UUID
+    name: str
+    method: BookMethod
+    chart: BookChart | None
+    currency: str
+    is_default: bool
+    is_archived: bool
+    created_at: datetime

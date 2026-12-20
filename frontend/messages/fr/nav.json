@@ -77,7 +77,6 @@
     "backToArea": "Retour à {area}"
   },
   "myTasks": "Mes tâches",
-  "myEvents": "Mes rendez-vous",
   "calendar": "Calendrier",
   "sessionTemplates": "Modèles de séance",
   "memberList": "Liste des membres",
@@ -109,5 +108,17 @@
   "navExpand": "Développer la navigation",
   "readingCircles": "Cercles de lecture",
   "assistant": "Assistant",
-  "peopleSettings": "Personnes"
+  "peopleSettings": "Personnes",
+  "financeReports": "Rapports",
+  "financeBudget": "Budget",
+  "financeProjectBudget": "Budget de projet",
+  "financeTaskPackageBudget": "Budget de paquet de tâches",
+  "financeInvoices": "Factures",
+  "financeDues": "Cotisations",
+  "financeBank": "Rapprochement",
+  "financeChart": "Plan comptable",
+  "financeJournal": "Journal",
+  "financeAssets": "Amortissements",
+  "financeHandover": "Remise de caisse",
+  "financePaymentOrders": "Ordres de paiement"
 }

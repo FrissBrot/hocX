@@ -606,6 +606,8 @@ _GROUP_TAGS_SUBQUERY = """
     JOIN list_column lc ON lc.id = ld.label_column_id
     JOIN list_entry le ON le.list_definition_id = ld.id
     WHERE ld.tenant_id = :tenant_id AND ld.is_group_source
+      -- 1.18, P5: vertrauliche Listen speisen die Statistik nie (sie zeigt Gruppennamen allen mit Statistik-Recht)
+      AND GREATEST(ld.classification, ld.classification_min) <= 1
 """
 
 

@@ -257,6 +257,19 @@ Datum lang oder kurz) und einem Ersatztext, falls das Feld leer ist.
 Unterschriftsfelder haben eigene Einstellungen (Zeitraum, Spalten, Filter, Gruppierung) im
 Eigenschaftenbereich.
 
+**Kontaktdaten der Mitglieder:** Die Mitgliederliste und das Feld «Aktive Mitglieder» kennen
+neben Name, E-Mail und Rollen auch den Übername, die Mobilnummer, das Geburtsdatum und einen
+mehrzeiligen **Adressblock** in Schweizer Form (Name, Strasse, PLZ und Ort, Land nur ausserhalb
+der Schweiz) – gut für Serienbriefe und Rechnungen. Adresse, Telefon und Geburtsdatum erscheinen
+nur, wenn du das Recht **Kontaktdaten ansehen** und einen zweiten Faktor hast; sonst bleibt die
+Spalte mit einem Hinweis leer. Ein Dokument mit diesen Angaben ist **vertraulich** und verlässt
+hocX nur verschlüsselt. Der Übername ist für alle sichtbar, die Mitglieder sehen.
+
+Das Verzeichnis **Funktionen** gruppiert die Mitglieder nach ihrer Funktion (aus der
+Funktions-Liste der Organisation, Stand wählbar). Eine als vertraulich eingestufte Liste bleibt
+auch hier für Unberechtigte unsichtbar. Die Beispielvorlagen **Adressliste** und **Funktionen**
+sind damit bereits vorbereitet.
+
 ### Modi {#modi}
 
 | Modus | Was du einstellen kannst |

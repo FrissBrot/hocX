@@ -160,10 +160,16 @@
     "columns": {
       "login": "Login",
       "roles": "Roles",
-      "tariff": "Rate"
+      "tariff": "Rate",
+      "dues": "Dues status"
     },
     "footerHint": "Click a row to open the person page",
-    "tariffDefault": "Default"
+    "tariffDefault": "Default",
+    "duesStatus": {
+      "open": "Open",
+      "paid": "Paid",
+      "overdue": "Overdue"
+    }
   },
   "person": {
     "back": "← Members",
@@ -374,7 +380,12 @@
       "invalidCharacters": "Invalid characters",
       "valueTooLong": "Value too long",
       "joinedAtInvalid": "Unknown entry date (DD.MM.YYYY)",
-      "unknown": "Error"
+      "unknown": "Error",
+      "valueInvalid": "Invalid value"
+    },
+    "errorCsv": {
+      "download": "Download rejected rows",
+      "reason": "Reason"
     }
   },
   "importButton": "Import (CSV/Excel)",
@@ -383,5 +394,89 @@
     "jubla": "from jubla.db",
     "cevi": "from cevi.db",
     "other": "from {source}"
+  },
+  "export": {
+    "title": "Export member list",
+    "description": "The selected columns as XLSX or CSV in a password-protected ZIP.",
+    "columns": "Columns",
+    "format": "Format",
+    "formatXlsx": "Excel (XLSX)",
+    "formatCsv": "CSV",
+    "encryptedHint": "The export is always encrypted (AES-256 ZIP). Member lists leave hocX only encrypted.",
+    "download": "Export",
+    "button": "Export"
+  },
+  "table": {
+    "columns": {
+      "nickname": "Nickname",
+      "email": "Email",
+      "address": "Address",
+      "phone": "Phone",
+      "birthdate": "Date of birth",
+      "age": "Age",
+      "joined_at": "Joined",
+      "left_at": "Left",
+      "roles": "Roles",
+      "tariff": "Tariff group",
+      "dues": "Dues"
+    },
+    "chooseColumns": "Columns",
+    "chooseColumnsHint": "Choose which columns appear in the table.",
+    "groupBy": "Group by",
+    "groupNoneOption": "No grouping",
+    "groupNone": "None",
+    "asOf": "As of",
+    "asOfToday": "Today",
+    "asOfDate": "At date",
+    "filterContains": "contains …",
+    "filterAny": "Any",
+    "filterHas": "Has entry",
+    "filterEmpty": "Without entry",
+    "filterEntry": "Label …",
+    "loading": "Loading …",
+    "loadFailed": "The table could not be loaded.",
+    "truncated": "Only the first entries are shown. Narrow the selection.",
+    "done": "Done",
+    "dues": {
+      "paid": "paid",
+      "open": "open",
+      "overdue": "overdue"
+    }
+  },
+  "viewToggle": {
+    "label": "View",
+    "list": "List",
+    "table": "Table"
+  },
+  "updateImport": {
+    "button": "Update existing",
+    "title": "Update existing members",
+    "description": "Matches the file with existing people (by email and name) and updates them. Empty cells change nothing.",
+    "help": "Ambiguous rows (same email for several people) are never guessed.",
+    "changesColumn": "Changes",
+    "unclearHint": "Same email for several people – please assign in hocX.",
+    "managedHint": "{count, plural, one {# field from the connected database, skipped} other {# fields from the connected database, skipped}}",
+    "apply": "Apply {count}",
+    "done": "{created} created, {updated} updated",
+    "status": {
+      "new": "New",
+      "updated": "Updated",
+      "unchanged": "Unchanged",
+      "unclear": "Unclear"
+    },
+    "summary": {
+      "new": "{count, plural, one {# new} other {# new}}",
+      "updated": "{count, plural, one {# updated} other {# updated}}",
+      "unchanged": "{count, plural, one {# unchanged} other {# unchanged}}",
+      "unclear": "{count, plural, one {# unclear} other {# unclear}}",
+      "errors": "{count, plural, one {# with error} other {# with error}}",
+      "managed": "{count, plural, one {# managed by the connected database} other {# managed by the connected database}}"
+    },
+    "fields": {
+      "street": "Street",
+      "zip": "ZIP",
+      "town": "Town",
+      "addressExtra": "Address extra"
+    }
   }
 }

@@ -220,13 +220,19 @@ export function useTodoReminder() {
   const t = useTranslations("todosCollective");
   const locale = useLocale();
   const showToast = useToast();
-  return async (todoId: string): Promise<TodoReminderResult | null> => {
+  /** `selection` (1.18, Popover «Erinnerung senden»): nur diese Personen; `names` für die Meldung. */
+  return async (todoId: string, selection?: { participantIds: string[]; names: string[] }): Promise<TodoReminderResult | null> => {
     try {
-      const result = await browserApiFetch<TodoReminderResult>(`/api/protocol-todos/${todoId}/remind`, { method: "POST" });
+      const result = await browserApiFetch<TodoReminderResult>(`/api/protocol-todos/${todoId}/remind`, {
+        method: "POST",
+        ...(selection ? { body: JSON.stringify({ participant_ids: selection.participantIds }) } : {}),
+      });
       const skipped = result.too_soon + result.limited;
       showToast(skipped > 0
         ? t("remind.sentPartly", { count: result.reminded, skipped })
-        : t("remind.sent", { count: result.reminded }), "success");
+        : selection && selection.names.length > 0 && result.reminded === selection.names.length
+          ? t("remind.sentTo", { names: selection.names.join(", ") })
+          : t("remind.sent", { count: result.reminded }), "success");
       return result;
     } catch (error) {
       const { code, retryAt } = apiCode(error);
@@ -289,6 +295,16 @@ export function CollectiveOwnDueModal({ member, onClose, onSaved }: {
     </label>
     <small className="field-help">{t("ownDue.help")}</small>
   </Modal>;
+}
+
+/** Kleine Glocke vor der Zeile «erinnert …» in der Personenspalte (Design «Sammelpendenz Personen»). */
+function ReminderBellIcon() {
+  return (
+    <svg className="todo-coll-rem-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 004 0" />
+    </svg>
+  );
 }
 
 function statusBadge(state: MemberState, t: Translate) {
@@ -371,7 +387,7 @@ export function CollectiveMembersTable({ members, today, fallbackDueLabel, submi
           <tr key={member.todo_id} className={state === "done" || state === "cancelled" ? "todo-coll-row-closed" : undefined}>
             <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />
               <span className="todo-coll-person-text">{name}
-                {member.last_reminded_at ? <span className="todo-coll-due-sub muted">{member.last_reminded_by
+                {member.last_reminded_at ? <span className="todo-coll-rem"><ReminderBellIcon />{member.last_reminded_by
                   ? t("lastReminded", { date: formatDate(member.last_reminded_at), name: member.last_reminded_by })
                   : t("lastRemindedNoName", { date: formatDate(member.last_reminded_at) })}</span> : null}
               </span>

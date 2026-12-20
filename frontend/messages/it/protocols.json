@@ -151,7 +151,12 @@
     "options": {
       "attendanceByParticipant": "Presenza per membro",
       "attendanceOverTime": "Presenza nel tempo",
+      "financeAccountBalance": "Finanze: saldo per conto",
       "financeByMonth": "Finanze per mese",
+      "financeGroupYear": "Finanze: confronto annuale",
+      "financeMonthTrend": "Finanze: andamento mensile",
+      "financeOpenItems": "Finanze: voci aperte",
+      "financeProjection": "Finanze: proiezione",
       "finesByParticipant": "Multe per membro",
       "finesByType": "Multe per tipo",
       "groupsAvg": "Partecipanti medi per gruppo",
@@ -172,7 +177,19 @@
       "present": "Presente",
       "withParticipants": "Con partecipanti"
     },
-    "staleWarning": "Aggiornamento non riuscito – vengono mostrati dati nella cache."
+    "staleWarning": "Aggiornamento non riuscito – vengono mostrati dati nella cache.",
+    "financeLabels": {
+      "current": "Anno corrente",
+      "prior": "Anno precedente",
+      "income": "Entrate",
+      "expenses": "Uscite",
+      "result": "Risultato",
+      "toDate": "Finora",
+      "projected": "Proiezione",
+      "overdue": "Scaduto",
+      "open": "Aperto",
+      "balance": "Saldo"
+    }
   },
   "chooseColumns": "Scegli colonne",
   "chooseEvent": "Scegli evento",
@@ -305,7 +322,8 @@
       "backShort": "Verbali",
       "searchShort": "Cerca",
       "outlineToggle": "Struttura",
-      "designChange": "Modifica layout"
+      "designChange": "Modifica layout",
+      "closeCheckItem": "Controlla il verbale"
     },
     "frozenBannerTitle": "Concluso",
     "frozenBannerText": "Questi dati sono congelati e di sola lettura. Il PDF firmato è stato generato.",
@@ -627,7 +645,7 @@
           "birthdate": "Data di nascita"
         },
         "contactsBefore": "Indirizzo, telefono o data di nascita rendono il verbale confidenziale.",
-        "contactsConfidential": "Con «{columns}» questo verbale diventa confidenziale. Solo le persone abilitate a «Confidenziale» possono leggerlo.",
+        "contactsConfidential": "Il verbale diventa «riservato», a causa di «{columns}». Potranno leggerlo solo le persone con abilitazione «riservato» e secondo fattore.",
         "contactsFrozen": "Un verbale chiuso conserva i dati di contatto, anche se in seguito vengono modificati o eliminati.",
         "display": "Visualizzazione",
         "displayTable": "Tabella",
@@ -646,7 +664,10 @@
         "knownFrom": "Le assegnazioni sono note solo dal {date}.",
         "hiddenColumns": "Colonna nascosta: {columns} (solo con il diritto «Vedere i dati di contatto»).",
         "noGroup": "senza",
-        "vacant": "vacante"
+        "vacant": "vacante",
+        "confidentialChip": "riservato",
+        "contactNeedsRight": "solo con il diritto «Vedere i dati di contatto»",
+        "contactsConfidentialReaders": "Il verbale diventa «riservato», a causa di «{columns}». Potranno leggerlo solo le persone con abilitazione «riservato» e secondo fattore: {ready} su {total} nel circolo di lettura «{circle}» hanno configurato un secondo fattore."
       }
     },
     "elementVisibilityFailed": "Impossibile modificare la visibilità",
@@ -727,6 +748,145 @@
         "pdfDone": "PDF creato",
         "pdfBackground": "Il PDF viene creato in background e archiviato con il verbale",
         "hint": "Puoi lasciare aperta la finestra – di solito bastano pochi secondi."
+      }
+    },
+    "closeCheck": {
+      "title": "Controlla il verbale",
+      "summary": "{count, plural, one {# avviso} other {# avvisi}}",
+      "summaryNone": "Nessun avviso aperto",
+      "part": {
+        "incomplete": "{count} incompleto/i",
+        "suggestion": "{count, plural, one {# suggerimento} other {# suggerimenti}}"
+      },
+      "noteDialog": "Solo raccomandazioni – puoi comunque concludere.",
+      "noteEditor": "Solo raccomandazioni – puoi continuare a scrivere.",
+      "show": "Mostra",
+      "hide": "Nascondi",
+      "loading": "Controllo del verbale",
+      "loadingNote": "Puoi comunque concludere.",
+      "loadingNoteEditor": "Puoi continuare a scrivere.",
+      "error": "Il controllo al momento non è possibile.",
+      "unavailable": "Questo verbale non può essere controllato (permesso mancante o già concluso).",
+      "again": "Controlla di nuovo",
+      "checkedAt": "Controllo delle {time} · solo raccomandazioni",
+      "clean": {
+        "title": "Nessuna anomalia",
+        "text": "Compiti, presenze, appuntamenti e testo sono stati controllati.",
+        "titleOpen": "Tutto ciò che era aperto è risolto o ignorato"
+      },
+      "group": {
+        "incomplete": "Incompleto",
+        "suggestion": "Suggerimenti"
+      },
+      "more": "{count, plural, one {Mostra altro #} other {Mostra altri #}}",
+      "fewer": "Mostra meno",
+      "undo": "Annulla",
+      "ignored": {
+        "title": "{count} ignorato/i",
+        "by": "ignorato da {name}, {date}",
+        "byYou": "ignorato, {date}",
+        "note": "Un avviso ignorato ritorna solo se il passaggio cambia in modo significativo."
+      },
+      "muted": {
+        "title": "Tipi disattivati per te",
+        "enable": "Riattiva"
+      },
+      "action": {
+        "ignore": "Ignora",
+        "jump": "Vai al passaggio",
+        "createTodo": "Crea come compito",
+        "createEvent": "Crea come appuntamento",
+        "linkEvent": "Collega all’appuntamento",
+        "raise": "Rendi il verbale riservato",
+        "edit": "Modifica",
+        "editDone": "Fatto",
+        "menu": "Altre azioni per «{title}»",
+        "mute": "Non suggerire più questo tipo",
+        "muteScope": "Vale solo per te, in tutti i verbali."
+      },
+      "field": {
+        "task": "Compito",
+        "assignee": "Responsabile",
+        "due": "Scadenza",
+        "title": "Titolo",
+        "date": "Data",
+        "time": "Ora",
+        "noTime": "nessuna ora"
+      },
+      "kinds": {
+        "phone": "numero di telefono",
+        "email": "indirizzo e-mail",
+        "address": "indirizzo"
+      },
+      "ai": {
+        "both": "trovato anche dall’IA",
+        "suggested": "suggerito dall’IA"
+      },
+      "confidential": {
+        "title": "Controllare anche i blocchi riservati?",
+        "intro": "{count, plural, one {# blocco è riservato e non è stato inviato all’IA} other {# blocchi sono riservati e non sono stati inviati all’IA}}.",
+        "privacy": "Se li includi, degli estratti vengono inviati in forma anonimizzata al fornitore di IA – registrato e conta come 2 domande.",
+        "confirm": "Controlla con i blocchi riservati",
+        "decline": "Non controllare",
+        "expired": "La conferma è scaduta. Esegui di nuovo il controllo.",
+        "done": "{count, plural, one {Controllato incl. # blocco riservato} other {Controllato incl. # blocchi riservati}}"
+      },
+      "toast": {
+        "ignored": "Avviso ignorato.",
+        "muted": "Questo tipo non ti verrà più suggerito.",
+        "changed": "L’avviso nel frattempo è cambiato.",
+        "failed": "Non è andata a buon fine.",
+        "todoCreated": "Compito creato.",
+        "eventCreated": "Appuntamento «{title}» del {date} creato.",
+        "eventLinked": "Collegato all’appuntamento.",
+        "classified": "Il verbale ora è riservato.",
+        "undoRefused": "L’appuntamento nel frattempo è stato modificato e resta nel calendario."
+      },
+      "rule": {
+        "todo_no_due": "Compito senza scadenza",
+        "todo_no_assignee": "Compito senza responsabile",
+        "todo_due_past": "Scadenza del compito superata",
+        "todo_assignee_absent": "Il responsabile era assente",
+        "todo_assignee_left": "Il responsabile è uscito",
+        "todo_duplicate": "Compito simile già aperto",
+        "todos_not_discussed": "Compiti scaduti non discussi",
+        "event_no_time": "Appuntamento senza ora",
+        "event_overlap": "Appuntamenti sovrapposti",
+        "attendance_missing": "Presenze non registrate",
+        "agenda_empty": "Punto vuoto",
+        "series_no_next_event": "Nessun prossimo appuntamento della serie",
+        "reading_circle_empty": "Cerchia di lettura senza altri membri",
+        "person_not_in_circle": "Persona non nella cerchia di lettura",
+        "attachment_missing": "Allegato mancante",
+        "placeholder_text": "Testo segnaposto",
+        "contacts_in_text": "Dati di contatto nel testo",
+        "text_event": "Appuntamento nel testo",
+        "text_todo": "Compito nel testo",
+        "text_confidential": "Contenuto riservato nel testo",
+        "unknown": "Avviso"
+      },
+      "reason": {
+        "todo_no_due": "Senza scadenza hocX non ricorda nulla a nessuno.",
+        "todo_no_assignee": "Senza responsabile non è chiaro chi svolge il compito.",
+        "todo_due_past": "La scadenza ({due_date}) è già passata.",
+        "todo_assignee_absent": "{person} era assente a questa riunione.",
+        "todo_assignee_left": "{person} è uscito/a e non può più svolgere il compito.",
+        "todo_duplicate": "È già aperto un compito simile: «{other_task}».",
+        "todos_not_discussed": "{count, plural, one {Un compito scaduto di una riunione precedente non è stato discusso} other {# compiti scaduti di riunioni precedenti non sono stati discussi}} in questo verbale.",
+        "event_no_time": "L’appuntamento del {event_date} non ha un’ora.",
+        "event_overlap": "Si sovrappone a «{other_title}» il {event_date}.",
+        "attendance_missing": "Chi era presente comparirà più tardi nel PDF e nelle statistiche.",
+        "agenda_empty": "Il punto «{title}» è vuoto.",
+        "series_no_next_event": "Per questa serie di riunioni non è ancora stato creato un prossimo appuntamento.",
+        "reading_circle_empty": "La cerchia di lettura non ha altri membri. Scegli un’altra cerchia di lettura nell’intestazione.",
+        "person_not_in_circle": "{person} è nominato/a nel testo ma non è nella cerchia di lettura.",
+        "attachment_missing": "Il testo rimanda a un allegato, ma non ce n’è nessuno.",
+        "placeholder_text": "Qui c’è ancora un segnaposto.",
+        "contacts_in_text": "Il testo contiene dati di contatto ({kinds}). In un verbale interno li vedono tutti con diritto di lettura.",
+        "text_event": "Data e ora sono nel testo, ma non c’è un appuntamento corrispondente.",
+        "text_event_link": "Il {event_date} c’è già un appuntamento nel calendario. Puoi collegarlo al verbale.",
+        "text_todo": "Sembra un compito, ma non è un compito registrato.",
+        "text_confidential": "Sembra un contenuto riservato, ma il verbale non è classificato come riservato."
       }
     }
   },
@@ -1203,10 +1363,12 @@
       "fines": "multe",
       "personnel": "entrate e uscite",
       "images": "immagini confidenziali",
-      "person_contacts": "dati di contatto"
+      "person_contacts": "dati di contatto",
+      "confidential_list": "lista confidenziale"
     },
     "contactsReason": "contiene dati di contatto",
     "contactsNow": "Contiene dati di contatto: il verbale è già almeno «{level}». Senza colonne dei dati di contatto il livello torna indietro.",
+    "listNow": "Contiene un blocco di una lista confidenziale: il verbale è già almeno «{level}». Senza questo blocco il livello torna indietro.",
     "projectedMinimum": "Contiene {reasons}: alla chiusura il verbale diventa almeno «{level}».",
     "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",
     "legacyHint": "Contiene {reasons}. Il verbale è precedente alla classificazione e resta «Interno» finché qualcuno non lo innalza.",
@@ -1240,12 +1402,14 @@
     "optionHelp": {
       "internal": "Tutte le persone che possono leggere il verbale.",
       "confidential": "Solo ruoli con «Confidenziale», con secondo fattore."
-    }
+    },
+    "contactsJustChanged": "appena modificato: colonne di contatto"
   },
   "editListAutosave": "Salvato automaticamente",
   "editListDone": "Fatto",
   "editListLive": "Le modifiche valgono per la lista stessa – in tutti i verbali e in «Liste».",
   "candidateFilter": "Mostra",
   "candidateFilterAll": "Tutti {count}",
-  "candidateFilterChecked": "Selezionati {count}"
+  "candidateFilterChecked": "Selezionati {count}",
+  "blockTypeFinanceDecision": "Decisione finanziaria"
 }

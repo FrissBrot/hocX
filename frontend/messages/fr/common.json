@@ -235,7 +235,9 @@
     "fines": "Amendes",
     "todo_fines": "Amendes pour tâches",
     "claude_access": "Accès Claude",
-    "assistant": "Assistant IA"
+    "assistant": "Assistant IA",
+    "accounting": "Comptabilité",
+    "invoicing": "Factures"
   },
   "featureDescriptions": {
     "finance": "Caisse et amendes",
@@ -249,7 +251,9 @@
     "fines": "Amendes pour présences et tâches avec tarifs, liste des amendes et encaissement",
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
     "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude",
-    "assistant": "Aide à l'utilisation de hocX, fournie par un prestataire d'IA européen. Ne voit aucun contenu de l'organisation."
+    "assistant": "Aide à l'utilisation de hocX, fournie par un prestataire d'IA européen. Ne voit aucun contenu de l'organisation.",
+    "accounting": "Comptabilité en partie double avec plan comptable, journal et comptes annuels",
+    "invoicing": "Créer et envoyer des factures avec QR-facture et enregistrer les paiements"
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",
@@ -444,7 +448,8 @@
     "requiredMissing": "Associe d'abord tous les champs obligatoires (*) à une colonne.",
     "noRows": "Aucune ligne de données trouvée.",
     "cancel": "Annuler",
-    "importing": "Importation…"
+    "importing": "Importation…",
+    "sampleValue": "Exemple : {value}"
   },
   "cycleFilterOnly": "Uniquement le cycle annuel « {name} »",
   "hitobitoManaged": {
@@ -479,7 +484,9 @@
       "acceptedToast": "Lien de confirmation envoyé à {email}. Jusqu’à la confirmation, l’adresse de connexion actuelle reste valable.",
       "ignoredToast": "Indication masquée. L’adresse peut toujours être reprise.",
       "failed": "L’action n’a pas pu être exécutée."
-    }
+    },
+    "contactText": "Surnom, adresse, téléphone ou date de naissance proviennent de {source} lorsqu'ils y sont activés et ne peuvent être modifiés que là-bas. hocX reprend les modifications lors de la prochaine synchronisation.",
+    "eraseHint": "Sera repris lors de la prochaine synchronisation – à modifier dans {source}."
   },
   "backgroundUpload": {
     "indicatorTitle": "Envoi des images",

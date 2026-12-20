@@ -75,27 +75,27 @@
       "title": "Come funziona la richiesta",
       "items": {
         "start": {
-          "title": "Aprire l’organizzazione",
-          "text": "Iniziate normalmente con hocX. Il vostro abbonamento resta finché non lo cambiamo insieme dopo l’ammissione."
+          "title": "Inviare la richiesta",
+          "text": "Gli statuti o alcune frasi sullo scopo, una persona di contatto del comitato o della direzione e, se disponibile, un link al vostro sito web. Con campi G+S basta indicare la vostra organizzazione G+S."
         },
         "apply": {
-          "title": "Richiesta nelle impostazioni",
-          "text": "In Abbonamento e utilizzo › Nonprofit: scopo, contributo alla collettività e una persona di contatto del comitato o della direzione. Con campi G+S basta indicare la vostra organizzazione G+S come prova."
+          "title": "Verifica personale",
+          "text": "Esaminiamo noi stessi ogni richiesta. In caso di rifiuto ne spieghiamo il motivo e potete inviare documenti."
         },
         "review": {
-          "title": "Verifica personale",
-          "text": "Esaminiamo noi stessi ogni richiesta. In caso di ammissione la vostra organizzazione viene verificata contemporaneamente e vi contattiamo per passare alla tariffa Nonprofit adatta. In caso di rifiuto ne spieghiamo il motivo e potete completare le indicazioni."
+          "title": "Abbonamento Nonprofit",
+          "text": "Iniziate con Nonprofit o Nonprofit Plus. Dopo due anni confermate brevemente che nulla è cambiato."
         }
       }
     },
     "plans": {
       "eyebrow": "Abbonamenti Nonprofit",
-      "title": "Abbonamenti senza margine.",
+      "title": "Due abbonamenti, senza margine.",
       "note": "In CHF, IVA esclusa. Prezzi e contenuto provengono dal nostro catalogo prezzi, come per tutti gli abbonamenti.",
       "empty": "Gli abbonamenti Nonprofit non sono disponibili al momento. Scriveteci, vi risponderemo personalmente.",
       "orMonthly": "o {price} al mese",
       "cta": "Richiedere lo stato Nonprofit",
-      "foot": "Gli abbonamenti Nonprofit sono disponibili dopo la verifica, non subito all’inizio. Il cambio lo fa hocX dopo l’ammissione; lo stesso link vi porta al vostro stato Nonprofit.",
+      "foot": "Gli abbonamenti Nonprofit sono disponibili dopo la verifica, non subito all’inizio.",
       "compareLink": "Tutte le funzioni a confronto nella pagina iniziale →"
     },
     "uses": {

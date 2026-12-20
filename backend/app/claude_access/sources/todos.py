@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import NotFound, register_verifier
+from app.core.swiss_date import swiss_today
 from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
 from app.services.access_service import AccessService
@@ -48,6 +49,15 @@ class ListArgs:
     words: tuple[str, ...] = ()
     # Zuständige Person (Personen-ID, serverseitig aus dem Platzhalter aufgelöst); -1 = nichts
     assignee_id: int | None = None
+    # Relative Zeiträume (1.18): hocX rechnet ab ``today`` (Schweizer Datum), nie das Modell
+    overdue: bool = False
+    due_within_days: int | None = None
+    completed_within_days: int | None = None
+    today: date | None = None
+
+    @property
+    def by_due(self) -> bool:
+        return self.overdue or self.due_within_days is not None
 
 
 def _mine(principal: ToolContext):
@@ -122,6 +132,18 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
         query = query.where(_words_clause(args.words))
     if args.assignee_id is not None:
         query = query.where(_assigned_to(args.assignee_id))
+    if args.overdue or args.due_within_days is not None or args.completed_within_days is not None:
+        # Fällig wie todo_stats: das aufgelöste Datum der App-Liste (Datum, Termin, nächste/letzte Sitzung)
+        today = args.today or swiss_today()
+        due = cast(query.selected_columns.resolved_due_date, Date)
+        if args.overdue:
+            query = query.where(TodoStatus.code.in_(OPEN_STATUS_CODES), due < today)
+        if args.due_within_days is not None:
+            query = query.where(TodoStatus.code.in_(OPEN_STATUS_CODES), due >= today,
+                                due <= today + timedelta(days=args.due_within_days))
+        if args.completed_within_days is not None:
+            query = query.where(TodoStatus.code == "done", ProtocolTodo.completed_at.is_not(None),
+                                cast(ProtocolTodo.completed_at, Date) >= today - timedelta(days=args.completed_within_days))
     return query
 
 
@@ -129,9 +151,15 @@ def list_todos(db: Session, principal: ToolContext, args: ListArgs, *, offset: i
     query = _query(db, principal, args)
     if query is None:
         return []
-    return list(db.execute(query.order_by(
-        ProtocolTodo.todo_status_id.asc(), Protocol.protocol_date.desc().nulls_last(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc(),
-    ).offset(offset).limit(limit)).all())
+    if args.by_due:
+        # Überfällig / bald fällig: älteste Fälligkeit zuerst («am längsten überfällig» steht oben)
+        order = (cast(query.selected_columns.resolved_due_date, Date).asc().nulls_last(), ProtocolTodo.id.asc())
+    elif args.completed_within_days is not None:
+        order = (ProtocolTodo.completed_at.desc().nulls_last(), ProtocolTodo.id.asc())
+    else:
+        order = (ProtocolTodo.todo_status_id.asc(), Protocol.protocol_date.desc().nulls_last(), ProtocolTodo.sort_index.asc(),
+                 ProtocolTodo.id.asc())
+    return list(db.execute(query.order_by(*order).offset(offset).limit(limit)).all())
 
 
 def count(db: Session, principal: ToolContext, args: ListArgs | None = None) -> int:
@@ -146,7 +174,7 @@ STATS_WINDOWS = (7, 30)
 STATS_PER_DAY_MAX = 60
 
 
-def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, per_day_days: int = 0) -> dict:
+def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, per_day_days: int = 0, window_days: int = 0) -> dict:
     """Zahlen zu den Pendenzen, die ``todos_list`` mit denselben Argumenten (ohne Status/Fälligkeit)
     liefern würde - dieselbe Abfrage ``_query`` (Sichtbarkeit der App, nur abgeschlossene Protokolle,
     K4, Sammelpendenzen je Person, Filter der Verbindung). Nur Zahlen, keine Objekte, keine Namen.
@@ -154,8 +182,9 @@ def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, p
     base = _query(db, principal, ListArgs(only_mine=args.only_mine, tag=args.tag))
     empty = {"gesamt": 0, "offen": 0, "in_arbeit": 0, "erledigt": 0, "abgebrochen": 0, "ueberfaellig": 0,
              "ohne_faelligkeit": 0, "erledigt_letzte_30_tage": 0, **{f"faellig_{days}_tage": 0 for days in STATS_WINDOWS}}
+    window = {"fenster_tage": window_days, "faellig_im_fenster": 0, "erledigt_im_fenster": 0} if window_days else {}
     if base is None:
-        return {**empty, "je_tag": [] if per_day_days else None}
+        return {**empty, **window, "je_tag": [] if per_day_days else None}
     columns = base.selected_columns
     rows = base.with_only_columns(
         ProtocolTodo.id.label("todo_id"), TodoStatus.code.label("status_code"),
@@ -178,6 +207,13 @@ def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, p
                      cast(rows.c.completed_at, Date) >= today - timedelta(days=30))).label("erledigt_letzte_30_tage"),
     ] + [counted(and_(is_open, rows.c.due >= today, rows.c.due <= today + timedelta(days=days))).label(f"faellig_{days}_tage")
          for days in STATS_WINDOWS]
+    if window_days:
+        # Frei gewählter Zeitraum (1.18): fällig in den nächsten n Tagen bzw. erledigt in den letzten n Tagen
+        selects += [
+            counted(and_(is_open, rows.c.due >= today, rows.c.due <= today + timedelta(days=window_days))).label("faellig_im_fenster"),
+            counted(and_(rows.c.status_code == "done", rows.c.completed_at.is_not(None),
+                         cast(rows.c.completed_at, Date) >= today - timedelta(days=window_days))).label("erledigt_im_fenster"),
+        ]
     result = {key: int(value or 0) for key, value in db.execute(select(*selects).select_from(rows)).one()._mapping.items()}
     per_day = None
     if per_day_days:
@@ -185,6 +221,10 @@ def stats(db: Session, principal: ToolContext, args: ListArgs, *, today: date, p
         per_day = [{"datum": due.isoformat(), "offen": int(number)} for due, number in db.execute(
             select(rows.c.due, func.count()).where(is_open, rows.c.due >= today, rows.c.due <= end)
             .group_by(rows.c.due).order_by(rows.c.due))]
+    if window_days:
+        result = {**{key: value for key, value in result.items() if key not in ("faellig_im_fenster", "erledigt_im_fenster")},
+                  "fenster_tage": window_days, "faellig_im_fenster": result["faellig_im_fenster"],
+                  "erledigt_im_fenster": result["erledigt_im_fenster"]}
     return {**result, "je_tag": per_day}
 
 

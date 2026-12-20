@@ -6,7 +6,7 @@ import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import type { AssistantTenantSettings } from "@/lib/assistant/api";
-import { formatInteger } from "@/lib/utils/format";
+import { formatDate, formatInteger } from "@/lib/utils/format";
 
 /**
  * Verbrauch und Rest in «Fragen» (B1), seit B2 (1.17) im Reiter Abo & Nutzung › Assistent mit
@@ -20,7 +20,12 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
   const monthLabel = (iso: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const hasQuota = usage.quota !== 0;
   const empty = hasQuota && usage.remaining < settings.tariffs.S;
+  // Das Kontingent beginnt jeden Kalendermonat neu: ein Rest verfällt am Monatsende
+  const [year, month] = usage.month.split("-").map(Number);
+  const expiresOn = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
   const share = hasQuota ? (usage.used + usage.reserved) / usage.quota : 0;
+  // Bei Tarif 1 zählt jede Frage einfach; sonst zeigt der Zusatz «Anzahl × wie Tarif».
+  const stageHint = (count: number, tariff: number) => (tariff === 1 ? t("tariffNote", { tariff }) : t("tariffCount", { count, tariff }));
 
   return (
     <section className="section-stack" aria-labelledby="assistant-usage-title">
@@ -43,9 +48,11 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
       <section className="assistant-usage-kpis" aria-label={t("kpiLabel")}>
         <StatTile label={t("used")} value={n(usage.used)} />
         <StatTile label={t("remaining")} value={n(usage.remaining)} />
-        <StatTile label={t("help")} value={n(usage.questions.help)} />
-        <StatTile label={t("data")} value={n(usage.questions.data)} />
-        <StatTile label={t("deep")} value={n(usage.questions.deep)} />
+        <StatTile label={t("expires")} value={formatDate(expiresOn)} />
+        {/* Je Stufe die verbrauchten Fragen (Anzahl × Tarif); zusammen ergeben sie «Verbraucht» (Design 1.18) */}
+        <StatTile label={t("help")} value={n(usage.questions.help * settings.tariffs.S)} hint={stageHint(usage.questions.help, settings.tariffs.S)} />
+        <StatTile label={t("data")} value={n(usage.questions.data * settings.tariffs.M)} hint={stageHint(usage.questions.data, settings.tariffs.M)} />
+        <StatTile label={t("deep")} value={n(usage.questions.deep * settings.tariffs.L)} hint={stageHint(usage.questions.deep, settings.tariffs.L)} />
       </section>
       <p className="muted">{t("tariffs", { help: settings.tariffs.S, data: settings.tariffs.M, deep: settings.tariffs.L })}</p>
       {usage.composition ? (
@@ -77,17 +84,17 @@ export function TenantAssistantUsage({ settings }: { settings: AssistantTenantSe
       <DataToolbar title={t("historyTitle")} />
       <DataTable
         density="compact"
-        columns={[t("month"), { key: "used", label: t("used"), numeric: true }, { key: "questions", label: t("questions"), numeric: true }]}
+        columns={[t("month"), { key: "used", label: t("used"), numeric: true }, { key: "quota", label: t("quota"), numeric: true }]}
       >
         {usage.history.slice().reverse().map((row) => (
           <tr key={row.month}>
             <td>{monthLabel(row.month)}</td>
             <td className="num num-end">{n(row.used)}</td>
-            <td className="num num-end">{n(row.questions)}</td>
+            <td className="num num-end">{n(row.quota)}</td>
           </tr>
         ))}
       </DataTable>
-      <p className="muted assistant-small">{t("privacy")}</p>
+      <p className="muted field-help">{t("privacy")}</p>
     </section>
   );
 }

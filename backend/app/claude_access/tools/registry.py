@@ -20,7 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.claude_access.constants import AVAILABLE_AREAS
+from app.claude_access.constants import TOOL_AREAS
 from app.claude_access.context import TOOL_CHANNELS
 from app.core.permissions import P
 
@@ -37,23 +37,26 @@ class ToolSpec:
     overview: bool = False
     channels: frozenset[str] = frozenset({"connector"})
     group: str = "overview"
+    # Eigene, kürzere Beschreibung für den KI-Assistenten (1.18): wann welches Werkzeug, mit Beispielen;
+    # statisch im Code wie ``description``. Ohne Angabe gilt ``description``.
+    assistant_description: str | None = None
 
     def offered_to(self, channel: str) -> bool:
         return channel in self.channels
 
 
 # Gruppen (Plan A2 1.2/1.3); «overview» = Beschreibung der eigenen Freigabe
-TOOL_GROUPS: tuple[str, ...] = ("overview", "todos", "protocols", "events", "files", "photos", "submissions", "lists", "stats", "search")
+TOOL_GROUPS: tuple[str, ...] = ("overview", "todos", "protocols", "events", "files", "photos", "submissions", "lists", "stats", "search", "finance")
 
 TOOLS: dict[str, ToolSpec] = {}
 
 
 def tool(*, name: str, title: str, description: str, input_model: type[BaseModel], area: str | None = None,
          permission: P | None = None, overview: bool = False, group: str | None = None,
-         channels: tuple[str, ...] = ("connector",)) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+         channels: tuple[str, ...] = ("connector",), assistant_description: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     if not overview and (area is None or permission is None):
         raise ValueError(f"Werkzeug {name}: Bereich und Berechtigung sind Pflicht")
-    if area is not None and area not in AVAILABLE_AREAS:
+    if area is not None and area not in TOOL_AREAS:
         raise ValueError(f"Werkzeug {name}: unbekannter Bereich {area}")
     # Gruppe ohne Angabe: der Bereich (Übersichtswerkzeuge: «overview»)
     group = group or (area if area is not None else "overview")
@@ -65,6 +68,8 @@ def tool(*, name: str, title: str, description: str, input_model: type[BaseModel
         # Übersichtswerkzeuge beschreiben die Verbindung (Name, Ablauf, Filter) - für den Assistenten kommt
         # ein eigener Text (Plan A2 1.3, whoami)
         raise ValueError(f"Werkzeug {name}: Übersicht nur im Kanal connector")
+    if assistant_description is not None and "assistant" not in channels:
+        raise ValueError(f"Werkzeug {name}: assistant_description nur im Kanal assistant")
     if input_model.model_config.get("extra") != "forbid":
         raise ValueError(f"Werkzeug {name}: Eingabemodell braucht extra='forbid'")
 
@@ -73,7 +78,7 @@ def tool(*, name: str, title: str, description: str, input_model: type[BaseModel
             raise ValueError(f"Werkzeug doppelt registriert: {name}")
         TOOLS[name] = ToolSpec(name=name, title=title, description=description, area=area, permission=permission,
                                input_model=input_model, handler=handler, overview=overview, channels=frozenset(channels),
-                               group=group)
+                               group=group, assistant_description=assistant_description)
         return handler
 
     return decorate
@@ -81,7 +86,9 @@ def tool(*, name: str, title: str, description: str, input_model: type[BaseModel
 
 def load_all() -> dict[str, ToolSpec]:
     """Importiert alle Werkzeugmodule (registriert sie) und liefert die Registry (alle Kanäle)."""
-    from app.claude_access.tools import events, files, lists, overview, photos, protocols, stats, submissions, todos  # noqa: F401
+    from app.claude_access.tools import (  # noqa: F401
+        events, finance, files, lists, overview, photos, protocols, stats, submissions, todos,
+    )
 
     return TOOLS
 

@@ -160,10 +160,16 @@
     "columns": {
       "login": "Accesso",
       "roles": "Ruoli",
-      "tariff": "Tariffa"
+      "tariff": "Tariffa",
+      "dues": "Stato contributi"
     },
     "footerHint": "Fai clic su una riga per aprire la pagina della persona",
-    "tariffDefault": "Standard"
+    "tariffDefault": "Standard",
+    "duesStatus": {
+      "open": "Aperto",
+      "paid": "Pagato",
+      "overdue": "Scaduto"
+    }
   },
   "person": {
     "back": "← Membri",
@@ -374,7 +380,12 @@
       "invalidCharacters": "Caratteri non validi",
       "valueTooLong": "Valore troppo lungo",
       "joinedAtInvalid": "Data di entrata sconosciuta (GG.MM.AAAA)",
-      "unknown": "Errore"
+      "unknown": "Errore",
+      "valueInvalid": "Valore non valido"
+    },
+    "errorCsv": {
+      "download": "Scarica le righe rifiutate",
+      "reason": "Motivo"
     }
   },
   "importButton": "Importa (CSV/Excel)",
@@ -383,5 +394,89 @@
     "jubla": "da jubla.db",
     "cevi": "da cevi.db",
     "other": "da {source}"
+  },
+  "export": {
+    "title": "Esporta l'elenco dei membri",
+    "description": "Le colonne scelte in XLSX o CSV in uno ZIP protetto da password.",
+    "columns": "Colonne",
+    "format": "Formato",
+    "formatXlsx": "Excel (XLSX)",
+    "formatCsv": "CSV",
+    "encryptedHint": "L'esportazione è sempre cifrata (ZIP AES-256). Gli elenchi dei membri lasciano hocX solo cifrati.",
+    "download": "Esporta",
+    "button": "Esporta"
+  },
+  "table": {
+    "columns": {
+      "nickname": "Soprannome",
+      "email": "E-mail",
+      "address": "Indirizzo",
+      "phone": "Telefono",
+      "birthdate": "Data di nascita",
+      "age": "Età",
+      "joined_at": "Entrata",
+      "left_at": "Uscita",
+      "roles": "Ruoli",
+      "tariff": "Gruppo tariffario",
+      "dues": "Quota"
+    },
+    "chooseColumns": "Colonne",
+    "chooseColumnsHint": "Scegli le colonne che appaiono nella tabella.",
+    "groupBy": "Raggruppa per",
+    "groupNoneOption": "Nessun raggruppamento",
+    "groupNone": "Senza",
+    "asOf": "Stato al",
+    "asOfToday": "Oggi",
+    "asOfDate": "A una data",
+    "filterContains": "contiene …",
+    "filterAny": "Tutti",
+    "filterHas": "Con voce",
+    "filterEmpty": "Senza voce",
+    "filterEntry": "Denominazione …",
+    "loading": "Caricamento …",
+    "loadFailed": "Impossibile caricare la tabella.",
+    "truncated": "Vengono mostrate solo le prime voci. Restringi la selezione.",
+    "done": "Fatto",
+    "dues": {
+      "paid": "pagato",
+      "open": "aperto",
+      "overdue": "scaduto"
+    }
+  },
+  "viewToggle": {
+    "label": "Vista",
+    "list": "Elenco",
+    "table": "Tabella"
+  },
+  "updateImport": {
+    "button": "Aggiorna esistenti",
+    "title": "Aggiorna i membri esistenti",
+    "description": "Confronta il file con le persone esistenti (per e-mail e nome) e le aggiorna. Le celle vuote non cambiano nulla.",
+    "help": "Le righe ambigue (stessa e-mail per più persone) non vengono mai indovinate.",
+    "changesColumn": "Modifiche",
+    "unclearHint": "Stessa e-mail per più persone – assegnare in hocX.",
+    "managedHint": "{count, plural, one {# campo dal database collegato, saltato} other {# campi dal database collegato, saltati}}",
+    "apply": "Applica {count}",
+    "done": "{created} creati, {updated} aggiornati",
+    "status": {
+      "new": "Nuovo",
+      "updated": "Aggiornato",
+      "unchanged": "Invariato",
+      "unclear": "Ambiguo"
+    },
+    "summary": {
+      "new": "{count, plural, one {# nuovo} other {# nuovo}}",
+      "updated": "{count, plural, one {# aggiornato} other {# aggiornato}}",
+      "unchanged": "{count, plural, one {# invariato} other {# invariato}}",
+      "unclear": "{count, plural, one {# ambiguo} other {# ambiguo}}",
+      "errors": "{count, plural, one {# con errore} other {# con errore}}",
+      "managed": "{count, plural, one {# gestito dal database collegato} other {# gestiti dal database collegato}}"
+    },
+    "fields": {
+      "street": "Via",
+      "zip": "CAP",
+      "town": "Località",
+      "addressExtra": "Indirizzo aggiuntivo"
+    }
   }
 }

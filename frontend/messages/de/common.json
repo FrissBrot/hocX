@@ -235,7 +235,9 @@
     "fines": "Bussen",
     "todo_fines": "Pendenzen-Bussen",
     "claude_access": "Claude-Zugriff",
-    "assistant": "KI-Assistent"
+    "assistant": "KI-Assistent",
+    "accounting": "Buchhaltung",
+    "invoicing": "Rechnungen"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -249,7 +251,9 @@
     "fines": "Bussen für Anwesenheit und Pendenzen mit Tarifen, Bussenliste und Einkassieren",
     "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen",
     "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden",
-    "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation."
+    "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation.",
+    "accounting": "Doppelte Buchhaltung mit Kontenrahmen, Journal und Jahresrechnung",
+    "invoicing": "Rechnungen mit QR-Zahlteil erstellen, versenden und Zahlungen erfassen"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",
@@ -444,7 +448,8 @@
     "requiredMissing": "Ordne zuerst alle Pflichtfelder (*) einer Spalte zu.",
     "noRows": "Keine Datenzeilen gefunden.",
     "cancel": "Abbrechen",
-    "importing": "Importiere…"
+    "importing": "Importiere…",
+    "sampleValue": "Beispiel: {value}"
   },
   "cycleFilterOnly": "Nur Jahreszyklus «{name}»",
   "hitobitoManaged": {
@@ -479,7 +484,9 @@
       "acceptedToast": "Bestätigungslink an {email} verschickt. Bis zur Bestätigung gilt die bisherige Login-Adresse.",
       "ignoredToast": "Hinweis ausgeblendet. Die Adresse lässt sich weiterhin übernehmen.",
       "failed": "Die Aktion konnte nicht ausgeführt werden."
-    }
+    },
+    "contactText": "Übername, Adresse, Telefon oder Geburtsdatum kommen aus {source}, soweit dort eingeschaltet, und lassen sich nur dort ändern. hocX übernimmt Änderungen beim nächsten Abgleich.",
+    "eraseHint": "Wird beim nächsten Abgleich neu übernommen – in {source} ändern."
   },
   "backgroundUpload": {
     "indicatorTitle": "Bilder werden hochgeladen",

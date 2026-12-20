@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ActionIcon } from "@/components/ui/action-icons";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
@@ -24,10 +24,23 @@ import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { formatDate } from "@/lib/utils/format";
 import { swissDateToday } from "@/lib/utils/participant-membership";
 import { roleName } from "@/lib/permissions";
-import type { FineTariffGroup, ParticipantBulkResult, ParticipantSummary, RoleRead, RoleRef, TemplateSummary } from "@/types/api";
+import type { DuesMemberStatus, FineTariffGroup, ParticipantBulkResult, ParticipantSummary, RoleRead, RoleRef, TemplateSummary } from "@/types/api";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { ParticipantImportDialog, type ParticipantImportResult } from "@/components/participants/participant-import-dialog";
+import dynamic from "next/dynamic";
+import type { ParticipantUpdateResult, TableColumnInfo } from "@/types/api";
 import { apiErrorMessage } from "@/lib/api/error-message";
+
+// Tabellenansicht und der Abgleich-Import laden erst beim Öffnen (Bundle-Budget /participants additiv):
+// so wächst die Erstladung der Mitgliederseite nicht.
+const ParticipantTableView = dynamic(
+  () => import("@/components/participants/participant-table-view").then((module) => module.ParticipantTableView),
+  { ssr: false }
+);
+const ParticipantUpdateImportDialog = dynamic(
+  () => import("@/components/participants/participant-update-import-dialog").then((module) => module.ParticipantUpdateImportDialog),
+  { ssr: false }
+);
 import { defaultRoleIds } from "@/components/users/user-form-shared";
 import { useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
@@ -43,6 +56,8 @@ export type MemberListPermissions = {
   // Tarif sehen (finances.read) bzw. ändern (finances.manage)
   financeRead: boolean;
   financeManage: boolean;
+  // Beitragsstatus-Spalte (F5, 1.18): finances.read + Feature «invoicing»
+  duesRead?: boolean;
 };
 
 type ParticipantManagerProps = {
@@ -124,6 +139,9 @@ function emptyNewMember(roles: RoleRead[]): NewMemberForm {
 
 export function ParticipantManager({ initialParticipants, templates, tenantId, roles, tariffs, permissions, initialTariffFilter = null }: ParticipantManagerProps) {
   const t = useTranslations("participants");
+  // Beitragsstatus-Spalte (F5): im Bereich «participants» werden die Beschriftungen aus dem
+  // participants-Namensraum gelesen (kein Einziehen des finances-Bündels in diese Route).
+  const duesVariant: Record<DuesMemberStatus, BadgeVariant> = { paid: "success", open: "info", overdue: "danger" };
   const sourceName = useHitobitoSourceName();
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
@@ -152,6 +170,10 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   const [bulkBusy, setBulkBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importResult, setImportResult] = useState<ParticipantImportResult | null>(null);
+  const [updateImportOpen, setUpdateImportOpen] = useState(false);
+  // Server-Tabelle (P8): Spaltenwahl, Filter, Gruppieren, Stichtag, Export
+  const [view, setView] = useState<"list" | "table">("list");
+  const [canContactDetails, setCanContactDetails] = useState(false);
 
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [hasMore, setHasMore] = useState(initialParticipants.length === PAGE_SIZE);
@@ -194,6 +216,16 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [permissions.access]);
+
+  // Kontaktdaten-Recht (MFA): steuert, welche Spalten der Import-Abgleich anbietet; der Server
+  // setzt es zusätzlich durch. Aus den verfügbaren Tabellenspalten abgeleitet (kein Orakel).
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<TableColumnInfo[]>("/api/participants/table/columns")
+      .then((columns) => { if (!cancelled) setCanContactDetails((columns ?? []).some((column) => column.key === "birthdate")); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   // Treffer aus der globalen Suche (?open=<id>): Personenseite öffnen
   useOpenRequest(participants, (participant) => router.push(`/participants/${participant.id}` as Route));
@@ -240,6 +272,23 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   }, [participants, search, statusFilter, sortDirection, today, loginFilter, roleFilter, tariffFilter]);
 
   const visibleIds = useMemo(() => filteredParticipants.map((participant) => participant.id), [filteredParticipants]);
+
+  // Beitragsstatus je Mitglied (F5, 1.18): ein gebündelter Abruf für die sichtbaren Personen, nur mit
+  // finances.read + Feature «invoicing» (das Backend liefert keine Beträge, nur paid/open/overdue).
+  const [duesStatus, setDuesStatus] = useState<Record<string, DuesMemberStatus>>({});
+  useEffect(() => {
+    if (!permissions.duesRead || visibleIds.length === 0) return;
+    const query = visibleIds.slice(0, 1000).map((id) => `id=${encodeURIComponent(id)}`).join("&");
+    let cancelled = false;
+    browserApiFetch<Record<string, DuesMemberStatus>>(`/api/finance/dues/member-status?${query}`)
+      .then((data) => {
+        if (!cancelled && data) setDuesStatus((current) => ({ ...current, ...data }));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [permissions.duesRead, visibleIds]);
   // Set statt Array.includes: bei grossen Listen sonst quadratisch pro Render.
   const selectedIdSet = useMemo(() => new Set(selectedParticipantIds), [selectedParticipantIds]);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIdSet.has(id));
@@ -405,6 +454,10 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
             <ActionIcon name="upload" />
             {t("importButton")}
           </button>
+          <button type="button" className="button-secondary participant-header-button" onClick={() => setUpdateImportOpen(true)}>
+            <ActionIcon name="upload" />
+            {t("updateImport.button")}
+          </button>
           <button type="button" className="button-primary participant-header-button" onClick={openCreate}>
             <ActionIcon name="add" />
             {t("newParticipant")}
@@ -445,6 +498,14 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
           <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
         </div>
       </div>
+      <div className="participant-view-toggle" role="tablist" aria-label={t("viewToggle.label")}>
+        <button type="button" role="tab" aria-selected={view === "list"} className={view === "list" ? "button-secondary" : "button-ghost"} onClick={() => setView("list")}>{t("viewToggle.list")}</button>
+        <button type="button" role="tab" aria-selected={view === "table"} className={view === "table" ? "button-secondary" : "button-ghost"} onClick={() => setView("table")}>{t("viewToggle.table")}</button>
+      </div>
+      {view === "table" ? (
+        <ParticipantTableView statusFilter={statusFilter} />
+      ) : (
+      <>
       <div className="participant-filter-selects">
         <label className="field-stack">
           <span className="field-label">{t("list.filterLogin")}</span>
@@ -510,6 +571,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
           { key: "login", label: t("list.columns.login") },
           { key: "roles", label: t("list.columns.roles") },
           ...(permissions.financeRead ? [{ key: "tariff", label: t("list.columns.tariff") }] : []),
+          ...(permissions.duesRead ? [{ key: "dues", label: t("list.columns.dues") }] : []),
         ]}
         emptyMessage={t("emptyFiltered")}
         footer={
@@ -576,14 +638,19 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
               {permissions.financeRead ? (
                 <td>{participant.tariff_id ? tariffName.get(participant.tariff_id) ?? "–" : <span className="muted">{t("list.tariffDefault")}</span>}</td>
               ) : null}
+              {permissions.duesRead ? (
+                <td>{duesStatus[participant.id] ? <Badge variant={duesVariant[duesStatus[participant.id]]} dot>{t(`list.duesStatus.${duesStatus[participant.id]}`)}</Badge> : <span className="muted">–</span>}</td>
+              ) : null}
             </tr>
           );
         })}
       </DataTable>
       </>
       )}
+      </>
+      )}
 
-      {hasMore && (
+      {view === "list" && hasMore && (
         <div className="load-more-row" ref={loadMoreSentinelRef}>
           {isLoadingMore ? (
             <span className="muted">{t("loadingMore")}</span>
@@ -605,6 +672,20 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
           await reloadAll();
         }}
       />
+
+      {/* Import «Bestehende aktualisieren» (P8): Abgleich + erweiterte Vorschau (lädt beim Öffnen) */}
+      {updateImportOpen ? (
+        <ParticipantUpdateImportDialog
+          open
+          onClose={() => setUpdateImportOpen(false)}
+          canContact={canContactDetails}
+          onApplied={async (result: ParticipantUpdateResult) => {
+            setUpdateImportOpen(false);
+            await reloadAll();
+            showToast(t("updateImport.done", { created: result.created.length, updated: result.updated_count }), "success");
+          }}
+        />
+      ) : null}
 
       {/* Import result modal */}
       <Modal

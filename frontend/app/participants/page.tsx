@@ -22,6 +22,8 @@ export default async function ParticipantsPage({ searchParams }: { searchParams:
   // Tarif der Person gehört zum Bussen-System: ohne Bussen (1.15) weder Spalte, Filter noch Feld
   const financeRead = can(session, "finances.read") && featureAccess(session, "finance") !== "none" && finesEnabled(session);
   const financeManage = can(session, "fines.manage") && featureAccess(session, "finance") === "full";
+  // Beitragsstatus-Spalte (F5, 1.18): finances.read + Feature «invoicing» (Beiträge/Rechnungen)
+  const duesRead = can(session, "finances.read") && featureAccess(session, "invoicing") !== "none";
 
   const [participants, templates, roles, tariffs] = await Promise.all([
     backendFetchWithSession<ParticipantSummary[]>("/api/participants?include_former=true&limit=2000"),
@@ -43,7 +45,7 @@ export default async function ParticipantsPage({ searchParams }: { searchParams:
               tenantId={session.current_tenant?.id ?? null}
               roles={roles ?? []}
               tariffs={tariffs ?? []}
-              permissions={{ access, financeRead, financeManage }}
+              permissions={{ access, financeRead, financeManage, duesRead }}
               initialTariffFilter={tariff ?? null}
             />
           </section>

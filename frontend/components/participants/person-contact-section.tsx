@@ -7,9 +7,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useContactDialogs } from "@/components/contacts/contact-dialogs";
 import { useContact } from "@/components/contacts/use-contact";
 import { LoadState } from "@/components/ui/load-state";
+import { HitobitoManagedNotice, hitobitoManagedContact } from "@/components/participants/hitobito-managed-notice";
 import { PersonCard } from "@/components/participants/person-card";
 import { ExtraIcon, type ExtraIconName } from "@/components/participants/person-icons-extra";
 import { requestStepUp } from "@/lib/api/client";
+import type { ExternalOwnership } from "@/types/api";
 import { addressLines, formatPhone, hasContactDetails, type PersonContact } from "@/lib/contacts/contact-format";
 import { formatDate } from "@/lib/utils/format";
 
@@ -20,6 +22,8 @@ type Props = {
   canEdit: boolean;
   /** Übername ist geändert (Kopf der Personenseite nachführen) */
   onNicknameChange?: (nickname: string | null) => void;
+  /** Datenhoheit (P6): führt die hitobito-Verbindung Kontaktfelder dieser Person, erscheint ein Hinweis */
+  ownership?: ExternalOwnership | null;
 };
 
 /**
@@ -39,8 +43,9 @@ function ageInYears(iso: string): number | null {
   return Math.max(years, 0) === years && Math.min(years, 130) === years ? years : null;
 }
 
-export function PersonContactSection({ personId, displayName, canEdit, onNicknameChange }: Props) {
+export function PersonContactSection({ personId, displayName, canEdit, onNicknameChange, ownership }: Props) {
   const t = useTranslations("contactDetails");
+  const tManaged = useTranslations("common.hitobitoManaged");
   const locale = useLocale();
   const path = `/api/participants/${encodeURIComponent(personId)}/contact`;
   const { load, reload, set } = useContact(path);
@@ -109,6 +114,11 @@ export function PersonContactSection({ personId, displayName, canEdit, onNicknam
         </div>
       ) : contact ? (
         <>
+          {ownership && hitobitoManagedContact(ownership) ? (
+            <HitobitoManagedNotice person={ownership} id="person-contact-managed" text={tManaged("contactText", {
+              source: ownership.external_source_name ?? ownership.external_source ?? "",
+            })} />
+          ) : null}
           {hasContactDetails(contact) ? (
             <ul className="pp-contact-list">
               {rows.map((row) => (

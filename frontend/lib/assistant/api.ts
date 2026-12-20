@@ -236,7 +236,7 @@ export type AssistantTenantUsage = {
   reserved: number;
   remaining: number;
   questions: { help: number; data: number; deep: number; free: number };
-  history: { month: string; used: number; questions: number }[];
+  history: { month: string; used: number; questions: number; quota: number }[];
   /** 1605: Monatsgrenze der Organisation erreicht - der Assistent pausiert bis Monatsende. */
   limit_reached: boolean;
   /** B2: Zusammensetzung des Kontingents (Abo + gebuchte Pakete). */
@@ -267,6 +267,8 @@ export type AssistantTenantData = {
   areas: string[];
   all_areas: string[];
   confidential: boolean;
+  /** Finanzzahlen (1.18): Org-Schalter «Fragen zu Finanzzahlen», nur zusammen mit `confidential`. */
+  finance: boolean;
 };
 
 export function sendAssistantFeedback(questionId: string, value: 1 | -1): Promise<void> {

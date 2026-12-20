@@ -480,7 +480,8 @@
       "classification_reason_required": "Please enter a reason.",
       "classification_above_clearance": "You cannot choose this level: you would no longer be allowed to see the content yourself.",
       "classification_mfa_required": "To lower the level you must be signed in with your second factor.",
-      "classification_follows_context": "This file belongs to a protocol or an export and has their level."
+      "classification_follows_context": "This file belongs to a protocol or an export and has their level.",
+      "list_classification_bound": "The list still serves as a source (responsible people, submission, matrix or one circle per entry). Remove that link first."
     }
   }
 }

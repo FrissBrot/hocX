@@ -1852,6 +1852,21 @@
         "admin"
       ]
     },
+    "GET /api/finance/accounting/settings": {
+      "handler": "finance_accounting.get_accounting_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/accounting/settings": {
+      "handler": "finance_accounting.put_accounting_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "allowed": [
@@ -1916,6 +1931,234 @@
         "kassier"
       ]
     },
+    "GET /api/finance/assets": {
+      "handler": "finance_assets.list_assets",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets": {
+      "handler": "finance_assets.create_asset",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.delete_asset",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.get_asset",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/assets/{asset_id}": {
+      "handler": "finance_assets.update_asset",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book": {
+      "handler": "finance_assets.book_year",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/book-due": {
+      "handler": "finance_assets.book_due",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse": {
+      "handler": "finance_assets.reverse_depreciation",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/accounts": {
+      "handler": "finance_bank.list_money_accounts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/imports": {
+      "handler": "finance_bank.list_imports",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/imports": {
+      "handler": "finance_bank.import_statement",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/imports/{import_id}": {
+      "handler": "finance_bank.get_import",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/imports/{import_id}/confirm-clear": {
+      "handler": "finance_bank.confirm_clear",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/invoice-candidates": {
+      "handler": "finance_bank.invoice_candidates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/confirm": {
+      "handler": "finance_bank.confirm_lines",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/assign-invoice": {
+      "handler": "finance_bank.assign_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/book": {
+      "handler": "finance_bank.book_simple",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/ignore": {
+      "handler": "finance_bank.ignore_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/lines/{line_id}/undo": {
+      "handler": "finance_bank.undo_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/bank/settings": {
+      "handler": "finance_bank.get_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/bank/settings": {
+      "handler": "finance_bank.put_settings",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/books": {
+      "handler": "finance_book.list_books",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books": {
+      "handler": "finance_book.create_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/books/{book_id}": {
+      "handler": "finance_book.rename_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/archive": {
+      "handler": "finance_book.archive_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/default": {
+      "handler": "finance_book.set_default_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/unarchive": {
+      "handler": "finance_book.unarchive_book",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/budget": {
+      "handler": "finance_budget.read_budget",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.delete_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/budget/accounts/{account}": {
+      "handler": "finance_budget.set_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/categories": {
       "handler": "finance_ledger.list_categories",
       "allowed": [
@@ -1953,6 +2196,137 @@
         "kassier"
       ]
     },
+    "GET /api/finance/decisions": {
+      "handler": "finance_decision.list_decisions",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/decisions": {
+      "handler": "finance_decision.create_decision",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.delete_decision",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.read_decision",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/decisions/{decision}": {
+      "handler": "finance_decision.update_decision",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/member-status": {
+      "handler": "finance_dues.member_status",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/runs": {
+      "handler": "finance_dues.list_dues_runs",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/runs": {
+      "handler": "finance_dues.create_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.delete_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/runs/{run_id}": {
+      "handler": "finance_dues.get_dues_run",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/issue": {
+      "handler": "finance_dues.issue_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/dues/runs/{run_id}/items/{item_id}": {
+      "handler": "finance_dues.patch_dues_run_item",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/runs/{run_id}/recompute": {
+      "handler": "finance_dues.recompute_dues_run",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/dues/types": {
+      "handler": "finance_dues.list_dues_types",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/types": {
+      "handler": "finance_dues.create_dues_type",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/dues/types/{type_id}": {
+      "handler": "finance_dues.update_dues_type",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/dues/types/{type_id}/archive": {
+      "handler": "finance_dues.archive_dues_type",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/event-options": {
       "handler": "finance.list_event_options",
       "allowed": [
@@ -1981,6 +2355,16 @@
         "kassier"
       ]
     },
+    "POST /api/finance/export/banana": {
+      "handler": "finance_reports.export_banana",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "allowed": [
@@ -1997,17 +2381,314 @@
         "kassier"
       ]
     },
-    "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
-      "handler": "finance_ledger.close_fiscal_year",
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
+      "handler": "finance_ledger.reopen_fiscal_year",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/finance/handovers": {
+      "handler": "finance_handover.list_handovers",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers": {
+      "handler": "finance_handover.create_handover",
       "allowed": [
         "admin",
         "kassier"
       ]
     },
-    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
-      "handler": "finance_ledger.reopen_fiscal_year",
+    "GET /api/finance/handovers/{handover_id}": {
+      "handler": "finance_handover.get_handover",
       "allowed": [
-        "admin"
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/handovers/{handover_id}": {
+      "handler": "finance_handover.update_note",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/cancel": {
+      "handler": "finance_handover.cancel_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/confirm": {
+      "handler": "finance_handover.confirm_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/handovers/{handover_id}/refresh": {
+      "handler": "finance_handover.refresh_handover",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/import/chart": {
+      "handler": "finance_reports.import_chart_preview",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/import/chart/apply": {
+      "handler": "finance_reports.import_chart_apply",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices": {
+      "handler": "finance_invoices.list_invoices",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices": {
+      "handler": "finance_invoices.create_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/print": {
+      "handler": "finance_invoices.print_invoices",
+      "allowed": [
+        "admin",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/invoices/recipients": {
+      "handler": "finance_invoices.list_invoice_recipients",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/reminders": {
+      "handler": "finance_bank.list_reminders",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/reminders/send": {
+      "handler": "finance_bank.send_reminders",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/reminders/{reminder_id}/cancel": {
+      "handler": "finance_bank.cancel_reminder",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/settings": {
+      "handler": "finance_invoices.get_invoice_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/invoices/settings": {
+      "handler": "finance_invoices.put_invoice_settings",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.get_invoice",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.update_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/cancel": {
+      "handler": "finance_invoices.cancel_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/credit": {
+      "handler": "finance_invoices.credit_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/issue": {
+      "handler": "finance_invoices.issue_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/payments": {
+      "handler": "finance_invoices.add_payment",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/pdf": {
+      "handler": "finance_invoices.invoice_pdf_route",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "POST /api/finance/invoices/{invoice_id}/send": {
+      "handler": "finance_invoices.send_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/journal": {
+      "handler": "finance_journal.list_journal",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal": {
+      "handler": "finance_journal.create_journal",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/journal-templates": {
+      "handler": "finance_journal.list_templates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal-templates": {
+      "handler": "finance_journal.create_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.delete_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/journal-templates/{template_id}": {
+      "handler": "finance_journal.update_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.list_entry_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/receipts": {
+      "handler": "finance_journal.upload_entry_receipts",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/journal/{entry_id}/reverse": {
+      "handler": "finance_journal.reverse_journal",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.list_accounts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/ledger-accounts": {
+      "handler": "finance_accounting.create_account",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/ledger-accounts/apply-template": {
+      "handler": "finance_accounting.apply_account_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.delete_account",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/ledger-accounts/{account_id}": {
+      "handler": "finance_accounting.update_account",
+      "allowed": [
+        "admin",
+        "kassier"
       ]
     },
     "GET /api/finance/ledger/balances": {
@@ -2016,6 +2697,113 @@
         "admin",
         "president",
         "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.list_payment_orders",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payment-orders": {
+      "handler": "finance_payment_orders.create_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.delete_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.get_payment_order",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}": {
+      "handler": "finance_payment_orders.update_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/lines": {
+      "handler": "finance_payment_orders.add_payment_order_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.delete_payment_order_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/payment-orders/{order_id}/lines/{line_id}": {
+      "handler": "finance_payment_orders.update_payment_order_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payment-orders/{order_id}/pain001": {
+      "handler": "finance_payment_orders.export_pain001",
+      "allowed": [
+        "admin",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/project-budget": {
+      "handler": "finance_project_budget.read_overview",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/project-budget/events/{event}": {
+      "handler": "finance_project_budget.read_event_budget",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.delete_project_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/project-budget/events/{event}/accounts/{account}": {
+      "handler": "finance_project_budget.set_project_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/receipts/scan": {
+      "handler": "finance_receipts.scan_receipt",
+      "allowed": [
+        "admin",
         "kassier"
       ]
     },
@@ -2062,6 +2850,110 @@
       ],
       "serves_files": true
     },
+    "GET /api/finance/reports/balance-sheet": {
+      "handler": "finance_reports.balance_sheet",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/balance-sheet": {
+      "handler": "finance_reports.consolidated_balance_sheet",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/consolidated/income-statement": {
+      "handler": "finance_reports.consolidated_income_statement",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/group/{account_id}": {
+      "handler": "finance_reports.group_report",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/income-statement": {
+      "handler": "finance_reports.income_statement",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/kpis": {
+      "handler": "finance_reports.report_kpis",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/reports/liquidity": {
+      "handler": "finance_reports.liquidity",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/task-package-budget": {
+      "handler": "finance_task_package_budget.read_overview",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/task-package-budget/packages/{package}": {
+      "handler": "finance_task_package_budget.read_package_budget",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.delete_task_package_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/task-package-budget/packages/{package}/accounts/{account}": {
+      "handler": "finance_task_package_budget.set_task_package_budget_line",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/task-package-options": {
+      "handler": "finance.list_task_package_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "allowed": [
@@ -2094,6 +2986,20 @@
     },
     "POST /api/finance/transactions/{tx_id}/reverse": {
       "handler": "finance.reverse_transaction",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transfers": {
+      "handler": "finance_transfer.create_transfer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transfers/{transfer_group}/reverse": {
+      "handler": "finance_transfer.reverse_transfer",
       "allowed": [
         "admin",
         "kassier"
@@ -2308,6 +3214,18 @@
         "admin"
       ]
     },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/person-fields": {
+      "handler": "hitobito_sources.update_hitobito_person_fields",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/roles-to-function": {
+      "handler": "hitobito_sources.update_hitobito_roles_to_function",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "allowed": [
@@ -2378,6 +3296,20 @@
       "handler": "dpa.acknowledge_subprocessor_notice",
       "allowed": [
         "admin"
+      ]
+    },
+    "DELETE /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.delete_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PATCH /api/list-assignments/{assignment_id}": {
+      "handler": "list_profiles.patch_assignment",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "GET /api/list-circle-bindings": {
@@ -2452,6 +3384,13 @@
     },
     "PATCH /api/lists/{list_definition_id}": {
       "handler": "lists.patch_definition",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PUT /api/lists/{list_definition_id}/classification": {
+      "handler": "lists.put_list_classification",
       "allowed": [
         "admin",
         "writer"
@@ -2544,6 +3483,27 @@
     },
     "POST /api/lists/{list_definition_id}/import/preview": {
       "handler": "lists.preview_list_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/{list_id}/assignments/history": {
+      "handler": "list_profiles.add_assignment_history",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/lists/{list_id}/entries/{entry_id}/assignments": {
+      "handler": "list_profiles.get_entry_assignments",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/{list_id}/entries/{entry_id}/succession": {
+      "handler": "list_profiles.record_succession",
       "allowed": [
         "admin",
         "writer"
@@ -2668,6 +3628,13 @@
         "admin"
       ]
     },
+    "POST /api/participants/export": {
+      "handler": "participants.export_participants",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "POST /api/participants/import": {
       "handler": "participants.import_participants",
       "allowed": [
@@ -2689,10 +3656,40 @@
         "writer"
       ]
     },
+    "POST /api/participants/import/preview-update": {
+      "handler": "participants.preview_participant_update",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/participants/import/update": {
+      "handler": "participants.update_participants_from_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/participants/invites": {
       "handler": "participants.list_participant_invites",
       "allowed": [
         "admin"
+      ]
+    },
+    "GET /api/participants/table": {
+      "handler": "participants.participants_table",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/participants/table/columns": {
+      "handler": "participants.participants_table_columns",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
       ]
     },
     "DELETE /api/participants/{participant_id}": {
@@ -2931,6 +3928,13 @@
         "writer"
       ]
     },
+    "GET /api/protocol-element-blocks/{protocol_element_block_id}/people-readers": {
+      "handler": "protocol_elements.get_people_block_readers",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template": {
       "handler": "protocol_elements.reset_protocol_element_block_to_template",
       "allowed": [
@@ -3159,6 +4163,13 @@
         "writer"
       ]
     },
+    "GET /api/protocol-todos/{todo_id}/reminder": {
+      "handler": "todos.todo_reminder_status",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
       "handler": "todos.stop_submission_from_todo",
       "allowed": [
@@ -3341,6 +4352,27 @@
     },
     "PUT /api/protocols/{protocol_id}/classification": {
       "handler": "classification.put_protocol_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check": {
+      "handler": "protocol_close_check.run_close_check",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/close-check/decisions": {
+      "handler": "protocol_close_check.post_close_check_decision",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "DELETE /api/protocols/{protocol_id}/close-check/decisions/{key}": {
+      "handler": "protocol_close_check.delete_close_check_decision",
       "allowed": [
         "admin",
         "writer"
@@ -3784,6 +4816,12 @@
         "admin"
       ]
     },
+    "GET /api/settings/function-list/preview": {
+      "handler": "list_profiles.get_function_list_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
     "PUT /api/setup/mode": {
       "handler": "setup.put_setup_mode",
       "allowed": [
@@ -3828,6 +4866,15 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/statistics/finance-charts": {
+      "handler": "finance_charts.get_finance_charts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
       ]
     },
     "GET /api/statistics/overview": {

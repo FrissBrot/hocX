@@ -3172,6 +3172,10 @@ class ProtocolService:
                     from app.services import people_block_service
 
                     people_block_service.freeze_for_protocol(db, updated)
+                    # Finanzbeschlüsse (1860) wie andere Blöcke mit dem Abschluss einfrieren.
+                    from app.services import finance_decision_service
+
+                    finance_decision_service.freeze_for_protocol(db, updated)
                     # Todos bleiben danach live bearbeitbar - das Protokoll selbst zeigt ab
                     # jetzt diese Momentaufnahme (siehe ProtocolTodoService.frozen_snapshot).
                     updated.todos_snapshot_json = ProtocolTodoService().build_protocol_snapshot(db, updated)

@@ -361,6 +361,18 @@
     "transactions_list": {
       "description": "Écritures avec sous-totaux.",
       "name": "Liste des écritures"
+    },
+    "members_addresses": {
+      "description": "Membres avec bloc d’adresse sur plusieurs lignes.",
+      "name": "Liste d’adresses"
+    },
+    "members_functions": {
+      "description": "Membres regroupés par fonction.",
+      "name": "Fonctions"
+    },
+    "annual_accounts_standard": {
+      "name": "Comptes annuels",
+      "description": "Page de titre, bilan, compte de résultat et champ de signature pour la révision."
     }
   },
   "toolbar": {

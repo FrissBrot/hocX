@@ -24,12 +24,17 @@ class ListRepository:
         )
         return db.execute(stmt).scalar_one()
 
-    def list_definitions(self, db: Session, *, tenant_id: int) -> list[ListDefinition]:
+    def list_definitions(self, db: Session, *, tenant_id: int, max_level: int | None = None) -> list[ListDefinition]:
+        """Listen des Mandanten; ``max_level``: nur bis zu dieser Stufe (1.18, P5; None = alle, nur intern)."""
         statement = (
             select(ListDefinition)
             .where(ListDefinition.tenant_id == tenant_id)
             .order_by(ListDefinition.name.asc(), ListDefinition.id.asc())
         )
+        if max_level is not None:
+            from app.services.list_classification import level_clause
+
+            statement = statement.where(level_clause(max_level))
         return list(db.scalars(statement))
 
     def get_definition(self, db: Session, list_definition_id: int) -> ListDefinition | None:

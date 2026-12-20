@@ -380,6 +380,28 @@ span.todo-board-card-title { cursor: inherit; }
 .todo-collective-member-row td { padding-top: var(--space-1); padding-bottom: var(--space-1); background: var(--neutral-bg); font-size: var(--text-sm); }
 .todo-collective-member-name { display: inline-flex; align-items: center; gap: var(--space-2); }
 
+/* Pendenzen desselben Termins (1.18, components/todos/todo-event-parts.tsx): Kopf wie die
+   Sammelpendenz, aber in der Terminfarbe (--chart-2); die Pendenzen darunter eingerückt mit
+   einer Führungslinie, die letzte endet auf halber Höhe (Mockup «Pendenzen nach Termin»). */
+.todo-event-head-neutral { color: var(--muted); font-style: italic; font-weight: 500; }
+.todo-event-head-progress { display: inline-flex; margin-left: var(--space-2); vertical-align: middle; }
+/* Quelle «Termin» in der Terminfarbe mit Kalender-Symbol */
+.todo-event-source { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--chart-2); font-weight: 600; }
+.todo-event-source svg { flex: none; }
+/* Kopfzeile dezent getönt; der Pfeil nimmt im offenen Zustand die Terminfarbe an */
+.todo-event-head-row > td { background: color-mix(in srgb, var(--chart-2) 4%, var(--panel-solid)); }
+.todo-event-head-row .todo-collective-expand[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--chart-2) 12%, var(--panel-solid));
+  border-color: color-mix(in srgb, var(--chart-2) 40%, var(--border));
+  color: var(--chart-2);
+}
+.todo-event-child-row .todo-v2-task-cell { position: relative; padding-left: var(--space-5); }
+.todo-event-child-row .todo-v2-task-cell::before {
+  content: ""; position: absolute; left: var(--space-2); top: 0; bottom: 0; width: 2px;
+  background: color-mix(in srgb, var(--chart-2) 35%, var(--border));
+}
+.todo-event-child-row-last .todo-v2-task-cell::before { bottom: 50%; }
+
 /* Wahl «Jede Person einzeln» / «Gemeinsam eine Pendenz» */
 .todo-collective-modes { display: grid; gap: var(--space-2); }
 .todo-collective-mode {

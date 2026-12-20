@@ -125,7 +125,44 @@
     "finesSaveFailed": "The setting could not be saved.",
     "finesOffConfirmTitle": "Turn off fines?",
     "finesOffConfirmMessage": "Fines disappear from hocX for everyone in the organisation, and no new fines are created. Existing fines, rates and rules stay stored; booked income stays in the cash book.",
-    "finesOffConfirmLabel": "Turn off"
+    "finesOffConfirmLabel": "Turn off",
+    "accountingTitle": "Accounting",
+    "accountingDescription": "For organisations that need a balance sheet and an income statement, for example for the audit.",
+    "accountingConsequences": "Double-entry accounting with balance sheet and income statement. “Cash” gains a chart of accounts, a journal and reports. The cash book stays as it is. Invoices are posted when issued, not only when paid. Turning it on is recorded in the audit log.",
+    "accountingReadOnly": "Accounting is no longer fully included in the plan. Turning it on is possible again once it is booked.",
+    "accountingEnabledLabel": "Accounting enabled",
+    "accountingSince": "since {date}",
+    "accountingEnabledHelp": "Chart of accounts, journal and reports are available under “Cash”.",
+    "accountingTurnOn": "Enable accounting",
+    "accountingTurnOff": "Disable accounting",
+    "accountingOn": "Accounting enabled",
+    "accountingOff": "Accounting disabled",
+    "accountingSaveFailed": "The setting could not be saved.",
+    "accountingNumberTaken": "An account number is already in use or reserved for the template.",
+    "accountingOffConfirmTitle": "Disable accounting?",
+    "accountingOffConfirmMessage": "The chart of accounts, journal and reports disappear. The data is kept and returns once enabled again. The cash book keeps running unchanged.",
+    "accountingOffConfirmLabel": "Disable",
+    "accountingWizardTitle": "Enable accounting",
+    "accountingStep": "Step {step} of {total}",
+    "accountingBack": "Back",
+    "accountingCancel": "Cancel",
+    "accountingNext": "Next",
+    "accountingSaving": "Enabling …",
+    "accountingChartIntro": "Choose a chart of accounts as a basis. The template only adds accounts that are still missing.",
+    "accountingChartLabel": "Choose a template",
+    "accountingChartNote": "Changes nothing in the cash book. You can change accounts later at any time.",
+    "accountingMoneyIntro": "Your cash accounts from the cash book get an account number. You can change the suggestions.",
+    "accountingNoMoney": "No cash accounts found in the cash book.",
+    "accountingMoneyNumberAria": "Account number for {name}",
+    "accountingMoneyNote": "The cash accounts stay in the cash book as they are.",
+    "accountingChart": {
+      "jugendverein": "Youth organisation (100–500)",
+      "verein": "General organisation"
+    },
+    "accountingChartDesc": {
+      "jugendverein": "Chart modelled on the Jungwacht, with camp groups.",
+      "verein": "Lean chart for organisations without camps."
+    }
   },
   "financeSettingsPage": {
     "description": "Settings for the organisation's accounts and fines."
@@ -423,9 +460,7 @@
     "loadFailed": "The nonprofit status could not be loaded.",
     "error": "The action failed.",
     "verificationMissing": "Your organisation’s verification has been withdrawn. As long as it is missing, you cannot book a new Nonprofit plan.",
-    "rejectedInfo": "The last application was rejected: {reason} You can add details and submit a new application.",
     "revokedInfo": "The nonprofit approval has been withdrawn. A running Nonprofit plan continues until the end of the paid period and is not renewed; after that its features are read-only until another plan is booked. Your data remains fully intact.",
-    "noAutoBooking": "An application or approval does not change your plan. After approval, hocX will get in touch and switch you to the Nonprofit plan by arrangement.",
     "withdraw": "Withdraw application",
     "withdrawConfirm": "Withdraw the open nonprofit application?",
     "withdrawn": "Application withdrawn.",
@@ -433,7 +468,10 @@
     "docsLink": "More in the help",
     "form": {
       "title": "Apply for nonprofit status",
-      "intro": "Briefly describe who you are and what you contribute to society. Prior verification is not needed – if approved, we verify the organisation at the same time.",
+      "intro": "Briefly describe who you are and what you contribute to society. We review every application personally – a tax exemption is not required.",
+      "sectionOrg": "Organisation",
+      "sectionContact": "Contact",
+      "sectionConfirm": "Confirmation",
       "legalForm": "Type of organisation",
       "purpose": "Purpose of the organisation",
       "purposeHelp": "A few sentences or the purpose clause of your statutes. Surpluses stay within the organisation.",
@@ -448,38 +486,33 @@
       "evidenceHelp": "For example a J+S organisation, a tax exemption ruling or a register entry. Speeds up the review but is not required.",
       "confirmNoProfit": "We are not profit-oriented and do not distribute profits.",
       "confirmVolunteer": "The board and management work mainly on a voluntary basis.",
-      "submit": "Submit application"
+      "submit": "Submit application",
+      "noChange": "An application does not change your plan.",
+      "later": "Continue later",
+      "cancel": "Cancel"
     },
     "plans": {
       "title": "Nonprofit plans",
-      "eligibleHint": "Your organisation can book these plans.",
-      "notEligibleHint": "Bookable once your application is approved. Prices and scope from the current price catalogue.",
-      "howToBook": "Booking: hocX switches you to the Nonprofit plan by arrangement. If you have not heard from us after approval, contact the operator.",
+      "eligibleHint": "Your organisation can use these plans – hocX switches you over by arrangement.",
+      "notEligibleHint": "Bookable once approved. hocX switches you over after the go-ahead.",
       "empty": "There are currently no Nonprofit plans in the price catalogue.",
-      "current": "Current plan",
-      "perYear": "{price} / year",
-      "perMonth": "{price} / month",
       "orMonthly": "or {price} monthly",
       "onRequest": "On request",
       "users": "{count, plural, one {# user} other {Up to # users}}",
       "unlimitedUsers": "Unlimited users",
       "storage": "{size} storage",
       "unlimitedStorage": "Unlimited storage",
-      "howToBookAfterApproval": "After approval, hocX will get in touch and switch you to the Nonprofit plan you want – you do not need to book anything yourself.",
-      "columns": {
-        "plan": "Plan",
-        "price": "Price",
-        "users": "Users",
-        "storage": "Storage"
-      }
+      "yours": "Your plan",
+      "yearUnit": "/ year",
+      "monthUnit": "/ month",
+      "footNote": "In CHF, excl. VAT, from the current price catalogue"
     },
-    "nextSteps": "hocX switches the Nonprofit plan for you: after approval we will get in touch, or you can contact the operator. Until then your current plan stays unchanged.",
     "revokedWithVerificationInfo": "The nonprofit approval was withdrawn together with your organisation’s verification. A new verification does not restore it – a new application is needed. A running Nonprofit plan continues until the end of the paid period, after that its features are read-only. Your data remains fully intact.",
     "expiredInfo": "The approval has expired. Please confirm your details below – hocX will review them and renew the approval. Nothing is blocked.",
     "readOnlyInfo": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). No data was deleted. As soon as hocX has booked another plan for you, everything is usable again – please contact the operator.",
     "confirm": {
       "title": "Confirm your nonprofit approval",
-      "intro": "Are your details still correct? Check them briefly, adjust them if needed and confirm. The approval is then valid for another two years; hocX takes note of the details.",
+      "intro": "Are your details still correct? Check them briefly, adjust them if needed and confirm. The approval is then valid for another two years.",
       "submit": "Confirm details",
       "done": "Thank you – the approval is confirmed for two years.",
       "due": "The approval expires on {date}. Please confirm your details below.",
@@ -496,58 +529,84 @@
       "apply": "Apply",
       "applyAgain": "Submit a new application"
     },
-    "rows": {
-      "columnDate": "Date",
-      "columnState": "Status",
-      "none": "No application yet.",
-      "requested": "Application submitted, under review",
-      "rejected": "Application rejected",
-      "approved": "Approved as nonprofit and verified",
-      "reconfirmed": "Details confirmed",
-      "validUntil": "Approval valid until",
-      "renewalRequested": "Renewal requested, under review",
-      "revoked": "Approval withdrawn",
-      "readOnly": "Nonprofit plan features are now read-only"
-    },
-    "submittedData": {
-      "title": "Submitted details"
-    },
     "draft": {
-      "title": "Draft",
       "badge": "Draft",
-      "lastEdited": "Last edited by {name} on {date}.",
-      "lastEditedAnon": "Last edited on {date}.",
-      "missing": "Still missing: {fields}.",
-      "complete": "All required details are filled in. You confirm the two statements when submitting.",
-      "sharedHint": "The draft is visible to all administrators of your organisation, but not to hocX.",
       "resume": "Continue editing",
       "discard": "Discard draft",
-      "discardConfirm": "Discard the draft? Everything entered so far will be lost.",
+      "discardConfirm": "Discard the draft? The details entered so far will be deleted. You can start a new application at any time.",
       "discarded": "Draft discarded.",
-      "saving": "Saving draft …",
-      "saved": "Draft saved.",
+      "saving": "Saving …",
       "saveFailed": "The draft could not be saved.",
-      "autosaveHint": "Your input is saved automatically as a draft."
-    }
+      "autosaveHint": "Your input is saved automatically as a draft.",
+      "progressValue": "{filled} of 6 required details · missing: {list}",
+      "confirmationsLabel": "the confirmations",
+      "lastEditedValue": "{date} by {name}",
+      "savedAt": "Saved as a draft · {time}"
+    },
+    "hero": {
+      "none": {
+        "title": "Nonprofit plans for non-profit organisations"
+      },
+      "revokedLead": "The nonprofit approval has been withdrawn.",
+      "draft": {
+        "title": "Your application is still a draft",
+        "lead": "You have started an application. It has not been submitted yet – hocX only sees it once you submit it."
+      },
+      "pending": {
+        "title": "Your application is under review",
+        "lead": "We review your application personally and will get in touch. Until then your plan stays unchanged."
+      },
+      "approved": {
+        "title": "You are approved as a nonprofit",
+        "lead": "Your organisation is approved as a nonprofit.",
+        "leadVerified": "Your organisation is approved as a nonprofit and therefore also verified by hocX. From now on, only support can change the name."
+      },
+      "rejected": {
+        "title": "The last application was rejected",
+        "lead": "The last application was rejected. You can add details and submit a new application."
+      }
+    },
+    "facts": {
+      "lastEdited": "Last edited",
+      "progress": "Completed",
+      "submitted": "Submitted",
+      "form": "Type",
+      "areas": "Areas",
+      "evidence": "Evidence",
+      "approvedSince": "Approved since",
+      "validUntil": "Valid until",
+      "validUntilNote": "{date} · briefly confirmed every two years",
+      "abo": "Plan",
+      "decided": "Decided",
+      "reason": "Reason",
+      "readOnlySince": "Read-only since"
+    },
+    "renewalPendingInfo": "The renewal has been requested. hocX is reviewing your request; the approval stays valid until then."
   },
   "peopleSettingsPage": {
     "description": "Function list of the organisation: its entries appear in the members' profile under «Functions and assignments»."
   },
   "functionList": {
     "title": "Function list",
-    "description": "By default the list «Functions». If the organisation already keeps its own list of offices or functions, that list can take over the role.",
-    "label": "Function list",
+    "description": "This list shows in each person’s profile which function they have.",
+    "label": "List",
     "option": "{name} ({count, plural, one {# entry} other {# entries}})",
-    "help": "Active lists with a text column (label) and a person column can be chosen. Entries, reading circles, submissions and responsible people of the chosen list stay; the previous function list becomes an ordinary list.",
+    "help": "Active lists with a text column (label) and a people column can be chosen. By default the list “Functions” is used.",
     "confirm": "«{list}» becomes the function list and always appears in the members' profile. «{previous}» stays as an ordinary list. Continue?",
     "confirmLabel": "Take over",
     "saved": "«{list}» is now the function list.",
     "saveFailed": "The function list could not be saved.",
     "loadFailed": "The function list could not be loaded.",
-    "openList": "Open function list",
+    "openList": "Open list",
     "errors": {
       "list_function_unsuitable": "This list needs a text column as label and a person column, and it must be active.",
       "list_not_found": "List not found."
-    }
+    },
+    "changesTitle": "What changes when you switch",
+    "changeProfile": "The profile shows the entries of the new list.",
+    "changeBindings": "Reading circles and submissions stay bound to their list. Only the “function list” marker moves.",
+    "changePrevious": "The previous function list becomes an ordinary list; its history is kept.",
+    "confirmTitle": "Switch function list?",
+    "confirmWithNumbers": "“{list}” ({entries, plural, one {# entry} other {# entries}}) becomes the function list. {circles, plural, =0 {No reading circles depend on the list.} one {# reading circle stays bound to the list.} other {# reading circles stay bound to the list.}} {people, plural, =0 {Nobody sees new entries in their profile.} one {# person sees} other {# people see}} the new entries in their profile. “{previous}” stays as an ordinary list."
   }
 }

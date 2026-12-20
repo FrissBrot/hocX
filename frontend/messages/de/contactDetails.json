@@ -25,7 +25,10 @@
     "note": "Nur mit «Kontaktdaten ansehen» und zweitem Faktor sichtbar"
   },
   "profile": {
-    "description": "Deine Adresse, Telefonnummern, dein Geburtsdatum und Übername. Du kannst sie selbst ändern; der Übername ist für alle Mitglieder sichtbar, der Rest nur für Personen mit dem Recht «Kontaktdaten ansehen»."
+    "description": "Deine Adresse, Telefonnummern, dein Geburtsdatum und Übername. Du kannst sie selbst ändern; der Übername ist für alle Mitglieder sichtbar, der Rest nur für Personen mit dem Recht «Kontaktdaten ansehen».",
+    "title": "Meine Kontaktdaten",
+    "foot": "Du siehst nur deine eigenen Angaben. Änderungen stehen mit dem alten Wert im Verlauf.",
+    "mfaMessage": "Deine Kontaktdaten zeigt hocX erst nach der Bestätigung mit dem zweiten Faktor."
   },
   "mfa": {
     "message": "Kontaktdaten sind nur in einer Sitzung mit zweitem Faktor sichtbar. Bestätige dich mit deinem Code oder Passkey.",
@@ -118,9 +121,35 @@
     "until": "bis {date}",
     "valueWithColumn": "{value} ({column})",
     "noLabel": "Ohne Bezeichnung",
+    "originAuto": "automatisch",
+    "originManual": "von Hand",
     "listLink": "Liste ›",
     "openList": "Liste «{list}» öffnen",
-    "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}"
+    "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}",
+    "edit": {
+      "addHistory": "Frühere Funktion nachtragen",
+      "menuLabel": "Aktionen für {value}",
+      "correctDate": "Datum korrigieren",
+      "correctTitle": "Datum korrigieren",
+      "correctRunningHint": "Bei einer laufenden Zuweisung lässt sich nur der Beginn korrigieren; er hat in «Seit» Vorrang.",
+      "validFrom": "Von",
+      "validTo": "Bis",
+      "note": "Notiz",
+      "addTitle": "Frühere Funktion nachtragen",
+      "addHint": "Eine frühere Besetzung, die ganz in der Vergangenheit liegt.",
+      "list": "Liste",
+      "listPlaceholder": "Liste wählen",
+      "label": "Bezeichnung",
+      "labelPlaceholder": "z. B. Kassier (wenn kein Eintrag passt)",
+      "addRequired": "Liste sowie Von und Bis sind Pflicht.",
+      "added": "Nachgetragen.",
+      "saved": "Gespeichert.",
+      "saveFailed": "Konnte nicht gespeichert werden.",
+      "deleted": "Gelöscht.",
+      "deleteConfirm": "«{value}» aus dem Verlauf löschen?"
+    },
+    "originManaged": "Mitgliederdatenbank",
+    "managedNotice": "Funktionen aus der Mitgliederdatenbank sind hier gesperrt. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich."
   },
   "age": "{years, plural, one {# Jahr} other {# Jahre}}"
 }

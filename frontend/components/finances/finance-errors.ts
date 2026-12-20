@@ -14,6 +14,8 @@ const CONFLICT_CODES = new Set([
   "stale_version",
   // 1.16: Beleg an abgeschlossener/stornierter Buchung löschen
   "transaction_frozen",
+  // 1.18 F2: einfache Buchung einer Journalbuchung - wird nur über das Journal geändert/storniert
+  "journal_entry",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set(["category_not_found", "category_archived", "reason_required", "name_required"]);
@@ -65,7 +67,9 @@ export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | 
   if (tx.locked_reason === "protocol_finalized") return detail ? t("locked.protocolNumber", { number: detail }) : t("locked.protocol");
   if (tx.locked_reason === "todo_fine_transaction") return t("locked.todoFine", { name: detail });
   if (tx.locked_reason === "fiscal_year_closed") return t("locked.fiscalYear", { year: detail });
+  if (tx.locked_reason === "journal_entry") return detail ? t("locked.journalNumber", { number: detail }) : t("locked.journal");
   if (tx.locked_reason === "reversed") return t("locked.reversed");
   if (tx.locked_reason === "reversal") return t("locked.reversal");
+  if (tx.locked_reason === "transfer_leg") return t("locked.transfer");
   return t("locked.fine", { name: detail });
 }

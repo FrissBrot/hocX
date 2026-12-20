@@ -332,6 +332,25 @@
       "3": "Leiteranlass",
       "5": "Ferien"
     },
-    "deadlineElementTitle": "Abgabe: {title} · {element}"
+    "deadlineElementTitle": "Abgabe: {title} · {element}",
+    "registration": {
+      "group": "Anmeldung",
+      "registerBy": "Anmelden bis {date}",
+      "closed": "Anmeldung geschlossen",
+      "closedContact": "Anmeldung geschlossen · Fragen an {name}",
+      "reasonPlaceholder": "Grund (freiwillig), z. B. Skilager",
+      "acceptedUndo": "Angemeldet: {title}, {date}",
+      "declinedUndo": "Abgemeldet: {title}",
+      "declinedUndoReason": "Abgemeldet: {title} ({reason})",
+      "undo": "Rückgängig",
+      "undoAria": "Anmeldung für «{title}» rückgängig machen",
+      "saveFailed": "Die Anmeldung konnte nicht gespeichert werden.",
+      "status": {
+        "open": "Antwort offen",
+        "accepted": "angemeldet",
+        "declined": "abgemeldet",
+        "closed": "geschlossen"
+      }
+    }
   }
 }

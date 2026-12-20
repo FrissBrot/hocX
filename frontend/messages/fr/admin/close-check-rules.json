@@ -1,0 +1,73 @@
+{
+  "assistant": {
+    "tabs": {
+      "closeCheck": "Règles de vérification"
+    },
+    "closeCheck": {
+      "title": "Règles de la vérification à la clôture",
+      "intro": "30 derniers jours, toutes les organisations. Uniquement des compteurs, jamais de contenu ni d’organisation.",
+      "explain": "Une règle ignorée à plus de 60 % sur au moins 30 cas issus d’au moins 3 organisations devient plus discrète, puis est désactivée. Les nouvelles règles démarrent en mode fantôme : elles calculent mais n’affichent rien. Les modes réglés à la main ne sont jamais modifiés par l’autocorrection.",
+      "loadFailed": "Les règles n’ont pas pu être chargées.",
+      "emptyText": "Pas encore de compteurs: Dès que des organisations vérifient des procès-verbaux, les chiffres des 30 derniers jours apparaissent ici.",
+      "loading": "Chargement …",
+      "none": "Aucune règle",
+      "saved": "Mode enregistré.",
+      "saveFailed": "Le mode n’a pas pu être enregistré.",
+      "modeMenu": "Changer le mode : {rule}",
+      "col": {
+        "rule": "Règle",
+        "source": "Source",
+        "shown": "affiché",
+        "accepted": "repris",
+        "ignored": "ignoré",
+        "mode": "Mode",
+        "reason": "Raison"
+      },
+      "source": {
+        "local": "local",
+        "ai": "IA",
+        "both": "les deux"
+      },
+      "mode": {
+        "active": "actif",
+        "quiet": "discret",
+        "shadow": "fantôme",
+        "off": "désactivé"
+      },
+      "setMode": {
+        "active": "Mettre sur « actif »",
+        "quiet": "Mettre sur « discret »",
+        "shadow": "Passer en mode fantôme",
+        "off": "Désactiver"
+      },
+      "reason": {
+        "default": "d’origine",
+        "auto": "automatique",
+        "console": "console"
+      },
+      "rules": {
+        "todo_no_due": "Tâche sans échéance",
+        "todo_no_assignee": "Tâche sans responsable",
+        "todo_due_past": "Échéance de la tâche dépassée",
+        "todo_assignee_absent": "Le responsable était absent",
+        "todo_assignee_left": "Le responsable a quitté l’organisation",
+        "todo_duplicate": "Tâche similaire déjà ouverte",
+        "todos_not_discussed": "Tâches échues non discutées",
+        "event_no_time": "Rendez-vous sans heure",
+        "event_overlap": "Rendez-vous qui se chevauchent",
+        "attendance_missing": "Présences non saisies",
+        "agenda_empty": "Point vide",
+        "series_no_next_event": "Pas de prochain rendez-vous de la série",
+        "reading_circle_empty": "Cercle de lecture sans autres membres",
+        "person_not_in_circle": "Personne absente du cercle de lecture",
+        "attachment_missing": "Pièce jointe manquante",
+        "placeholder_text": "Texte provisoire",
+        "contacts_in_text": "Coordonnées dans le texte",
+        "text_event": "Rendez-vous dans le texte",
+        "text_todo": "Tâche dans le texte",
+        "text_confidential": "Contenu confidentiel dans le texte",
+        "unknown": "Remarque"
+      }
+    }
+  }
+}

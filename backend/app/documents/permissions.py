@@ -79,6 +79,9 @@ def lacking_export_access(user: CurrentUser) -> list[str]:
     checks = {
         "writer": sees_personal_data(user),
         "contacts": user.can(P.PARTICIPANTS_CONTACTS),
+        # Adresse, Telefon, Geburtsdatum (1.18, P9): wie die Kontaktdaten-API. Der zweite Faktor
+        # wird über die Stufe erzwungen (contact_details ist «vertraulich», level_missing verlangt MFA).
+        "contact_details": user.can(P.PARTICIPANTS_CONTACT_DETAILS),
         "roles": user.can(P.PARTICIPANTS_MANAGE) or user.can(P.ACCESS_MANAGE),
         "finance": user.can(P.FINANCES_READ),
         "files": drafts or user.can(P.FILES_READ),
@@ -139,7 +142,7 @@ def is_legacy_variant(options: dict | None, *, protocol_related: bool) -> bool:
 # Protokolls). Was nicht zum Protokoll gehört und nur eine eigene Vorlage hineinbringen kann
 # (Kontaktdaten und Rollen der Mitglieder, Bilder ohne Protokollbezug, Pendenzen ohne Protokoll,
 # mandantenweite Personen-/Finanzdaten), bleibt an die eigenen Rechte gebunden.
-CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos", "todos", "people_all", "fines_all", "drafts", "lists"})
+CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "contact_details", "roles", "files", "photos", "todos", "people_all", "fines_all", "drafts", "lists"})
 
 
 # Lesekreis ersetzt das Leserecht im PDF (K3, Entscheid «wer im Lesekreis ist, sieht das ganze
@@ -173,8 +176,10 @@ def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None, *, circ
 # Klassifizierung eines Dokuments (K3): Datenmarken, deren Inhalt «vertraulich» ist (wie Migration
 # 1020 für den Bestand). Mit Protokollbezug zählen nur Daten ausserhalb des Protokolls - die Inhalte
 # des Protokolls bringt dessen eigene Stufe mit (Mindeststufe aus dem Inhalt).
-CONFIDENTIAL_EXPORT_TAGS = frozenset({"finance", "fines_all", "contacts", "roles", "people_all"})
-CONFIDENTIAL_PROTOCOL_EXPORT_TAGS = frozenset({"fines_all", "contacts", "roles", "people_all"})
+# «confidential_list» (1.18, P5): Liste der Stufe «vertraulich» im Dokument (providers/lists.py)
+# «contact_details» (1.18, P9): Adresse, Telefon, Geburtsdatum der Personen (providers/people.py)
+CONFIDENTIAL_EXPORT_TAGS = frozenset({"finance", "fines_all", "contacts", "contact_details", "roles", "people_all", "confidential_list"})
+CONFIDENTIAL_PROTOCOL_EXPORT_TAGS = frozenset({"fines_all", "contacts", "contact_details", "roles", "people_all", "confidential_list"})
 
 
 def document_level(tags: set[str] | frozenset[str], *, protocol_level: int | None, tenant_wide: bool = False) -> int:
@@ -229,6 +234,7 @@ def may_read_protocol_context_export(user: CurrentUser, options: dict | None, cr
 MISSING_ACCESS_PERMISSIONS: dict[str, tuple[str, ...]] = {
     "writer": (str(P.PARTICIPANTS_MANAGE), str(P.MEETINGS_EDIT)),
     "contacts": (str(P.PARTICIPANTS_CONTACTS),),
+    "contact_details": (str(P.PARTICIPANTS_CONTACT_DETAILS),),
     "roles": (str(P.PARTICIPANTS_MANAGE), str(P.ACCESS_MANAGE)),
     "finance": (str(P.FINANCES_READ),),
     "fines_all": (str(P.REPORTS_PERSONAL),),

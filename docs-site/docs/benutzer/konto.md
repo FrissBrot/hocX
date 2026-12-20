@@ -66,9 +66,12 @@ Im Bereich **Profil**:
 
 ### Meine Kontaktdaten {#kontaktdaten}
 
-Ebenfalls im Bereich **Profil** steht die Karte **Kontaktdaten** mit Übername, Adresse, Telefon und
+Ebenfalls im Bereich **Profil** steht die Karte **Meine Kontaktdaten** mit Übername, Adresse, Telefon und
 Geburtsdatum. **Bearbeiten** öffnet **Meine Kontaktdaten**; Änderungen gelten sofort, ohne Freigabe
-durch die Verwaltung. Ein leeres Feld entfernt den Wert.
+durch die Verwaltung. Ein leeres Feld entfernt den Wert. Du siehst nur deine eigenen Angaben;
+Änderungen stehen mit dem alten Wert im Verlauf. Ist die Sitzung nicht mit dem zweiten Faktor
+bestätigt, zeigt die Karte «Geschützt mit zweitem Faktor» und den Knopf **Mit zweitem Faktor
+bestätigen**.
 
 - Der **Übername** ist für alle Mitglieder sichtbar und steht beim Namen. Adresse, Telefon und
   Geburtsdatum sehen nur Personen mit dem Recht «Kontaktdaten ansehen».

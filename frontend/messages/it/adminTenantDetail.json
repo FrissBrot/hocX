@@ -36,7 +36,8 @@
     "export": "Esporta",
     "cleanup": "Pulisci",
     "delete": "Elimina",
-    "id": "ID cliente"
+    "id": "ID cliente",
+    "financeArchive": "Archivio finanziario"
   },
   "overview": {
     "users": "Utenti",

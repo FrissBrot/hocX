@@ -12,10 +12,13 @@ from app.models.entities import (
     AttendanceFine,
     Event,
     FinanceAccount,
+    FinanceDecision,
     FinanceTransaction,
     FiscalYear,
     LedgerAccount,
+    LedgerEntry,
     Protocol,
+    TaskPackage,
     Tenant,
     TodoFine,
 )
@@ -57,6 +60,12 @@ LOCK_PROTOCOL = "protocol_finalized"
 LOCK_FISCAL_YEAR = "fiscal_year_closed"
 LOCK_REVERSED = "reversed"
 LOCK_REVERSAL = "reversal"
+# F2 (1710): einfache Buchung einer Journalbuchung (Geldkonto-Zeile). Im Kassenbuch nur lesbar
+# («Journalbuchung Nr. n», Nummer in locked_detail); geändert/storniert wird sie nur über das Journal.
+LOCK_JOURNAL = "journal_entry"
+# Paket 5 (1910): ein Bein einer buchübergreifenden Umbuchung (transfer_group). Einzeln nicht
+# änder-/lösch-/stornierbar - sonst liefe das Paar auseinander; Storno nur über die Umbuchung (beide Beine).
+LOCK_TRANSFER = "transfer_leg"
 
 
 def to_rappen(amount: Decimal | float | int | None) -> int:
@@ -69,7 +78,11 @@ def to_rappen(amount: Decimal | float | int | None) -> int:
 class FinanceRepository:
     # ── Accounts ──────────────────────────────────────────────────────────────
 
-    def list_accounts(self, db: Session, tenant_id: int) -> list[FinanceAccountRead]:
+    @staticmethod
+    def _book_of_account(db: Session, account_id: int) -> int | None:
+        return db.scalar(select(FinanceAccount.book_id).where(FinanceAccount.id == account_id))
+
+    def list_accounts(self, db: Session, tenant_id: int, book_id: int | None = None) -> list[FinanceAccountRead]:
         tx_agg = (
             select(
                 FinanceTransaction.account_id.label("account_id"),
@@ -100,7 +113,7 @@ class FinanceRepository:
             .subquery()
         )
         org_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id))
-        rows = db.execute(
+        account_rows = (
             select(
                 FinanceAccount,
                 func.coalesce(tx_agg.c.balance, 0).label("balance"),
@@ -112,7 +125,10 @@ class FinanceRepository:
             .outerjoin(todo_fine_agg, todo_fine_agg.c.account_id == FinanceAccount.id)
             .where(FinanceAccount.tenant_id == tenant_id)
             .order_by(FinanceAccount.name)
-        ).all()
+        )
+        if book_id is not None:
+            account_rows = account_rows.where(FinanceAccount.book_id == book_id)
+        rows = db.execute(account_rows).all()
         return [
             FinanceAccountRead(
                 id=row.FinanceAccount.public_id,
@@ -145,7 +161,7 @@ class FinanceRepository:
             return None
         return self._account_with_balance(db, account)
 
-    def create_account(self, db: Session, tenant_id: int, payload: FinanceAccountCreate) -> FinanceAccountRead:
+    def create_account(self, db: Session, tenant_id: int, book_id: int, payload: FinanceAccountCreate) -> FinanceAccountRead:
         # Die Währung gilt für den ganzen Verein (tenant.finance_currency, Mandanten-Einstellungen)
         # FOR SHARE: eine gleichzeitige Währungsänderung (finance_settings.py, sperrt dieselbe Zeile)
         # wird abgewartet bzw. wartet bis nach diesem Commit - sonst bliebe das neue Konto auf der
@@ -153,6 +169,7 @@ class FinanceRepository:
         currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id).with_for_update(read=True)) or "CHF"
         account = FinanceAccount(
             tenant_id=tenant_id,
+            book_id=book_id,  # Finanzbuch (FB, 1730): das Geldkonto gehört zum aktiven Buch
             name=payload.name,
             # Fremdwährungskonto (1.13): eigene Währung, läuft in der Auswertung separat (keine Umrechnung)
             currency_label=payload.currency_label or currency,
@@ -266,11 +283,11 @@ class FinanceRepository:
             if value is not None
         ]
         income, expenses = Decimal(row.income), Decimal(row.expenses)
-        tenant_id = db.scalar(select(FinanceAccount.tenant_id).where(FinanceAccount.id == account_id))
+        book_id = self._book_of_account(db, account_id)
         fiscal_years = db.execute(
             select(FiscalYear.public_id, FiscalYear.label, FiscalYear.start_date, FiscalYear.end_date, FiscalYear.status)
             .where(
-                FiscalYear.tenant_id == tenant_id,
+                FiscalYear.book_id == book_id,
                 select(FinanceTransaction.id).where(
                     FinanceTransaction.account_id == account_id,
                     FinanceTransaction.transaction_date >= FiscalYear.start_date,
@@ -278,7 +295,7 @@ class FinanceRepository:
                 ).exists(),
             )
             .order_by(FiscalYear.start_date.desc())
-        ).all() if tenant_id is not None else []
+        ).all() if book_id is not None else []
         return {
             "fiscal_years": [
                 {"id": fy.public_id, "label": fy.label, "start_date": fy.start_date, "end_date": fy.end_date, "status": fy.status}
@@ -405,13 +422,14 @@ class FinanceRepository:
         if not ids:
             return {}
         locks: dict[int, tuple[str, str | None]] = {}
-        # Abgeschlossenes Geschäftsjahr zuerst: dort hilft nur noch ein Storno
-        tenant_id = db.scalar(select(FinanceAccount.tenant_id).where(FinanceAccount.id == transactions[0].account_id))
-        until = fiscal_year_service.closed_until(db, tenant_id) if tenant_id is not None else None
+        # Abgeschlossenes Geschäftsjahr zuerst: dort hilft nur noch ein Storno. Die Buchungen gehören
+        # alle zu einem Konto (list_transactions/einzelne tx) → dessen Buch bestimmt die Jahressperre.
+        book_id = self._book_of_account(db, transactions[0].account_id)
+        until = fiscal_year_service.closed_until(db, book_id) if book_id is not None else None
         if until is not None:
             for tx in transactions:
                 if tx.transaction_date <= until:
-                    locks[tx.id] = (LOCK_FISCAL_YEAR, fiscal_year_service.closed_label_for(db, tenant_id, tx.transaction_date, until))
+                    locks[tx.id] = (LOCK_FISCAL_YEAR, fiscal_year_service.closed_label_for(db, book_id, tx.transaction_date, until))
         protocol_ids = {tx.protocol_id for tx in transactions if tx.protocol_id is not None}
         if protocol_ids:
             finalized = {
@@ -440,11 +458,29 @@ class FinanceRepository:
             select(TodoFine.collected_transaction_id, TodoFine.participant_name_snapshot).where(TodoFine.collected_transaction_id.in_(ids))
         ):
             locks.setdefault(row.collected_transaction_id, (LOCK_TODO_FINE, row.participant_name_snapshot))
+        # Paket 5: jedes Bein einer buchübergreifenden Umbuchung - inkl. der Storno-Beine - ist einzeln
+        # nicht änder-/lösch-/stornierbar, sonst liefe das Paar auseinander (Summe über die Gruppe ≠ 0).
+        # Storniert wird nur über die Umbuchung (beide Beine). Vor der LOCK_REVERSAL-Regel, damit ein
+        # Storno-Bein der Umbuchung LOCK_TRANSFER trägt (nicht löschbar wie ein gewöhnliches Storno).
+        for tx in transactions:
+            if tx.transfer_group is not None:
+                locks.setdefault(tx.id, (LOCK_TRANSFER, str(tx.transfer_group)))
         for tx in transactions:
             if tx.reversal_of_id is not None:
                 locks.setdefault(tx.id, (LOCK_REVERSAL, None))
         for reversed_id in db.scalars(select(FinanceTransaction.reversal_of_id).where(FinanceTransaction.reversal_of_id.in_(ids))):
             locks.setdefault(reversed_id, (LOCK_REVERSED, None))
+        # F2: zu einer Journalbuchung gehörende einfache Buchung (Nummer als Hinweis); nur über das Journal änderbar
+        journal_ids = {tx.id: tx.journal_entry_id for tx in transactions if tx.journal_entry_id is not None}
+        if journal_ids:
+            numbers = dict(
+                db.execute(
+                    select(LedgerEntry.id, LedgerEntry.entry_number).where(LedgerEntry.id.in_(set(journal_ids.values())))
+                ).all()
+            )
+            for tx_id, entry_id in journal_ids.items():
+                number = numbers.get(entry_id)
+                locks.setdefault(tx_id, (LOCK_JOURNAL, str(number) if number is not None else None))
         return locks
 
     def _links(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, dict[str, uuid.UUID | None]]:
@@ -494,9 +530,10 @@ class FinanceRepository:
 
     def create_transaction(
         self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate, *, category_id: int | None = None,
-        event_id: int | None = None,
+        event_id: int | None = None, task_package_id: int | None = None, decision_id: int | None = None,
     ) -> FinanceTransactionRead | None:
-        """``event_id``: intern, von der Route aufgelöst (sichtbarer Termin des Mandanten).
+        """``event_id``/``task_package_id``: intern, von der Route aufgelöst (sichtbarer Termin bzw.
+        sichtbares Aufgabenpaket des Mandanten).
         Returns None if protocol_id is set but doesn't belong to tenant_id - the caller
         (route) turns that into a 404, matching FinesRepository.create_fine's convention.
         Raises FinanceAccountGoneError, wenn das Konto inzwischen gelöscht wurde."""
@@ -528,7 +565,9 @@ class FinanceRepository:
                     code=LOCK_PROTOCOL,
                 )
             protocol_id = protocol.id
-        self._ensure_year_open(db, tenant_id, payload.transaction_date)
+        book_id = self._book_of_account(db, account_id)
+        if book_id is not None:
+            self._ensure_year_open(db, book_id, payload.transaction_date)
         tx = FinanceTransaction(
             account_id=account_id,
             amount=payload.amount,
@@ -537,6 +576,8 @@ class FinanceRepository:
             protocol_id=protocol_id,
             category_id=category_id,
             event_id=event_id,
+            task_package_id=task_package_id,
+            decision_id=decision_id,
         )
         db.add(tx)
         db.commit()
@@ -545,10 +586,10 @@ class FinanceRepository:
 
     def update_transaction(
         self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate, *, category_id: int | None = None,
-        event_id: int | None = None,
+        event_id: int | None = None, task_package_id: int | None = None, decision_id: int | None = None, decision_set: bool = False,
     ) -> FinanceTransactionRead | None:
-        """``category_id`` bzw. ``event_id`` (intern, von der Route aufgelöst) zählen nur, wenn
-        ``payload.category_id`` bzw. ``payload.event_id`` gesendet wurde (null = entfernen)."""
+        """``category_id``, ``event_id`` bzw. ``task_package_id`` (intern, von der Route aufgelöst)
+        zählen nur, wenn das jeweilige Feld gesendet wurde (null = entfernen)."""
         tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return None
@@ -559,8 +600,8 @@ class FinanceRepository:
             )
         self._ensure_editable(db, tx)
         if payload.transaction_date is not None:
-            # Auch das Zieldatum darf nicht in einem abgeschlossenen Geschäftsjahr liegen
-            self._ensure_year_open(db, tenant_id, payload.transaction_date)
+            # Auch das Zieldatum darf nicht in einem abgeschlossenen Geschäftsjahr des Buchs liegen
+            self._ensure_year_open(db, tx.book_id, payload.transaction_date)
         if payload.amount is not None:
             tx.amount = payload.amount
         if payload.description is not None:
@@ -571,6 +612,10 @@ class FinanceRepository:
             tx.category_id = category_id
         if "event_id" in payload.model_fields_set:
             tx.event_id = event_id
+        if "task_package_id" in payload.model_fields_set:
+            tx.task_package_id = task_package_id
+        if decision_set:
+            tx.decision_id = decision_id
         tx.lock_version = (tx.lock_version or 1) + 1
         db.commit()
         db.refresh(tx)
@@ -586,6 +631,17 @@ class FinanceRepository:
             return None
         if tx.reversal_of_id is not None:
             raise FinanceConflictError("Ein Storno lässt sich nicht stornieren.", code="reversal_not_reversible")
+        if tx.journal_entry_id is not None:
+            # F2: eine Journalbuchung storniert man im Journal (dort entsteht die Gegenbuchung mit Zeilen).
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einer Journalbuchung und wird im Journal storniert.", code=LOCK_JOURNAL
+            )
+        if tx.transfer_group is not None:
+            # Paket 5: ein Bein einer buchübergreifenden Umbuchung storniert man über die Umbuchung (beide Beine).
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren.",
+                code=LOCK_TRANSFER,
+            )
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
         # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
@@ -595,16 +651,18 @@ class FinanceRepository:
             raise FinanceConflictError(
                 "Diese Buchung gehört zu einer Busse. Bitte die Busse wiedereröffnen oder zurückerstatten.", code=lock[0]
             )
-        on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, today)
-        self._ensure_year_open(db, tenant_id, on)
+        on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, tx.book_id, today)
+        self._ensure_year_open(db, tx.book_id, on)
         reversal = FinanceTransaction(
             account_id=tx.account_id,
             amount=-Decimal(tx.amount),
             description=tx.description,
             transaction_date=on,
             category_id=tx.category_id,
-            # Storno zählt zum selben Termin: die Abrechnung des Termins gleicht sich aus
+            # Storno zählt zur selben Kostenstelle: Abrechnung des Termins UND des Aufgabenpakets
+            # gleichen sich aus
             event_id=tx.event_id,
+            task_package_id=tx.task_package_id,
             reversal_of_id=tx.id,
             reversal_reason=reason,
         )
@@ -633,8 +691,8 @@ class FinanceRepository:
                 return reason, name
         return None
 
-    def _ensure_year_open(self, db: Session, tenant_id: int, on: date) -> None:
-        label = fiscal_year_service.closed_year_for(db, tenant_id, on)
+    def _ensure_year_open(self, db: Session, book_id: int, on: date) -> None:
+        label = fiscal_year_service.closed_year_for(db, book_id, on)
         if label is not None:
             raise FinanceConflictError(
                 f"Das Geschäftsjahr {label} ist abgeschlossen; Korrekturen nur noch per Storno.", code=LOCK_FISCAL_YEAR
@@ -670,6 +728,10 @@ class FinanceRepository:
             message = "Diese Buchung ist storniert und kann nicht mehr geändert werden."
         elif reason == LOCK_REVERSAL:
             message = "Ein Storno kann nicht geändert werden (löschen macht es rückgängig)."
+        elif reason == LOCK_JOURNAL:
+            message = "Diese Buchung gehört zu einer Journalbuchung und wird nur über das Journal geändert (per Storno)."
+        elif reason == LOCK_TRANSFER:
+            message = "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren (beide Beine)."
         elif reason == LOCK_PROTOCOL:
             message = "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden."
         elif reason == LOCK_TODO_FINE:
@@ -699,6 +761,12 @@ class FinanceRepository:
         event_public_id = None
         if tx.event_id is not None:
             event_public_id = (event_public_ids or {}).get(tx.event_id) or public_id_service.resolve_public_id(db, Event, tx.event_id)
+        task_package_public_id = None
+        if tx.task_package_id is not None:
+            task_package_public_id = public_id_service.resolve_public_id(db, TaskPackage, tx.task_package_id)
+        decision_public_id = None
+        if tx.decision_id is not None:
+            decision_public_id = public_id_service.resolve_public_id(db, FinanceDecision, tx.decision_id)
         return FinanceTransactionRead(
             id=tx.public_id,
             account_id=account_public_id,
@@ -718,4 +786,7 @@ class FinanceRepository:
             fiscal_year_closed=bool(lock and lock[0] == LOCK_FISCAL_YEAR),
             lock_version=tx.lock_version or 1,
             event_id=event_public_id,
+            task_package_id=task_package_public_id,
+            decision_id=decision_public_id,
+            transfer_group=tx.transfer_group,
         )

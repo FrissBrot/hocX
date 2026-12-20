@@ -74,6 +74,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("gallery_upload_ingest", "uploads", 5 / 60, max_silence_seconds=60 * 60, service="job-worker"),
     # Vereinsexport (Datenschutz-Audit Paket 6): ein grosser Export mit allen Fotos kann Stunden dauern.
     _loop("tenant_data_export", "documents", 1, max_silence_seconds=6 * 60 * 60, service="job-worker"),
+    # Finanzarchiv vor der Organisations-Löschung (1.18 Paket 7): AES-ZIP aller Bücher kann bei vielen
+    # Belegen/Rechnungen Minuten dauern - darum asynchron im Job-Worker.
+    _loop("finance_archive_export", "documents", 1, max_silence_seconds=6 * 60 * 60, service="job-worker"),
     # Datei-Import (services/cloud_import): Zeitscheiben je Auftrag, ein Tick kann mehrere Minuten dauern.
     _loop("cloud_import", "uploads", 5 / 60, max_silence_seconds=60 * 60, service="job-worker"),
     # Externe Quellen (services/connections/sync.py): prüft alle 5 min, welche Verbindungen mit
@@ -93,6 +96,10 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("hitobito_events_sync", "maintenance", 15, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
+    _loop("finance_invoice_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
+    _loop("finance_dues_issue", "maintenance", 0.25, max_silence_seconds=30 * 60, service="job-worker"),
+    # Rechnungs-Erinnerungen (1.18 F6): tickt alle 30 min, legt aber erst ab 06:00 Ortszeit an (idempotent).
+    _loop("finance_reminders", "maintenance", 30, max_silence_seconds=26 * 60 * 60, service="job-worker"),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
     # Läuft nur im konfigurierten Zeitfenster und bei niedriger Host-Last (should_run) - ein
     # Tag ohne Lauf ist darum noch kein Fehler.
@@ -183,6 +190,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Modelltabelle gegen /models (app/assistant/reconcile.py); ohne Zugangsdaten «nicht eingerichtet»
     _loop("assistant_reconcile", "maintenance", 24 * 60),
     _loop("assistant_models_check", "maintenance", 24 * 60),
+    # Abschluss-Check (1.18): Regeln, die zu oft ignoriert werden, leiser bzw. aus (app/services/close_check/review.py)
+    _loop("close_check_rule_review", "maintenance", 24 * 60, manual=True),
     # Verlauf der Kontaktdaten (1.17): Zeilen älter als die Frist der Organisation löschen; ohne Frist
     # (ab Werk unbegrenzt) nichts (services/person_contact_service.py)
     _loop("contact_history_purge", "cleanup", 24 * 60),

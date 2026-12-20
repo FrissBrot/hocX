@@ -1,0 +1,153 @@
+/* Abschluss-Check (hocX 1.18, Design Nr. 22/24): Karten im Dialog «Protokoll abschliessen» und im Seitenbereich
+   «Protokoll prüfen». Geladen nur mit diesen beiden (per import() aus dem Editor) - zählt nicht zum CSS-Budget
+   der Protokollseite. Nur Tokens; ruhig und neutral gerahmt, kein Rot. Umbrüche 640/900. */
+
+.close-check-list { display: grid; gap: var(--space-3); min-width: 0; }
+
+/* Zeile im Dialog */
+.close-check-dialog { display: grid; gap: var(--space-2); min-width: 0; }
+.close-check-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.close-check-row-quiet,
+.close-check-row-clean { color: var(--muted); }
+.close-check-toggle { width: 100%; font: inherit; text-align: start; cursor: pointer; }
+.close-check-toggle:hover { border-color: var(--accent); background: var(--accent-soft); }
+.close-check-row-text { display: grid; min-width: 0; }
+.close-check-row-text small { color: var(--muted); font-size: var(--text-xs); }
+.close-check-row-go { color: var(--accent-strong); font-weight: 600; white-space: nowrap; }
+.close-check-dialog-body {
+  display: grid;
+  gap: var(--space-3);
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  padding-inline-end: var(--space-1);
+}
+
+/* Laden: der Dialog bleibt bedienbar, nur diese Zeile ist ein Platzhalter */
+.close-check-loading { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.close-check-loading small { color: var(--muted); font-size: var(--text-xs); }
+
+.close-check-clean { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--neutral-bg); font-size: var(--text-sm); }
+.close-check-clean span { color: var(--muted); font-size: var(--text-xs); }
+
+/* Gruppen und Karten */
+.close-check-group { display: grid; gap: var(--space-2); min-width: 0; }
+.close-check-group-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.close-check-group-count { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--neutral-bg); font-weight: 600; }
+.close-check-cards { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+.close-check-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  font-size: var(--text-sm);
+}
+/* Leise (Vertrauliches, Regel im Modus «leise»): ohne farbige Markierung */
+.close-check-card-quiet { border-inline-start-color: var(--border-strong); }
+/* KI-Vorschlag (erst mit D3): violetter Rand */
+.close-check-card-ai { border-color: var(--violet); border-inline-start-color: var(--violet); }
+.close-check-card-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.close-check-card-title { font-weight: 600; }
+.close-check-ai-mark { color: var(--violet); font-size: var(--text-xs); font-weight: 600; }
+.close-check-excerpt {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--border);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.close-check-excerpt::before { content: "«"; }
+.close-check-excerpt::after { content: "»"; }
+.close-check-reason { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-normal); }
+
+.close-check-dl { display: grid; gap: var(--space-1); margin: 0; }
+.close-check-dl > div { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
+.close-check-dl dt { min-width: 7em; color: var(--muted); font-size: var(--text-xs); }
+.close-check-dl dd { margin: 0; display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; overflow-wrap: anywhere; }
+.close-check-fields { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.close-check-fields .field:first-child { grid-column: 1 / -1; }
+
+.close-check-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.close-check-card-spacer { flex: 1 1 auto; }
+
+.close-check-more { justify-self: start; }
+
+/* «n ignoriert» und ausgeschaltete Arten */
+.close-check-ignored,
+.close-check-muted { display: grid; gap: var(--space-2); }
+.close-check-fold {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-self: start;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.close-check-fold:hover { color: var(--text); }
+.close-check-ignored-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.close-check-ignored-list > li { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; min-width: 0; }
+.close-check-ignored-text { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
+.close-check-ignored-text small,
+.close-check-ignored-note,
+.close-check-muted-title { color: var(--muted); font-size: var(--text-xs); }
+.close-check-muted-title { margin: 0; }
+.close-check-ignored-list > .close-check-ignored-note { display: block; }
+
+/* Bestätigung «Auch vertrauliche Blöcke prüfen?» (Nr. 23): gleiche Optik wie die Assistent-Karte (Nr. 13),
+   abgesetzter Rahmen mit Schloss, nichts ist rot. */
+.close-check-confidential {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.close-check-confidential p { margin: 0; }
+.close-check-confidential-head { display: flex; gap: var(--space-2); align-items: center; color: var(--accent-strong); }
+.close-check-confidential-privacy,
+.close-check-confidential-expired { color: var(--muted); font-size: var(--text-xs); }
+.close-check-confidential-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.close-check-confidential-done { display: inline-flex; gap: var(--space-2); align-items: center; margin: 0; color: var(--muted); font-size: var(--text-xs); }
+
+/* Seitenbereich «Protokoll prüfen» */
+.close-check-panel .side-panel-title small { font-size: var(--text-xs); }
+.close-check-panel-body { display: grid; gap: var(--space-3); }
+
+@media (max-width: 640px) {
+  .close-check-card-actions > button { flex: 1 1 100%; }
+  .close-check-card-actions .action-menu-wrap { margin-inline-start: auto; }
+  .close-check-ignored-list > li { flex-direction: column; align-items: stretch; }
+  .close-check-confidential-actions > button { flex: 1 1 100%; }
+}

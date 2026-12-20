@@ -25,7 +25,10 @@
     "note": "Visible uniquement avec « Voir les coordonnées » et un deuxième facteur"
   },
   "profile": {
-    "description": "Ton adresse, tes numéros de téléphone, ta date de naissance et ton surnom. Tu peux les modifier toi-même ; le surnom est visible par tous les membres, le reste uniquement par les personnes ayant le droit « Voir les coordonnées »."
+    "description": "Ton adresse, tes numéros de téléphone, ta date de naissance et ton surnom. Tu peux les modifier toi-même ; le surnom est visible par tous les membres, le reste uniquement par les personnes ayant le droit « Voir les coordonnées ».",
+    "title": "Mes coordonnées",
+    "foot": "Tu ne vois que tes propres données. Les modifications figurent dans l’historique avec l’ancienne valeur.",
+    "mfaMessage": "hocX n’affiche tes coordonnées qu’après confirmation avec le second facteur."
   },
   "mfa": {
     "message": "Les coordonnées ne sont visibles que dans une session confirmée par le deuxième facteur. Confirme avec ton code ou ta passkey.",
@@ -118,9 +121,35 @@
     "until": "jusqu'au {date}",
     "valueWithColumn": "{value} ({column})",
     "noLabel": "Sans intitulé",
+    "originAuto": "automatique",
+    "originManual": "manuel",
     "listLink": "Liste ›",
     "openList": "Ouvrir la liste «{list}»",
-    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}"
+    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}",
+    "edit": {
+      "addHistory": "Ajouter une fonction passée",
+      "menuLabel": "Actions pour {value}",
+      "correctDate": "Corriger la date",
+      "correctTitle": "Corriger la date",
+      "correctRunningHint": "Pour une affectation en cours, seul le début peut être corrigé ; il prime dans « Depuis ».",
+      "validFrom": "Du",
+      "validTo": "Au",
+      "note": "Remarque",
+      "addTitle": "Ajouter une fonction passée",
+      "addHint": "Une affectation passée entièrement révolue.",
+      "list": "Liste",
+      "listPlaceholder": "Choisir une liste",
+      "label": "Désignation",
+      "labelPlaceholder": "p. ex. Caissier (si aucune entrée ne convient)",
+      "addRequired": "La liste ainsi que Du et Au sont obligatoires.",
+      "added": "Ajouté.",
+      "saved": "Enregistré.",
+      "saveFailed": "Impossible d’enregistrer.",
+      "deleted": "Supprimé.",
+      "deleteConfirm": "Supprimer « {value} » de l’historique ?"
+    },
+    "originManaged": "Base de membres",
+    "managedNotice": "Les fonctions de la base de membres sont verrouillées ici. Modifie-les là-bas ; hocX les reprend lors de la prochaine synchronisation."
   },
   "age": "{years, plural, one {# an} other {# ans}}"
 }

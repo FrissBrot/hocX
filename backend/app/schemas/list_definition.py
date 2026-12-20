@@ -123,6 +123,8 @@ class ListDefinitionCreate(ListDefinitionBase):
 
     # Startspalten; ohne Angabe eine Text-Spalte (Titel aus der UI, z. B. «Name»)
     columns: list[ListColumnCreate] = Field(default_factory=list, max_length=20)
+    # Stufe beim Anlegen (1.18, P5): 1 intern (Standard), 2 vertraulich
+    classification: Literal[1, 2] = 1
 
 
 class ListDefinitionUpdate(BaseModel):
@@ -166,6 +168,12 @@ class ListDefinitionRead(PublicIdModel, ListDefinitionBase):
     since_column_id: str | None = None
     system_key: Literal["function"] | None = None
     protected_column_ids: list[str] = Field(default_factory=list)
+    # Klassifizierung (1.18, P5): wirksame Stufe (1 intern, 2 vertraulich); can_lower nur in GET /lists
+    # und PUT …/classification mit der Person gesetzt (Senken: settings.manage); review_hint = Hinweis
+    # «Prüfen, ob vertraulich» (interne Liste mit heiklem Spaltentitel)
+    classification: int = 1
+    can_lower: bool = False
+    review_hint: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -175,6 +183,15 @@ class ListDefinitionRead(PublicIdModel, ListDefinitionBase):
         # Aus dem ORM-Objekt kommt die interne Spalten-ID (Zahl); nach aussen geht nur der
         # Spalten-Key, den ListService._definition_read einsetzt - die Zahl nie ausgeben.
         return None if isinstance(value, int) else value
+
+
+class ListClassificationChange(BaseModel):
+    """Stufe einer Liste ändern (1.18, P5): 1 intern, 2 vertraulich; Senken mit Begründung."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    classification: Literal[1, 2]
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class ListEntryBase(BaseModel):

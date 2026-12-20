@@ -41,6 +41,9 @@ class ParticipantUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=12)
     # Rollen setzen (nur mit access.manage, siehe routes/participants.py).
     role_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
+    # Ablaufdaten je Rolle (public_id -> Zeitpunkt oder null = unbefristet), 1.18 Paket 7: befristetes
+    # Revisor-Recht. Wird über UserUpdate an role_service.apply_role_expirations weitergereicht.
+    role_expirations: dict[uuid.UUID, datetime | None] | None = Field(default=None, max_length=50)
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None
@@ -125,6 +128,9 @@ class ParticipantImportPreviewRow(BaseModel):
 class ParticipantImportPreview(BaseModel):
     format: Literal["csv", "xlsx"]
     detected_columns: list[str]
+    # Spaltenkopf -> erster nicht-leerer Beispielwert aus der Datei (Zuordnungsschritt). Nur zur
+    # Orientierung; gekürzt. Leer, wenn die Spalte in allen Zeilen leer ist.
+    samples: dict[str, str] = Field(default_factory=dict)
     # Zielfeld -> Spaltenkopf (Vorschlag oder die übergebene Zuordnung)
     resolved_map: dict[str, str]
     rows: list[ParticipantImportPreviewRow]
@@ -132,6 +138,52 @@ class ParticipantImportPreview(BaseModel):
     duplicate_count: int
     error_count: int
     skipped_count: int
+
+
+# ── Import «Bestehende aktualisieren» (P8, 1.18) ──────────────────────────────────────────────
+
+
+class ParticipantUpdateFieldChange(BaseModel):
+    field: str
+    old: str | None = None
+    new: str | None = None
+
+
+class ParticipantUpdatePreviewRow(BaseModel):
+    row_number: int
+    # new = neue Person, updated = n Felder ändern sich, unchanged = nichts, unclear = mehrdeutig
+    # (z. B. gleiche E-Mail bei mehreren Personen), error = Wert ungültig (error_code)
+    status: Literal["new", "updated", "unchanged", "unclear", "error"]
+    display_name: str
+    email: str | None = None
+    # Betroffene Felder bei «updated» (alt -> neu); nie Werte anderer Personen
+    changes: list[ParticipantUpdateFieldChange] = Field(default_factory=list)
+    # Von hitobito geführte Felder dieser Zeile, die übersprungen wurden (P6)
+    skipped_managed: list[str] = Field(default_factory=list)
+    error_code: str | None = None
+
+
+class ParticipantUpdatePreview(BaseModel):
+    format: Literal["csv", "xlsx"]
+    detected_columns: list[str]
+    resolved_map: dict[str, str]
+    rows: list[ParticipantUpdatePreviewRow]
+    new_count: int
+    updated_count: int
+    unchanged_count: int
+    unclear_count: int
+    error_count: int
+    # Felder, die hitobito führt und übersprungen werden (über alle Zeilen, entdublettiert)
+    managed_fields_skipped: list[str] = Field(default_factory=list)
+
+
+class ParticipantUpdateResult(BaseModel):
+    created: list[ParticipantRead] = Field(default_factory=list)
+    updated_count: int = 0
+    unchanged_count: int = 0
+    unclear: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    managed_fields_skipped: list[str] = Field(default_factory=list)
 
 
 # Obergrenze für ID-Listen ohne eigene Grenze: so viele Personen, wie GET /participants höchstens

@@ -1,0 +1,159 @@
+/* Bankabgleich (camt) (F6, 1.18): Kasse › Bankabgleich (Import, Auszugsliste, 3-Spalten-Abgleich,
+   Einstellungen). Nur Tokens aus design/tokens.css. */
+
+.finance-bank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bank-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.bank-upload-row .field-stack {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.bank-open-note {
+  margin-top: var(--space-2);
+}
+
+.bank-bucket-counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Drei Spalten: Eindeutig · Zu prüfen · Ohne Zuordnung */
+.bank-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .bank-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bank-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bank-column-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0 0 var(--space-1);
+}
+
+.bank-line-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.bank-line-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.bank-line-head .num-neg {
+  color: var(--danger-fg);
+}
+
+.bank-line-party {
+  font-weight: 500;
+}
+
+.bank-line-remittance,
+.bank-line-ref {
+  font-size: var(--text-sm);
+  word-break: break-word;
+}
+
+.bank-line-confidence {
+  display: flex;
+}
+
+.bank-line-suggestion {
+  font-size: var(--text-sm);
+}
+
+.bank-statement-head {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.bank-line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.bank-column-empty {
+  font-size: var(--text-sm);
+}
+
+.bank-done {
+  margin-top: var(--space-3);
+}
+
+.bank-done-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.bank-done-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bank-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bank-reminder-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.bank-invoice-search {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.bank-candidate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 20rem;
+  overflow-y: auto;
+}
