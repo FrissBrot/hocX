@@ -44,9 +44,10 @@ def _now() -> datetime:
 
 
 def capable_admin_ids(db: Session, tenant_id: int) -> set[int]:
-    """Aktive Konten mit Login und access.manage (Standardrolle admin oder eigene Rolle mit dem Recht),
+    """Aktive, nicht ausgetretene Konten mit Login und access.manage (Standardrolle admin oder eigene Rolle mit dem Recht),
     wie ``role_service.count_capable_admins``."""
     from app.core.permissions import ADMIN_ROLE_KEY, P
+    from app.services.todo_fine_service import today
 
     grants = or_(
         TenantRole.system_key == ADMIN_ROLE_KEY,
@@ -55,6 +56,8 @@ def capable_admin_ids(db: Session, tenant_id: int) -> set[int]:
     return set(db.scalars(
         select(AppUser.id).join(UserRole, UserRole.user_id == AppUser.id).join(TenantRole, TenantRole.id == UserRole.role_id).where(
             AppUser.tenant_id == tenant_id, AppUser.is_active.is_(True), AppUser.login_enabled.is_(True), grants,
+            # Ausgetretene können sich nie anmelden (AppUser.has_left) - wie count_capable_admins
+            or_(AppUser.left_at.is_(None), AppUser.left_at >= today()),
         ).distinct()
     ))
 
