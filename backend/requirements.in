@@ -31,7 +31,7 @@ pypdf==7.2.0
 pypdfium2==5.15.2
 openpyxl==3.1.5
 # Zeichenabdeckung der Schriften (PDF/A verbietet fehlende Glyphen, siehe renderer.py)
-fonttools==4.69.1
+fonttools==4.68.0
 # WOFF2-Schriften (Document Studio, eigene Schriften): fontTools entpackt sie nur mit Brotli
 brotli==1.2.1
 pillow-heif==1.9.0
