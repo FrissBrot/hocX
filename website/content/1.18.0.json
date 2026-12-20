@@ -1,25 +1,52 @@
 {
   "version": "1.18.0",
-  "draft": true,
   "title": {
-    "de": "Abschluss-Check für Protokolle",
-    "en": "Close check for protocols",
-    "fr": "Contrôle à la clôture des procès-verbaux",
-    "it": "Controllo alla chiusura dei verbali"
+    "de": "Das grosse Finanz-Update",
+    "en": "The big finance update",
+    "fr": "La grande mise à jour des finances",
+    "it": "Il grande aggiornamento delle finanze"
   },
   "items": [
     {
       "title": {
-        "de": "Abschluss-Check: Hinweise vor dem Abschliessen und «Protokoll prüfen»",
-        "en": "Close check: notes before finishing and «Check protocol»",
-        "fr": "Contrôle à la clôture : remarques avant de clôturer et «Vérifier le procès-verbal»",
-        "it": "Controllo alla chiusura: avvisi prima di concludere e «Controlla il verbale»"
+        "de": "Buchhaltung mit mehreren Finanzbüchern",
+        "en": "Accounting with multiple finance books",
+        "fr": "Comptabilité avec plusieurs livres de comptes",
+        "it": "Contabilità con più libri contabili"
       },
       "text": {
-        "de": "Vor dem Abschliessen zeigt hocX eine ruhige Zeile «n Hinweise»: Pendenz ohne Frist, Anwesenheit nicht erfasst, Termin im Text ohne Termin im Kalender. Termin und Pendenz lassen sich direkt aus der Karte anlegen, Hinweise ignorieren (mit Rückgängig). Nur Empfehlungen, nie blockierend; auch im Editor unter «⋯ › Protokoll prüfen». Alles lokal, ohne KI.",
-        "en": "Before finishing, hocX shows a calm line «n notes»: todo without due date, attendance not recorded, event in the text without a calendar event. Create the event or todo straight from the card, ignore notes (with undo). Recommendations only, never blocking; also in the editor under «⋯ › Check protocol». All local, no AI.",
-        "fr": "Avant la clôture, hocX affiche une ligne discrète «n remarques» : tâche sans échéance, présences non saisies, rendez-vous dans le texte sans rendez-vous au calendrier. Création directe depuis la carte, remarques ignorables (avec annulation). Simples recommandations, jamais bloquantes ; aussi dans l'éditeur sous «⋯ › Vérifier le procès-verbal». Tout en local, sans IA.",
-        "it": "Prima di concludere, hocX mostra una riga discreta «n avvisi»: compito senza scadenza, presenze non registrate, appuntamento nel testo senza appuntamento nel calendario. Creazione diretta dalla scheda, avvisi ignorabili (con annulla). Solo raccomandazioni, mai bloccanti; anche nell'editor sotto «⋯ › Controlla il verbale». Tutto in locale, senza IA."
+        "de": "hocX führt jetzt eine vollständige Buchhaltung: je Organisation beliebig viele Finanzbücher, jedes als einfaches Kassenbuch oder als doppelte Buchhaltung mit eigenem Kontenrahmen, Geschäftsjahren und Abschluss. Bestehende Organisationen behalten automatisch ein «Hauptbuch» aus dem heutigen Finanzstand; ein Buch-Umschalter erscheint, sobald es mehr als eines gibt.",
+        "en": "hocX now keeps full accounting: any number of finance books per organisation, each as a simple cashbook or as double-entry accounting with its own chart of accounts, financial years and closing. Existing organisations automatically keep a single «Main book» from today's finances; a book switcher appears as soon as there is more than one.",
+        "fr": "hocX tient désormais une comptabilité complète : autant de livres de comptes que voulu par organisation, chacun en simple livre de caisse ou en partie double, avec plan comptable, exercices et clôture propres. Les organisations existantes conservent automatiquement un «Livre principal» issu des finances actuelles ; un sélecteur apparaît dès qu'il y en a plusieurs.",
+        "it": "hocX tiene ora una contabilità completa: un numero qualsiasi di libri contabili per organizzazione, ciascuno come semplice libro cassa o in partita doppia, con piano dei conti, esercizi e chiusura propri. Le organizzazioni esistenti mantengono automaticamente un unico «Libro principale» dalle finanze attuali; un selettore appare non appena ce n'è più di uno."
+      }
+    },
+    {
+      "title": {
+        "de": "Budget und Finanzbeschluss",
+        "en": "Budget and financial decision",
+        "fr": "Budget et décision financière",
+        "it": "Budget e decisione finanziaria"
+      },
+      "text": {
+        "de": "Lege Budgets je Buch und Geschäftsjahr fest – pro Kontengruppe oder fein je Konto, auch je Projekt, Lager oder Aufgabenpaket. Ein Finanzbeschluss im Protokoll erzeugt die passende Budgetzeile; mehrere Beschlüsse aufs selbe Konto summieren sich zum Nachtragskredit. Überschreitungen werden deutlich gewarnt, ohne die Buchung zu blockieren.",
+        "en": "Set budgets per book and financial year – per account group or finely per account, also per project, camp or task package. A financial decision in the minutes creates the matching budget line; several decisions on the same account add up to a supplementary credit. Overruns are clearly flagged without blocking the entry.",
+        "fr": "Définis des budgets par livre et par exercice – par groupe de comptes ou finement par compte, aussi par projet, camp ou paquet de tâches. Une décision financière dans le procès-verbal crée la ligne de budget correspondante ; plusieurs décisions sur le même compte s'additionnent en crédit supplémentaire. Les dépassements sont clairement signalés sans bloquer l'écriture.",
+        "it": "Definisci budget per libro ed esercizio – per gruppo di conti o in dettaglio per conto, anche per progetto, campo o pacchetto di compiti. Una decisione finanziaria nel verbale crea la relativa riga di budget; più decisioni sullo stesso conto si sommano in un credito supplementare. I superamenti vengono segnalati chiaramente senza bloccare la registrazione."
+      }
+    },
+    {
+      "title": {
+        "de": "Rechnungen mit QR-Code und Jahresbeiträge",
+        "en": "Invoices with QR code and annual fees",
+        "fr": "Factures avec QR-code et cotisations annuelles",
+        "it": "Fatture con codice QR e quote annuali"
+      },
+      "text": {
+        "de": "Erstelle Rechnungen mit Schweizer QR-Zahlteil und stelle Mitgliedsbeiträge als Rechnungslauf fürs ganze Geschäftsjahr aus – die betroffenen Mitglieder löst hocX live über eine Liste oder eine Funktion auf, mit Schutz vor Doppelrechnungen. Sammeldruck ist inbegriffen; jedes Mitglied sieht die eigenen Rechnungen unter «Meine Rechnungen».",
+        "en": "Create invoices with a Swiss QR payment part and issue membership fees as an invoice run for the whole financial year – hocX resolves the members live via a list or a function, with protection against duplicate invoices. Batch printing is included; each member sees their own invoices under «My invoices».",
+        "fr": "Crée des factures avec partie QR suisse et émets les cotisations comme un cycle de facturation pour tout l'exercice – hocX détermine les membres concernés en direct via une liste ou une fonction, avec protection contre les doublons. L'impression groupée est incluse ; chaque membre voit ses propres factures sous «Mes factures».",
+        "it": "Crea fatture con parte di pagamento QR svizzera ed emetti le quote come ciclo di fatturazione per l'intero esercizio – hocX individua i membri interessati in tempo reale tramite un elenco o una funzione, con protezione dai duplicati. La stampa in blocco è inclusa; ogni membro vede le proprie fatture sotto «Le mie fatture»."
       }
     },
     {
@@ -30,38 +57,24 @@
         "it": "Riconciliazione bancaria e solleciti di pagamento"
       },
       "text": {
-        "de": "Importieren Sie den Kontoauszug Ihrer Bank (camt.053/054); hocX ordnet die Zahlungen den offenen Rechnungen zu. Sichere Treffer bucht hocX auf Wunsch automatisch, der Rest kommt übersichtlich zur Kasse. Für überfällige Rechnungen schlägt hocX Zahlungserinnerungen vor – ohne Gebühren.",
+        "de": "Importiere den Kontoauszug deiner Bank (camt.053/054); hocX ordnet die Zahlungen den offenen Rechnungen zu. Sichere Treffer bucht hocX auf Wunsch automatisch, der Rest kommt übersichtlich zur Kasse. Für überfällige Rechnungen schlägt hocX Zahlungserinnerungen vor – ohne Gebühren.",
         "en": "Import your bank statement (camt.053/054); hocX matches the payments to open invoices. Clear matches can be booked automatically, the rest is presented clearly to the treasurer. For overdue invoices hocX proposes payment reminders – without fees.",
-        "fr": "Importez le relevé de votre banque (camt.053/054) ; hocX rapproche les paiements des factures ouvertes. Les correspondances sûres peuvent être comptabilisées automatiquement, le reste est présenté clairement à la caisse. Pour les factures en retard, hocX propose des rappels de paiement – sans frais.",
-        "it": "Importi l'estratto conto della sua banca (camt.053/054); hocX abbina i pagamenti alle fatture aperte. Le corrispondenze sicure possono essere contabilizzate automaticamente, il resto viene presentato chiaramente alla cassa. Per le fatture scadute hocX propone solleciti di pagamento – senza spese."
+        "fr": "Importe le relevé de ta banque (camt.053/054) ; hocX rapproche les paiements des factures ouvertes. Les correspondances sûres peuvent être comptabilisées automatiquement, le reste est présenté clairement à la caisse. Pour les factures en retard, hocX propose des rappels de paiement – sans frais.",
+        "it": "Importa l'estratto conto della tua banca (camt.053/054); hocX abbina i pagamenti alle fatture aperte. Le corrispondenze sicure possono essere contabilizzate automaticamente, il resto viene presentato chiaramente alla cassa. Per le fatture scadute hocX propone solleciti di pagamento – senza spese."
       }
     },
     {
       "title": {
-        "de": "Mitgliederdatenbank: Kontaktangaben und Funktionen übernehmen",
-        "en": "Membership database: take over contact details and functions",
-        "fr": "Base des membres : reprendre coordonnées et fonctions",
-        "it": "Banca dati dei membri: riprendere recapiti e funzioni"
+        "de": "Zahlungsaufträge fürs E-Banking",
+        "en": "Payment orders for e-banking",
+        "fr": "Ordres de paiement pour l'e-banking",
+        "it": "Ordini di pagamento per l'e-banking"
       },
       "text": {
-        "de": "Eine Verbindung zu MiData, jubla.db oder cevi.db kann jetzt – je Feld zuschaltbar und ab Werk aus – Übername, Adresse, Telefon und Geburtsdatum der Mitglieder übernehmen; diese Angaben werden dann in der Mitgliederdatenbank gepflegt. Zusätzlich lassen sich Rollen als Einträge der Funktions-Liste führen, mit den aktuellen Personen und dem Beginn aus der Datenbank.",
-        "en": "A connection to MiData, jubla.db or cevi.db can now take over members' nickname, address, phone and date of birth – switchable per field and off by default; these details are then maintained in the membership database. Roles can also appear as entries of the functions list, with the current people and the start date from the database.",
-        "fr": "Une connexion à MiData, jubla.db ou cevi.db peut désormais reprendre le surnom, l'adresse, le téléphone et la date de naissance des membres – activable par champ et désactivé par défaut ; ces données sont alors gérées dans la base des membres. Les rôles peuvent aussi figurer comme entrées de la liste des fonctions, avec les personnes actuelles et la date de début issue de la base.",
-        "it": "Una connessione a MiData, jubla.db o cevi.db può ora riprendere soprannome, indirizzo, telefono e data di nascita dei membri – attivabile per campo e di default disattivato; questi dati sono poi gestiti nella banca dati dei membri. I ruoli possono inoltre comparire come voci della lista delle funzioni, con le persone attuali e la data d'inizio dalla banca dati."
-      }
-    },
-    {
-      "title": {
-        "de": "Mitgliederliste: Spalten, Filter, Gruppen und verschlüsselter Export",
-        "en": "Member list: columns, filters, groups and encrypted export",
-        "fr": "Liste des membres : colonnes, filtres, groupes et export chiffré",
-        "it": "Elenco membri: colonne, filtri, gruppi ed esportazione cifrata"
-      },
-      "text": {
-        "de": "Die Mitgliederliste zeigt frei wählbare Spalten, filtert je Spalte, gruppiert nach Funktionen oder Listen und kann auf einen Stichtag umschalten. Die Liste lässt sich als Excel oder CSV in einem passwortgeschützten ZIP exportieren. Der Import kann bestehende Mitglieder abgleichen und aktualisieren.",
-        "en": "The member list shows freely chosen columns, filters per column, groups by functions or lists and can switch to an as-of date. The list exports as Excel or CSV in a password-protected ZIP. The import can match and update existing members.",
-        "fr": "La liste des membres affiche des colonnes au choix, filtre par colonne, regroupe par fonctions ou listes et peut basculer sur une date de référence. La liste s’exporte en Excel ou CSV dans un ZIP protégé par mot de passe. L’import peut rapprocher et mettre à jour les membres existants.",
-        "it": "L’elenco membri mostra colonne a scelta, filtra per colonna, raggruppa per funzioni o elenchi e può passare a una data di riferimento. L’elenco si esporta in Excel o CSV in uno ZIP protetto da password. L’importazione può confrontare e aggiornare i membri esistenti."
+        "de": "Offene Rechnungen und Auslagen bündelst du zu einem Zahlungsauftrag und lädst ihn als pain.001-Datei (ISO 20022) in dein E-Banking hoch. hocX erzeugt nur die Datei und sendet nie selbst etwas an die Bank.",
+        "en": "Bundle open invoices and expenses into a payment order and upload it as a pain.001 file (ISO 20022) to your e-banking. hocX only creates the file and never sends anything to the bank itself.",
+        "fr": "Regroupe factures ouvertes et dépenses en un ordre de paiement et téléverse-le comme fichier pain.001 (ISO 20022) dans ton e-banking. hocX ne fait que créer le fichier et n'envoie jamais rien à la banque lui-même.",
+        "it": "Raggruppa fatture aperte e spese in un ordine di pagamento e caricalo come file pain.001 (ISO 20022) nel tuo e-banking. hocX crea solo il file e non invia mai nulla alla banca per conto proprio."
       }
     },
     {
@@ -72,10 +85,94 @@
         "it": "Ricevute: riconoscere importo, data e testo in locale"
       },
       "text": {
-        "de": "Beim Erfassen einer Buchung aus einem Beleg-Foto oder -PDF liest hocX Betrag, Datum und Lieferant lokal auf dem Server aus und schlägt sie im Formular vor. Keine externe KI, nichts verlässt den Server, nichts wird gespeichert; die Vorschläge sind editierbar, prüfen und buchen bleibt bei dir.",
-        "en": "When recording a transaction from a receipt photo or PDF, hocX reads the amount, date and vendor locally on the server and suggests them in the form. No external AI, nothing leaves the server, nothing is stored; the suggestions are editable, checking and booking stay with you.",
-        "fr": "Lors de la saisie d’une écriture à partir d’une photo ou d’un PDF de justificatif, hocX lit le montant, la date et le fournisseur localement sur le serveur et les propose dans le formulaire. Pas d’IA externe, rien ne quitte le serveur, rien n’est enregistré ; les propositions sont modifiables, la vérification et la comptabilisation restent de votre ressort.",
-        "it": "Quando registri una transazione da una foto o un PDF di una ricevuta, hocX legge importo, data e fornitore localmente sul server e li propone nel modulo. Nessuna IA esterna, nulla lascia il server, nulla viene salvato; le proposte sono modificabili, verifica e registrazione restano a te."
+        "de": "Beim Buchen aus einem Beleg-Foto oder -PDF liest hocX Betrag, Datum und Lieferant lokal auf dem Server aus und schlägt sie im Formular vor. Keine externe KI, nichts verlässt den Server, nichts wird gespeichert; prüfen und buchen bleibt bei dir.",
+        "en": "When booking from a receipt photo or PDF, hocX reads the amount, date and vendor locally on the server and suggests them in the form. No external AI, nothing leaves the server, nothing is stored; checking and booking stay with you.",
+        "fr": "Lors de la saisie à partir d'une photo ou d'un PDF de justificatif, hocX lit le montant, la date et le fournisseur localement sur le serveur et les propose dans le formulaire. Pas d'IA externe, rien ne quitte le serveur, rien n'est enregistré ; la vérification et la comptabilisation restent de ton ressort.",
+        "it": "Durante la registrazione da una foto o un PDF di una ricevuta, hocX legge importo, data e fornitore localmente sul server e li propone nel modulo. Nessuna IA esterna, nulla lascia il server, nulla viene salvato; verifica e registrazione restano a te."
+      }
+    },
+    {
+      "title": {
+        "de": "Abschreibungen, Umbuchungen und Kassenübergabe",
+        "en": "Depreciation, transfers and cash handover",
+        "fr": "Amortissements, virements internes et remise de caisse",
+        "it": "Ammortamenti, giroconti e consegna della cassa"
+      },
+      "text": {
+        "de": "Erfasse Anlagen mit linearem Abschreibungsplan (voll oder anteilig im Anschaffungsjahr). Buche zwischen Konten und zwischen Büchern um, und übergib eine Kasse mit einem Assistenten, der den Saldo zum Stichtag festhält.",
+        "en": "Record assets with a straight-line depreciation schedule (full or pro rata in the year of purchase). Transfer between accounts and between books, and hand over a cash box with a wizard that records the balance as of the handover date.",
+        "fr": "Saisis des immobilisations avec un plan d'amortissement linéaire (complet ou prorata l'année d'achat). Effectue des virements entre comptes et entre livres, et remets une caisse à l'aide d'un assistant qui fige le solde à la date de remise.",
+        "it": "Registra i beni con un piano di ammortamento lineare (intero o pro rata nell'anno d'acquisto). Effettua giroconti tra conti e tra libri, e consegna una cassa con una procedura guidata che fissa il saldo alla data di consegna."
+      }
+    },
+    {
+      "title": {
+        "de": "Berichte, Jahresrechnung und Finanz-Diagramme",
+        "en": "Reports, annual accounts and finance charts",
+        "fr": "Rapports, comptes annuels et graphiques financiers",
+        "it": "Rapporti, conti annuali e grafici finanziari"
+      },
+      "text": {
+        "de": "Bilanz, Erfolgsrechnung, Auswertung je Gruppe und eine Gesamtsicht über mehrere Bücher stehen bereit, dazu die Jahresrechnung als PDF und der Export (zum Beispiel für Banana). Finanz-Diagramme zeigen den Verlauf auf der Statistikseite, im Protokoll und im Dokument-Studio.",
+        "en": "Balance sheet, income statement, a breakdown per group and a consolidated view across several books are available, plus the annual accounts as a PDF and the export (for example for Banana). Finance charts show the trend on the statistics page, in the minutes and in the document studio.",
+        "fr": "Bilan, compte de résultat, analyse par groupe et vue d'ensemble sur plusieurs livres sont disponibles, ainsi que les comptes annuels en PDF et l'export (par exemple pour Banana). Des graphiques financiers montrent l'évolution sur la page des statistiques, dans le procès-verbal et dans le studio de documents.",
+        "it": "Sono disponibili bilancio, conto economico, analisi per gruppo e una vista complessiva su più libri, oltre ai conti annuali in PDF e all'esportazione (per esempio per Banana). I grafici finanziari mostrano l'andamento nella pagina delle statistiche, nel verbale e nello studio documenti."
+      }
+    },
+    {
+      "title": {
+        "de": "Finanzzahlen im Assistenten und 10-Jahre-Aufbewahrung",
+        "en": "Finance figures in the assistant and 10-year retention",
+        "fr": "Chiffres financiers dans l'assistant et conservation sur 10 ans",
+        "it": "Cifre finanziarie nell'assistente e conservazione per 10 anni"
+      },
+      "text": {
+        "de": "Auf Wunsch beantwortet der KI-Assistent Fragen zu aggregierten Finanzzahlen – Beträge und Namen immer nur pseudonymisiert, nie einzelne Buchungen. Finanzdaten werden zehn Jahre aufbewahrt; beim Löschen einer Organisation sichert ein verschlüsseltes Finanzarchiv Journal, Jahresrechnung, Rechnungen und Belege.",
+        "en": "On request the AI assistant answers questions about aggregated finance figures – amounts and names always only pseudonymised, never individual entries. Finance data is kept for ten years; when an organisation is deleted, an encrypted finance archive secures the journal, annual accounts, invoices and receipts.",
+        "fr": "Sur demande, l'assistant IA répond à des questions sur des chiffres financiers agrégés – montants et noms toujours uniquement pseudonymisés, jamais des écritures individuelles. Les données financières sont conservées dix ans ; lors de la suppression d'une organisation, une archive financière chiffrée sauvegarde le journal, les comptes annuels, les factures et les justificatifs.",
+        "it": "Su richiesta, l'assistente IA risponde a domande su cifre finanziarie aggregate – importi e nomi sempre solo pseudonimizzati, mai singole registrazioni. I dati finanziari sono conservati per dieci anni; alla cancellazione di un'organizzazione, un archivio finanziario cifrato salva il giornale, i conti annuali, le fatture e le ricevute."
+      }
+    },
+    {
+      "title": {
+        "de": "Anmeldung zu Terminen als Aufgabe",
+        "en": "Signing up for events as a task",
+        "fr": "Inscription aux rendez-vous comme tâche",
+        "it": "Iscrizione agli appuntamenti come compito"
+      },
+      "text": {
+        "de": "Teilnehmende melden sich direkt über ihre Aufgaben und das Dashboard an oder ab. Pro Termin lassen sich ein Anmeldeschluss und die Sichtbarkeit der Liste festlegen; die Leitung kann nachtragen.",
+        "en": "Participants sign up or off directly via their tasks and the dashboard. Per event you can set a registration deadline and the visibility of the list; the leadership can add entries afterwards.",
+        "fr": "Les participants s'inscrivent ou se désinscrivent directement via leurs tâches et le tableau de bord. Par rendez-vous, on peut définir un délai d'inscription et la visibilité de la liste ; les responsables peuvent compléter après coup.",
+        "it": "I partecipanti si iscrivono o si disdicono direttamente tramite i loro compiti e la dashboard. Per ogni appuntamento si possono impostare un termine d'iscrizione e la visibilità dell'elenco; i responsabili possono aggiungere in seguito."
+      }
+    },
+    {
+      "title": {
+        "de": "Abschluss-Check für Protokolle",
+        "en": "Close check for protocols",
+        "fr": "Contrôle à la clôture des procès-verbaux",
+        "it": "Controllo alla chiusura dei verbali"
+      },
+      "text": {
+        "de": "Vor dem Abschliessen zeigt hocX eine ruhige Zeile «n Hinweise»: Pendenz ohne Frist, Anwesenheit nicht erfasst, Termin im Text ohne Termin im Kalender. Termin und Pendenz direkt aus der Karte anlegen, Hinweise ignorieren (mit Rückgängig) – nur Empfehlungen, nie blockierend, alles lokal ohne KI.",
+        "en": "Before finishing, hocX shows a calm line «n notes»: todo without due date, attendance not recorded, event in the text without a calendar event. Create the event or todo straight from the card, ignore notes (with undo) – recommendations only, never blocking, all local without AI.",
+        "fr": "Avant la clôture, hocX affiche une ligne discrète «n remarques» : tâche sans échéance, présences non saisies, rendez-vous dans le texte sans rendez-vous au calendrier. Crée le rendez-vous ou la tâche directement depuis la carte, ignore les remarques (avec annulation) – simples recommandations, jamais bloquantes, tout en local sans IA.",
+        "it": "Prima di concludere, hocX mostra una riga discreta «n avvisi»: compito senza scadenza, presenze non registrate, appuntamento nel testo senza appuntamento nel calendario. Crea l'appuntamento o il compito direttamente dalla scheda, ignora gli avvisi (con annulla) – solo raccomandazioni, mai bloccanti, tutto in locale senza IA."
+      }
+    },
+    {
+      "title": {
+        "de": "Mitgliederdatenbank und Mitgliederliste",
+        "en": "Membership database and member list",
+        "fr": "Base des membres et liste des membres",
+        "it": "Banca dati dei membri ed elenco membri"
+      },
+      "text": {
+        "de": "Eine Verbindung zu MiData, jubla.db oder cevi.db übernimmt – je Feld zuschaltbar – Adresse, Telefon, Übername und Geburtsdatum und führt Funktionen als Liste. Die Mitgliederliste zeigt frei wählbare Spalten, filtert und gruppiert, schaltet auf einen Stichtag um und exportiert als Excel oder CSV in einem passwortgeschützten ZIP.",
+        "en": "A connection to MiData, jubla.db or cevi.db takes over – switchable per field – address, phone, nickname and date of birth, and keeps functions as a list. The member list shows freely chosen columns, filters and groups, switches to an as-of date and exports as Excel or CSV in a password-protected ZIP.",
+        "fr": "Une connexion à MiData, jubla.db ou cevi.db reprend – activable par champ – adresse, téléphone, surnom et date de naissance, et gère les fonctions comme une liste. La liste des membres affiche des colonnes au choix, filtre et regroupe, bascule sur une date de référence et s'exporte en Excel ou CSV dans un ZIP protégé par mot de passe.",
+        "it": "Una connessione a MiData, jubla.db o cevi.db riprende – attivabile per campo – indirizzo, telefono, soprannome e data di nascita, e gestisce le funzioni come un elenco. L'elenco membri mostra colonne a scelta, filtra e raggruppa, passa a una data di riferimento e si esporta in Excel o CSV in uno ZIP protetto da password."
       }
     }
   ]

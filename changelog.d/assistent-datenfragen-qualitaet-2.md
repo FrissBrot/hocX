@@ -1,4 +1,0 @@
----
-rubrik: Behoben
----
-- **Assistent: Datenfragen sauberer beantwortet.** Mehrere Mängel aus dem echten Betrieb behoben: (1) Eingesetzte Angaben (Namen, Beträge) sind in der Antwort nur noch dezent hervorgehoben und einmal in der Fussnote erklärt – der Zusatz «(von hocX eingesetzt)» klebt nicht mehr hinter jedem Namen (barrierefrei über Titel/Beschreibung, hell und dunkel). (2) Auf «Was wurde an der Sitzung besprochen?» fasst der Assistent jetzt Traktanden, Beschlüsse und wichtigste Punkte zusammen und nennt die Anwesenheit nur knapp als Zahl, statt die ganze Teilnehmerliste aufzuzählen. (3) «Welches ist das älteste Protokoll?» wird korrekt beantwortet (Protokolle lassen sich jetzt älteste zuerst auflisten). (4) Pendenzen lassen sich nach einem Stichwort im Aufgabentext durchsuchen («Wurde die Hütte reserviert?»); die Suche ist wie bei Protokollen auch unter Namensschutz sicher (Platzhalter werden aufgelöst, geratene Klarnamen nicht).
