@@ -523,7 +523,8 @@ def refresh(db: Session, request: Request) -> Response:
         record.dbsc_bound_at is None
         or not record.dbsc_session_id
         or not session_identifier
-        or not hmac.compare_digest(session_identifier, record.dbsc_session_id)
+        # Als Bytes vergleichen: der Header ist browserseitig frei, compare_digest wirft bei Nicht-ASCII-str TypeError
+        or not hmac.compare_digest(session_identifier.encode("utf-8"), record.dbsc_session_id.encode("utf-8"))
     ):
         # Veraltete DBSC-Sitzung des Browsers (z. B. nach Abmelden und neuer Anmeldung): nur diese
         # beenden, nie die aktuelle Sitzung bestrafen
