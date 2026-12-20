@@ -65,6 +65,13 @@ def _parse_joined_at(value: str) -> date | None:
         for fmt in _JOINED_AT_FORMATS:
             try:
                 parsed = datetime.strptime(value, fmt).date()
+                if "%y" in fmt:
+                    # Zweistellige Jahreszahl: strptime macht 65 zu 2065. Ein Eintritt liegt nie in
+                    # der Zukunft, gemeint ist das Jahrhundert davor.
+                    from app.services.todo_fine_service import today
+
+                    if parsed > today():
+                        parsed = parsed.replace(year=parsed.year - 100)
                 break
             except ValueError:
                 continue
