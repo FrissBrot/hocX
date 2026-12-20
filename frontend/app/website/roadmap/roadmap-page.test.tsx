@@ -65,10 +65,10 @@ describe("WebsiteRoadmapPage", () => {
     render(await WebsiteRoadmapPage());
     const total = document.querySelectorAll(".ws-rm-item").length;
     expect(total).toBe(allItems.length);
-    fireEvent.click(screen.getByRole("button", { name: "Finanzen" }));
-    expect(screen.getByRole("button", { name: "Finanzen" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Sitzungen" }));
+    expect(screen.getByRole("button", { name: "Sitzungen" }).getAttribute("aria-pressed")).toBe("true");
     const shown = document.querySelectorAll(".ws-rm-item").length;
-    expect(shown).toBe(allItems.filter((item) => item.area === "finanzen").length);
+    expect(shown).toBe(allItems.filter((item) => item.area === "sitzungen").length);
     expect(shown).toBeLessThan(total);
     expect(screen.getByRole("link", { name: "Sicherheitsseite" }).getAttribute("href")).toBe("/website/security");
     expect(screen.getAllByRole("link", { name: "Wunsch melden" })[0].getAttribute("href")).toMatch(new RegExp(`^mailto:${ROADMAP.contact_email}\\?subject=`));
