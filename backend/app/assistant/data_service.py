@@ -419,7 +419,11 @@ _NOT_A_COUNT = re.compile(
     rf"\b\d+\s+(?:{_UNITS})\b|^\s*\d{{1,2}}[.)]\s",
     re.IGNORECASE | re.MULTILINE,
 )
-_FREE_NUMBER = re.compile(r"(?<![\w.,'’])\d+(?:['’]\d{3})*(?:[.,]\d+)?(?![\w'’])")
+# Possessive Quantoren (\d++, *+): die Ziffernlaeufe werden nie zurueckgegeben. Das ist hier
+# verhaltensgleich (nach \d+ folgt nur ein Trennzeichen ' bzw. . , oder das Zeilenende, nie eine
+# weitere Ziffer), verhindert aber das polynomiale Backtracking (CodeQL py/polynomial-redos), wenn
+# auf einen langen Ziffernlauf ein Wortzeichen folgt und der abschliessende Negativ-Lookahead scheitert.
+_FREE_NUMBER = re.compile(r"(?<![\w.,'’])\d++(?:['’]\d{3})*+(?:[.,]\d++)?(?![\w'’])")
 _COUNT_QUESTION = re.compile(
     r"\b(?:wie\s+viele|wieviele|wie\s+oft|wie\s+hoch|anzahl|summe|quote|combien|nombre\s+de|taux|quant[ieoa]|"
     r"quante\s+volte|how\s+many|how\s+often|number\s+of|rate|prozent\w*|percent\w*|pourcentage|percentual\w*)\b",
