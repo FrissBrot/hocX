@@ -16,6 +16,8 @@ from app.schemas.fines import FinanceDecimal
 # Spalten sort_index/section_order_snapshot/render_order sind INTEGER; ohne Grenze scheiterte z. B.
 # 2**31 erst in PostgreSQL (DataError, 400 plus Fehlerprotokoll; Nachtlauf 2026-11-25).
 PgInteger = Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
+# sort_index hat zusätzlich einen CHECK (>= 0, ck_*_sort_nonneg): ein negativer Wert ergab ein generisches 400
+PgSortIndex = Annotated[int, Field(ge=0, le=2**31 - 1)]
 
 ProtocolStatus = Literal["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"]
 
@@ -504,7 +506,7 @@ class ProtocolTemplateChangesApplyRead(BaseModel):
 
 
 class ProtocolElementUpdate(BaseModel):
-    sort_index: PgInteger | None = None
+    sort_index: PgSortIndex | None = None
     section_name_snapshot: str | None = None
     section_order_snapshot: PgInteger | None = None
     is_required_snapshot: bool | None = None
@@ -552,7 +554,7 @@ class MatrixCellsUpdate(BaseModel):
 class ProtocolElementBlockUpdate(BaseModel):
     block_title_snapshot: str | None = None
     description_snapshot: str | None = None
-    sort_index: PgInteger | None = None
+    sort_index: PgSortIndex | None = None
     render_order: PgInteger | None = None
     is_required_snapshot: bool | None = None
     is_visible_snapshot: bool | None = None
