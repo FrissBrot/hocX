@@ -1002,7 +1002,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 break
             try:
                 payload = json.loads(raw)  # raw None (Binär-Frame) -> TypeError
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, RecursionError):
+                # RecursionError: tief verschachtelte Frames ("[[[[…") sind ungültige Eingabe, kein Programmfehler
                 continue
             msg_type = payload.get("type") if isinstance(payload, dict) else None
             field_key = payload.get("field_key") if isinstance(payload, dict) else None
