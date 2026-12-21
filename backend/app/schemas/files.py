@@ -929,6 +929,14 @@ _DATE_ONLY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _SHARE_EXPIRY_TZ = ZoneInfo("Europe/Zurich")
 
 
+def _sane_link_expiry(value: datetime | None) -> datetime | None:
+    """Ablauf nur in einem sinnvollen Bereich: ausserhalb von Jahr 1..9999 (nach Umrechnung in UTC)
+    scheitert der INSERT in der Datenbank (DataError, 500); der Rand 2000..2200 lässt Spielraum."""
+    if value is not None and not 2000 <= value.year <= 2200:
+        raise ValueError("Ablaufdatum liegt ausserhalb des zulässigen Bereichs")
+    return value
+
+
 class ShareLinkCreate(BaseModel):
     """Exactly one of file_ids/album_id must be set (files.py validates this) - a fixed
     selection vs. a "live" link that always shows an album's current contents."""
@@ -959,6 +967,8 @@ class ShareLinkCreate(BaseModel):
             return datetime.combine(value, time(23, 59, 59), tzinfo=_SHARE_EXPIRY_TZ)
         return value
 
+    _range = field_validator("expires_at", mode="after")(lambda cls, value: _sane_link_expiry(value))
+
     @model_validator(mode="after")
     def _unlimited_excludes_date(self) -> "ShareLinkCreate":
         if self.unlimited and self.expires_at is not None:
@@ -974,6 +984,7 @@ class ShareLinkExpiryUpdate(BaseModel):
     expires_at: datetime | None
 
     _date = field_validator("expires_at", mode="before")(ShareLinkCreate._date_means_end_of_swiss_day.__func__)
+    _range = field_validator("expires_at", mode="after")(lambda cls, value: _sane_link_expiry(value))
 
 
 class ShareLinkRead(BaseModel):
