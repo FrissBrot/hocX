@@ -395,17 +395,17 @@ export function FileDetailModal({
               )
             ) : null}
             {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary file-detail-footer-secondary">{t("detail.openNewTab")}</a> : null}
-            {moreItems.length > 0 ? (
-              <span className="file-detail-footer-more">
-                <ActionMenu items={moreItems} ariaLabel={t("detail.moreActions")} triggerClassName="button-secondary button-icon" />
-              </span>
-            ) : null}
             {/* Export einer anderen Sicht: kein Download, der nur mit 404 endete (1.12.2) */}
             {viewRestricted ? null : (
               <a href={downloadHref} download={confidential ? undefined : true} className="button-primary file-detail-footer-primary">
                 {pdf ? t("document.downloadPdf") : t("detail.downloadOriginalShort")}
               </a>
             )}
+            {moreItems.length > 0 ? (
+              <span className="file-detail-footer-more">
+                <ActionMenu items={moreItems} ariaLabel={t("detail.moreActions")} triggerClassName="button-secondary button-icon" />
+              </span>
+            ) : null}
           </div>
         </>
       )}

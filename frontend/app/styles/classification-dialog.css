@@ -225,3 +225,6 @@
 }
 
 .classification-card-body { display: grid; gap: var(--space-2); }
+
+/* Knopftexte nicht umbrechen, die Fussnote weicht (sonst wird «Stufe speichern» zweizeilig) */
+.classification-dialog .modal-footer-actions > button { white-space: nowrap; }

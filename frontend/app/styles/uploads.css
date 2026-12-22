@@ -1225,6 +1225,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  min-width: 0;
   min-height: 0;
   padding: var(--space-3);
 }
@@ -1232,6 +1233,7 @@
 .file-detail-preview-img {
   display: block;
   width: 100%;
+  min-width: 0;
   max-height: 100%;
   border-radius: var(--radius-sm);
   object-fit: contain;
@@ -1971,6 +1973,8 @@
   /* Vollbild-Blatt statt Bottom-Sheet (Design Nr. 101) */
   .modal-shell.file-detail-modal,
   body:has(.mobile-shell) .modal-shell.file-detail-modal {
+    /* Spalte nie breiter als das Blatt (Vorschaubild hat sonst seine Eigenbreite als Mindestbreite) */
+    grid-template-columns: minmax(0, 1fr);
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;
