@@ -24,7 +24,6 @@ from dataclasses import dataclass
 
 from fastapi import HTTPException
 from sqlalchemy import func, select, text
-from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -157,12 +156,9 @@ def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> lis
     query_text = tsquery_text(folded_terms(db, words))
     if query_text is None:
         return []
-    try:
-        with db.begin_nested():
-            candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
-    except DataError:
-        # Sicherheitsnetz: eine unerwartet ungültige tsquery ergibt «keine Treffer», nie einen 500
-        return []
+    # query_text enthält nur Buchstaben/Ziffern je Wort (folded_terms) - to_tsquery kann daran nicht
+    # scheitern (Security-Review B; Testfälle mit den Zeichen, die unaccent in Satzzeichen wandelt)
+    candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
     if not candidates:
         return []
     internal = {public_id: internal_id for internal_id, public_id in candidates}
