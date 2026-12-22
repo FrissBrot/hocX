@@ -180,3 +180,59 @@ describe("countFrequentTags", () => {
     expect(countFrequentTags(items)).toEqual(["B", "A"]);
   });
 });
+
+// Datei-Detail 1.19 (Design Nr. 101): Stufe mit Textknopf, «Link teilen» bei vertraulich gesperrt,
+// Hinweis «Nur Lesen», Verknüpfungen mit Projekt
+describe("FileDetailModal 1.19", () => {
+  beforeEach(() => {
+    browserApiFetchMock.mockReset();
+    showToastMock.mockReset();
+  });
+
+  it("zeigt «Stufe ändern» als eigenen Knopf neben der Stufe und öffnet den gemeinsamen Dialog", async () => {
+    browserApiFetchMock.mockResolvedValue(null);
+    render(<FileDetailModal item={makeItem({ classification: 1 })} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} canManage />);
+    fireEvent.click(screen.getByRole("button", { name: "Stufe ändern" }));
+    expect(await screen.findByRole("radio", { name: "Vertraulich" })).toBeInTheDocument();
+    expect(screen.getAllByText("programm.zip").length).toBeGreaterThan(1);
+  });
+
+  it("sperrt «Link teilen» bei vertraulichen Dateien mit Grund", () => {
+    browserApiFetchMock.mockResolvedValue(null);
+    const onShare = vi.fn();
+    render(<FileDetailModal item={makeItem({ classification: 2 })} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} canManage onShare={onShare} />);
+    const share = screen.getByRole("button", { name: /Link teilen/ });
+    expect(share).toHaveAttribute("aria-disabled", "true");
+    expect(share).toHaveAccessibleDescription("Vertrauliche Dateien lassen sich nicht über Links teilen.");
+    fireEvent.click(share);
+    expect(onShare).not.toHaveBeenCalled();
+    expect(screen.getByText(/Vertraulich: nur mit zweitem Faktor sichtbar/)).toBeInTheDocument();
+  });
+
+  it("ohne Schreibrecht: kein «Stufe ändern», Hinweis «Nur Lesen»", () => {
+    browserApiFetchMock.mockResolvedValue(null);
+    render(<FileDetailModal item={makeItem()} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} />);
+    expect(screen.queryByRole("button", { name: "Stufe ändern" })).not.toBeInTheDocument();
+    expect(screen.getByText(/^Nur Lesen\./)).toBeInTheDocument();
+  });
+
+  it("listet Verknüpfungen: Bezug, Element und das sichtbare Projekt", async () => {
+    browserApiFetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/metadata") ? { uploaded_by_name: "Timo Test", project: { id: "p", number: 7, title: "Sommerlager 2027" } } : null);
+    const onNavigate = vi.fn();
+    render(
+      <FileDetailModal
+        item={makeItem({ source: "submission_upload", ref_label: "Lagerabgabe", ref_href: "/submission-assignments/a", element_label: "Elternabend", element_date: "2026-10-03" })}
+        tagSuggestions={[]}
+        onClose={noop}
+        onNavigate={onNavigate}
+        onTagsSaved={noop}
+      />,
+    );
+    expect(await screen.findByText("Sommerlager 2027")).toBeInTheDocument();
+    expect(screen.getByText("Projekt · Nr. 7")).toBeInTheDocument();
+    expect(screen.getByText("Element · 03.10.2026")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lagerabgabe" }));
+    expect(onNavigate).toHaveBeenCalledWith("/submission-assignments/a");
+  });
+});

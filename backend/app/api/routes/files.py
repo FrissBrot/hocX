@@ -81,6 +81,7 @@ from app.schemas.files import (
     PhotoAnalysisProgress,
     SimilarityGroupList,
     StoredFileMetadata,
+    FileProjectRef,
     FileBulkCaptureDatePreview,
     FileBulkAssignTarget,
     FileBulkEventLink,
@@ -1816,7 +1817,21 @@ def get_stored_file_metadata(
         raise HTTPException(status_code=404, detail="Keine Metadaten verfügbar")
     if not _sees_location(user):
         metadata = metadata.model_copy(update={"gps": None})
+    metadata = _with_project(db, user, stored_file, metadata)
     return _with_upload_job(db, user, stored_file, metadata)
+
+
+def _with_project(db: Session, user: CurrentUser, stored_file: StoredFile, metadata: StoredFileMetadata) -> StoredFileMetadata:
+    """Verknüpfung «Projekt» (1.19): nur im eigenen Mandanten und nur, wenn die Person das Projekt sieht
+    (Feature und Projekt-Sicht wie an Buchungen, finance_project_service.project_labels)."""
+    if stored_file.project_id is None or stored_file.tenant_id != user.current_tenant_id:
+        return metadata
+    from app.services import finance_project_service
+
+    label = finance_project_service.project_labels(db, user, {stored_file.project_id}).get(stored_file.project_id)
+    if label is None:
+        return metadata
+    return metadata.model_copy(update={"project": FileProjectRef(id=label.public_id, number=label.number, title=label.title)})
 
 
 def _with_upload_job(db: Session, user: CurrentUser, stored_file: StoredFile, metadata: StoredFileMetadata) -> StoredFileMetadata:

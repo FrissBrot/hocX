@@ -1350,8 +1350,6 @@
   },
   "classification": {
     "open": "Klassifizierung: {level} – Details",
-    "modalTitle": "Klassifizierung",
-    "loading": "Wird geladen …",
     "loadFailed": "Die Klassifizierung konnte nicht geladen werden.",
     "levelHelp": {
       "public": "Öffentlich: darf auch ausserhalb der Organisation gezeigt werden.",
@@ -1373,12 +1371,8 @@
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",
     "legacyHint": "Enthält {reasons}. Das Protokoll stammt aus der Zeit vor der Klassifizierung und bleibt «Intern», bis es jemand hochstuft.",
     "minimumHint": "Mindeststufe aus dem Inhalt: «{level}». Tiefer geht es nur über die Ausnahme der Organisation.",
-    "label": "Stufe",
     "chooseHelp": "Hochstufen dürfen alle, die das Protokoll bearbeiten. Herabstufen braucht eine Begründung und die Bestätigung mit dem zweiten Faktor.",
     "finalHint": "Ein abgeschlossenes Protokoll behält seine Stufe (sie steht im PDF). Zum Ändern das Protokoll wieder öffnen.",
-    "lowerTitle": "Stufe senken",
-    "lowerDescription": "Danach lesen mehr Personen das Protokoll. Die Begründung wird mit deinem Namen gespeichert.",
-    "lowerConfirm": "Stufe senken",
     "stepUpDescription": "Bestätige das Senken der Stufe mit deinem zweiten Faktor.",
     "saved": "Klassifizierung gespeichert",
     "saveFailed": "Die Klassifizierung konnte nicht gespeichert werden.",
@@ -1396,14 +1390,8 @@
     "templateException": "Protokolle dürfen trotz Bussen oder Ein- und Austritten «Intern» bleiben",
     "templateExceptionHelp": "Nur möglich, wenn die Organisation das unter Zugriff › Sicherheit erlaubt.",
     "templateStepUp": "Bestätige die Änderung der Klassifizierung mit deinem zweiten Faktor.",
-    "reasonLabel": "Begründung",
-    "reasonPlaceholder": "Warum soll die Stufe tiefer sein?",
-    "lowerMfa": "Bestätigung mit dem zweiten Faktor.",
-    "optionHelp": {
-      "internal": "Lesen alle, die das Protokoll lesen dürfen.",
-      "confidential": "Nur Rollen mit «Vertraulich», mit zweitem Faktor."
-    },
-    "contactsJustChanged": "eben geändert: Kontaktspalten"
+    "contactsJustChanged": "eben geändert: Kontaktspalten",
+    "lowerLocked": "Senken dürfen nur Personen, die das Protokoll bearbeiten, und nur bis zur Mindeststufe aus dem Inhalt."
   },
   "editListAutosave": "Automatisch gespeichert",
   "editListDone": "Fertig",

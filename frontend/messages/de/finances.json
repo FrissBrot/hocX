@@ -840,7 +840,6 @@
     "exportFailed": "Der Export der Belege ist fehlgeschlagen.",
     "classify": "Stufe ändern",
     "classifyNamed": "Stufe von {name} ändern",
-    "classifyTitle": "Stufe des Belegs",
     "classifyStepUp": "Die Stufe eines Belegs senken",
     "classified": "Stufe des Belegs geändert.",
     "classifyHelp": "Belege sind «intern», solange du sie nicht auf «vertraulich» setzt. Vertrauliche Belege sehen und laden nur Personen mit entsprechender Stufe (und bestätigtem zweitem Faktor); sie fehlen sonst auch in der ZIP-Datei."

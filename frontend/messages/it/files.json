@@ -96,10 +96,23 @@
     "renameSave": "Salva",
     "renamedToast": "File rinominato.",
     "renameError": "Impossibile rinominare il file.",
-    "mimeHide": "Nascondi MIME",
     "trashConfirmHint": "{count, plural, =0 {} one {} other {Vengono spostate tutte le # versioni. }}Il ripristino è possibile per {days} giorni, poi l’eliminazione è definitiva.",
     "uploadJobLink": "tramite caricamento di {count, plural, one {1 file} other {# file}} ›",
-    "uploadJobLinkReconstructed": "tramite caricamento di {count, plural, one {1 file} other {# file}} (ricostruito) ›"
+    "uploadJobLinkReconstructed": "tramite caricamento di {count, plural, one {1 file} other {# file}} (ricostruito) ›",
+    "confidentialNote": "Confidenziale: visibile solo con il secondo fattore, mai tramite link, organizzazioni partner o Claude.",
+    "readOnlyNote": "Sola lettura. Puoi vedere e scaricare; possono modificare le persone con diritto di scrittura.",
+    "shareLockedConfidential": "I file confidenziali non si possono condividere tramite link.",
+    "shareLockedShort": "Condividi link (bloccato se confidenziale)",
+    "moreActions": "Altre azioni",
+    "linksTitle": "Collegamenti",
+    "projectNumber": "N. {number}",
+    "linkKind": {
+      "protocol": "Verbale",
+      "submission": "Consegna",
+      "reference": "Riferimento",
+      "element": "Elemento",
+      "project": "Progetto"
+    }
   },
   "table": {
     "columnName": "Nome",
@@ -226,7 +239,7 @@
     "previewProcessing": "La vista PDF è in fase di creazione …",
     "loadError": "Non è stato possibile caricare i dettagli del documento.",
     "viewPdf": "Vista PDF",
-    "viewText": "Testo estratto",
+    "viewText": "Testo riconosciuto",
     "olderVersion": "Viene mostrata la versione precedente {number}",
     "backToCurrent": "Torna all’attuale",
     "noPdf": "Per questo documento non esiste una vista PDF.",
@@ -257,7 +270,6 @@
     "historyLabel": "Versioni",
     "noPdfHint": "Il file originale resta disponibile.",
     "noText": "Nessun testo estratto disponibile",
-    "textHead": "Estratto · ricercabile",
     "textCopiedShort": "Copiato ✓",
     "autoRefresh": "La vista si aggiorna da sola.",
     "openPdfTitle": "Apri il PDF in una nuova scheda",
@@ -265,7 +277,10 @@
     "historyHint": "Ogni nuova stesura (p. es. una consegna corretta) viene salvata come versione. Fai clic su una versione per vederne la vista PDF a sinistra.",
     "viewRestricted": "Questo PDF contiene informazioni che il tuo ruolo non può vedere",
     "viewRestrictedHint": "Ad esempio le multe di altre persone o il saldo del conto. Nel verbale puoi creare un PDF nella tua vista.",
-    "noVersion": "Nessuna versione disponibile."
+    "noVersion": "Nessuna versione disponibile.",
+    "textSourceFile": "Fonte: testo dal file",
+    "textSourceOcr": "Fonte: riconoscimento testo (OCR)",
+    "textPages": "{count, plural, one {# pagina} other {# pagine}}"
   },
   "uploadResults": {
     "title": "Risultato del caricamento",
@@ -455,8 +470,6 @@
     "reasonLabel": "Motivazione",
     "cancel": "Annulla",
     "save": "Salva",
-    "lowerDescription": "In seguito più persone vedono i contenuti. La motivazione viene salvata con il tuo nome.",
-    "lowerConfirm": "Abbassa livello",
     "stepUpDescription": "Conferma l’abbassamento del livello con il tuo secondo fattore.",
     "savedToast": "{count, plural, one {Livello salvato per # file} other {Livello salvato per # file}}",
     "skippedToast": "{count, plural, one {# file segue il suo verbale o export e non è stato modificato} other {# file seguono il loro verbale o export e non sono stati modificati}}",
@@ -466,14 +479,12 @@
       "export": "Export di un documento: il livello deriva dal contenuto."
     },
     "albumAction": "Modifica livello",
-    "albumTitle": "Livello dell’album",
     "albumDescription": "Il livello determina chi vede l’album. Le immagini aggiunte all’album ricevono almeno questo livello (livello predefinito dell’album).",
     "albumApplyToItems": "Alzare anche le immagini già presenti nell’album",
     "albumStandardHint": "Le nuove immagini di questo album ricevono almeno questo livello.",
     "albumSavedToast": "Livello dell’album salvato",
     "albumSavedItemsToast": "{count, plural, one {Livello salvato, # immagine alzata} other {Livello salvato, # immagini alzate}}",
     "assignmentAction": "Modifica livello",
-    "assignmentTitle": "Livello della consegna",
     "assignmentDescription": "I file consegnati ricevono questo livello. «Confidenziale» non è raggiungibile tramite link di consegna né link personali: la consegna è allora possibile solo con accesso.",
     "assignmentSavedToast": "Livello della consegna salvato",
     "apiErrors": {
@@ -483,6 +494,40 @@
       "classification_mfa_required": "Per abbassare il livello devi aver effettuato l’accesso con il secondo fattore.",
       "classification_follows_context": "Questo file appartiene a un verbale o a un export e ne ha il livello.",
       "list_classification_bound": "La lista serve ancora come fonte (responsabili, consegna, matrice o una cerchia per voce). Rimuovi prima questo collegamento."
+    },
+    "saveLevel": "Salva livello",
+    "currentTag": "attuale",
+    "loading": "Caricamento …",
+    "lowerLocked": "Qui non puoi abbassare il livello. Chiedi a una persona che può gestire questo elemento.",
+    "reasonPlaceholder": "ad es. i dati personali sono stati rimossi",
+    "reasonHelp": "Obbligatoria per abbassare. In seguito più persone vedono i contenuti; la motivazione viene salvata con il tuo nome nel registro di audit.",
+    "mfaTitle": "Conferma con il secondo fattore",
+    "mfaText": "Al salvataggio hocX chiede se necessario la tua passkey o il codice.",
+    "blockedTitle": "Impossibile salvare",
+    "bindingName": "«{name}»",
+    "bindingKind": {
+      "responsible_column": "Colonna «Responsabili»",
+      "submission": "Consegna",
+      "circle_entries": "Cerchia per voce",
+      "matrix_source": "Matrice"
+    },
+    "card": {
+      "internal": {
+        "text": "Per tutti nell’organizzazione con accesso a quest’area.",
+        "points": {
+          "visible": "Visibile a tutti con il diritto sull’area",
+          "links": "Condivisibile tramite link, link di consegna e partner",
+          "ai": "Claude e l’assistente possono leggere il contenuto"
+        }
+      },
+      "confidential": {
+        "text": "Solo per i ruoli che vedono «Confidenziale».",
+        "points": {
+          "visible": "Visibile solo con autorizzazione e secondo fattore",
+          "links": "Mai tramite link, link di consegna o partner",
+          "ai": "Mai a Claude; l’assistente solo dopo conferma per ogni domanda"
+        }
+      }
     }
   }
 }

@@ -37,7 +37,7 @@ export function EventClassificationDialog({
     <ClassificationDialog
       open={open}
       onClose={onClose}
-      title={t("title")}
+      objectName={event.title}
       description={t("description")}
       current={event.classification ?? 1}
       levelHelp={(levelKey) => (levelKey === "confidential" ? t("levelHelp.confidential") : t("levelHelp.internal"))}

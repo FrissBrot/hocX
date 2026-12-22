@@ -37,7 +37,9 @@ export function ListClassificationDialog({
     <ClassificationDialog
       open
       onClose={onClose}
-      title={t("dialogTitle")}
+      objectName={definition.name}
+      canLower={definition.can_lower !== false}
+      lowerLockedReason={t("lowerLocked")}
       description={t("dialogDescription")}
       current={definition.classification ?? 1}
       levelHelp={(levelKey) => (levelKey === "confidential" ? t("levelHelpConfidential") : t("levelHelpInternal"))}

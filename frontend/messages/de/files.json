@@ -96,10 +96,23 @@
     "renameSave": "Speichern",
     "renamedToast": "Datei umbenannt.",
     "renameError": "Die Datei konnte nicht umbenannt werden.",
-    "mimeHide": "MIME ausblenden",
     "trashConfirmHint": "{count, plural, =0 {} one {} other {Alle # Versionen kommen mit. }}Wiederherstellen ist {days} Tage lang möglich, danach wird endgültig gelöscht.",
     "uploadJobLink": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} ›",
-    "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›"
+    "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›",
+    "confidentialNote": "Vertraulich: nur mit zweitem Faktor sichtbar, nie über Links, Partner-Organisationen oder Claude.",
+    "readOnlyNote": "Nur Lesen. Du kannst ansehen und herunterladen; ändern dürfen Personen mit Schreibrecht.",
+    "shareLockedConfidential": "Vertrauliche Dateien lassen sich nicht über Links teilen.",
+    "shareLockedShort": "Link teilen (bei vertraulich gesperrt)",
+    "moreActions": "Weitere Aktionen",
+    "linksTitle": "Verknüpfungen",
+    "projectNumber": "Nr. {number}",
+    "linkKind": {
+      "protocol": "Protokoll",
+      "submission": "Abgabe",
+      "reference": "Bezug",
+      "element": "Element",
+      "project": "Projekt"
+    }
   },
   "table": {
     "columnName": "Name",
@@ -226,7 +239,7 @@
     "previewProcessing": "Die PDF-Ansicht wird gerade erstellt …",
     "loadError": "Dokumentdetails konnten nicht geladen werden.",
     "viewPdf": "PDF-Ansicht",
-    "viewText": "Extrahierter Text",
+    "viewText": "Erkannter Text",
     "olderVersion": "Ältere Version {number} wird angezeigt",
     "backToCurrent": "Zur aktuellen",
     "noPdf": "Für dieses Dokument gibt es keine PDF-Ansicht.",
@@ -257,7 +270,6 @@
     "historyLabel": "Versionen",
     "noPdfHint": "Die Originaldatei ist weiterhin verfügbar.",
     "noText": "Kein extrahierter Text verfügbar",
-    "textHead": "Extrahiert · durchsuchbar",
     "textCopiedShort": "Kopiert ✓",
     "autoRefresh": "Die Ansicht aktualisiert sich selbst.",
     "openPdfTitle": "PDF in neuem Tab öffnen",
@@ -265,7 +277,10 @@
     "historyHint": "Jede neue Fassung (z. B. eine korrigierte Abgabe) wird als Version gespeichert. Klicke eine Version an, um ihre PDF-Ansicht links zu sehen.",
     "viewRestricted": "Dieses PDF enthält Angaben, die deine Rolle nicht sehen darf",
     "viewRestrictedHint": "Zum Beispiel Bussen anderer Personen oder den Kontostand. Im Protokoll kannst du ein PDF in deiner Ansicht erstellen.",
-    "noVersion": "Keine Version vorhanden."
+    "noVersion": "Keine Version vorhanden.",
+    "textSourceFile": "Quelle: Text aus der Datei",
+    "textSourceOcr": "Quelle: Texterkennung (OCR)",
+    "textPages": "{count, plural, one {# Seite} other {# Seiten}}"
   },
   "uploadResults": {
     "title": "Upload-Ergebnis",
@@ -455,8 +470,6 @@
     "reasonLabel": "Begründung",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "lowerDescription": "Danach sehen mehr Personen die Inhalte. Die Begründung wird mit deinem Namen gespeichert.",
-    "lowerConfirm": "Stufe senken",
     "stepUpDescription": "Bestätige das Senken der Stufe mit deinem zweiten Faktor.",
     "savedToast": "{count, plural, one {Stufe für # Datei gespeichert} other {Stufe für # Dateien gespeichert}}",
     "skippedToast": "{count, plural, one {# Datei folgt dem Protokoll oder Export und wurde nicht geändert} other {# Dateien folgen dem Protokoll oder Export und wurden nicht geändert}}",
@@ -466,14 +479,12 @@
       "export": "Export eines Dokuments: die Stufe ergibt sich aus dem Inhalt."
     },
     "albumAction": "Stufe ändern",
-    "albumTitle": "Stufe des Albums",
     "albumDescription": "Die Stufe bestimmt, wer das Album sieht. Bilder, die neu ins Album kommen, erhalten mindestens diese Stufe (Album-Standard).",
     "albumApplyToItems": "Bilder, die schon im Album sind, ebenfalls hochstufen",
     "albumStandardHint": "Neue Bilder in diesem Album erhalten mindestens diese Stufe.",
     "albumSavedToast": "Stufe des Albums gespeichert",
     "albumSavedItemsToast": "{count, plural, one {Stufe gespeichert, # Bild hochgestuft} other {Stufe gespeichert, # Bilder hochgestuft}}",
     "assignmentAction": "Stufe ändern",
-    "assignmentTitle": "Stufe der Abgabe",
     "assignmentDescription": "Die eingereichten Dateien erhalten diese Stufe. «Vertraulich» ist über Abgabe-Links und persönliche Links nicht erreichbar: Einreichen geht dann nur angemeldet.",
     "assignmentSavedToast": "Stufe der Abgabe gespeichert",
     "apiErrors": {
@@ -483,6 +494,40 @@
       "classification_mfa_required": "Zum Senken der Stufe musst du mit dem zweiten Faktor angemeldet sein.",
       "classification_follows_context": "Diese Datei gehört zu einem Protokoll oder Export und hat deren Stufe.",
       "list_classification_bound": "Die Liste dient noch als Quelle (Verantwortliche, Abgabe, Matrix oder Kreis je Eintrag). Zuerst diese Verbindung lösen."
+    },
+    "saveLevel": "Stufe speichern",
+    "currentTag": "aktuell",
+    "loading": "Wird geladen …",
+    "lowerLocked": "Senken darfst du hier nicht. Frage eine Person, die das Objekt verwalten darf.",
+    "reasonPlaceholder": "z. B. Personendaten wurden entfernt",
+    "reasonHelp": "Pflicht beim Senken. Danach sehen mehr Personen die Inhalte; die Begründung wird mit deinem Namen im Audit-Log gespeichert.",
+    "mfaTitle": "Bestätigung mit dem zweiten Faktor",
+    "mfaText": "Beim Speichern fragt hocX bei Bedarf nach deinem Passkey oder Code.",
+    "blockedTitle": "Speichern nicht möglich",
+    "bindingName": "«{name}»",
+    "bindingKind": {
+      "responsible_column": "Spalte «Verantwortliche»",
+      "submission": "Abgabe",
+      "circle_entries": "Kreis je Eintrag",
+      "matrix_source": "Matrix"
+    },
+    "card": {
+      "internal": {
+        "text": "Für alle in der Organisation mit Zugriff auf diesen Bereich.",
+        "points": {
+          "visible": "Sichtbar für alle mit Bereichsrecht",
+          "links": "Über Links, Abgabe-Links und Partner teilbar",
+          "ai": "Claude und der Assistent dürfen den Inhalt lesen"
+        }
+      },
+      "confidential": {
+        "text": "Nur für Rollen, die «Vertraulich» sehen.",
+        "points": {
+          "visible": "Nur mit Freigabe und zweitem Faktor sichtbar",
+          "links": "Nie über Links, Abgabe-Links oder Partner",
+          "ai": "Nie an Claude; der Assistent nur nach Bestätigung je Frage"
+        }
+      }
     }
   }
 }

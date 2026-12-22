@@ -349,8 +349,7 @@ export function ReceiptList({ transactionId, canWrite, onCountChange, basePath =
       {classifying ? (
         <ClassificationDialog
           open
-          title={t("receipts.classifyTitle")}
-          description={classifying.file_name}
+          objectName={classifying.file_name}
           current={classifying.classification}
           onClose={() => setClassifying(null)}
           onSubmit={(level, reason) => classify(classifying, level, reason)}

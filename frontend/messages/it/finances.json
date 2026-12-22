@@ -840,7 +840,6 @@
     "exportFailed": "L’esportazione dei giustificativi non è riuscita.",
     "classify": "Modifica livello",
     "classifyNamed": "Modifica il livello di {name}",
-    "classifyTitle": "Livello della ricevuta",
     "classifyStepUp": "Abbassare il livello di una ricevuta",
     "classified": "Livello della ricevuta modificato.",
     "classifyHelp": "Le ricevute sono «interne» finché non le imposti su «confidenziale». Solo le persone con il livello corrispondente (e un secondo fattore verificato) vedono e scaricano le ricevute confidenziali; altrimenti mancano anche nel file ZIP."

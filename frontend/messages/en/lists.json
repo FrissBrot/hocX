@@ -471,7 +471,6 @@
     "change": "Change level",
     "confidentialSwitch": "Confidential",
     "confidentialHelp": "Only people whose role sees «Confidential» and who signed in with the second factor see the list. The AI assistant, the connector and the submission box never reach it.",
-    "dialogTitle": "Level of the list",
     "dialogDescription": "Internal or confidential. Anyone who edits lists may raise the level; only people who manage the settings may lower it, with a reason and the second factor.",
     "levelHelpInternal": "Internal: visible to everyone who sees lists.",
     "levelHelpConfidential": "Confidential: visible only to people with the «Confidential» level and the second factor. Otherwise the list is missing everywhere (lists, profile, search, Document Studio). It cannot serve as a source for responsible people, submissions, matrix columns or circle names. Minutes with a block from the list become confidential.",
@@ -480,7 +479,8 @@
     "saved": "Level saved.",
     "reviewHint": "Check whether confidential",
     "reviewHintText": "The list has columns with sensitive details (e.g. phone, address, health). Check whether it should be confidential.",
-    "confidentialNoResponsible": "Confidential lists have no «Responsible» column."
+    "confidentialNoResponsible": "Confidential lists have no «Responsible» column.",
+    "lowerLocked": "Only people who manage the settings may lower the level."
   },
   "apiErrors": {
     "list_confidential_source": "A confidential list cannot be chosen as a source here.",
