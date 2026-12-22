@@ -8249,7 +8249,6 @@
         "time_tracking (lesen)"
       ],
       "branches": [
-        "time.approve",
         "time.manage",
         "time.read_all"
       ]
@@ -8318,6 +8317,9 @@
       ],
       "features": [
         "time_tracking"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "POST /api/time/activities/{activity_id}/restore": {

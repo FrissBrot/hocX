@@ -1506,7 +1506,6 @@
   "timeExport": {
     "col": {
       "activity": "Attività",
-      "amount": "Importo",
       "billable": "Fatturabile",
       "date": "Data",
       "description": "Testo",

@@ -458,11 +458,10 @@ def _person_for(db: Session, user: CurrentUser, access: EntryAccess, project: Pr
             raise TimeError("person_not_found", field="person_id", status=404)
         return person
     person = public_id_service.get_by_public_id(db, AppUser, public_id, tenant_id=user.current_tenant_id)
-    if person is None or not access.leads(project):
+    # Wer sich anmelden kann, erfasst selbst; Ausgetretene bekommen keine neue Zeit. Alles dieselbe 404, damit die
+    # Auswahl kein Orakel über Konten ist (Security-Review P6 L5).
+    if person is None or not access.leads(project) or person.login_enabled or not person.is_active or person.has_left:
         raise TimeError("person_not_found", field="person_id", status=404)
-    if person.login_enabled or not person.is_active or person.has_left:
-        # Wer sich anmelden kann, erfasst selbst; Ausgetretene bekommen keine neue Zeit
-        raise TimeError("person_has_login", field="person_id", status=409)
     return person
 
 
@@ -526,8 +525,14 @@ def _prepare(db: Session, user: CurrentUser, access: EntryAccess, values: dict[s
         project = _trackable_project(db, access, user, values["project_id"])
     elif entry is not None:
         project = db.get(Project, entry.project_id)
-        if project is None or project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
+        # Dieselben Regeln wie beim Wählen: nicht mehr sichtbare Projekte (Kreis, Stufe) nehmen keine Änderung an
+        if project is None or not access.scope.allows(project):
+            raise TimeError("project_not_found", field="project_id", status=404)
+        if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
             raise TimeError("project_not_open", field="project_id", status=409)
+        project_type = db.get(ProjectType, project.project_type_id)
+        if project_type is None or not project_type.time_enabled:
+            raise TimeError("time_off_for_project", field="project_id", status=409)
     else:
         raise TimeError("required", field="project_id")
     if "activity_id" in values:
@@ -556,29 +561,48 @@ def _prepare(db: Session, user: CurrentUser, access: EntryAccess, values: dict[s
     return _Draft(project, activity, work_date, minutes, start, end, pause, billable, description)
 
 
-def _apply_draft(db: Session, entry: TimeEntry, draft: _Draft) -> list[str]:
-    unit = int(settings_for(db, entry.tenant_id).rounding_unit)
+_INPUT_FIELDS = ("project_id", "activity_type_id", "work_date", "minutes", "start_time", "end_time", "break_minutes", "billable",
+                 "description")
+
+
+def _apply_draft(db: Session, entry: TimeEntry, draft: _Draft, *, refresh_rate: bool = True) -> list[str]:
+    """Eingaben übernehmen. Gibt nur geänderte **Eingabefelder** zurück (eine Änderung ohne neue Eingabe ist
+    keine Änderung). Snapshot-Regel: Rundungseinheit und gerundete Minuten werden nur neu bestimmt, wenn sich die
+    Minuten ändern (oder bei der Neuanlage) - eine spätere Umstellung der Einheit wirkt nie rückwirkend. Der Satz
+    wird im Entwurf bei jeder Änderung neu bestimmt (``refresh_rate``), bei der Korrektur nur, wenn Projekt,
+    Tätigkeit oder Datum wechseln."""
     target = {
         "project_id": draft.project.id, "activity_type_id": draft.activity.id, "work_date": draft.work_date,
         "minutes": draft.minutes, "start_time": draft.start_time, "end_time": draft.end_time,
         "break_minutes": draft.break_minutes, "billable": draft.billable, "description": draft.description,
-        "rounding_unit": unit, "rounded_minutes": time_math.round_minutes(draft.minutes, unit),
-        "rate_rappen": resolve_rate(db, draft.activity, draft.project, draft.work_date),
     }
-    changed = [key for key, value in target.items() if getattr(entry, key) != value]
+    changed = [key for key in _INPUT_FIELDS if getattr(entry, key) != target[key]]
+    new_entry = entry.id is None
+    if not new_entry and not changed:
+        return []
     for key in changed:
         setattr(entry, key, target[key])
+    if new_entry or "minutes" in changed:
+        unit = int(settings_for(db, entry.tenant_id).rounding_unit)
+        entry.rounding_unit = unit
+        entry.rounded_minutes = time_math.round_minutes(draft.minutes, unit)
+        if not new_entry:
+            changed.append("rounded_minutes")
+    if new_entry or refresh_rate or {"project_id", "activity_type_id", "work_date"} & set(changed):
+        rate = resolve_rate(db, draft.activity, draft.project, draft.work_date)
+        if not new_entry and rate != entry.rate_rappen:
+            changed.append("rate_rappen")
+        entry.rate_rappen = rate
     return changed
 
 
 def _may_edit(access: EntryAccess, entry: TimeEntry, project: Project | None) -> bool:
-    """Ändern im Entwurf/Zurückgewiesen: die Person selbst (mit ``time.track``), wer für sie erfasst hat, oder die
-    Leitung des Projekts bei Personen ohne Konto-Login (Erfassung für andere)."""
+    """Ändern im Entwurf/Zurückgewiesen: die Person selbst (mit ``time.track``) oder - bei Erfassung für eine Person
+    ohne Login - nur wer den Eintrag erfasst hat, solange sie das Projekt leitet. Eine andere Leitung ändert ihn
+    nicht (sonst könnte sie Werte setzen und danach selbst freigeben, Security-Review P6 M1)."""
     if entry.person_user_id is not None and entry.person_user_id == access.user_id:
         return access.can_track
-    if entry.entered_by is not None and entry.entered_by == access.user_id and entry.entered_by != entry.person_user_id:
-        return access.leads(project)
-    return access.leads(project) and entry.entered_by != entry.person_user_id
+    return entry.entered_by is not None and entry.entered_by == access.user_id and access.leads(project)
 
 
 def _check_moved_proxy(access: EntryAccess, entry: TimeEntry, project: Project) -> None:
@@ -665,7 +689,8 @@ def _load_batch(db: Session, user: CurrentUser, access: EntryAccess, ids: list[u
 
 
 def _is_self(access: EntryAccess, entry: TimeEntry) -> bool:
-    return access.user_id in (entry.person_user_id, entry.entered_by)
+    """Eigene Zeit: selbst die Person, selbst erfasst oder selbst eingereicht."""
+    return access.user_id in (entry.person_user_id, entry.entered_by, entry.submitted_by)
 
 
 def _approve(db: Session, entry: TimeEntry, project: Project, actor_id: int | None) -> None:
@@ -689,7 +714,9 @@ def submit(db: Session, user: CurrentUser, ids: list[uuid.UUID]) -> dict[str, in
             raise TimeError("not_submittable", field="entry_ids", status=409)
         if not _may_edit(access, entry, project):
             raise TimeError("not_allowed", status=403)
-        if project is None or project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
+        if project is None or not access.scope.allows(project):
+            raise TimeError("entry_not_found", field="entry_ids", status=404)
+        if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
             raise TimeError("project_not_open", field="entry_ids", status=409)
         _check_open_month(db, entry.tenant_id, entry.work_date)
         entry.submitted_at = now
@@ -785,7 +812,7 @@ def correct(db: Session, user: CurrentUser, entry: TimeEntry, *, values: dict[st
         # Umhängen nur in ein Projekt, das die Korrigierende ebenfalls leitet
         raise TimeError("project_not_found", field="project_id", status=404)
     _check_open_month(db, entry.tenant_id, previous_date, draft.work_date)
-    changed = _apply_draft(db, entry, draft)
+    changed = _apply_draft(db, entry, draft, refresh_rate=False)
     if not changed:
         return []
     entry.corrected_at = datetime.now(UTC)
@@ -916,6 +943,7 @@ class Report:
     projects: dict[int, Project]
     activities: dict[int, ActivityType]
     people: dict[int, tuple[uuid.UUID | None, str]]
+    scope: project_service.ProjectScope
 
 
 # Standard der Auswertung: alles ausser Zurückgewiesenem
@@ -950,12 +978,14 @@ def report(db: Session, user: CurrentUser, flt: EntryFilter, group_by: str) -> R
                                   minutes=int(row.rounded_minutes), rate_rappen=int(row.rate_rappen), billable=bool(row.billable)))
     summary = time_math.summarize(rows, group_by)
     return Report(summary=summary, amounts_visible=amounts_visible, projects=projects,
-                  activities=_activities(db, tenant_id, {row.activity_type_id for row in entries}), people=people)
+                  activities=_activities(db, tenant_id, {row.activity_type_id for row in entries}), people=people,
+                  scope=access.scope)
 
 
 def export_rows(db: Session, user: CurrentUser, flt: EntryFilter, strings: dict[str, str]) -> tuple[list[list[Any]], bool]:
-    """Tabelle für den CSV-/Excel-Export (Kopfzeile + Zeilen). Satz/Betrag-Spalten nur, wenn alle Zeilen sie
-    zeigen dürfen. Betrag je Zeile informativ (Rundungsstelle 2 je Eintrag); massgeblich ist die Auswertung."""
+    """Tabelle für den CSV-/Excel-Export (Kopfzeile + Zeilen). Die Satz-Spalte nur, wenn alle Zeilen sie zeigen
+    dürfen. Bewusst ohne Betrag je Zeile: einzeln gerundete Beträge summierten sich anders als die Auswertung
+    und die Rechnung (Rundung je Position, ``time_math``)."""
     access = access_for(db, user)
     entries = list(db.scalars(_filtered(access, flt).order_by(TimeEntry.work_date, TimeEntry.id).limit(EXPORT_MAX_ROWS + 1)))
     if len(entries) > EXPORT_MAX_ROWS:
@@ -971,20 +1001,20 @@ def export_rows(db: Session, user: CurrentUser, flt: EntryFilter, strings: dict[
     header = [s("col.date"), s("col.person"), s("col.project_number"), s("col.project"), s("col.activity"), s("col.minutes"),
               s("col.rounded_minutes"), s("col.hours"), s("col.billable"), s("col.status"), s("col.description")]
     if amounts:
-        header += [s("col.rate"), s("col.amount")]
+        header += [s("col.rate")]
     table: list[list[Any]] = [header]
     for row in entries:
         project = projects.get(row.project_id)
         activity = activities.get(row.activity_type_id)
         hundredths = time_math.hours_hundredths(int(row.rounded_minutes))
+        visible = project is not None and access.scope.allows(project)
         line: list[Any] = [
-            row.work_date.isoformat(), row.person_name, project.number if project else "", project.title if project else "",
+            row.work_date.isoformat(), row.person_name, project.number if visible else "", project.title if visible else "",
             activity.name if activity else "", row.minutes, row.rounded_minutes, f"{hundredths // 100}.{hundredths % 100:02d}",
             s("yes") if row.billable else s("no"), s(f"status.{row.status}"), row.description or "",
         ]
         if amounts:
-            amount = time_math.amount_rappen(int(row.rounded_minutes), int(row.rate_rappen)) if row.billable else 0
-            line += [f"{row.rate_rappen // 100}.{row.rate_rappen % 100:02d}", f"{amount // 100}.{amount % 100:02d}"]
+            line.append(f"{row.rate_rappen // 100}.{row.rate_rappen % 100:02d}")
         table.append(line)
     return table, amounts
 

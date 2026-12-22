@@ -16,8 +16,7 @@
       "billable": "Fatturabile",
       "status": "Stato",
       "description": "Testo",
-      "rate": "Tariffa oraria",
-      "amount": "Importo"
+      "rate": "Tariffa oraria"
     },
     "status": {
       "draft": "Bozza",

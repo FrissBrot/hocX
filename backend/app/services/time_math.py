@@ -17,7 +17,11 @@ gerundete verrechenbare Minuten × Satz / 60, kaufmännisch auf den Rappen (0.5 
 Einheiten durch 3 teilbar sind (Stunden-Hundertstel = Minuten × 5 / 3 exakt). Summen über Positionen sind
 Summen gerundeter Positionsbeträge (keine weitere Rundung). Wird nach Person gruppiert, gehört die Person
 zur Position (Person, Projekt, Tätigkeit, Satz); deren Summe kann von der Projektsumme um höchstens einen
-halben Rappen je Position abweichen - massgeblich für die Verrechnung ist die Projektsicht.
+halben Rappen je Position abweichen - massgeblich für die Verrechnung ist die Projektsicht. Einen Betrag je
+Eintrag gibt es bewusst nicht (einzeln gerundet summierte er sich anders).
+
+Hinweis für P8: Einträge unter der halben Einheit (1-7 Minuten bei 15, 1-2 bei 6) ergeben 0 gerundete Minuten;
+eine Position nur aus solchen Einträgen hat Menge 0 und darf keine Rechnungszeile werden (``quantity > 0``).
 """
 from __future__ import annotations
 

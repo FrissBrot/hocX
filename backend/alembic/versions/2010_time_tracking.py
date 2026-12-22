@@ -26,7 +26,11 @@ Guard ``hocx_time_entry_guard`` (HX006 unveränderlich, HX001 gesperrter Monat):
 * Verrechnet: Inhalt fest, Status nur zurück → freigegeben (Storno, P8).
 * Gesperrter Monat (alt ODER neu): nichts anlegen, ändern oder löschen - ausser dem reinen Statuswechsel
   freigegeben ↔ verrechnet (Verrechnen nach dem Monatsabschluss ist normal).
-* Personen-Verweise dürfen nur auf NULL fallen (Löschen der Person), nie umgehängt werden.
+* Personen-Verweise dürfen nur auf NULL fallen (Löschen der Person), nie umgehängt werden; Entscheid- und
+  Korrekturspalten (eingereicht, entschieden, Begründungen, verrechnet am) ändern sich nach der Freigabe nur mit
+  ihrem Übergang.
+* Der Namens-Snapshot gehört zum Inhalt: nach Freigabe bleibt er (Stundennachweis/Aufbewahrung), auch wenn die
+  Person gelöscht wird.
 
 Rechte (Bereich «Projekte», Feature ``time_tracking`` im Modul ``projects``, verlangt ``projects``):
 ``time.track`` (eigene Zeit; impliziert ``projects.read``), ``time.approve`` (Freigabe nur in Projekten, die man
@@ -134,6 +138,18 @@ BEGIN
     IF OLD.status <> 'draft' AND (
         (NEW.person_user_id IS DISTINCT FROM OLD.person_user_id AND NEW.person_user_id IS NOT NULL)
         OR (NEW.entered_by IS DISTINCT FROM OLD.entered_by AND NEW.entered_by IS NOT NULL)) THEN
+        RAISE EXCEPTION 'time_entry_immutable' USING ERRCODE = 'HX006';
+    END IF;
+    -- Entscheid- und Korrekturspalten nach der Freigabe: nur zusammen mit ihrem Übergang (Personen-Verweise nur → NULL)
+    IF OLD.status IN ('approved', 'billed') AND (
+        NEW.submitted_at IS DISTINCT FROM OLD.submitted_at
+        OR NEW.reject_reason IS DISTINCT FROM OLD.reject_reason
+        OR (NEW.submitted_by IS DISTINCT FROM OLD.submitted_by AND NEW.submitted_by IS NOT NULL)
+        OR (NEW.decided_by IS DISTINCT FROM OLD.decided_by AND NEW.decided_by IS NOT NULL)
+        OR (NEW.corrected_at IS NOT DISTINCT FROM OLD.corrected_at AND (
+            NEW.correction_reason IS DISTINCT FROM OLD.correction_reason
+            OR (NEW.corrected_by IS DISTINCT FROM OLD.corrected_by AND NEW.corrected_by IS NOT NULL)))
+        OR (NEW.billed_at IS DISTINCT FROM OLD.billed_at AND NEW.status = OLD.status)) THEN
         RAISE EXCEPTION 'time_entry_immutable' USING ERRCODE = 'HX006';
     END IF;
     v_content := {_CONTENT_CHANGED};

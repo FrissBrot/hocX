@@ -169,9 +169,9 @@ def test_activities_crud_and_rate_visibility(db, org):
     updated = routes.update_activity(org["activity"].id, sch.ActivityUpdate(rate_rappen=13000, lock_version=1), db=db, user=manager)
     assert updated.rate_rappen == 13000 and updated.lock_version == 2
     assert _audit(db, org["tenant"].id, "activity_type.updated")[-1] == {"fields": ["rate_rappen"], "rate_from": 12000, "rate_to": 13000}
-    # Erfassende Person sieht den Satz nicht, die Leitung schon
+    # Grundsatz nur für Einrichtung/«Alle Zeiten», nicht für Erfassende
     assert routes.list_activities(include_archived=False, db=db, user=_carla(org))[0].rate_rappen is None
-    assert routes.list_activities(include_archived=False, db=db, user=_anna(org))[0].rate_rappen == 13000
+    assert routes.list_activities(include_archived=False, db=db, user=manager)[0].rate_rappen == 13000
     _entry(db, _carla(org), org)
     with pytest.raises(HTTPException) as in_use:
         routes.delete_activity(org["activity"].id, db=db, user=manager)
@@ -225,6 +225,12 @@ def test_pick_rate_ignores_other_projects_and_partners():
     assert svc.pick_rate(rows, project_id=1, partner_id=98, base_rate=5) == 2
     assert svc.pick_rate(rows, project_id=99, partner_id=98, base_rate=5) == 1
     assert svc.pick_rate([], project_id=1, partner_id=None, base_rate=5) == 5
+    # Historie je Stufe: jüngste gültige Zeile; Partner-Zeile ohne Partner am Projekt zählt nicht
+    history = [Row(project_id=1, partner_id=None, valid_from=date(2026, 1, 1), rate_rappen=10),
+               Row(project_id=1, partner_id=None, valid_from=date(2026, 3, 1), rate_rappen=11),
+               Row(project_id=None, partner_id=98, valid_from=date(2026, 6, 1), rate_rappen=12)]
+    assert svc.pick_rate(history, project_id=1, partner_id=98, base_rate=5) == 11
+    assert svc.pick_rate(history[2:], project_id=1, partner_id=None, base_rate=5) == 5
 
 
 # ── Erfassen: Rundung, Snapshot, Guards ──────────────────────────────────
@@ -233,7 +239,7 @@ def test_pick_rate_ignores_other_projects_and_partners():
 def test_create_rounds_and_snapshots(db, org):
     created = _entry(db, _carla(org), org, minutes=52, description="Offerte")
     assert (created.minutes, created.rounded_minutes, created.rounding_unit, created.status) == (52, 45, 15, "draft")
-    assert created.person.name == "Carla User" and created.rate_rappen is None and created.amount_rappen is None
+    assert created.person.name == "Carla User" and created.rate_rappen is None
     row = _row(db, created.id)
     assert row.rate_rappen == 12000 and row.entered_by == org["carla"].id
     # Organisation stellt auf 6 Minuten um: neue Einträge mit 6, bestehende behalten 15
@@ -298,7 +304,7 @@ def test_entry_for_person_without_login(db, org):
     assert _audit(db, org["tenant"].id, "time_entry.created")[-1]["for_other"] is True
     with pytest.raises(HTTPException) as with_login:
         _entry(db, _anna(org), org, person_id=org["carla"].public_id)
-    assert with_login.value.detail["code"] == "time_person_has_login"
+    assert with_login.value.detail["code"] == "time_person_not_found"  # dieselbe 404 wie unbekannt (kein Orakel)
     # Stellvertretung darf den Eintrag bearbeiten und freigeben (Anna hat ihn erfasst: keine Selbstfreigabe)
     _require_approval(db, org)
     routes.submit_entries(sch.BatchRequest(entry_ids=[created.id]), db=db, user=_anna(org))
@@ -312,6 +318,49 @@ def test_entry_for_person_without_login(db, org):
     with pytest.raises(HTTPException) as foreign:
         _entry(db, _anna(org), org, person_id=stranger.public_id)
     assert foreign.value.status_code == 404
+
+
+def test_other_leader_cannot_edit_proxy_entry_and_then_approve(db, org):
+    """Security-Review P6 M1: die Stellvertretung ändert keinen Eintrag, den die Leitung für jemanden erfasst hat;
+    wer einreicht, gibt nicht selbst frei."""
+    _require_approval(db, org)
+    created = _entry(db, _anna(org), org, person_id=org["dino"].public_id, minutes=120)
+    with pytest.raises(HTTPException) as foreign_edit:
+        routes.update_entry(created.id, sch.EntryUpdate(minutes=600, lock_version=1), db=db, user=_beat(org))
+    assert foreign_edit.value.status_code == 403
+    routes.submit_entries(sch.BatchRequest(entry_ids=[created.id]), db=db, user=_anna(org))
+    row = _row(db, created.id)
+    assert row.submitted_by == org["anna"].id
+    row.entered_by = None  # z. B. Konto der Erfassenden gelöscht: Einreichende bleibt «selbst»
+    db.flush()
+    with pytest.raises(HTTPException) as self_submit:
+        routes.approve_entries(sch.BatchRequest(entry_ids=[created.id]), db=db, user=_anna(org))
+    assert self_submit.value.detail["code"] == "time_self_approval"
+
+
+def test_entries_on_hidden_project_show_no_title_and_take_no_changes(db, org):
+    """Security-Review P6 L4: eigene Zeit bleibt sichtbar, der Projekttitel nicht; Ändern verlangt die Sicht."""
+    carla = _carla(org)
+    created = _entry(db, carla, org)
+    circle = Circle(tenant_id=org["tenant"].id, name="Nur Leitung")
+    db.add(circle)
+    db.flush()
+    db.scalar(select(Project).where(Project.public_id == org["project"].id)).circle_id = circle.id
+    db.flush()
+    assert routes.get_entry(created.id, db=db, user=carla).project is None
+    assert _report(db, carla).groups[0].key is None
+    with pytest.raises(HTTPException) as hidden:
+        routes.update_entry(created.id, sch.EntryUpdate(minutes=10, lock_version=1), db=db, user=carla)
+    assert hidden.value.status_code == 404
+    with pytest.raises(HTTPException) as hidden_submit:
+        routes.submit_entries(sch.BatchRequest(entry_ids=[created.id]), db=db, user=carla)
+    assert hidden_submit.value.status_code == 404
+
+
+def test_base_rates_only_for_manage_and_read_all(db, org):
+    assert routes.list_activities(include_archived=False, db=db, user=_beat(org))[0].rate_rappen is None
+    reader = _user(org["tenant"].id, {P.PROJECTS_READ.value, P.TIME_READ_ALL.value}, user_id=org["beat"].id)
+    assert routes.list_activities(include_archived=False, db=db, user=reader)[0].rate_rappen == 12000
 
 
 # ── Statusfluss ──────────────────────────────────────────────────────────
@@ -409,6 +458,30 @@ def test_correction_needs_reason_and_is_audited(db, org):
     assert _audit(db, org["tenant"].id, "time_entry.corrected")[-1] == {"fields": ["minutes", "rounded_minutes"]}
 
 
+def test_unit_switch_never_changes_existing_snapshot(db, org):
+    """Rundungseinheit umstellen: Änderung nur am Text behält Einheit und gerundete Minuten (Entwurf und Korrektur);
+    erst neue Minuten runden mit der neuen Einheit. Eine Korrektur ohne neue Eingabe ist keine Korrektur."""
+    carla = _carla(org)
+    draft = _entry(db, carla, org, minutes=52)
+    approved = _entry(db, carla, org, minutes=52)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[approved.id]), db=db, user=carla)
+    routes.update_time_settings(sch.TimeSettingsUpdate(rounding_unit=6, lock_version=0), db=db,
+                                user=_user(org["tenant"].id, MANAGE, user_id=org["anna"].id))
+    edited = routes.update_entry(draft.id, sch.EntryUpdate(description="Nur Text", lock_version=1), db=db, user=carla)
+    assert (edited.rounding_unit, edited.rounded_minutes) == (15, 45)
+    row = _row(db, approved.id)
+    corrected = routes.correct_entry(approved.id, sch.EntryCorrect(description="Nur Text", reason="Text", lock_version=row.lock_version),
+                                     db=db, user=_anna(org))
+    assert (corrected.rounding_unit, corrected.rounded_minutes) == (15, 45)
+    assert _audit(db, org["tenant"].id, "time_entry.corrected")[-1] == {"fields": ["description"]}
+    row = _row(db, approved.id)
+    same = routes.correct_entry(approved.id, sch.EntryCorrect(description="Nur Text", reason="nochmals", lock_version=row.lock_version),
+                                db=db, user=_anna(org))
+    assert same.correction_reason == "Text" and len(_audit(db, org["tenant"].id, "time_entry.corrected")) == 1
+    rounded = routes.update_entry(draft.id, sch.EntryUpdate(minutes=52 + 1, lock_version=edited.lock_version), db=db, user=carla)
+    assert (rounded.rounding_unit, rounded.rounded_minutes) == (6, 54)
+
+
 # ── Datenbank-Guard ──────────────────────────────────────────────────────
 
 
@@ -425,6 +498,13 @@ def test_db_guard_freezes_approved_and_billed(db, org):
     _db_rejects(db, text("UPDATE time_entry SET correction_reason = 'x', corrected_at = now(), minutes = 10, rounded_minutes = 15 "
                          "WHERE id = :id"), {"id": entry_id}, "time_entry_immutable")
     db.execute(text("UPDATE time_entry SET status = 'approved', billed_at = NULL WHERE id = :id"), {"id": entry_id})
+    # Entscheid- und Korrekturspalten nur mit ihrem Übergang (Security-Review P6 L7)
+    other = org["beat"].id
+    for statement in ("UPDATE time_entry SET decided_by = :o WHERE id = :id", "UPDATE time_entry SET submitted_by = :o WHERE id = :id",
+                      "UPDATE time_entry SET correction_reason = 'neu', corrected_by = :o WHERE id = :id",
+                      "UPDATE time_entry SET reject_reason = 'x' WHERE id = :id"):
+        _db_rejects(db, text(statement), {"id": entry_id, "o": other}, "time_entry_immutable")
+    db.execute(text("UPDATE time_entry SET decided_by = NULL WHERE id = :id"), {"id": entry_id})  # SET NULL (Person gelöscht)
     # Entwurf → verrechnet ist verboten
     draft = _entry(db, carla, org)
     _db_rejects(db, text("UPDATE time_entry SET status = 'billed', billed_at = now(), decided_at = now() WHERE public_id = :id"),
@@ -493,9 +573,9 @@ def test_visibility_and_amounts(db, org):
     assert _list(db, eva).total == 0
     # Leitung sieht den Eintrag mit Satz/Betrag, Carla ohne
     lead_view = routes.get_entry(carla_entry.id, db=db, user=_anna(org))
-    assert (lead_view.rate_rappen, lead_view.amount_rappen) == (12000, 12000)
+    assert lead_view.rate_rappen == 12000 and "amount_rappen" not in lead_view.model_dump()
     own_view = routes.get_entry(carla_entry.id, db=db, user=_carla(org))
-    assert own_view.rate_rappen is None and own_view.amount_rappen is None
+    assert own_view.rate_rappen is None
     # «Alle Zeiten ansehen» sieht alle sichtbaren Projekte
     reader = _user(tenant.id, {P.PROJECTS_READ.value, P.TIME_READ_ALL.value}, user_id=other.id)
     assert _list(db, reader).total == 1
@@ -565,8 +645,9 @@ def test_export_is_encrypted_and_audited_without_content(db, org):
         archive.setpassword(b"geheim-genug-123")
         content = archive.read(archive.namelist()[0]).decode("utf-8-sig")
     lines = [line.split(";") for line in content.strip().splitlines()]
-    assert lines[0][:2] == ["Datum", "Person"] and lines[0][-2:] == ["Satz je Stunde", "Betrag"]
-    assert lines[1][1] == "Carla User" and lines[1][5:8] == ["52", "45", "0.75"] and lines[1][-2:] == ["120.00", "90.00"]
+    # Kein Betrag je Zeile (Rundung nur je Position, wie Auswertung und Rechnung)
+    assert lines[0][:2] == ["Datum", "Person"] and lines[0][-1] == "Satz je Stunde" and "Betrag" not in lines[0]
+    assert lines[1][1] == "Carla User" and lines[1][5:8] == ["52", "45", "0.75"] and lines[1][-1] == "120.00"
     details = _audit(db, org["tenant"].id, "time_entry.exported")[-1]
     assert details == {"rows": 1, "encrypted": True, "encryption": "zip", "amounts": True}
     with pytest.raises(Exception):
@@ -672,7 +753,7 @@ def test_export_import_and_clone_carry_time(db, org):
 
     tenant = org["tenant"]
     carla = _carla(org)
-    entry = _entry(db, carla, org, minutes=52, work_date=date(2026, 1, 10))
+    entry = _entry(db, carla, org, minutes=None, start_time=time(8, 0), end_time=time(9, 0), break_minutes=8, work_date=date(2026, 1, 10))
     routes.submit_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=carla)
     manager = _user(tenant.id, ALL, user_id=org["anna"].id)
     routes.create_rate(org["activity"].id, sch.RateCreate(valid_from=date(2026, 1, 1), rate_rappen=9000, project_id=org["project"].id),
@@ -687,6 +768,10 @@ def test_export_import_and_clone_carry_time(db, org):
     service._export_time(db, tenant.id, tables, include_entries=True)
     assert len(tables["time_entry"]) == 1 and len(tables["activity_rate"]) == 1 and len(tables["time_period_lock"]) == 1
     exported = tables["time_entry"][0]
+    import json
+
+    exported = json.loads(json.dumps(exported))  # wie das Archiv (Von/bis als Text)
+    assert exported["start_time"] == "08:00:00"
     assert exported["person_user_id"] == f"u{org['carla'].id}" and "tenant_id" not in exported
     # Import: Zuordnungen dieses Imports, Einträge vor der Sperre
     target = make_tenant(db, "Zeit Import")
@@ -700,12 +785,13 @@ def test_export_import_and_clone_carry_time(db, org):
     importer._partner_map = {}
     importer._project_map = {tables["time_entry"][0]["project_id"]: project_target.id}
     importer.user_cache = type("Cache", (), {"id_for": staticmethod(lambda reference: None)})()
-    importer.manifest = {"tables": {**tables, "time_entry": [*tables["time_entry"], {**exported, "rounded_minutes": 40, "id": 999}]}}
+    importer.manifest = {"tables": {**tables, "time_entry": [exported, {**exported, "rounded_minutes": 40, "id": 999}]}}
     importer._t = lambda name: importer.manifest["tables"].get(name, [])
     importer._import_time(target.id)
     imported = db.scalars(select(TimeEntry).where(TimeEntry.tenant_id == target.id)).all()
     assert len(imported) == 1 and imported[0].status == "approved" and imported[0].person_user_id is None
     assert imported[0].person_name == "Carla User" and imported[0].rounded_minutes == 45
+    assert (imported[0].start_time, imported[0].end_time, imported[0].break_minutes) == (time(8, 0), time(9, 0), 8)
     assert db.scalar(select(TimePeriodLock).where(TimePeriodLock.tenant_id == target.id)) is not None
     assert len(db.scalars(select(ActivityRate).where(ActivityRate.tenant_id == target.id)).all()) == 1
     assert any("time_entry" in warning for warning in importer.warnings)  # Zeile mit falscher Rundung

@@ -1161,7 +1161,8 @@ class TenantImportService:
             minutes, unit, rounded = row.get("minutes"), row.get("rounding_unit"), row.get("rounded_minutes")
             status = row.get("status")
             if project_id is None or activity_id is None or status not in TIME_STATUSES or not ok_int(minutes, 1, 1440) \
-                    or unit not in time_math.ROUNDING_UNITS or not ok_int(rounded, 0, 1440) or not row.get("work_date"):
+                    or unit not in time_math.ROUNDING_UNITS or not ok_int(rounded, 0, 1440) or not row.get("work_date") \
+                    or not ok_int(row.get("rate_rappen"), 0, time_math.MAX_RATE_RAPPEN):
                 self.warnings.append("time_entry: Zeile übersprungen (Bezug fehlt oder ungültig).")
                 continue
             try:
@@ -1172,14 +1173,19 @@ class TenantImportService:
             except time_service.TimeError:
                 self.warnings.append("time_entry: Zeile übersprungen (ungültige Angaben).")
                 continue
-            values = {key: coerce_value(columns[key], row.get(key)) if row.get(key) is not None else None
-                      for key in ("work_date", "start_time", "end_time", "submitted_at", "decided_at", "corrected_at", "billed_at", "created_at")}
+            try:
+                values = {key: coerce_value(columns[key], row.get(key)) if row.get(key) is not None else None
+                          for key in ("work_date", "start_time", "end_time", "submitted_at", "decided_at", "corrected_at", "billed_at",
+                                      "created_at")}
+            except (TypeError, ValueError):
+                self.warnings.append("time_entry: Zeile übersprungen (ungültige Datums- oder Zeitangabe).")
+                continue
             # Dieselben Regeln wie die CHECKs vorab (eine verletzte Regel überspringt nur die Zeile)
             start, end, pause = values["start_time"], values["end_time"], row.get("break_minutes")
             span_ok = (start is None and end is None and pause is None) or (
                 start is not None and end is not None and end > start and (pause is None or ok_int(pause, 0, 1440))
                 and minutes == (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute) - (pause or 0)
-                and not (start.second or end.second))
+                and not (start.second or end.second or start.microsecond or end.microsecond))
             status_ok = (status not in ("approved", "billed") or values["decided_at"] is not None) \
                 and ((status == "rejected") == (reject_reason is not None)) and ((status == "billed") == (values["billed_at"] is not None))
             if rounded % unit or abs(rounded - minutes) >= unit or not span_ok or not status_ok:
@@ -1190,7 +1196,7 @@ class TenantImportService:
                 entered_by=person(row.get("entered_by")), project_id=project_id, activity_type_id=activity_id, minutes=minutes,
                 break_minutes=pause,
                 rounding_unit=unit, rounded_minutes=rounded, billable=bool(row.get("billable", True)),
-                rate_rappen=row.get("rate_rappen") if ok_int(row.get("rate_rappen"), 0, time_math.MAX_RATE_RAPPEN) else 0,
+                rate_rappen=row["rate_rappen"],
                 description=description, status=status, reject_reason=reject_reason,
                 correction_reason=correction_reason if values["corrected_at"] else None,
                 submitted_by=person(row.get("submitted_by")), decided_by=person(row.get("decided_by")),

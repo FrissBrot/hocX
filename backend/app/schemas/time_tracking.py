@@ -152,9 +152,9 @@ class EntryRead(BaseModel):
     decided_at: datetime | None = None
     corrected_at: datetime | None = None
     correction_reason: str | None = None
-    # Nur für Freigebende des Projekts und «Alle Zeiten ansehen»
+    # Nur für Freigebende des Projekts und «Alle Zeiten ansehen». Kein Betrag je Eintrag: Beträge nur je Position
+    # (Auswertung, time_math Rundungsstelle 2), damit Summen mit Auswertung und Rechnung übereinstimmen.
     rate_rappen: int | None = None
-    amount_rappen: int | None = None
     lock_version: int
 
 

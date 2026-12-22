@@ -1506,7 +1506,6 @@
   "timeExport": {
     "col": {
       "activity": "Activity",
-      "amount": "Amount",
       "billable": "Billable",
       "date": "Date",
       "description": "Text",

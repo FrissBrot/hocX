@@ -1506,7 +1506,6 @@
   "timeExport": {
     "col": {
       "activity": "Tätigkeit",
-      "amount": "Betrag",
       "billable": "Verrechenbar",
       "date": "Datum",
       "description": "Text",

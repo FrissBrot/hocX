@@ -23,7 +23,7 @@ from app.models import AppUser
 from app.models.project_entities import Project
 from app.models.time_entities import ActivityRate, ActivityType, TimeEntry
 from app.schemas import time_tracking as sch
-from app.services import public_id_service, time_math, time_service as svc
+from app.services import public_id_service, time_service as svc
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -86,7 +86,9 @@ def _internal(db: Session, user: CurrentUser, model, public_id: uuid.UUID | None
 
 
 def _sees_base_rates(user: CurrentUser) -> bool:
-    return user.can(P.TIME_MANAGE) or user.can(P.TIME_READ_ALL) or user.can(P.TIME_APPROVE)
+    """Grundsätze nur für Einrichtung und «Alle Zeiten ansehen» (Freigebende sehen Sätze an den Einträgen ihrer
+    Projekte, Security-Review P6 L3)."""
+    return user.can(P.TIME_MANAGE) or user.can(P.TIME_READ_ALL)
 
 
 # ── Einstellungen ────────────────────────────────────────────────────────
@@ -131,7 +133,7 @@ def _activity_or_404(db: Session, user: CurrentUser, activity_id: uuid.UUID) -> 
 @router.get("/time/activities", response_model=list[sch.ActivityRead])
 def list_activities(include_archived: bool = Query(default=False), db: Session = Depends(get_db),
                     user: CurrentUser = Depends(get_current_user)):
-    """Tätigkeiten; den Grundsatz sehen nur Freigebende, «Alle Zeiten ansehen» und die Einrichtung."""
+    """Tätigkeiten; den Grundsatz sehen nur «Alle Zeiten ansehen» und die Einrichtung."""
     _read_access(user)
     with_rate = _sees_base_rates(user)
     return [_activity_read(row, with_rate=with_rate) for row in svc.list_activities(db, user.current_tenant_id, include_archived=include_archived)]
@@ -253,6 +255,9 @@ def delete_rate(activity_id: uuid.UUID, rate_id: uuid.UUID, db: Session = Depend
 
         if not project_service.scope_for(db, user).allows(db.get(Project, row.project_id)):
             raise HTTPException(status_code=404, detail="Rate not found")
+    if row.partner_id is not None and not (user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False)):
+        # Wie die Liste: Partner-Übersteuerungen nur mit Partner-Recht (Security-Review P6 L6)
+        raise HTTPException(status_code=404, detail="Rate not found")
     svc.delete_rate(db, user, row)
     _commit(db, "Rate could not be deleted")
     return Response(status_code=204)
@@ -270,14 +275,14 @@ def _entry_read(db: Session, entry: TimeEntry, access: svc.EntryAccess, projects
     return sch.EntryRead(
         id=entry.public_id, person=sch.Ref(id=person_public, name=entry.person_name),
         entered_by_other=entry.entered_by is not None and entry.entered_by != entry.person_user_id,
-        project=sch.ProjectRef(id=project.public_id, number=project.number, title=project.title) if project else None,
+        project=sch.ProjectRef(id=project.public_id, number=project.number, title=project.title)
+        if project is not None and access.scope.allows(project) else None,
         activity=sch.Ref(id=activity.public_id, name=activity.name) if activity else None,
         work_date=entry.work_date, start_time=entry.start_time, end_time=entry.end_time, break_minutes=entry.break_minutes,
         minutes=entry.minutes, rounded_minutes=entry.rounded_minutes, rounding_unit=entry.rounding_unit, billable=entry.billable,
         description=entry.description, status=entry.status, reject_reason=entry.reject_reason, submitted_at=entry.submitted_at,
         decided_at=entry.decided_at, corrected_at=entry.corrected_at, correction_reason=entry.correction_reason,
         rate_rappen=entry.rate_rappen if amounts else None,
-        amount_rappen=(time_math.amount_rappen(entry.rounded_minutes, entry.rate_rappen) if entry.billable else 0) if amounts else None,
         lock_version=entry.lock_version,
     )
 
@@ -423,7 +428,9 @@ def correct_entry(entry_id: uuid.UUID, payload: sch.EntryCorrect, db: Session = 
 def _group_key(report: svc.Report, group_by: str, key) -> sch.Ref | sch.ProjectRef | None:
     if group_by == "project":
         project = report.projects.get(key)
-        return sch.ProjectRef(id=project.public_id, number=project.number, title=project.title) if project else None
+        # Eigene Zeit auf einem nicht mehr sichtbaren Projekt: Minuten ja, Titel nein (kein zweiter Sichtweg)
+        visible = project is not None and report.scope.allows(project)
+        return sch.ProjectRef(id=project.public_id, number=project.number, title=project.title) if visible else None
     if group_by == "activity":
         activity = report.activities.get(key)
         return sch.Ref(id=activity.public_id, name=activity.name) if activity else None
@@ -444,7 +451,10 @@ def time_report(
 ):
     """Summen je Projekt, Person oder Tätigkeit über die sichtbaren Einträge (gerundete Minuten). Betrag nach
     ``time_math`` (je Position Projekt × Tätigkeit × Satz kaufmännisch auf den Rappen) - nur, wenn die Person für
-    alle einbezogenen Projekte Sätze sehen darf. Standard: alles ausser Zurückgewiesenem."""
+    alle einbezogenen Projekte Sätze sehen darf. Standard: alles ausser Zurückgewiesenem. Für Entwürfe und
+    eingereichte Einträge ist der Satz vorläufig (er wird beim Freigeben endgültig bestimmt). Einen Betrag je
+    Eintrag gibt es bewusst nicht: Beträge entstehen nur je Position, sonst wiche die Summe einzeln gerundeter
+    Einträge von Auswertung und Rechnung ab."""
     _read_access(user)
     flt = _filter(db, user, date_from=date_from, date_to=date_to, project_id=project_id, person_id=person_id, status=status)
     try:

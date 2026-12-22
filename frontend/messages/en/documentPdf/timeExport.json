@@ -16,8 +16,7 @@
       "billable": "Billable",
       "status": "Status",
       "description": "Text",
-      "rate": "Rate per hour",
-      "amount": "Amount"
+      "rate": "Rate per hour"
     },
     "status": {
       "draft": "Draft",

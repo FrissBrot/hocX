@@ -16,8 +16,7 @@
       "billable": "Verrechenbar",
       "status": "Status",
       "description": "Text",
-      "rate": "Satz je Stunde",
-      "amount": "Betrag"
+      "rate": "Satz je Stunde"
     },
     "status": {
       "draft": "Entwurf",

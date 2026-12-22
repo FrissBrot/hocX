@@ -54,12 +54,15 @@ def ref_amount(minutes: int, rate: int) -> int:
 
 
 def ref_summary(rows: list[m.Row], group_by: str) -> tuple[dict, int]:
-    """Gruppenbetrag = Summe der kaufmännisch gerundeten Positionen (Gruppe, Projekt, Tätigkeit, Satz)."""
+    """Gruppenbetrag = Summe der kaufmännisch gerundeten Positionen. Die Position ist hier ausdrücklich nach der
+    Regel gebildet (Rechnungszeile = Projekt × Tätigkeit × Satz; bei Personen zusätzlich die Person), nicht aus
+    dem Gruppenschlüssel des Kerns."""
     exact: dict[tuple, Fraction] = {}
     for row in rows:
         if not row.billable:
             continue
-        key = (getattr(row, group_by), row.project, row.activity, row.rate_rappen)
+        key = (getattr(row, group_by), row.project, row.activity, row.rate_rappen) if group_by == "person" \
+            else (getattr(row, group_by), (row.project, row.activity, row.rate_rappen))
         exact[key] = exact.get(key, Fraction(0)) + Fraction(row.minutes * row.rate_rappen, 60)
     groups: dict = {}
     for (group, *_rest), value in exact.items():
@@ -188,8 +191,10 @@ def test_rounded_entry_always_has_exact_invoice_quantity(minutes, unit, rate):
 ROWS = st.lists(
     st.builds(m.Row, project=st.sampled_from(["P1", "P2", "P3"]), activity=st.sampled_from(["A", "B"]),
               person=st.sampled_from(["anna", "beat", "carla"]),
-              minutes=st.integers(min_value=0, max_value=96).map(lambda q: q * 15),
-              rate_rappen=st.sampled_from([0, 1, 1001, 1002, 8550, 9999, 12000, 99_999_999]), billable=st.booleans()),
+              minutes=st.one_of(st.integers(min_value=0, max_value=96).map(lambda q: q * 15),
+                                st.integers(min_value=0, max_value=240).map(lambda q: q * 6)),
+              rate_rappen=st.one_of(st.sampled_from([0, 1, 1001, 1002, 8550, 9999, 12000, m.MAX_RATE_RAPPEN]), RATES),
+              billable=st.booleans()),
     max_size=40,
 )
 
@@ -199,7 +204,9 @@ ROWS = st.lists(
 def test_summary_matches_reference(rows, group_by):
     summary = m.summarize(rows, group_by)
     groups, total = ref_summary(rows, group_by)
-    assert {group.key: group.amount_rappen for group in summary.groups if group.amount_rappen} == {k: v for k, v in groups.items() if v}
+    # Jede Gruppe (auch mit Betrag 0) gegen die Referenz; Gruppen ohne verrechenbare Zeile haben 0
+    assert {group.key: group.amount_rappen for group in summary.groups} == {
+        key: groups.get(key, 0) for key in dict.fromkeys(getattr(row, group_by) for row in rows)}
     assert summary.amount_rappen == total == sum(group.amount_rappen for group in summary.groups)
     assert summary.minutes == sum(row.minutes for row in rows)
     assert summary.billable_minutes == sum(row.minutes for row in rows if row.billable)

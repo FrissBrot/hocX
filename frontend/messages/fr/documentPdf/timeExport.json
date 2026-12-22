@@ -16,8 +16,7 @@
       "billable": "Facturable",
       "status": "Statut",
       "description": "Texte",
-      "rate": "Tarif horaire",
-      "amount": "Montant"
+      "rate": "Tarif horaire"
     },
     "status": {
       "draft": "Brouillon",
