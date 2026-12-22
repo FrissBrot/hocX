@@ -8,7 +8,7 @@ teilbezahlt/bezahlt/storniert, Positionen, Zahlungen, Beitragslauf, Mitglied, Ge
 ``upgrade head``, Rückbau und erneut Upgrade.
 
 Qualitätsregel Finanzen 10: Nachweis «Summen/Hashes vorher = nachher» - ein Hash über alle alten Spalten
-jeder Rechnung und Position sowie die Summen (Total, bezahlt, offen, Zahlungen) bleiben über Upgrade,
+jeder Rechnung, Position, Zahlung und Zustellung sowie die Summen (Total, bezahlt, offen, Zahlungen) bleiben über Upgrade,
 Rückbau und erneutes Upgrade identisch; die neuen Spalten sind bei Altdaten leer.
 """
 from __future__ import annotations
@@ -28,12 +28,9 @@ BASE_REVISION = "1660_connector_extraction_level"
 BEFORE = "1970_business_partner"
 REVISION = "1980_invoice_partner"
 
-_INVOICE_COLUMNS = (
-    "id, public_id, tenant_id, book_id, number, number_year, number_seq, status, recipient_user_id, recipient_snapshot, "
-    "creditor_snapshot, currency, total_rappen, paid_rappen, issue_date, due_date, reference, reference_type, message, "
-    "event_id, ledger_entry_id, cancel_reason, pdf_sha256, reminder_level, issued_at, draft_issue_date"
-)
-_LINE_COLUMNS = "id, invoice_id, position, description, quantity, unit_rappen, amount_rappen, income_account_id, event_id"
+# Neue Spalten dieser Migration: aus dem Fingerabdruck entfernt, alles andere (jede alte Spalte) bleibt drin
+_NEW_INVOICE_COLUMNS = ("partner_id", "subject_user_id", "dues_run_id", "project_id")
+_NEW_LINE_COLUMNS = ("project_id",)
 
 
 def _seed_release(engine) -> dict:
@@ -77,7 +74,7 @@ def _seed_finance(engine) -> dict:
         # (Status, Empfänger, Total, bezahlt, Nummer)
         for seq, (status, user, total, paid) in enumerate((
             ("draft", member, 1500, 0), ("issued", member, 194975, 0), ("partially_paid", None, 10000, 2505),
-            ("paid", member, 4000, 4000), ("cancelled", None, 700, 0),
+            ("paid", member, 4000, 4000), ("cancelled", None, 700, 0), ("credited", member, 900, 900),
         ), start=1):
             number = None if status == "draft" else f"2027-{seq:04d}"
             invoice = conn.execute(text(
@@ -98,33 +95,44 @@ def _seed_finance(engine) -> dict:
                     ), {"t": t, "i": invoice, "a": paid, "d": date(2027, 2, 1)})
                 if status != "issued":
                     conn.execute(text("UPDATE invoice SET status = :s, paid_rappen = :p WHERE id = :i"), {"s": status, "p": paid, "i": invoice})
+                conn.execute(text(
+                    "INSERT INTO invoice_delivery (tenant_id, invoice_id, channel, to_address, status) VALUES (:t, :i, 'print', '', 'sent')"
+                ), {"t": t, "i": invoice})
             invoices.append(invoice)
     return {"t": t, "book": book, "member": member, "payer": payer, "partner": partner, "run": run, "invoices": invoices,
             "fingerprint": _fingerprint(engine, t)}
 
 
+def _row_hash(conn, table: str, tenant_id: int, drop: tuple[str, ...] = ()) -> str | None:
+    minus = "".join(f" - '{column}'" for column in drop)
+    return conn.execute(text(
+        f"SELECT md5(string_agg((to_jsonb(x){minus})::text, '|' ORDER BY x.id)) FROM {table} x WHERE x.tenant_id = :t"  # sql-ok: feste Tabellen-/Spaltennamen
+    ), {"t": tenant_id}).scalar_one()
+
+
 def _fingerprint(engine, tenant_id: int) -> dict:
     with engine.connect() as conn:
-        inv = conn.execute(text(
-            f"SELECT md5(string_agg(row_to_json(x)::text, '|' ORDER BY x.id)) FROM (SELECT {_INVOICE_COLUMNS} FROM invoice WHERE tenant_id = :t) x"  # sql-ok: feste Spaltenliste
-        ), {"t": tenant_id}).scalar_one()
-        lines = conn.execute(text(
-            f"SELECT md5(string_agg(row_to_json(x)::text, '|' ORDER BY x.id)) FROM (SELECT {_LINE_COLUMNS} FROM invoice_line WHERE tenant_id = :t) x"  # sql-ok: feste Spaltenliste
-        ), {"t": tenant_id}).scalar_one()
+        rows = {
+            "invoices": _row_hash(conn, "invoice", tenant_id, _NEW_INVOICE_COLUMNS),
+            "lines": _row_hash(conn, "invoice_line", tenant_id, _NEW_LINE_COLUMNS),
+            "payments_rows": _row_hash(conn, "invoice_payment", tenant_id),
+            "deliveries": _row_hash(conn, "invoice_delivery", tenant_id),
+        }
         sums = conn.execute(text(
             "SELECT count(*), sum(total_rappen), sum(paid_rappen), sum(total_rappen - paid_rappen) FILTER (WHERE status IN ('issued','partially_paid')) "
             "FROM invoice WHERE tenant_id = :t"
         ), {"t": tenant_id}).one()
         payments = conn.execute(text("SELECT count(*), sum(amount_rappen) FROM invoice_payment WHERE tenant_id = :t"), {"t": tenant_id}).one()
-    return {"invoices": inv, "lines": lines, "sums": tuple(int(x or 0) for x in sums), "payments": tuple(int(x or 0) for x in payments)}
+    return {**rows, "sums": tuple(int(x or 0) for x in sums), "payments": tuple(int(x or 0) for x in payments)}
 
 
 def _assert_upgraded(engine, ids: dict) -> None:
     t = ids["t"]
     assert _fingerprint(engine, t) == ids["fingerprint"]  # keine alte Rechnung/Position verändert
     # Unabhängige Nachrechnung der Summen aus den Saat-Werten: 5 Rechnungen, offen = 194975 + (10000 - 2505)
-    assert ids["fingerprint"]["sums"] == (5, 1500 + 194975 + 10000 + 4000 + 700, 2505 + 4000, 194975 + 10000 - 2505)
-    assert ids["fingerprint"]["payments"] == (2, 2505 + 4000)
+    assert ids["fingerprint"]["sums"] == (6, 1500 + 194975 + 10000 + 4000 + 700 + 900, 2505 + 4000 + 900, 194975 + 10000 - 2505)
+    assert ids["fingerprint"]["payments"] == (3, 2505 + 4000 + 900)
+    assert all(ids["fingerprint"][key] for key in ("invoices", "lines", "payments_rows", "deliveries"))
     with engine.connect() as conn:
         assert conn.execute(text(
             "SELECT count(*) FROM invoice WHERE tenant_id = :t AND (partner_id IS NOT NULL OR subject_user_id IS NOT NULL "

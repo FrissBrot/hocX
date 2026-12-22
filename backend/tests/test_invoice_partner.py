@@ -211,6 +211,12 @@ def test_partner_invoice_books_exactly_like_third_party_and_qr_matches_six(db):
         "Instruction of 15.09.2019", "EPD",
     ])
     assert invoice_pdf.build_payload(via_partner) == expected
+    # QRR-Referenz unabhängig geprüft: 27 Ziffern, rekursive Mod-10-Prüfziffer (SIX IG, Anhang)
+    table = (0, 9, 4, 6, 8, 2, 7, 1, 3, 5)
+    carry = 0
+    for digit in via_partner.reference[:26]:
+        carry = table[(carry + int(digit)) % 10]
+    assert len(via_partner.reference) == 27 and int(via_partner.reference[26]) == (10 - carry) % 10
     # Adresszusatz nur im Brief, nie im QR-Zahlteil (Typ S kennt ihn nicht)
     letter = invoice_pdf._build_data(db, via_partner)["letter"]
     assert letter["recipient_lines"] == ["c/o Familie Muster", "Grosse Marktgasse 28", "9400 Rorschach"]
@@ -463,12 +469,22 @@ def test_member_partner_with_invoice_anonymized_on_member_delete(db):
     plain = make_app_user(db, email="loesch-plain@example.com", tenant_id=tenant.id, role_code="reader")
     with_invoice = partners.create(db, tenant_id=tenant.id, kind="person", values={}, roles={"debtor"}, actor=None, member_user_id=payer.id)
     without_invoice = partners.create(db, tenant_id=tenant.id, kind="person", values={}, roles={"debtor"}, actor=None, member_user_id=plain.id)
-    invoice = _inv(db, _partner_draft(db, book, admin, with_invoice))
+    invoice = _inv(db, _partner_draft(db, book, admin, with_invoice, amounts=(8000,)))
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
+    draft = _inv(db, _partner_draft(db, book, admin, with_invoice, amounts=(100,)))
+    plain_draft = _inv(db, _partner_draft(db, book, admin, without_invoice, amounts=(100,)))
+    _immediate(db)
+    # Offene Rechnung (auch als Partner) sperrt das Löschen mit klarer Antwort
+    with pytest.raises(HTTPException) as blocked:
+        ParticipantService().delete_participant(db, payer.id, tenant_id=tenant.id)
+    assert blocked.value.status_code == 409 and blocked.value.detail["code"] == "participant_open_invoices"
+    invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=8000, paid_on=TODAY,
+                                finance_account_public_id=_bank_public(db, bank.id))
     _immediate(db)
     snapshot_before = dict(invoice.recipient_snapshot)
     total_before = invoice.total_rappen
-    kept_id, gone_id, invoice_id = with_invoice.id, without_invoice.id, invoice.id
+    kept_id, gone_id, invoice_id, draft_ids = with_invoice.id, without_invoice.id, invoice.id, (draft.id, plain_draft.id)
+    audits_before = _audit_count(db, tenant.id, "business_partner.anonymized")
 
     ParticipantService().delete_participant(db, payer.id, tenant_id=tenant.id)
     ParticipantService().delete_participant(db, plain.id, tenant_id=tenant.id)
@@ -479,6 +495,10 @@ def test_member_partner_with_invoice_anonymized_on_member_delete(db):
     assert db.scalar(text("SELECT count(*) FROM business_partner_external_link WHERE partner_id = :p"), {"p": kept_id}) == 0
     invoice = db.get(Invoice, invoice_id)
     assert invoice.partner_id == kept.id and invoice.recipient_snapshot == snapshot_before and invoice.total_rappen == total_before
+    assert invoice.status == "paid" and invoice.paid_rappen == 8000
+    # Entwürfe (nur Personendaten) gehen mit; der Partner ohne ausgestellte Rechnung fällt per Kaskade
+    assert db.scalar(text("SELECT count(*) FROM invoice WHERE id = ANY(:ids)"), {"ids": list(draft_ids)}) == 0
+    assert _audit_count(db, tenant.id, "business_partner.anonymized") == audits_before + 1
 
 
 def test_member_with_issued_invoice_can_be_deleted_snapshot_stays(db):
@@ -490,6 +510,10 @@ def test_member_with_issued_invoice_can_be_deleted_snapshot_stays(db):
                                              book=None, db=db, user=admin))
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
     _immediate(db)
+    with _rejected(db, "invoice_immutable"):  # offene Rechnung: auch am Dienst vorbei sperrt die Datenbank
+        db.execute(text("DELETE FROM app_user WHERE id = :u"), {"u": member.id})
+    invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=invoice.total_rappen, reason="Erlass")
+    _immediate(db)
     frozen = (dict(invoice.recipient_snapshot), invoice.number, invoice.total_rappen, invoice.reference)
     with _rejected(db, "invoice_immutable"):  # solange die Person existiert: unveränderlich
         db.execute(text("UPDATE invoice SET recipient_user_id = NULL WHERE id = :i"), {"i": invoice.id})
@@ -498,7 +522,8 @@ def test_member_with_issued_invoice_can_be_deleted_snapshot_stays(db):
     invoice = db.get(Invoice, invoice.id)
     assert invoice.recipient_user_id is None
     assert (invoice.recipient_snapshot, invoice.number, invoice.total_rappen, invoice.reference) == frozen
-    assert _raw_balance(db, book.id, "receivables") == invoice.total_rappen
+    assert invoice.status == "credited"
+    assert _raw_balance(db, book.id, "receivables") == 0  # Ausstellung und Gutschrift heben sich auf
 
 
 def test_references_block_partner_delete(db):
@@ -598,6 +623,9 @@ def test_disclosure_and_personal_export_contain_partner_invoices(db):
     assert invoice_service.has_open_invoices(db, tenant.id, member.id) is True
     collected = personal.collect(db, member)
     assert [r["number"] for r in collected["invoices"]] == [paid_as_partner.number]
+    nobody = make_app_user(db, email="auskunft-leer@example.com", tenant_id=tenant.id, role_code="reader")
+    empty = personal.collect(db, nobody)  # leere ID-Liste (ANY('{}')) darf nicht scheitern
+    assert empty["invoices"] == [] and empty["invoice_payments"] == [] and empty["invoice_reminders"] == []
 
 
 def test_concerns_person_rule(db):
@@ -649,25 +677,47 @@ def test_dues_run_id_is_internal_and_frozen(db):
 _counter = {"n": 0}
 
 
-@settings(max_examples=20, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow])
+INCOME_KEYS = ("member_fees", "donations", "events_income")
+
+
+def _independent_split(total: int, weights: list[int]) -> list[int]:
+    """Grösster-Rest-Verteilung unabhängig vom Produktcode (Brüche statt Ganzzahl-Tricks)."""
+    from fractions import Fraction
+
+    weight_sum = sum(weights)
+    exact = [Fraction(total * w, weight_sum) for w in weights]
+    base = [int(x) for x in exact]
+    order = sorted(range(len(weights)), key=lambda i: (-(exact[i] - base[i]), i))
+    for i in order[: total - sum(base)]:
+        base[i] += 1
+    return base
+
+
+def _qr_amount(rappen: int) -> str:
+    return f"{rappen // 100}.{rappen % 100:02d}"
+
+
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow])
 @given(
     way=st.sampled_from(["partner_person", "partner_org", "member", "third"]),
     method=st.sampled_from(["double", "cashbook"]),
-    lines=st.lists(st.tuples(st.integers(min_value=1, max_value=500), st.integers(min_value=0, max_value=250_000)), min_size=1, max_size=4),
+    lines=st.lists(st.tuples(st.integers(min_value=1, max_value=500), st.integers(min_value=0, max_value=250_000),
+                             st.sampled_from(INCOME_KEYS)), min_size=1, max_size=4),
     pay_parts=st.lists(st.integers(min_value=1, max_value=100), min_size=0, max_size=3),
 )
 def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
     """Für jeden Empfängerweg: Total = unabhängig nachgerechnete Summe (Menge in Hundertsteln ×
-    Einzelpreis, kaufmännisch auf Rappen), Soll = Haben je Buchung, Debitoren = offener Betrag (doppelt),
-    Kassenbuch = Summe der Zahlungen; nie Überzahlung."""
-    expected_total = sum((q * u + 50) // 100 for q, u in lines)
+    Einzelpreis, kaufmännisch auf Rappen), QR-Betrag = Total, Zahlungspflichtiger im QR nur mit voller
+    Adresse, Soll = Haben je Buchung, Debitoren = offener Betrag (doppelt), im Kassenbuch je Ertragskonto
+    genau die unabhängig berechnete Grösster-Rest-Aufteilung jeder Zahlung; nie Überzahlung."""
+    amounts = [(q * u + 50) // 100 for q, u, _ in lines]
+    expected_total = sum(amounts)
     if expected_total <= 0:
         return
     _counter["n"] += 1
     tenant, bank, book, admin = _org(db, f"Prop {_counter['n']}", method=method)
-    income = _income_pid(db, book.id)
-    line_writes = [sch.InvoiceLineWrite(description=f"P{i}", quantity=q / 100, unit_rappen=u, income_account_id=income)
-                   for i, (q, u) in enumerate(lines)]
+    line_writes = [sch.InvoiceLineWrite(description=f"P{i}", quantity=q / 100, unit_rappen=u, income_account_id=_income_pid(db, book.id, key))
+                   for i, (q, u, key) in enumerate(lines)]
     recipient: dict = {}
     if way == "partner_person":
         recipient["recipient_partner_id"] = _person_partner(db, tenant.id).public_id
@@ -676,10 +726,21 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
     elif way == "member":
         recipient["recipient_user_id"] = make_app_user(db, email=f"prop-{_counter['n']}@example.com", tenant_id=tenant.id, role_code="reader").public_id
     else:
-        recipient["third_party"] = sch.ThirdPartyRecipient(name="Pia Muster", postal_code="9400", town="Rorschach")
+        recipient["third_party"] = sch.ThirdPartyRecipient(name="Pia Muster", street="Grosse Marktgasse", building_number="28",
+                                                           postal_code="9400", town="Rorschach")
     invoice = _inv(db, routes.create_invoice(sch.InvoiceCreate(lines=line_writes, **recipient), book=None, db=db, user=admin))
     assert invoice.total_rappen == expected_total
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
+    payload = invoice_pdf.build_payload(invoice).split(CRLF)
+    assert payload[18] == _qr_amount(expected_total)
+    has_debtor = way != "member"  # das Testmitglied hat keine Adresse
+    assert (payload[20] == "S") is has_debtor and (payload[21] != "") is has_debtor
+
+    # Ertragskonten in der Reihenfolge des ersten Auftretens (Gewicht = Summe der Positionsbeträge)
+    weights: dict[str, int] = {}
+    for (_, _, key), amount in zip(lines, amounts):
+        weights[key] = weights.get(key, 0) + amount
+    expected_per_account = {key: 0 for key in weights}
     paid = 0
     for part in pay_parts:
         amount = max(1, (expected_total - paid) * part // 100)
@@ -688,6 +749,10 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
         invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=TODAY,
                                     finance_account_public_id=_bank_public(db, bank.id))
         paid += amount
+        if method == "cashbook":
+            keys = list(weights)
+            for key, share in zip(keys, _independent_split(amount, [weights[k] for k in keys])):
+                expected_per_account[key] += share
     _immediate(db)
     assert invoice.paid_rappen == paid
     assert invoice.status == ("paid" if paid == expected_total else "partially_paid" if paid else "issued")
@@ -695,4 +760,10 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
     assert _raw_entries_balanced(db, book.id)
     if method == "double":
         assert _raw_balance(db, book.id, "receivables") == expected_total - paid
+    else:
+        for key, expected in expected_per_account.items():
+            category = db.scalar(select(LedgerAccount.id).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == key))
+            booked = sum(int(round(a * 100)) for (a,) in db.execute(
+                select(FinanceTransaction.amount).where(FinanceTransaction.account_id == bank.id, FinanceTransaction.category_id == category)))
+            assert booked == expected, key
     assert db.scalar(select(func.count()).select_from(Invoice).where(Invoice.tenant_id == tenant.id)) == 1

@@ -489,6 +489,27 @@ def delete_partner(db: Session, partner: BusinessPartner, *, actor: CurrentUser 
     db.flush()
 
 
+def before_members_deleted(db: Session, tenant_id: int, user_ids: list[int]) -> int:
+    """Vor dem Löschen von Mitgliedern aufrufen (participant_service): protokolliert die Anonymisierung
+    ihrer Mitglieds-Partner mit ausgestellten Rechnungen (``business_partner.anonymized``, Grund
+    ``member_deleted``). Die Anonymisierung selbst macht der DB-Trigger
+    ``hocx_business_partner_member_deleted`` (Migration 1980) - für jeden Löschpfad. Flush, kein Commit."""
+    from app.models.entities import Invoice
+
+    if not user_ids:
+        return 0
+    rows = list(db.scalars(
+        select(BusinessPartner).where(
+            BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id.in_(user_ids),
+            select(Invoice.id).where(Invoice.tenant_id == tenant_id, Invoice.partner_id == BusinessPartner.id,
+                                     Invoice.status != "draft").exists(),
+        )
+    ))
+    for partner in rows:
+        _audit(db, "anonymized", None, partner, {"reason": "member_deleted"})
+    return len(rows)
+
+
 # ── Auskunft je Partner (DSG Art. 25, DSGVO Art. 15) ─────────────────────
 
 

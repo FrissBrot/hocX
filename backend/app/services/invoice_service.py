@@ -107,8 +107,9 @@ def concerns_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
     """Einzige Regel «Rechnung gehört zu dieser Person» (1.19 GP3, Bau-Prüfung 2.2): die Rechnung
     *betrifft* sie (``COALESCE(subject_user_id, recipient_user_id)``) **oder** ist an ihren
     Mitglieds-Partner adressiert (sie zahlt als Geschäftspartner). Alle Leser, die «Rechnungen einer
-    Person» brauchen (Löschsperre, Datenauskunft), nutzen nur diese Bedingung - nie mehr
-    ``recipient_user_id`` allein, sonst fällt eine an Partner adressierte Rechnung still heraus.
+    Person» brauchen (Löschsperre, Datenauskunft), nutzen diese Bedingung, sonst fällt eine an Partner
+    adressierte Rechnung still heraus. Noch auf ``recipient_user_id`` allein (bewusst, Umbau mit GP4,
+    Entscheid E3): «Meine Rechnungen», ``dues_service.member_status`` und die Versand-Spalte.
     Mandantenscharf (auch der Partner-Unterabfrage)."""
     member_partner = (
         select(BusinessPartner.id)

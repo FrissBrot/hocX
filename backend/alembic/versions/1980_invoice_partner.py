@@ -27,15 +27,18 @@ Bau-Prüfung ``release-1.19/geschaeftspartner-BAU-PRUEFUNG.md`` 2.1/2.5 (Migrati
 * ``hocx_invoice_guard`` (HX006): zusätzlich ``partner_id``, ``subject_user_id``, ``dues_run_id``,
   ``project_id`` nach dem Ausstellen eingefroren. Einzige neue Ausnahme: ``recipient_user_id`` bzw.
   ``subject_user_id`` darf auf NULL fallen, wenn die verknüpfte Person **nicht mehr existiert**
-  (Fremdschlüssel-Aktion beim Löschen eines Mitglieds). Bisher liess der Guard das Löschen eines
-  Mitglieds mit ausgestellter Rechnung scheitern; der Snapshot bleibt die rechtlich massgebliche
+  (Fremdschlüssel-Aktion beim Löschen eines Mitglieds, ``pg_trigger_depth() > 1``) und die Rechnung erledigt
+  ist (bezahlt, storniert, gutgeschrieben). Bisher liess der Guard das Löschen eines Mitglieds mit jeder
+  ausgestellten Rechnung scheitern; offene sperren weiterhin; der Snapshot bleibt die rechtlich massgebliche
   Wahrheit und unverändert. Die Aufbewahrungs-Ausnahme aus 1790 bleibt.
 * ``hocx_invoice_partner_check`` (HX003): eine Rechnung darf nur an einen nicht anonymisierten Partner
   gehen (Verteidigung in der Tiefe; der Dienst prüft zusätzlich «aktiv»).
 * ``hocx_business_partner_member_deleted`` (BEFORE DELETE auf ``app_user``): ein Mitglieds-Partner MIT
   Rechnungen wird beim Löschen des Mitglieds nicht mehr per Kaskade gelöscht (das scheiterte sonst am
   FK der Rechnung), sondern anonymisiert (Verknüpfung zum Mitglied weg, Personendaten leer, archiviert,
-  Verknüpfungen zu externen Quellen entfernt). Ohne Rechnungen bleibt die Kaskade.
+  Verknüpfungen zu externen Quellen entfernt). Entwürfe an diesen Partner werden mit gelöscht (nur
+  Personendaten, keine Buchung). Ohne ausgestellte Rechnungen bleibt die Kaskade. Das Audit schreibt der
+  Löschpfad (``participant_service``) vorher.
 
 Bestehende Rechnungen bleiben unverändert gültig (neue Spalten NULL, Snapshots/Beträge unberührt;
 Deploy-Test vergleicht einen Hash über alle Rechnungen vorher/nachher). Neue Funktionen sind nicht für
@@ -91,14 +94,16 @@ BEGIN
            OR NEW.project_id IS DISTINCT FROM OLD.project_id THEN
             RAISE EXCEPTION 'invoice_immutable' USING ERRCODE = 'HX006';
         END IF;
-        -- Personenverweise: nur das Wegfallen nach dem Löschen der Person (FK SET NULL) ist erlaubt.
+        -- Personenverweise: nur das Wegfallen nach dem Löschen der Person ist erlaubt - und nur aus der
+        -- Fremdschlüssel-Aktion heraus (pg_trigger_depth > 1), nie per direktem UPDATE einer Sitzung, und
+        -- nur für erledigte Rechnungen: eine offene Rechnung sperrt das Löschen der Person weiterhin.
         IF NEW.recipient_user_id IS DISTINCT FROM OLD.recipient_user_id
-           AND NOT (NEW.recipient_user_id IS NULL
+           AND NOT (NEW.recipient_user_id IS NULL AND pg_trigger_depth() > 1 AND OLD.status IN ('paid', 'cancelled', 'credited')
                     AND NOT EXISTS (SELECT 1 FROM app_user WHERE id = OLD.recipient_user_id)) THEN
             RAISE EXCEPTION 'invoice_immutable' USING ERRCODE = 'HX006';
         END IF;
         IF NEW.subject_user_id IS DISTINCT FROM OLD.subject_user_id
-           AND NOT (NEW.subject_user_id IS NULL
+           AND NOT (NEW.subject_user_id IS NULL AND pg_trigger_depth() > 1 AND OLD.status IN ('paid', 'cancelled', 'credited')
                     AND NOT EXISTS (SELECT 1 FROM app_user WHERE id = OLD.subject_user_id)) THEN
             RAISE EXCEPTION 'invoice_immutable' USING ERRCODE = 'HX006';
         END IF;
@@ -181,6 +186,10 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM tenant WHERE id = OLD.tenant_id) THEN
         RETURN OLD;  -- Mandant wird gelöscht (Kaskade)
     END IF;
+    -- Entwürfe an diesen Partner tragen nur Personendaten, keine Buchung: mit dem Mitglied löschen.
+    DELETE FROM invoice i
+     USING business_partner p
+     WHERE i.partner_id = p.id AND i.status = 'draft' AND p.tenant_id = OLD.tenant_id AND p.member_user_id = OLD.id;
     DELETE FROM business_partner_external_link l
      USING business_partner p
      WHERE l.partner_id = p.id AND p.tenant_id = OLD.tenant_id AND p.member_user_id = OLD.id
