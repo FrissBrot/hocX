@@ -1,7 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -75,6 +75,8 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
   const [loading, setLoading] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  // Nur die jüngste Abfrage darf die Liste setzen (schnelle Filteränderungen, späte alte Antwort)
+  const loadSeq = useRef(0);
 
   const chosenColumns = useMemo(() => available.filter((column) => chosen.includes(column.key)), [available, chosen]);
   const listColumns = useMemo(() => available.filter((column) => column.type === "list"), [available]);
@@ -108,6 +110,7 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
   }, []);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -119,11 +122,11 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
       if (filters.length) params.set("filters", JSON.stringify(filters));
       params.set("limit", "2000");
       const result = await browserApiFetch<ParticipantTable>(`/api/participants/table?${params.toString()}`);
-      setData(result);
+      if (seq === loadSeq.current) setData(result);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("table.loadFailed"), "error");
+      if (seq === loadSeq.current) showToast(error instanceof Error ? error.message : t("table.loadFailed"), "error");
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [chosen, groupBy, asOf, statusFilter, filters, showToast, t]);
 
