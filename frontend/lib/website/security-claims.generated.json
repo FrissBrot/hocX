@@ -2897,7 +2897,7 @@
         },
         {
           "type": "code",
-          "path": "backend/alembic/versions/1960_business_partner.py",
+          "path": "backend/alembic/versions/1970_business_partner.py",
           "label": "REVOKE ALL"
         },
         {

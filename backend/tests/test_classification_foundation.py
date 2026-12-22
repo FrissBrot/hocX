@@ -42,7 +42,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/repo/permissions/catalog.json"))
 
 
-# Geschäftspartner-Rechte kamen mit 1960_business_partner dazu (Vergleich in test_migration_1960_business_partner.py)
+# Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
 PARTNER_KEYS = {"partners.read", "partners.manage"}
 
 
