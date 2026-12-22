@@ -1075,12 +1075,8 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
             # DB row to exist before the file is confirmed moved, trading one orphan class for
             # another - a DB row pointing at a file that never made it out of quarantine).
             db.rollback()
-            for f in saved_files:
-                try:
-                    await asyncio.to_thread(delete_object, db, f["storage_path"])
-                    db.commit()
-                except Exception:
-                    db.rollback()
+            # Wie beim gescheiterten Verschieben: eine nicht löschbare Datei steht im Fehlerprotokoll
+            await _delete_moved(db, saved_files)
             if isinstance(exc, repository.UploadDiscardedError):
                 _log("element_closed", "Abgabe oder Link während des Uploads geändert - nicht gespeichert")
                 raise PublicError(409, "upload_discarded", UPLOAD_DISCARDED) from None
