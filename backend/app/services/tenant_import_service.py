@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}  # 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18}  # 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -461,6 +461,7 @@ class TenantImportService:
         self._import_app_users(new_tenant.id)
         self._import_user_mfa_factors()
         self._import_person_contacts(new_tenant.id)
+        self._import_business_partners(new_tenant.id)
         self._import_tenant_domains(new_tenant.id)
         self._import_tenant_settings(new_tenant.id)
         self._import_calendar_feeds(new_tenant.id)
@@ -899,6 +900,70 @@ class TenantImportService:
                 tenant_id=new_tenant_id, user_id=user_id, field=row["field"], old_value=row.get("old_value"),
                 new_value=row.get("new_value"), actor_id=person(row.get("actor_id")), source=row.get("source") or "import", **extra,
             ))
+        self.db.commit()
+
+    def _import_business_partners(self, new_tenant_id: int) -> None:
+        """Geschäftspartner mit Rollen (1.19 GP1, ab Format 18). Nummer bleibt; Mitglieds-Partner nur,
+        wenn das Mitglied mit diesem Import angelegt wurde (nie ein Konto eines anderen Mandanten).
+        Unstimmige Zeilen (fremdes/beschädigtes Archiv) werden mit Warnung übersprungen statt den
+        Import abzubrechen; eine IBAN ohne Kreditor-/Lieferantenrolle entfällt."""
+        from datetime import datetime, timezone
+
+        from sqlalchemy.exc import IntegrityError
+
+        from app.services import business_partner_service
+        from app.models.partner_entities import (
+            IBAN_ROLES, OWN_FIELDS, PARTNER_KINDS, PARTNER_ROLES, PARTNER_SOURCES, BusinessPartner, BusinessPartnerRole,
+        )
+
+        own_ids = set(self._user_id_map.values())
+
+        def person(reference: str | None) -> int | None:
+            user_id = self.user_cache.id_for(reference)
+            return user_id if user_id in own_ids else None
+
+        columns = BusinessPartner.__table__.c
+        for row in self._t("business_partner"):
+            roles = sorted({role for role in (row.get("roles") or []) if role in PARTNER_ROLES})
+            member = person(row.get("member_user_id")) if row.get("member_user_id") else None
+            if (row.get("member_user_id") and member is None) or row.get("kind") not in PARTNER_KINDS:
+                self.warnings.append("business_partner: Zeile übersprungen (Mitglied fehlt oder Art unbekannt).")
+                continue
+            # Texte durch dieselbe Prüfung wie die App (Steuer-/Bidi-Zeichen, Längen, E-Mail, IBAN)
+            try:
+                values = business_partner_service.normalize(
+                    {key: row.get(key) for key in (*OWN_FIELDS, "iban", "note") if row.get(key) is not None}
+                )
+            except business_partner_service.PartnerError:
+                self.warnings.append("business_partner: Zeile übersprungen (ungültige Angaben).")
+                continue
+            values = {key: value for key, value in values.items() if value is not None}
+            number = row.get("number")
+            if isinstance(number, int) and 0 < number <= business_partner_service.MAX_NUMBER:
+                values["number"] = number
+            values.update({key: coerce_value(columns[key], row.get(key)) for key in ("archived_at", "anonymized_at", "created_at")
+                           if row.get(key) is not None})
+            if values.get("iban") and not set(roles) & set(IBAN_ROLES):
+                values.pop("iban")
+            status = row.get("status") if row.get("status") in ("active", "archived") else "active"
+            if status == "archived" and "archived_at" not in values:
+                values["archived_at"] = coerce_value(columns["archived_at"], row.get("updated_at")) or datetime.now(timezone.utc)
+            if status == "active":
+                values.pop("archived_at", None)
+            partner = BusinessPartner(
+                tenant_id=new_tenant_id, kind=row["kind"], member_user_id=member, status=status,
+                source=row.get("source") if row.get("source") in PARTNER_SOURCES else "manual",
+                created_by=person(row.get("created_by")), updated_by=person(row.get("updated_by")), **values,
+            )
+            try:
+                with self.db.begin_nested():
+                    self.db.add(partner)
+                    self.db.flush()
+                    for role in roles:
+                        self.db.add(BusinessPartnerRole(tenant_id=new_tenant_id, partner_id=partner.id, role=role))
+                    self.db.flush()
+            except IntegrityError:
+                self.warnings.append("business_partner: Zeile übersprungen (ungültige oder doppelte Angaben).")
         self.db.commit()
 
     def _import_participants(self, tenant_id: int) -> dict[int, int]:

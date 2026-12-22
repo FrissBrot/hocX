@@ -245,6 +245,12 @@ def collect(
         ORDER BY i.id, rem.level
     """, params)]
 
+    # Geschäftspartner (1.19 GP1): der Partner-Datensatz des Mitglieds (z. B. als Lieferant), falls vorhanden.
+    # Name/Adresse stehen nicht dort (ein Adressstamm), sondern oben bei Person/Kontaktdaten.
+    from app.services.business_partner_service import member_partner_rows
+
+    data["business_partner"] = member_partner_rows(db, tenant_id, pid)
+
     # Versandprotokoll der Benachrichtigungen (Migration 0170, 90 Tage aufbewahrt)
     data["notifications"] = [dict(row) for row in _rows(db, """
         SELECT n.kind, n.status, n.created_at, n.sent_at
@@ -735,6 +741,7 @@ _SECTIONS: dict[str, list[str]] = {
     "membership_changes": ["protocol", "type", "date"],
     "fines": ["protocol", "date", "type", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
+    "business_partner": ["number", "roles", "status", "iban", "note", "created_at"],
     "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],
     "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
     "invoice_reminders": ["number", "level", "status", "created_at", "sent_at"],

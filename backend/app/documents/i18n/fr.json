@@ -204,6 +204,7 @@
       "answer": "Réponse",
       "answer_kind": "Type de réponse",
       "applied_values": "Dernières valeurs reprises",
+      "archived_at": "Archivé le",
       "area": "Domaine",
       "areas": "Domaines",
       "assignees": "Responsables",
@@ -213,6 +214,7 @@
       "birthdate": "Date de naissance",
       "block": "Section",
       "book": "Livre",
+      "building_number": "Numéro",
       "cancelled": "Annulé",
       "category": "Catégorie",
       "changed_at": "Modifié le",
@@ -247,6 +249,7 @@
       "field": "Champ",
       "fine_tariff": "Tarif d'amendes",
       "first_name": "Prénom",
+      "iban": "IBAN",
       "instance": "Instance",
       "is_active": "Actif",
       "issue_date": "Date de facture",
@@ -329,6 +332,7 @@
       "zip": "NPA"
     },
     "file": {
+      "partnerPrefix": "PartenaireCommercial",
       "personalPrefix": "Acces-donnees",
       "readme": "LISEZMOI",
       "workbook": "Rapport de données"
@@ -345,12 +349,14 @@
       "result": "Résultat de l'exercice",
       "total": "Total"
     },
+    "partnerReadme": "Renseignements pour le partenaire commercial n° {number} ({tenant}), établis le {date}.\n\nLe classeur contient les données de base enregistrées, les rôles et les liens vers des sources externes.\ndaten.json contient les mêmes données sous forme lisible par machine.\n\nVeuillez adresser vos questions à l’organisation.",
     "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité, versions du contrat de sous-traitance que tu as acceptées et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Chaque occurrence ne montre que la phrase contenant la mention, les noms d’autres personnes sont caviardés ; dans un rapport que tu demandes toi-même, elles proviennent uniquement de procès-verbaux clôturés que tu peux lire. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
     "section": {
       "activity": "Activité",
       "agenda_items": "Sujets",
       "assistant_history": "Assistant IA – historique",
       "attendance": "Présences",
+      "business_partner": "Partenaire commercial",
       "capture_changes": "Corrections de date",
       "claude_access_log": "Journal d’accès Claude",
       "claude_connections": "Connexions Claude",
@@ -371,6 +377,7 @@
       "membership_changes": "Entrées et sorties",
       "mentions": "Mentions",
       "notifications": "Notifications par e-mail",
+      "partner_links": "Partenaire commercial – liens",
       "person": "Personne",
       "place_changes": "Modifications de lieu",
       "protocol_changes": "Modifications de procès-verbaux",

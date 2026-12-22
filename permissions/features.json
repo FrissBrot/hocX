@@ -13,6 +13,7 @@
     {"code": "fines", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
     {"code": "todo_fines", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance", "fines"]},
     {"code": "accounting", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
+    {"code": "business_partners", "module": "finance", "downgrade": "read_only", "read_permissions": ["partners.read"], "requires": []},
     {"code": "invoicing", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
     {"code": "claude_access", "module": "administration", "downgrade": "blocked", "read_permissions": [], "requires": []},
     {"code": "assistant", "module": "administration", "downgrade": "blocked", "read_permissions": [], "requires": []}

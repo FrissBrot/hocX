@@ -18,6 +18,10 @@ NO_LONGER_FOR_READERS = {"finances.read", "submissions.read"}
 LATER_FOR_ALL = {"assistant.use", "assistant.data"}  # assistant.data: 1620_assistant_a2
 
 
+# Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
+PARTNER_KEYS = {"partners.read", "partners.manage"}
+
+
 def _migration():
     spec = importlib.util.spec_from_file_location("migration_0330", BACKEND_ROOT / "alembic/versions/0330_reader_role_defaults.py")
     module = importlib.util.module_from_spec(spec)
@@ -42,7 +46,7 @@ def test_migration_seeds_exactly_the_generated_standard_roles():
     migration = _migration()
     later = {"writer": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role in ("writer", "kassier", "reader"):
-        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL - later.get(role, set()), role
+        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL - later.get(role, set()) - PARTNER_KEYS, role
     assert "admin" not in migration.SYSTEM_ROLES  # admin hat keine Zeilen = alle Rechte
     assert set(migration.REMOVED_FROM_READER) == NO_LONGER_FOR_READERS
 
@@ -55,7 +59,7 @@ def test_migration_matches_the_catalog_file_when_available():
     migration = _migration()
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role, keys in migration.SYSTEM_ROLES.items():
-        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL - later.get(role, set()), role
+        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL - later.get(role, set()) - PARTNER_KEYS, role
 
 
 def test_migration_touches_only_the_seed_function():

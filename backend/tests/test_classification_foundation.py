@@ -42,6 +42,10 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/repo/permissions/catalog.json"))
 
 
+# Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
+PARTNER_KEYS = {"partners.read", "partners.manage"}
+
+
 def _migration():
     spec = importlib.util.spec_from_file_location("migration_1020", BACKEND_ROOT / "alembic/versions/1020_classification_foundation.py")
     module = importlib.util.module_from_spec(spec)
@@ -69,7 +73,7 @@ def test_migration_matches_generated_catalog():
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}
     for role, keys in migration.SYSTEM_ROLES.items():
         # assistant.use (1170), attendance.manage (1200) und assistant.data (1620) kamen später dazu, eigene Vergleiche dort
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use", "assistant.data"}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use", "assistant.data"} - PARTNER_KEYS, role
     assert set(migration.CLASSIFIED_TABLES) == {
         "protocol", "template", "stored_file", "document_export", "event", "photo_album", "submission_assignment",
     }
@@ -441,4 +445,4 @@ def test_event_attendance_migration_matches_generated_catalog():
     assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
     for role, keys in module.SYSTEM_ROLES.items():
         # assistant.data kam mit 1620 dazu (Vergleich in test_assistant_a2.py)
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"} - PARTNER_KEYS, role

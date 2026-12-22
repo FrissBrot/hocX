@@ -167,6 +167,22 @@
       ]
     },
     {
+      "key": "partners.read",
+      "area": "finances",
+      "feature": "business_partners",
+      "requires_mfa": false,
+      "implies": []
+    },
+    {
+      "key": "partners.manage",
+      "area": "finances",
+      "feature": "business_partners",
+      "requires_mfa": false,
+      "implies": [
+        "partners.read"
+      ]
+    },
+    {
       "key": "reports.personal",
       "area": "reports",
       "feature": null,
@@ -366,7 +382,8 @@
         "submissions.read",
         "assistant.use",
         "assistant.data",
-        "attendance.manage"
+        "attendance.manage",
+        "partners.read"
       ]
     },
     {
@@ -412,7 +429,9 @@
         "reports.personal",
         "submissions.read",
         "assistant.use",
-        "assistant.data"
+        "assistant.data",
+        "partners.read",
+        "partners.manage"
       ],
       "max_classification": 2
     },

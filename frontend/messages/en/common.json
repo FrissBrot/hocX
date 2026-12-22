@@ -237,7 +237,8 @@
     "claude_access": "Claude access",
     "assistant": "AI assistant",
     "accounting": "Accounting",
-    "invoicing": "Invoices"
+    "invoicing": "Invoices",
+    "business_partners": "Business partners"
   },
   "featureDescriptions": {
     "finance": "Cash book and fines",
@@ -253,7 +254,8 @@
     "claude_access": "Members can connect selected organisation data, read-only, to their own Claude",
     "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation.",
     "accounting": "Double-entry accounting with chart of accounts, journal and annual accounts",
-    "invoicing": "Create and send invoices with a Swiss QR payment slip and record payments"
+    "invoicing": "Create and send invoices with a Swiss QR payment slip and record payments",
+    "business_partners": "Master data for debtors, creditors, customers and suppliers"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",

@@ -504,6 +504,7 @@ jobs:
         tests/test_tenant_rls.py
         tests/test_rbac.py
         tests/test_person_contact.py
+        tests/test_business_partner.py
         tests/test_route_permission_inventory.py
         tests/test_role_permissions.py
         tests/test_auth_access.py

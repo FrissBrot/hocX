@@ -293,6 +293,16 @@
         "label": "Saisir les présences",
         "description": "Saisir et clôturer les présences aux rendez-vous, répondre au nom d'autres personnes et voir les motifs d'absence."
       }
+    },
+    "partners": {
+      "read": {
+        "label": "Voir les partenaires commerciaux",
+        "description": "Voir les partenaires commerciaux (débiteurs, créanciers, clients, fournisseurs). Adresses des personnes privées seulement avec « Voir les coordonnées »."
+      },
+      "manage": {
+        "label": "Gérer les partenaires commerciaux",
+        "description": "Saisir, modifier, archiver et anonymiser des partenaires commerciaux."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

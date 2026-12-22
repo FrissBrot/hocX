@@ -419,3 +419,8 @@ from app.models.admin_entities import JobTrigger, SystemErrorGroup, TenantAdminN
 
 __all__ += ["JobTrigger", "SystemErrorGroup", "TenantAdminNote"]
 __all__ += ["SetupPerson", "SetupStepState"]
+
+
+from app.models.partner_entities import BusinessPartner, BusinessPartnerExternalLink, BusinessPartnerRole  # noqa: E402 - Geschäftspartner, Migration 1960
+
+__all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRole"]

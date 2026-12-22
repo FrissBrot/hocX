@@ -293,6 +293,16 @@
         "label": "Anwesenheit erfassen",
         "description": "Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden und Abmeldegründe sehen."
       }
+    },
+    "partners": {
+      "read": {
+        "label": "Geschäftspartner ansehen",
+        "description": "Geschäftspartner (Debitoren, Kreditoren, Kunden, Lieferanten) ansehen. Adressen von Privatpersonen nur zusätzlich mit «Kontaktdaten ansehen»."
+      },
+      "manage": {
+        "label": "Geschäftspartner verwalten",
+        "description": "Geschäftspartner erfassen, ändern, archivieren und anonymisieren."
+      }
     }
   },
   "permissionsHelp": "Eine Rolle bündelt Berechtigungen; ein Konto bekommt alle Berechtigungen seiner Rollen. «MFA» heisst: wer sie hat, meldet sich mit zweitem Faktor an. «Modul nicht gebucht»: wirkt erst mit dem Abo-Modul. Ausgegraut: hast du selbst nicht oder ergibt sich aus einer anderen Berechtigung.",
