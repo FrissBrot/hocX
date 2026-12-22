@@ -237,7 +237,8 @@
     "claude_access": "Accès Claude",
     "assistant": "Assistant IA",
     "accounting": "Comptabilité",
-    "invoicing": "Factures"
+    "invoicing": "Factures",
+    "business_partners": "Partenaires commerciaux"
   },
   "featureDescriptions": {
     "finance": "Caisse et amendes",
@@ -253,7 +254,8 @@
     "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude",
     "assistant": "Aide à l'utilisation de hocX, fournie par un prestataire d'IA européen. Ne voit aucun contenu de l'organisation.",
     "accounting": "Comptabilité en partie double avec plan comptable, journal et comptes annuels",
-    "invoicing": "Créer et envoyer des factures avec QR-facture et enregistrer les paiements"
+    "invoicing": "Créer et envoyer des factures avec QR-facture et enregistrer les paiements",
+    "business_partners": "Données de base des débiteurs, créanciers, clients et fournisseurs"
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",

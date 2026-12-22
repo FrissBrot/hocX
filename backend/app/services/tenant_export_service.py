@@ -148,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 17  # 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 18  # 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -279,6 +279,8 @@ class TenantExportService:
         # Kontaktdaten (1.17) nur im vollen Export: Struktur-Exporte sind Konfiguration (Datensparsamkeit)
         if full_scope:
             self._export_person_contacts(db, tenant_id, tables)
+            # Geschäftspartner (1.19 GP1): Personendaten Dritter, nur im vollen Export
+            self._export_business_partners(db, tenant_id, tables)
             # Zuweisungs-Journal (1.17, P3): Personendaten, nur im vollen Export
             from app.services import list_profile_service
 
@@ -323,6 +325,27 @@ class TenantExportService:
             row["actor_id"] = self._user_cache.reference_for(change.actor_id)
             history.append(row)
         tables["person_contact_change"] = history
+
+    def _export_business_partners(self, db: Session, tenant_id: int, tables: dict[str, Any]) -> None:
+        """Geschäftspartner mit Rollen (1.19 GP1, ab Format 18). Personen als Verweis (public_id);
+        Verknüpfungen zu externen Quellen nicht (die Verbindungen reisen nicht mit)."""
+        from app.models.partner_entities import BusinessPartner, BusinessPartnerRole
+
+        roles: dict[int, list[str]] = {}
+        for partner_id, role in db.execute(
+            select(BusinessPartnerRole.partner_id, BusinessPartnerRole.role).where(BusinessPartnerRole.tenant_id == tenant_id)
+            .order_by(BusinessPartnerRole.role)
+        ):
+            roles.setdefault(partner_id, []).append(role)
+        rows = []
+        for partner in db.scalars(select(BusinessPartner).where(BusinessPartner.tenant_id == tenant_id).order_by(BusinessPartner.id)):
+            row = row_to_dict(partner)
+            row.pop("tenant_id", None)
+            for column in ("member_user_id", "created_by", "updated_by"):
+                row[column] = self._user_cache.reference_for(getattr(partner, column))
+            row["roles"] = roles.get(partner.id, [])
+            rows.append(row)
+        tables["business_partner"] = rows
 
     # ── generic row/file helpers ─────────────────────────────────────────
 

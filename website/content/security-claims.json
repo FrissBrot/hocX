@@ -2855,6 +2855,65 @@
       ]
     },
     {
+      "id": "MT-D-BUSINESS-PARTNERS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Geschäftspartner (Debitoren, Kreditoren, Kunden, Lieferanten) liegen je Organisation getrennt und brauchen eigene Rechte. Adresse, E-Mail und Bankverbindung von Privatpersonen wie Eltern sehen und ändern andere nur zusätzlich mit dem Kontaktdaten-Recht samt zweitem Faktor; das Ansehen steht ohne Werte im Audit-Log. Für Mitglieder gilt ihre eine Adresse aus den Kontaktdaten. Claude-Verbindung, KI-Assistent und Abgabebox haben keinen Zugriff; Namen und Adressen werden vor jeder KI-Anfrage pseudonymisiert",
+        "en": "Business partners (debtors, creditors, customers, suppliers) are separated per organisation and need their own permissions. Others see and change address, email and bank details of private persons such as parents only with the contact details permission and second factor; viewing is audited without values. Members keep their single address from the contact details. The Claude connection, AI assistant and submission box have no access; names and addresses are pseudonymised before any AI request",
+        "fr": "Les partenaires commerciaux (débiteurs, créanciers, clients, fournisseurs) sont séparés par organisation avec des autorisations propres. Adresse, e-mail et coordonnées bancaires de personnes privées comme les parents exigent en plus l’autorisation des coordonnées et le deuxième facteur ; la consultation est auditée sans valeurs. Les membres gardent leur adresse unique. Connexion Claude, assistant IA et boîte de dépôt n’y accèdent pas ; noms et adresses sont pseudonymisés avant toute requête IA",
+        "it": "I partner commerciali (debitori, creditori, clienti, fornitori) sono separati per organizzazione con autorizzazioni proprie. Indirizzo, e-mail e coordinate bancarie di persone private come i genitori richiedono in più l’autorizzazione ai dati di contatto e il secondo fattore; la consultazione è registrata senza valori. I membri mantengono il loro unico indirizzo. Connessione Claude, assistente IA e casella di consegna non vi accedono; nomi e indirizzi sono pseudonimizzati prima di ogni richiesta IA"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/business_partner_service.py",
+          "symbol": "def can_see_private"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/business_partner_service.py",
+          "symbol": "def audit_view"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1960_business_partner.py",
+          "symbol": "REVOKE ALL"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_business_partner.py",
+          "test": "test_private_address_needs_contact_details_and_mfa"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_business_partner.py",
+          "test": "test_member_partner_reads_address_from_person"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_business_partner.py",
+          "test": "test_foreign_tenant_ids_give_404"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_business_partner.py",
+          "test": "test_rls_hides_other_tenants_and_blocks_cross_tenant_rows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_business_partner.py",
+          "test": "test_service_roles_cannot_read_partner_tables"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_business_partner.py",
+          "test": "test_anon_knows_partner_names_but_not_as_person_ids"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PEOPLE-BLOCK",
       "section": "mandanten",
       "slot": "detail",

@@ -204,6 +204,7 @@
       "answer": "Antwort",
       "answer_kind": "Art der Antwort",
       "applied_values": "Zuletzt übernommene Werte",
+      "archived_at": "Archiviert am",
       "area": "Bereich",
       "areas": "Bereiche",
       "assignees": "Zuständig",
@@ -213,6 +214,7 @@
       "birthdate": "Geburtsdatum",
       "block": "Abschnitt",
       "book": "Buch",
+      "building_number": "Hausnummer",
       "cancelled": "Abgesagt",
       "category": "Kategorie",
       "changed_at": "Geändert am",
@@ -247,6 +249,7 @@
       "field": "Feld",
       "fine_tariff": "Bussentarif",
       "first_name": "Vorname",
+      "iban": "IBAN",
       "instance": "Instanz",
       "is_active": "Aktiv",
       "issue_date": "Rechnungsdatum",
@@ -329,6 +332,7 @@
       "zip": "PLZ"
     },
     "file": {
+      "partnerPrefix": "Geschaeftspartner",
       "personalPrefix": "Datenauskunft",
       "readme": "LIESMICH",
       "workbook": "Auskunft"
@@ -345,12 +349,14 @@
       "result": "Jahresergebnis",
       "total": "Total"
     },
+    "partnerReadme": "Datenauskunft für Geschäftspartner Nr. {number} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält die gespeicherten Stammdaten, Rollen und Verknüpfungen zu externen Quellen.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nFragen dazu richten Sie an die Organisation.",
     "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Je Fundstelle steht nur der Satz mit der Erwähnung, Namen anderer Personen sind geschwärzt; bei einer selbst angeforderten Auskunft stammen sie nur aus abgeschlossenen Protokollen, die du lesen darfst. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
     "section": {
       "activity": "Aktivität",
       "agenda_items": "Anliegen",
       "assistant_history": "KI-Assistent – Verlauf",
       "attendance": "Anwesenheit",
+      "business_partner": "Geschäftspartner",
       "capture_changes": "Datumskorrekturen",
       "claude_access_log": "Claude-Zugriffsprotokoll",
       "claude_connections": "Claude-Verbindungen",
@@ -371,6 +377,7 @@
       "membership_changes": "Ein- und Austritte",
       "mentions": "Erwähnungen",
       "notifications": "E-Mail-Benachrichtigungen",
+      "partner_links": "Geschäftspartner – Verknüpfungen",
       "person": "Person",
       "place_changes": "Ortsänderungen",
       "protocol_changes": "Protokoll-Änderungen",

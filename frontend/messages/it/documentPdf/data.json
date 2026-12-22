@@ -232,7 +232,9 @@
       "assistant_history": "Assistente IA – cronologia",
       "invoices": "Fatture",
       "invoice_payments": "Pagamenti",
-      "invoice_reminders": "Solleciti di pagamento"
+      "invoice_reminders": "Solleciti di pagamento",
+      "business_partner": "Partner commerciale",
+      "partner_links": "Partner commerciale – collegamenti"
     },
     "col": {
       "first_name": "Nome",
@@ -367,12 +369,16 @@
       "reference": "Riferimento",
       "paid_on": "Pagato il",
       "level": "Livello",
-      "book": "Libro"
+      "book": "Libro",
+      "building_number": "Numero civico",
+      "iban": "IBAN",
+      "archived_at": "Archiviato il"
     },
     "file": {
       "workbook": "Rapporto dati",
       "readme": "LEGGIMI",
-      "personalPrefix": "Accesso-dati"
+      "personalPrefix": "Accesso-dati",
+      "partnerPrefix": "PartnerCommerciale"
     },
     "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti, versioni del contratto sul trattamento dei dati che hai accettato e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Ogni occorrenza mostra solo la frase con la menzione, i nomi di altre persone sono oscurati; in un rapporto richiesto da te provengono solo da verbali conclusi che puoi leggere. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
     "tenant": {
@@ -445,6 +451,7 @@
       "total": "Totale",
       "result": "Risultato d'esercizio",
       "readme": "Archivio finanziario dell'organizzazione {tenant}, creato il {date}.\\n\\nQuesto archivio contiene la contabilità (giornale), i conti annuali, tutte le fatture (elenco e PDF) e i giustificativi di tutti i libri - per la conservazione legale di dieci anni. Conservare in luogo sicuro."
-    }
+    },
+    "partnerReadme": "Informazioni per il partner commerciale n. {number} ({tenant}), create il {date}.\n\nLa cartella di lavoro contiene i dati di base salvati, i ruoli e i collegamenti a fonti esterne.\ndaten.json contiene gli stessi dati in formato leggibile da macchina.\n\nLe domande vanno rivolte all’organizzazione."
   }
 }

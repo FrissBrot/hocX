@@ -56,6 +56,9 @@ INVOICE_NUMBER_LOCK_NAMESPACE = 909101740
 # prüft und legt unter pg_advisory_xact_lock(ns, tenant_id) an, damit nie zwei Archive je Mandant
 # gleichzeitig entstehen. 909101930 nach der Migrationsnummer.
 FINANCE_ARCHIVE_LOCK_NAMESPACE = 909101930
+# Partnernummer je Mandant (1.19 GP1): der Trigger hocx_business_partner_number (Migration 1960) nimmt
+# sie je Mandant, damit zwei gleichzeitige Anlagen keine Doppelung erzeugen; der Wert steht dort als Literal.
+PARTNER_NUMBER_LOCK_NAMESPACE = 909101960
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -77,6 +80,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "ledger_entry_number": LEDGER_ENTRY_NUMBER_LOCK_NAMESPACE,
     "invoice_number": INVOICE_NUMBER_LOCK_NAMESPACE,
     "finance_archive": FINANCE_ARCHIVE_LOCK_NAMESPACE,
+    "partner_number": PARTNER_NUMBER_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---

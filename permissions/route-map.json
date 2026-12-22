@@ -5768,6 +5768,98 @@
         "participants.manage"
       ]
     },
+    "GET /api/partners": {
+      "handler": "business_partners.list_business_partners",
+      "requires": [
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ]
+    },
+    "POST /api/partners": {
+      "handler": "business_partners.create_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "DELETE /api/partners/{partner_id}": {
+      "handler": "business_partners.delete_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "GET /api/partners/{partner_id}": {
+      "handler": "business_partners.get_business_partner",
+      "requires": [
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ]
+    },
+    "PUT /api/partners/{partner_id}": {
+      "handler": "business_partners.update_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "POST /api/partners/{partner_id}/anonymize": {
+      "handler": "business_partners.anonymize_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "POST /api/partners/{partner_id}/archive": {
+      "handler": "business_partners.archive_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "POST /api/partners/{partner_id}/personal-data": {
+      "handler": "business_partners.export_business_partner_data",
+      "requires": [
+        "participants.export",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ],
+      "serves_files": true
+    },
+    "POST /api/partners/{partner_id}/restore": {
+      "handler": "business_partners.restore_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "PUT /api/partners/{partner_id}/roles": {
+      "handler": "business_partners.set_business_partner_roles",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
     "GET /api/people-block-options": {
       "handler": "protocol_elements.get_people_block_options",
       "requires": [

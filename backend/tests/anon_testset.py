@@ -33,9 +33,11 @@ KNOWN = KnownEntities(
         (12, "Peter", "Koch", None, "Pesche"),
         (13, "Li", "Wu", None, None),
         (14, "Rosa", "Stein", None, None),
+        # Geschäftspartner ohne Konto (1.19 GP1, z. B. Elternteil): eigener Schlüssel
+        (("bp", 1), "Regula", "Imboden", None, None),
     ),
     organisations=("Pfadi Wolfsberg",),
-    partners=("Cevi Glattal", "Jubla Seebach"),
+    partners=("Cevi Glattal", "Jubla Seebach", "Holzbau Schmid AG"),
     addresses=("Bahnhofstrasse 12", "Im Grund 7"),
     places=(("8001", "Zürich"), ("3700", "Spiez")),
     birthdates=(date(1990, 3, 14), date(2011, 7, 2)),
@@ -93,6 +95,10 @@ CASES: list[tuple[str, list[str], list[str]]] = [
     # ── Organisationen ──────────────────────────────────────────────────
     ("Die Pfadi Wolfsberg lädt die Cevi Glattal ein.", ["Pfadi Wolfsberg", "Cevi Glattal"], ["lädt"]),
     ("Wolfsberg und Jubla Seebach planen gemeinsam.", ["Wolfsberg", "Jubla Seebach"], ["planen gemeinsam"]),
+    # ── Geschäftspartner (1.19 GP1) ─────────────────────────────────────
+    ("Die Rechnung geht an Regula Imboden, Holzbau Schmid AG liefert die Latten.", ["Regula Imboden", "Holzbau Schmid AG"],
+     ["Rechnung", "liefert die Latten"]),
+    ("Imboden zahlt für beide Kinder.", ["Imboden"], ["zahlt", "Kinder"]),
     # ── Geburtsdaten ────────────────────────────────────────────────────
     ("Anna, geb. 14.03.1990, Jahrgang 1990.", ["Anna", "14.03.1990", "Jahrgang 1990"], []),
     ("Neues Mitglied: geboren am 2. Juli 2011.", ["2. Juli 2011"], ["Neues Mitglied"]),

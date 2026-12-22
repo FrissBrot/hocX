@@ -159,7 +159,8 @@ class KnownEntities:
 
     ``people``: (id, Vorname, Nachname, Anzeigename, Übername). ``organisations``: Name(n) der eigenen
     Organisation. ``partners``: Namen der Partnerorganisationen. ``addresses``: Strasse mit Nummer.
-    ``places``: (PLZ, Ort). ``birthdates``: Geburtsdaten aus Kontaktdaten."""
+    ``places``: (PLZ, Ort). ``birthdates``: Geburtsdaten aus Kontaktdaten. Geschäftspartner (1.19): Personen
+    in ``people`` mit Schlüssel ``("bp", id)``, Firmen in ``partners``."""
 
     people: tuple[tuple, ...] = ()
     organisations: tuple[str, ...] = ()
@@ -214,6 +215,33 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
             .limit(500)
         ) if name
     ]
+    # Geschäftspartner (1.19 GP1): Namen und Adressen pseudonymisieren, auch wenn kein Werkzeug sie
+    # liefert (Fragetext, Freitext in Protokollen). Personen mit eigenem Schlüssel ("bp", id) - sie
+    # sind keine Konten (person_for_label gibt für sie nichts zurück); Firmen als Partnerorganisation.
+    # Mitglieds-Partner sind schon über app_user bekannt.
+    from app.models.partner_entities import BusinessPartner
+
+    partner_people: list[tuple] = []
+    for row in db.execute(
+        select(BusinessPartner.id, BusinessPartner.kind, BusinessPartner.name, BusinessPartner.first_name, BusinessPartner.last_name,
+               BusinessPartner.street, BusinessPartner.building_number, BusinessPartner.address_extra, BusinessPartner.postal_code,
+               BusinessPartner.town)
+        .where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id.is_(None), BusinessPartner.anonymized_at.is_(None))
+        # Aktive zuerst, neueste zuerst; Obergrenze nur gegen Ausreisser (eine Organisation hat weit weniger)
+        .order_by(BusinessPartner.status, BusinessPartner.id.desc()).limit(50000)
+    ):
+        if row.kind == "organization" and row.name:
+            partners.append(row.name)
+        elif row.first_name or row.last_name:
+            partner_people.append((("bp", row.id), row.first_name or "", row.last_name or "", None, None))
+        street = f"{row.street or ''} {row.building_number or ''}".strip()
+        if row.street:
+            addresses.append(street)
+        if row.address_extra:
+            addresses.append(row.address_extra)
+        if row.postal_code or row.town:
+            places.append((row.postal_code or "", row.town or ""))
+    people = people + tuple(partner_people)
     return KnownEntities(people=people, organisations=tuple(organisations), partners=tuple(partners), addresses=tuple(addresses),
                          places=tuple(places), birthdates=tuple(births))
 
@@ -601,7 +629,8 @@ class Pseudonymizer:
         raw = (label or "").strip()
         internal = self._token.fullmatch(raw)
         if internal is not None:
-            return self._person_ids.get(int(internal.group(2))) if internal.group(1) in ("P", "U") else None
+            found = self._person_ids.get(int(internal.group(2))) if internal.group(1) in ("P", "U") else None
+            return found if isinstance(found, int) else None
         match = _VISIBLE.fullmatch(raw) or _BARE.fullmatch(raw)
         if match is None:
             return None
@@ -609,7 +638,9 @@ class Pseudonymizer:
         number = int(match.group(2))
         if kind not in ("P", "U") or (kind, number) not in self._delivered:
             return None
-        return self._person_ids.get(number)
+        found = self._person_ids.get(number)
+        # Nur Konten (int); Geschäftspartner ("bp", id) sind keine Personen-IDs für Werkzeuge
+        return found if isinstance(found, int) else None
 
     def is_name_fragment(self, word: str) -> bool:
         """``word`` steckt in einem bekannten Namen (Person, Übername, Organisation) - Suchtexte."""

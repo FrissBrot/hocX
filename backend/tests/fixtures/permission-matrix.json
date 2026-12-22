@@ -3799,6 +3799,78 @@
         "writer"
       ]
     },
+    "GET /api/partners": {
+      "handler": "business_partners.list_business_partners",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "POST /api/partners": {
+      "handler": "business_partners.create_business_partner",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/partners/{partner_id}": {
+      "handler": "business_partners.delete_business_partner",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/partners/{partner_id}": {
+      "handler": "business_partners.get_business_partner",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "PUT /api/partners/{partner_id}": {
+      "handler": "business_partners.update_business_partner",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/partners/{partner_id}/anonymize": {
+      "handler": "business_partners.anonymize_business_partner",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/partners/{partner_id}/archive": {
+      "handler": "business_partners.archive_business_partner",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/partners/{partner_id}/personal-data": {
+      "handler": "business_partners.export_business_partner_data",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
+    "POST /api/partners/{partner_id}/restore": {
+      "handler": "business_partners.restore_business_partner",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/partners/{partner_id}/roles": {
+      "handler": "business_partners.set_business_partner_roles",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/people-block-options": {
       "handler": "protocol_elements.get_people_block_options",
       "allowed": [

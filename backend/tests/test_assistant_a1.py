@@ -32,6 +32,10 @@ def fake_provider(monkeypatch):
     provider.set_provider_override(None)
 
 
+# Geschäftspartner-Rechte kamen mit 1960_business_partner dazu (Vergleich in test_migration_1960_business_partner.py)
+PARTNER_KEYS = {"partners.read", "partners.manage"}
+
+
 def _user(db, app_user):
     user = build_current_user(db, app_user)
     user.auth_time = datetime.now(UTC)
@@ -295,7 +299,7 @@ def test_seed_roles_match_catalog():
             continue
         # attendance.manage kam später dazu (1200_event_attendance, eigener Vergleich dort)
         # attendance.manage (1200) und assistant.data (1620) kamen später dazu (eigene Vergleiche dort)
-        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage", "assistant.data"}, role
+        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage", "assistant.data"} - PARTNER_KEYS, role
 
 
 def test_ui_locate_filters_by_permission(db):
