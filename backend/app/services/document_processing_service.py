@@ -172,6 +172,10 @@ class _JobContext:
     version: DocumentVersion
     document: Document
     original: StoredFile
+    # Bild-OCR (1.19 B+): neuer Zuschnitt-Zustand und Bild des Zuschnitts
+    crop_set: bool = False
+    crop: dict | None = None
+    crop_preview: bytes | None = None
 
 
 def _load_context(db: Session, job: DocumentJob) -> _JobContext | None:
@@ -485,7 +489,7 @@ def _extract_content(db: Session, context: _JobContext, work_dir: Path) -> tuple
     if parser is None:
         return "unsupported", None, None
     if parser == "image":
-        return _extract_image(db, original, work_dir)
+        return _extract_image(db, original, work_dir, context=context)
     if _too_large(original):
         return "failed", None, "input_too_large"
     try:
@@ -529,10 +533,19 @@ def _extract_content(db: Session, context: _JobContext, work_dir: Path) -> tuple
     return "ready", content, None
 
 
-def _extract_image(db: Session, original: StoredFile, work_dir: Path) -> tuple[str, dict | None, str | None]:
+def _extract_image(
+    db: Session, original: StoredFile, work_dir: Path, *, context: _JobContext | None = None
+) -> tuple[str, dict | None, str | None]:
     """Texterkennung in einem Bild (1.19, Paket B). Zu grosse Bilder und fehlende OCR-Engine enden
-    wie bei gescannten PDFs mit ``ocr_required`` (= übersprungen), nie mit einem Fehler."""
+    wie bei gescannten PDFs mit ``ocr_required`` (= übersprungen), nie mit einem Fehler. B+: vorher
+    Rand erkennen, entzerren, zuschneiden (Vorschlag, document_crop_service)."""
+    from app.services import document_crop_service
+
     mime_type = original.mime_type
+    previous = None
+    if context is not None:
+        # Vor _read_original lesen: der Commit dort lässt die ORM-Objekte verfallen.
+        previous = db.scalar(select(DocumentExtraction.crop).where(DocumentExtraction.document_version_id == context.version.id))
     if not ocr.ocr_available():
         return "ocr_required", None, "ocr_unavailable"
     if (original.file_size_bytes or 0) > settings.document_ocr_image_max_mb * MB:
@@ -545,13 +558,18 @@ def _extract_image(db: Session, original: StoredFile, work_dir: Path) -> tuple[s
         return "ocr_required", None, "image_too_large_for_ocr"
     ocr_dir = work_dir / "ocr"
     ocr_dir.mkdir(parents=True, exist_ok=True)
-    parsed = ocr.ocr_image(
+    result = ocr.ocr_image_with_crop(
         data, work_dir=ocr_dir,
         limits=sandbox.Limits(
             timeout_seconds=settings.document_ocr_image_timeout_seconds, memory_bytes=settings.document_extract_memory_mb * MB
         ),
+        crop_mode=document_crop_service.crop_mode(previous),
     )
-    content = build_content(parsed, mime_type=mime_type)
+    if context is not None:
+        context.crop_set = True
+        context.crop = document_crop_service.next_state(previous, detected=result.detected, applied=result.applied)
+        context.crop_preview = result.preview_png
+    content = build_content(result.parsed, mime_type=mime_type)
     if not any(block["type"] in ("heading", "paragraph", "list", "table") for block in content.get("blocks") or []):
         return "empty", content, None
     return "ready", content, None
@@ -595,8 +613,18 @@ def _run_extract(db: Session, context: _JobContext, owner: str, work_dir: Path) 
         ocr_applied=bool((content or {}).get("ocr_applied")),
         warnings=list((content or {}).get("warnings") or []),
         error=error,
+        **({"crop": context.crop} if context.crop_set else {}),
     )
     outcome = JobOutcome(status="done", result={"ready": "extracted"}.get(status, status), error=None)
+    if context.crop_preview is not None:
+        # Bild des Zuschnitts als erzeugte Datei (Rolle preview), gleiche Transaktion wie die
+        # Extraktion; schliesst den Auftrag ab (Lease-Prüfung dort erneut)
+        stem = Path(context.original.original_name).stem or "bild"
+        _store_generated_files(db, context, owner, {FILE_ROLE_PREVIEW: (context.crop_preview, "image/png", f"{stem}-zuschnitt.png")}, outcome)
+        return outcome
+    if context.crop_set:
+        # Kein Zuschnitt (mehr): ein älteres Bild des Zuschnitts gilt nicht mehr
+        document_service.remove_generated_files(db, context.version.id)
     _finish(db, job, outcome)
     db.commit()
     return outcome

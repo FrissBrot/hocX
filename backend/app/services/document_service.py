@@ -280,6 +280,15 @@ def _delete_generated_files(db: Session, stored_file_ids: list[int]) -> None:
         store.delete(db, MAIN, key)
 
 
+def remove_generated_files(db: Session, version_id: int) -> None:
+    """Alle erzeugten Dateien einer Version entfernen (Zuschnitt verworfen, 1.19 B+). Flusht."""
+    ids = _generated_file_ids(db, [version_id])
+    if ids:
+        db.execute(delete(DocumentFile).where(DocumentFile.document_version_id == version_id, DocumentFile.stored_file_id.in_(ids)))
+        db.flush()
+        _delete_generated_files(db, ids)
+
+
 def _generated_file_ids(db: Session, version_ids: list[int]) -> list[int]:
     if not version_ids:
         return []

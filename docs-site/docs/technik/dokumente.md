@@ -310,3 +310,19 @@ Capabilities, `no-new-privileges`. Mehrere Worker-Instanzen sind möglich.
   danach `FileService.list_tenant_files` (Reichweite, Protokollregel, `files.read`/`photos.read`)
   und je Treffer `document_read_service.get_document_for_user`. Gruppe `file_texts` in
   `POST /api/search`.
+
+## Zuschnitt/Entzerrung vor der Bild-OCR (1.19, Paket B+)
+
+- `parsers/image.py::prepare_with_crop` (Sandbox-Kindprozess, OpenCV auf den von Pillow dekodierten
+  Pixeln, kein `cv2.imdecode`): Canny + Otsu, grösstes konvexes Viereck mit 20–97 % der Bildfläche,
+  perspektivisch entzerrt (`warpPerspective`), Tesseract liest den Zuschnitt.
+- Nicht-destruktiv: Original unverändert; Bild des Zuschnitts = erzeugte Datei Rolle `preview`
+  (≤ 1600 px); Zustand in `document_extraction.crop` (Migration 1970: `proposed`/`accepted`/
+  `rejected`/`adjusted`, erkannte und angewendete Ecken relativ 0..1).
+- `GET /api/documents/{id}/crop` (files.read oder photos.read + Dokumentzugriff),
+  `POST /api/documents/{id}/crop` `{action: accept|reject|adjust, corners?}` (photos.manage,
+  Rollenrecht auf das Original ohne Kontext-Freigabe, Audit `document.crop_decided`). Verwerfen
+  und Anpassen reihen den Extraktionsauftrag neu ein (Vorrang 0); eine Entscheidung bleibt bei
+  späteren Läufen stehen (`document_crop_service.next_state`).
+- UI: Abschnitt «Zuschnitt-Vorschlag» in der Foto-Ansicht (`photo-viewer-crop.tsx`), nur
+  Übernehmen/Verwerfen; Ecken anpassen nur über die API (Design offen).

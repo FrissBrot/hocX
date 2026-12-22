@@ -18,12 +18,13 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db, release_for_stream
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, require_permission
+from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from app.core.storage import object_response
 from app.models import StoredFile
-from app.models.document_entities import DocumentExtraction, DocumentFile
-from app.schemas.documents import DocumentDetail, DocumentReprocessResult, DocumentText
-from app.services import document_read_service, document_service, protected_download
+from app.models.document_entities import FILE_ROLE_PREVIEW, JOB_KIND_EXTRACT, DocumentExtraction, DocumentFile, DocumentJob, DocumentVersion
+from app.schemas.documents import DocumentCropDecision, DocumentCropRead, DocumentDetail, DocumentReprocessResult, DocumentText
+from app.services import document_crop_service, document_read_service, document_service, protected_download
+from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.documents.content import to_markdown
 from app.services.stored_file_location import namespace_for_stored_file
@@ -173,3 +174,65 @@ def reprocess_document(
         raise HTTPException(status_code=400, detail="Verarbeitung konnte nicht neu gestartet werden") from exc
     return DocumentReprocessResult(requeued=requeued)
 
+
+
+# ── Zuschnitt-Vorschlag (1.19 B+) ────────────────────────────────────────────
+
+
+def _crop_read(db: Session, document, extraction) -> DocumentCropRead:
+    state = extraction.crop or {}
+    version = db.get(DocumentVersion, document.current_version_id)
+    has_preview = db.scalar(
+        select(DocumentFile.id).where(DocumentFile.document_version_id == version.id, DocumentFile.role == FILE_ROLE_PREVIEW)
+    ) is not None
+    job_status = db.scalar(
+        select(DocumentJob.status).where(DocumentJob.document_version_id == version.id, DocumentJob.kind == JOB_KIND_EXTRACT)
+    )
+    detected = state.get("detected") or {}
+    return DocumentCropRead(
+        status=state["status"],
+        corners=state.get("applied"),
+        confidence=detected.get("confidence"),
+        preview_url=document_read_service.file_url(document, version, FILE_ROLE_PREVIEW) if has_preview else None,
+        processing=job_status in ("queued", "running"),
+    )
+
+
+@router.get("/documents/{document_id}/crop", response_model=DocumentCropRead)
+def get_document_crop(document_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Zuschnitt-Vorschlag eines Bildes (nur lesen, gleiche Zugriffsregel wie das Dokument)."""
+    require_any_permission(user, P.FILES_READ, P.PHOTOS_READ)
+    document = document_read_service.get_document_for_user(db, user, document_id)
+    extraction = document_crop_service.extraction_for(db, document)
+    if extraction is None or not extraction.crop:
+        raise HTTPException(status_code=404, detail="Kein Zuschnitt-Vorschlag vorhanden")
+    return _crop_read(db, document, extraction)
+
+
+@router.post("/documents/{document_id}/crop", response_model=DocumentCropRead)
+def decide_document_crop(
+    document_id: uuid.UUID,
+    payload: DocumentCropDecision,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Zuschnitt übernehmen, Ecken anpassen oder verwerfen. Das Original bleibt immer unverändert.
+    Schreiben strenger als Lesen: Foto-Schreibrecht und Rollenrecht auf die Originaldatei (keine
+    Kontext-Freigabe)."""
+    require_permission(user, P.PHOTOS_MANAGE)
+    document = document_read_service.get_document_for_user(db, user, document_id)
+    original = document_read_service.original_of(db, document.current_version_id) if document.current_version_id else None
+    if original is None:
+        raise HTTPException(status_code=404, detail="Dokument nicht gefunden")
+    AccessService().ensure_can_read_stored_file(db, user, original.id, allow_context_grant=False)
+    try:
+        state = document_crop_service.decide(
+            db, document, payload.action, [list(point) for point in payload.corners] if payload.corners else None,
+        )
+        audit.log(db, action="document.crop_decided", actor=user,
+                  details={"document_id": str(document_id), "decision": state["status"]}, commit=False)
+        db.commit()
+    except document_crop_service.CropDecisionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404 if str(exc) == "no_proposal" else 422, detail="Zuschnitt nicht möglich") from exc
+    return _crop_read(db, document, document_crop_service.extraction_for(db, document))

@@ -121,6 +121,10 @@ class DocumentExtraction(Base):
         CheckConstraint(
             "status IN ('ready', 'empty', 'ocr_required', 'unsupported', 'failed')", name="ck_document_extraction_status"
         ),
+        CheckConstraint(
+            "crop IS NULL OR crop->>'status' IN ('proposed', 'accepted', 'rejected', 'adjusted')",
+            name="ck_document_extraction_crop_status",
+        ),
         # Volltextsuche (Migration 1960): Vektor pflegt ein Trigger aus plain_text
         Index("idx_document_extraction_search", "search_vector", postgresql_using="gin"),
         Index(
@@ -146,6 +150,8 @@ class DocumentExtraction(Base):
     # Suchindex (1960, Trigger trg_document_extraction_search_vector) - nie aus Python schreiben
     search_vector: Mapped[Any | None] = deferred(mapped_column(TSVECTOR))
     search_indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Zuschnitt-Vorschlag bei Bildern (1970, services/document_crop_service.py)
+    crop: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     warnings: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
