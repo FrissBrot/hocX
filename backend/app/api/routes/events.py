@@ -31,7 +31,7 @@ from app.schemas.files import ClassificationChange
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
 from app.services.task_package_service import sync_packages_after_change
-from app.models.entities import Event, Participant, SubmissionAssignment, TaskPackage, TaskPackageItem, Template
+from app.models.entities import Event, Participant, ProjectBudget, SubmissionAssignment, TaskPackage, TaskPackageItem, Template
 from app.core.offload import run_coroutine_in_thread
 
 router = APIRouter()
@@ -425,6 +425,12 @@ def delete_event(
         # verlangt sonst submissions.manage (DELETE /submission-uploads) - eine eigene Rolle mit nur
         # meetings.edit darf sie nicht über den Termin mitlöschen. Bewusst ohne Feature-Prüfung
         # (nicht user.can): nach einem Abgabebox-Downgrade bleibt der Termin löschbar.
+        raise permission_denied()
+    if P.FINANCES_MANAGE not in user.permissions and db.scalar(
+        select(ProjectBudget.id).where(ProjectBudget.event_id == current.id).limit(1)
+    ) is not None:
+        # Das Projekt-/Lagerbudget des Termins fällt per Kaskade mit weg (Finanzdaten): Löschen
+        # verlangt sonst finances.manage; bewusst ohne Feature-Prüfung wie bei den Einreichungen.
         raise permission_denied()
     deleted_tag = current.tag
     deleted_internal_id = current.id
