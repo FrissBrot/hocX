@@ -282,7 +282,10 @@ def _apply_rule(db: Session, tenant_id: int, rule: TodoFineRule, payload: TodoFi
     packages = _resolve_all(db, TaskPackage, payload.filter.task_package_ids, tenant_id, "task package")
     participants = _resolve_all(db, Participant, payload.filter.participant_ids, tenant_id, "participant")
     roles = _resolve_all(db, TenantRole, payload.filter.role_ids, tenant_id, "role")
-    group_ids = _resolve_all(db, FineTariffGroup, [rate.tariff_group_id for rate in payload.rates], tenant_id, "tariff")
+    # _resolve_all entfernt doppelte IDs: Sätze über die ID zuordnen, nicht per Position (zip verschob
+    # ab einem doppelten Tarif alle folgenden Beträge). Bei Doppelten gilt der letzte Satz.
+    rate_tariffs = [rate.tariff_group_id for rate in payload.rates]
+    tariff_internal = dict(zip(dict.fromkeys(rate_tariffs), _resolve_all(db, FineTariffGroup, rate_tariffs, tenant_id, "tariff")))
     rule.name = payload.name
     rule.is_active = payload.is_active
     rule.applies_from = payload.applies_from
@@ -297,8 +300,8 @@ def _apply_rule(db: Session, tenant_id: int, rule: TodoFineRule, payload: TodoFi
     db.add_all(TodoFineRuleParticipant(rule_id=rule.id, participant_id=i) for i in participants)
     db.add_all(TodoFineRuleRole(rule_id=rule.id, role_id=i) for i in roles)
     rates = {}
-    for group_id, rate in zip(group_ids, payload.rates):
-        rates[group_id] = rate
+    for rate in payload.rates:
+        rates[tariff_internal[rate.tariff_group_id]] = rate
     db.add_all(
         TodoFineRuleRate(rule_id=rule.id, tariff_group_id=group_id, base_amount=rate.base_amount, interval_amount=rate.interval_amount)
         for group_id, rate in rates.items()
