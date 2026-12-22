@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -1462,16 +1462,25 @@ def download_finance_archive(
 MAX_TENANT_IMPORT_UPLOAD_BYTES = 2000 * 1024 * 1024
 
 
-# ── Import-Ticket (1.5.1, Security-Review M2) ──────────────────────────────────────────────
+# ── Import-Ticket (1.5.1, Security-Review M2; 1.19 Register B-09) ─────────────────────────
 # Der Import lädt bis 2 GiB hoch; FastAPI liest das Formular, bevor Dependencies laufen. Die
 # Passkey-Bestätigung gilt deshalb nicht dem Upload selbst, sondern einem kleinen JSON-Aufruf, der ein
-# einmaliges Ticket (an Admin und Mandantennamen gebunden, 2 h gültig, nur im Header) ausstellt.
+# einmaliges Ticket (nur im Header) ausstellt. Das Ticket ist an Admin, Mandantennamen UND die Datei
+# gebunden: der Browser berechnet SHA-256 und Grösse der gewählten Datei vor der Bestätigung; nach dem
+# Upload vergleicht der Server beides mit der abgelegten Datei, bevor er sie entschlüsselt oder
+# entpackt (eine andere Datei wird ohne Verarbeitung abgelehnt). Gültig nur so lange, wie der Upload
+# im Admin-Panel höchstens dauern darf (10 min Timeout) plus Reserve.
 IMPORT_TICKET_HEADER = "X-Hocx-Import-Ticket"
-IMPORT_TICKET_TTL_SECONDS = 2 * 60 * 60
+IMPORT_TICKET_TTL_SECONDS = 15 * 60
 
 
 class TenantImportAuthorize(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     new_name: str = Field(min_length=1, max_length=200)
+    # Bestätigt wird genau diese Datei (im Browser berechnet, frontend/lib/file-sha256.ts)
+    file_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    file_size: int = Field(ge=1, le=MAX_TENANT_IMPORT_UPLOAD_BYTES)
 
 
 def _import_ticket_key(ticket: str) -> str:
@@ -1490,24 +1499,36 @@ def authorize_tenant_import(payload: TenantImportAuthorize, current_admin: Curre
 
     ticket = _secrets.token_urlsafe(32)
     get_redis_sync().set(
-        _import_ticket_key(ticket), _json.dumps({"admin_id": current_admin.admin_id, "new_name": payload.new_name.strip()}),
+        _import_ticket_key(ticket),
+        _json.dumps({
+            "admin_id": current_admin.admin_id, "new_name": payload.new_name.strip(),
+            "file_sha256": payload.file_sha256, "file_size": payload.file_size,
+        }),
         ex=IMPORT_TICKET_TTL_SECONDS,
     )
     admin_action_alert.alert(db, "tenant_import_authorized", actor=current_admin, new_name=payload.new_name.strip())
     return {"ticket": ticket, "expires_in": IMPORT_TICKET_TTL_SECONDS}
 
 
+@dataclass(frozen=True)
+class ImportTicket:
+    """Was die Passkey-Bestätigung freigegeben hat: genau diese Datei (SHA-256, Grösse)."""
+
+    file_sha256: str
+    file_size: int
+
+
 def require_import_ticket(
     request: Request,
     new_name: str = Form(...),
     current_admin: CurrentAdmin = Depends(require_admin_write),
-) -> None:
-    """Dependency der Upload-Route: einmaliges Ticket aus /tenants/import/authorize (an Admin und
-    Namen gebunden). Formularfelder teilt FastAPI mit der Route (einmal geparst)."""
-    _consume_import_ticket(request, current_admin.admin_id, new_name)
+) -> ImportTicket:
+    """Dependency der Upload-Route: einmaliges Ticket aus /tenants/import/authorize (an Admin, Namen
+    und Datei gebunden). Formularfelder teilt FastAPI mit der Route (einmal geparst)."""
+    return _consume_import_ticket(request, current_admin.admin_id, new_name)
 
 
-def _consume_import_ticket(request: Request, admin_id: int, new_name: str) -> None:
+def _consume_import_ticket(request: Request, admin_id: int, new_name: str) -> ImportTicket:
     import json as _json
 
     from app.core.redis_client import get_redis_sync
@@ -1515,29 +1536,58 @@ def _consume_import_ticket(request: Request, admin_id: int, new_name: str) -> No
     ticket = request.headers.get(IMPORT_TICKET_HEADER) or ""
     raw = get_redis_sync().getdel(_import_ticket_key(ticket)) if 16 <= len(ticket) <= 200 else None
     data = _json.loads(raw) if raw else None
-    if not data or data.get("admin_id") != admin_id or data.get("new_name") != new_name.strip():
+    if (
+        not isinstance(data, dict) or data.get("admin_id") != admin_id or data.get("new_name") != new_name.strip()
+        or not isinstance(data.get("file_sha256"), str) or not isinstance(data.get("file_size"), int)
+    ):
+        # Tickets ohne Dateibindung (vor 1.19 ausgestellt) gelten nicht mehr
         raise HTTPException(status_code=403, detail={"code": "admin_step_up_required", "message": "Diese Aktion muss mit einem Passkey bestätigt werden"})
+    return ImportTicket(file_sha256=data["file_sha256"], file_size=data["file_size"])
 
 
-@router.post("/tenants/import", dependencies=[Depends(require_import_ticket)], response_model=TenantImportResult, status_code=201)
+def _ensure_confirmed_import_file(path: Path, ticket: ImportTicket) -> None:
+    """Die abgelegte Datei muss genau die bestätigte sein (Grösse, SHA-256) - geprüft vor jedem
+    Entschlüsseln oder Entpacken. Sonst 409 ohne Verarbeitung (das Ticket ist verbraucht)."""
+    import hashlib
+    import hmac
+
+    matches = path.stat().st_size == ticket.file_size
+    if matches:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            while chunk := handle.read(1024 * 1024):
+                digest.update(chunk)
+        matches = hmac.compare_digest(digest.hexdigest(), ticket.file_sha256)
+    if not matches:
+        raise HTTPException(status_code=409, detail={
+            "code": "import_file_mismatch",
+            "message": "Die hochgeladene Datei ist nicht die bestätigte Datei. Bitte den Import neu starten.",
+        })
+
+
+@router.post("/tenants/import", response_model=TenantImportResult, status_code=201)
 async def import_tenant(
     new_name: str = Form(...),
     file: UploadFile = File(...),
     password: str | None = Form(default=None),
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
+    ticket: ImportTicket = Depends(require_import_ticket),
 ):
     # Ganze Verarbeitung im Worker-Thread (Concurrency-Audit CONC-001): sie mischt synchrone
     # DB-Zugriffe mit awaits und blockierte sonst den Event-Loop des ganzen Workers.
-    return await run_coroutine_in_thread(_import_tenant_impl, new_name=new_name, file=file, password=password, db=db, current_admin=current_admin)
+    return await run_coroutine_in_thread(
+        _import_tenant_impl, new_name=new_name, file=file, password=password, db=db, current_admin=current_admin, ticket=ticket,
+    )
 
 
 async def _import_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
-    new_name: str = Form(...),
-    file: UploadFile = File(...),
-    password: str | None = Form(default=None),
-    db: Session = Depends(get_db),
-    current_admin: CurrentAdmin = Depends(require_admin_write),
+    new_name: str,
+    file: UploadFile,
+    password: str | None,
+    db: Session,
+    current_admin: CurrentAdmin,
+    ticket: ImportTicket,
 ):
     if file.size is not None and file.size > MAX_TENANT_IMPORT_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum {MAX_TENANT_IMPORT_UPLOAD_BYTES // 1024 // 1024} MB")
@@ -1555,6 +1605,14 @@ async def _import_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (co
     await file.close()
     zip_path = tmp_path
     try:
+        # B-09: erst die Bindung an die bestätigte Datei prüfen, dann entschlüsseln/entpacken
+        try:
+            await run_in_threadpool(_ensure_confirmed_import_file, tmp_path, ticket)
+        except HTTPException:
+            # Abweichung kann auf Manipulation hindeuten: im Audit-Log festhalten (ohne Inhalt)
+            audit.log(db, action="admin.tenant_import_file_mismatch", actor_email=current_admin.email,
+                      entity_type="tenant", details={"new_name": new_name})
+            raise
         # Verschlüsselte Exporte (export_crypto.py) erst entschlüsseln; ältere, unverschlüsselte
         # ZIP-Exporte bleiben importierbar.
         if export_crypto.is_encrypted(tmp_path):

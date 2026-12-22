@@ -1,6 +1,7 @@
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 
-import { authFiles } from "./auth";
+import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
+import { SoftPasskey, confirmedAdminPost } from "./soft-passkey";
 
 // Einstellungen › Organisation (hocX 1.12, Design «hocX Organisationsprofil»):
 // - Profil nur noch mit Stammdaten (ohne Währung, Spezialfelder und Kanton), «Ungespeicherte
@@ -133,7 +134,10 @@ test("Verifizierter Name: nur lesend mit Hinweis, Änderung per API abgelehnt", 
   const tenant = tenants.find((item) => item.id === sessionInfo.current_tenant.id)!;
   test.skip(tenant.identity_verified === true, "Demo-Organisation ist bereits verifiziert");
   const admin = await playwrightRequest.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
-  const approved = await admin.post(`/api/admin/tenants/${tenant.id}/identity-verification/approve`, { data: { expected_name: tenant.name } });
+  // Bestätigen/Entziehen nur mit Passkey (B-08, tenant-verification)
+  const passkey = await SoftPasskey.load(platformAdminSpecPasskeyFile("org-settings"));
+  expect(passkey, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
+  const approved = await confirmedAdminPost(admin, passkey!, origin, "tenant-verification", `/api/admin/tenants/${tenant.id}/identity-verification/approve`, { expected_name: tenant.name });
   expect(approved.ok(), await approved.text()).toBeTruthy();
   try {
     for (const theme of THEMES) {
@@ -170,7 +174,7 @@ test("Verifizierter Name: nur lesend mit Hinweis, Änderung per API abgelehnt", 
     const same = await request.patch(tenantPath, { multipart: { name: tenant.name } });
     expect(same.ok(), await same.text()).toBeTruthy();
   } finally {
-    await admin.post(`/api/admin/tenants/${tenant.id}/identity-verification/revoke`, { data: {} });
+    await confirmedAdminPost(admin, passkey!, origin, "tenant-verification", `/api/admin/tenants/${tenant.id}/identity-verification/revoke`, {});
     await admin.dispose();
   }
 });

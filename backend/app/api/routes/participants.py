@@ -402,11 +402,13 @@ def delete_participant(
 ):
     require_permission(user, P.PARTICIPANTS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
+    if participant.id == user.user_id:
+        raise HTTPException(status_code=400, detail=_OWN_ACCOUNT_DELETE)
     if participant.login_enabled:
         require_permission(user, P.ACCESS_MANAGE)
         _ensure_can_manage_login(db, user, participant)
-    if participant.id == user.user_id:
-        raise HTTPException(status_code=400, detail=_OWN_ACCOUNT_DELETE)
+        # B-10 (1.19): eine Person MIT Konto löschen = Konto löschen -> frische Bestätigung
+        require_recent_auth(user, kind=ADMIN, action="user.delete")
     try:
         deleted = participant_service.delete_participant(db, participant.id, tenant_id=user.current_tenant_id)
     except SQLAlchemyError as exc:
@@ -627,12 +629,17 @@ def bulk_delete_participants(
 ):
     require_permission(user, P.PARTICIPANTS_MANAGE)
     id_map = public_id_service.resolve_internal_ids(db, Participant, payload.participant_ids, tenant_id=user.current_tenant_id)
+    with_login = False
     for participant in participant_service.load_many(db, list(id_map.values()), tenant_id=user.current_tenant_id):
         if participant.login_enabled:
             require_permission(user, P.ACCESS_MANAGE)
             _ensure_can_manage_login(db, user, participant)
+            with_login = True
     if user.user_id in id_map.values():
         raise HTTPException(status_code=400, detail=_OWN_ACCOUNT_DELETE)
+    if with_login:
+        # B-10 (1.19): mindestens ein Konto dabei -> frische Bestätigung (wie Einzel-Löschen)
+        require_recent_auth(user, kind=ADMIN, action="user.delete")
     try:
         deleted_count = participant_service.delete_participants(db, list(id_map.values()), tenant_id=user.current_tenant_id)
     except SQLAlchemyError as exc:
