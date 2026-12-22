@@ -235,6 +235,7 @@
       "deny_reason": "Motif",
       "description": "Description",
       "detail": "Détail",
+      "direction": "Sens",
       "display_name": "Nom affiché",
       "due_date": "Échéance",
       "duplicates": "Doublons",
@@ -280,6 +281,7 @@
       "old_value": "Ancienne valeur",
       "open_decisions": "Décisions en attente",
       "organizers": "Organisation",
+      "other": "Contrepartie",
       "outcome": "Résultat",
       "overrides": "Remplacés dans hocX",
       "paid": "Payé",
@@ -309,6 +311,7 @@
       "sent_at": "Envoyé le",
       "size_bytes": "Taille (octets)",
       "source": "Source",
+      "start_date": "Début",
       "state": "État",
       "status": "Statut",
       "street": "Rue et n°",
@@ -328,12 +331,10 @@
       "undone_at": "Annulé le",
       "updated_at": "Modifié le",
       "uploaded": "Téléversés",
-      "version": "Version",
-      "zip": "NPA",
-      "direction": "Sens",
-      "other": "Contrepartie",
       "valid_from": "Valable dès",
-      "valid_to": "Valable jusqu’au"
+      "valid_to": "Valable jusqu’au",
+      "version": "Version",
+      "zip": "NPA"
     },
     "file": {
       "partnerPrefix": "PartenaireCommercial",
@@ -382,8 +383,10 @@
       "mentions": "Mentions",
       "notifications": "Notifications par e-mail",
       "partner_links": "Partenaire commercial – liens",
+      "payer_links": "Attributions de payeur",
       "person": "Personne",
       "place_changes": "Modifications de lieu",
+      "projects": "Projets",
       "protocol_changes": "Modifications de procès-verbaux",
       "protocol_writers": "Enregistré comme rédacteur de ces procès-verbaux",
       "responsibilities": "Responsabilités",
@@ -393,8 +396,7 @@
       "todo_fines": "Amendes pour tâches",
       "todos": "Tâches",
       "upload_items": "Entrées de téléversement",
-      "uploads": "Téléversements",
-      "payer_links": "Attributions de payeur"
+      "uploads": "Téléversements"
     },
     "tenant": {
       "attendance": {

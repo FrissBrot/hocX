@@ -3980,6 +3980,166 @@
         "admin"
       ]
     },
+    "GET /api/project-types": {
+      "handler": "projects.list_project_types",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/project-types": {
+      "handler": "projects.create_project_type",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "DELETE /api/project-types/{type_id}": {
+      "handler": "projects.delete_project_type",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/project-types/{type_id}": {
+      "handler": "projects.update_project_type",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/project-types/{type_id}/archive": {
+      "handler": "projects.archive_project_type",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/project-types/{type_id}/restore": {
+      "handler": "projects.restore_project_type",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/projects": {
+      "handler": "projects.list_projects",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects": {
+      "handler": "projects.create_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "DELETE /api/projects/{project_id}": {
+      "handler": "projects.delete_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/projects/{project_id}": {
+      "handler": "projects.get_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/projects/{project_id}": {
+      "handler": "projects.update_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects/{project_id}/archive": {
+      "handler": "projects.archive_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects/{project_id}/cancel": {
+      "handler": "projects.cancel_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects/{project_id}/close": {
+      "handler": "projects.close_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/projects/{project_id}/links": {
+      "handler": "projects.list_project_links",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects/{project_id}/links": {
+      "handler": "projects.link_project_item",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/links/{kind}/{item_id}": {
+      "handler": "projects.unlink_project_item",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects/{project_id}/reopen": {
+      "handler": "projects.reopen_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/projects/{project_id}/restore": {
+      "handler": "projects.restore_project",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/projects/{project_id}/status": {
+      "handler": "projects.set_project_status",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
     "DELETE /api/protocol-element-blocks/{protocol_element_block_id}": {
       "handler": "protocol_elements.delete_protocol_element_block",
       "allowed": [

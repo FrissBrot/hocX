@@ -235,6 +235,7 @@
       "deny_reason": "Grund",
       "description": "Beschreibung",
       "detail": "Detail",
+      "direction": "Richtung",
       "display_name": "Anzeigename",
       "due_date": "Fällig",
       "duplicates": "Duplikate",
@@ -280,6 +281,7 @@
       "old_value": "Alter Wert",
       "open_decisions": "Offene Entscheidungen",
       "organizers": "Organisation",
+      "other": "Gegenseite",
       "outcome": "Ergebnis",
       "overrides": "In hocX übersteuert",
       "paid": "Bezahlt",
@@ -309,6 +311,7 @@
       "sent_at": "Versendet am",
       "size_bytes": "Grösse (Bytes)",
       "source": "Quelle",
+      "start_date": "Beginn",
       "state": "Zustand",
       "status": "Status",
       "street": "Strasse und Nr.",
@@ -328,12 +331,10 @@
       "undone_at": "Rückgängig gemacht am",
       "updated_at": "Geändert am",
       "uploaded": "Hochgeladen",
-      "version": "Version",
-      "zip": "PLZ",
-      "direction": "Richtung",
-      "other": "Gegenseite",
       "valid_from": "Gültig ab",
-      "valid_to": "Gültig bis"
+      "valid_to": "Gültig bis",
+      "version": "Version",
+      "zip": "PLZ"
     },
     "file": {
       "partnerPrefix": "Geschaeftspartner",
@@ -382,8 +383,10 @@
       "mentions": "Erwähnungen",
       "notifications": "E-Mail-Benachrichtigungen",
       "partner_links": "Geschäftspartner – Verknüpfungen",
+      "payer_links": "Zahler-Zuordnungen",
       "person": "Person",
       "place_changes": "Ortsänderungen",
+      "projects": "Projekte",
       "protocol_changes": "Protokoll-Änderungen",
       "protocol_writers": "Bei diesen Protokollen als schreibend erfasst",
       "responsibilities": "Verantwortlichkeiten",
@@ -393,8 +396,7 @@
       "todo_fines": "Pendenzen-Bussen",
       "todos": "Aufgaben",
       "upload_items": "Upload-Einträge",
-      "uploads": "Uploads",
-      "payer_links": "Zahler-Zuordnungen"
+      "uploads": "Uploads"
     },
     "tenant": {
       "attendance": {

@@ -235,7 +235,8 @@
       "invoice_reminders": "Solleciti di pagamento",
       "business_partner": "Partner commerciale",
       "partner_links": "Partner commerciale – collegamenti",
-      "projects": "Progetti"
+      "projects": "Progetti",
+      "payer_links": "Assegnazioni del pagatore"
     },
     "col": {
       "first_name": "Nome",
@@ -374,7 +375,11 @@
       "building_number": "Numero civico",
       "iban": "IBAN",
       "archived_at": "Archiviato il",
-      "start_date": "Inizio"
+      "start_date": "Inizio",
+      "direction": "Direzione",
+      "other": "Controparte",
+      "valid_from": "Valido dal",
+      "valid_to": "Valido fino al"
     },
     "file": {
       "workbook": "Rapporto dati",

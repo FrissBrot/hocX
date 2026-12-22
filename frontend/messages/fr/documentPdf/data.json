@@ -235,7 +235,8 @@
       "invoice_reminders": "Rappels de paiement",
       "business_partner": "Partenaire commercial",
       "partner_links": "Partenaire commercial – liens",
-      "projects": "Projets"
+      "projects": "Projets",
+      "payer_links": "Attributions de payeur"
     },
     "col": {
       "first_name": "Prénom",
@@ -374,7 +375,11 @@
       "building_number": "Numéro",
       "iban": "IBAN",
       "archived_at": "Archivé le",
-      "start_date": "Début"
+      "start_date": "Début",
+      "direction": "Sens",
+      "other": "Contrepartie",
+      "valid_from": "Valable dès",
+      "valid_to": "Valable jusqu’au"
     },
     "file": {
       "workbook": "Rapport de données",

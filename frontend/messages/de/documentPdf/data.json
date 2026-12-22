@@ -235,7 +235,8 @@
       "invoice_reminders": "Zahlungserinnerungen",
       "business_partner": "Geschäftspartner",
       "partner_links": "Geschäftspartner – Verknüpfungen",
-      "projects": "Projekte"
+      "projects": "Projekte",
+      "payer_links": "Zahler-Zuordnungen"
     },
     "col": {
       "first_name": "Vorname",
@@ -374,7 +375,11 @@
       "building_number": "Hausnummer",
       "iban": "IBAN",
       "archived_at": "Archiviert am",
-      "start_date": "Beginn"
+      "start_date": "Beginn",
+      "direction": "Richtung",
+      "other": "Gegenseite",
+      "valid_from": "Gültig ab",
+      "valid_to": "Gültig bis"
     },
     "file": {
       "workbook": "Auskunft",

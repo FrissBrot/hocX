@@ -235,6 +235,7 @@
       "deny_reason": "Reason",
       "description": "Description",
       "detail": "Detail",
+      "direction": "Direction",
       "display_name": "Display name",
       "due_date": "Due",
       "duplicates": "Duplicates",
@@ -280,6 +281,7 @@
       "old_value": "Old value",
       "open_decisions": "Open decisions",
       "organizers": "Organisers",
+      "other": "Counterpart",
       "outcome": "Result",
       "overrides": "Overridden in hocX",
       "paid": "Paid",
@@ -309,6 +311,7 @@
       "sent_at": "Sent at",
       "size_bytes": "Size (bytes)",
       "source": "Source",
+      "start_date": "Start",
       "state": "State",
       "status": "Status",
       "street": "Street and no.",
@@ -328,12 +331,10 @@
       "undone_at": "Undone on",
       "updated_at": "Changed on",
       "uploaded": "Uploaded",
-      "version": "Version",
-      "zip": "Postcode",
-      "direction": "Direction",
-      "other": "Counterpart",
       "valid_from": "Valid from",
-      "valid_to": "Valid until"
+      "valid_to": "Valid until",
+      "version": "Version",
+      "zip": "Postcode"
     },
     "file": {
       "partnerPrefix": "BusinessPartner",
@@ -382,8 +383,10 @@
       "mentions": "Mentions",
       "notifications": "Email notifications",
       "partner_links": "Business partner – links",
+      "payer_links": "Payer assignments",
       "person": "Person",
       "place_changes": "Place changes",
+      "projects": "Projects",
       "protocol_changes": "Protocol changes",
       "protocol_writers": "Recorded as a writer on these protocols",
       "responsibilities": "Responsibilities",
@@ -393,8 +396,7 @@
       "todo_fines": "Task fines",
       "todos": "Tasks",
       "upload_items": "Upload entries",
-      "uploads": "Uploads",
-      "payer_links": "Payer assignments"
+      "uploads": "Uploads"
     },
     "tenant": {
       "attendance": {
