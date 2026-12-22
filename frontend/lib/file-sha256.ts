@@ -27,7 +27,7 @@ export class Sha256 {
   private finished = false;
 
   update(data: Uint8Array): this {
-    if (this.finished) throw new Error("Sha256: nach hex() abgeschlossen");
+    if (this.finished) throw new Error("Sha256: nach hex() abgeschlossen"); // i18n-ok: Programmierfehler, nie in der Oberfläche
     let offset = 0;
     this.totalBytes += data.length;
     if (this.blockLength > 0) {
