@@ -103,22 +103,42 @@ def payments_of(db: Session, invoice_id: int) -> list[InvoicePayment]:
     )
 
 
-def concerns_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
-    """Einzige Regel «Rechnung gehört zu dieser Person» (1.19 GP3, Bau-Prüfung 2.2): die Rechnung
-    *betrifft* sie (``COALESCE(subject_user_id, recipient_user_id)``) **oder** ist an ihren
-    Mitglieds-Partner adressiert (sie zahlt als Geschäftspartner). Alle Leser, die «Rechnungen einer
-    Person» brauchen (Löschsperre, Datenauskunft), nutzen diese Bedingung, sonst fällt eine an Partner
-    adressierte Rechnung still heraus. Noch auf ``recipient_user_id`` allein (bewusst, Umbau mit GP4,
-    Entscheid E3): «Meine Rechnungen», ``dues_service.member_status`` und die Versand-Spalte.
-    Mandantenscharf (auch der Partner-Unterabfrage)."""
-    member_partner = (
+def subject_user():
+    """«Betrifft Mitglied» (Bau-Prüfung 2.2): ``COALESCE(subject_user_id, recipient_user_id)`` - das Kind,
+    wenn die Eltern zahlen, sonst das adressierte Mitglied. Einzige Stelle dieser Regel; Beitragsstatus
+    (``dues_service.member_status``), «Meine Rechnungen» (Teil «betrifft mich») und ``concerns_person``
+    lesen nur sie."""
+    return func.coalesce(Invoice.subject_user_id, Invoice.recipient_user_id)
+
+
+def member_partner_id(tenant_id: int, user_id: int):
+    """Skalar-Unterabfrage: ID des Mitglieds-Partners der Person (oder NULL), mandantenscharf."""
+    return (
         select(BusinessPartner.id)
         .where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id == user_id)
         .scalar_subquery()
     )
+
+
+def addressed_to_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
+    """Rechnung ist an die Person selbst adressiert: als Mitglied (``recipient_user_id``) oder an ihren
+    Mitglieds-Partner (sie zahlt, z. B. für ihr Kind). Nur solche Rechnungen zeigt «Meine Rechnungen»
+    vollständig samt PDF (Entscheid E3: wer nur *betroffen* ist, sieht nur offen/bezahlt)."""
+    # COALESCE: ohne Mitglieds-Partner ist der Vergleich NULL - so bleibt auch ``~addressed_to_person`` eindeutig
+    return (Invoice.tenant_id == tenant_id) & func.coalesce(or_(
+        Invoice.recipient_user_id == user_id, Invoice.partner_id == member_partner_id(tenant_id, user_id),
+    ), False)
+
+
+def concerns_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
+    """Einzige Regel «Rechnung gehört zu dieser Person» (1.19 GP3, Bau-Prüfung 2.2): die Rechnung
+    *betrifft* sie (``subject_user``) **oder** ist an ihren Mitglieds-Partner adressiert (sie zahlt als
+    Geschäftspartner). Alle Leser, die «Rechnungen einer Person» brauchen (Löschsperre, Datenauskunft),
+    nutzen diese Bedingung, sonst fällt eine an Partner adressierte Rechnung still heraus.
+    Mandantenscharf (auch der Partner-Unterabfrage)."""
     return (Invoice.tenant_id == tenant_id) & or_(
-        func.coalesce(Invoice.subject_user_id, Invoice.recipient_user_id) == user_id,
-        Invoice.partner_id == member_partner,
+        subject_user() == user_id,
+        Invoice.partner_id == member_partner_id(tenant_id, user_id),
     )
 
 
@@ -365,11 +385,14 @@ def create_draft(
     draft_issue_date: date | None = None,
     recipient_partner_public_id: uuid.UUID | None = None,
     dues_run_id: int | None = None,
+    subject_user_id: int | None = None,
 ) -> Invoice:
     """Entwurf anlegen. Genau ein Empfängerweg: Mitglied (``recipient_user_public_id``),
     Geschäftspartner (``recipient_partner_public_id``, 1.19 GP3) oder eingetippte Dritt-Adresse
     (``third_party``). ``dues_run_id`` (intern, nur der Beitragslauf) verknüpft die Rechnung mit ihrem
-    Lauf; der FK prüft die Mandantengleichheit."""
+    Lauf; der FK prüft die Mandantengleichheit. ``subject_user_id`` (intern, Beitragslauf GP4): das
+    betroffene Mitglied, wenn ein Zahler-Partner die Rechnung erhält - nur zusammen mit einem Partner
+    (``ck_invoice_subject_with_partner``) und nur ein Mitglied desselben Mandanten."""
     book = _book(db, tenant_id, book_id)
     currency = (currency or book.currency or "CHF").upper()
     if currency != "CHF":
@@ -392,6 +415,7 @@ def create_draft(
         status="draft",
         recipient_user_id=recipient_user_id,
         partner_id=partner_id,
+        subject_user_id=_subject_for(db, tenant_id, subject_user_id, partner_id),
         dues_run_id=dues_run_id,
         recipient_snapshot=recipient_snapshot,
         creditor_snapshot=creditor_snapshot,
@@ -409,6 +433,16 @@ def create_draft(
     db.flush()
     _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
     return invoice
+
+
+def _subject_for(db: Session, tenant_id: int, subject_user_id: int | None, partner_id: int | None) -> int | None:
+    if subject_user_id is None:
+        return None
+    if partner_id is None:
+        raise InvoiceError("«Betrifft» nur bei Rechnung an einen Geschäftspartner.", code="subject_without_partner")
+    if db.scalar(select(AppUser.id).where(AppUser.tenant_id == tenant_id, AppUser.id == subject_user_id)) is None:
+        raise InvoiceError("Mitglied nicht gefunden.", code="subject_not_found")
+    return subject_user_id
 
 
 def _resolve_recipient(
@@ -467,6 +501,8 @@ def update_draft(
         invoice.recipient_user_id = recipient_user_id
         invoice.partner_id = partner_id
         invoice.recipient_snapshot = snapshot
+        # «Betrifft» gehört zum Zahler-Weg des Beitragslaufs: ein neuer Empfänger von Hand hebt ihn auf
+        invoice.subject_user_id = None
     if line_inputs is not None:
         _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
     invoice.updated_by = actor_user_id
@@ -594,6 +630,10 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
         )
     ]
     for account_id, amount in by_income.items():
+        if amount == 0:
+            # Ertragskonto nur mit Gratis-Positionen (0.00): keine Buchungszeile (ck_ledger_line_amounts
+            # verbietet 0/0); Soll = Haben bleibt, weil das Total diese Positionen auch nicht enthält.
+            continue
         account = db.get(LedgerAccount, account_id)
         resolved.append(
             _ResolvedLine(

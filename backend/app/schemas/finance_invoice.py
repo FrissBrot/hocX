@@ -270,8 +270,11 @@ class MyInvoiceRead(BaseModel):
     number: str | None
     status: InvoiceStatus
     currency: str
-    total_rappen: int
-    open_rappen: int
+    # Leer, wenn die Rechnung die Person nur betrifft (ein Zahler erhält sie, 1.19 GP4, E3 a)
+    total_rappen: int | None
+    open_rappen: int | None
     issue_date: date | None
     due_date: date | None
     paid_on: date | None
+    # Nur «betrifft mich»: Stand offen (issued) / bezahlt (paid), ohne Nummer, Betrag, PDF
+    concerns_only: bool = False

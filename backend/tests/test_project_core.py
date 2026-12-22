@@ -194,7 +194,7 @@ def test_partner_is_real_foreign_key_and_needs_partner_right(db, org):
     hidden = routes.get_project(created.id, db=db, user=plain)
     assert hidden.partner is None and hidden.partner_hidden is True
     # Partner mit Projekt lässt sich nicht löschen (Verweis)
-    assert business_partner_service.references(db, partner) == {"invoices": 0, "projects": 1}
+    assert business_partner_service.references(db, partner) == {"invoices": 0, "projects": 1, "payer_links": 0, "dues_run_items": 0}
     with pytest.raises(business_partner_service.PartnerError):
         business_partner_service.delete_partner(db, partner, actor=None)
     # Fremder Partner: wie unbekannt

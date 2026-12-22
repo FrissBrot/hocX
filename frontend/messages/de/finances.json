@@ -1452,7 +1452,9 @@
     "colPaidOn": "Bezahlt am",
     "colPdf": "PDF",
     "empty": "Du hast keine Rechnungen.",
-    "downloadPdf": "QR-Rechnung (PDF)"
+    "downloadPdf": "QR-Rechnung (PDF)",
+    "payerInvoice": "Rechnung an zahlende Person",
+    "payerInvoiceHint": "Diese Rechnung erhält die Person, die für dich zahlt. Du siehst nur, ob sie offen oder bezahlt ist."
   },
   "dues": {
     "lead": "Beitragsarten verwalten und mit dem Rechnungslauf Mitgliederbeiträge als Rechnungen ausstellen.",
@@ -1552,6 +1554,9 @@
     "followupHelp": "Nur für einen bewussten zweiten Lauf im selben Jahr.",
     "whoLead": "Personen ausschliessen oder den Betrag anpassen. Ohne E-Mail erfolgt der Versand über den Sammeldruck.",
     "colMember": "Mitglied",
+    "colBillTo": "Rechnung an",
+    "billToPayer": "Zahler",
+    "billToSelf": "Mitglied selbst",
     "colType": "Beitragsart",
     "colMemberAmount": "Betrag ({currency})",
     "colDelivery": "Versand",
@@ -1567,6 +1572,7 @@
     "reviewEmail": "per E-Mail",
     "reviewPrint": "nur Druck",
     "reviewNoContact": "ohne Adresse und E-Mail",
+    "reviewPayerRouted": "an Zahler (z. B. Eltern)",
     "reviewExcluded": "ausgeschlossen",
     "reviewHint": "Beim Ausstellen entstehen die Rechnungen im Hintergrund; der Versand per E-Mail läuft automatisch.",
     "issueConfirm": "{count} Rechnungen über {sum} ausstellen und versenden?",

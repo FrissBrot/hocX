@@ -231,7 +231,8 @@
     "mfa_reset_second_admin_available": "This organisation has another person with admin permissions. They reset the access.",
     "support_reset_required": "A passkey is required for this account. Plan the reset with a reason and verification note.",
     "passkey_reset_not_pending": "No new setup is pending for this account.",
-    "support_reset_reason_required": "Reason and verification note are required."
+    "support_reset_reason_required": "Reason and verification note are required.",
+    "participant_open_invoices": "Cannot delete: there are still open invoices for this person (including ones sent to a payer on their behalf). Delete only once they are paid, cancelled or credited."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

@@ -1452,7 +1452,9 @@
     "colPaidOn": "Paid on",
     "colPdf": "PDF",
     "empty": "You have no invoices.",
-    "downloadPdf": "QR invoice (PDF)"
+    "downloadPdf": "QR invoice (PDF)",
+    "payerInvoice": "Invoice to the paying person",
+    "payerInvoiceHint": "The person who pays for you receives this invoice. You only see whether it is open or paid."
   },
   "dues": {
     "lead": "Manage dues types and issue membership dues as invoices with a billing run.",
@@ -1552,6 +1554,9 @@
     "followupHelp": "Only for a deliberate second run in the same year.",
     "whoLead": "Exclude people or adjust the amount. Members without e-mail are covered by the batch print.",
     "colMember": "Member",
+    "colBillTo": "Invoice to",
+    "billToPayer": "payer",
+    "billToSelf": "member",
     "colType": "Dues type",
     "colMemberAmount": "Amount ({currency})",
     "colDelivery": "Delivery",
@@ -1567,6 +1572,7 @@
     "reviewEmail": "by e-mail",
     "reviewPrint": "print only",
     "reviewNoContact": "no address or e-mail",
+    "reviewPayerRouted": "to a payer (e.g. parents)",
     "reviewExcluded": "excluded",
     "reviewHint": "Issuing creates the invoices in the background; e-mail delivery runs automatically.",
     "issueConfirm": "Issue and send {count} invoices totalling {sum}?",

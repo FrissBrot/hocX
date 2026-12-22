@@ -1452,7 +1452,9 @@
     "colPaidOn": "Payée le",
     "colPdf": "PDF",
     "empty": "Vous n'avez aucune facture.",
-    "downloadPdf": "Facture QR (PDF)"
+    "downloadPdf": "Facture QR (PDF)",
+    "payerInvoice": "Facture à la personne qui paie",
+    "payerInvoiceHint": "Cette facture est adressée à la personne qui paie pour vous. Vous voyez seulement si elle est ouverte ou payée."
   },
   "dues": {
     "lead": "Gérer les types de cotisation et émettre les cotisations des membres comme factures avec une série de facturation.",
@@ -1552,6 +1554,9 @@
     "followupHelp": "Uniquement pour une deuxième série volontaire la même année.",
     "whoLead": "Excluez des personnes ou ajustez le montant. Les membres sans e-mail sont couverts par l'impression groupée.",
     "colMember": "Membre",
+    "colBillTo": "Facture à",
+    "billToPayer": "payeur",
+    "billToSelf": "membre",
     "colType": "Type de cotisation",
     "colMemberAmount": "Montant ({currency})",
     "colDelivery": "Envoi",
@@ -1567,6 +1572,7 @@
     "reviewEmail": "par e-mail",
     "reviewPrint": "impression seule",
     "reviewNoContact": "sans adresse ni e-mail",
+    "reviewPayerRouted": "à un payeur (p. ex. parents)",
     "reviewExcluded": "exclus",
     "reviewHint": "L'émission crée les factures en arrière-plan ; l'envoi par e-mail est automatique.",
     "issueConfirm": "Émettre et envoyer {count} factures pour un total de {sum} ?",

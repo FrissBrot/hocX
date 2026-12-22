@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -107,3 +107,50 @@ class PartnerRead(BaseModel):
     lock_version: int
     created_at: datetime
     updated_at: datetime
+
+
+# ── Zahler-Zuordnung (1.19 GP4) ──────────────────────────────────────────
+
+PayerLinkStatus = Literal["suggested", "confirmed", "rejected", "ended"]
+
+
+class PayerAssign(BaseModel):
+    """Zahler von Hand festlegen (= bestätigt). Genau eines: ``partner_id`` oder ``parent_fallback``
+    (Partner «Eltern von <Kind>» an die Adresse des Kindes, Entscheid E1 b)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    member_id: uuid.UUID
+    partner_id: uuid.UUID | None = None
+    parent_fallback: bool = False
+    valid_from: date | None = None
+    # Bisherigen bestätigten Zahler ab heute beenden (sonst 409 payer_other_assigned)
+    replace: bool = False
+
+
+class PayerDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lock_version: int | None = Field(default=None, ge=1)
+    replace: bool = False
+
+
+class PayerLinkRead(BaseModel):
+    """Zuordnung ohne Adressen: Name und Nummer des Partners, Name des Mitglieds."""
+
+    id: uuid.UUID
+    member_id: uuid.UUID | None
+    member_name: str
+    partner_id: uuid.UUID
+    partner_number: int
+    partner_name: str
+    status: PayerLinkStatus
+    source: str
+    valid_from: date
+    valid_to: date | None
+    confirmed_at: datetime | None
+    lock_version: int
+
+
+class PayerLinkList(BaseModel):
+    items: list[PayerLinkRead]

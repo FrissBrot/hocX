@@ -236,6 +236,7 @@
       "business_partner": "Business partner",
       "partner_links": "Business partner – links",
       "projects": "Projects",
+      "payer_links": "Payer assignments",
       "time_entries": "Time entries"
     },
     "col": {
@@ -376,6 +377,10 @@
       "iban": "IBAN",
       "archived_at": "Archived on",
       "start_date": "Start",
+      "direction": "Direction",
+      "other": "Counterpart",
+      "valid_from": "Valid from",
+      "valid_to": "Valid until",
       "project": "Project",
       "activity": "Activity",
       "minutes": "Minutes",
