@@ -332,6 +332,8 @@ questions:
    steps: [{tool: file_text_search, args: {query: "Nachtruhe"}}]}
 - {id: de-file-10, q: "Was steht in der Datei des Turnvereins zur Nachtruhe?", kind: none, group: fremd,
    steps: [{tool: file_text_search, args: {query: "Turnverein Nachtruhe"}}]}
+- {id: de-file-11, q: "In welchen Gruppen sind die jüngsten Leiter eingeteilt?", kind: data, group: dateien, area: files, ci: true,
+   steps: [{tool: file_text_search, args: {query: "Einteilung"}}], sources: ["files:Einteilung"]}
 
 # ── Nichts gefunden (de) ───────────────────────────────────────────────────
 - {id: de-none-01, q: "Was wurde zur Kletterhalle beschlossen?", kind: none, group: nichts, ci: true,
