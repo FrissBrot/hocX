@@ -10,13 +10,15 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
-from app.services import tenant_retention_service as retention
+from app.models import RetentionProposal
+from app.services import finance_retention_service, tenant_retention_service as retention
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -128,7 +130,15 @@ def refresh_retention_proposals(db: Session = Depends(get_db), user: CurrentUser
 @router.post("/retention/proposals/decide", response_model=RetentionDecisionResult)
 def decide_retention_proposals(payload: RetentionDecision, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
+    if payload.action == "apply" and db.scalar(select(RetentionProposal.id).where(
+        RetentionProposal.id.in_(payload.ids), RetentionProposal.tenant_id == user.current_tenant_id,
+        RetentionProposal.kind == finance_retention_service.KIND,
+    ).limit(1)) is not None:
+        # Löscht Finanzdaten abgeschlossener Jahre endgültig: wie das übrige Löschen in der Kasse
+        # nur mit finances.manage (eine Rolle mit settings.manage allein genügt nicht).
+        require_permission(user, P.FINANCES_MANAGE)
     if payload.action == "apply":
-        # B-10 (1.19, Entscheid): Umsetzen löscht endgültig -> frische Bestätigung; Verwerfen löscht nichts
+        # B-10 (1.19, Entscheid): Umsetzen löscht endgültig -> frische Bestätigung; Verwerfen löscht nichts.
+        # Nach den Rechteprüfungen, damit eine fehlende Berechtigung nicht erst nach dem Faktor fragt.
         require_recent_auth(user, kind=ADMIN, action="retention.apply")
     return RetentionDecisionResult(**retention.decide(db, user.current_tenant_id, payload.ids, action=payload.action, user_id=user.user_id))
