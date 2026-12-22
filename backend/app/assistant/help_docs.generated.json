@@ -1204,7 +1204,7 @@
    "anchor": "ein-eintrag-pro-dokument",
    "page_title": "Dateien und Dokumente",
    "heading": "Ein Eintrag pro Dokument",
-   "text": "Jedes Dokument erscheint genau einmal. hocX erstellt dafür automatisch eine PDF-Ansicht,\nauch wenn die Datei als Word-, OpenDocument-, RTF- oder Textdatei hochgeladen wurde. Ein Klick\nauf PDF öffnen zeigt diese Ansicht.\nDirekt nach dem Hochladen steht neben dem Namen kurz In Verarbeitung – die PDF-Ansicht und\nder Text werden im Hintergrund erstellt, meist innerhalb weniger Sekunden bis Minuten. Die\nOriginaldatei ist in dieser Zeit schon verfügbar.",
+   "text": "Jedes Dokument erscheint genau einmal. hocX erstellt dafür automatisch eine PDF-Ansicht,\nauch wenn die Datei als Word-, OpenDocument-, RTF- oder Textdatei hochgeladen wurde. Ein Klick\nauf PDF öffnen zeigt diese Ansicht.\nDirekt nach dem Hochladen steht neben dem Namen kurz In Verarbeitung – die PDF-Ansicht und\nder Text werden im Hintergrund erstellt, meist innerhalb weniger Sekunden bis Minuten. Die\nOriginaldatei ist in dieser Zeit schon verfügbar.\nDas gilt für alle Dokumente der Seite, egal woher sie kommen: direkt hochgeladene Dateien, Dateien\naus Abgaben und Anhänge von Protokollen (z. B. das Word-Original eines früher importierten\nProtokolls). Ältere Dokumente ohne PDF-Ansicht holt hocX nach einem Update selbständig nach, nach\nund nach im Hintergrund, die neuesten zuerst. Bis es so weit ist, steht beim Dokument PDF-Ansicht\nwird erstellt. Die PDF-Ansicht und der Text haben immer dieselbe Stufe und dieselben Leserechte\nwie das Original – bei einem Protokollanhang also die des Protokolls.",
    "part": 0
   },
   {
@@ -5380,7 +5380,7 @@
    "anchor": "was-mit-bisherigen-importen-passiert-ist",
    "page_title": "Word-Import (entfernt)",
    "heading": "Was mit bisherigen Importen passiert ist",
-   "text": "- Bereits importierte Protokolle sind normale Protokolle; ihr Inhalt bleibt unverändert.\n- Die Originaldatei eines importierten Protokolls hängt jetzt an diesem Protokoll: im Abschnitt\n «Word-Original» am Ende, als Link zum Öffnen. Sie sehen genau die Personen, die das Protokoll lesen\n dürfen (auch bei einem Lesekreis). Im PDF des Protokolls erscheint der Abschnitt nicht.\n- Noch nicht importierte Originale (aus der Warteschlange) liegen unter Dateien,\n mit dem Tag «Word-Import» und als vertraulich eingestuft. Wer sie breiter zeigen will, stuft sie\n über die Klassifizierung herab.\n- Alle Originale tragen den Tag «Word-Import». Der Claude-Zugriff und der KI-Assistent bekommen sie nie.\n- Gelernte Zuordnungen und Analysen des Assistenten sind gelöscht.",
+   "text": "- Bereits importierte Protokolle sind normale Protokolle; ihr Inhalt bleibt unverändert.\n- Die Originaldatei eines importierten Protokolls hängt jetzt an diesem Protokoll: im Abschnitt\n «Word-Original» am Ende, als Link zum Öffnen. Sie sehen genau die Personen, die das Protokoll lesen\n dürfen (auch bei einem Lesekreis). Im PDF des Protokolls erscheint der Abschnitt nicht. Unter\n Dateien bekommt die Originaldatei eine PDF-Ansicht und ist in der Suche auffindbar,\n mit denselben Leserechten.\n- Noch nicht importierte Originale (aus der Warteschlange) liegen unter Dateien,\n mit dem Tag «Word-Import» und als vertraulich eingestuft. Wer sie breiter zeigen will, stuft sie\n über die Klassifizierung herab.\n- Alle Originale tragen den Tag «Word-Import». Der Claude-Zugriff und der KI-Assistent bekommen sie nie.\n- Gelernte Zuordnungen und Analysen des Assistenten sind gelöscht.",
    "part": 0
   },
   {
