@@ -286,6 +286,7 @@
     "applySubmissions": "{count, plural, one {# Einreichung: Dateien samt Vorschau werden endgültig gelöscht.} other {# Einreichungen: Dateien samt Vorschau werden endgültig gelöscht.}}",
     "applyGallery": "{count, plural, one {# Galeriebild wird endgültig gelöscht.} other {# Galeriebilder werden endgültig gelöscht.}}",
     "applyContactExit": "{count, plural, one {# Person: Adresse, Telefon und Geburtsdatum samt Verlauf werden gelöscht.} other {# Personen: Adresse, Telefon und Geburtsdatum samt Verlauf werden gelöscht.}}",
+    "applyFinance": "{count, plural, one {# Geschäftsjahr der Finanzen: Rechnungen, Zahlungen, Bankzeilen und Belege samt Dateien werden endgültig gelöscht.} other {# Geschäftsjahre der Finanzen: Rechnungen, Zahlungen, Bankzeilen und Belege samt Dateien werden endgültig gelöscht.}}",
     "applyIrreversible": "Das lässt sich nicht rückgängig machen. Jede Umsetzung steht im Verlauf.",
     "applyConfirmLabel": "Endgültig löschen",
     "dismissTitle": "{count, plural, one {Einen Vorschlag verwerfen?} other {# Vorschläge verwerfen?}}",

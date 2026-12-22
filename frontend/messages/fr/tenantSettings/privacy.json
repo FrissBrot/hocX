@@ -286,6 +286,7 @@
     "applySubmissions": "{count, plural, one {# dépôt : les fichiers et leurs aperçus sont supprimés définitivement.} other {# dépôts : les fichiers et leurs aperçus sont supprimés définitivement.}}",
     "applyGallery": "{count, plural, one {# image de la galerie est supprimée définitivement.} other {# images de la galerie sont supprimées définitivement.}}",
     "applyContactExit": "{count, plural, one {# personne : l’adresse, le téléphone et la date de naissance ainsi que l’historique sont supprimés.} other {# personnes : l’adresse, le téléphone et la date de naissance ainsi que l’historique sont supprimés.}}",
+    "applyFinance": "{count, plural, one {# exercice financier : les factures, paiements, lignes bancaires et justificatifs, fichiers compris, sont supprimés définitivement.} other {# exercices financiers : les factures, paiements, lignes bancaires et justificatifs, fichiers compris, sont supprimés définitivement.}}",
     "applyIrreversible": "Cette action est irréversible. Chaque application figure dans l’historique.",
     "applyConfirmLabel": "Supprimer définitivement",
     "dismissTitle": "{count, plural, one {Rejeter une proposition ?} other {Rejeter # propositions ?}}",
