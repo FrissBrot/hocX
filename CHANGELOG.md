@@ -205,6 +205,24 @@ Doku: nicht nötig – Fehlerbehebung ohne sichtbare neue Funktion.
 
 - **Storno einer Buchung ohne Kategorie im Hauptbuch.** Ein Storno bucht jetzt auf dasselbe Gegenkonto wie die stornierte Buchung. Bisher landete der Storno einer Ausgabe ohne Kategorie unter «Übrige Einnahmen» statt «Übrige Ausgaben», so dass Einnahmen und Ausgaben in der Auswertung je um den Betrag zu hoch waren (Ergebnis und Kassenbestand stimmten). Bestehende Stornos in offenen Geschäftsjahren korrigiert das Update automatisch; abgeschlossene Jahre bleiben unverändert. Fehler seit 1.13.
 
+- **Gerätebindung: ungültiger Sitzungswert.** Ein ungültiger (Nicht-ASCII-)Sitzungswert in der Erneuerungsanfrage führt nicht mehr zu einem Serverfehler, sondern beendet nur die veraltete Browser-Sitzung.
+
+- **fontTools-Aktualisierung (4.69.1) zurückgestellt.** Die neue Version bringt einen strengeren Schutz gegen überdimensionierte, komprimierte Schriften (WOFF-Dekompressions-Verhältnis); hocX bleibt vorerst auf der bewährten Version. Übernahme samt angepasster Prüfung ist für 1.19 vorgesehen.
+
+- **Protokollnummern nach Datumsänderung.** Wird das Datum eines offenen Protokolls nach hinten verschoben, rücken die Protokolle dazwischen nach vorn und spätere werden nicht mehr um eins zu hoch nummeriert; das verschobene Protokoll behielt bisher oft seine alte Nummer.
+
+- **Speicher-Migration: gleichzeitige Profiländerung.** Wurde das Zielprofil geändert (z. B. neue Zugangsdaten), während eine Migration angelegt wurde, merkte sich die Migration den alten Profilstand und brach beim Start mit «Profil geändert» ab. Die Anlage sperrt jetzt die beteiligten Profile und übernimmt den Stand nach der Änderung bzw. verlangt den neuen Verbindungstest.
+
+- **Passkey-Notweg: Ausgetretene zählen nicht als weitere Person mit Rechteverwaltung.** Der hocX-Support konnte eine Rücksetzung nicht planen, solange ein ausgetretener Administrator mit aktivem Login-Schalter existierte; Hinweise gingen zudem an Ausgetretene.
+
+### Sicherheit
+
+- **Bankimport: Buchungsdaten nur über den internen Datenkanal.** Der isolierte camt-Leseprozess gibt die geparsten Buchungen (IBAN, Namen, Beträge) ausschliesslich über seinen Datenkanal an hocX zurück und nie an eine Logging-Senke; Fehlermeldungen enthalten weiterhin nur Fehlercode und -typ.
+
+- **KI-Assistent, Zahlenprüfung gegen ReDoS gehärtet.** Die Erkennung freistehender Zahlen im Modelltext verarbeitet auch sehr lange Ziffernfolgen in linearer Zeit, statt in seltenen Fällen stark zu bremsen.
+
+- **Abhängigkeitsprüfung.** Gemeldete Pillow-Schwachstelle ohne verfügbaren Fix (ImageMath-Division) begründet ausgenommen: hocX nutzt die betroffene Funktion nicht. Die Ausnahme fällt mit der nächsten Pillow-Version weg.
+
 ## [1.17.0] - 2026-12-16
 
 ### Wichtig beim Update
