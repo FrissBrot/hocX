@@ -341,7 +341,7 @@ def _file_states(db: Session, user: CurrentUser, file_ids: set[int]) -> dict[int
 def list_upload_job_items(
     job_id: uuid.UUID,
     status: Annotated[list[str] | None, Query()] = None,
-    cursor: int | None = Query(default=None, ge=0),
+    cursor: int | None = Query(default=None, ge=0, le=2**63 - 1),
     limit: int = Query(default=100, ge=1, le=200),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),

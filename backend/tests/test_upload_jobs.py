@@ -395,3 +395,19 @@ def test_upload_history_hides_files_raised_above_the_clearance(db):
     assert routes.get_upload_job(opened.id, db=db, user=photographer).file_count == 0
     cleared = dataclasses.replace(make_current_user(tenant.id, role="admin", user_id=admin.user_id), mfa_verified=True)
     assert routes.list_upload_job_file_ids(opened.id, only_images=True, camera=None, db=db, user=cleared).file_ids == [stored.public_id]
+
+
+def test_item_cursor_beyond_bigint_is_an_input_error(db):
+    """Nachtlauf 2026-12-21 (dateien-fotos/fehlerbehandlung): cursor war nach oben offen; ein Wert
+    ausserhalb von BIGINT (upload_job_item.id) scheiterte erst in der Abfrage (DataError, 500)."""
+    tenant = make_tenant(db)
+    user = _user(db, tenant.id)
+    job = _open(db, user)
+    routes.report_client_results(job.id, UploadClientResults(items=[UploadClientResult(name="a.jpg", size=1, code="too_large")]), db=db, user=user)
+    page = routes.list_upload_job_items(job.id, status=None, cursor=2**63 - 1, limit=100, db=db, user=user)
+    assert page.items == []
+    # Die Route-Signatur begrenzt den Wert (FastAPI prüft le=), sonst käme 2**63 bis in die Abfrage
+    import inspect
+
+    metadata = inspect.signature(routes.list_upload_job_items).parameters["cursor"].default.metadata
+    assert any(getattr(m, "le", None) is not None and m.le <= 2**63 - 1 for m in metadata)
