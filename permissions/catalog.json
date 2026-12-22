@@ -222,6 +222,7 @@
       "area": "projects",
       "feature": "time_tracking",
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": [
         "projects.read"
       ]
@@ -231,6 +232,7 @@
       "area": "projects",
       "feature": "time_tracking",
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
