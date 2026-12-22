@@ -5,6 +5,7 @@
     "templates",
     "participants",
     "finances",
+    "projects",
     "reports",
     "files",
     "submissions",
@@ -180,6 +181,22 @@
       "requires_mfa": false,
       "implies": [
         "partners.read"
+      ]
+    },
+    {
+      "key": "projects.read",
+      "area": "projects",
+      "feature": "projects",
+      "requires_mfa": false,
+      "implies": []
+    },
+    {
+      "key": "projects.manage",
+      "area": "projects",
+      "feature": "projects",
+      "requires_mfa": false,
+      "implies": [
+        "projects.read"
       ]
     },
     {
@@ -383,7 +400,9 @@
         "assistant.use",
         "assistant.data",
         "attendance.manage",
-        "partners.read"
+        "partners.read",
+        "projects.read",
+        "projects.manage"
       ]
     },
     {
@@ -412,7 +431,9 @@
         "submissions.manage",
         "assistant.use",
         "assistant.data",
-        "attendance.manage"
+        "attendance.manage",
+        "projects.read",
+        "projects.manage"
       ],
       "max_classification": 1
     },

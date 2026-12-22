@@ -280,14 +280,16 @@ def member_contact(db: Session, tenant_id: int, user_id: int) -> PersonContact |
 
 def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
     """Verweise, die ein Löschen verhindern (GP3: Rechnungen, auch Entwürfe; GP6 ergänzt
-    Lieferantenrechnungen, das Projekt-Modul Projekte). Nur Zähler, mandantenscharf. Die Datenbank
+    Lieferantenrechnungen; P1: Projekte). Nur Zähler, mandantenscharf. Die Datenbank
     sichert dasselbe über den Fremdschlüssel ``fk_invoice_partner`` (Löschen scheitert)."""
     from app.models.entities import Invoice
 
     invoices = db.scalar(
         select(func.count()).select_from(Invoice).where(Invoice.tenant_id == partner.tenant_id, Invoice.partner_id == partner.id)
     ) or 0
-    return {"invoices": int(invoices)}
+    from app.services import project_service
+
+    return {"invoices": int(invoices), "projects": project_service.partner_project_count(db, partner.id)}
 
 
 # ── Lese-Audit ───────────────────────────────────────────────────────────

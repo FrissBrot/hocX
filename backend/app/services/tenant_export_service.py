@@ -148,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 18  # 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 19  # 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -285,6 +285,8 @@ class TenantExportService:
             from app.services import list_profile_service
 
             tables["list_assignment"] = list_profile_service.export_rows(db, tenant_id, self._user_cache.reference_for)
+        # Projekte (1.19 P1): Arten sind Konfiguration, Projekte Inhalte (nur im vollen Export, wie Partner)
+        self._export_projects(db, tenant_id, tables, include_projects=full_scope)
         self._export_tenant_settings(db, tenant_id, tables)
         self._export_calendar_feeds(db, tenant_id, tables)
         self._export_tenant_trusts(db, tenant_id, tables)
@@ -346,6 +348,30 @@ class TenantExportService:
             row["roles"] = roles.get(partner.id, [])
             rows.append(row)
         tables["business_partner"] = rows
+
+    def _export_projects(self, db: Session, tenant_id: int, tables: dict[str, Any], *, include_projects: bool) -> None:
+        """Projektarten und Projekte (1.19 P1, ab Format 19). Personen als Verweis; Partner und Kreis als
+        interne ID (der Import ordnet sie über seine Zuordnungen zu)."""
+        from app.models.project_entities import Project, ProjectType
+
+        type_rows = []
+        for row in db.scalars(select(ProjectType).where(ProjectType.tenant_id == tenant_id).order_by(ProjectType.id)):
+            data = row_to_dict(row)
+            data.pop("tenant_id", None)
+            for column in ("created_by", "updated_by"):
+                data[column] = self._user_cache.reference_for(getattr(row, column))
+            type_rows.append(data)
+        tables["project_type"] = type_rows
+        if not include_projects:
+            return
+        rows = []
+        for row in db.scalars(select(Project).where(Project.tenant_id == tenant_id).order_by(Project.id)):
+            data = row_to_dict(row)
+            data.pop("tenant_id", None)
+            for column in ("leader_user_id", "deputy_user_id", "closed_by", "reopened_by", "created_by", "updated_by"):
+                data[column] = self._user_cache.reference_for(getattr(row, column))
+            rows.append(data)
+        tables["project"] = rows
 
     # ── generic row/file helpers ─────────────────────────────────────────
 

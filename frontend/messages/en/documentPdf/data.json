@@ -234,7 +234,8 @@
       "invoice_payments": "Payments",
       "invoice_reminders": "Payment reminders",
       "business_partner": "Business partner",
-      "partner_links": "Business partner – links"
+      "partner_links": "Business partner – links",
+      "projects": "Projects"
     },
     "col": {
       "first_name": "First name",
@@ -372,7 +373,8 @@
       "book": "Book",
       "building_number": "House number",
       "iban": "IBAN",
-      "archived_at": "Archived on"
+      "archived_at": "Archived on",
+      "start_date": "Start"
     },
     "file": {
       "workbook": "Data report",

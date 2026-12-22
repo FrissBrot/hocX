@@ -529,9 +529,9 @@ def test_member_with_issued_invoice_can_be_deleted_snapshot_stays(db):
 def test_references_block_partner_delete(db):
     tenant, bank, book, admin = _org(db, "Pfadi Verweis")
     partner = _org_partner(db, tenant.id)
-    assert partners.references(db, partner) == {"invoices": 0}
+    assert partners.references(db, partner) == {"invoices": 0, "projects": 0}
     _partner_draft(db, book, admin, partner)  # auch ein Entwurf sperrt
-    assert partners.references(db, partner) == {"invoices": 1}
+    assert partners.references(db, partner) == {"invoices": 1, "projects": 0}
     with pytest.raises(partners.PartnerError) as caught:
         partners.delete_partner(db, partner, actor=None)
     assert caught.value.status == 409

@@ -262,6 +262,11 @@ def collect(
 
     data["business_partner"] = member_partner_rows(db, tenant_id, pid)
 
+    # Projekte (1.19 P1), die die Person leitet oder stellvertritt (ohne Beschreibung: kann Dritte nennen)
+    from app.services.project_service import person_rows as project_person_rows
+
+    data["projects"] = project_person_rows(db, tenant_id, pid)
+
     # Versandprotokoll der Benachrichtigungen (Migration 0170, 90 Tage aufbewahrt)
     data["notifications"] = [dict(row) for row in _rows(db, """
         SELECT n.kind, n.status, n.created_at, n.sent_at
@@ -753,6 +758,7 @@ _SECTIONS: dict[str, list[str]] = {
     "fines": ["protocol", "date", "type", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
     "business_partner": ["number", "roles", "status", "iban", "note", "created_at"],
+    "projects": ["number", "title", "role", "status", "start_date", "end_date"],
     "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],
     "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
     "invoice_reminders": ["number", "level", "status", "created_at", "sent_at"],

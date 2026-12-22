@@ -18,6 +18,7 @@ class F(StrEnum):
     FINES = "fines"
     TODO_FINES = "todo_fines"
     ACCOUNTING = "accounting"
+    PROJECTS = "projects"
     BUSINESS_PARTNERS = "business_partners"
     INVOICING = "invoicing"
     CLAUDE_ACCESS = "claude_access"
@@ -33,7 +34,7 @@ class FeatureDef:
 
 
 # Produktmodule in fester Reihenfolge (docs/PRODUCT_MODULE_ARCHITECTURE.md)
-MODULES: tuple[str, ...] = ("meetings", "people", "documents", "finance", "media", "submissions", "administration", )
+MODULES: tuple[str, ...] = ("meetings", "people", "projects", "documents", "finance", "media", "submissions", "administration", )
 
 FEATURES: dict[F, FeatureDef] = {
     F.FINANCE: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=()),
@@ -47,6 +48,7 @@ FEATURES: dict[F, FeatureDef] = {
     F.FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
     F.TODO_FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", "fines", )),
     F.ACCOUNTING: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
+    F.PROJECTS: FeatureDef(module="projects", downgrade="read_only", read_permissions=frozenset({"projects.read"}), requires=()),
     F.BUSINESS_PARTNERS: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"partners.read"}), requires=()),
     F.INVOICING: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
     F.CLAUDE_ACCESS: FeatureDef(module="administration", downgrade="blocked", read_permissions=frozenset(), requires=()),
