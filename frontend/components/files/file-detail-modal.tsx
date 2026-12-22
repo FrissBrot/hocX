@@ -497,6 +497,7 @@ export function FileDetailModal({
                       <FileTypeIcon name={item.original_name} />
                     </span>
                     <span className="file-detail-preview-cta">{t("detail.openOriginal")}</span>
+                    {item.document_pending ? <span className="muted" role="status">{t("grid.pdfPending")}</span> : null}
                   </>
                 )}
               </a>

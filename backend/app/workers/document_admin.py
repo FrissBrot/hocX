@@ -42,7 +42,7 @@ def _backfill(db, batches: int | None) -> None:
     round_number = 0
     while batches is None or round_number < batches:
         round_number += 1
-        files = document_sync_service.register_missing_documents(db, limit=settings.document_sync_batch_size)
+        files = document_sync_service.register_missing_documents(db, limit=settings.document_sync_batch_size, throttled=False)
         exports = protocol_export_document_service.backfill(db, limit=settings.document_sync_batch_size)
         db.commit()
         total_files += files
