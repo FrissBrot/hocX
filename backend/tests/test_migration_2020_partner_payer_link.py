@@ -1,9 +1,9 @@
-"""Deploy-naher Migrationstest für 2010_partner_payer_link (Zahler-Zuordnung, 1.19 GP4).
+"""Deploy-naher Migrationstest für 2020_partner_payer_link (Zahler-Zuordnung, 1.19 GP4).
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (v1.17.0,
 ``1660_connector_extraction_level``) mit einem Verein, dann ``alembic upgrade head`` in EINER Transaktion.
 Weil es Beitragsläufe und Geschäftspartner erst später gibt, folgt ein zweiter Schritt direkt vor dieser
-Migration (``2000_project_core``): Altdaten in ALLEN berührten Tabellen (Beitragslauf mit ausgestellter und
+Migration (``2010_time_tracking``): Altdaten in ALLEN berührten Tabellen (Beitragslauf mit ausgestellter und
 offener Zeile, Rechnung, Mitglieder, Geschäftspartner), dann ``upgrade head``, Rückbau und erneut Upgrade.
 
 Qualitätsregel Finanzen 10: kein Backfill - ein Hash über alle alten Spalten jeder Lauf-Zeile und Rechnung
@@ -24,8 +24,8 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.17.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1660_connector_extraction_level"
-BEFORE = "2000_project_core"
-REVISION = "2010_partner_payer_link"
+BEFORE = "2010_time_tracking"
+REVISION = "2020_partner_payer_link"
 
 
 def _seed_release(engine) -> dict:

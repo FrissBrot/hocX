@@ -146,7 +146,7 @@ PAYER_LINK_SOURCES = ("manual", "hitobito")
 
 
 class PartnerPayerLink(Base):
-    """Zahler-Zuordnung (1.19 GP4, Migration 2010): ``partner_id`` zahlt für das Mitglied
+    """Zahler-Zuordnung (1.19 GP4, Migration 2020): ``partner_id`` zahlt für das Mitglied
     ``member_user_id`` (z. B. Eltern für ihr Kind). Höchstens ein bestätigter Link je Mitglied; kein Link =
     Selbstzahler. Übergänge und Bestätigungsregel prüft der Trigger ``hocx_partner_payer_link_guard``.
     Schreiben nur über ``services/partner_payer_service.py``."""

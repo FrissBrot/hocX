@@ -236,7 +236,8 @@
       "business_partner": "Partenaire commercial",
       "partner_links": "Partenaire commercial – liens",
       "projects": "Projets",
-      "payer_links": "Attributions de payeur"
+      "payer_links": "Attributions de payeur",
+      "time_entries": "Saisies de temps"
     },
     "col": {
       "first_name": "Prénom",
@@ -379,7 +380,12 @@
       "direction": "Sens",
       "other": "Contrepartie",
       "valid_from": "Valable dès",
-      "valid_to": "Valable jusqu’au"
+      "valid_to": "Valable jusqu’au",
+      "project": "Projet",
+      "activity": "Activité",
+      "minutes": "Minutes",
+      "rounded_minutes": "Minutes arrondies",
+      "billable": "Facturable"
     },
     "file": {
       "workbook": "Rapport de données",

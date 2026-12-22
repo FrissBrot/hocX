@@ -1,7 +1,7 @@
 """Zahler-Zuordnung und Beitragslauf-Routing (1.19 GP4)
 
-Revision ID: 2010_partner_payer_link
-Revises: 2000_project_core
+Revision ID: 2020_partner_payer_link
+Revises: 2010_time_tracking
 Create Date: 2026-12-22
 
 Bau-Prüfung ``release-1.19/geschaeftspartner-BAU-PRUEFUNG.md`` 2.1/2.5 (Migration 2, Teil Zahler) und
@@ -34,8 +34,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "2010_partner_payer_link"
-down_revision = "2000_project_core"
+revision = "2020_partner_payer_link"
+down_revision = "2010_time_tracking"
 branch_labels = None
 depends_on = None
 

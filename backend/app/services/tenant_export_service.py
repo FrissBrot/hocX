@@ -148,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 20  # 20: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 21  # 21: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 20: Zeiterfassung (time_settings, activity_type, Grundsätze immer; Projekt-/Partner-Sätze, time_entry, time_period_lock nur im vollen Export); 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -287,6 +287,8 @@ class TenantExportService:
             tables["list_assignment"] = list_profile_service.export_rows(db, tenant_id, self._user_cache.reference_for)
         # Projekte (1.19 P1): Arten sind Konfiguration, Projekte Inhalte (nur im vollen Export, wie Partner)
         self._export_projects(db, tenant_id, tables, include_projects=full_scope)
+        # Zeiterfassung (1.19 P6): Tätigkeiten, Sätze, Rundung sind Konfiguration; Einträge und Sperren Inhalte
+        self._export_time(db, tenant_id, tables, include_entries=full_scope)
         self._export_tenant_settings(db, tenant_id, tables)
         self._export_calendar_feeds(db, tenant_id, tables)
         self._export_tenant_trusts(db, tenant_id, tables)
@@ -351,7 +353,7 @@ class TenantExportService:
         self._export_payer_links(db, tenant_id, tables)
 
     def _export_payer_links(self, db: Session, tenant_id: int, tables: dict[str, Any]) -> None:
-        """Zahler-Zuordnungen (1.19 GP4, ab Format 20): Mitglied als Verweis, Partner über seine Nummer
+        """Zahler-Zuordnungen (1.19 GP4, ab Format 21): Mitglied als Verweis, Partner über seine Nummer
         (bleibt beim Import erhalten)."""
         from app.models.partner_entities import BusinessPartner, PartnerPayerLink
 
@@ -394,6 +396,30 @@ class TenantExportService:
                 data[column] = self._user_cache.reference_for(getattr(row, column))
             rows.append(data)
         tables["project"] = rows
+
+    def _export_time(self, db: Session, tenant_id: int, tables: dict[str, Any], *, include_entries: bool) -> None:
+        """Zeiterfassung (1.19 P6, ab Format 20). Personen als Verweis; Projekt, Partner und Tätigkeit als interne
+        ID (der Import ordnet sie über seine Zuordnungen zu). Projekt-/Partner-Sätze nur im vollen Export."""
+        from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings
+
+        def rows(model, *, users: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+            result = []
+            for row in db.scalars(select(model).where(model.tenant_id == tenant_id).order_by(*model.__table__.primary_key.columns)):
+                data = row_to_dict(row)
+                data.pop("tenant_id", None)
+                for column in users:
+                    data[column] = self._user_cache.reference_for(getattr(row, column))
+                result.append(data)
+            return result
+
+        tables["time_settings"] = rows(TimeSettings, users=("updated_by",))
+        tables["activity_type"] = rows(ActivityType, users=("created_by", "updated_by"))
+        rates = rows(ActivityRate, users=("created_by",))
+        tables["activity_rate"] = rates if include_entries else [row for row in rates if not row.get("project_id") and not row.get("partner_id")]
+        if not include_entries:
+            return
+        tables["time_entry"] = rows(TimeEntry, users=("person_user_id", "entered_by", "submitted_by", "decided_by", "corrected_by"))
+        tables["time_period_lock"] = rows(TimePeriodLock, users=("locked_by",))
 
     # ── generic row/file helpers ─────────────────────────────────────────
 

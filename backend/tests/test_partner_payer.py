@@ -689,7 +689,7 @@ def test_export_import_and_clone_carry_payer_links(db):
     from app.services.tenant_export_service import FORMAT_VERSION, TenantExportService
     from app.services.tenant_import_service import SUPPORTED_FORMAT_VERSIONS
 
-    assert FORMAT_VERSION == 20 and 20 in SUPPORTED_FORMAT_VERSIONS
+    assert FORMAT_VERSION == 21 and 21 in SUPPORTED_FORMAT_VERSIONS
     exporter = TenantExportService()
 
     class _Cache:

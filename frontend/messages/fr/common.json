@@ -239,7 +239,8 @@
     "accounting": "Comptabilité",
     "invoicing": "Factures",
     "business_partners": "Partenaires commerciaux",
-    "projects": "Projets"
+    "projects": "Projets",
+    "time_tracking": "Saisie du temps"
   },
   "featureDescriptions": {
     "finance": "Caisse et amendes",
@@ -257,7 +258,8 @@
     "accounting": "Comptabilité en partie double avec plan comptable, journal et comptes annuels",
     "invoicing": "Créer et envoyer des factures avec QR-facture et enregistrer les paiements",
     "business_partners": "Données de base des débiteurs, créanciers, clients et fournisseurs",
-    "projects": "Projets et manifestations avec type de projet, direction et rendez-vous, tâches et procès-verbaux liés"
+    "projects": "Projets et manifestations avec type de projet, direction et rendez-vous, tâches et procès-verbaux liés",
+    "time_tracking": "Saisie du temps sur les projets avec activités, tarifs, validation et verrouillage mensuel"
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",

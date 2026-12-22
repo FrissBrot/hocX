@@ -31,12 +31,12 @@ import copy
 import re
 import secrets
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import Date, DateTime, Numeric
+from sqlalchemy import Date, DateTime, Numeric, Time
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -116,7 +116,8 @@ def remap_occurrence_key(key: str | None, event_map: dict[int, int]) -> str | No
 
 
 def json_safe(value: Any) -> Any:
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, (datetime, date, time)):
+        # time: Von/bis der Zeiteinträge (1.19 P6)
         return value.isoformat()
     if isinstance(value, Decimal):
         return str(value)
@@ -141,6 +142,8 @@ def coerce_value(column: Any, raw: Any) -> Any:
         return datetime.fromisoformat(raw) if isinstance(raw, str) else raw
     if isinstance(col_type, Date):
         return date.fromisoformat(raw) if isinstance(raw, str) else raw
+    if isinstance(col_type, Time):
+        return time.fromisoformat(raw) if isinstance(raw, str) else raw
     if isinstance(col_type, Numeric):
         return raw if isinstance(raw, Decimal) else Decimal(str(raw))
     return raw

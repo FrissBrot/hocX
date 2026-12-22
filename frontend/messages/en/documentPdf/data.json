@@ -236,7 +236,8 @@
       "business_partner": "Business partner",
       "partner_links": "Business partner – links",
       "projects": "Projects",
-      "payer_links": "Payer assignments"
+      "payer_links": "Payer assignments",
+      "time_entries": "Time entries"
     },
     "col": {
       "first_name": "First name",
@@ -379,7 +380,12 @@
       "direction": "Direction",
       "other": "Counterpart",
       "valid_from": "Valid from",
-      "valid_to": "Valid until"
+      "valid_to": "Valid until",
+      "project": "Project",
+      "activity": "Activity",
+      "minutes": "Minutes",
+      "rounded_minutes": "Minutes rounded",
+      "billable": "Billable"
     },
     "file": {
       "workbook": "Data report",

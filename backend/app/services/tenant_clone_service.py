@@ -197,6 +197,8 @@ class TenantCloneService:
         self._circle_map = self._clone_circles(db, source.id, new_tenant.id, participant_map={})
         # Projektarten (1.19 P1) sind Konfiguration; Projekte selbst nicht (Struktur-Klon)
         self._clone_project_types(db, source.id, new_tenant.id)
+        # Zeiterfassung (1.19 P6): Tätigkeiten, Grundsätze und Rundung sind Konfiguration; Einträge nicht
+        self._clone_time(db, source.id, new_tenant.id, participant_map=None)
         # Cloned before element_definitions/templates (mirrors _clone_full_impl's ordering)
         # and its returned id map threaded through both, instead of the empty dict used
         # here before this fix (audit finding, 2026-08-25) - element/template
@@ -259,6 +261,8 @@ class TenantCloneService:
         # Projekte (1.19 P1) nach Personen/Partnern/Kreisen, vor allem, was ein project_id trägt
         self._clone_projects(db, source.id, new_tenant.id, participant_map=participant_map,
                              type_map=self._clone_project_types(db, source.id, new_tenant.id))
+        # Zeiterfassung (1.19 P6) nach den Projekten: Tätigkeiten, Sätze, Einträge, Monatssperren
+        self._clone_time(db, source.id, new_tenant.id, participant_map=participant_map)
         cycle_config_map = self._clone_cycle_configs(db, source.id, new_tenant.id)
         self._clone_document_brands(db, source.id, new_tenant.id)
         self._clone_organization_details(db, source.id, new_tenant.id)
@@ -956,6 +960,55 @@ class TenantCloneService:
             db.flush()
             if project_map is not None:
                 project_map[row.id] = new_row.id
+        db.commit()
+
+    def _clone_time(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int] | None) -> None:
+        """Zeiterfassung (1.19 P6). Ohne ``participant_map`` (Struktur-Klon): Rundung, Tätigkeiten und Grundsätze.
+        Voller Klon zusätzlich Projekt-/Partner-Sätze (nur mit geklontem Gegenstück), Einträge (Person nur mit
+        geklonter Person, sonst bleibt der Namens-Snapshot) und danach die Monatssperren (der Guard verbietet
+        Einträge in gesperrten Monaten)."""
+        from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings
+
+        settings_row = db.get(TimeSettings, source_tenant_id)
+        if settings_row is not None and settings_row.tenant_id == source_tenant_id:
+            db.add(TimeSettings(tenant_id=new_tenant_id, rounding_unit=settings_row.rounding_unit))
+        activity_map: dict[int, int] = {}
+        for row in db.scalars(select(ActivityType).where(ActivityType.tenant_id == source_tenant_id).order_by(ActivityType.id)).all():
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id, "lock_version": 1, "created_by": None, "updated_by": None})
+            db.add(new_row)
+            db.flush()
+            activity_map[row.id] = new_row.id
+        full = participant_map is not None
+        projects = _PROJECT_MAP.get() or {}
+        partners = getattr(self, "_partner_map", {})
+        for row in db.scalars(select(ActivityRate).where(ActivityRate.tenant_id == source_tenant_id).order_by(ActivityRate.id)).all():
+            if (row.project_id or row.partner_id) and not full:
+                continue
+            project_id = projects.get(row.project_id) if row.project_id else None
+            partner_id = partners.get(row.partner_id) if row.partner_id else None
+            if (row.project_id and project_id is None) or (row.partner_id and partner_id is None):
+                continue
+            db.add(ActivityRate(tenant_id=new_tenant_id, activity_type_id=activity_map[row.activity_type_id], project_id=project_id,
+                                partner_id=partner_id, valid_from=row.valid_from, rate_rappen=row.rate_rappen))
+        db.flush()
+        if full:
+            people = participant_map or {}
+            for row in db.scalars(select(TimeEntry).where(TimeEntry.tenant_id == source_tenant_id).order_by(TimeEntry.id)).all():
+                project_id = projects.get(row.project_id)
+                if project_id is None:
+                    continue
+                db.add(_copy_row(row, {
+                    "tenant_id": new_tenant_id, "project_id": project_id, "activity_type_id": activity_map[row.activity_type_id],
+                    "person_user_id": people.get(row.person_user_id) if row.person_user_id else None,
+                    "entered_by": people.get(row.entered_by) if row.entered_by else None,
+                    "submitted_by": people.get(row.submitted_by) if row.submitted_by else None,
+                    "decided_by": people.get(row.decided_by) if row.decided_by else None,
+                    "corrected_by": people.get(row.corrected_by) if row.corrected_by else None, "lock_version": 1,
+                }))
+            db.flush()
+            for row in db.scalars(select(TimePeriodLock).where(TimePeriodLock.tenant_id == source_tenant_id)).all():
+                db.add(TimePeriodLock(tenant_id=new_tenant_id, month=row.month,
+                                      locked_by=people.get(row.locked_by) if row.locked_by else None))
         db.commit()
 
     def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:

@@ -811,6 +811,10 @@ def references(db: Session, project: Project) -> dict[str, int]:
         if kind == "file":
             statement = statement.where(StoredFile.deleted_at.is_(None))
         counts[kind] = int(db.scalar(statement) or 0)
+    # Zeiteinträge (1.19 P6): ein Projekt mit Zeit lässt sich nur abschliessen/archivieren (FK ohne SET NULL)
+    from app.services import time_service
+
+    counts["time"] = time_service.project_entry_count(db, project)
     return counts
 
 

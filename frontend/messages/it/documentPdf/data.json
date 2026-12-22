@@ -236,7 +236,8 @@
       "business_partner": "Partner commerciale",
       "partner_links": "Partner commerciale – collegamenti",
       "projects": "Progetti",
-      "payer_links": "Assegnazioni del pagatore"
+      "payer_links": "Assegnazioni del pagatore",
+      "time_entries": "Registrazioni del tempo"
     },
     "col": {
       "first_name": "Nome",
@@ -379,7 +380,12 @@
       "direction": "Direzione",
       "other": "Controparte",
       "valid_from": "Valido dal",
-      "valid_to": "Valido fino al"
+      "valid_to": "Valido fino al",
+      "project": "Progetto",
+      "activity": "Attività",
+      "minutes": "Minuti",
+      "rounded_minutes": "Minuti arrotondati",
+      "billable": "Fatturabile"
     },
     "file": {
       "workbook": "Rapporto dati",

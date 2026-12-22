@@ -314,6 +314,24 @@
         "label": "Gérer les projets",
         "description": "Saisir, modifier, clôturer, rouvrir, archiver et supprimer les projets et types de projet."
       }
+    },
+    "time": {
+      "track": {
+        "label": "Saisir son temps",
+        "description": "Saisir, modifier et soumettre son propre temps de travail sur les projets visibles avec saisie du temps. Tu vois toujours tes propres saisies."
+      },
+      "approve": {
+        "label": "Valider le temps",
+        "description": "Dans les projets que tu diriges ou suppléés : valider ou refuser le temps soumis, corriger le temps validé avec motif et saisir le temps de personnes sans connexion. Tu ne valides pas ton propre temps."
+      },
+      "read_all": {
+        "label": "Voir tous les temps",
+        "description": "Voir les saisies et évaluations de tous les projets visibles pour toi et les exporter en fichier chiffré."
+      },
+      "manage": {
+        "label": "Configurer la saisie du temps",
+        "description": "Définir les activités, les tarifs et l’arrondi, et verrouiller ou déverrouiller des mois."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

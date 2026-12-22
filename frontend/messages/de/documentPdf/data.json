@@ -236,7 +236,8 @@
       "business_partner": "Geschäftspartner",
       "partner_links": "Geschäftspartner – Verknüpfungen",
       "projects": "Projekte",
-      "payer_links": "Zahler-Zuordnungen"
+      "payer_links": "Zahler-Zuordnungen",
+      "time_entries": "Zeiteinträge"
     },
     "col": {
       "first_name": "Vorname",
@@ -379,7 +380,12 @@
       "direction": "Richtung",
       "other": "Gegenseite",
       "valid_from": "Gültig ab",
-      "valid_to": "Gültig bis"
+      "valid_to": "Gültig bis",
+      "project": "Projekt",
+      "activity": "Tätigkeit",
+      "minutes": "Minuten",
+      "rounded_minutes": "Minuten gerundet",
+      "billable": "Verrechenbar"
     },
     "file": {
       "workbook": "Auskunft",
