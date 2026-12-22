@@ -200,6 +200,7 @@
     "module": {
       "meetings": "Meetings and minutes",
       "people": "People and roles",
+      "projects": "Projects",
       "documents": "Documents",
       "finance": "Finances",
       "media": "Photos and files",

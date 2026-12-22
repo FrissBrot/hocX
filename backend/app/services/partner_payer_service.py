@@ -3,14 +3,14 @@
 Ein Geschäftspartner zahlt für ein Mitglied (z. B. Eltern für ihr Kind). Regeln (Bau-Prüfung
 ``geschaeftspartner-BAU-PRUEFUNG.md`` 2.1, Entscheide 19.12./22.12.2026):
 
-- **Kein Link = Selbstzahler.** Höchstens ein bestätigter Link je Mitglied (Teil-Unique in 2000).
+- **Kein Link = Selbstzahler.** Höchstens ein bestätigter Link je Mitglied (Teil-Unique in 2010).
 - Der Import (GP5) legt nie selbst eine wirksame Zuordnung an, nur ``suggested``; wirksam wird sie erst mit
   der Bestätigung durch die Kasse (``finances.manage``). Eine von Hand angelegte Zuordnung ist diese
   Bestätigung. Abgelehnte Paarungen kommen nicht wieder.
 - Wirksam für einen Beitragslauf ist ein bestätigter Link mit ``valid_from`` ≤ Rechnungsdatum an einen
   aktiven, nicht anonymisierten Partner (``resolve_payers``). Endet ein Link, gilt er nicht mehr.
 - Archivieren/Anonymisieren des Partners und Löschen des Mitglieds beenden Links in der Datenbank
-  (Trigger 2000) - für jeden Weg. Das Archivieren von Hand verlangt vorher das bewusste Beenden.
+  (Trigger 2010) - für jeden Weg. Das Archivieren von Hand verlangt vorher das bewusste Beenden.
 - Rückfall ohne Eltern-Person (Entscheid E1 c/b): Partner «Eltern von <Kind>» an die Adresse des Kindes
   (``create_parent_fallback``), Name von Hand ergänzbar.
 - 12-Monats-Regel (Fristen-Entscheid): Eltern-Partner ohne Rechnung, deren Kinder alle seit mehr als

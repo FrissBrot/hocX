@@ -1,0 +1,457 @@
+"""Projekt-Kern (1.19 P1): Projekte, Projektarten und typisierte Verknüpfungen - nur API, die Oberfläche
+folgt mit P2.
+
+Lesen ``projects.read`` (Feature ``projects``, ``write=False``), Schreiben ``projects.manage``. Sicht eines
+Projekts = Recht ∧ Kreis ∧ Stufe (``project_service.ProjectScope``); fremde, unbekannte und nicht sichtbare
+IDs ergeben dieselbe 404, Rechte werden vorher geprüft (kein Orakel). Verknüpfen/Lösen verlangt die Sicht
+auf das Projekt plus Schreib- und Leserecht am Objekt (``projects.manage`` nicht nötig: das Feld «Projekt»
+gehört zum Objekt, P2). Verknüpfte Objekte zeigt die API nur nach deren eigener Leseregel (Entscheid 7).
+"""
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.features_generated import F
+from app.core.permissions import P
+from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.models import Circle
+from app.models.project_entities import Project, ProjectType
+from app.schemas import project as sch
+from app.schemas.base import MAX_QUERY_OFFSET
+from app.services import business_partner_service, project_service as projects
+
+router = APIRouter()
+
+_NOT_FOUND = "Project not found"
+_TYPE_NOT_FOUND = "Project type not found"
+
+
+def _read_access(user: CurrentUser) -> None:
+    require_permission(user, P.PROJECTS_READ)
+    require_feature(user, F.PROJECTS, write=False)
+
+
+def _write_access(user: CurrentUser) -> None:
+    require_permission(user, P.PROJECTS_MANAGE)
+    require_feature(user, F.PROJECTS)
+
+
+def _link_access(user: CurrentUser) -> None:
+    """Verknüpfen ändert das Objekt: Projekt sehen (Lesen) und das Feature schreibend; die Rechte am Objekt
+    prüft der Dienst je Art."""
+    require_permission(user, P.PROJECTS_READ)
+    require_feature(user, F.PROJECTS)
+
+
+def _error(exc: projects.ProjectError) -> HTTPException:
+    return HTTPException(status_code=exc.status, detail=exc.detail())
+
+
+def _project_or_404(db: Session, user: CurrentUser, project_id: uuid.UUID) -> Project:
+    project = projects.get_visible(db, user, project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    return project
+
+
+def _type_or_404(db: Session, user: CurrentUser, type_id: uuid.UUID) -> ProjectType:
+    row = projects.get_type(db, user.current_tenant_id, type_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail=_TYPE_NOT_FOUND)
+    return row
+
+
+def _commit(db: Session, message: str) -> None:
+    try:
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": "project_db_conflict", "message": message}) from exc
+
+
+def _type_ref(row: ProjectType | None) -> sch.TypeRef | None:
+    if row is None:
+        return None
+    return sch.TypeRef(id=row.public_id, system_key=row.system_key, name=row.name, term=row.term)
+
+
+def _person(row) -> sch.PersonRef | None:
+    return sch.PersonRef(id=row.public_id, display_name=row.display_name or "") if row is not None else None
+
+
+def _partner_ref(db: Session, user: CurrentUser, partner, members: dict) -> sch.PartnerRef | None:
+    if partner is None:
+        return None
+    member = members.get(partner.member_user_id) if partner.member_user_id is not None else None
+    return sch.PartnerRef(id=partner.public_id, number=partner.number, display_name=business_partner_service.display_name(partner, member))
+
+
+def _may_see_partners(user: CurrentUser) -> bool:
+    return user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False)
+
+
+def _detail(db: Session, user: CurrentUser, project: Project) -> sch.ProjectRead:
+    tenant_id = user.current_tenant_id
+    users = projects.users_by_id(db, tenant_id, {project.leader_user_id, project.deputy_user_id})
+    type_row = projects.types_by_id(db, tenant_id, {project.project_type_id}).get(project.project_type_id)
+    partner_ref = None
+    if project.partner_id is not None and _may_see_partners(user):
+        partner = projects.partners_by_id(db, tenant_id, {project.partner_id}).get(project.partner_id)
+        members = business_partner_service.member_names(db, tenant_id, {partner.member_user_id} if partner and partner.member_user_id else set())
+        partner_ref = _partner_ref(db, user, partner, members)
+    circle_public_id = None
+    if project.circle_id is not None:
+        circle = db.get(Circle, project.circle_id)
+        circle_public_id = circle.public_id if circle is not None and circle.tenant_id == tenant_id else None
+    return sch.ProjectRead(
+        id=project.public_id, number=project.number, title=project.title, type=_type_ref(type_row), status=project.status,
+        start_date=project.start_date, end_date=project.end_date, leader=_person(users.get(project.leader_user_id)),
+        deputy=_person(users.get(project.deputy_user_id)), partner=partner_ref,
+        partner_hidden=project.partner_id is not None and partner_ref is None, location=project.location,
+        description=project.description, tags=list(project.tags or []), circle_id=circle_public_id,
+        classification=project.classification, billing_mode=project.billing_mode, budget_minutes=project.budget_minutes,
+        budget_rappen=project.budget_rappen, closed_at=project.closed_at, closed_reason=project.closed_reason,
+        reopened_at=project.reopened_at, reopened_reason=project.reopened_reason, archived_at=project.archived_at,
+        lock_version=project.lock_version, created_at=project.created_at, updated_at=project.updated_at,
+    )
+
+
+def _respond(db: Session, user: CurrentUser, project: Project) -> sch.ProjectRead:
+    db.refresh(project)
+    return _detail(db, user, project)
+
+
+def _type_read(db: Session, row: ProjectType) -> sch.ProjectTypeRead:
+    circle_public_id = None
+    if row.default_circle_id is not None:
+        circle = db.get(Circle, row.default_circle_id)
+        circle_public_id = circle.public_id if circle is not None and circle.tenant_id == row.tenant_id else None
+    return sch.ProjectTypeRead(
+        id=row.public_id, system_key=row.system_key, name=row.name, term=row.term, tabs=list(row.tabs or []),
+        time_enabled=row.time_enabled, approval_required=row.approval_required,
+        project_required_for_time=row.project_required_for_time, default_circle_id=circle_public_id,
+        sort_index=row.sort_index, archived_at=row.archived_at, lock_version=row.lock_version,
+    )
+
+
+def _optional_internal(db: Session, user: CurrentUser, model, public_id: uuid.UUID | None) -> int | None:
+    """Filter-ID auflösen; eine fremde/unbekannte ID filtert auf nichts (-1) statt zu verraten, dass es sie gibt."""
+    if public_id is None:
+        return None
+    from app.services import public_id_service
+
+    row = public_id_service.get_by_public_id(db, model, public_id, tenant_id=user.current_tenant_id)
+    return row.id if row is not None else -1
+
+
+# ── Projektarten ─────────────────────────────────────────────────────────
+
+
+@router.get("/project-types", response_model=list[sch.ProjectTypeRead])
+def list_project_types(
+    include_archived: bool = Query(default=False), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    _read_access(user)
+    return [_type_read(db, row) for row in projects.list_types(db, user.current_tenant_id, include_archived=include_archived)]
+
+
+@router.post("/project-types", response_model=sch.ProjectTypeRead, status_code=201)
+def create_project_type(payload: sch.ProjectTypeCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    try:
+        row = projects.create_type(db, tenant_id=user.current_tenant_id, values=payload.changes(), actor=user)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project type could not be saved")
+    db.refresh(row)
+    return _type_read(db, row)
+
+
+@router.put("/project-types/{type_id}", response_model=sch.ProjectTypeRead)
+def update_project_type(
+    type_id: uuid.UUID, payload: sch.ProjectTypeUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    _write_access(user)
+    row = _type_or_404(db, user, type_id)
+    try:
+        projects.update_type(db, row, values=payload.changes(), lock_version=payload.lock_version, actor=user)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project type could not be saved")
+    db.refresh(row)
+    return _type_read(db, row)
+
+
+@router.post("/project-types/{type_id}/archive", response_model=sch.ProjectTypeRead)
+def archive_project_type(type_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    row = _type_or_404(db, user, type_id)
+    projects.set_type_archived(db, row, True, actor=user)
+    _commit(db, "Project type could not be archived")
+    db.refresh(row)
+    return _type_read(db, row)
+
+
+@router.post("/project-types/{type_id}/restore", response_model=sch.ProjectTypeRead)
+def restore_project_type(type_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    row = _type_or_404(db, user, type_id)
+    projects.set_type_archived(db, row, False, actor=user)
+    _commit(db, "Project type could not be restored")
+    db.refresh(row)
+    return _type_read(db, row)
+
+
+@router.delete("/project-types/{type_id}", status_code=204)
+def delete_project_type(type_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    row = _type_or_404(db, user, type_id)
+    try:
+        projects.delete_type(db, row, actor=user)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project type could not be deleted")
+    return Response(status_code=204)
+
+
+# ── Projekte ─────────────────────────────────────────────────────────────
+
+
+@router.get("/projects", response_model=sch.ProjectListResponse)
+def list_projects(
+    q: str | None = Query(default=None, max_length=100),
+    status: str | None = Query(default=None, pattern="^(open|ended|planned|active|paused|closed|cancelled)$"),
+    archived: str = Query(default="active", pattern="^(active|archived|all)$"),
+    type_id: uuid.UUID | None = Query(default=None),
+    leader_id: uuid.UUID | None = Query(default=None),
+    partner_id: uuid.UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=projects.LIST_LIMIT_MAX),
+    offset: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Sichtbare Projekte (Kreis + Stufe). Partner nur mit «Geschäftspartner ansehen» (auch als Filter)."""
+    _read_access(user)
+    from app.models import AppUser
+    from app.models.partner_entities import BusinessPartner
+
+    if partner_id is not None and not _may_see_partners(user):
+        raise HTTPException(status_code=403, detail={"code": "project_partner_not_allowed", "message": "Ungültige Angabe"})
+    try:
+        page = projects.list_projects(
+            db, user, query=q, status=status, archived=archived, limit=limit, offset=offset,
+            type_id=_optional_internal(db, user, ProjectType, type_id),
+            leader_id=_optional_internal(db, user, AppUser, leader_id),
+            partner_id=_optional_internal(db, user, BusinessPartner, partner_id),
+        )
+    except projects.ProjectError as exc:
+        raise _error(exc) from exc
+    see_partners = _may_see_partners(user)
+    members = business_partner_service.member_names(
+        db, user.current_tenant_id, {p.member_user_id for p in page.partners.values() if p.member_user_id is not None},
+    ) if see_partners else {}
+    return sch.ProjectListResponse(
+        total=page.total,
+        items=[
+            sch.ProjectListItem(
+                id=item.public_id, number=item.number, title=item.title, type=_type_ref(page.types.get(item.project_type_id)),
+                status=item.status, start_date=item.start_date, end_date=item.end_date,
+                leader=_person(page.users.get(item.leader_user_id)),
+                partner=_partner_ref(db, user, page.partners.get(item.partner_id), members) if see_partners else None,
+                archived=item.archived_at is not None,
+            )
+            for item in page.items
+        ],
+    )
+
+
+@router.post("/projects", response_model=sch.ProjectRead, status_code=201)
+def create_project(payload: sch.ProjectCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    try:
+        project = projects.create(db, user, payload.changes())
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be saved")
+    return _respond(db, user, project)
+
+
+@router.get("/projects/{project_id}", response_model=sch.ProjectRead)
+def get_project(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _read_access(user)
+    return _detail(db, user, _project_or_404(db, user, project_id))
+
+
+@router.put("/projects/{project_id}", response_model=sch.ProjectRead)
+def update_project(
+    project_id: uuid.UUID, payload: sch.ProjectUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.update(db, user, project, values=payload.changes(), lock_version=payload.lock_version)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be saved")
+    return _respond(db, user, project)
+
+
+@router.put("/projects/{project_id}/status", response_model=sch.ProjectRead)
+def set_project_status(
+    project_id: uuid.UUID, payload: sch.ProjectStatusUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.set_status(db, user, project, payload.status, lock_version=payload.lock_version)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be saved")
+    return _respond(db, user, project)
+
+
+def _close(db: Session, user: CurrentUser, project_id: uuid.UUID, payload: sch.ProjectClose, *, cancel: bool) -> sch.ProjectRead:
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.close(db, user, project, cancel=cancel, reason=payload.reason, lock_version=payload.lock_version)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be closed")
+    return _respond(db, user, project)
+
+
+@router.post("/projects/{project_id}/close", response_model=sch.ProjectRead)
+def close_project(
+    project_id: uuid.UUID, payload: sch.ProjectClose, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Abschliessen (Begründung freiwillig). Danach eingefroren bis zum Wiederöffnen."""
+    return _close(db, user, project_id, payload, cancel=False)
+
+
+@router.post("/projects/{project_id}/cancel", response_model=sch.ProjectRead)
+def cancel_project(
+    project_id: uuid.UUID, payload: sch.ProjectClose, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Abbrechen (Begründung Pflicht)."""
+    return _close(db, user, project_id, payload, cancel=True)
+
+
+@router.post("/projects/{project_id}/reopen", response_model=sch.ProjectRead)
+def reopen_project(
+    project_id: uuid.UUID, payload: sch.ProjectReopen, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Wiederöffnen mit Begründung (Pflicht)."""
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.reopen(db, user, project, reason=payload.reason, lock_version=payload.lock_version)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be reopened")
+    return _respond(db, user, project)
+
+
+@router.post("/projects/{project_id}/archive", response_model=sch.ProjectRead)
+def archive_project(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.set_archived(db, user, project, True)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be archived")
+    return _respond(db, user, project)
+
+
+@router.post("/projects/{project_id}/restore", response_model=sch.ProjectRead)
+def restore_project(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    projects.set_archived(db, user, project, False)
+    _commit(db, "Project could not be restored")
+    return _respond(db, user, project)
+
+
+@router.delete("/projects/{project_id}", status_code=204)
+def delete_project(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Nur ohne Verknüpfungen (sonst 409; abschliessen/abbrechen und archivieren)."""
+    _write_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.delete_project(db, user, project)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Project could not be deleted")
+    return Response(status_code=204)
+
+
+# ── Verknüpfungen ────────────────────────────────────────────────────────
+
+
+@router.get("/projects/{project_id}/links", response_model=sch.LinkedItemsResponse)
+def list_project_links(
+    project_id: uuid.UUID,
+    kind: sch.LinkKindName = Query(...),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Verknüpfte Objekte einer Art - nur, was die Person ohnehin sehen darf (Entscheid 7)."""
+    _read_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        items, truncated = projects.list_links(db, user, project, kind)
+    except projects.ProjectError as exc:
+        raise _error(exc) from exc
+    return sch.LinkedItemsResponse(
+        items=[sch.LinkedItemRead(kind=item.kind, id=item.id, title=item.title, date=item.date) for item in items],
+        truncated=truncated,
+    )
+
+
+def _set_link(db: Session, user: CurrentUser, project_id: uuid.UUID, kind: str, item_id: uuid.UUID, *, linked: bool) -> None:
+    _link_access(user)
+    scope = projects.scope_for(db, user)
+    project = projects.get_visible(db, user, project_id, scope)
+    if project is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    try:
+        projects.set_link(db, user, project, kind, item_id, linked=linked, scope=scope)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Link could not be saved")
+
+
+@router.post("/projects/{project_id}/links", status_code=204)
+def link_project_item(
+    project_id: uuid.UUID, payload: sch.ProjectLinkRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Objekt verknüpfen (Schreibrecht am Objekt nötig; hängt es an einem anderen Projekt, wird es umgehängt,
+    sofern die Person auch jenes sieht)."""
+    _set_link(db, user, project_id, payload.kind, payload.item_id, linked=True)
+    return Response(status_code=204)
+
+
+@router.delete("/projects/{project_id}/links/{kind}/{item_id}", status_code=204)
+def unlink_project_item(
+    project_id: uuid.UUID, kind: sch.LinkKindName, item_id: uuid.UUID, db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    _set_link(db, user, project_id, kind, item_id, linked=False)
+    return Response(status_code=204)

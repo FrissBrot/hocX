@@ -421,6 +421,11 @@ __all__ += ["JobTrigger", "SystemErrorGroup", "TenantAdminNote"]
 __all__ += ["SetupPerson", "SetupStepState"]
 
 
-from app.models.partner_entities import BusinessPartner, BusinessPartnerExternalLink, BusinessPartnerRole, PartnerPayerLink  # noqa: E402 - Geschäftspartner, Migration 1960/2000
+from app.models.partner_entities import BusinessPartner, BusinessPartnerExternalLink, BusinessPartnerRole, PartnerPayerLink  # noqa: E402 - Geschäftspartner, Migration 1960/2010
 
 __all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRole", "PartnerPayerLink"]
+
+
+from app.models.project_entities import Project, ProjectType  # noqa: E402 - Projekt-Kern, Migration 2000_project_core
+
+__all__ += ["Project", "ProjectType"]

@@ -280,7 +280,7 @@ def member_contact(db: Session, tenant_id: int, user_id: int) -> PersonContact |
 
 def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
     """Verweise, die ein Löschen verhindern (GP3: Rechnungen, auch Entwürfe; GP6 ergänzt
-    Lieferantenrechnungen, das Projekt-Modul Projekte). Nur Zähler, mandantenscharf. Die Datenbank
+    Lieferantenrechnungen; P1: Projekte). Nur Zähler, mandantenscharf. Die Datenbank
     sichert dasselbe über den Fremdschlüssel ``fk_invoice_partner`` (Löschen scheitert)."""
     from app.models.entities import Invoice
 
@@ -289,8 +289,11 @@ def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
     invoices = db.scalar(
         select(func.count()).select_from(Invoice).where(Invoice.tenant_id == partner.tenant_id, Invoice.partner_id == partner.id)
     ) or 0
+    from app.services import project_service
+
     # Offene Zahler-Zuordnungen (GP4): erst beenden, sonst zahlte das Kind still selbst
-    return {"invoices": int(invoices), "payer_links": partner_payer_service.open_link_count(db, partner)}
+    return {"invoices": int(invoices), "projects": project_service.partner_project_count(db, partner.id),
+            "payer_links": partner_payer_service.open_link_count(db, partner)}
 
 
 # ── Lese-Audit ───────────────────────────────────────────────────────────
@@ -441,7 +444,7 @@ def set_roles(
 
 def archive(db: Session, partner: BusinessPartner, *, actor: CurrentUser | None) -> None:
     """Archivieren. Zahlt der Partner bestätigt für Mitglieder (GP4), zuerst die Zuordnung beenden (409) -
-    sonst ginge die nächste Beitragsrechnung still an das Kind. Offene Vorschläge entfallen (Trigger 2000)."""
+    sonst ginge die nächste Beitragsrechnung still an das Kind. Offene Vorschläge entfallen (Trigger 2010)."""
     from app.services import partner_payer_service
 
     if partner.status == "archived":
@@ -479,7 +482,7 @@ def anonymize(db: Session, partner: BusinessPartner, *, actor: CurrentUser | Non
 
     if partner.anonymized_at is not None:
         return
-    # Zahler-Zuordnungen enden mit (Trigger 2000); hier nur protokolliert
+    # Zahler-Zuordnungen enden mit (Trigger 2010); hier nur protokolliert
     partner_payer_service.audit_partner_closed(db, partner, actor, reason=f"partner_anonymized_{reason}")
     for key in (*OWN_FIELDS, "iban", "note"):
         setattr(partner, key, None)
@@ -522,7 +525,7 @@ def before_members_deleted(db: Session, tenant_id: int, user_ids: list[int]) -> 
     ))
     for partner in rows:
         _audit(db, "anonymized", None, partner, {"reason": "member_deleted"})
-    # Zahler-Zuordnungen der gelöschten Mitglieder und ihrer Mitglieds-Partner enden (Trigger 2000/1990)
+    # Zahler-Zuordnungen der gelöschten Mitglieder und ihrer Mitglieds-Partner enden (Trigger 2010/1990)
     from app.models.partner_entities import PartnerPayerLink
     from app.services import partner_payer_service
 

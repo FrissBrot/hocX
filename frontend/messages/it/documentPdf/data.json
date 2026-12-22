@@ -234,7 +234,8 @@
       "invoice_payments": "Pagamenti",
       "invoice_reminders": "Solleciti di pagamento",
       "business_partner": "Partner commerciale",
-      "partner_links": "Partner commerciale – collegamenti"
+      "partner_links": "Partner commerciale – collegamenti",
+      "projects": "Progetti"
     },
     "col": {
       "first_name": "Nome",
@@ -372,7 +373,8 @@
       "book": "Libro",
       "building_number": "Numero civico",
       "iban": "IBAN",
-      "archived_at": "Archiviato il"
+      "archived_at": "Archiviato il",
+      "start_date": "Inizio"
     },
     "file": {
       "workbook": "Rapporto dati",

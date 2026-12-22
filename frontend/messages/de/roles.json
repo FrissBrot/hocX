@@ -86,6 +86,7 @@
     "templates": "Vorlagen",
     "participants": "Teilnehmende",
     "finances": "Finanzen",
+    "projects": "Projekte",
     "reports": "Auswertungen",
     "files": "Dateien & Fotos",
     "submissions": "Abgabebox",
@@ -302,6 +303,16 @@
       "manage": {
         "label": "Geschäftspartner verwalten",
         "description": "Geschäftspartner erfassen, ändern, archivieren und anonymisieren."
+      }
+    },
+    "projects": {
+      "read": {
+        "label": "Projekte ansehen",
+        "description": "Projekte und Anlässe ansehen, die für dich sichtbar sind (Kreis des Projekts und Klassifizierung). Verknüpfte Termine, Pendenzen und Protokolle siehst du nur, wenn du sie ohnehin sehen darfst."
+      },
+      "manage": {
+        "label": "Projekte verwalten",
+        "description": "Projekte und Projektarten erfassen, ändern, abschliessen, wiederöffnen, archivieren und löschen."
       }
     }
   },

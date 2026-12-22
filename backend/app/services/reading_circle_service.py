@@ -301,6 +301,12 @@ def delete_circle(db: Session, actor: CurrentUser, circle: Circle) -> None:
     in_use += int(db.scalar(
         select(func.count()).select_from(Circle).where(Circle.tenant_id == circle.tenant_id, Circle.frozen_from_id == circle.id)
     ) or 0)
+    # Projekte (1.19 P1): ein Projekt mit Kreis würde ohne ihn für alle sichtbar - also «in Gebrauch»
+    from app.models.project_entities import Project
+
+    in_use += int(db.scalar(
+        select(func.count()).select_from(Project).where(Project.tenant_id == circle.tenant_id, Project.circle_id == circle.id)
+    ) or 0)
     if in_use:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

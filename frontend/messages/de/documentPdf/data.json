@@ -234,7 +234,8 @@
       "invoice_payments": "Zahlungen",
       "invoice_reminders": "Zahlungserinnerungen",
       "business_partner": "Geschäftspartner",
-      "partner_links": "Geschäftspartner – Verknüpfungen"
+      "partner_links": "Geschäftspartner – Verknüpfungen",
+      "projects": "Projekte"
     },
     "col": {
       "first_name": "Vorname",
@@ -372,7 +373,8 @@
       "book": "Buch",
       "building_number": "Hausnummer",
       "iban": "IBAN",
-      "archived_at": "Archiviert am"
+      "archived_at": "Archiviert am",
+      "start_date": "Beginn"
     },
     "file": {
       "workbook": "Auskunft",

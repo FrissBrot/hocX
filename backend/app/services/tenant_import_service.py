@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}  # 19: Zahler-Zuordnungen; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}  # 20: Zahler-Zuordnungen; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -335,6 +335,10 @@ class TenantImportService:
         is never reused (so an archive can't hijack an existing row's identity), and access is
         always tenant-scoped on top of the public_id lookup."""
         row = build_row(model, data, overrides)
+        if "project_id" in sa_inspect(model).columns and not (overrides and "project_id" in overrides):
+            # Projekt-Verknüpfung (1.19 P1) nur über die Zuordnung dieses Imports - nie die ID aus dem Archiv
+            old_project = data.get("project_id")
+            row.project_id = getattr(self, "_project_map", {}).get(old_project) if old_project is not None else None
         old_public_id = data.get("public_id")
         if old_public_id is not None and "public_id" in sa_inspect(model).columns:
             row.public_id = self._claim_uuid(model, "public_id", str(old_public_id))
@@ -471,6 +475,8 @@ class TenantImportService:
         participant_map = self._import_participants(new_tenant.id)
         # Kreise (1.15, K2) vor Vorlagen und Protokollen; ältere Archive haben keine
         self._circle_map = self._import_circles(new_tenant.id, participant_map)
+        # Projekte (1.19 P1) nach Personen, Partnern und Kreisen, vor allem, was project_id trägt (_build)
+        self._project_map = self._import_projects(new_tenant.id)
         cycle_config_map = self._import_simple(CycleConfig, self._t("cycle_config"), "cycle_config", {"tenant_id": new_tenant.id})
         # Stammdaten der Organisation (1.15; ältere Exporte haben keine)
         for row in self._t("tenant_organization_details")[:1]:
@@ -922,6 +928,7 @@ class TenantImportService:
             user_id = self.user_cache.id_for(reference)
             return user_id if user_id in own_ids else None
 
+        self._partner_map: dict = {}
         columns = BusinessPartner.__table__.c
         for row in self._t("business_partner"):
             roles = sorted({role for role in (row.get("roles") or []) if role in PARTNER_ROLES})
@@ -962,13 +969,14 @@ class TenantImportService:
                     for role in roles:
                         self.db.add(BusinessPartnerRole(tenant_id=new_tenant_id, partner_id=partner.id, role=role))
                     self.db.flush()
+                self._partner_map[row.get("id")] = partner.id
             except IntegrityError:
                 self.warnings.append("business_partner: Zeile übersprungen (ungültige oder doppelte Angaben).")
         self.db.commit()
         self._import_payer_links(new_tenant_id, person)
 
     def _import_payer_links(self, new_tenant_id: int, person) -> None:
-        """Zahler-Zuordnungen (1.19 GP4, ab Format 19). Partner über die Nummer im neuen Mandanten,
+        """Zahler-Zuordnungen (1.19 GP4, ab Format 20). Partner über die Nummer im neuen Mandanten,
         Mitglied nur, wenn es mit diesem Import angelegt wurde. Ein bestätigter Link an einen archivierten
         Partner oder ein zweiter bestätigter Link je Mitglied scheitert an Trigger/Index und wird mit
         Warnung übersprungen (nie still ein anderer Zahler)."""
@@ -1020,6 +1028,120 @@ class TenantImportService:
             except (IntegrityError, DBAPIError):
                 self.warnings.append("partner_payer_link: Zeile übersprungen (ungültige oder doppelte Angaben).")
         self.db.commit()
+
+    def _import_projects(self, new_tenant_id: int) -> dict[int, int]:
+        """Projektarten und Projekte (1.19 P1, ab Format 19). Die mitgelieferten Arten legt der
+        Mandanten-Trigger an; sie übernehmen die Einstellungen. Texte laufen durch dieselbe Prüfung wie in
+        der App; Personen nur aus diesem Import, Partner/Kreis nur über die Zuordnungen. Ein Projekt mit Kreis
+        ohne Gegenstück entfällt (sonst sähen es alle). Unstimmige Zeilen werden mit Warnung übersprungen."""
+        from datetime import datetime, timezone
+
+        from sqlalchemy.exc import IntegrityError
+
+        from app.models.project_entities import (
+            BILLING_MODES, PROJECT_STATUSES, PROJECT_TABS, PROJECT_TERMS, SYSTEM_TYPES, Project, ProjectType,
+        )
+        from app.services import project_service
+
+        own_ids = set(self._user_id_map.values())
+
+        def person(reference: str | None) -> int | None:
+            user_id = self.user_cache.id_for(reference) if reference else None
+            return user_id if user_id in own_ids else None
+
+        circles = getattr(self, "_circle_map", {})
+        system_keys = {key for key, _term, _time in SYSTEM_TYPES}
+        existing = {row.system_key: row for row in self.db.scalars(select(ProjectType).where(ProjectType.tenant_id == new_tenant_id))
+                    if row.system_key is not None}
+        type_map: dict[int, int] = {}
+        for row in self._t("project_type"):
+            try:
+                name = project_service.clean_text("name", row.get("name"), limit_key="type_name")
+            except project_service.ProjectError:
+                name = None
+            key = row.get("system_key") if row.get("system_key") in system_keys else None
+            if key is None and name is None:
+                self.warnings.append("project_type: Zeile übersprungen (ohne Namen).")
+                continue
+            values = {
+                "name": name, "term": row.get("term") if row.get("term") in PROJECT_TERMS else "project",
+                "tabs": [tab for tab in PROJECT_TABS if tab in set(row.get("tabs") or [])] or list(PROJECT_TABS),
+                "time_enabled": bool(row.get("time_enabled")), "approval_required": bool(row.get("approval_required")),
+                "project_required_for_time": bool(row.get("project_required_for_time")),
+                "default_circle_id": circles.get(row.get("default_circle_id")) if row.get("default_circle_id") else None,
+                "archived_at": coerce_value(ProjectType.__table__.c["archived_at"], row.get("archived_at")) if row.get("archived_at") else None,
+                "sort_index": row.get("sort_index") if isinstance(row.get("sort_index"), int) and 0 <= row["sort_index"] <= 10000 else 0,
+            }
+            if row.get("default_circle_id") and values["default_circle_id"] is None:
+                # Standard-Kreis ohne Gegenstück: Art ohne Vorgabe, neue Projekte wählen den Kreis selbst
+                self.warnings.append("project_type: Standard-Kreis fehlt, Vorgabe entfernt.")
+            target = existing.get(key) if key else None
+            if target is None:
+                target = ProjectType(tenant_id=new_tenant_id, system_key=key, **values)
+                self.db.add(target)
+            else:
+                for column, value in values.items():
+                    setattr(target, column, value)
+            self.db.flush()
+            type_map[row.get("id")] = target.id
+        fallback = existing.get("general")
+        project_map: dict[int, int] = {}
+        columns = Project.__table__.c
+        for row in self._t("project"):
+            type_id = type_map.get(row.get("project_type_id")) or (fallback.id if fallback is not None else None)
+            circle_id = circles.get(row.get("circle_id")) if row.get("circle_id") else None
+            if type_id is None or (row.get("circle_id") and circle_id is None):
+                self.warnings.append("project: Zeile übersprungen (Art oder Kreis fehlt).")
+                continue
+            try:
+                values = {
+                    "title": project_service.clean_text("title", row.get("title"), required=True),
+                    "location": project_service.clean_text("location", row.get("location")),
+                    "description": project_service.clean_text("description", row.get("description"), multiline=True),
+                    "closed_reason": project_service.clean_text("reason", row.get("closed_reason"), multiline=True),
+                    "reopened_reason": project_service.clean_text("reason", row.get("reopened_reason"), multiline=True),
+                    "tags": project_service.clean_tags(row.get("tags") if isinstance(row.get("tags"), list) else []),
+                }
+            except project_service.ProjectError:
+                self.warnings.append("project: Zeile übersprungen (ungültige Angaben).")
+                continue
+            status = row.get("status") if row.get("status") in PROJECT_STATUSES else "planned"
+            number = row.get("number")
+            if isinstance(number, int) and 0 < number <= project_service.MAX_NUMBER:
+                values["number"] = number
+            for key in ("start_date", "end_date", "closed_at", "reopened_at", "archived_at", "created_at"):
+                if row.get(key) is not None:
+                    values[key] = coerce_value(columns[key], row.get(key))
+            if status in ("closed", "cancelled"):
+                values.setdefault("closed_at", values.get("created_at") or datetime.now(timezone.utc))
+            else:
+                values.pop("closed_at", None)
+                values.pop("archived_at", None)
+            for key, maximum in (("budget_minutes", project_service.MAX_BUDGET_MINUTES), ("budget_rappen", project_service.MAX_BUDGET_RAPPEN)):
+                value = row.get(key)
+                values[key] = value if isinstance(value, int) and 0 <= value <= maximum else None
+            classification = row.get("classification")
+            classification_min = row.get("classification_min")
+            project = Project(
+                tenant_id=new_tenant_id, project_type_id=type_id, status=status, circle_id=circle_id,
+                billing_mode=row.get("billing_mode") if row.get("billing_mode") in BILLING_MODES else "none",
+                classification=classification if isinstance(classification, int) and 0 <= classification <= 2 else 1,
+                classification_min=classification_min if isinstance(classification_min, int) and 0 <= classification_min <= 2 else 0,
+                leader_user_id=person(row.get("leader_user_id")), deputy_user_id=person(row.get("deputy_user_id")),
+                partner_id=getattr(self, "_partner_map", {}).get(row.get("partner_id")) if row.get("partner_id") else None,
+                closed_by=person(row.get("closed_by")), reopened_by=person(row.get("reopened_by")),
+                created_by=person(row.get("created_by")), updated_by=person(row.get("updated_by")), **values,
+            )
+            try:
+                with self.db.begin_nested():
+                    self.db.add(project)
+                    self.db.flush()
+            except IntegrityError:
+                self.warnings.append("project: Zeile übersprungen (ungültige oder doppelte Angaben).")
+                continue
+            project_map[row.get("id")] = project.id
+        self.db.commit()
+        return project_map
 
     def _import_participants(self, tenant_id: int) -> dict[int, int]:
         if self.format_version >= 4:

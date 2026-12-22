@@ -86,6 +86,7 @@
     "templates": "Modèles",
     "participants": "Participants",
     "finances": "Finances",
+    "projects": "Projets",
     "reports": "Évaluations",
     "files": "Fichiers & photos",
     "submissions": "Boîte de dépôt",
@@ -302,6 +303,16 @@
       "manage": {
         "label": "Gérer les partenaires commerciaux",
         "description": "Saisir, modifier, archiver et anonymiser des partenaires commerciaux."
+      }
+    },
+    "projects": {
+      "read": {
+        "label": "Voir les projets",
+        "description": "Voir les projets et manifestations qui vous sont visibles (cercle du projet et classification). Les rendez-vous, tâches et procès-verbaux liés ne sont visibles que si vous y avez déjà accès."
+      },
+      "manage": {
+        "label": "Gérer les projets",
+        "description": "Saisir, modifier, clôturer, rouvrir, archiver et supprimer les projets et types de projet."
       }
     }
   },
