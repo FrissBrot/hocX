@@ -54,7 +54,7 @@
     "insertedHint": "Markierte Stellen hat hocX nach der Antwort eingesetzt (Namen, Beträge usw.); der KI-Anbieter hat sie nicht gesehen.",
     "helpSources": "Hilfe",
     "deepUsed": "Gründlicher beantwortet – zählt wie {tariff, plural, one {# Frage} other {# Fragen}}.",
-    "dataNoSource": "Dazu finde ich nichts, was du sehen darfst.",
+    "dataNoSource": "Dazu habe ich nichts gefunden. Versuche es mit anderen Stichwörtern.",
     "dataUnfinished": "Das konnte ich nicht ermitteln.",
     "dataOff": {
       "platform_off": "Fragen zu Daten sind zurzeit nicht verfügbar. Die Inhalte findest du hier:",
