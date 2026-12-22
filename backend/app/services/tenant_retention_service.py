@@ -156,7 +156,8 @@ def run_job(db: Session) -> dict[str, int]:
     """Job retention_proposals (täglich): Vorschläge je Mandant, bei auto_apply direkt umsetzen."""
     from app.core.error_log import record_system_error
 
-    result = {"tenants": 0, "proposed": 0, "applied": 0, "failed": 0}
+    result = {"tenants": 0, "proposed": 0, "applied": 0, "failed": 0, "partners_anonymized": 0}
+    _partner_retention(db, result)
     tenant_ids = list(db.scalars(select(TenantRetentionPolicy.tenant_id)))
     for tenant_id in tenant_ids:
         try:
@@ -177,6 +178,32 @@ def run_job(db: Session) -> dict[str, int]:
             record_system_error(db, exc=exc, tenant_id=tenant_id)
             result["failed"] += 1
     return result
+
+
+def _partner_retention(db: Session, result: dict[str, int]) -> None:
+    """Geschäftspartner (1.19 GP3, Fristen-Entscheid 22.12.2026): Privatpersonen ohne Rechnung und
+    Änderung seit der Finanz-Aufbewahrungsfrist (mindestens 10 Jahre) automatisch anonymisieren - für
+    ALLE Mandanten mit Partnern, auch ohne gespeicherte Aufbewahrungsregel (die Frist ist Pflicht).
+    Kein Vorschlag, kein Knopf (Regel «keine Bereinigungsknöpfe»). Je Mandant eigener Commit."""
+    from app.core.error_log import record_system_error
+    from app.core.tenant_scope import tenant_scope
+    from app.models.partner_entities import BusinessPartner
+    from app.services import business_partner_service
+
+    tenant_ids = list(db.scalars(
+        select(BusinessPartner.tenant_id).where(BusinessPartner.anonymized_at.is_(None)).distinct()
+    ))
+    for tenant_id in tenant_ids:
+        try:
+            years = get_policy(db, tenant_id).finance_years or 10
+            with tenant_scope(db, tenant_id):
+                result["partners_anonymized"] += business_partner_service.apply_retention(db, tenant_id, years=years)
+                db.commit()
+        except Exception as exc:  # noqa: BLE001 - ein Mandant bricht den Lauf für die anderen nicht ab
+            db.rollback()
+            _logger.exception("Aufbewahrung Geschäftspartner: Mandant %s fehlgeschlagen", tenant_id)
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+            result["failed"] += 1
 
 
 # ── Entscheiden ──────────────────────────────────────────────────────────

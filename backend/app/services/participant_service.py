@@ -334,6 +334,7 @@ class ParticipantService:
         if participant is None or participant.tenant_id != tenant_id:
             return False
         role_service.ensure_not_last_admin_removed(db, tenant_id, [participant_id])
+        self._before_delete_finance(db, tenant_id, [participant_id])
         self._clear_orphaned_list_references(db, tenant_id, {participant_id})
         from app.services import erasure_journal
         from app.services.audit_service import AuditService
@@ -352,6 +353,21 @@ class ParticipantService:
         db.commit()
         return True
 
+    @staticmethod
+    def _before_delete_finance(db: Session, tenant_id: int, user_ids: list[int]) -> None:
+        """Rechnungen (1.19 GP3): Personen mit offenen Rechnungen (auch als Geschäftspartner) nicht
+        löschen (409, wie bisher faktisch über den Rechnungs-Guard, jetzt mit klarer Antwort); ausgestellte,
+        beglichene Rechnungen bleiben mit ihrem Snapshot bestehen. Die Anonymisierung von Mitglieds-
+        Partnern mit Rechnungen wird hier protokolliert (der DB-Trigger führt sie aus)."""
+        from app.services import business_partner_service, invoice_service
+
+        if any(invoice_service.has_open_invoices(db, tenant_id, user_id) for user_id in user_ids):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "participant_open_invoices", "message": "Person hat offene Rechnungen"},
+            )
+        business_partner_service.before_members_deleted(db, tenant_id, user_ids)
+
     def delete_participants(self, db: Session, participant_ids: list[int], *, tenant_id: int) -> int:
         # Gesammelt laden und Listenverweise einmal für alle bereinigen (vorher je Person ein
         # db.get plus ein Durchlauf über alle Listeneinträge des Mandanten, Bereichs-Audit 05).
@@ -363,6 +379,7 @@ class ParticipantService:
 
         ids = [participant.id for participant in participants]
         role_service.ensure_not_last_admin_removed(db, tenant_id, ids)
+        self._before_delete_finance(db, tenant_id, ids)
         self._clear_orphaned_list_references(db, tenant_id, set(ids))
         for participant in participants:
             erasure_journal.record(db, "app_user", participant.public_id, tenant_id=tenant_id)

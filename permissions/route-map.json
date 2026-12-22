@@ -4203,7 +4203,11 @@
       "requires": [
         "finances.manage"
       ],
+      "requires_if": [
+        "partners.read"
+      ],
       "features": [
+        "business_partners",
         "invoicing"
       ],
       "branches": [
@@ -4294,7 +4298,11 @@
       "requires": [
         "finances.manage"
       ],
+      "requires_if": [
+        "partners.read"
+      ],
       "features": [
+        "business_partners",
         "invoicing"
       ],
       "branches": [

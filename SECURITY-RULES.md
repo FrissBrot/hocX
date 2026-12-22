@@ -95,7 +95,9 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Einzige Ausnahme: **Lese-Audit** - ein `GET` auf besonders schützenswerte Daten darf einen
    append-only-Eintrag ins Audit-Log schreiben (keine Fachdaten, keine Werte, gedrosselt je
    Betrachter), nämlich Öffnen des Verlaufs (`activity.viewed`) und Ansehen fremder Kontaktdaten
-   (`participant.contact_viewed`, `person_contact_service.audit_view`), sowie die CSV-Exporte der
+   (`participant.contact_viewed`, `person_contact_service.audit_view`; Privatadressen von
+   Geschäftspartnern `business_partner.address_viewed`; geschützte Empfängeradressen auf Rechnungen
+   über dieselben Wege bzw. `finance_invoice.address_viewed` für eingetippte Adressen), sowie die CSV-Exporte der
    Plattform-Konsole (nur Owner, gedrosselt, ohne Personendaten: `admin.cashflow_exported`,
    `admin.assistant_exported`). Weitere nur mit Begründung hier.
 2. **Geheimnisse nie in URLs** (Query-Parameter landen in Logs, Verlauf und Referer): Tokens und

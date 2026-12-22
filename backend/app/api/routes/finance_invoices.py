@@ -41,7 +41,7 @@ from app.models.entities import (
     PersonContact,
 )
 from app.schemas import finance_invoice as sch
-from app.services import finance_book_service, invoice_service, public_id_service, qr_bill
+from app.services import finance_book_service, invoice_service, person_contact_service, public_id_service, qr_bill
 from app.services.audit_service import AuditService
 from app.services.participant_service import ParticipantService
 
@@ -79,14 +79,63 @@ def _invoice_or_404(db: Session, user: CurrentUser, invoice_id: uuid.UUID) -> In
     return invoice
 
 
+def _require_partner_right(user: CurrentUser) -> None:
+    """Rechnung an Geschäftspartner (GP3): zusätzlich Lesen der Partner und Feature ``business_partners``."""
+    require_permission(user, P.PARTNERS_READ)
+    require_feature(user, F.BUSINESS_PARTNERS)
+
+
+def _audit_partner_set(db: Session, user: CurrentUser, invoice: Invoice) -> None:
+    # Nur IDs (keine Namen/Adressen), Stil wie finance_invoice.* (Bau-Prüfung 2.4)
+    audit.log(db, action="finance_invoice.recipient_partner_set", actor=user, entity_type="invoice",
+              entity_id=invoice.id, details={"partner_id": invoice.partner_id}, commit=False)
+
+
 def _require_address_right(invoice: Invoice, user: CurrentUser) -> None:
     """Das gerenderte PDF (Brief + QR-Zahlteil «Zahlbar durch») enthält die volle Empfängeradresse.
-    Ist die Rechnung an ein Mitglied adressiert, ist das dessen geschützte Kontaktadresse - sie darf
-    nur mit ``participants.contact_details`` (inkl. MFA) herausgegeben werden, genau wie im Lesemodell.
-    Dritt-Adressen (vom Aufrufer selbst erfasst) brauchen das Recht nicht. Der Versand per Mail bleibt
-    möglich (der Hintergrund-Loop schickt nur an die Person selbst)."""
+    Ist sie eine geschützte Kontaktadresse (Mitglied, Privatperson als Geschäftspartner, eingetippte
+    Dritt-Adresse; GP-02, Entscheid E2 b), darf sie nur mit ``participants.contact_details`` und
+    zweitem Faktor herausgegeben werden, genau wie im Lesemodell. Firmen als Geschäftspartner brauchen
+    das Recht nicht. Der Versand per Mail bleibt möglich (der Loop schickt nur an den Empfänger selbst)."""
+    if invoice_service.address_protected(invoice):
+        _require_contact_details(user)
+
+
+def _require_contact_details(user: CurrentUser) -> None:
+    # Wie person_contact_service.require_contact_details (Recht + zweiter Faktor), hier ausgeschrieben,
+    # damit die Rechte-Übersicht (route-map.json) die Prüfung sieht.
+    require_permission(user, P.PARTICIPANTS_CONTACT_DETAILS)
+    if not user.mfa_verified:
+        raise HTTPException(
+            status_code=403, detail={"code": "contact_details_mfa_required", "message": "Kontaktdaten nur mit zweitem Faktor"},
+        )
+
+
+def _address_visible(invoice: Invoice, user: CurrentUser) -> bool:
+    return not invoice_service.address_protected(invoice) or (
+        user.can(P.PARTICIPANTS_CONTACT_DETAILS) and bool(user.mfa_verified)
+    )
+
+
+def _audit_address_view(db: Session, user: CurrentUser, invoice: Invoice) -> None:
+    """Ansehen einer geschützten Empfängeradresse protokollieren (ohne Werte, gedrosselt; GP-02).
+    Committet - erst aufrufen, wenn die Antwort fertig gelesen ist (wie person_contact_service.audit_view)."""
+    if not invoice_service.address_protected(invoice):
+        return
+    if invoice.partner_id is not None:
+        from app.models.partner_entities import BusinessPartner
+        from app.services import business_partner_service
+
+        partner = db.scalar(
+            select(BusinessPartner).where(BusinessPartner.tenant_id == invoice.tenant_id, BusinessPartner.id == invoice.partner_id)
+        )
+        if partner is not None and business_partner_service.is_private(partner):
+            business_partner_service.audit_view(db, viewer=user, partner=partner)
+            return
     if invoice.recipient_user_id is not None:
-        require_permission(user, P.PARTICIPANTS_CONTACT_DETAILS)
+        person_contact_service.audit_view(db, viewer=user, user_id=invoice.recipient_user_id, view="invoice")
+        return
+    invoice_service.audit_address_view(db, viewer=user, invoice=invoice)
 
 
 def _pub(db: Session, model, internal_id: int | None) -> uuid.UUID | None:
@@ -101,23 +150,27 @@ def _address_read(snapshot: dict, *, visible: bool) -> sch.AddressRead:
     if not visible:
         return sch.AddressRead(name=snapshot.get("name", ""))
     return sch.AddressRead(
-        name=snapshot.get("name", ""), street=snapshot.get("street", ""),
+        name=snapshot.get("name", ""), address_extra=snapshot.get("address_extra", "") or "", street=snapshot.get("street", ""),
         building_number=snapshot.get("building_number", ""), postal_code=snapshot.get("postal_code", ""),
         town=snapshot.get("town", ""), country=snapshot.get("country", "CH"),
     )
 
 
-def _read(db: Session, user: CurrentUser, invoice: Invoice) -> sch.InvoiceRead:
-    # Adresse der Person nur mit Kontaktdaten-Recht sichtbar; Dritt-Adressen (kein recipient_user_id)
-    # hat die Kasse selbst erfasst und darf sie sehen.
-    address_visible = invoice.recipient_user_id is None or user.can(P.PARTICIPANTS_CONTACT_DETAILS)
+def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool = True) -> sch.InvoiceRead:
+    """Lesemodell. Geschützte Empfängeradressen (``invoice_service.address_protected``) nur mit
+    Kontaktdaten-Recht und zweitem Faktor; wer sie sieht, wird ohne Werte protokolliert (am Ende,
+    weil das Protokoll committet)."""
+    from app.models.entities import DuesRun
+    from app.models.partner_entities import BusinessPartner
+
+    address_visible = _address_visible(invoice, user)
     lines = invoice_service.lines_of(db, invoice.id)
     payments = invoice_service.payments_of(db, invoice.id)
     deliveries = list(
         db.scalars(select(InvoiceDelivery).where(InvoiceDelivery.invoice_id == invoice.id).order_by(InvoiceDelivery.id))
     )
     creditor = invoice.creditor_snapshot
-    return sch.InvoiceRead(
+    result = sch.InvoiceRead(
         id=invoice.public_id,
         book_id=_pub(db, FinanceBook, invoice.book_id),
         number=invoice.number,
@@ -125,6 +178,9 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice) -> sch.InvoiceRead:
         recipient=_address_read(invoice.recipient_snapshot, visible=address_visible),
         recipient_address_visible=address_visible,
         recipient_has_address=bool(invoice.recipient_snapshot.get("has_address")),
+        recipient_kind=invoice_service.recipient_kind(invoice),
+        recipient_partner_id=_pub(db, BusinessPartner, invoice.partner_id),
+        dues_run_id=_pub(db, DuesRun, invoice.dues_run_id),
         creditor=_address_read(creditor, visible=True),
         account=creditor.get("iban", ""),
         account_type=creditor.get("iban_type", "iban"),
@@ -164,6 +220,9 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice) -> sch.InvoiceRead:
             for d in deliveries
         ],
     )
+    if audit_view and address_visible:
+        _audit_address_view(db, user, invoice)
+    return result
 
 
 # --- Einstellungen je Buch ---------------------------------------------------------------------
@@ -383,18 +442,23 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
                    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.INVOICING)
+    if payload.recipient_partner_id is not None:
+        _require_partner_right(user)
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book, create=True)
     try:
         invoice = invoice_service.create_draft(
             db, tenant_id=tenant_id, book_id=book_id, actor_user_id=user.user_id,
             recipient_user_public_id=payload.recipient_user_id,
+            recipient_partner_public_id=payload.recipient_partner_id,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             currency=payload.currency, message=payload.message, event_public_id=payload.event_id,
             line_inputs=_line_inputs(payload.lines), draft_issue_date=payload.draft_issue_date,
         )
         audit.log(db, action="finance_invoice.created", actor=user, entity_type="invoice",
                   entity_id=invoice.id, details={"book_id": str(book)}, commit=False)
+        if invoice.partner_id is not None:
+            _audit_partner_set(db, user, invoice)
         db.commit()
     except invoice_service.InvoiceError as exc:
         db.rollback()
@@ -411,18 +475,24 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
                    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.INVOICING)
+    if payload.recipient_partner_id is not None:
+        _require_partner_right(user)
     invoice = _invoice_or_404(db, user, invoice_id)
+    previous_partner = invoice.partner_id
     try:
         invoice_service.update_draft(
             db, invoice, actor_user_id=user.user_id, message=payload.message,
             event_public_id=payload.event_id, clear_event=payload.clear_event,
             line_inputs=_line_inputs(payload.lines) if payload.lines is not None else None,
             recipient_user_public_id=payload.recipient_user_id,
+            recipient_partner_public_id=payload.recipient_partner_id,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             draft_issue_date=payload.draft_issue_date, set_draft_issue_date=payload.set_draft_issue_date,
         )
         audit.log(db, action="finance_invoice.updated", actor=user, entity_type="invoice",
                   entity_id=invoice.id, commit=False)
+        if invoice.partner_id is not None and invoice.partner_id != previous_partner:
+            _audit_partner_set(db, user, invoice)
         db.commit()
     except invoice_service.InvoiceError as exc:
         db.rollback()
@@ -569,6 +639,7 @@ def invoice_pdf_route(invoice_id: uuid.UUID, db: Session = Depends(get_db), user
     except Exception as exc:  # Renderfehler kuratiert zurückgeben, Detail ins Fehlerprotokoll
         raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
     filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+    _audit_address_view(db, user, invoice)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{filename}"'})
 
@@ -613,12 +684,10 @@ def print_invoices(payload: sch.PrintRequest, book: Annotated[uuid.UUID | None, 
         raise HTTPException(status_code=422, detail={"code": "no_invoices", "message": "Keine druckbaren Rechnungen"})
     if len(invoices) > 500:
         raise HTTPException(status_code=422, detail={"code": "too_many", "message": "Höchstens 500 Rechnungen je Datei"})
-    # Enthält der Stapel eine an ein Mitglied adressierte Rechnung, braucht der Druck das
-    # Kontaktdaten-Recht (das Sammel-PDF zeigt die Mitgliederadressen).
-    for invoice in invoices:
-        if invoice.recipient_user_id is not None:
-            require_permission(user, P.PARTICIPANTS_CONTACT_DETAILS)
-            break
+    # Enthält der Stapel eine geschützte Empfängeradresse (Mitglied, Privatperson, Dritt-Adresse;
+    # GP-02), braucht der Druck das Kontaktdaten-Recht (das Sammel-PDF zeigt die Adressen).
+    if any(invoice_service.address_protected(invoice) for invoice in invoices):
+        _require_contact_details(user)
     from pypdf import PdfReader, PdfWriter
 
     writer = PdfWriter()

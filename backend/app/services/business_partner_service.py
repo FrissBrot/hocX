@@ -22,7 +22,7 @@ import re
 import unicodedata
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import delete, func, or_, select, text
@@ -279,9 +279,15 @@ def member_contact(db: Session, tenant_id: int, user_id: int) -> PersonContact |
 
 
 def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
-    """Verweise, die ein Löschen verhindern (GP1: noch keine; GP3 ergänzt Rechnungen, GP6
-    Lieferantenrechnungen, das Projekt-Modul Projekte). Nur Zähler."""
-    return {}
+    """Verweise, die ein Löschen verhindern (GP3: Rechnungen, auch Entwürfe; GP6 ergänzt
+    Lieferantenrechnungen, das Projekt-Modul Projekte). Nur Zähler, mandantenscharf. Die Datenbank
+    sichert dasselbe über den Fremdschlüssel ``fk_invoice_partner`` (Löschen scheitert)."""
+    from app.models.entities import Invoice
+
+    invoices = db.scalar(
+        select(func.count()).select_from(Invoice).where(Invoice.tenant_id == partner.tenant_id, Invoice.partner_id == partner.id)
+    ) or 0
+    return {"invoices": int(invoices)}
 
 
 # ── Lese-Audit ───────────────────────────────────────────────────────────
@@ -483,13 +489,50 @@ def delete_partner(db: Session, partner: BusinessPartner, *, actor: CurrentUser 
     db.flush()
 
 
+def before_members_deleted(db: Session, tenant_id: int, user_ids: list[int]) -> int:
+    """Vor dem Löschen von Mitgliedern aufrufen (participant_service): protokolliert die Anonymisierung
+    ihrer Mitglieds-Partner mit ausgestellten Rechnungen (``business_partner.anonymized``, Grund
+    ``member_deleted``). Die Anonymisierung selbst macht der DB-Trigger
+    ``hocx_business_partner_member_deleted`` (Migration 1980) - für jeden Löschpfad. Flush, kein Commit."""
+    from app.models.entities import Invoice
+
+    if not user_ids:
+        return 0
+    rows = list(db.scalars(
+        select(BusinessPartner).where(
+            BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id.in_(user_ids),
+            select(Invoice.id).where(Invoice.tenant_id == tenant_id, Invoice.partner_id == BusinessPartner.id,
+                                     Invoice.status != "draft").exists(),
+        )
+    ))
+    for partner in rows:
+        _audit(db, "anonymized", None, partner, {"reason": "member_deleted"})
+    return len(rows)
+
+
 # ── Auskunft je Partner (DSG Art. 25, DSGVO Art. 15) ─────────────────────
 
 
 def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str, Any]]]:
     """Alle gespeicherten Daten eines Partners (ohne Mitgliedsdaten - die stehen in der Auskunft
-    des Mitglieds). Ab GP3 kommen Rechnungen an den Partner dazu."""
+    des Mitglieds), dazu die an ihn ausgestellten Rechnungen und ihre Zahlungen (GP3; Entwürfe nicht,
+    gleich wie die Auskunft je Person)."""
     roles = roles_of(db, [partner.id]).get(partner.id, [])
+    invoice_rows = db.execute(
+        text(
+            "SELECT id, number, issue_date, due_date, total_rappen, paid_rappen, currency, status, reference"
+            " FROM invoice WHERE tenant_id = :t AND partner_id = :p AND status <> 'draft' ORDER BY issue_date NULLS LAST, id"
+        ),
+        {"t": partner.tenant_id, "p": partner.id},
+    ).mappings().all()
+    payment_rows = db.execute(
+        text(
+            "SELECT i.number, p.paid_on, p.amount_rappen, i.currency, p.source FROM invoice_payment p"
+            " JOIN invoice i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id"
+            " WHERE i.tenant_id = :t AND i.partner_id = :p AND i.status <> 'draft' ORDER BY p.paid_on, p.id"
+        ),
+        {"t": partner.tenant_id, "p": partner.id},
+    ).mappings().all()
     data: dict[str, list[dict[str, Any]]] = {
         "business_partner": [{
             "number": partner.number, "kind": partner.kind, "name": partner.name, "first_name": partner.first_name,
@@ -507,8 +550,75 @@ def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str
                 .order_by(BusinessPartnerExternalLink.id)
             )
         ],
+        # Beträge aus Rappen in Franken (Ganzzahl / 100, gleich wie die Auskunft je Person)
+        "invoices": [
+            {"number": r["number"], "issue_date": r["issue_date"], "due_date": r["due_date"],
+             "total": int(r["total_rappen"]) / 100, "paid": int(r["paid_rappen"]) / 100,
+             "currency": r["currency"], "status": r["status"], "reference": r["reference"]}
+            for r in invoice_rows
+        ],
+        "invoice_payments": [
+            {"number": r["number"], "paid_on": r["paid_on"], "amount": int(r["amount_rappen"]) / 100,
+             "currency": r["currency"], "source": r["source"]}
+            for r in payment_rows
+        ],
     }
     return data
+
+
+# ── Aufbewahrung (Entscheid Fristen 22.12.2026) ──────────────────────────
+
+
+def due_for_retention(db: Session, tenant_id: int, *, years: int, today: date | None = None) -> list[int]:
+    """Privatpersonen (keine Mitglieds-Partner, keine Firmen), deren letzte Rechnung UND letzte
+    Änderung länger als ``years`` (Finanz-Aufbewahrung, mindestens 10) zurückliegen und die keine offene
+    oder entworfene Rechnung haben. Sie werden anonymisiert (nicht gelöscht): die Snapshots der
+    Rechnungen bleiben die rechtlich massgebliche Wahrheit. Auch Partner, deren Rechnungen der
+    Finanz-Aufbewahrungslauf schon gelöscht hat, fallen hierunter (keine Rechnung mehr = keine junge)."""
+    rows = db.execute(
+        text(
+            """
+            SELECT p.id FROM business_partner p
+            WHERE p.tenant_id = :t AND p.anonymized_at IS NULL AND p.member_user_id IS NULL AND p.kind = 'person'
+              AND p.created_at < CAST(:cutoff AS date) AND p.updated_at < CAST(:cutoff AS date)
+              AND NOT EXISTS (
+                    SELECT 1 FROM invoice i
+                    WHERE i.tenant_id = p.tenant_id AND i.partner_id = p.id
+                      AND (i.status IN ('draft', 'issued', 'partially_paid')
+                           OR COALESCE(i.issue_date, CAST(i.created_at AS date)) >= CAST(:cutoff AS date))
+              )
+            ORDER BY p.id LIMIT 2000
+            """
+        ),
+        {"t": tenant_id, "cutoff": _years_before(today or _swiss_today(), years)},
+    ).scalars().all()
+    return [int(row) for row in rows]
+
+
+def apply_retention(db: Session, tenant_id: int, *, years: int, today: date | None = None) -> int:
+    """Automatisch im täglichen Aufbewahrungslauf (keine Bereinigungsknöpfe): fällige Partner
+    anonymisieren (auditiert ``business_partner.anonymized`` mit Grund ``retention``). Flush, kein Commit."""
+    count = 0
+    for partner_id in due_for_retention(db, tenant_id, years=max(int(years), 10), today=today):
+        partner = db.scalar(select(BusinessPartner).where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.id == partner_id))
+        if partner is None:
+            continue
+        anonymize(db, partner, actor=None, reason="retention")
+        count += 1
+    return count
+
+
+def _years_before(day: date, years: int) -> date:
+    try:
+        return day.replace(year=day.year - years)
+    except ValueError:  # 29. Februar
+        return day.replace(year=day.year - years, day=28)
+
+
+def _swiss_today() -> date:
+    from app.services.todo_fine_service import today
+
+    return today()
 
 
 def member_partner_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any]]:

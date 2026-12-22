@@ -170,6 +170,8 @@ class TenantCleanupService:
         if "participants" in selected:
             from app.services.participant_service import ParticipantService
             participant_ids = list(db.scalars(select(Participant.id).where(Participant.tenant_id == tenant_id, Participant.login_enabled.is_(False))))
+            # Rechnungen (1.19 GP3): offene Rechnungen sperren (409), Partner-Anonymisierung protokollieren
+            ParticipantService._before_delete_finance(db, tenant_id, participant_ids)
             ParticipantService()._clear_orphaned_list_references(db, tenant_id, set(participant_ids))
             # Wie ParticipantService.delete_participants (ohne dessen Commit, das Aufräumen bleibt
             # eine Transaktion): Personenbezug in Audit-Log und Anmeldeereignissen entfernen

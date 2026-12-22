@@ -11,6 +11,11 @@ Buchungslogik (Entscheid Nutzer 15.12.2026, Rappen-Integer):
 * Beim Einschalten der Buchhaltung bucht hocX offene Rechnungen einmal als Debitoren nach
   (``backfill_open_receivables``, idempotent, auditiert).
 
+Empfängerwege (1.19 GP3): Mitglied (``recipient_user_id``), Geschäftspartner (``partner_id``) oder eingetippte
+Dritt-Adresse - genau einer (``ck_invoice_one_recipient``). Die Adresse wird beim Ausstellen frisch aus dem
+Stamm eingefroren; geschützt (Kontaktdaten-Recht + zweiter Faktor) ist sie ausser bei Firmen-Partnern
+(``address_protected``). «Rechnungen einer Person» nur über ``concerns_person``.
+
 Die Rechnung ist nach dem Ausstellen unveränderlich (Trigger HX006); Korrektur nur über
 Gutschrift/Storno mit Grund. Die Referenz (QRR/SCOR) entsteht serverseitig (nie vom Client),
 die QR-IBAN entscheidet den Typ (QR-IBAN -> QRR, sonst SCOR). Adressen kommen serverseitig in den
@@ -24,8 +29,9 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.documents.locking import lock_row
 from app.models.entities import (
@@ -41,6 +47,7 @@ from app.models.entities import (
     Tenant,
     TenantOrganizationDetails,
 )
+from app.models.partner_entities import BusinessPartner
 from app.services import journal_service, public_id_service, qr_bill
 from app.services.journal_service import _ResolvedLine
 
@@ -96,16 +103,31 @@ def payments_of(db: Session, invoice_id: int) -> list[InvoicePayment]:
     )
 
 
+def concerns_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
+    """Einzige Regel «Rechnung gehört zu dieser Person» (1.19 GP3, Bau-Prüfung 2.2): die Rechnung
+    *betrifft* sie (``COALESCE(subject_user_id, recipient_user_id)``) **oder** ist an ihren
+    Mitglieds-Partner adressiert (sie zahlt als Geschäftspartner). Alle Leser, die «Rechnungen einer
+    Person» brauchen (Löschsperre, Datenauskunft), nutzen diese Bedingung, sonst fällt eine an Partner
+    adressierte Rechnung still heraus. Noch auf ``recipient_user_id`` allein (bewusst, Umbau mit GP4,
+    Entscheid E3): «Meine Rechnungen», ``dues_service.member_status`` und die Versand-Spalte.
+    Mandantenscharf (auch der Partner-Unterabfrage)."""
+    member_partner = (
+        select(BusinessPartner.id)
+        .where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id == user_id)
+        .scalar_subquery()
+    )
+    return (Invoice.tenant_id == tenant_id) & or_(
+        func.coalesce(Invoice.subject_user_id, Invoice.recipient_user_id) == user_id,
+        Invoice.partner_id == member_partner,
+    )
+
+
 def has_open_invoices(db: Session, tenant_id: int, user_id: int) -> bool:
-    """Offene Rechnungen einer Person (für die P7-Löschfrist-Regel)."""
+    """Offene Rechnungen einer Person (für die P7-Löschfrist-Regel), über ``concerns_person``."""
     return db.scalar(
         select(func.count())
         .select_from(Invoice)
-        .where(
-            Invoice.tenant_id == tenant_id,
-            Invoice.recipient_user_id == user_id,
-            Invoice.status.in_(("issued", "partially_paid")),
-        )
+        .where(concerns_person(tenant_id, user_id), Invoice.status.in_(("issued", "partially_paid")))
     ) > 0
 
 
@@ -151,6 +173,124 @@ def _recipient_snapshot_for_user(db: Session, tenant_id: int, user: AppUser) -> 
         "language": user.preferred_language or "de",
         "address_type": "S",
         "has_address": bool(contact and contact.street and contact.zip and contact.town),
+        "kind": KIND_MEMBER,
+    }
+
+
+# Empfängerart im Snapshot (1.19 GP3): steuert, ob die Adresse eine geschützte Kontaktadresse ist.
+# Ältere Snapshots haben kein ``kind``: dann Mitglied (recipient_user_id) bzw. Dritt-Adresse.
+KIND_MEMBER = "member"
+KIND_PARTNER_PERSON = "partner_person"
+KIND_PARTNER_ORGANIZATION = "partner_organization"
+KIND_THIRD_PARTY = "third_party"
+# QR-Zahlteil (SIX IG 2.x, Typ S): Höchstlängen je Feld - länger wird nicht gekürzt, sondern abgelehnt
+QR_NAME_MAX = 70
+
+
+def recipient_kind(invoice: Invoice) -> str:
+    kind = (invoice.recipient_snapshot or {}).get("kind")
+    if kind in (KIND_MEMBER, KIND_PARTNER_PERSON, KIND_PARTNER_ORGANIZATION, KIND_THIRD_PARTY):
+        return kind
+    if invoice.partner_id is not None:
+        return KIND_PARTNER_PERSON  # vorsichtig: ohne Angabe als Privatperson behandeln
+    return KIND_MEMBER if invoice.recipient_user_id is not None else KIND_THIRD_PARTY
+
+
+def address_protected(invoice: Invoice) -> bool:
+    """Ist die Empfängeradresse eine geschützte Kontaktadresse (GP-02, Entscheid E2 b)? Ja für
+    Mitglieder, Privatpersonen als Geschäftspartner und eingetippte Dritt-Adressen (sie sind fast immer
+    Privatpersonen, z. B. Eltern); nein nur für Firmen/Organisationen als Geschäftspartner. Die Art
+    kommt aus dem eingefrorenen Snapshot: ein späterer Wechsel der Partner-Art legt ausgestellte
+    Rechnungen nicht offen."""
+    return recipient_kind(invoice) != KIND_PARTNER_ORGANIZATION
+
+
+ADDRESS_VIEW_AUDIT_ACTION = "finance_invoice.address_viewed"
+ADDRESS_VIEW_AUDIT_MINUTES = 10
+
+
+def audit_address_view(db: Session, *, viewer, invoice: Invoice) -> bool:
+    """Ansehen einer eingetippten Dritt-Adresse protokollieren (ohne Werte, gedrosselt je Betrachter
+    und Rechnung). Mitglieder und Geschäftspartner protokollieren ihre eigenen Wege
+    (``person_contact_service.audit_view`` bzw. ``business_partner_service.audit_view``). Bewusste
+    Ausnahme von SECURITY-RULES 3.1 wie dort (append-only-Nachweis). Committet."""
+    from sqlalchemy import text as sql_text
+
+    from app.services.audit_service import AuditService
+
+    recent = db.scalar(
+        sql_text(
+            "SELECT 1 FROM audit_log WHERE actor_user_id = :viewer AND tenant_id = :tenant_id AND action = :action"
+            " AND entity_type = 'invoice' AND entity_id = :invoice"
+            " AND created_at > now() - make_interval(mins => :minutes) LIMIT 1"
+        ),
+        {"viewer": viewer.user_id, "tenant_id": viewer.current_tenant_id, "action": ADDRESS_VIEW_AUDIT_ACTION,
+         "invoice": invoice.id, "minutes": ADDRESS_VIEW_AUDIT_MINUTES},
+    )
+    if recent is not None:
+        return False
+    AuditService().log(db, action=ADDRESS_VIEW_AUDIT_ACTION, actor=viewer, tenant_id=viewer.current_tenant_id,
+                       entity_type="invoice", entity_id=invoice.id)
+    return True
+
+
+def _partner_for_invoice(db: Session, tenant_id: int, public_id: uuid.UUID) -> BusinessPartner:
+    partner = public_id_service.get_by_public_id(db, BusinessPartner, public_id, tenant_id=tenant_id)
+    if partner is None:
+        raise InvoiceError("Geschäftspartner nicht gefunden.", code="partner_not_found")
+    _require_partner_usable(partner)
+    return partner
+
+
+def _require_partner_usable(partner: BusinessPartner) -> None:
+    if partner.anonymized_at is not None or partner.status != "active":
+        raise InvoiceError("Der Geschäftspartner ist archiviert.", code="partner_inactive")
+
+
+def _recipient_snapshot_for_partner(db: Session, tenant_id: int, partner: BusinessPartner) -> dict:
+    """Empfänger-Snapshot eines Geschäftspartners. Mitglieds-Partner lesen Name/Adresse aus
+    ``app_user``/``person_contact`` (ein Adressstamm), sonst aus dem Partner selbst. Dieselbe
+    ``sanitize_for_qr``-Strecke wie bei Mitgliedern; eine unvollständige Adresse ergibt
+    ``has_address = false`` (der QR-Zahlteil druckt dann keinen Zahlungspflichtigen, nie eine halbe
+    Adresse)."""
+    if partner.member_user_id is not None:
+        user = db.scalar(select(AppUser).where(AppUser.tenant_id == tenant_id, AppUser.id == partner.member_user_id))
+        if user is None:
+            raise InvoiceError("Geschäftspartner nicht gefunden.", code="partner_not_found")
+        snapshot = _recipient_snapshot_for_user(db, tenant_id, user)
+        contact = db.scalar(
+            select(PersonContact).where(PersonContact.tenant_id == tenant_id, PersonContact.user_id == user.id)
+        )
+        snapshot["address_extra"] = qr_bill.sanitize_for_qr(contact.address_extra if contact else "").strip()
+        snapshot["kind"] = KIND_PARTNER_PERSON
+        snapshot["partner_number"] = partner.number
+        return snapshot
+    if partner.kind == "organization":
+        name = partner.name or ""
+    else:
+        name = " ".join(part for part in (partner.first_name, partner.last_name) if part)
+    name = qr_bill.sanitize_for_qr(name).strip()
+    if not name:
+        raise InvoiceError("Name des Empfängers fehlt.", code="recipient_name")
+    if len(name) > QR_NAME_MAX:
+        raise InvoiceError("Name des Empfängers ist für den QR-Zahlteil zu lang.", code="recipient_name_too_long")
+    street = qr_bill.sanitize_for_qr(partner.street).strip()
+    postal_code = (partner.postal_code or "").strip()
+    town = qr_bill.sanitize_for_qr(partner.town).strip()
+    return {
+        "name": name,
+        "address_extra": qr_bill.sanitize_for_qr(partner.address_extra).strip(),
+        "street": street,
+        "building_number": qr_bill.sanitize_for_qr(partner.building_number).strip(),
+        "postal_code": postal_code,
+        "town": town,
+        "country": (partner.country or "CH").strip().upper(),
+        "email": partner.email or None,
+        "language": partner.language or "de",
+        "address_type": "S",
+        "has_address": bool(street and postal_code and town),
+        "kind": KIND_PARTNER_ORGANIZATION if partner.kind == "organization" else KIND_PARTNER_PERSON,
+        "partner_number": partner.number,
     }
 
 
@@ -170,6 +310,7 @@ def _recipient_snapshot_for_third_party(data: dict) -> dict:
         "language": (data.get("language") or "de"),
         "address_type": "S",
         "has_address": bool(data.get("street") and data.get("postal_code") and data.get("town")),
+        "kind": KIND_THIRD_PARTY,
     }
 
 
@@ -222,23 +363,24 @@ def create_draft(
     event_public_id: uuid.UUID | None,
     line_inputs: list[dict],
     draft_issue_date: date | None = None,
+    recipient_partner_public_id: uuid.UUID | None = None,
+    dues_run_id: int | None = None,
 ) -> Invoice:
+    """Entwurf anlegen. Genau ein Empfängerweg: Mitglied (``recipient_user_public_id``),
+    Geschäftspartner (``recipient_partner_public_id``, 1.19 GP3) oder eingetippte Dritt-Adresse
+    (``third_party``). ``dues_run_id`` (intern, nur der Beitragslauf) verknüpft die Rechnung mit ihrem
+    Lauf; der FK prüft die Mandantengleichheit."""
     book = _book(db, tenant_id, book_id)
     currency = (currency or book.currency or "CHF").upper()
     if currency != "CHF":
         # Release 1.18: nur CHF (Entscheid 5a). EUR ist vorbereitet, aber nicht freigegeben.
         raise InvoiceError("In dieser Version sind nur CHF-Rechnungen möglich.", code="currency_unsupported")
 
-    recipient_user_id: int | None = None
-    if recipient_user_public_id is not None:
-        user = public_id_service.get_by_public_id(db, AppUser, recipient_user_public_id, tenant_id=tenant_id)
-        if user is None:
-            raise InvoiceError("Empfänger nicht gefunden.", code="recipient_not_found")
-        recipient_user_id = user.id
-        recipient_snapshot = _recipient_snapshot_for_user(db, tenant_id, user)
-    elif third_party is not None:
-        recipient_snapshot = _recipient_snapshot_for_third_party(third_party)
-    else:
+    recipient_user_id, partner_id, recipient_snapshot = _resolve_recipient(
+        db, tenant_id, recipient_user_public_id=recipient_user_public_id,
+        recipient_partner_public_id=recipient_partner_public_id, third_party=third_party,
+    )
+    if recipient_snapshot is None:
         raise InvoiceError("Empfänger (Person oder Adresse) fehlt.", code="recipient_missing")
 
     creditor_snapshot = _creditor_snapshot(db, tenant_id, book)
@@ -249,6 +391,8 @@ def create_draft(
         book_id=book_id,
         status="draft",
         recipient_user_id=recipient_user_id,
+        partner_id=partner_id,
+        dues_run_id=dues_run_id,
         recipient_snapshot=recipient_snapshot,
         creditor_snapshot=creditor_snapshot,
         currency=currency,
@@ -267,6 +411,28 @@ def create_draft(
     return invoice
 
 
+def _resolve_recipient(
+    db: Session, tenant_id: int, *, recipient_user_public_id: uuid.UUID | None,
+    recipient_partner_public_id: uuid.UUID | None, third_party: dict | None,
+) -> tuple[int | None, int | None, dict | None]:
+    """(recipient_user_id, partner_id, snapshot) für genau einen Empfängerweg; (None, None, None),
+    wenn keiner übergeben ist. Mehr als einer ist ein Fehler (das Schema prüft es auch)."""
+    given = sum(x is not None for x in (recipient_user_public_id, recipient_partner_public_id, third_party))
+    if given > 1:
+        raise InvoiceError("Genau ein Empfänger (Person, Geschäftspartner oder Adresse).", code="recipient_ambiguous")
+    if recipient_user_public_id is not None:
+        user = public_id_service.get_by_public_id(db, AppUser, recipient_user_public_id, tenant_id=tenant_id)
+        if user is None:
+            raise InvoiceError("Empfänger nicht gefunden.", code="recipient_not_found")
+        return user.id, None, _recipient_snapshot_for_user(db, tenant_id, user)
+    if recipient_partner_public_id is not None:
+        partner = _partner_for_invoice(db, tenant_id, recipient_partner_public_id)
+        return None, partner.id, _recipient_snapshot_for_partner(db, tenant_id, partner)
+    if third_party is not None:
+        return None, None, _recipient_snapshot_for_third_party(third_party)
+    return None, None, None
+
+
 def update_draft(
     db: Session,
     invoice: Invoice,
@@ -280,6 +446,7 @@ def update_draft(
     third_party: dict | None = None,
     draft_issue_date: date | None = None,
     set_draft_issue_date: bool = False,
+    recipient_partner_public_id: uuid.UUID | None = None,
 ) -> Invoice:
     if invoice.status != "draft":
         raise InvoiceError("Nur Entwürfe lassen sich ändern.", code="not_draft")
@@ -291,15 +458,15 @@ def update_draft(
         invoice.event_id = None
     elif event_public_id is not None:
         invoice.event_id = _resolve_event(db, invoice.tenant_id, event_public_id)
-    if recipient_user_public_id is not None:
-        user = public_id_service.get_by_public_id(db, AppUser, recipient_user_public_id, tenant_id=invoice.tenant_id)
-        if user is None:
-            raise InvoiceError("Empfänger nicht gefunden.", code="recipient_not_found")
-        invoice.recipient_user_id = user.id
-        invoice.recipient_snapshot = _recipient_snapshot_for_user(db, invoice.tenant_id, user)
-    elif third_party is not None:
-        invoice.recipient_user_id = None
-        invoice.recipient_snapshot = _recipient_snapshot_for_third_party(third_party)
+    recipient_user_id, partner_id, snapshot = _resolve_recipient(
+        db, invoice.tenant_id, recipient_user_public_id=recipient_user_public_id,
+        recipient_partner_public_id=recipient_partner_public_id, third_party=third_party,
+    )
+    if snapshot is not None:
+        # Empfängerweg wechselt als Ganzes (ck_invoice_one_recipient: nie Mitglied und Partner zugleich)
+        invoice.recipient_user_id = recipient_user_id
+        invoice.partner_id = partner_id
+        invoice.recipient_snapshot = snapshot
     if line_inputs is not None:
         _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
     invoice.updated_by = actor_user_id
@@ -362,6 +529,7 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     if not lines:
         raise InvoiceError("Die Rechnung hat keine Positionen.", code="no_lines")
     book = _book(db, invoice.tenant_id, invoice.book_id)
+    _refresh_recipient_snapshot(db, invoice)
     # Rangfolge: ausdrücklich übergebenes Datum > im Entwurf geplantes Datum > heute.
     issue = issue_date or invoice.draft_issue_date or date.today()
     invoice.issue_date = issue
@@ -392,6 +560,24 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
         _book_issue(db, invoice, lines, actor_user_id=actor_user_id)
     db.flush()
     return invoice
+
+
+def _refresh_recipient_snapshot(db: Session, invoice: Invoice) -> None:
+    """Adresse beim Ausstellen frisch aus dem Stamm einfrieren (GP3): ein Geschäftspartner oder ein
+    Mitglied, dessen Adresse sich seit dem Entwurf geändert hat, bekommt die Rechnung an die aktuelle
+    Adresse. Danach ist der Snapshot unveränderlich (HX006). Dritt-Adressen haben keinen Stamm."""
+    if invoice.partner_id is not None:
+        partner = db.scalar(
+            select(BusinessPartner).where(BusinessPartner.tenant_id == invoice.tenant_id, BusinessPartner.id == invoice.partner_id)
+        )
+        if partner is None:
+            raise InvoiceError("Geschäftspartner nicht gefunden.", code="partner_not_found")
+        _require_partner_usable(partner)
+        invoice.recipient_snapshot = _recipient_snapshot_for_partner(db, invoice.tenant_id, partner)
+    elif invoice.recipient_user_id is not None:
+        user = db.scalar(select(AppUser).where(AppUser.tenant_id == invoice.tenant_id, AppUser.id == invoice.recipient_user_id))
+        if user is not None:
+            invoice.recipient_snapshot = _recipient_snapshot_for_user(db, invoice.tenant_id, user)
 
 
 def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, actor_user_id: int) -> None:
