@@ -6024,6 +6024,204 @@
         "writer"
       ]
     },
+    "GET /api/time/activities": {
+      "handler": "time_tracking.list_activities",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/activities": {
+      "handler": "time_tracking.create_activity",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "DELETE /api/time/activities/{activity_id}": {
+      "handler": "time_tracking.delete_activity",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "PUT /api/time/activities/{activity_id}": {
+      "handler": "time_tracking.update_activity",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "POST /api/time/activities/{activity_id}/archive": {
+      "handler": "time_tracking.archive_activity",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "GET /api/time/activities/{activity_id}/rates": {
+      "handler": "time_tracking.list_rates",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "POST /api/time/activities/{activity_id}/rates": {
+      "handler": "time_tracking.create_rate",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "DELETE /api/time/activities/{activity_id}/rates/{rate_id}": {
+      "handler": "time_tracking.delete_rate",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "POST /api/time/activities/{activity_id}/restore": {
+      "handler": "time_tracking.restore_activity",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "GET /api/time/entries": {
+      "handler": "time_tracking.list_entries",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/entries": {
+      "handler": "time_tracking.create_entry",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/entries/approve": {
+      "handler": "time_tracking.approve_entries",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/entries/reject": {
+      "handler": "time_tracking.reject_entries",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/entries/submit": {
+      "handler": "time_tracking.submit_entries",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/entries/withdraw": {
+      "handler": "time_tracking.withdraw_entries",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "DELETE /api/time/entries/{entry_id}": {
+      "handler": "time_tracking.delete_entry",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/time/entries/{entry_id}": {
+      "handler": "time_tracking.get_entry",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/time/entries/{entry_id}": {
+      "handler": "time_tracking.update_entry",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/entries/{entry_id}/correct": {
+      "handler": "time_tracking.correct_entry",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/export": {
+      "handler": "time_tracking.export_entries",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ],
+      "serves_files": true
+    },
+    "GET /api/time/locks": {
+      "handler": "time_tracking.list_locks",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/locks": {
+      "handler": "time_tracking.lock_month",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "DELETE /api/time/locks/{month}": {
+      "handler": "time_tracking.unlock_month",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
+    "GET /api/time/report": {
+      "handler": "time_tracking.time_report",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/time/settings": {
+      "handler": "time_tracking.get_time_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/time/settings": {
+      "handler": "time_tracking.update_time_settings",
+      "allowed": [
+        "admin",
+        "president"
+      ]
+    },
     "GET /api/todo-assign-groups": {
       "handler": "todo_assign_groups.list_todo_assign_groups",
       "allowed": [

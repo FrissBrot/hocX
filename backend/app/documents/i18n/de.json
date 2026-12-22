@@ -196,6 +196,7 @@
     "col": {
       "accepted_at": "Angenommen am",
       "action": "Vorgang",
+      "activity": "Tätigkeit",
       "actor": "Geändert von",
       "address_extra": "Adresszusatz",
       "after": "Nachher",
@@ -211,6 +212,7 @@
       "at": "Zeitpunkt",
       "authorized_at": "Verbunden am",
       "before": "Vorher",
+      "billable": "Verrechenbar",
       "birthdate": "Geburtsdatum",
       "block": "Abschnitt",
       "book": "Buch",
@@ -269,6 +271,7 @@
       "login_enabled": "Login aktiv",
       "managed_fields": "Aus der Quelle gepflegte Felder",
       "mime_type": "Dateityp",
+      "minutes": "Minuten",
       "mode": "Art",
       "month": "Monat",
       "name": "Name",
@@ -293,6 +296,7 @@
       "phone_other": "Weitere Nummer",
       "position": "Zeile",
       "preferred_language": "Sprache",
+      "project": "Projekt",
       "protocol": "Protokoll",
       "question": "Frage",
       "read_at": "Gelesen am",
@@ -305,6 +309,7 @@
       "revoked_at": "Widerrufen am",
       "role": "Rolle",
       "roles": "Rollen in der Quelle",
+      "rounded_minutes": "Minuten gerundet",
       "rsvp": "Rückmeldung",
       "rsvp_at": "Rückmeldung am",
       "rule": "Regel",
@@ -393,6 +398,7 @@
       "security": "Anmeldung und Abos",
       "submission_elements": "Abgabe-Elemente",
       "templates": "Protokollvorlagen",
+      "time_entries": "Zeiteinträge",
       "todo_fines": "Pendenzen-Bussen",
       "todos": "Aufgaben",
       "upload_items": "Upload-Einträge",
@@ -1501,6 +1507,33 @@
     "vorstand": {
       "name": "Vorstandssitzung"
     }
+  },
+  "timeExport": {
+    "col": {
+      "activity": "Tätigkeit",
+      "billable": "Verrechenbar",
+      "date": "Datum",
+      "description": "Text",
+      "hours": "Stunden",
+      "minutes": "Minuten",
+      "person": "Person",
+      "project": "Projekt",
+      "project_number": "Projekt-Nr.",
+      "rate": "Satz je Stunde",
+      "rounded_minutes": "Minuten gerundet",
+      "status": "Status"
+    },
+    "file": "zeiterfassung",
+    "no": "nein",
+    "sheet": "Zeit",
+    "status": {
+      "approved": "Freigegeben",
+      "billed": "Verrechnet",
+      "draft": "Entwurf",
+      "rejected": "Zurückgewiesen",
+      "submitted": "Eingereicht"
+    },
+    "yes": "ja"
   },
   "titlePage": {
     "date": "Datum",

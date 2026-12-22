@@ -8309,6 +8309,299 @@
         "time_markers.manage"
       ]
     },
+    "GET /api/time/activities": {
+      "handler": "time_tracking.list_activities",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ],
+      "branches": [
+        "time.manage",
+        "time.read_all"
+      ]
+    },
+    "POST /api/time/activities": {
+      "handler": "time_tracking.create_activity",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "DELETE /api/time/activities/{activity_id}": {
+      "handler": "time_tracking.delete_activity",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "PUT /api/time/activities/{activity_id}": {
+      "handler": "time_tracking.update_activity",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/activities/{activity_id}/archive": {
+      "handler": "time_tracking.archive_activity",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "GET /api/time/activities/{activity_id}/rates": {
+      "handler": "time_tracking.list_rates",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/time/activities/{activity_id}/rates": {
+      "handler": "time_tracking.create_rate",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "DELETE /api/time/activities/{activity_id}/rates/{rate_id}": {
+      "handler": "time_tracking.delete_rate",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/time/activities/{activity_id}/restore": {
+      "handler": "time_tracking.restore_activity",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "GET /api/time/entries": {
+      "handler": "time_tracking.list_entries",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ]
+    },
+    "POST /api/time/entries": {
+      "handler": "time_tracking.create_entry",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/entries/approve": {
+      "handler": "time_tracking.approve_entries",
+      "requires": [
+        "time.approve"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/entries/reject": {
+      "handler": "time_tracking.reject_entries",
+      "requires": [
+        "time.approve"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/entries/submit": {
+      "handler": "time_tracking.submit_entries",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/entries/withdraw": {
+      "handler": "time_tracking.withdraw_entries",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "DELETE /api/time/entries/{entry_id}": {
+      "handler": "time_tracking.delete_entry",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "GET /api/time/entries/{entry_id}": {
+      "handler": "time_tracking.get_entry",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ]
+    },
+    "PUT /api/time/entries/{entry_id}": {
+      "handler": "time_tracking.update_entry",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/entries/{entry_id}/correct": {
+      "handler": "time_tracking.correct_entry",
+      "requires": [
+        "time.approve"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/export": {
+      "handler": "time_tracking.export_entries",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.read_all"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ],
+      "serves_files": true
+    },
+    "GET /api/time/locks": {
+      "handler": "time_tracking.list_locks",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ]
+    },
+    "POST /api/time/locks": {
+      "handler": "time_tracking.lock_month",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "DELETE /api/time/locks/{month}": {
+      "handler": "time_tracking.unlock_month",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "GET /api/time/report": {
+      "handler": "time_tracking.time_report",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ]
+    },
+    "GET /api/time/settings": {
+      "handler": "time_tracking.get_time_settings",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ]
+    },
+    "PUT /api/time/settings": {
+      "handler": "time_tracking.update_time_settings",
+      "requires": [
+        "time.manage"
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
     "GET /api/todo-assign-groups": {
       "handler": "todo_assign_groups.list_todo_assign_groups",
       "requires": [

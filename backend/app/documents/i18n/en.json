@@ -196,6 +196,7 @@
     "col": {
       "accepted_at": "Accepted on",
       "action": "Action",
+      "activity": "Activity",
       "actor": "Changed by",
       "address_extra": "Address line 2",
       "after": "After",
@@ -211,6 +212,7 @@
       "at": "Time",
       "authorized_at": "Connected on",
       "before": "Before",
+      "billable": "Billable",
       "birthdate": "Date of birth",
       "block": "Section",
       "book": "Book",
@@ -269,6 +271,7 @@
       "login_enabled": "Login enabled",
       "managed_fields": "Fields maintained by the source",
       "mime_type": "File type",
+      "minutes": "Minutes",
       "mode": "Type",
       "month": "Month",
       "name": "Name",
@@ -293,6 +296,7 @@
       "phone_other": "Other number",
       "position": "Row",
       "preferred_language": "Language",
+      "project": "Project",
       "protocol": "Protocol",
       "question": "Question",
       "read_at": "Read on",
@@ -305,6 +309,7 @@
       "revoked_at": "Revoked on",
       "role": "Role",
       "roles": "Roles in the source",
+      "rounded_minutes": "Minutes rounded",
       "rsvp": "Response",
       "rsvp_at": "Responded on",
       "rule": "Rule",
@@ -393,6 +398,7 @@
       "security": "Sign-in and feeds",
       "submission_elements": "Submission items",
       "templates": "Protocol templates",
+      "time_entries": "Time entries",
       "todo_fines": "Task fines",
       "todos": "Tasks",
       "upload_items": "Upload entries",
@@ -1501,6 +1507,33 @@
     "vorstand": {
       "name": "Board meeting"
     }
+  },
+  "timeExport": {
+    "col": {
+      "activity": "Activity",
+      "billable": "Billable",
+      "date": "Date",
+      "description": "Text",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "person": "Person",
+      "project": "Project",
+      "project_number": "Project no.",
+      "rate": "Rate per hour",
+      "rounded_minutes": "Minutes rounded",
+      "status": "Status"
+    },
+    "file": "time-tracking",
+    "no": "no",
+    "sheet": "Time",
+    "status": {
+      "approved": "Approved",
+      "billed": "Billed",
+      "draft": "Draft",
+      "rejected": "Rejected",
+      "submitted": "Submitted"
+    },
+    "yes": "yes"
   },
   "titlePage": {
     "date": "Date",

@@ -196,6 +196,7 @@
     "col": {
       "accepted_at": "Accepté le",
       "action": "Opération",
+      "activity": "Activité",
       "actor": "Modifié par",
       "address_extra": "Complément d’adresse",
       "after": "Après",
@@ -211,6 +212,7 @@
       "at": "Moment",
       "authorized_at": "Connecté le",
       "before": "Avant",
+      "billable": "Facturable",
       "birthdate": "Date de naissance",
       "block": "Section",
       "book": "Livre",
@@ -269,6 +271,7 @@
       "login_enabled": "Connexion active",
       "managed_fields": "Champs gérés par la source",
       "mime_type": "Type de fichier",
+      "minutes": "Minutes",
       "mode": "Type",
       "month": "Mois",
       "name": "Nom",
@@ -293,6 +296,7 @@
       "phone_other": "Autre numéro",
       "position": "Ligne",
       "preferred_language": "Langue",
+      "project": "Projet",
       "protocol": "Procès-verbal",
       "question": "Question",
       "read_at": "Lue le",
@@ -305,6 +309,7 @@
       "revoked_at": "Révoqué le",
       "role": "Rôle",
       "roles": "Rôles dans la source",
+      "rounded_minutes": "Minutes arrondies",
       "rsvp": "Réponse",
       "rsvp_at": "Réponse le",
       "rule": "Règle",
@@ -393,6 +398,7 @@
       "security": "Connexion et abonnements",
       "submission_elements": "Éléments de dépôt",
       "templates": "Modèles de PV",
+      "time_entries": "Saisies de temps",
       "todo_fines": "Amendes pour tâches",
       "todos": "Tâches",
       "upload_items": "Entrées de téléversement",
@@ -1501,6 +1507,33 @@
     "vorstand": {
       "name": "Séance du comité"
     }
+  },
+  "timeExport": {
+    "col": {
+      "activity": "Activité",
+      "billable": "Facturable",
+      "date": "Date",
+      "description": "Texte",
+      "hours": "Heures",
+      "minutes": "Minutes",
+      "person": "Personne",
+      "project": "Projet",
+      "project_number": "N° de projet",
+      "rate": "Tarif horaire",
+      "rounded_minutes": "Minutes arrondies",
+      "status": "Statut"
+    },
+    "file": "saisie-du-temps",
+    "no": "non",
+    "sheet": "Temps",
+    "status": {
+      "approved": "Validé",
+      "billed": "Facturé",
+      "draft": "Brouillon",
+      "rejected": "Refusé",
+      "submitted": "Soumis"
+    },
+    "yes": "oui"
   },
   "titlePage": {
     "date": "Date",

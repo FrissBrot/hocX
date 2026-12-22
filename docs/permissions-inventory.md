@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1275 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 857
+- Routen gesamt: 1301 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 883
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
-- Routen, die Dateiinhalt ausliefern: 51
+- Routen, die Dateiinhalt ausliefern: 52
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -91,6 +91,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/content` | submission_assignments.get_submission_file_content | submissions.read |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/thumbnail` | submission_assignments.get_submission_file_thumbnail | submissions.read |
 | `GET /api/tenant-data-exports/{export_id}/download` | tenant_data_export.download_tenant_data_export | data.export |
+| `POST /api/time/export` | time_tracking.export_entries | time.approve oder time.read_all · Feature time_tracking (lesen) |
 
 ## Eigenes Sicherheitsmodell (begründete Ausnahmen)
 
@@ -1167,6 +1168,32 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/time-markers/{marker_id}` | photos.read |
 | `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
+| `GET /api/time/activities` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
+| `POST /api/time/activities` | time.manage · Feature time_tracking |
+| `DELETE /api/time/activities/{activity_id}` | time.manage · Feature time_tracking |
+| `PUT /api/time/activities/{activity_id}` | time.manage · Feature time_tracking |
+| `POST /api/time/activities/{activity_id}/archive` | time.manage · Feature time_tracking |
+| `GET /api/time/activities/{activity_id}/rates` | time.manage · Feature time_tracking |
+| `POST /api/time/activities/{activity_id}/rates` | time.manage · Feature time_tracking |
+| `DELETE /api/time/activities/{activity_id}/rates/{rate_id}` | time.manage · Feature time_tracking |
+| `POST /api/time/activities/{activity_id}/restore` | time.manage · Feature time_tracking |
+| `GET /api/time/entries` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
+| `POST /api/time/entries` | time.approve oder time.track · Feature time_tracking |
+| `POST /api/time/entries/approve` | time.approve · Feature time_tracking |
+| `POST /api/time/entries/reject` | time.approve · Feature time_tracking |
+| `POST /api/time/entries/submit` | time.approve oder time.track · Feature time_tracking |
+| `POST /api/time/entries/withdraw` | time.approve oder time.track · Feature time_tracking |
+| `DELETE /api/time/entries/{entry_id}` | time.approve oder time.track · Feature time_tracking |
+| `GET /api/time/entries/{entry_id}` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
+| `PUT /api/time/entries/{entry_id}` | time.approve oder time.track · Feature time_tracking |
+| `POST /api/time/entries/{entry_id}/correct` | time.approve · Feature time_tracking |
+| `POST /api/time/export` | time.approve oder time.read_all · Feature time_tracking (lesen) |
+| `GET /api/time/locks` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
+| `POST /api/time/locks` | time.manage · Feature time_tracking |
+| `DELETE /api/time/locks/{month}` | time.manage · Feature time_tracking |
+| `GET /api/time/report` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
+| `GET /api/time/settings` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
+| `PUT /api/time/settings` | time.manage · Feature time_tracking |
 | `GET /api/todo-assign-groups` | meetings.edit, participants.read |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |
