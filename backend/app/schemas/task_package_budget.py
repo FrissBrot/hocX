@@ -13,8 +13,8 @@ BudgetKind = Literal["income", "expense"]
 
 
 class TaskPackageBudgetLineWrite(BaseModel):
-    # Budgetbetrag in Rappen, nicht negativ (Ganzzahl; nie Float).
-    amount_rappen: int = Field(ge=0)
+    # Budgetbetrag in Rappen, nicht negativ und höchstens 999 999 999.99 (wie Rechnungen; Ganzzahl, nie Float).
+    amount_rappen: int = Field(ge=0, le=99_999_999_999)
     note: Annotated[str, StringConstraints(max_length=2000)] | None = None
 
 

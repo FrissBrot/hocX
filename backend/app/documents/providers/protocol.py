@@ -27,6 +27,7 @@ from app.documents.catalog import (
     ProtocolRefParams,
     SessionDateParams,
 )
+from app.services.block_config_shape import bigint_digits
 from app.documents.context import BuildContext, DocumentNotFoundError, format_date, format_date_range
 from app.documents.model import (
     AttendanceBlock,
@@ -155,9 +156,10 @@ def _image_ref(ctx: BuildContext, stored_file: StoredFile, caption: str | None):
 
 def _linked_event(ctx: BuildContext, config: dict) -> Event | None:
     """Termin eines Blocks aus «Pro Termin» (repeat_source_type «event»), nur aus dem eigenen Mandanten."""
-    if config.get("repeat_source_type") != "event" or not str(config.get("repeat_source_id") or "").isdigit():
+    if config.get("repeat_source_type") != "event":
         return None
-    event = ctx.db.get(Event, int(config["repeat_source_id"]))
+    event_id = bigint_digits(str(config.get("repeat_source_id") or ""))
+    event = ctx.db.get(Event, event_id) if event_id else None
     if event is None or event.tenant_id != ctx.tenant_id:
         return None
     # K6 (Security-Review P1): repeat_source_id ist per Block-PATCH frei setzbar - Felder eines

@@ -4114,7 +4114,7 @@
         "finances.read"
       ],
       "features": [
-        "finance"
+        "finance (lesen)"
       ]
     },
     "POST /api/finance/handovers": {
@@ -4132,7 +4132,7 @@
         "finances.read"
       ],
       "features": [
-        "finance"
+        "finance (lesen)"
       ]
     },
     "PATCH /api/finance/handovers/{handover_id}": {

@@ -48,5 +48,10 @@ def record_job_run(
             )
     except Exception as exc:
         _logger.exception("Lauf von Job %s konnte nicht protokolliert werden", job_name)
-        with system_session("job:job_runs") as db:
-            record_system_error(db, exc=exc)
+        # Fällt auch das Fehlerprotokoll aus (Datenbank gerade weg, z. B. beim Update), darf der
+        # Aufrufer nichts davon sehen: sonst beendet die Ausnahme den Loop lautlos für immer.
+        try:
+            with system_session("job:job_runs") as db:
+                record_system_error(db, exc=exc)
+        except Exception:  # noqa: BLE001 - Best effort, Ursache ist oben bereits geloggt
+            _logger.exception("Fehler beim Melden von Job %s konnte nicht protokolliert werden", job_name)

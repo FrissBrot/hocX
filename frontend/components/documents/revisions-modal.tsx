@@ -79,10 +79,15 @@ export function RevisionsModal({ template, onClose, onRestored }: Props) {
     setDiff(null);
     if (compare.length !== 2 || !revisions) return;
     const [first, second] = compare.map((id) => revisions.find((item) => item.id === id)!).sort((a, b) => a.revision_no - b.revision_no);
+    // Antwort eines inzwischen abgewählten Paars verwerfen
+    let stale = false;
     studioApi
       .compare(template.id, first.id, second.id)
-      .then(setDiff)
-      .catch((reason) => toast(apiErrorMessage(reason, t("revisions.compareFailed")), "error"));
+      .then((result) => { if (!stale) setDiff(result); })
+      .catch((reason) => { if (!stale) toast(apiErrorMessage(reason, t("revisions.compareFailed")), "error"); });
+    return () => {
+      stale = true;
+    };
     // t/toast sind während der Lebensdauer der Komponente unveränderlich
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compare, revisions, template.id]);

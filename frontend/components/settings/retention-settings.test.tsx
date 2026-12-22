@@ -106,6 +106,18 @@ describe("RetentionSettings › Vorschläge", () => {
     );
   });
 
+  it("Finanzjahr-Vorschläge werden in der Rückfrage als Finanzdaten genannt, nicht als Galeriebilder", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path.endsWith("/decide") ? { applied: 1, dismissed: 0, failed: 0, missing: 0 } : []));
+    confirm.mockResolvedValueOnce(true);
+    render(<RetentionSettings initialPolicy={policy} initialProposals={[proposal("f1", "finance_year")]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Alle 1 auswählen" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Ausgewählte Vorschläge" })).getByRole("button", { name: "Umsetzen" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    const message = String(confirm.mock.calls[0][0].message);
+    expect(message).not.toContain("Galeriebild");
+    expect(message).toContain("Geschäftsjahr");
+  });
+
   it("wählt einzelne Einträge per Checkbox mit sprechendem Namen und verwirft sie nach Rückfrage", async () => {
     apiFetch.mockImplementation(async (path: string) => (path.endsWith("/decide") ? { applied: 0, dismissed: 1, failed: 0, missing: 0 } : []));
     confirm.mockResolvedValue(true);

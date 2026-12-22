@@ -25,7 +25,7 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
       <p className="muted">
         {t("hint")}
       </p>
-      <button type="button" onClick={retry}>
+      <button type="button" className="button" onClick={retry}>
         {t("retry")}
       </button>
     </div>

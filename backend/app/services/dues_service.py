@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.core.error_log import record_system_error
 from app.core.tenant_scope import tenant_scope
 from app.documents import invoice_pdf
+from app.documents.locking import lock_row
 from app.models.entities import (
     AppUser,
     DuesRun,
@@ -395,6 +396,7 @@ def _already_invoiced(db: Session, tenant_id: int, fiscal_year_id: int, chosen: 
 def recompute(db: Session, run: DuesRun, *, actor_user_id: int) -> DuesRun:
     """Vorschau neu auflösen (Daten können sich geändert haben). Nur im Entwurf/ready möglich. Behält
     bewusste Ausschlüsse/Betragsanpassungen NICHT bei - es ist eine frische Auflösung."""
+    run = lock_row(db, run)  # parallel freigegeben/geändert: frischen Status prüfen
     if run.status not in ("draft", "ready"):
         raise DuesError("Nur Entwürfe lassen sich neu berechnen.", code="not_draft")
     types_ids = {i.dues_type_id for i in _items(db, run.id)}
@@ -412,6 +414,7 @@ def set_item(
     excluded: bool | None = None, amount_rappen: int | None = None, exclude_reason: str | None = None,
 ) -> DuesRun:
     """Eine Zeile anpassen (ausschliessen / Betrag ändern). Nur im Entwurf/ready."""
+    run = lock_row(db, run)
     if run.status not in ("draft", "ready"):
         raise DuesError("Nur Entwürfe lassen sich ändern.", code="not_draft")
     item = public_id_service.get_by_public_id(db, DuesRunItem, item_public_id, tenant_id=run.tenant_id)
@@ -430,6 +433,7 @@ def set_item(
 
 
 def delete_run(db: Session, run: DuesRun) -> None:
+    run = lock_row(db, run)
     if run.status not in ("draft", "ready"):
         raise DuesError("Nur Entwürfe lassen sich löschen.", code="not_draft")
     db.delete(run)
@@ -441,6 +445,7 @@ def delete_run(db: Session, run: DuesRun) -> None:
 def request_issue(db: Session, run: DuesRun, *, actor_user_id: int, preview_hash: str) -> DuesRun:
     """Setzt den Lauf auf ``issuing`` (der Job stellt dann aus). Nur mit dem aktuellen ``preview_hash``
     (sonst 409: die Daten haben sich seit der Vorschau geändert, neu prüfen)."""
+    run = lock_row(db, run)
     if run.status not in ("ready", "draft"):
         raise DuesError("Dieser Lauf wird bereits ausgestellt oder ist abgeschlossen.", code="not_ready")
     current = compute_hash(db, run)
