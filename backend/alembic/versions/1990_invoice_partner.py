@@ -1,7 +1,7 @@
 """Rechnung an Geschäftspartner (1.19 GP3)
 
-Revision ID: 1980_invoice_partner
-Revises: 1970_business_partner
+Revision ID: 1990_invoice_partner
+Revises: 1980_document_image_crop
 Create Date: 2026-12-22
 
 Bau-Prüfung ``release-1.19/geschaeftspartner-BAU-PRUEFUNG.md`` 2.1/2.5 (Migration 2, Teil Rechnung) und
@@ -49,8 +49,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "1980_invoice_partner"
-down_revision = "1970_business_partner"
+revision = "1990_invoice_partner"
+down_revision = "1980_document_image_crop"
 branch_labels = None
 depends_on = None
 

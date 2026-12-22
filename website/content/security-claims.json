@@ -2937,7 +2937,7 @@
         },
         {
           "type": "code",
-          "path": "backend/alembic/versions/1980_invoice_partner.py",
+          "path": "backend/alembic/versions/1990_invoice_partner.py",
           "symbol": "ck_invoice_one_recipient"
         },
         {

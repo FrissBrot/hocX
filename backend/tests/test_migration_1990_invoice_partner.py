@@ -1,9 +1,9 @@
-"""Deploy-naher Migrationstest für 1980_invoice_partner (Rechnung an Geschäftspartner, 1.19 GP3).
+"""Deploy-naher Migrationstest für 1990_invoice_partner (Rechnung an Geschäftspartner, 1.19 GP3).
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (v1.17.0,
 ``1660_connector_extraction_level``) mit einem Verein, dann ``alembic upgrade head`` in EINER Transaktion.
 Weil es Rechnungen erst ab 1740 gibt, folgt ein zweiter Schritt direkt vor dieser Migration
-(``1970_business_partner``): realistische Altdaten in ALLEN berührten Tabellen (Rechnungen im Entwurf/ausgestellt/
+(``1980_document_image_crop``): realistische Altdaten in ALLEN berührten Tabellen (Rechnungen im Entwurf/ausgestellt/
 teilbezahlt/bezahlt/storniert, Positionen, Zahlungen, Beitragslauf, Mitglied, Geschäftspartner), dann
 ``upgrade head``, Rückbau und erneut Upgrade.
 
@@ -25,8 +25,8 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.17.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1660_connector_extraction_level"
-BEFORE = "1970_business_partner"
-REVISION = "1980_invoice_partner"
+BEFORE = "1980_document_image_crop"
+REVISION = "1990_invoice_partner"
 
 # Neue Spalten dieser Migration: aus dem Fingerabdruck entfernt, alles andere (jede alte Spalte) bleibt drin
 _NEW_INVOICE_COLUMNS = ("partner_id", "subject_user_id", "dues_run_id", "project_id")
