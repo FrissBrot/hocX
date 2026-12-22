@@ -222,7 +222,13 @@ export function DocumentPreviewPane({
           ) : (
             <div className="file-detail-text-card">
               <div className="file-detail-text-head">
-                <span>{t("document.textHead")}</span>
+                {/* Quelle und Seiten (1.19, Design Nr. 85/101): Text aus der Datei oder Texterkennung */}
+                <span>
+                  {[
+                    t(version.extraction?.ocr_applied ? "document.textSourceOcr" : "document.textSourceFile"),
+                    version.extraction?.page_count ? t("document.textPages", { count: version.extraction.page_count }) : null,
+                  ].filter(Boolean).join(" · ")}
+                </span>
                 <button type="button" className="button-secondary button-ghost file-detail-copy" onClick={() => void copyText()} disabled={!text}>
                   <ActionIcon name="copy" /> {copied ? t("document.textCopiedShort") : t("document.copyText")}
                 </button>

@@ -816,7 +816,7 @@ export function SubmissionAssignmentDetail({
         <ClassificationDialog
           open
           onClose={() => setClassifying(false)}
-          title={tClass("assignmentTitle")}
+          objectName={assignment.title}
           description={tClass("assignmentDescription")}
           current={classification}
           onSubmit={async (level, reason) => {

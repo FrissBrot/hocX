@@ -21,11 +21,22 @@ Originaldatei ist in dieser Zeit schon verfügbar.
 
 Ein Klick auf die Zeile öffnet die Details mit:
 
-- der **Vorschau** der ersten Seite – ein Klick darauf öffnet das ganze PDF,
-- **PDF herunterladen** und **Originaldatei herunterladen** (die Datei, so wie sie hochgeladen
-  wurde, bleibt immer unverändert erhalten),
-- **Extrahierten Text anzeigen** – der reine Text des Dokuments, z. B. zum Kopieren,
-- der **Versionshistorie**, wenn es mehrere Versionen gibt.
+- im **Kopf** Dateiname (mit Schreibrecht ein Klick zum Umbenennen), Herkunft, Status und die
+  **Stufe** mit dem Knopf **Stufe ändern**, darunter «hochgeladen von» und die Version,
+- der **Vorschau** der ersten Seite – ein Klick darauf öffnet das ganze PDF – und dem Umschalter
+  **PDF-Ansicht** / **Erkannter Text**: der reine Text des Dokuments mit Quelle («Text aus der
+  Datei» oder «Texterkennung (OCR)») und Seitenzahl, zum Kopieren über **Text kopieren**,
+- den Reitern **Details & Tags** (Tags, Keywords, Status von Virenprüfung, PDF-Ansicht und Text,
+  Details mit MIME-Typ hinter dem **?**, **Verknüpfungen** zu Protokoll, Abgabe, Termin und Projekt)
+  und **Verlauf** mit allen Versionen,
+- im Fuss **In den Papierkorb**, **Link teilen**, **In neuem Tab** und **PDF herunterladen**; mit
+  **Originaldatei herunterladen** bekommst du die Datei, so wie sie hochgeladen wurde (sie bleibt
+  immer unverändert erhalten). Vertrauliche Dateien lassen sich nicht über Links teilen: **Link
+  teilen** ist dann gesperrt.
+
+Ohne Schreibrecht steht oben der Hinweis «Nur Lesen»: ansehen und herunterladen geht, ändern nicht.
+Auf dem Smartphone öffnen die Details als Vollbild; **Link teilen**, **In neuem Tab** und **In den
+Papierkorb** liegen dort im Menü **…** neben dem Hauptknopf.
 
 Konnte ein Dokument nicht verarbeitet werden, zeigt der Status **Verarbeitung fehlgeschlagen**.
 Mit **Erneut verarbeiten** (Schreibrechte nötig) startet hocX einen neuen Versuch.
@@ -102,9 +113,20 @@ steht die Stufe neben dem Dateinamen; in der Dokumentdetailansicht steht sie imm
 
 - **Vertraulich** sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten
   Faktor angemeldet sind – in der Liste, in der Vorschau, beim Herunterladen und in der Suche.
-- **Ändern:** in der Dokumentdetailansicht auf die Stufe klicken oder Dateien auswählen und
-  **Stufe ändern** wählen. Hochstufen darf, wer die Ablage verwalten darf. **Stufe senken** braucht
-  eine Begründung und die Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.
+- **Ändern:** in der Dokumentdetailansicht neben der Stufe **Stufe ändern** wählen oder Dateien
+  auswählen und **Stufe ändern** wählen. Hochstufen darf, wer die Ablage verwalten darf. Senken
+  braucht eine Begründung und die Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.
+
+### Der Dialog «Stufe ändern» {#stufe-aendern}
+
+Dateien, Fotos, Alben, Abgaben, Belege, Protokolle, Termine und Listen nutzen denselben Dialog: zwei
+Karten **Intern** und **Vertraulich** mit den Folgen der Stufe (wer es sieht, ob Links, Abgabe-Links
+und Partner-Organisationen es zeigen, ob Claude und der Assistent es lesen), die aktuelle Stufe trägt
+«aktuell». Wählst du eine tiefere Stufe, erscheint das Pflichtfeld **Begründung** und der Hinweis
+**Bestätigung mit dem zweiten Faktor**; **Stufe speichern** wird erst mit Begründung aktiv. Darfst du
+nicht senken, ist die Karte gesperrt und nennt den Grund. Verhindern Verbindungen das Speichern (z. B.
+eine Liste, die noch als Quelle einer Abgabe dient), zeigt der Dialog **Speichern nicht möglich** mit
+den betroffenen Stellen und bleibt offen.
 - Alle Fassungen eines Dokuments (Original, PDF-Ansicht, Vorschaubild) haben dieselbe Stufe.
 - Protokollexporte und Dateien eines Protokolls haben die Stufe des Protokolls bzw. ihres Inhalts
   und lassen sich hier nicht ändern.

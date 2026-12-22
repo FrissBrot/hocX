@@ -1097,6 +1097,36 @@
   font-size: var(--text-sm);
 }
 
+/* Trennstrich vor der Stufe, Stufe mit Textknopf «Stufe ändern», ruhige Zeile darunter (1.19) */
+.file-detail-head-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-strong);
+}
+
+.file-detail-level {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.file-detail-level .file-detail-link {
+  font-size: var(--text-sm);
+}
+
+.file-detail-head-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.file-detail-head-sub strong {
+  color: var(--text);
+}
+
 .file-detail-person {
   display: inline-flex;
   align-items: center;
@@ -1563,10 +1593,58 @@
   border-top: 1px solid var(--border);
 }
 
-.file-detail-mime-toggle {
-  margin-left: var(--space-2);
+/* Verknüpfungen (1.19): Protokoll, Abgabe, Termin, Projekt als Zeilen mit Ziel */
+.file-detail-links {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  list-style: none;
+  overflow: hidden;
+}
+
+.file-detail-link-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.file-detail-link-row + .file-detail-link-row {
+  border-top: 1px solid var(--border);
+}
+
+.file-detail-link-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.file-detail-link-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.file-detail-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
   font-size: var(--text-sm);
-  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.file-detail-link-text small {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .file-detail-mime {
@@ -1748,6 +1826,16 @@
   justify-content: flex-end;
 }
 
+/* «…»-Menü der Fusszeile nur auf dem Smartphone (feste Leiste: Primärknopf + Menü) */
+.file-detail-footer-more {
+  display: none;
+}
+
+.file-detail-footer-secondary[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .file-detail-modal .modal-footer:has(.file-detail-footer-confirm) {
   border-top-color: var(--danger);
   background: var(--danger-bg);
@@ -1880,11 +1968,29 @@
     justify-content: space-between;
   }
 
+  /* Vollbild-Blatt statt Bottom-Sheet (Design Nr. 101) */
+  .modal-shell.file-detail-modal,
+  body:has(.mobile-shell) .modal-shell.file-detail-modal {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .file-detail-footer-start,
+  .file-detail-footer-secondary {
+    display: none;
+  }
+
+  .file-detail-footer-more {
+    display: inline-flex;
+  }
+
   .file-detail-footer-actions {
+    flex-wrap: nowrap;
     width: 100%;
   }
 
-  .file-detail-footer-actions > * {
+  .file-detail-footer-primary {
     flex: 1 1 auto;
   }
 }

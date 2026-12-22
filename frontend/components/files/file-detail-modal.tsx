@@ -19,8 +19,10 @@ import {
   useDocumentDetail,
 } from "./document-panel";
 import { FileTypeIcon } from "./file-type-icon";
-import { ActionIcon } from "@/components/ui/action-icons";
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge, BadgeVariant } from "@/components/ui/badge";
+import { HelpPopover } from "@/components/ui/help-popover";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { FileClassificationDialog } from "@/components/classification/file-classification-dialog";
 import { Modal } from "@/components/ui/modal";
@@ -45,6 +47,21 @@ const SOURCE_KEY: Record<FileOverviewSource, string> = {
   submission_upload: "submission",
   gallery_upload: "upload",
   protocol_export: "protocolExport",
+};
+
+// Art des Bezugs in «Verknüpfungen» (Keys unter files.detail.linkKind.*) und Symbol
+const REFERENCE_KIND: Record<FileOverviewSource, string> = {
+  protocol_image: "protocol",
+  protocol_export: "protocol",
+  submission_upload: "submission",
+  gallery_upload: "reference",
+};
+const LINK_ICON: Record<string, ActionIconKey> = {
+  protocol: "protocol",
+  submission: "upload",
+  reference: "link",
+  element: "calendar",
+  project: "folder",
 };
 
 const SOURCE_BADGE_VARIANT: Record<FileOverviewSource, BadgeVariant> = {
@@ -139,7 +156,6 @@ export function FileDetailModal({
   useEffect(() => setLevel(item.classification ?? 1), [item.id, item.classification]);
   // Im Verlauf gewählte Version (null = aktuelle).
   const [versionId, setVersionId] = useState<string | null>(null);
-  const [showMime, setShowMime] = useState(false);
   const [trash, setTrash] = useState<TrashState>("idle");
   const [trashedAt, setTrashedAt] = useState<number>(0);
   const documentState = useDocumentDetail(item.document);
@@ -153,7 +169,6 @@ export function FileDetailModal({
     setPreviewFailed(false);
     setLoadingMetadata(true);
     setVersionId(null);
-    setShowMime(false);
     setTrash("idle");
     // Verspaetete Antworten einer vorher angezeigten Datei verwerfen (Audit MAIN-FE-007).
     let cancelled = false;
@@ -292,35 +307,32 @@ export function FileDetailModal({
             </Badge>
           ) : null}
           {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
-          {canManage && !trashed && !item.classification_context ? (
-            <button
-              type="button"
-              className="classification-trigger"
-              onClick={() => setClassificationOpen(true)}
-              aria-label={t("classification.change")}
-              title={t("classification.change")}
-            >
-              <ClassificationBadge level={level} />
-            </button>
-          ) : (
-            <span title={item.classification_context ? t(`classification.context.${item.classification_context}`) : undefined}>
-              <ClassificationBadge level={level} />
-            </span>
-          )}
+          <span className="file-detail-head-sep" aria-hidden="true" />
+          {/* Stufe als eigener Badge mit Textknopf «Stufe ändern» (1.19, Design Nr. 101) - kein Feldrahmen */}
+          <span className="file-detail-level" title={item.classification_context ? t(`classification.context.${item.classification_context}`) : undefined}>
+            <ClassificationBadge level={level} />
+            {canManage && !trashed && !item.classification_context ? (
+              <button type="button" className="file-detail-link" onClick={() => setClassificationOpen(true)}>
+                {t("classification.change")}
+              </button>
+            ) : null}
+          </span>
+        </div>
+        <div className="file-detail-head-sub">
           {uploader ? (
             <span className="file-detail-person">
               {t("detail.uploadedByPrefix")}
-              <PersonAvatar name={uploader} />
               <strong>{uploader}</strong>
             </span>
           ) : null}
+          {uploader && version ? <span aria-hidden="true">·</span> : null}
           {metadata?.upload_job ? (
             <Link className="file-detail-upload-job" href={`/${item.is_image || item.is_video ? "photos" : "files"}/uploads/${metadata.upload_job.id}`}>
               {t(metadata.upload_job.reconstructed ? "detail.uploadJobLinkReconstructed" : "detail.uploadJobLink", { count: metadata.upload_job.uploaded_count })}
             </Link>
           ) : null}
           {version ? (
-            <span className="muted">
+            <span>
               {versionCount > 1
                 ? t("detail.versionOf", { current: version.version_number, total: versionCount })
                 : t("document.versionNumber", { number: version.version_number })}
@@ -331,6 +343,17 @@ export function FileDetailModal({
     </div>
   );
 
+  // «Link teilen»: vertrauliche Dateien nie über Links (gesperrt mit Grund, Design Nr. 101)
+  const canShare = Boolean(onShare) && !trashed && !viewRestricted;
+  const canTrash = !trashed && deletable && canManage;
+  const shareLockedId = `file-detail-share-locked-${item.id}`;
+  // Smartphone: feste Leiste mit Primärknopf und «…» (Link teilen, In neuem Tab, Papierkorb)
+  const moreItems: ActionMenuItem[] = [
+    ...(canShare ? [{ label: confidential ? t("detail.shareLockedShort") : t("detail.shareLink"), onClick: () => onShare?.(), disabled: confidential }] : []),
+    ...(pdf ? [{ label: t("detail.openNewTab"), onClick: () => { window.open(openUrl, "_blank", "noopener,noreferrer"); } }] : []),
+    ...(canTrash ? [{ label: t("trash.moveLabel"), onClick: () => setTrash("confirm"), danger: true, separatorBefore: true }] : []),
+  ];
+
   const footer = (
     <div className={`file-detail-footer${confirming ? " file-detail-footer-confirm" : ""}`}>
       {confirming ? (
@@ -338,8 +361,8 @@ export function FileDetailModal({
       ) : (
         <>
           <div className="file-detail-footer-start">
-            {trashed ? null : deletable && canManage ? (
-              <button type="button" className="button-danger" onClick={() => setTrash("confirm")}>
+            {trashed ? null : canTrash ? (
+              <button type="button" className="button-secondary button-danger" onClick={() => setTrash("confirm")}>
                 <ActionIcon name="delete" /> {t("trash.moveLabel")}
               </button>
             ) : (
@@ -352,13 +375,34 @@ export function FileDetailModal({
             )}
           </div>
           <div className="modal-footer-actions file-detail-footer-actions">
-            {onShare && !trashed && !viewRestricted ? (
-              <button type="button" className="button-secondary" onClick={onShare}><ActionIcon name="link" /> {t("detail.shareLink")}</button>
+            {canShare ? (
+              confidential ? (
+                <>
+                  <button
+                    type="button"
+                    className="button-secondary file-detail-footer-secondary"
+                    aria-disabled="true"
+                    aria-describedby={shareLockedId}
+                    title={t("detail.shareLockedConfidential")}
+                    onClick={() => showToast(t("detail.shareLockedConfidential"), "info")}
+                  >
+                    <ActionIcon name="lock" /> {t("detail.shareLink")}
+                  </button>
+                  <span id={shareLockedId} className="visually-hidden">{t("detail.shareLockedConfidential")}</span>
+                </>
+              ) : (
+                <button type="button" className="button-secondary file-detail-footer-secondary" onClick={onShare}><ActionIcon name="link" /> {t("detail.shareLink")}</button>
+              )
             ) : null}
-            {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary">{t("detail.openNewTab")}</a> : null}
+            {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary file-detail-footer-secondary">{t("detail.openNewTab")}</a> : null}
+            {moreItems.length > 0 ? (
+              <span className="file-detail-footer-more">
+                <ActionMenu items={moreItems} ariaLabel={t("detail.moreActions")} triggerClassName="button-secondary button-icon" />
+              </span>
+            ) : null}
             {/* Export einer anderen Sicht: kein Download, der nur mit 404 endete (1.12.2) */}
             {viewRestricted ? null : (
-              <a href={downloadHref} download={confidential ? undefined : true} className="button-primary">
+              <a href={downloadHref} download={confidential ? undefined : true} className="button-primary file-detail-footer-primary">
                 {pdf ? t("document.downloadPdf") : t("detail.downloadOriginalShort")}
               </a>
             )}
@@ -368,8 +412,22 @@ export function FileDetailModal({
     </div>
   );
 
+  // Verknüpfungen (1.19): Bezug (Protokoll, Abgabe), Element (Termin/Listeneintrag) und Projekt
+  const links: { key: string; kind: string; label: string; href: string | null; meta: string | null }[] = [];
+  if (item.ref_label) {
+    links.push({ key: "ref", kind: REFERENCE_KIND[item.source], label: item.ref_label, href: item.ref_href, meta: item.ref_date ? formatDate(item.ref_date) : null });
+  }
+  if (item.element_label) {
+    links.push({ key: "element", kind: "element", label: item.element_label, href: null, meta: item.element_date ? formatDate(item.element_date) : null });
+  }
+  if (metadata?.project) {
+    links.push({ key: "project", kind: "project", label: metadata.project.title, href: null, meta: t("detail.projectNumber", { number: metadata.project.number }) });
+  }
+
   const detailsContent = (
     <div className="file-detail-meta-stack">
+      {confidential ? <StatusBanner tone="info" message={t("detail.confidentialNote")} /> : null}
+      {!canManage && !trashed ? <StatusBanner tone="info" message={t("detail.readOnlyNote")} /> : null}
       <section className="file-detail-section file-detail-tags">
         <h3 className="file-detail-section-title">
           {t("detail.tagsTitle")}
@@ -401,30 +459,6 @@ export function FileDetailModal({
       <section className="file-detail-section">
         <h3 className="file-detail-section-title">{t("detail.detailsTitle")}</h3>
         <dl className="file-detail-meta-list">
-          {item.ref_label ? (
-            <div>
-              <dt>{t("detail.reference")}</dt>
-              <dd className="file-detail-ref">
-                {item.ref_href ? (
-                  <button type="button" className="file-card-ref" onClick={() => onNavigate(item.ref_href!)}>
-                    {item.ref_label}
-                  </button>
-                ) : (
-                  item.ref_label
-                )}
-                {item.ref_date ? <span className="muted"> · {formatDate(item.ref_date)}</span> : null}
-              </dd>
-            </div>
-          ) : null}
-          {item.element_label ? (
-            <div>
-              <dt>{t("detail.submissionElement")}</dt>
-              <dd>
-                {item.element_label}
-                {item.element_date ? <span className="muted"> · {formatDate(item.element_date)}</span> : null}
-              </dd>
-            </div>
-          ) : null}
           <div>
             <dt>{t("detail.uploadedAt")}</dt>
             <dd className="file-detail-person">
@@ -436,12 +470,12 @@ export function FileDetailModal({
             <dt>{t("detail.original")}</dt>
             <dd>
               {[t(`detail.kind.${fileKind(originalName, originalMime)}`), formatFileSize(originalSize, locale) || null].filter(Boolean).join(" · ")}
+              {/* MIME-Typ als Hilfe statt Link (1.19, Design Nr. 101) */}
               {originalMime ? (
-                <button type="button" className="file-detail-link file-detail-mime-toggle" aria-expanded={showMime} onClick={() => setShowMime((open) => !open)}>
-                  {showMime ? t("detail.mimeHide") : t("detail.mimeType")}
-                </button>
+                <HelpPopover topic={t("detail.mimeType")}>
+                  <p>{t("detail.mimeType")}: <code>{originalMime}</code></p>
+                </HelpPopover>
               ) : null}
-              {showMime && originalMime ? <code className="file-detail-mime">{originalMime}</code> : null}
             </dd>
           </div>
           {item.mime_type?.startsWith("image/") ? (
@@ -451,12 +485,37 @@ export function FileDetailModal({
             </div>
           ) : null}
         </dl>
-        {pdf && original && originalMime !== "application/pdf" ? (
-          <a href={originalDownloadHref ?? undefined} download={confidential ? undefined : true} className="button-secondary button-ghost file-detail-download-original">
-            <ActionIcon name="download" /> {t("menu.downloadOriginal", { ext: originalExt })}
-          </a>
-        ) : null}
       </section>
+
+      {links.length > 0 ? (
+        <section className="file-detail-section" aria-labelledby={`file-detail-links-${item.id}`}>
+          <h3 className="file-detail-section-title" id={`file-detail-links-${item.id}`}>
+            {t("detail.linksTitle")}
+            <Badge variant="neutral">{links.length}</Badge>
+          </h3>
+          <ul className="file-detail-links">
+            {links.map((link) => (
+              <li key={link.key} className="file-detail-link-row">
+                <span className="file-detail-link-icon" aria-hidden="true"><ActionIcon name={LINK_ICON[link.kind] ?? "link"} /></span>
+                <span className="file-detail-link-text">
+                  {link.href ? (
+                    <button type="button" className="file-card-ref" onClick={() => onNavigate(link.href!)}>{link.label}</button>
+                  ) : (
+                    <strong>{link.label}</strong>
+                  )}
+                  <small>{[t(`detail.linkKind.${link.kind}`), link.meta].filter(Boolean).join(" · ")}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {pdf && original && originalMime !== "application/pdf" ? (
+        <a href={originalDownloadHref ?? undefined} download={confidential ? undefined : true} className="button-secondary file-detail-download-original">
+          <ActionIcon name="download" /> {t("menu.downloadOriginal", { ext: originalExt })}
+        </a>
+      ) : null}
     </div>
   );
 
@@ -544,6 +603,7 @@ export function FileDetailModal({
         <FileClassificationDialog
           open
           fileIds={[item.id]}
+          objectName={item.original_name}
           current={level}
           onClose={() => setClassificationOpen(false)}
           onDone={(next, updated) => { if (updated.includes(item.id)) setLevel(next); }}

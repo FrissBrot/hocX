@@ -561,7 +561,6 @@
   },
   "classification": {
     "change": "Cambia livello",
-    "title": "Livello dell'evento",
     "description": "Chi vede l'evento – in hocX, nell'abbonamento al calendario e nelle notifiche.",
     "stepUpDescription": "Conferma l'abbassamento del livello dell'evento con il secondo fattore.",
     "rulesHelp": "Chi può modificare gli eventi può alzare il livello. Abbassarlo richiede una motivazione e la conferma con il secondo fattore.",

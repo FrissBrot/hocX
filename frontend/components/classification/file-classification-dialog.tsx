@@ -22,9 +22,12 @@ export function FileClassificationDialog({
   current,
   onClose,
   onDone,
+  objectName,
 }: {
   open: boolean;
   fileIds: string[];
+  /** Dateiname im Kopf (eine Datei) */
+  objectName?: string;
   /** Gewählte Stufe (eine Datei) bzw. `null` bei Mehrfachauswahl */
   current: number | null;
   onClose: () => void;
@@ -54,7 +57,8 @@ export function FileClassificationDialog({
     <ClassificationDialog
       open={open}
       onClose={onClose}
-      title={fileIds.length > 1 ? t("bulkTitle", { count: fileIds.length }) : t("title")}
+      title={fileIds.length > 1 ? t("bulkTitle", { count: fileIds.length }) : undefined}
+      objectName={fileIds.length === 1 ? objectName : undefined}
       description={t("fileDescription")}
       current={current}
       onSubmit={submit}

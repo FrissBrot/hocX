@@ -1350,8 +1350,6 @@
   },
   "classification": {
     "open": "Classification : {level} – détails",
-    "modalTitle": "Classification",
-    "loading": "Chargement …",
     "loadFailed": "La classification n'a pas pu être chargée.",
     "levelHelp": {
       "public": "Public : peut aussi être montré hors de l'organisation.",
@@ -1373,12 +1371,8 @@
     "exceptionActive": "Contient {reasons}, mais reste « Interne » : l'organisation et ce modèle de séance l'autorisent.",
     "legacyHint": "Contient {reasons}. Le procès-verbal date d'avant la classification et reste « Interne » jusqu'à ce que quelqu'un le relève.",
     "minimumHint": "Niveau minimal selon le contenu : « {level} ». Plus bas uniquement via l'exception de l'organisation.",
-    "label": "Niveau",
     "chooseHelp": "Toute personne qui modifie le procès-verbal peut relever le niveau. L'abaisser exige une justification et la confirmation avec le deuxième facteur.",
     "finalHint": "Un procès-verbal clôturé garde son niveau (il figure sur le PDF). Pour le modifier, rouvrir le procès-verbal.",
-    "lowerTitle": "Abaisser le niveau",
-    "lowerDescription": "Davantage de personnes liront ensuite le procès-verbal. La justification est enregistrée avec ton nom.",
-    "lowerConfirm": "Abaisser le niveau",
     "stepUpDescription": "Confirme l'abaissement du niveau avec ton deuxième facteur.",
     "saved": "Classification enregistrée",
     "saveFailed": "La classification n'a pas pu être enregistrée.",
@@ -1396,14 +1390,8 @@
     "templateException": "Les procès-verbaux peuvent rester « Interne » malgré des amendes ou des entrées et sorties",
     "templateExceptionHelp": "Possible uniquement si l'organisation l'autorise sous Accès › Sécurité.",
     "templateStepUp": "Confirme la modification de la classification avec ton deuxième facteur.",
-    "reasonLabel": "Justification",
-    "reasonPlaceholder": "Pourquoi le niveau doit-il être plus bas ?",
-    "lowerMfa": "Confirmation avec le deuxième facteur.",
-    "optionHelp": {
-      "internal": "Toutes les personnes autorisées à lire le procès-verbal.",
-      "confidential": "Uniquement les rôles avec « Confidentiel », avec deuxième facteur."
-    },
-    "contactsJustChanged": "vient d’être modifié: colonnes de contact"
+    "contactsJustChanged": "vient d’être modifié: colonnes de contact",
+    "lowerLocked": "Seules les personnes qui modifient le procès-verbal peuvent abaisser le niveau, et seulement jusqu’au niveau minimal du contenu."
   },
   "editListAutosave": "Enregistré automatiquement",
   "editListDone": "Terminé",

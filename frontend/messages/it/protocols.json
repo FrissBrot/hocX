@@ -1350,8 +1350,6 @@
   },
   "classification": {
     "open": "Classificazione: {level} – dettagli",
-    "modalTitle": "Classificazione",
-    "loading": "Caricamento …",
     "loadFailed": "Non è stato possibile caricare la classificazione.",
     "levelHelp": {
       "public": "Pubblico: può essere mostrato anche fuori dall'organizzazione.",
@@ -1373,12 +1371,8 @@
     "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",
     "legacyHint": "Contiene {reasons}. Il verbale è precedente alla classificazione e resta «Interno» finché qualcuno non lo innalza.",
     "minimumHint": "Livello minimo dal contenuto: «{level}». Più basso solo tramite l'eccezione dell'organizzazione.",
-    "label": "Livello",
     "chooseHelp": "Chi modifica il verbale può innalzare il livello. Abbassarlo richiede una motivazione e la conferma con il secondo fattore.",
     "finalHint": "Un verbale chiuso mantiene il suo livello (è stampato nel PDF). Per cambiarlo, riaprire il verbale.",
-    "lowerTitle": "Abbassare il livello",
-    "lowerDescription": "In seguito più persone leggeranno il verbale. La motivazione viene salvata con il tuo nome.",
-    "lowerConfirm": "Abbassare il livello",
     "stepUpDescription": "Conferma l'abbassamento del livello con il tuo secondo fattore.",
     "saved": "Classificazione salvata",
     "saveFailed": "Non è stato possibile salvare la classificazione.",
@@ -1396,14 +1390,8 @@
     "templateException": "I verbali possono restare «Interno» nonostante multe o entrate e uscite",
     "templateExceptionHelp": "Possibile solo se l'organizzazione lo consente in Accesso › Sicurezza.",
     "templateStepUp": "Conferma la modifica della classificazione con il tuo secondo fattore.",
-    "reasonLabel": "Motivazione",
-    "reasonPlaceholder": "Perché il livello deve essere più basso?",
-    "lowerMfa": "Conferma con il secondo fattore.",
-    "optionHelp": {
-      "internal": "Tutte le persone che possono leggere il verbale.",
-      "confidential": "Solo ruoli con «Confidenziale», con secondo fattore."
-    },
-    "contactsJustChanged": "appena modificato: colonne di contatto"
+    "contactsJustChanged": "appena modificato: colonne di contatto",
+    "lowerLocked": "Solo chi modifica il verbale può abbassare il livello, e solo fino al livello minimo dato dal contenuto."
   },
   "editListAutosave": "Salvato automaticamente",
   "editListDone": "Fatto",

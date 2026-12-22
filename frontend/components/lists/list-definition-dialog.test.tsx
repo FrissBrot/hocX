@@ -142,11 +142,11 @@ describe("Dialog «Liste bearbeiten»", () => {
     const dialog = await screen.findByRole("dialog", { name: "Liste bearbeiten" });
     expect(within(dialog).getByText(/heiklen Angaben/)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Stufe ändern" }));
-    const levelDialog = await screen.findByRole("dialog", { name: "Stufe der Liste" });
+    const levelDialog = await screen.findByRole("dialog", { name: "Stufe ändern" });
     fireEvent.click(within(levelDialog).getByRole("radio", { name: "Vertraulich" }));
     vi.mocked(browserApiFetch).mockResolvedValueOnce({ ...aemtli, classification: 2 } as never);
     await act(async () => {
-      fireEvent.click(within(levelDialog).getByRole("button", { name: "Speichern" }));
+      fireEvent.click(within(levelDialog).getByRole("button", { name: "Stufe speichern" }));
     });
     expect(vi.mocked(browserApiFetch)).toHaveBeenCalledWith("/api/lists/aemtli/classification", expect.objectContaining({ method: "PUT" }));
     expect(within(dialog).getAllByText("Vertraulich").length).toBeGreaterThan(0);

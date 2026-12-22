@@ -471,7 +471,6 @@
     "change": "Modifica livello",
     "confidentialSwitch": "Confidenziale",
     "confidentialHelp": "Solo le persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con il secondo fattore vedono la lista. L'assistente IA, il connettore e la casella di consegna non la raggiungono mai.",
-    "dialogTitle": "Livello della lista",
     "dialogDescription": "Interno o confidenziale. Chi modifica le liste può alzare il livello; abbassarlo può solo chi gestisce le impostazioni, con una motivazione e il secondo fattore.",
     "levelHelpInternal": "Interno: visibile a tutti coloro che vedono le liste.",
     "levelHelpConfidential": "Confidenziale: visibile solo alle persone con il livello «Confidenziale» e il secondo fattore. Altrimenti la lista manca ovunque (liste, profilo, ricerca, Document Studio). Non può servire come fonte per responsabili, consegne, colonne di matrice o nomi di cerchie. I verbali con un blocco della lista diventano confidenziali.",
@@ -480,7 +479,8 @@
     "saved": "Livello salvato.",
     "reviewHint": "Verificare se confidenziale",
     "reviewHintText": "La lista ha colonne con dati sensibili (p. es. telefono, indirizzo, salute). Verifica se deve essere confidenziale.",
-    "confidentialNoResponsible": "Le liste confidenziali non hanno una colonna «Responsabili»."
+    "confidentialNoResponsible": "Le liste confidenziali non hanno una colonna «Responsabili».",
+    "lowerLocked": "Solo chi gestisce le impostazioni può abbassare il livello."
   },
   "apiErrors": {
     "list_confidential_source": "Una lista confidenziale non può essere scelta qui come fonte.",
