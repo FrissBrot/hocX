@@ -265,7 +265,11 @@ def test_member_invoice_pdf_requires_contact_details_right(db):
     invoice = _invoice(db, _draft(db, book, admin, amount_rappen=5000, recipient=member.public_id))
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
     _immediate(db)
-    kassier = make_current_user(tenant.id, role="kassier", features=FEATURES)
+    # Seit 2030 hat die Standardrolle Kassier das Recht; geprüft wird eine Kassier-Rolle ohne es
+    from app.core.permissions import SYSTEM_ROLE_PERMISSIONS
+
+    without = frozenset(key.value for key in SYSTEM_ROLE_PERMISSIONS["kassier"]) - {"participants.contact_details"}
+    kassier = make_current_user(tenant.id, permissions=without, features=FEATURES, max_classification=2)
     assert not kassier.can("participants.contact_details")
     with pytest.raises(HTTPException) as exc:
         routes.invoice_pdf_route(invoice.public_id, db=db, user=kassier)

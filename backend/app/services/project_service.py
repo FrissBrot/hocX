@@ -191,6 +191,33 @@ def scope_for(db: Session, user: CurrentUser) -> ProjectScope:
                         circle_ids=circles, all_circles=manage)
 
 
+def leads(user: CurrentUser, project: Project | None) -> bool:
+    """Ist ``user`` Leitung oder Stellvertretung von ``project`` (eigener Mandant)?"""
+    return (
+        project is not None and user.user_id is not None and user.current_tenant_id is not None
+        and project.tenant_id == user.current_tenant_id
+        and user.user_id in (project.leader_user_id, project.deputy_user_id)
+    )
+
+
+def can_edit(user: CurrentUser, project: Project | None) -> bool:
+    """Ressourcenregel «Projekt bearbeiten» (Entscheid 22.12.2026): ``projects.manage`` für alle
+    sichtbaren Projekte, sonst Leitung/Stellvertretung des Projekts mit ``projects.read``. Gilt für
+    Felder, Status (inkl. Abschliessen/Abbrechen/Wiederöffnen) - nicht für Löschen, Archivieren,
+    Leitung/Stellvertretung, Projektart und Kreis ändern, Stufe senken und Projektarten (dort bleibt
+    ``projects.manage``, siehe ``update``)."""
+    if project is None or user.current_tenant_id is None or project.tenant_id != user.current_tenant_id:
+        return False
+    if user.can(P.PROJECTS_MANAGE):
+        return True
+    return user.can(P.PROJECTS_READ) and leads(user, project)
+
+
+def ensure_can_edit(user: CurrentUser, project: Project) -> None:
+    if not can_edit(user, project):
+        raise ProjectError("forbidden", status=403)
+
+
 def get_visible(db: Session, user: CurrentUser, public_id: uuid.UUID, scope: ProjectScope | None = None) -> Project | None:
     project = public_id_service.get_by_public_id(db, Project, public_id, tenant_id=user.current_tenant_id)
     scope = scope or scope_for(db, user)
@@ -515,10 +542,25 @@ def create(db: Session, user: CurrentUser, values: dict[str, Any]) -> Project:
     return project
 
 
+# Ohne projects.manage nur unverändert (Security-Review Entscheid-Nachträge): Leitung/Stellvertretung (sonst gäbe
+# die Leitung das Projekt weiter), Projektart (bestimmt Zeitfreigabe, ``approval_required``) und Kreis (bestimmt,
+# wer das Projekt sieht - die Leitung sieht ihr Projekt ohnehin, ein Wechsel öffnete es anderen).
+_MANAGE_ONLY_COLUMNS = ("leader_user_id", "deputy_user_id", "project_type_id", "circle_id")
+
+
 def update(db: Session, user: CurrentUser, project: Project, *, values: dict[str, Any], lock_version: int | None) -> list[str]:
+    ensure_can_edit(user, project)
     _require_editable(project)
     _check_version(project, lock_version)
     clean = _clean_values(db, user, project, values)
+    if not user.can(P.PROJECTS_MANAGE) and any(
+        column in clean and clean[column] != getattr(project, column) for column in _MANAGE_ONLY_COLUMNS
+    ):
+        # Unveränderte Werte im Formular sind erlaubt
+        raise ProjectError("lead_change_requires_manage", field="leader_id", status=403)
+    if not user.can(P.PROJECTS_MANAGE) and "classification" in clean and clean["classification"] < project.classification:
+        # Stufe senken öffnete das Projekt weiteren Personen: nur mit projects.manage (erhöhen darf die Leitung)
+        raise ProjectError("lead_change_requires_manage", field="classification", status=403)
     _check_dates(clean.get("start_date", project.start_date), clean.get("end_date", project.end_date))
     changed = [key for key, value in clean.items() if getattr(project, key) != value]
     for key in changed:
@@ -538,6 +580,7 @@ def _bump(project: Project, user: CurrentUser | None) -> None:
 
 def set_status(db: Session, user: CurrentUser, project: Project, status: str, *, lock_version: int | None) -> None:
     """Laufende Stati (geplant/aktiv/pausiert) frei untereinander; beenden nur über ``close``/``cancel``."""
+    ensure_can_edit(user, project)
     _require_editable(project)
     _check_version(project, lock_version)
     if status not in OPEN_STATUSES:
@@ -554,6 +597,7 @@ def set_status(db: Session, user: CurrentUser, project: Project, status: str, *,
 def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, reason: str | None, lock_version: int | None) -> None:
     """Abschliessen (Begründung freiwillig) oder abbrechen (Begründung Pflicht). Danach ist das Projekt
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
+    ensure_can_edit(user, project)
     _require_editable(project)
     _check_version(project, lock_version)
     text_reason = clean_text("reason", reason, multiline=True, required=cancel)
@@ -569,6 +613,7 @@ def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, rea
 
 def reopen(db: Session, user: CurrentUser, project: Project, *, reason: str | None, lock_version: int | None) -> None:
     """Wiederöffnen mit Begründung (Pflicht); ein archiviertes Projekt zuerst zurückholen."""
+    ensure_can_edit(user, project)
     if project.archived_at is not None:
         raise ProjectError("archived", status=409)
     if project.status not in ENDED_STATUSES:

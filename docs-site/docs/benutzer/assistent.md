@@ -86,7 +86,7 @@ kann** (Admins eurer Organisation). Rechte vergibt ein Admin unter *Einstellunge
 
 Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach
 (Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von
-Dateien) – immer mit **deinen Rechten**: Was du in hocX nicht siehst, sieht auch der Assistent nicht.
+Dateien, seit 1.19 auch der erkannte Text von Bildern aus Dateien) – immer mit **deinen Rechten**: Was du in hocX nicht siehst, sieht auch der Assistent nicht.
 Entwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. **Finanzzahlen** liest
 er nur, wenn eure Organisation den eigenen Schalter **Fragen zu Finanzzahlen** eingeschaltet hat und
 du Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,

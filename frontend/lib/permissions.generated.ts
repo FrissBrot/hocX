@@ -77,8 +77,8 @@ export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly Pe
   admin: PERMISSION_KEYS,
   president: ["meetings.read", "meetings.read_drafts", "meetings.approve", "todos.complete_own", "todos.read_all", "participants.read", "participants.contacts", "finances.read", "reports.personal", "files.read", "photos.read", "submissions.read", "assistant.use", "assistant.data", "attendance.manage", "partners.read", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"],
   writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage", "assistant.use", "assistant.data", "attendance.manage", "projects.read", "projects.manage", "time.track", "time.approve"],
-  kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read", "assistant.use", "assistant.data", "partners.read", "partners.manage"],
-  reader: ["meetings.read", "todos.complete_own", "assistant.use", "assistant.data"],
+  kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read", "assistant.use", "assistant.data", "partners.read", "partners.manage", "participants.read", "participants.contact_details", "projects.read"],
+  reader: ["meetings.read", "todos.complete_own", "assistant.use", "assistant.data", "projects.read"],
 };
 
 /** Klassifizierung (1.15): 0 öffentlich, 1 intern, 2 vertraulich, 3 streng vertraulich (nur Vault). */

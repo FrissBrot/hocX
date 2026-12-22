@@ -2830,10 +2830,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Adresse, Telefon und Geburtsdatum liegen getrennt von den übrigen Personendaten. Andere sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen selbst. Jede Änderung steht mit altem Wert im Verlauf; Ändern und Ansehen fremder Angaben stehen im Audit-Log (ohne Werte). Claude-Verbindung und Abgabebox haben keinen Zugriff. Optional übernimmt eine verbundene Mitgliederdatenbank diese Felder und den Übernamen – je Feld zuschaltbar, ab Werk aus, dann in hocX gesperrt",
-        "en": "Address, phone and date of birth are stored separately from other personal data. Others see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; everyone sees and changes their own. Every change keeps the old value in the history; changing and viewing others' details are in the audit log (no values). The Claude connection and submission box have no access. Optionally a connected membership database takes over these fields and the nickname – per field, off by default, then read-only in hocX",
-        "fr": "Adresse, téléphone et date de naissance sont stockés à part des autres données personnelles. Les autres ne les voient qu’avec une autorisation propre exigeant le deuxième facteur, par défaut réservée à l’administration ; chacun voit et modifie les siennes. Chaque modification garde l’ancienne valeur dans l’historique ; modifier et consulter les données d’autrui sont au journal d’audit (sans valeurs). La connexion Claude et la boîte de dépôt n’y accèdent pas. En option, une base des membres connectée reprend ces champs et le surnom – par champ, désactivé par défaut, puis en lecture seule",
-        "it": "Indirizzo, telefono e data di nascita sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione che richiede il secondo fattore e che di default ha solo l’amministrazione; ognuno vede e modifica i propri. Ogni modifica tiene il valore precedente nello storico; modificare e consultare i dati altrui sono nel registro di audit (senza valori). Connessione Claude e casella di consegna non vi accedono. Facoltativo: una banca dati dei membri collegata riprende questi campi e il soprannome – per campo, di default disattivato, poi di sola lettura"
+        "de": "Adresse, Telefon und Geburtsdatum liegen getrennt von den übrigen Personendaten. Andere sehen sie nur mit einem eigenen Recht, das den zweiten Faktor und einen Passkey verlangt und ab Werk nur Administration und Kassier haben; jede Person sieht und ändert ihre eigenen selbst. Jede Änderung steht mit altem Wert im Verlauf; Ändern und Ansehen fremder Angaben stehen im Audit-Log (ohne Werte). Claude-Verbindung und Abgabebox haben keinen Zugriff. Optional übernimmt eine verbundene Mitgliederdatenbank diese Felder und den Übernamen – je Feld zuschaltbar, ab Werk aus, dann in hocX gesperrt",
+        "en": "Address, phone and date of birth are stored separately from other personal data. Others see them only with a dedicated permission that requires the second factor and a passkey and that, by default, only administrators and the treasurer have; everyone sees and changes their own. Every change keeps the old value in the history; changing and viewing others' details are in the audit log (no values). The Claude connection and submission box have no access. Optionally a connected membership database takes over these fields and the nickname – per field, off by default, then read-only in hocX",
+        "fr": "Adresse, téléphone et date de naissance sont stockés à part. Les autres ne les voient qu’avec une autorisation propre exigeant deuxième facteur et passkey, par défaut à l’administration et au caissier ; chacun voit et modifie les siennes. Chaque modification garde l’ancienne valeur dans l’historique ; modifier et consulter celles d’autrui sont au journal d’audit (sans valeurs). La connexion Claude et la boîte de dépôt n’y accèdent pas. En option, une base des membres connectée reprend ces champs et le surnom – par champ, désactivé par défaut, puis en lecture seule",
+        "it": "Indirizzo, telefono e data di nascita sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione con secondo fattore e passkey, di default solo amministrazione e cassiere; ognuno vede e modifica i propri. Ogni modifica tiene il valore precedente nello storico; modificare e consultare i dati altrui sono nel registro di audit (senza valori). Connessione Claude e casella di consegna non vi accedono. Facoltativo: una banca dati dei membri collegata riprende questi campi e il soprannome – per campo, di default disattivato, poi di sola lettura"
       },
       "evidence": [
         {
@@ -2855,6 +2855,11 @@
           "type": "code",
           "path": "backend/alembic/versions/1500_person_contact.py",
           "label": "REVOKE ALL"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_migration_2030_kassier_reader_rights.py",
+          "label": "test_seed_roles_match_catalog"
         },
         {
           "type": "test",
@@ -3056,10 +3061,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Projekte und Anlässe liegen je Organisation getrennt und brauchen eigene Rechte. Ein Projekt mit Kreis sehen nur dessen Mitglieder, die Leitung und wer Projekte verwaltet; die Klassifizierung gilt wie überall. Die Projektakte zeigt verknüpfte Termine, Pendenzen, Protokolle, Abgaben, Alben und Dateien nur, wenn man sie ohnehin sehen darf – ein vertrauliches Protokoll bleibt vertraulich. Verknüpfen verlangt das Schreibrecht am Objekt. Claude-Verbindung, KI-Assistent, Abgabebox und Foto-Dienst haben keinen Zugriff",
-        "en": "Projects and events are separated per organisation and need their own permissions. A project with a circle is visible only to its members, the lead and those who manage projects; classification applies as everywhere. The project file shows linked meetings, tasks, minutes, submissions, albums and files only if you may see them anyway – confidential minutes stay confidential. Linking requires write permission on the item. The Claude connection, AI assistant, submission box and photo service have no access",
-        "fr": "Les projets et manifestations sont séparés par organisation avec des autorisations propres. Un projet avec cercle n’est visible que par ses membres, la direction et ceux qui gèrent les projets ; la classification s’applique comme partout. Le dossier de projet n’affiche les rendez-vous, tâches, procès-verbaux, dépôts, albums et fichiers liés que si vous pouvez déjà les voir – un procès-verbal confidentiel reste confidentiel. Lier exige le droit d’écriture sur l’objet. Connexion Claude, assistant IA, boîte de dépôt et service photo n’y accèdent pas",
-        "it": "Progetti ed eventi sono separati per organizzazione con autorizzazioni proprie. Un progetto con cerchia è visibile solo ai suoi membri, alla direzione e a chi gestisce i progetti; la classificazione vale come ovunque. Il fascicolo di progetto mostra appuntamenti, attività, verbali, consegne, album e file collegati solo se puoi già vederli – un verbale confidenziale resta confidenziale. Collegare richiede il diritto di scrittura sull’oggetto. Connessione Claude, assistente IA, casella di consegna e servizio foto non vi accedono"
+        "de": "Projekte und Anlässe liegen je Organisation getrennt und brauchen eigene Rechte. Ein Projekt mit Kreis sehen nur dessen Mitglieder, die Leitung und wer Projekte verwaltet; die Klassifizierung gilt wie überall. Die Projektakte zeigt verknüpfte Termine, Pendenzen, Protokolle, Abgaben, Alben und Dateien nur, wenn man sie ohnehin sehen darf – ein vertrauliches Protokoll bleibt vertraulich. Ändern dürfen Verwaltung und Leitung, löschen nur die Verwaltung. Verknüpfen verlangt das Schreibrecht am Objekt. Claude-Verbindung, KI-Assistent, Abgabebox und Foto-Dienst haben keinen Zugriff",
+        "en": "Projects and events are separated per organisation and need their own permissions. A project with a circle is visible only to its members, the lead and those who manage projects; classification applies as everywhere. The project file shows linked meetings, tasks, minutes, submissions, albums and files only if you may see them anyway – confidential minutes stay confidential. Managers and the lead may edit; only managers delete or change the lead. Linking requires write permission on the item. The Claude connection, AI assistant, submission box and photo service have no access",
+        "fr": "Projets et manifestations sont séparés par organisation, avec des autorisations propres. Un projet avec cercle n’est visible que par ses membres, la direction et ceux qui gèrent les projets ; la classification s’applique comme partout. Le dossier de projet n’affiche les rendez-vous, tâches, procès-verbaux, dépôts, albums et fichiers liés que si vous pouvez déjà les voir – un procès-verbal confidentiel reste confidentiel. Modifier : gestion et direction. Lier exige le droit d’écriture sur l’objet. Connexion Claude, assistant IA, boîte de dépôt et service photo n’y accèdent pas",
+        "it": "Progetti ed eventi sono separati per organizzazione con autorizzazioni proprie. Un progetto con cerchia è visibile solo ai suoi membri, alla direzione e a chi gestisce i progetti; la classificazione vale come ovunque. Il fascicolo di progetto mostra appuntamenti, attività, verbali, consegne, album e file collegati solo se puoi già vederli – un verbale confidenziale resta confidenziale. Modifica: gestione e direzione; eliminare: solo gestione. Collegare richiede il diritto di scrittura sull’oggetto. Connessione Claude, assistente IA, casella di consegna e servizio foto non vi accedono"
       },
       "evidence": [
         {
@@ -3071,6 +3076,16 @@
           "type": "code",
           "path": "backend/app/services/project_service.py",
           "label": "def list_links"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/project_service.py",
+          "label": "def can_edit"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_lead_edit.py",
+          "label": "test_other_reader_and_former_leader_may_not_edit"
         },
         {
           "type": "code",

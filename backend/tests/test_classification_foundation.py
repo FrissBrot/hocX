@@ -46,6 +46,8 @@ CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/r
 # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
 # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
+# Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
+LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}  # 2030_kassier_reader_rights
 
 
 def _migration():
@@ -75,7 +77,7 @@ def test_migration_matches_generated_catalog():
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}
     for role, keys in migration.SYSTEM_ROLES.items():
         # assistant.use (1170), attendance.manage (1200) und assistant.data (1620) kamen später dazu, eigene Vergleiche dort
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use", "assistant.data"} - PARTNER_KEYS, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()) - {"assistant.use", "assistant.data"} - PARTNER_KEYS - LATER_2030.get(role, set()), role
     assert set(migration.CLASSIFIED_TABLES) == {
         "protocol", "template", "stored_file", "document_export", "event", "photo_album", "submission_assignment",
     }
@@ -447,4 +449,4 @@ def test_event_attendance_migration_matches_generated_catalog():
     assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
     for role, keys in module.SYSTEM_ROLES.items():
         # assistant.data kam mit 1620 dazu (Vergleich in test_assistant_a2.py)
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"} - PARTNER_KEYS, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.data"} - PARTNER_KEYS - LATER_2030.get(role, set()), role

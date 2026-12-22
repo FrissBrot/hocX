@@ -147,6 +147,11 @@ class ProjectRead(BaseModel):
     lock_version: int
     created_at: datetime
     updated_at: datetime
+    # Darf die anfragende Person Felder/Status ändern (projects.manage oder Leitung/Stellvertretung,
+    # project_service.can_edit)? Nur Benutzerführung - jede Schreibroute prüft selbst.
+    can_edit: bool = False
+    # Darf sie Leitung/Stellvertretung, Archiv und Löschen bedienen (projects.manage)?
+    can_manage: bool = False
 
 
 class LinkedItemRead(BaseModel):

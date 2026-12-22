@@ -6,6 +6,10 @@ Abgaben), gleiche Protokollregel, verschärft auf abgeschlossene Protokolle. Daz
 Verbindung (Quellen, Tags, Zeitraum, Einzelauswahl). Cloud-Importe (Google, Microsoft, Dropbox,
 WebDAV) sind standardmässig blockiert; die Verbindung kann sie ausdrücklich freigeben (1.10.2).
 
+Bilder aus Dateien/Abgaben mit lokaler Texterkennung (1.19, Entscheid 22.12.2026) gehören ebenfalls
+zum Bereich - nur ihr erkannter Text (``file_text_search``, ``file_get_text``), nie das Bild; Fotos der
+Galerie nie. Die Dateiliste (``files_search``) zeigt weiterhin nur Dokumente.
+
 Nie dabei:
 - Protokoll-PDF-Exporte (Quelle ``protocol_export``, enthalten je nach Sicht Bussen/Kontostände),
 - Dateien, die der Virenscan nicht freigegeben hat,
@@ -105,13 +109,72 @@ def count(db: Session, principal: ToolContext) -> int:
     return StoredFileRepository().count_tenant_files(db, principal.tenant_id, **filters)
 
 
+def _verify_documents(db: Session, filters: dict, principal: ToolContext, unique: list[uuid.UUID]) -> set[uuid.UUID]:
+    items = _file_service().list_tenant_files(db, principal.tenant_id, skip=0, limit=len(unique), file_ids=unique, **filters)
+    return {item.id for item in items}
+
+
+def _verify_ocr_images(db: Session, filters: dict, principal: ToolContext, unique: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Bilder aus Dateien/Abgaben mit Texterkennung (Entscheid 22.12.2026, 1.19): nur ihr erkannter Text
+    kommt über den Bereich «Dateien», nie das Bild. Dreistufig wie die globale Suche
+    (``services/document_text_search.py``):
+
+    1. Herkunft Dateien/Abgaben (``document_sync_service.ocr_image_origin``), nie Foto-Galerie; Bildtyp mit
+       Texterkennung; Upload-Dokument mit Original; sauberer Virenscan, nicht im Papierkorb.
+    2. Dieselbe Dateiliste wie für Dokumente (Quellen, Tags, Einzelauswahl und Cloud-Importe der
+       Verbindung, Stufe höchstens die des Kanals, Reichweite «nur zugewiesene» Abgaben, Protokollregel).
+    3. Die Rechte der App für Bilder am gekürzten Benutzer: Bild nur mit ``photos.read`` (wie
+       ``AccessService._ensure_role_can_read_stored_file``: files.read für Dokumente, photos.read für
+       Bilder), Abgabe-Bild zusätzlich nur mit ``submissions.read`` (wie ``get_document_for_user``).
+       Belege der Kasse und Protokollexporte schliesst die Dateiliste aus (wie für Dokumente).
+
+    Bewusst ohne ``get_document_for_user``: der fragt Tabellen ab (Kasse, Kontext-Freigaben), die die
+    nur lesenden Rollen des Connectors/Assistenten nicht lesen; Kontext-Freigaben gelten im Connector
+    auch für Dokumente nicht."""
+    from app.core.permissions import P
+    from app.models import SubmissionUploadFile
+    from app.services.document_sync_service import ocr_image_origin
+    from app.services.documents.formats import OCR_IMAGE_MIMES
+
+    user = principal.user
+    # Assistent: photos.read nur als Lesenachweis der vollen Rolle (assistant_context.IMAGE_TEXT_PROOFS)
+    if not (user.can(P.PHOTOS_READ) or P.PHOTOS_READ.value in principal.read_proofs):
+        return set()
+    statement = (
+        select(StoredFile.public_id)
+        .select_from(StoredFile)
+        .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
+        .join(Document, Document.current_version_id == DocumentFile.document_version_id)
+        .where(
+            StoredFile.public_id.in_(unique), StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id,
+            Document.source_kind == "upload", StoredFile.mime_type.in_(sorted(OCR_IMAGE_MIMES)),
+            StoredFile.scan_status == "clean", StoredFile.deleted_at.is_(None), ocr_image_origin(),
+        )
+    )
+    if not user.can(P.SUBMISSIONS_READ):
+        statement = statement.where(
+            ~select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == StoredFile.id).exists()
+        )
+    candidates = list(dict.fromkeys(db.scalars(statement)))
+    if not candidates:
+        return set()
+    image_filters = {**filters, "exclude_images": False, "only_images": True}
+    return {item.id for item in _file_service().list_tenant_files(
+        db, principal.tenant_id, skip=0, limit=len(candidates), file_ids=candidates, **image_filters,
+    )}
+
+
 def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Dokumente plus Bilder aus Dateien/Abgaben mit Texterkennung (nur deren Text, ``_verify_ocr_images``)."""
     filters = _filters(db, principal, SearchArgs())
     if filters is None or not ids:
         return set()
     unique = list(dict.fromkeys(ids))
-    items = _file_service().list_tenant_files(db, principal.tenant_id, skip=0, limit=len(unique), file_ids=unique, **filters)
-    return {item.id for item in items}
+    found = _verify_documents(db, filters, principal, unique)
+    rest = [file_id for file_id in unique if file_id not in found]
+    if rest:
+        found |= _verify_ocr_images(db, filters, principal, rest)
+    return found
 
 
 register_verifier("files", verify)
@@ -171,9 +234,12 @@ def text_of(db: Session, principal: ToolContext, stored_file: StoredFile) -> Fil
 
 
 def ensure_text_allowed(stored_file: StoredFile) -> None:
-    """Nur Dokumente (keine Bilder/Videos) - Bilder laufen über den Bereich Fotos."""
+    """Dokumente und - nur ihr erkannter Text - Bilder mit Texterkennung aus Dateien/Abgaben (die Herkunft
+    prüft ``verify`` über ``get_file``); Videos und andere Bilder nie, Fotos laufen über den Bereich Fotos."""
+    from app.services.documents.formats import is_ocr_image_mime
+
     mime = stored_file.mime_type or ""
-    if mime.startswith("image/") or mime.startswith("video/"):
+    if mime.startswith("video/") or (mime.startswith("image/") and not is_ocr_image_mime(mime)):
         raise ToolDenied("not_found", NotFound.MESSAGE)
 
 

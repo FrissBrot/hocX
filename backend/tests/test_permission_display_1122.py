@@ -147,8 +147,12 @@ def test_submission_elements_carry_responsible_names(db, submission_org):
     )
     read = submission_routes.create_assignment(payload, db=db, user=submission_org["admin"])
 
-    # Standardrolle Kassier: submissions.read, aber kein participants.read
-    kassier = make_current_user(submission_org["tenant"].id, role="kassier")
+    # Kassier-Rolle mit submissions.read, aber ohne participants.read (die Standardrolle hat es seit 2030
+    # über «Kontaktdaten ansehen»)
+    from app.core.permissions import SYSTEM_ROLE_PERMISSIONS
+
+    without = frozenset(key.value for key in SYSTEM_ROLE_PERMISSIONS["kassier"]) - {"participants.read", "participants.contact_details"}
+    kassier = make_current_user(submission_org["tenant"].id, permissions=without, max_classification=2)
     assert "participants.read" not in kassier.permissions
     elements = submission_routes.list_elements(read.id, db=db, user=kassier)
 
