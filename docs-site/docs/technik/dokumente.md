@@ -319,8 +319,8 @@ Capabilities, `no-new-privileges`. Mehrere Worker-Instanzen sind möglich.
 - Nicht-destruktiv: Original unverändert; Bild des Zuschnitts = erzeugte Datei Rolle `preview`
   (≤ 1600 px); Zustand in `document_extraction.crop` (Migration 1970: `proposed`/`accepted`/
   `rejected`/`adjusted`, erkannte und angewendete Ecken relativ 0..1).
-- `GET /api/documents/{id}/crop` (files.read oder photos.read + Dokumentzugriff),
-  `POST /api/documents/{id}/crop` `{action: accept|reject|adjust, corners?}` (photos.manage,
+- `GET /api/documents/{id}/crop` (wie die übrigen Dokument-Routen: meetings.read + Dokumentzugriff, Virenscan sauber),
+  `POST /api/documents/{id}/crop` `{action: accept|reject|adjust, corners?}` (files.manage oder photos.manage, nur Bilder mit Texterkennung, 409 während der Text gelesen wird, gedrosselt je Konto,
   Rollenrecht auf das Original ohne Kontext-Freigabe, Audit `document.crop_decided`). Verwerfen
   und Anpassen reihen den Extraktionsauftrag neu ein (Vorrang 0); eine Entscheidung bleibt bei
   späteren Läufen stehen (`document_crop_service.next_state`).

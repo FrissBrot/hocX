@@ -1231,7 +1231,7 @@
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
    "heading": "Texterkennung und Suche im Inhalt",
-   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.\nZuschnitt-Vorschlag: Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das\nBild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der\nFoto-Ansicht des Bildes steht dazu der Abschnitt Zuschnitt-Vorschlag mit einer Vorschau:\nÜbernehmen bestätigt ihn, Verwerfen lässt den Text aus dem ganzen Bild neu lesen. Beides\nbraucht die Berechtigung «Fotos verwalten». Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen\nd",
+   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.\nZuschnitt-Vorschlag: Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das\nBild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der\nFoto-Ansicht des Bildes steht dazu der Abschnitt Zuschnitt-Vorschlag mit einer Vorschau:\nÜbernehmen bestätigt ihn, Verwerfen lässt den Text aus dem ganzen Bild neu lesen. Beides\nbraucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du",
    "part": 0
   },
   {
@@ -1240,7 +1240,7 @@
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
    "heading": "Texterkennung und Suche im Inhalt",
-   "text": "arfst.",
+   "text": " mit deinen Rechten auch öffnen\ndarfst.",
    "part": 1
   },
   {

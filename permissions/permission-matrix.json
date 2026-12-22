@@ -1229,7 +1229,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/documents/{document_id}/crop": {

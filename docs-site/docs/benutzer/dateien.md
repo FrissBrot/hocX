@@ -56,7 +56,7 @@ Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.
 Bild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der
 Foto-Ansicht des Bildes steht dazu der Abschnitt **Zuschnitt-Vorschlag** mit einer Vorschau:
 **Übernehmen** bestätigt ihn, **Verwerfen** lässt den Text aus dem ganzen Bild neu lesen. Beides
-braucht die Berechtigung «Fotos verwalten». Erkannter Text kann
+braucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann
 Lesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen
 darfst.
 

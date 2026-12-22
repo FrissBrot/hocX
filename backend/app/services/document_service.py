@@ -23,6 +23,7 @@ from app.models.document_entities import (
     DOCUMENT_SOURCE_UPLOAD,
     FILE_ROLE_ORIGINAL,
     FILE_ROLE_PDF,
+    FILE_ROLE_PREVIEW,
     JOB_KIND_EXTRACT,
     JOB_KIND_PDF,
     Document,
@@ -281,8 +282,10 @@ def _delete_generated_files(db: Session, stored_file_ids: list[int]) -> None:
 
 
 def remove_generated_files(db: Session, version_id: int) -> None:
-    """Alle erzeugten Dateien einer Version entfernen (Zuschnitt verworfen, 1.19 B+). Flusht."""
-    ids = _generated_file_ids(db, [version_id])
+    """Erzeugte Vorschaubilder einer Version entfernen (Zuschnitt verworfen, 1.19 B+). Flusht."""
+    ids = list(db.scalars(select(DocumentFile.stored_file_id).where(
+        DocumentFile.document_version_id == version_id, DocumentFile.is_generated.is_(True), DocumentFile.role == FILE_ROLE_PREVIEW,
+    )))
     if ids:
         db.execute(delete(DocumentFile).where(DocumentFile.document_version_id == version_id, DocumentFile.stored_file_id.in_(ids)))
         db.flush()

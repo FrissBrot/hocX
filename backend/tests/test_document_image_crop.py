@@ -21,6 +21,11 @@ from tests.document_support import document_storage, gallery_document, savepoint
 from tests.factories import make_current_user, make_tenant
 
 OWNER = "test-worker"
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit(monkeypatch):
+    monkeypatch.setattr(route, "enforce_rate_limit", lambda *args, **kwargs: None)
 CORNERS = [(0.22, 0.12), (0.8, 0.18), (0.76, 0.88), (0.18, 0.84)]
 
 
@@ -156,10 +161,11 @@ def _with_crop(db, tenant_id: int):
     return document
 
 
+@pytest.mark.usefixtures("savepoint_rollback")
 def test_decision_needs_photo_write_rights_and_own_tenant(db, document_storage):
     own, other = make_tenant(db), make_tenant(db)
     document = _with_crop(db, own.id)
-    reader = make_current_user(own.id, permissions=frozenset({"files.read", "photos.read"}))
+    reader = make_current_user(own.id, permissions=frozenset({"files.read", "photos.read", "meetings.read"}))
     assert route.get_document_crop(document.public_id, db=db, user=reader).status == "proposed"
     with pytest.raises(HTTPException) as denied:
         route.decide_document_crop(document.public_id, DocumentCropDecision(action="accept"), db=db, user=reader)
@@ -175,10 +181,41 @@ def test_decision_needs_photo_write_rights_and_own_tenant(db, document_storage):
     assert accepted.status == "accepted"
 
 
+@pytest.mark.usefixtures("savepoint_rollback")
 def test_invalid_corners_are_rejected(db, document_storage):
     tenant = make_tenant(db)
     document = _with_crop(db, tenant.id)
     with pytest.raises(HTTPException) as invalid:
         route.decide_document_crop(document.public_id, DocumentCropDecision(
             action="adjust", corners=[[0, 0], [1, 1], [1, 0], [0, 1]]), db=db, user=make_current_user(tenant.id, role="admin"))
+    assert invalid.value.status_code == 422
+
+
+@pytest.mark.usefixtures("savepoint_rollback")
+def test_no_crop_decisions_for_non_images_and_none_while_reading(db, document_storage):
+    tenant = make_tenant(db)
+    admin = make_current_user(tenant.id, role="admin")
+    pdf = document_service.register_upload(db, gallery_document(db, tenant.id, "sample.md"))
+    db.add(DocumentExtraction(document_version_id=pdf.current_version_id, status="ready", warnings=[]))
+    db.flush()
+    with pytest.raises(HTTPException) as not_image:
+        route.decide_document_crop(pdf.public_id, DocumentCropDecision(action="adjust", corners=[list(p) for p in CORNERS]),
+                                   db=db, user=admin)
+    assert not_image.value.status_code == 404
+
+    document = _with_crop(db, tenant.id)
+    db.execute(update(DocumentJob).where(DocumentJob.document_version_id == document.current_version_id).values(status="running"))
+    with pytest.raises(HTTPException) as busy:
+        route.decide_document_crop(document.public_id, DocumentCropDecision(action="reject"), db=db, user=admin)
+    assert busy.value.status_code == 409
+
+
+@pytest.mark.usefixtures("savepoint_rollback")
+def test_rotated_corners_that_collapse_when_ordered_are_rejected(db, document_storage):
+    tenant = make_tenant(db)
+    document = _with_crop(db, tenant.id)
+    diamond = [[0.5, 0.1], [0.9, 0.5], [0.5, 0.9], [0.1, 0.5]]
+    with pytest.raises(HTTPException) as invalid:
+        route.decide_document_crop(document.public_id, DocumentCropDecision(action="adjust", corners=diamond), db=db,
+                                   user=make_current_user(tenant.id, role="admin"))
     assert invalid.value.status_code == 422

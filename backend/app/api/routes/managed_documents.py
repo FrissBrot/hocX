@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db, release_for_stream
 from app.core.permissions import P
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from app.core.storage import object_response
 from app.models import StoredFile
@@ -200,9 +201,14 @@ def _crop_read(db: Session, document, extraction) -> DocumentCropRead:
 
 @router.get("/documents/{document_id}/crop", response_model=DocumentCropRead)
 def get_document_crop(document_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Zuschnitt-Vorschlag eines Bildes (nur lesen, gleiche Zugriffsregel wie das Dokument)."""
-    require_any_permission(user, P.FILES_READ, P.PHOTOS_READ)
+    """Zuschnitt-Vorschlag eines Bildes (nur lesen, gleiche Regeln wie Text und Dateien des Dokuments)."""
+    require_permission(user, P.MEETINGS_READ)
     document = document_read_service.get_document_for_user(db, user, document_id)
+    if document.current_version_id is None or not document_read_service.version_view_allowed(db, user, document, document.current_version_id):
+        raise HTTPException(status_code=404, detail="Kein Zuschnitt-Vorschlag vorhanden")
+    original = document_read_service.original_of(db, document.current_version_id)
+    if original is not None:
+        _ensure_clean(original)
     extraction = document_crop_service.extraction_for(db, document)
     if extraction is None or not extraction.crop:
         raise HTTPException(status_code=404, detail="Kein Zuschnitt-Vorschlag vorhanden")
@@ -217,9 +223,11 @@ def decide_document_crop(
     user: CurrentUser = Depends(get_current_user),
 ):
     """Zuschnitt übernehmen, Ecken anpassen oder verwerfen. Das Original bleibt immer unverändert.
-    Schreiben strenger als Lesen: Foto-Schreibrecht und Rollenrecht auf die Originaldatei (keine
-    Kontext-Freigabe)."""
-    require_permission(user, P.PHOTOS_MANAGE)
+    Schreiben strenger als Lesen: Schreibrecht für Dateien oder Fotos (wie Tags/Keywords) und
+    Rollenrecht auf die Originaldatei (keine Kontext-Freigabe)."""
+    require_any_permission(user, P.FILES_MANAGE, P.PHOTOS_MANAGE)
+    # Anpassen/Verwerfen liest den Text neu (Auftrag mit Vorrang) - gedrosselt je Konto
+    enforce_rate_limit(f"document-crop:{user.user_id}", limit=20, period_seconds=60)
     document = document_read_service.get_document_for_user(db, user, document_id)
     original = document_read_service.original_of(db, document.current_version_id) if document.current_version_id else None
     if original is None:
@@ -234,5 +242,6 @@ def decide_document_crop(
         db.commit()
     except document_crop_service.CropDecisionError as exc:
         db.rollback()
-        raise HTTPException(status_code=404 if str(exc) == "no_proposal" else 422, detail="Zuschnitt nicht möglich") from exc
+        code = {"no_proposal": 404, "busy": 409}.get(str(exc), 422)
+        raise HTTPException(status_code=code, detail="Zuschnitt nicht möglich") from exc
     return _crop_read(db, document, document_crop_service.extraction_for(db, document))
