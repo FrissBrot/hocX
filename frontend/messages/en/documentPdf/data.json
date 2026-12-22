@@ -235,7 +235,8 @@
       "invoice_reminders": "Payment reminders",
       "business_partner": "Business partner",
       "partner_links": "Business partner – links",
-      "projects": "Projects"
+      "projects": "Projects",
+      "time_entries": "Time entries"
     },
     "col": {
       "first_name": "First name",
@@ -374,7 +375,12 @@
       "building_number": "House number",
       "iban": "IBAN",
       "archived_at": "Archived on",
-      "start_date": "Start"
+      "start_date": "Start",
+      "project": "Project",
+      "activity": "Activity",
+      "minutes": "Minutes",
+      "rounded_minutes": "Minutes rounded",
+      "billable": "Billable"
     },
     "file": {
       "workbook": "Data report",

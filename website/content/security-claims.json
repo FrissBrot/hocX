@@ -3022,6 +3022,31 @@
       ]
     },
     {
+      "id": "MT-D-TIME",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Zeiterfassung auf Projekten liegt je Organisation getrennt und braucht eigene Rechte. Die eigene Zeit sieht man immer, fremde nur als Leitung des Projekts oder mit dem Recht «Alle Zeiten ansehen» (mit zweitem Faktor) und nur für Projekte, die man ohnehin sieht. Sätze und Beträge sieht die erfassende Person nicht. Freigegebene und verrechnete Zeit sowie gesperrte Monate sind auch in der Datenbank gegen Änderungen geschützt; die eigene Zeit gibt man nicht selbst frei. Der Export ist immer verschlüsselt. Claude-Verbindung, KI-Assistent, Abgabebox und Foto-Dienst haben keinen Zugriff",
+        "en": "Time tracking on projects is separated per organisation and needs its own permissions. You always see your own time; other people's time only as project lead or with the permission “View all time” (with a second factor), and only for projects you can see anyway. The person recording time does not see rates or amounts. Approved and billed time and locked months are protected against changes in the database as well; you never approve your own time. The export is always encrypted. The Claude connection, AI assistant, submission box and photo service have no access",
+        "fr": "La saisie du temps est séparée par organisation, avec des autorisations propres. On voit toujours son propre temps ; celui des autres seulement comme direction du projet ou avec « Voir tous les temps » (second facteur), et pour les projets déjà visibles. La personne qui saisit ne voit ni tarifs ni montants. Temps validé ou facturé et mois verrouillés sont protégés aussi dans la base de données ; pas de validation de son propre temps. Export toujours chiffré. Connexion Claude, assistant IA, boîte de dépôt et service photo sans accès",
+        "it": "La registrazione del tempo sui progetti è separata per organizzazione con autorizzazioni proprie. Il proprio tempo è sempre visibile; quello altrui solo come direzione del progetto o con l’autorizzazione «Vedere tutti i tempi» (con secondo fattore), e solo per i progetti già visibili. Chi registra non vede tariffe né importi. Il tempo approvato e fatturato e i mesi bloccati sono protetti da modifiche anche nella banca dati; il proprio tempo non si approva da sé. L’esportazione è sempre cifrata. Connessione Claude, assistente IA, casella di consegna e servizio foto non vi accedono"
+      },
+      "evidence": [
+        {"type": "code", "path": "backend/app/services/time_service.py", "symbol": "class EntryAccess"},
+        {"type": "code", "path": "backend/alembic/versions/2010_time_tracking.py", "symbol": "hocx_time_entry_guard"},
+        {"type": "code", "path": "backend/alembic/versions/2010_time_tracking.py", "symbol": "REVOKE ALL"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_visibility_and_amounts"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_db_guard_freezes_approved_and_billed"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_month_lock_blocks_changes_but_allows_billing"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_leader_cannot_approve_own_time"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_export_is_encrypted_and_audited_without_content"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_foreign_tenant_ids_give_404"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_rls_hides_other_tenants_and_blocks_cross_tenant_rows"},
+        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_service_roles_cannot_read_time_tables"}
+      ]
+    },
+    {
       "id": "MT-D-PEOPLE-BLOCK",
       "section": "mandanten",
       "slot": "detail",

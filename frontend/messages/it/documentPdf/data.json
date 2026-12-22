@@ -235,7 +235,8 @@
       "invoice_reminders": "Solleciti di pagamento",
       "business_partner": "Partner commerciale",
       "partner_links": "Partner commerciale – collegamenti",
-      "projects": "Progetti"
+      "projects": "Progetti",
+      "time_entries": "Registrazioni del tempo"
     },
     "col": {
       "first_name": "Nome",
@@ -374,7 +375,12 @@
       "building_number": "Numero civico",
       "iban": "IBAN",
       "archived_at": "Archiviato il",
-      "start_date": "Inizio"
+      "start_date": "Inizio",
+      "project": "Progetto",
+      "activity": "Attività",
+      "minutes": "Minuti",
+      "rounded_minutes": "Minuti arrotondati",
+      "billable": "Fatturabile"
     },
     "file": {
       "workbook": "Rapporto dati",

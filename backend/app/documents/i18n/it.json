@@ -196,6 +196,7 @@
     "col": {
       "accepted_at": "Accettato il",
       "action": "Operazione",
+      "activity": "Attività",
       "actor": "Modificato da",
       "address_extra": "Complemento d’indirizzo",
       "after": "Dopo",
@@ -211,6 +212,7 @@
       "at": "Momento",
       "authorized_at": "Collegato il",
       "before": "Prima",
+      "billable": "Fatturabile",
       "birthdate": "Data di nascita",
       "block": "Sezione",
       "book": "Libro",
@@ -268,6 +270,7 @@
       "login_enabled": "Accesso attivo",
       "managed_fields": "Campi gestiti dalla fonte",
       "mime_type": "Tipo di file",
+      "minutes": "Minuti",
       "mode": "Tipo",
       "month": "Mese",
       "name": "Nome",
@@ -291,6 +294,7 @@
       "phone_other": "Altro numero",
       "position": "Riga",
       "preferred_language": "Lingua",
+      "project": "Progetto",
       "protocol": "Verbale",
       "question": "Domanda",
       "read_at": "Letta il",
@@ -303,6 +307,7 @@
       "revoked_at": "Revocato il",
       "role": "Ruolo",
       "roles": "Ruoli nella fonte",
+      "rounded_minutes": "Minuti arrotondati",
       "rsvp": "Risposta",
       "rsvp_at": "Risposta il",
       "rule": "Regola",
@@ -388,6 +393,7 @@
       "security": "Accesso e abbonamenti",
       "submission_elements": "Elementi di consegna",
       "templates": "Modelli di verbale",
+      "time_entries": "Registrazioni del tempo",
       "todo_fines": "Multe per compiti",
       "todos": "Attività",
       "upload_items": "Voci di caricamento",
@@ -1496,6 +1502,34 @@
     "vorstand": {
       "name": "Riunione di comitato"
     }
+  },
+  "timeExport": {
+    "col": {
+      "activity": "Attività",
+      "amount": "Importo",
+      "billable": "Fatturabile",
+      "date": "Data",
+      "description": "Testo",
+      "hours": "Ore",
+      "minutes": "Minuti",
+      "person": "Persona",
+      "project": "Progetto",
+      "project_number": "N. progetto",
+      "rate": "Tariffa oraria",
+      "rounded_minutes": "Minuti arrotondati",
+      "status": "Stato"
+    },
+    "file": "registrazione-tempo",
+    "no": "no",
+    "sheet": "Tempo",
+    "status": {
+      "approved": "Approvato",
+      "billed": "Fatturato",
+      "draft": "Bozza",
+      "rejected": "Respinto",
+      "submitted": "Inviato"
+    },
+    "yes": "sì"
   },
   "titlePage": {
     "date": "Data",

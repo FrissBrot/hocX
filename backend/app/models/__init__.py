@@ -429,3 +429,8 @@ __all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRo
 from app.models.project_entities import Project, ProjectType  # noqa: E402 - Projekt-Kern, Migration 2000_project_core
 
 __all__ += ["Project", "ProjectType"]
+
+
+from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings  # noqa: E402 - Zeiterfassung, Migration 2010_time_tracking
+
+__all__ += ["ActivityRate", "ActivityType", "TimeEntry", "TimePeriodLock", "TimeSettings"]

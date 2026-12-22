@@ -239,7 +239,8 @@
     "accounting": "Accounting",
     "invoicing": "Invoices",
     "business_partners": "Business partners",
-    "projects": "Projects"
+    "projects": "Projects",
+    "time_tracking": "Time tracking"
   },
   "featureDescriptions": {
     "finance": "Cash book and fines",
@@ -257,7 +258,8 @@
     "accounting": "Double-entry accounting with chart of accounts, journal and annual accounts",
     "invoicing": "Create and send invoices with a Swiss QR payment slip and record payments",
     "business_partners": "Master data for debtors, creditors, customers and suppliers",
-    "projects": "Projects and events with project type, lead and linked meetings, tasks and minutes"
+    "projects": "Projects and events with project type, lead and linked meetings, tasks and minutes",
+    "time_tracking": "Time tracking on projects with activities, rates, approval and monthly lock"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",

@@ -29,6 +29,10 @@ class P(StrEnum):
     PARTNERS_MANAGE = "partners.manage"
     PROJECTS_READ = "projects.read"
     PROJECTS_MANAGE = "projects.manage"
+    TIME_TRACK = "time.track"
+    TIME_APPROVE = "time.approve"
+    TIME_READ_ALL = "time.read_all"
+    TIME_MANAGE = "time.manage"
     REPORTS_PERSONAL = "reports.personal"
     FILES_READ = "files.read"
     FILES_MANAGE = "files.manage"
@@ -89,6 +93,10 @@ CATALOG: dict[P, PermissionDef] = {
     P.PARTNERS_MANAGE: PermissionDef(area="finances", feature="business_partners", requires_mfa=False, implies=(P.PARTNERS_READ,)),
     P.PROJECTS_READ: PermissionDef(area="projects", feature="projects", requires_mfa=False, implies=()),
     P.PROJECTS_MANAGE: PermissionDef(area="projects", feature="projects", requires_mfa=False, implies=(P.PROJECTS_READ,)),
+    P.TIME_TRACK: PermissionDef(area="projects", feature="time_tracking", requires_mfa=False, implies=(P.PROJECTS_READ,)),
+    P.TIME_APPROVE: PermissionDef(area="projects", feature="time_tracking", requires_mfa=False, implies=(P.PROJECTS_READ,)),
+    P.TIME_READ_ALL: PermissionDef(area="projects", feature="time_tracking", requires_mfa=True, implies=(P.PROJECTS_READ,)),
+    P.TIME_MANAGE: PermissionDef(area="projects", feature="time_tracking", requires_mfa=True, implies=()),
     P.REPORTS_PERSONAL: PermissionDef(area="reports", feature=None, requires_mfa=False, implies=()),
     P.FILES_READ: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),
     P.FILES_MANAGE: PermissionDef(area="files", feature=None, requires_mfa=False, implies=(P.FILES_READ,)),
@@ -120,8 +128,8 @@ SCOPED_PERMISSIONS: frozenset[P] = frozenset(key for key, definition in CATALOG.
 SYSTEM_ROLE_KEYS: tuple[str, ...] = ('admin', 'president', 'writer', 'kassier', 'reader')
 SYSTEM_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
     "admin": frozenset(P),
-    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE, P.PARTNERS_READ, P.PROJECTS_READ, P.PROJECTS_MANAGE}),
-    "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE, P.PROJECTS_READ, P.PROJECTS_MANAGE}),
+    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE, P.PARTNERS_READ, P.PROJECTS_READ, P.PROJECTS_MANAGE, P.TIME_TRACK, P.TIME_APPROVE, P.TIME_READ_ALL, P.TIME_MANAGE}),
+    "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE, P.PROJECTS_READ, P.PROJECTS_MANAGE, P.TIME_TRACK, P.TIME_APPROVE}),
     "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.PARTNERS_READ, P.PARTNERS_MANAGE}),
     "reader": frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN, P.ASSISTANT_USE, P.ASSISTANT_DATA}),
 }

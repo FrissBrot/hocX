@@ -1,0 +1,30 @@
+{
+  "timeExport": {
+    "sheet": "Zeit",
+    "file": "zeiterfassung",
+    "yes": "ja",
+    "no": "nein",
+    "col": {
+      "date": "Datum",
+      "person": "Person",
+      "project_number": "Projekt-Nr.",
+      "project": "Projekt",
+      "activity": "Tätigkeit",
+      "minutes": "Minuten",
+      "rounded_minutes": "Minuten gerundet",
+      "hours": "Stunden",
+      "billable": "Verrechenbar",
+      "status": "Status",
+      "description": "Text",
+      "rate": "Satz je Stunde",
+      "amount": "Betrag"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "submitted": "Eingereicht",
+      "approved": "Freigegeben",
+      "rejected": "Zurückgewiesen",
+      "billed": "Verrechnet"
+    }
+  }
+}

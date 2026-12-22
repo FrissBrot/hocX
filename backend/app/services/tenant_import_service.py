@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}  # 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}  # 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -477,6 +477,8 @@ class TenantImportService:
         self._circle_map = self._import_circles(new_tenant.id, participant_map)
         # Projekte (1.19 P1) nach Personen, Partnern und Kreisen, vor allem, was project_id trägt (_build)
         self._project_map = self._import_projects(new_tenant.id)
+        # Zeiterfassung (1.19 P6) nach Projekten und Partnern; ältere Archive haben keine
+        self._import_time(new_tenant.id)
         cycle_config_map = self._import_simple(CycleConfig, self._t("cycle_config"), "cycle_config", {"tenant_id": new_tenant.id})
         # Stammdaten der Organisation (1.15; ältere Exporte haben keine)
         for row in self._t("tenant_organization_details")[:1]:
@@ -1087,6 +1089,122 @@ class TenantImportService:
             project_map[row.get("id")] = project.id
         self.db.commit()
         return project_map
+
+    def _import_time(self, new_tenant_id: int) -> None:
+        """Zeiterfassung (1.19 P6, ab Format 20). Tätigkeiten, Sätze, Rundung, Einträge, Monatssperren. Personen nur
+        aus diesem Import, Projekt/Partner/Tätigkeit nur über die Zuordnungen dieses Imports - nie IDs aus dem
+        Archiv. Werte prüft dieselbe Regel wie in der App (``time_math``, CHECKs); unstimmige Zeilen werden mit
+        Warnung übersprungen. Einträge vor den Sperren (der Guard verbietet Einträge in gesperrten Monaten)."""
+        from sqlalchemy.exc import DBAPIError, IntegrityError
+
+        from app.models.time_entities import TIME_STATUSES, ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings
+        from app.services import time_math, time_service
+
+        own_ids = set(self._user_id_map.values())
+
+        def person(reference: Any) -> int | None:
+            user_id = self.user_cache.id_for(reference) if reference else None
+            return user_id if user_id in own_ids else None
+
+        def ok_int(value: Any, low: int, high: int) -> bool:
+            return type(value) is int and low <= value <= high
+
+        def save(row: Any, table: str) -> bool:
+            savepoint = self.db.begin_nested()
+            try:
+                self.db.add(row)
+                self.db.flush()
+            except (IntegrityError, DBAPIError):
+                savepoint.rollback()
+                self.warnings.append(f"{table}: Zeile übersprungen (ungültige oder doppelte Angaben).")
+                return False
+            savepoint.commit()
+            return True
+
+        for row in self._t("time_settings")[:1]:
+            unit = row.get("rounding_unit") if row.get("rounding_unit") in time_math.ROUNDING_UNITS else time_math.DEFAULT_ROUNDING_UNIT
+            save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit), "time_settings")
+        projects = getattr(self, "_project_map", {})
+        partners = getattr(self, "_partner_map", {})
+        activity_map: dict[Any, int] = {}
+        for row in self._t("activity_type"):
+            try:
+                name = time_service.clean_text("name", row.get("name"), limit_key="name", required=True)
+            except time_service.TimeError:
+                self.warnings.append("activity_type: Zeile übersprungen (ungültiger Name).")
+                continue
+            rate = row.get("rate_rappen")
+            activity = ActivityType(
+                tenant_id=new_tenant_id, name=name, billable_default=bool(row.get("billable_default", True)),
+                rate_rappen=rate if ok_int(rate, 0, time_math.MAX_RATE_RAPPEN) else 0,
+                sort_index=row.get("sort_index") if ok_int(row.get("sort_index"), 0, 10000) else 0,
+                archived_at=coerce_value(ActivityType.__table__.c["archived_at"], row.get("archived_at")) if row.get("archived_at") else None,
+                created_by=person(row.get("created_by")), updated_by=person(row.get("updated_by")),
+            )
+            if save(activity, "activity_type"):
+                activity_map[row.get("id")] = activity.id
+        for row in self._t("activity_rate"):
+            activity_id = activity_map.get(row.get("activity_type_id"))
+            project_id = projects.get(row.get("project_id")) if row.get("project_id") else None
+            partner_id = partners.get(row.get("partner_id")) if row.get("partner_id") else None
+            if activity_id is None or (row.get("project_id") and project_id is None) or (row.get("partner_id") and partner_id is None) \
+                    or not ok_int(row.get("rate_rappen"), 0, time_math.MAX_RATE_RAPPEN) or not row.get("valid_from"):
+                self.warnings.append("activity_rate: Zeile übersprungen (Bezug fehlt oder ungültig).")
+                continue
+            save(ActivityRate(tenant_id=new_tenant_id, activity_type_id=activity_id, project_id=project_id, partner_id=partner_id,
+                              valid_from=coerce_value(ActivityRate.__table__.c["valid_from"], row.get("valid_from")),
+                              rate_rappen=row["rate_rappen"], created_by=person(row.get("created_by"))), "activity_rate")
+        columns = TimeEntry.__table__.c
+        for row in self._t("time_entry"):
+            project_id = projects.get(row.get("project_id"))
+            activity_id = activity_map.get(row.get("activity_type_id"))
+            minutes, unit, rounded = row.get("minutes"), row.get("rounding_unit"), row.get("rounded_minutes")
+            status = row.get("status")
+            if project_id is None or activity_id is None or status not in TIME_STATUSES or not ok_int(minutes, 1, 1440) \
+                    or unit not in time_math.ROUNDING_UNITS or not ok_int(rounded, 0, 1440) or not row.get("work_date"):
+                self.warnings.append("time_entry: Zeile übersprungen (Bezug fehlt oder ungültig).")
+                continue
+            try:
+                name = time_service.clean_text("person_name", row.get("person_name"), limit_key="name", required=True) or "?"
+                description = time_service.clean_text("description", row.get("description"), limit_key="description", multiline=True)
+                reject_reason = time_service.clean_text("reason", row.get("reject_reason"), limit_key="reason", multiline=True)
+                correction_reason = time_service.clean_text("reason", row.get("correction_reason"), limit_key="reason", multiline=True)
+            except time_service.TimeError:
+                self.warnings.append("time_entry: Zeile übersprungen (ungültige Angaben).")
+                continue
+            values = {key: coerce_value(columns[key], row.get(key)) if row.get(key) is not None else None
+                      for key in ("work_date", "start_time", "end_time", "submitted_at", "decided_at", "corrected_at", "billed_at", "created_at")}
+            # Dieselben Regeln wie die CHECKs vorab (eine verletzte Regel überspringt nur die Zeile)
+            start, end, pause = values["start_time"], values["end_time"], row.get("break_minutes")
+            span_ok = (start is None and end is None and pause is None) or (
+                start is not None and end is not None and end > start and (pause is None or ok_int(pause, 0, 1440))
+                and minutes == (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute) - (pause or 0)
+                and not (start.second or end.second))
+            status_ok = (status not in ("approved", "billed") or values["decided_at"] is not None) \
+                and ((status == "rejected") == (reject_reason is not None)) and ((status == "billed") == (values["billed_at"] is not None))
+            if rounded % unit or abs(rounded - minutes) >= unit or not span_ok or not status_ok:
+                self.warnings.append("time_entry: Zeile übersprungen (Rundung, Zeitspanne oder Status unstimmig).")
+                continue
+            entry = TimeEntry(
+                tenant_id=new_tenant_id, person_user_id=person(row.get("person_user_id")), person_name=name,
+                entered_by=person(row.get("entered_by")), project_id=project_id, activity_type_id=activity_id, minutes=minutes,
+                break_minutes=pause,
+                rounding_unit=unit, rounded_minutes=rounded, billable=bool(row.get("billable", True)),
+                rate_rappen=row.get("rate_rappen") if ok_int(row.get("rate_rappen"), 0, time_math.MAX_RATE_RAPPEN) else 0,
+                description=description, status=status, reject_reason=reject_reason,
+                correction_reason=correction_reason if values["corrected_at"] else None,
+                submitted_by=person(row.get("submitted_by")), decided_by=person(row.get("decided_by")),
+                corrected_by=person(row.get("corrected_by")), **{key: value for key, value in values.items() if value is not None},
+            )
+            if values["corrected_at"] and correction_reason is None:
+                entry.corrected_at = None
+            save(entry, "time_entry")
+        for row in self._t("time_period_lock"):
+            month = coerce_value(TimePeriodLock.__table__.c["month"], row.get("month")) if row.get("month") else None
+            if month is None:
+                continue
+            save(TimePeriodLock(tenant_id=new_tenant_id, month=month, locked_by=person(row.get("locked_by"))), "time_period_lock")
+        self.db.commit()
 
     def _import_participants(self, tenant_id: int) -> dict[int, int]:
         if self.format_version >= 4:

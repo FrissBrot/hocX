@@ -200,6 +200,40 @@
       ]
     },
     {
+      "key": "time.track",
+      "area": "projects",
+      "feature": "time_tracking",
+      "requires_mfa": false,
+      "implies": [
+        "projects.read"
+      ]
+    },
+    {
+      "key": "time.approve",
+      "area": "projects",
+      "feature": "time_tracking",
+      "requires_mfa": false,
+      "implies": [
+        "projects.read"
+      ]
+    },
+    {
+      "key": "time.read_all",
+      "area": "projects",
+      "feature": "time_tracking",
+      "requires_mfa": true,
+      "implies": [
+        "projects.read"
+      ]
+    },
+    {
+      "key": "time.manage",
+      "area": "projects",
+      "feature": "time_tracking",
+      "requires_mfa": true,
+      "implies": []
+    },
+    {
       "key": "reports.personal",
       "area": "reports",
       "feature": null,
@@ -402,7 +436,11 @@
         "attendance.manage",
         "partners.read",
         "projects.read",
-        "projects.manage"
+        "projects.manage",
+        "time.track",
+        "time.approve",
+        "time.read_all",
+        "time.manage"
       ]
     },
     {
@@ -433,7 +471,9 @@
         "assistant.data",
         "attendance.manage",
         "projects.read",
-        "projects.manage"
+        "projects.manage",
+        "time.track",
+        "time.approve"
       ],
       "max_classification": 1
     },

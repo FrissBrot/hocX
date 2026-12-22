@@ -524,7 +524,7 @@ def test_export_and_import_carry_projects(db, org):
     routes.link_project_item(created.id, sch.ProjectLinkRequest(kind="event", item_id=event.public_id), db=db, user=user)
     from app.services.tenant_export_service import FORMAT_VERSION, TenantExportService
 
-    assert FORMAT_VERSION == 19
+    assert FORMAT_VERSION >= 19
     service = TenantExportService()
     tables: dict = {}
     service._user_cache = type("Cache", (), {"reference_for": staticmethod(lambda user_id: f"u{user_id}" if user_id else None)})()

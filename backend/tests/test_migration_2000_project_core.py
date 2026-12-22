@@ -94,8 +94,10 @@ def test_seed_roles_match_catalog():
     spec = importlib.util.spec_from_file_location("m2000", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
+    later = {"time.track", "time.approve", "time.read_all", "time.manage"}
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later, role
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():

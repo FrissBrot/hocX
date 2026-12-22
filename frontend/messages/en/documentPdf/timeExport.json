@@ -1,0 +1,30 @@
+{
+  "timeExport": {
+    "sheet": "Time",
+    "file": "time-tracking",
+    "yes": "yes",
+    "no": "no",
+    "col": {
+      "date": "Date",
+      "person": "Person",
+      "project_number": "Project no.",
+      "project": "Project",
+      "activity": "Activity",
+      "minutes": "Minutes",
+      "rounded_minutes": "Minutes rounded",
+      "hours": "Hours",
+      "billable": "Billable",
+      "status": "Status",
+      "description": "Text",
+      "rate": "Rate per hour",
+      "amount": "Amount"
+    },
+    "status": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "billed": "Billed"
+    }
+  }
+}

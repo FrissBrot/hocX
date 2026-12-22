@@ -314,6 +314,24 @@
         "label": "Manage projects",
         "description": "Create, edit, close, reopen, archive and delete projects and project types."
       }
+    },
+    "time": {
+      "track": {
+        "label": "Record own time",
+        "description": "Record, change and submit your own working time on visible projects with time tracking. You always see your own entries."
+      },
+      "approve": {
+        "label": "Approve time",
+        "description": "In projects you lead or deputise: approve or reject submitted time, correct approved time with a reason and record time for people without a login. You do not approve your own time."
+      },
+      "read_all": {
+        "label": "View all time",
+        "description": "View time entries and reports of all projects visible to you and export them as an encrypted file."
+      },
+      "manage": {
+        "label": "Set up time tracking",
+        "description": "Define activities, rates and rounding, and lock or unlock months."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

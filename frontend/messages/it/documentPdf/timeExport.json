@@ -1,0 +1,30 @@
+{
+  "timeExport": {
+    "sheet": "Tempo",
+    "file": "registrazione-tempo",
+    "yes": "sì",
+    "no": "no",
+    "col": {
+      "date": "Data",
+      "person": "Persona",
+      "project_number": "N. progetto",
+      "project": "Progetto",
+      "activity": "Attività",
+      "minutes": "Minuti",
+      "rounded_minutes": "Minuti arrotondati",
+      "hours": "Ore",
+      "billable": "Fatturabile",
+      "status": "Stato",
+      "description": "Testo",
+      "rate": "Tariffa oraria",
+      "amount": "Importo"
+    },
+    "status": {
+      "draft": "Bozza",
+      "submitted": "Inviato",
+      "approved": "Approvato",
+      "rejected": "Respinto",
+      "billed": "Fatturato"
+    }
+  }
+}
