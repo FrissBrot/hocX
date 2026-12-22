@@ -634,7 +634,7 @@ def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> To
     now = datetime.now(timezone.utc)
     from app.services import fiscal_year_service
 
-    if fiscal_year_service.closed_year_for(db, tenant_id, local_date(now)) is not None:
+    if fiscal_year_service.closed_year_for(db, account.book_id, local_date(now)) is not None:
         # Heute liegt in einem (vorzeitig) abgeschlossenen Geschäftsjahr: fachlich statt am Datenbank-Trigger
         raise TodoFineError("fiscal_year_closed", "Das Geschäftsjahr ist abgeschlossen; eine Busse lässt sich darin nicht einkassieren")
     tx = FinanceTransaction(

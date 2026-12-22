@@ -501,7 +501,8 @@ class FinesRepository:
         # Datenbank-Trigger (HX001) mit einem unverständlichen Fehler ablehnt
         from app.services import fiscal_year_service
 
-        if fiscal_year_service.closed_year_for(db, tenant_id, _swiss_date(now)) is not None:
+        account_book_id = db.scalar(select(FinanceAccount.book_id).where(FinanceAccount.id == fine.account_id))
+        if account_book_id is not None and fiscal_year_service.closed_year_for(db, account_book_id, _swiss_date(now)) is not None:
             raise fiscal_year_service.FiscalYearError(
                 "Das Geschäftsjahr ist abgeschlossen; eine Busse lässt sich darin nicht einkassieren.", code="fiscal_year_closed"
             )
