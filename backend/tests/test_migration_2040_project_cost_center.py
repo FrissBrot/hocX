@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2030_project_cost_center (Projekt als Kostenstelle, 1.19 P3).
+"""Deploy-naher Migrationstest für 2040_project_cost_center (Projekt als Kostenstelle, 1.19 P3).
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (v1.17.0,
 ``1660_connector_extraction_level``) mit einem Verein, dann ``alembic upgrade head`` in EINER Transaktion. Weil es
@@ -26,7 +26,7 @@ pytestmark = pytest.mark.serial
 
 BASE_REVISION = "1660_connector_extraction_level"
 BEFORE = "2020_partner_payer_link"
-REVISION = "2030_project_cost_center"
+REVISION = "2040_project_cost_center"
 
 
 def _seed_release(engine) -> dict:

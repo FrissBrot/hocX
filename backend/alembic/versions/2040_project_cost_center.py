@@ -1,7 +1,7 @@
 """Projekt als Kostenstelle (1.19 P3, Migration B Finanzen)
 
-Revision ID: 2030_project_cost_center
-Revises: 2020_partner_payer_link
+Revision ID: 2040_project_cost_center
+Revises: 2030_kassier_reader_rights
 Create Date: 2026-12-22
 
 Bau-Prüfung ``release-1.19/projekt-modul-BAU-PRUEFUNG.md`` 2.2 «Migration B (Finanzen)» und 2.3:
@@ -47,8 +47,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "2030_project_cost_center"
-down_revision = "2020_partner_payer_link"
+revision = "2040_project_cost_center"
+down_revision = "2030_kassier_reader_rights"
 branch_labels = None
 depends_on = None
 

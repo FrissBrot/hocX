@@ -3679,7 +3679,8 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier"
       ]
     },
     "POST /api/participants": {
@@ -3761,7 +3762,8 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier"
       ]
     },
     "GET /api/participants/table/columns": {
@@ -3769,7 +3771,8 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier"
       ]
     },
     "DELETE /api/participants/{participant_id}": {
@@ -3784,7 +3787,8 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier"
       ]
     },
     "PATCH /api/participants/{participant_id}": {
@@ -3799,13 +3803,15 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier"
       ]
     },
     "GET /api/participants/{participant_id}/contact": {
       "handler": "person_contacts.get_participant_contact",
       "allowed": [
-        "admin"
+        "admin",
+        "kassier"
       ]
     },
     "PATCH /api/participants/{participant_id}/contact": {
@@ -4012,7 +4018,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/project-types": {
@@ -4060,7 +4068,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/projects": {
@@ -4084,7 +4094,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "PUT /api/projects/{project_id}": {
@@ -4092,7 +4104,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/projects/{project_id}/archive": {
@@ -4108,7 +4122,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/projects/{project_id}/close": {
@@ -4116,7 +4132,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/projects/{project_id}/links": {
@@ -4124,7 +4142,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/projects/{project_id}/links": {
@@ -4132,7 +4152,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "DELETE /api/projects/{project_id}/links/{kind}/{item_id}": {
@@ -4140,7 +4162,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/projects/{project_id}/reopen": {
@@ -4148,7 +4172,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/projects/{project_id}/restore": {
@@ -4164,7 +4190,9 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "DELETE /api/protocol-element-blocks/{protocol_element_block_id}": {
@@ -5101,7 +5129,8 @@
       "allowed": [
         "admin",
         "president",
-        "writer"
+        "writer",
+        "kassier"
       ]
     },
     "GET /api/search-synonyms": {
