@@ -2810,21 +2810,21 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#41",
+   "id": "finanzen#projekt-kostenstelle#41",
    "page": "benutzer/finanzen/",
-   "anchor": "rechnungen",
+   "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
-   "heading": "Rechnungen",
-   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adresse, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplante",
+   "heading": "Projekt als Kostenstelle",
+   "text": "Neben Termin und Aufgabenpaket kann eine Buchung ein Projekt tragen – eine dritte, eigene Kostenstelle. Das Feld erscheint nur, wenn deine Organisation Projekte gebucht hat und du Projekte sehen darfst (Recht «Projekte ansehen»).\nBeim Buchen. In der Buchungsmaske der Kasse wählst du optional unter Projekt ein Projekt; die Suche findet es über den Titel oder die Projektnummer. Im Journal hat jede Zeile eine Spalte Projekt. Es erscheinen nur Projekte, die du sehen darfst und die nicht abgeschlossen oder abgebrochen sind; mit Kein Projekt löst du die Zuordnung. Ein Storno trägt automatisch dasselbe Projekt wie die Buchung, die es aufhebt.\nVorschlag aus dem Termin. Wählst du einen Termin, der zu einem Projekt gehört, und ist noch kein Projekt gewählt, schlägt hocX dessen Projekt vor («Vom Termin vorgeschlagen – wird mit der Buchung gespeichert.»). Du kannst den Vorschlag ändern oder entfernen. hocX rechnet eine Buchung nie still über den Termin einem Projekt zu: massgebend ist nur, was im Feld Projekt steht.\nWas zum Projekt zählt. Zum Projekt zählen alle Ertrags- und Aufwandbuchungen mit diesem Projekt – aus dem Kassenbuch und aus dem Journal, je Buch und Geschäftsjahr. Eine Buchung mi",
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#42",
+   "id": "finanzen#projekt-kostenstelle#42",
    "page": "benutzer/finanzen/",
-   "anchor": "rechnungen",
+   "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
-   "heading": "Rechnungen",
-   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Fa",
+   "heading": "Projekt als Kostenstelle",
+   "text": "t Termin und Projekt zählt genau einmal. Buchungen auf einen Termin des Projekts ohne Projekt zählen nicht mit; hocX weist in der Projektrechnung darauf hin, ebenso auf Buchungen, deren Termin zu einem anderen Projekt gehört. Das Budget des Projekts ist die Summe der Projektbudgets seiner Termine plus das Budget, das am Projekt selbst erfasst ist.\nSperren. In einem abgeschlossenen Geschäftsjahr lässt sich das Projekt einer Buchung nicht mehr ändern, ebenso wenig an einer Journalbuchung (dort über ein Storno). Ein Projekt mit Buchungen oder Rechnungen lässt sich nicht löschen, nur abschliessen oder abbrechen.",
    "part": 1
   },
   {
@@ -2833,11 +2833,29 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adresse, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplante",
+   "part": 0
+  },
+  {
+   "id": "finanzen#rechnungen#44",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Fa",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#45",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
    "text": "ktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
    "part": 2
   },
   {
-   "id": "finanzen#beitraege#44",
+   "id": "finanzen#beitraege#46",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2846,7 +2864,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#45",
+   "id": "finanzen#beitraege#47",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2855,7 +2873,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#46",
+   "id": "finanzen#beitraege#48",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2864,7 +2882,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#47",
+   "id": "finanzen#bankabgleich#49",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2873,7 +2891,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#48",
+   "id": "finanzen#erinnerungen#50",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -2882,7 +2900,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#49",
+   "id": "finanzen#kassenuebergabe#51",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -2891,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#50",
+   "id": "finanzen#zahlungsauftraege#52",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -2900,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#51",
+   "id": "finanzen#zahlungsauftraege#53",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

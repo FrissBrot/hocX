@@ -628,6 +628,16 @@ async def publication_consistency_loop() -> None:
     await run_advisory_locked_loop(name="publication_consistency", interval_seconds=24 * 60 * 60, task=publication.run_consistency_job)
 
 
+async def finance_project_consistency_loop() -> None:
+    """Projekt-Kostenstelle (1.19 P3, services/project_finance_service.py): tägliche Prüfung der Invarianten
+    je Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
+    from app.services import project_finance_service
+
+    await run_advisory_locked_loop(
+        name="finance_project_consistency", interval_seconds=24 * 60 * 60, task=project_finance_service.run_consistency_job
+    )
+
+
 async def contact_history_purge_loop() -> None:
     """Verlauf der Kontaktdaten (1.17, P1, services/person_contact_service.py): täglich Verlaufszeilen
     älter als die Frist der Organisation löschen. Ab Werk ist keine Frist gesetzt (unbegrenzt), dann
@@ -824,6 +834,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     circle_source_sync_loop,
     list_assignment_sync_loop,
     publication_consistency_loop,
+    finance_project_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

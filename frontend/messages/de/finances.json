@@ -1151,6 +1151,14 @@
     "inactiveOption": "{label} (inaktiv)",
     "hidden": "Aufgabenpaket nicht sichtbar"
   },
+  "projects": {
+    "label": "Projekt",
+    "none": "Kein Projekt",
+    "searchPlaceholder": "Projekt suchen (Titel oder Nummer) …",
+    "noMatches": "Keine Projekte gefunden.",
+    "hidden": "Projekt nicht sichtbar",
+    "suggested": "Vom Termin vorgeschlagen – wird mit der Buchung gespeichert."
+  },
   "reports": {
     "lead": "Bilanz, Erfolgsrechnung und Gesamtsicht.",
     "tabBalance": "Bilanz",
@@ -1778,12 +1786,14 @@
     "colAccount": "Konto",
     "colEvent": "Termin",
     "colTaskPackage": "Aufgabenpaket",
+    "colProject": "Projekt",
     "colDebit": "Soll",
     "colCredit": "Haben",
     "colRemove": "Zeile entfernen",
     "accountPlaceholder": "Konto wählen",
     "eventNone": "Kein Termin",
     "taskPackageNone": "Kein Aufgabenpaket",
+    "projectNone": "Kein Projekt",
     "sollHelpTopic": "Was heisst Soll?",
     "sollHelp": "Soll steht links: wohin das Geld fliesst (z. B. ein Kauf erhöht den Aufwand oder das Vermögen).",
     "habenHelpTopic": "Was heisst Haben?",
@@ -1806,6 +1816,7 @@
       "account_is_group": "Gruppen tragen keine Buchungen.",
       "fiscal_year_closed": "Das Datum liegt in einem abgeschlossenen Geschäftsjahr.",
       "account_not_found": "Ein gewähltes Konto gibt es nicht.",
+      "project_not_found": "Projekt nicht gefunden oder nicht mehr wählbar.",
       "too_few_lines": "Eine Buchung braucht mindestens zwei Zeilen.",
       "already_reversed": "Diese Buchung ist bereits storniert."
     }

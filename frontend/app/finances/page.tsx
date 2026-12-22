@@ -48,6 +48,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
             readOnly={featureAccess(session, "finance") === "read_only"}
             openFineCount={openFineCount}
             books={books}
+            showProjects={can(session, "projects.read") && featureAccess(session, "projects") === "full"}
           />
         }
       />

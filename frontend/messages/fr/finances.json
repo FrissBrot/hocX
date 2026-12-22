@@ -1151,6 +1151,14 @@
     "inactiveOption": "{label} (inactif)",
     "hidden": "Paquet de tâches non visible"
   },
+  "projects": {
+    "label": "Projet",
+    "none": "Aucun projet",
+    "searchPlaceholder": "Rechercher un projet (titre ou numéro) …",
+    "noMatches": "Aucun projet trouvé.",
+    "hidden": "Projet non visible",
+    "suggested": "Proposé par l’événement – enregistré avec l’écriture."
+  },
   "reports": {
     "lead": "Bilan, compte de résultat et vue d’ensemble.",
     "tabBalance": "Bilan",
@@ -1778,12 +1786,14 @@
     "colAccount": "Compte",
     "colEvent": "Événement",
     "colTaskPackage": "Paquet de tâches",
+    "colProject": "Projet",
     "colDebit": "Débit",
     "colCredit": "Crédit",
     "colRemove": "Supprimer la ligne",
     "accountPlaceholder": "Choisir un compte",
     "eventNone": "Aucun événement",
     "taskPackageNone": "Aucun paquet de tâches",
+    "projectNone": "Aucun projet",
     "sollHelpTopic": "Que signifie débit ?",
     "sollHelp": "Le débit est à gauche : où va l’argent (p. ex. un achat augmente la charge ou l’actif).",
     "habenHelpTopic": "Que signifie crédit ?",
@@ -1806,6 +1816,7 @@
       "account_is_group": "Les groupes ne portent pas d’écritures.",
       "fiscal_year_closed": "La date est dans un exercice clôturé.",
       "account_not_found": "Un compte choisi n’existe pas.",
+      "project_not_found": "Projet introuvable ou plus sélectionnable.",
       "too_few_lines": "Une écriture a besoin d’au moins deux lignes.",
       "already_reversed": "Cette écriture est déjà extournée."
     }

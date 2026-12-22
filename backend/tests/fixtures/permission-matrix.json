@@ -2853,6 +2853,33 @@
         "kassier"
       ]
     },
+    "GET /api/finance/project-options": {
+      "handler": "finance.list_project_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/projects/{project_id}/financials": {
+      "handler": "finance_project_finances.read_project_finances",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/projects/{project_id}/lines": {
+      "handler": "finance_project_finances.list_project_lines",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "POST /api/finance/receipts/scan": {
       "handler": "finance_receipts.scan_receipt",
       "allowed": [

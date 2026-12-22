@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Kasse: Projekt als Kostenstelle.** Buchungen im Kassenbuch und Journalzeilen können neben Termin und Aufgabenpaket ein Projekt tragen (Feld **Projekt**, Suche über Titel oder Nummer, nur sichtbare und laufende Projekte). Wählst du einen Termin, der zu einem Projekt gehört, schlägt hocX dessen Projekt vor; gespeichert wird nur, was im Feld steht. Je Projekt rechnet hocX Budget (Projektbudgets der Termine plus Budget am Projekt), Ist und Abweichung je Buch und Geschäftsjahr, unabhängig nachgerechnet und ohne Doppelzählung mit Termin und Aufgabenpaket; Buchungen auf Termine des Projekts ohne Projekt meldet hocX, statt sie still mitzuzählen. In abgeschlossenen Jahren und an Journalbuchungen bleibt das Projekt gesperrt; ein Projekt mit Buchungen oder Rechnungen lässt sich nur abschliessen, nicht löschen. Ein täglicher Prüflauf meldet Abweichungen, ohne etwas zu ändern. Die Ansicht «Finanzen» in der Projektakte folgt mit der Projekt-Oberfläche.

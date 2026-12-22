@@ -2603,6 +2603,7 @@ class FinanceTransaction(Base, TimestampMixin):
         Index("idx_finance_transaction_account", "account_id", "transaction_date"),
         Index("idx_finance_transaction_event", "event_id", "transaction_date", postgresql_where=text("event_id IS NOT NULL")),
         Index("idx_finance_transaction_task_package", "task_package_id", "transaction_date", postgresql_where=text("task_package_id IS NOT NULL")),
+        Index("idx_finance_transaction_project", "project_id", "transaction_date", postgresql_where=text("project_id IS NOT NULL")),
         Index("idx_finance_transaction_book", "book_id", "transaction_date"),
         Index("idx_finance_transaction_transfer_group", "transfer_group", postgresql_where=text("transfer_group IS NOT NULL")),
     )
@@ -2626,6 +2627,10 @@ class FinanceTransaction(Base, TimestampMixin):
     # eine Buchung kann einen Termin UND/ODER ein Aufgabenpaket tragen (unabhängige Kostenobjekte). Reine
     # Verknüpfung; das Ist je Aufgabenpaket rechnet task_package_budget_service aus den Hauptbuch-Zeilen.
     task_package_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("task_package.id", ondelete="SET NULL"))
+    # Projekt als dritte Kostenstelle (1.19 P3, Migration 2030): FK ohne Löschaktion, Mandant des Kontos per
+    # Trigger (hocx_finance_tx_project). Einzige Quelle der Projektrechnung (project_finance_service), nie
+    # zusätzlich über den Termin; nie geändert in einem abgeschlossenen Jahr oder an einer Journalbuchung.
+    project_id: Mapped[int | None] = mapped_column(BigInteger)
     # Hauptbuch 1.13 (0860): Kategorie = Gegenkonto (Ertrag/Aufwand/Umbuchung). Ohne Kategorie bucht
     # der Trigger auf «Übrige Einnahmen/Ausgaben».
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
@@ -2856,6 +2861,7 @@ class LedgerLine(Base):
         Index("idx_ledger_line_tenant", "tenant_id"),
         Index("idx_ledger_line_book", "book_id"),
         Index("idx_ledger_line_task_package", "task_package_id", postgresql_where=text("task_package_id IS NOT NULL")),
+        Index("idx_ledger_line_project", "project_id", postgresql_where=text("project_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2872,6 +2878,9 @@ class LedgerLine(Base):
     event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
     # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b, Migration 1890).
     task_package_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("task_package.id", ondelete="SET NULL"))
+    # Projekt einer Journalzeile (1.19 P3, Migration 2030): FK (tenant_id, project_id), nie an der Spiegelzeile
+    # einer einfachen Buchung (dort auf finance_transaction, Trigger hocx_ledger_line_project).
+    project_id: Mapped[int | None] = mapped_column(BigInteger)
     text: Mapped[str | None] = mapped_column(Text)
 
 

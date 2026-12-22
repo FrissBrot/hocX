@@ -416,6 +416,10 @@
         "title": "Anwesenheit an Terminen nachführen",
         "description": "Alle 15 Minuten: führt die Listen offener Termine mit Anwesenheit nach (Kreise, Rollen, Ein- und Austritte, Vorgaben). Lesende Ansichten zeigen neu Eingeladene bis dahin schon an."
       },
+      "finance_project_consistency": {
+        "title": "Prüfung der Projekt-Kostenstelle",
+        "description": "Prüft täglich je Organisation, ob Buchungen und Journalzeilen ihr Projekt widerspruchsfrei tragen (eine Quelle je Betrag, Projekt im eigenen Mandanten). Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
+      },
       "publication_consistency": {
         "title": "Prüfung der Veröffentlichungen",
         "description": "Prüft täglich alle Veröffentlichungen und zieht zurück, was nicht mehr «öffentlich» sein darf (z. B. Bussen nach dem Abschluss, höher gestufter Zusammenhang einer Datei). Meldet es der Person, die veröffentlicht hat."

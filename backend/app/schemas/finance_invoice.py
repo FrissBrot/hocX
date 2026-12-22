@@ -52,6 +52,9 @@ class InvoiceCreate(BaseModel):
     currency: Currency = "CHF"
     message: Message | None = None
     event_id: uuid.UUID | None = None
+    # Projekt als Kostenstelle (1.19 P3): fliesst beim Ausstellen/Zahlen auf die Ertrags-Buchungen; nur sichtbare,
+    # nicht beendete Projekte (sonst 404). Nach dem Ausstellen eingefroren (HX006).
+    project_id: uuid.UUID | None = None
     # Geplantes Rechnungsdatum (Entwurf); beim Ausstellen zu issue_date, Fallback heute.
     draft_issue_date: date | None = None
     lines: list[InvoiceLineWrite] = Field(min_length=1, max_length=200)
@@ -76,6 +79,8 @@ class InvoiceUpdate(BaseModel):
     message: Message | None = None
     event_id: uuid.UUID | None = None
     clear_event: bool = False
+    project_id: uuid.UUID | None = None
+    clear_project: bool = False
     # Geplantes Rechnungsdatum (Entwurf). ``set_draft_issue_date`` true + None setzt es zurück.
     draft_issue_date: date | None = None
     set_draft_issue_date: bool = False
@@ -198,6 +203,9 @@ class InvoiceRead(BaseModel):
     reference_type: ReferenceType
     message: str | None
     event_id: uuid.UUID | None
+    # Projekt (1.19 P3): ID immer, Titel nur für sichtbare Projekte
+    project_id: uuid.UUID | None = None
+    project_title: str | None = None
     reminder_level: int
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]

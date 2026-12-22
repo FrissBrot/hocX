@@ -1151,6 +1151,14 @@
     "inactiveOption": "{label} (inattivo)",
     "hidden": "Pacchetto di compiti non visibile"
   },
+  "projects": {
+    "label": "Progetto",
+    "none": "Nessun progetto",
+    "searchPlaceholder": "Cerca progetto (titolo o numero) …",
+    "noMatches": "Nessun progetto trovato.",
+    "hidden": "Progetto non visibile",
+    "suggested": "Proposto dall’evento – salvato con la registrazione."
+  },
   "reports": {
     "lead": "Bilancio, conto economico e vista d’insieme.",
     "tabBalance": "Bilancio",
@@ -1778,12 +1786,14 @@
     "colAccount": "Conto",
     "colEvent": "Evento",
     "colTaskPackage": "Pacchetto di compiti",
+    "colProject": "Progetto",
     "colDebit": "Dare",
     "colCredit": "Avere",
     "colRemove": "Rimuovi riga",
     "accountPlaceholder": "Scegli conto",
     "eventNone": "Nessun evento",
     "taskPackageNone": "Nessun pacchetto di compiti",
+    "projectNone": "Nessun progetto",
     "sollHelpTopic": "Cosa significa dare?",
     "sollHelp": "Il dare è a sinistra: dove va il denaro (es. un acquisto aumenta il costo o l’attivo).",
     "habenHelpTopic": "Cosa significa avere?",
@@ -1806,6 +1816,7 @@
       "account_is_group": "I gruppi non portano registrazioni.",
       "fiscal_year_closed": "La data è in un esercizio chiuso.",
       "account_not_found": "Un conto scelto non esiste.",
+      "project_not_found": "Progetto non trovato o non più selezionabile.",
       "too_few_lines": "Una registrazione richiede almeno due righe.",
       "already_reversed": "Questa registrazione è già stornata."
     }

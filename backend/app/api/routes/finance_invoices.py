@@ -30,6 +30,7 @@ from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.documents import invoice_pdf
+from app.models.project_entities import Project
 from app.models.entities import (
     Event,
     FinanceBook,
@@ -41,7 +42,7 @@ from app.models.entities import (
     PersonContact,
 )
 from app.schemas import finance_invoice as sch
-from app.services import finance_book_service, invoice_service, person_contact_service, public_id_service, qr_bill
+from app.services import finance_book_service, finance_project_service, invoice_service, person_contact_service, public_id_service, qr_bill
 from app.services.audit_service import AuditService
 from app.services.participant_service import ParticipantService
 
@@ -195,6 +196,8 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         reference_type=invoice.reference_type,
         message=invoice.message,
         event_id=_pub(db, Event, invoice.event_id),
+        project_id=_pub(db, Project, invoice.project_id),
+        project_title=_project_title(db, user, invoice.project_id),
         reminder_level=invoice.reminder_level,
         lines=[
             sch.InvoiceLineRead(
@@ -451,6 +454,22 @@ def _line_inputs(lines: list[sch.InvoiceLineWrite]) -> list[dict]:
     ]
 
 
+def _project_title(db: Session, user: CurrentUser, project_id: int | None) -> str | None:
+    if project_id is None:
+        return None
+    label = finance_project_service.project_labels(db, user, {project_id}).get(project_id)
+    return label.title if label is not None else None
+
+
+def _project_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
+    """Projekt einer Rechnung (1.19 P3): nur sichtbare, nicht beendete Projekte (finance_project_service);
+    fremd, unbekannt oder nicht sichtbar = dieselbe 404. Das bisherige Projekt des Entwurfs bleibt erlaubt."""
+    found, internal_id = finance_project_service.resolve_project_for_booking(db, user, public_id, current_id=current_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return internal_id
+
+
 @router.post("/finance/invoices", response_model=sch.InvoiceRead, status_code=201)
 def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None, Query()] = None,
                    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
@@ -460,6 +479,7 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
         _require_partner_right(user)
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book, create=True)
+    project_internal_id = _project_id(db, user, payload.project_id)
     try:
         invoice = invoice_service.create_draft(
             db, tenant_id=tenant_id, book_id=book_id, actor_user_id=user.user_id,
@@ -468,6 +488,7 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             currency=payload.currency, message=payload.message, event_public_id=payload.event_id,
             line_inputs=_line_inputs(payload.lines), draft_issue_date=payload.draft_issue_date,
+            project_id=project_internal_id,
         )
         audit.log(db, action="finance_invoice.created", actor=user, entity_type="invoice",
                   entity_id=invoice.id, details={"book_id": str(book)}, commit=False)
@@ -493,6 +514,11 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
         _require_partner_right(user)
     invoice = _invoice_or_404(db, user, invoice_id)
     previous_partner = invoice.partner_id
+    project_set = payload.clear_project or payload.project_id is not None
+    project_internal_id = (
+        None if payload.clear_project or not project_set
+        else _project_id(db, user, payload.project_id, current_id=invoice.project_id)
+    )
     try:
         invoice_service.update_draft(
             db, invoice, actor_user_id=user.user_id, message=payload.message,
@@ -502,9 +528,11 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
             recipient_partner_public_id=payload.recipient_partner_id,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             draft_issue_date=payload.draft_issue_date, set_draft_issue_date=payload.set_draft_issue_date,
+            project_id=project_internal_id, set_project=project_set,
         )
         audit.log(db, action="finance_invoice.updated", actor=user, entity_type="invoice",
-                  entity_id=invoice.id, commit=False)
+                  entity_id=invoice.id, commit=False,
+                  details={"project_id": str(payload.project_id) if payload.project_id and not payload.clear_project else None} if project_set else None)
         if invoice.partner_id is not None and invoice.partner_id != previous_partner:
             _audit_partner_set(db, user, invoice)
         db.commit()

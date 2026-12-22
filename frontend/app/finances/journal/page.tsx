@@ -38,6 +38,7 @@ export default async function FinanceJournalPage({ searchParams }: { searchParam
         initialAccountFilter={params.account ?? null}
         currency={session.current_tenant?.finance_currency ?? "CHF"}
         canWrite={can(session, "finances.manage") && access === "full"}
+        showProjects={can(session, "projects.read") && featureAccess(session, "projects") === "full"}
       />
     </AppShell>
   );

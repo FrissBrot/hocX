@@ -34,6 +34,7 @@ from app.models.entities import (
     TaskPackage,
     Tenant,
 )
+from app.models.project_entities import Project
 from app.services import journal_math, public_id_service
 from app.services.ledger_service import LedgerError
 
@@ -54,6 +55,9 @@ class _ResolvedLine:
     text: str | None
     event_internal_id: int | None
     task_package_internal_id: int | None = None
+    # Projekt als dritte Kostenstelle (1.19 P3): auf der Journalzeile UND der Geldkonto-Buchung (Kassenbuch-
+    # Saldo); die Projektrechnung liest nur die Zeile (die Geldkonto-Buchung hat keinen eigenen Hauptbuch-Eintrag)
+    project_internal_id: int | None = None
 
 
 def _tenant_currency(db: Session, tenant_id: int) -> str:
@@ -91,6 +95,18 @@ def _resolve_task_package(db: Session, tenant_id: int, public_id: uuid.UUID | No
     return internal
 
 
+def _resolve_project(db: Session, tenant_id: int, public_id: uuid.UUID | None) -> int | None:
+    """Projekt (Kostenstelle, 1.19 P3) einer Journalzeile mandanten-scoped auflösen; fremd oder unbekannt =
+    dieselbe Ablehnung wie ein ungültiger Wert. Die Sicht aufs Projekt prüft die Route zusätzlich
+    (``finance_project_service``)."""
+    if public_id is None:
+        return None
+    internal = public_id_service.resolve_internal_id(db, Project, public_id, tenant_id=tenant_id)
+    if internal is None:
+        raise LedgerError("Projekt nicht gefunden", code="project_not_found")
+    return internal
+
+
 def _prepare_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> tuple[list[_ResolvedLine], str]:
     """Zeilen auflösen und prüfen: Konten im Buch, keine Gruppen, eine Währung, Soll = Haben.
 
@@ -112,6 +128,7 @@ def _prepare_lines(db: Session, tenant_id: int, book_id: int, lines: list) -> tu
                 account=account, debit_rappen=int(line.debit_rappen), credit_rappen=int(line.credit_rappen),
                 currency=currency, text=line.text or None, event_internal_id=_resolve_event(db, tenant_id, line.event_id),
                 task_package_internal_id=_resolve_task_package(db, tenant_id, getattr(line, "task_package_id", None)),
+                project_internal_id=_resolve_project(db, tenant_id, getattr(line, "project_id", None)),
             )
         )
     if len(money_currencies) > 1:
@@ -142,7 +159,8 @@ def _write_entry(
             LedgerLine(
                 tenant_id=tenant_id, book_id=book_id, entry_id=entry.id, ledger_account_id=line.account.id,
                 debit_rappen=line.debit_rappen, credit_rappen=line.credit_rappen, currency=line.currency,
-                event_id=line.event_internal_id, task_package_id=line.task_package_internal_id, text=line.text,
+                event_id=line.event_internal_id, task_package_id=line.task_package_internal_id,
+                project_id=line.project_internal_id, text=line.text,
             )
         )
         if line.account.finance_account_id is not None:
@@ -157,6 +175,7 @@ def _write_entry(
                         transaction_date=entry_date,
                         event_id=line.event_internal_id,
                         task_package_id=line.task_package_internal_id,
+                        project_id=line.project_internal_id,
                         journal_entry_id=entry.id,
                     )
                 )
@@ -205,6 +224,8 @@ def reverse_journal(db: Session, tenant_id: int, book_id: int, *, actor_user_id:
             debit_rappen=line.credit_rappen, credit_rappen=line.debit_rappen,
             currency=line.currency, text=line.text, event_internal_id=line.event_id,
             task_package_internal_id=getattr(line, "task_package_id", None),
+            # Storno zählt zum selben Projekt: die Projektrechnung gleicht sich aus
+            project_internal_id=line.project_id,
         )
         for line in lines
     ]
