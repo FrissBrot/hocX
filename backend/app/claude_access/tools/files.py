@@ -1,5 +1,6 @@
 """Werkzeuge «Dateien»: Suche, Volltext in Dateitexten (1.17, Paket W) und extrahierter Text (nie die
-Originaldatei). Stufe je Datei, höchstens die des Kanals («intern»)."""
+Originaldatei). Seit 1.19 (Entscheid 22.12.2026) auch der erkannte Text von Bildern aus Dateien/Abgaben
+(nie das Bild, nie Fotos der Galerie; Regeln in ``sources/files.py``). Stufe je Datei, höchstens die des Kanals («intern»)."""
 from __future__ import annotations
 
 import uuid
@@ -85,9 +86,10 @@ class FileTextInput(BaseModel):
 @tool(
     name="file_get_text", group="files", channels=("connector", "assistant"), title="hocX: Text einer Datei", area="files", permission=P.FILES_READ, input_model=FileTextInput,
     description=(
-        "Liefert den extrahierten Text eines Dokuments (PDF, Word, Excel …), höchstens 50 000 Zeichen je Aufruf; mit offset "
+        "Liefert den extrahierten Text eines Dokuments (PDF, Word, Excel …) oder den erkannten Text eines Bildes aus "
+        "Dateien/Abgaben (Texterkennung), höchstens 50 000 Zeichen je Aufruf; mit offset "
         "weiterlesen (next_offset). Namen je nach Verbindung maskiert. Ohne Text (z. B. gescanntes PDF ohne Texterkennung) "
-        "kommt nur der Status. Die Originaldatei selbst ist nie abrufbar."
+        "kommt nur der Status. Die Originaldatei bzw. das Bild selbst ist nie abrufbar."
     ),
     assistant_description=(
         "Text eines Dokuments lesen (file_id aus files_search oder file_text_search). Für Regeln, Zeiten, Listen und "
@@ -131,13 +133,15 @@ class FileTextSearchInput(BaseModel):
     name="file_text_search", group="files", channels=("connector", "assistant"), title="hocX: In Dateitexten suchen",
     area="files", permission=P.FILES_READ, input_model=FileTextSearchInput,
     description=(
-        "Volltextsuche im extrahierten Text der Dokumente (PDF, Word, Excel …, gescannte PDFs per lokaler Texterkennung), die "
+        "Volltextsuche im extrahierten Text der Dokumente (PDF, Word, Excel …, gescannte PDFs und Bilder aus Dateien/Abgaben "
+        "per lokaler Texterkennung, keine Fotos der Galerie), die "
         "diese Verbindung freigibt, neueste zuerst. Alle Wörter von query müssen vorkommen. Jeder Treffer: Datei (ID, Name, "
         "Datum), ein kurzer Auszug und texterkennung (true = erkannter Text, Lesefehler möglich). Bei "
         "Namensmaskierung Personen nur als Platzhalter («Person 3») suchen. Weiterlesen mit file_get_text."
     ),
     assistant_description=(
-        "Stichwortsuche im Text aller Dokumente (Reglemente, Packliste, Elternbriefe, Jahresberichte). Erstes "
+        "Stichwortsuche im Text aller Dokumente (Reglemente, Packliste, Elternbriefe, Jahresberichte) und im erkannten "
+        "Text hochgeladener Bilder (fotografierte Aushänge, Scans). Erstes "
         "Werkzeug für Fragen wie «Was gilt im Lager …», «Was muss ins Gepäck», «Was steht im Elternbrief». 1 bis 2 "
         "Stichwörter, die wörtlich im Dokument stehen dürften; findet hocX mit allen Wörtern nichts, sucht es einzeln "
         "weiter. Beispiele: «Wann ist im Lager Nachtruhe?» -> query=«Nachtruhe»; «Brauchen die Kinder einen "
@@ -156,7 +160,7 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
         {"datei": {"id": str(hit.file_id), "name": masker.mask(hit.name) if masker else hit.name,
                    "datum": hit.created_at.date().isoformat() if hit.created_at else None},
          "auszug": excerpt(hit.text, locate, masker=masker),
-         # Text aus Texterkennung (gescanntes PDF): Lesefehler möglich, Zahlen im Zweifel nachfragen
+         # Text aus Texterkennung (gescanntes PDF, Bild aus Dateien/Abgaben): Lesefehler möglich, Zahlen im Zweifel nachfragen
          "texterkennung": hit.ocr_applied,
          # Quelle (W9; Quellen-Chip des Assistenten): Dateiname, Datum, Dateiseite der App
          "quelle": source_ref(masker.mask(hit.name) if masker else hit.name, hit.created_at.date() if hit.created_at else None,

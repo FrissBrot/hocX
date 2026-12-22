@@ -1,0 +1,6 @@
+---
+rubrik: Geändert
+---
+- **Kassier sieht Kontaktdaten.** Die Standardrolle Kassier bekommt «Kontaktdaten ansehen» (Adresse, Telefon, Geburtsdatum), damit Rechnungen an Adressen ausserhalb der Mitgliederliste möglich sind. Das Recht schliesst «Personen ansehen» ein und verlangt weiterhin zweiten Faktor und Passkey: Konten mit der Rolle Kassier ohne Passkey richten ihn bei der nächsten Anmeldung ein (feste Regel für Rechte mit MFA-Pflicht, ohne Frist). Eigene Rollen bleiben unverändert.
+- **Projekte für Kassier und Leser, Projektleitung bearbeitet ihr Projekt.** Die Standardrollen Kassier und Leser bekommen «Projekte ansehen». Leitung und Stellvertretung eines Projekts dürfen es mit «Projekte ansehen» bearbeiten (Angaben, Status, Abschliessen/Abbrechen/Wiederöffnen, Verknüpfungen, Stufe nur erhöhen); Löschen, Archivieren, Leitung, Projektart und Kreis ändern sowie Projektarten verwalten bleiben bei «Projekte verwalten».
+- **Bildtext im Bereich Dateien.** Claude-Connector und Assistent finden den per Texterkennung gelesenen Text von Bildern aus Dateien und Abgaben jetzt auch über die Dateiwerkzeuge (Volltextsuche, Text lesen) – nur den Text, nie das Bild, nie Fotos der Galerie, mit denselben Rechten und Stufen wie in hocX.

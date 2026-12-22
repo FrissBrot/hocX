@@ -818,5 +818,7 @@ def test_time_math_constants_match_migration():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.MAX_RATE_RAPPEN == time_math.MAX_RATE_RAPPEN
+    # Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
+    later_for_role = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later_for_role.get(role, set()), role

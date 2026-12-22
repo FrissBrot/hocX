@@ -494,7 +494,10 @@
         "assistant.use",
         "assistant.data",
         "partners.read",
-        "partners.manage"
+        "partners.manage",
+        "participants.read",
+        "participants.contact_details",
+        "projects.read"
       ],
       "max_classification": 2
     },
@@ -505,7 +508,8 @@
         "meetings.read",
         "todos.complete_own",
         "assistant.use",
-        "assistant.data"
+        "assistant.data",
+        "projects.read"
       ],
       "max_classification": 1
     }

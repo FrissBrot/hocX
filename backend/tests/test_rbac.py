@@ -54,7 +54,8 @@ LEGACY = {
     "document_edit_templates": ({"writer", "admin"}, "document_designer"),
     "document_publish": ({"admin"}, None),
     "document_personal_data": ({"writer", "admin"}, None),
-    "requires_mfa": ({"admin"}, None),
+    # Seit 2030_kassier_reader_rights (Entscheid 22.12.2026) hat der Kassier das MFA-Recht «Kontaktdaten ansehen»
+    "requires_mfa": ({"admin", "kassier"}, None),
 }
 
 # Abbildung auf die neuen Berechtigungen (docs/RBAC_ARCHITECTURE_PROPOSAL.md, E.2).
@@ -231,7 +232,7 @@ def test_no_privilege_escalation_via_role_assignment_or_role_editing(db):
     tenant, _admin = _tenant_with_admin(db, "RBAC Eskalation")
     # Hat die Rechte der Standardrolle reader (die das neue Mitglied schon hat), aber nicht mehr.
     manager = _actor(db, _user_manager(db, tenant, "meetings.read", "finances.read", "submissions.read", "todos.complete_own", "assistant.use",
-                                                  "assistant.data"))
+                                                  "assistant.data", "projects.read"))
     member = make_app_user(db, email="rbac-esc-member@example.com", tenant_id=tenant.id)
 
     for attempt in (

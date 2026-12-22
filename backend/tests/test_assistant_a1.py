@@ -36,6 +36,8 @@ def fake_provider(monkeypatch):
 # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
 # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
+# Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
+LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}  # 2030_kassier_reader_rights
 
 
 def _user(db, app_user):
@@ -301,7 +303,7 @@ def test_seed_roles_match_catalog():
             continue
         # attendance.manage kam später dazu (1200_event_attendance, eigener Vergleich dort)
         # attendance.manage (1200) und assistant.data (1620) kamen später dazu (eigene Vergleiche dort)
-        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage", "assistant.data"} - PARTNER_KEYS, role
+        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage", "assistant.data"} - PARTNER_KEYS - LATER_2030.get(role, set()), role
 
 
 def test_ui_locate_filters_by_permission(db):

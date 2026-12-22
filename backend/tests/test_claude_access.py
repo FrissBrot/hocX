@@ -777,6 +777,9 @@ def test_protocol_finance_blocks_never_rendered(db, club):
     # Kassier darf vertrauliche Inhalte sehen und ist darum MFA-pflichtig (1.15) - ohne Faktor
     # kein Connector (policy.resolve)
     db.add(UserMfaFactor(user_id=kassier.id, factor_type="totp", label="Test", secret_encrypted="x", totp_last_counter=0))
+    # Seit 2030 (Kassier mit «Kontaktdaten ansehen», requires_passkey) zusätzlich Passkey-Pflicht
+    db.add(UserMfaFactor(user_id=kassier.id, factor_type="webauthn", webauthn_credential_id="c" + uuid.uuid4().hex,
+                         webauthn_public_key_pem="pem", webauthn_rp_id="localhost", webauthn_sign_count=0))
 
     db.add(ClaudeAccessUser(user_id=kassier.id, tenant_id=club["tenant"].id, state="allowed"))
     db.flush()

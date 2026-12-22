@@ -78,23 +78,25 @@ def _patch(db, org, person, user=None, **values):
 # ── Rechte ───────────────────────────────────────────────────────────────
 
 
-def test_permission_requires_mfa_only_admin_and_not_implied_by_manage():
+def test_permission_requires_mfa_admin_and_kassier_and_not_implied_by_manage():
     definition = CATALOG[P.PARTICIPANTS_CONTACT_DETAILS]
     assert definition.requires_mfa and definition.requires_passkey and P.PARTICIPANTS_READ in definition.implies
     assert P.PARTICIPANTS_CONTACT_DETAILS not in CATALOG[P.PARTICIPANTS_MANAGE].implies
     assert P.PARTICIPANTS_CONTACT_DETAILS in SYSTEM_ROLE_PERMISSIONS["admin"]
+    # Seit 2030_kassier_reader_rights (Entscheid 22.12.2026) zusätzlich der Kassier (Drittadressen auf Rechnungen)
     for role, keys in SYSTEM_ROLE_PERMISSIONS.items():
-        assert role == "admin" or P.PARTICIPANTS_CONTACT_DETAILS not in keys, role
+        assert role in ("admin", "kassier") or P.PARTICIPANTS_CONTACT_DETAILS not in keys, role
+    assert P.PARTICIPANTS_CONTACT_DETAILS in SYSTEM_ROLE_PERMISSIONS["kassier"]
 
 
-def test_permission_row_exists_and_no_standard_role_has_it(db):
+def test_permission_row_exists_and_only_kassier_has_a_row(db):
     assert db.scalar(text("SELECT count(*) FROM permission WHERE key = 'participants.contact_details'")) == 1
     tenant = make_tenant(db, "Neue Organisation")
     holders = db.execute(text(
         "SELECT r.system_key FROM tenant_role_permission p JOIN tenant_role r ON r.id = p.role_id "
         "WHERE r.tenant_id = :t AND p.permission_key = 'participants.contact_details'"
     ), {"t": tenant.id}).scalars().all()
-    assert holders == []
+    assert holders == ["kassier"]  # admin hat ohne Zeilen alle Rechte; Kassier seit 2030
 
 
 def test_reading_needs_the_right_and_mfa_proof(db, org):

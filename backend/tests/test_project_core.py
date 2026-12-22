@@ -77,8 +77,10 @@ def _list(db, user, **kwargs):
 def test_standard_roles_get_project_rights():
     for role in ("president", "writer"):
         assert {P.PROJECTS_READ, P.PROJECTS_MANAGE} <= SYSTEM_ROLE_PERMISSIONS[role], role
+    # Entscheid 22.12.2026 (Migration 2030): Kassier und Leser lesen Projekte, verwalten sie aber nicht
     for role in ("kassier", "reader"):
-        assert not {P.PROJECTS_READ, P.PROJECTS_MANAGE} & SYSTEM_ROLE_PERMISSIONS[role], role
+        assert P.PROJECTS_READ in SYSTEM_ROLE_PERMISSIONS[role], role
+        assert P.PROJECTS_MANAGE not in SYSTEM_ROLE_PERMISSIONS[role], role
 
 
 def test_routes_need_permission_and_feature(db, org):

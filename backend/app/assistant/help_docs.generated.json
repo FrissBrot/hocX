@@ -448,7 +448,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. Finanzzahlen liest\ner nur, wenn eure Organisation den eigenen Schalter Fragen zu Finanzzahlen eingeschaltet hat und\ndu Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,\nRechnungsnummern oder IBAN (siehe Finanzzahlen unten).\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der\n Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, w",
+   "text": "Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen Inhalte selbst nach\n(Pendenzen, abgeschlossene Protokolle, Termine und Anwesenheit, Listen, Statistiken, Texte von\nDateien, seit 1.19 auch der erkannte Text von Bildern aus Dateien) – immer mit deinen Rechten: Was du in hocX nicht siehst, sieht auch der Assistent nicht.\nEntwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. Finanzzahlen liest\ner nur, wenn eure Organisation den eigenen Schalter Fragen zu Finanzzahlen eingeschaltet hat und\ndu Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,\nRechnungsnummern oder IBAN (siehe Finanzzahlen unten).\n- Fortschritt: Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder\n «Sucht in Protokollen …». Abbrechen beendet die Frage nach dem laufenden Schritt; eine\n abgebrochene Frage zählt nicht zum Kontingent.\n- Quellen: Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie\n sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der\n Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundste",
    "part": 0
   },
   {
@@ -457,7 +457,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "as du sehen darfst, sagt er «Dazu finde ich nichts, was du\n sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt",
+   "text": "llen der letzten\n Abfrage). Findet der Assistent nichts, was du sehen darfst, sagt er «Dazu finde ich nichts, was du\n sehen darfst.»\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er au",
    "part": 1
   },
   {
@@ -466,7 +466,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": ". Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "ch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
    "part": 2
   },
   {
@@ -961,7 +961,7 @@
    "anchor": "fur-mitglieder-claude-verbinden",
    "page_title": "Claude-Zugriff",
    "heading": "Für Mitglieder: Claude verbinden",
-   "text": "listen (Leitung, Teilnehmende) gehen nie an\n Claude, nur ihre Anzahl.\n - Dateien: Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der\n Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind\n standardmässig blockiert, Freigabe wie bei den Fotos.\n - Abgaben: nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,\n Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.\n - In allen Bereichen mit Texten ist Personennamen ausblenden standardmässig an.\n4. In der Zusammenfassung zeigt die Vorschau, was Claude sehen würde. Hinweis lesen,\n bestätigen, Anmeldung bestätigen.\n5. Die Verbindung ist 30 Minuten bereit. In Claude unter Einstellungen › Connectors die\n angezeigte Connector-Adresse als eigenen Connector hinzufügen. Claude öffnet hocX:\n anmelden, Verbindung prüfen, Verbinden.\nDu kannst höchstens drei Verbindungen gleichzeitig haben. Ändern oder verlängern,\nZugriffe ansehen (90 Tage) und Widerrufen stehen im Menü jeder Verbindung. Nach einem\nPasswortwechsel oder «überall abmelden» musst du mit Neu verbinden neu bestätigen.\nIn Team- und Enterprise-Konten von Claude fügt e",
+   "text": "listen (Leitung, Teilnehmende) gehen nie an\n Claude, nur ihre Anzahl.\n - Dateien: Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der\n Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Seit 1.19 gehört dazu auch der\n per Texterkennung gelesene Text von Bildern, die über Dateien oder Abgaben hochgeladen wurden\n (nie das Bild selbst, nie Fotos der Galerie; nur mit dem Recht, Fotos zu sehen). Dateien aus Cloud-Importen sind\n standardmässig blockiert, Freigabe wie bei den Fotos.\n - Abgaben: nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,\n Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.\n - In allen Bereichen mit Texten ist Personennamen ausblenden standardmässig an.\n4. In der Zusammenfassung zeigt die Vorschau, was Claude sehen würde. Hinweis lesen,\n bestätigen, Anmeldung bestätigen.\n5. Die Verbindung ist 30 Minuten bereit. In Claude unter Einstellungen › Connectors die\n angezeigte Connector-Adresse als eigenen Connector hinzufügen. Claude öffnet hocX:\n anmelden, Verbindung prüfen, Verbinden.\nDu kannst höchstens drei Verbindungen gleichzeitig haben. Ändern oder verlängern,\nZugriffe ",
    "part": 2
   },
   {
@@ -970,7 +970,7 @@
    "anchor": "fur-mitglieder-claude-verbinden",
    "page_title": "Claude-Zugriff",
    "heading": "Für Mitglieder: Claude verbinden",
-   "text": "in Owner den Connector hinzu.\nDu bekommst eine E-Mail, wenn in deinem Konto eine Verbindung angelegt oder erweitert wird, wenn\ndie Verwaltung sie widerruft (oder hocX sie aus Sicherheitsgründen beendet) und 7 Tage vor dem\nAblauf. Deine Verbindungen und dein Zugriffsprotokoll sind auch im Export deiner Daten enthalten.",
+   "text": "ansehen (90 Tage) und Widerrufen stehen im Menü jeder Verbindung. Nach einem\nPasswortwechsel oder «überall abmelden» musst du mit Neu verbinden neu bestätigen.\nIn Team- und Enterprise-Konten von Claude fügt ein Owner den Connector hinzu.\nDu bekommst eine E-Mail, wenn in deinem Konto eine Verbindung angelegt oder erweitert wird, wenn\ndie Verwaltung sie widerruft (oder hocX sie aus Sicherheitsgründen beendet) und 7 Tage vor dem\nAblauf. Deine Verbindungen und dein Zugriffsprotokoll sind auch im Export deiner Daten enthalten.",
    "part": 3
   },
   {
@@ -4165,7 +4165,7 @@
    "anchor": "standardrollen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Standardrollen",
-   "text": "Jede Organisation hat fünf Standardrollen. Admin, Schreiber, Kassier und Leser entsprechen den\nfrüheren festen Rollen; Präsident kam mit Version 1.15 dazu und ist zunächst niemandem zugewiesen.\n · Rolle · Zugriff · Höchststufe · \n · Admin · Alle Berechtigungen, auch künftige. Fest, nicht änderbar, nicht löschbar · vertraulich · \n · Präsident · Protokolle lesen (auch Entwürfe) und freigeben, alle Pendenzen, Personen mit Kontaktdaten, Kassenbuch, Personenbezogene Daten aller, Dateien, Fotos und Abgaben ansehen, eigene Pendenzen – keine Administrationsrechte · vertraulich · \n · Schreiber · Sitzungen, Protokolle, Vorlagen gestalten, Teilnehmende, Dateien & Fotos, Abgaben; alle Bussen lesen · intern · \n · Kassier · Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen · vertraulich · \n · Leser · Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen · intern · \n Organisationen, die ab Version 1.7 angelegt werden, starten mit einer Leser-Rolle ohne\n «Kassenbuch ansehen» und ohne «Abgaben ansehen». Ein einfaches Mitgliedskonto sieht damit\n weder die Buchungen noch Dateien, die andere über die Abgabebox eingereicht haben. Wer einer\n Abgabe als Prü",
+   "text": "Jede Organisation hat fünf Standardrollen. Admin, Schreiber, Kassier und Leser entsprechen den\nfrüheren festen Rollen; Präsident kam mit Version 1.15 dazu und ist zunächst niemandem zugewiesen.\n · Rolle · Zugriff · Höchststufe · \n · Admin · Alle Berechtigungen, auch künftige. Fest, nicht änderbar, nicht löschbar · vertraulich · \n · Präsident · Protokolle lesen (auch Entwürfe) und freigeben, alle Pendenzen, Personen mit Kontaktdaten, Kassenbuch, Personenbezogene Daten aller, Dateien, Fotos und Abgaben ansehen, eigene Pendenzen – keine Administrationsrechte · vertraulich · \n · Schreiber · Sitzungen, Protokolle, Vorlagen gestalten, Teilnehmende, Dateien & Fotos, Abgaben; alle Bussen lesen · intern · \n · Kassier · Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen, Personen mit Kontaktdaten ansehen, Projekte ansehen · vertraulich · \n · Leser · Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen, Projekte ansehen · intern · \n Organisationen, die ab Version 1.7 angelegt werden, starten mit einer Leser-Rolle ohne\n «Kassenbuch ansehen» und ohne «Abgaben ansehen». Ein einfaches Mitgliedskonto sieht damit\n weder die Buchungen noch Dateien, die",
    "part": 0
   },
   {
@@ -4174,11 +4174,20 @@
    "anchor": "standardrollen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Standardrollen",
-   "text": "fer zugewiesen wird, sieht deren Einreichungen weiterhin; die eigenen Bussen\n bleiben sichtbar.\n Bestehende Organisationen bleiben unverändert: dort sieht die Leser-Rolle wie bisher das\n Kassenbuch und alle Einreichungen. Unter Einstellungen › Rollen steht dann ein Hinweis mit\n dem Knopf Hier anpassen. Ihr entscheidet selbst: Rechte abwählen, «Abgaben ansehen» auf die\n Reichweite «Nur zugewiesene» stellen oder alles lassen, wenn die Kassentransparenz bei euch\n gewollt ist (z. B. laut Statuten). Es gibt keinen Zwang und keine automatische Änderung.\n Wollt ihr in einer neuen Organisation, dass alle Mitglieder die Kasse sehen, hakt ihr in der\n Leser-Rolle «Kassenbuch ansehen» an.\nSchreiber, Kassier und Leser lassen sich umbenennen und anpassen, aber nicht löschen. Eigene Rollen\n(z. B. «Revisor» oder «Protokollführung») legt man zusätzlich an. Wer Schreib- und Kassierrechte\nbraucht, bekommt einfach beide Rollen.",
+   "text": " andere über die Abgabebox eingereicht haben. Wer einer\n Abgabe als Prüfer zugewiesen wird, sieht deren Einreichungen weiterhin; die eigenen Bussen\n bleiben sichtbar.\n Bestehende Organisationen bleiben unverändert: dort sieht die Leser-Rolle wie bisher das\n Kassenbuch und alle Einreichungen. Unter Einstellungen › Rollen steht dann ein Hinweis mit\n dem Knopf Hier anpassen. Ihr entscheidet selbst: Rechte abwählen, «Abgaben ansehen» auf die\n Reichweite «Nur zugewiesene» stellen oder alles lassen, wenn die Kassentransparenz bei euch\n gewollt ist (z. B. laut Statuten). Es gibt keinen Zwang und keine automatische Änderung.\n Wollt ihr in einer neuen Organisation, dass alle Mitglieder die Kasse sehen, hakt ihr in der\n Leser-Rolle «Kassenbuch ansehen» an.\n Beim Update auf 1.19 bekommt die Standardrolle Kassier das Recht Kontaktdaten ansehen\n (Adresse, Telefon und Geburtsdatum, damit auch «Personen ansehen»): Rechnungen an eine Adresse ausserhalb der Mitgliederliste\n brauchen es. Das Recht verlangt wie bisher den zweiten Faktor und einen Passkey – Konten mit der\n Rolle Kassier ohne Passkey richten ihn bei der nächsten Anmeldung nach dem bisherigen Faktor ein\n (feste Regel für Rechte mit MFA-",
    "part": 1
   },
   {
-   "id": "rollen#klassifizierung#3",
+   "id": "rollen#standardrollen#3",
+   "page": "benutzer/rollen/",
+   "anchor": "standardrollen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Standardrollen",
+   "text": "Pflicht, ohne Frist; siehe Passkey-Pflicht).\n Kassier und Leser bekommen zudem Projekte ansehen. Geändert werden nur diese Standardrollen;\n eigene Rollen bleiben, wie sie sind. Wer ein Projekt leitet oder stellvertritt, darf es mit\n «Projekte ansehen» bearbeiten (Angaben, Status, Abschliessen, Abbrechen, Wiederöffnen, Verknüpfen;\n die Stufe nur erhöhen), aber nicht löschen, archivieren, Leitung, Stellvertretung, Projektart oder\n Kreis ändern und keine Projektarten verwalten – dafür braucht es «Projekte verwalten».\nSchreiber, Kassier und Leser lassen sich umbenennen und anpassen, aber nicht löschen. Eigene Rollen\n(z. B. «Revisor» oder «Protokollführung») legt man zusätzlich an. Wer Schreib- und Kassierrechte\nbraucht, bekommt einfach beide Rollen.",
+   "part": 2
+  },
+  {
+   "id": "rollen#klassifizierung#4",
    "page": "benutzer/rollen/",
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
@@ -4187,7 +4196,7 @@
    "part": 0
   },
   {
-   "id": "rollen#klassifizierung#4",
+   "id": "rollen#klassifizierung#5",
    "page": "benutzer/rollen/",
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
@@ -4196,7 +4205,7 @@
    "part": 1
   },
   {
-   "id": "rollen#verschluesselt-herunterladen#5",
+   "id": "rollen#verschluesselt-herunterladen#6",
    "page": "benutzer/rollen/",
    "anchor": "verschluesselt-herunterladen",
    "page_title": "Rollen & Berechtigungen",
@@ -4205,7 +4214,7 @@
    "part": 0
   },
   {
-   "id": "rollen#verschluesselt-herunterladen#6",
+   "id": "rollen#verschluesselt-herunterladen#7",
    "page": "benutzer/rollen/",
    "anchor": "verschluesselt-herunterladen",
    "page_title": "Rollen & Berechtigungen",
@@ -4214,7 +4223,7 @@
    "part": 1
   },
   {
-   "id": "rollen#stufe-senken#7",
+   "id": "rollen#stufe-senken#8",
    "page": "benutzer/rollen/",
    "anchor": "stufe-senken",
    "page_title": "Rollen & Berechtigungen",
@@ -4223,7 +4232,7 @@
    "part": 0
   },
   {
-   "id": "rollen#veroeffentlichen#8",
+   "id": "rollen#veroeffentlichen#9",
    "page": "benutzer/rollen/",
    "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
@@ -4232,7 +4241,7 @@
    "part": 0
   },
   {
-   "id": "rollen#veroeffentlichen#9",
+   "id": "rollen#veroeffentlichen#10",
    "page": "benutzer/rollen/",
    "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
@@ -4241,7 +4250,7 @@
    "part": 1
   },
   {
-   "id": "rollen#veroeffentlichen#10",
+   "id": "rollen#veroeffentlichen#11",
    "page": "benutzer/rollen/",
    "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
@@ -4250,7 +4259,7 @@
    "part": 2
   },
   {
-   "id": "rollen#berechtigungen#11",
+   "id": "rollen#berechtigungen#12",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -4259,22 +4268,13 @@
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#12",
-   "page": "benutzer/rollen/",
-   "anchor": "berechtigungen",
-   "page_title": "Rollen & Berechtigungen",
-   "heading": "Berechtigungen",
-   "text": "n lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · E-Mail-Adressen ansehen · E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») · \n · · Kontaktdaten ansehen · Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk nur Admin); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n ",
-   "part": 1
-  },
-  {
    "id": "rollen#berechtigungen#13",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "· Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebox · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit dieser Berechtigun",
-   "part": 2
+   "text": "n lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · E-Mail-Adressen ansehen · E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») · \n · · Kontaktdaten ansehen · Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk Admin und seit 1.19 Kassier); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur",
+   "part": 1
   },
   {
    "id": "rollen#berechtigungen#14",
@@ -4282,11 +4282,20 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "g nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet, mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
+   "text": " die eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebox · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit ",
+   "part": 2
+  },
+  {
+   "id": "rollen#berechtigungen#15",
+   "page": "benutzer/rollen/",
+   "anchor": "berechtigungen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Berechtigungen",
+   "text": "dieser Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet, mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
    "part": 3
   },
   {
-   "id": "rollen#vorlagen#15",
+   "id": "rollen#vorlagen#16",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -4295,7 +4304,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#16",
+   "id": "rollen#vorlagen#17",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -4304,7 +4313,7 @@
    "part": 1
   },
   {
-   "id": "rollen#befristen#17",
+   "id": "rollen#befristen#18",
    "page": "benutzer/rollen/",
    "anchor": "befristen",
    "page_title": "Rollen & Berechtigungen",
@@ -4313,7 +4322,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#18",
+   "id": "rollen#ansehen-als#19",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -4322,7 +4331,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#19",
+   "id": "rollen#ansehen-als#20",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -4331,7 +4340,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#20",
+   "id": "rollen#lesekreise#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -4340,7 +4349,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#21",
+   "id": "rollen#lesekreise#22",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -4349,7 +4358,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#22",
+   "id": "rollen#lesekreise-aus-listen#23",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4358,7 +4367,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#23",
+   "id": "rollen#lesekreise-aus-listen#24",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4367,7 +4376,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#24",
+   "id": "rollen#lesekreise-aus-listen#25",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4376,7 +4385,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#25",
+   "id": "rollen#lesekreise-aus-listen#26",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4385,7 +4394,7 @@
    "part": 3
   },
   {
-   "id": "rollen#lesekreise-aus-listen#26",
+   "id": "rollen#lesekreise-aus-listen#27",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -4394,7 +4403,7 @@
    "part": 4
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#27",
+   "id": "rollen#lesekreise-aus-matrizen#28",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4403,7 +4412,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#28",
+   "id": "rollen#lesekreise-aus-matrizen#29",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4412,7 +4421,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#29",
+   "id": "rollen#lesekreise-aus-matrizen#30",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4421,7 +4430,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#30",
+   "id": "rollen#lesekreise-aus-matrizen#31",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4430,7 +4439,7 @@
    "part": 3
   },
   {
-   "id": "rollen#lesekreise-aus-matrizen#31",
+   "id": "rollen#lesekreise-aus-matrizen#32",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
@@ -4439,7 +4448,7 @@
    "part": 4
   },
   {
-   "id": "rollen#wer-fehlt#32",
+   "id": "rollen#wer-fehlt#33",
    "page": "benutzer/rollen/",
    "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
@@ -4448,7 +4457,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#33",
+   "id": "rollen#schutzregeln#34",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -4457,7 +4466,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#34",
+   "id": "rollen#schutzregeln#35",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -4466,7 +4475,7 @@
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#35",
+   "id": "rollen#sicherheit#36",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -4475,7 +4484,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#36",
+   "id": "rollen#sicherheit#37",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -4484,7 +4493,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#37",
+   "id": "rollen#mandantenuebergreifend#38",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -4493,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#38",
+   "id": "rollen#faq#39",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

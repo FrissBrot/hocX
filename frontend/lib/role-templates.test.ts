@@ -38,12 +38,12 @@ describe("Rollen-Vorlagen (Phase 7)", () => {
 
   it("Mitglied entspricht der Standardrolle Leser", () => {
     expect([...expandPermissions(byKey("member").permissions)].sort()).toEqual([...SYSTEM_ROLE_PERMISSIONS.reader].sort());
-    // PBD-001: ohne Kassenbuch und ohne fremde Einreichungen
-    expect([...expandPermissions(byKey("member").permissions)].sort()).toEqual(["assistant.data", "assistant.use", "meetings.read", "todos.complete_own"]);
+    // PBD-001: ohne Kassenbuch und ohne fremde Einreichungen; seit 1.19 (Migration 2030) mit Projekte ansehen
+    expect([...expandPermissions(byKey("member").permissions)].sort()).toEqual(["assistant.data", "assistant.use", "meetings.read", "projects.read", "todos.complete_own"]);
   });
 
   it("übernimmt nur eigene Rechte, und eigene «nur zugewiesene» bleiben zugewiesen", () => {
-    const own = new Set(["meetings.read", "todos.complete_own", "finances.read", "submissions.read", "assistant.use", "assistant.data"]);
+    const own = new Set(["meetings.read", "todos.complete_own", "finances.read", "submissions.read", "assistant.use", "assistant.data", "projects.read"]);
     // Wie der Leser bestehender Vereine (vor 0330): die Vorlage «Mitglied» enthält seit PBD-001
     // weder Kassenbuch noch Einreichungen, deshalb hier eine eigene Vorlage mit submissions.read.
     const legacyMember = { ...byKey("member"), permissions: ["meetings.read", "todos.complete_own", "finances.read", "submissions.read"] } as RoleTemplate;
