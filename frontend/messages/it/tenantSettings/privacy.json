@@ -286,6 +286,7 @@
     "applySubmissions": "{count, plural, one {# consegna: i file e le anteprime vengono eliminati definitivamente.} other {# consegne: i file e le anteprime vengono eliminati definitivamente.}}",
     "applyGallery": "{count, plural, one {# immagine della galleria viene eliminata definitivamente.} other {# immagini della galleria vengono eliminate definitivamente.}}",
     "applyContactExit": "{count, plural, one {# persona: indirizzo, telefono e data di nascita e relativo storico vengono eliminati.} other {# persone: indirizzo, telefono e data di nascita e relativo storico vengono eliminati.}}",
+    "applyFinance": "{count, plural, one {# anno finanziario: fatture, pagamenti, righe bancarie e giustificativi, file inclusi, vengono eliminati definitivamente.} other {# anni finanziari: fatture, pagamenti, righe bancarie e giustificativi, file inclusi, vengono eliminati definitivamente.}}",
     "applyIrreversible": "Non si può annullare. Ogni applicazione è registrata nella cronologia.",
     "applyConfirmLabel": "Elimina definitivamente",
     "dismissTitle": "{count, plural, one {Scartare una proposta?} other {Scartare # proposte?}}",

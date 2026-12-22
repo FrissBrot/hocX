@@ -20,6 +20,7 @@ import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
+import { parseAmountToRappen } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
   FinanceAccount,
@@ -519,8 +520,8 @@ function LineEditorModal({
       <ModalSaveForm
         onSubmit={async (e) => {
           e.preventDefault();
-          const rappen = Math.round(parseFloat(form.amount.replace(",", ".")) * 100);
-          if (!Number.isFinite(rappen) || rappen < 1) return;
+          const rappen = parseAmountToRappen(form.amount);
+          if (rappen === null) return;
           setSaving(true);
           await onSubmit({
             creditor_name: form.creditor_name.trim(),

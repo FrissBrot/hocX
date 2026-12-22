@@ -286,6 +286,7 @@
     "applySubmissions": "{count, plural, one {# submission: files including previews are deleted permanently.} other {# submissions: files including previews are deleted permanently.}}",
     "applyGallery": "{count, plural, one {# gallery image is deleted permanently.} other {# gallery images are deleted permanently.}}",
     "applyContactExit": "{count, plural, one {# person: address, phone and date of birth including history are deleted.} other {# people: address, phone and date of birth including history are deleted.}}",
+    "applyFinance": "{count, plural, one {# financial year: invoices, payments, bank lines and receipts including files are deleted permanently.} other {# financial years: invoices, payments, bank lines and receipts including files are deleted permanently.}}",
     "applyIrreversible": "This cannot be undone. Every action is recorded in the activity log.",
     "applyConfirmLabel": "Delete permanently",
     "dismissTitle": "{count, plural, one {Discard one suggestion?} other {Discard # suggestions?}}",

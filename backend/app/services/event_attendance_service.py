@@ -371,7 +371,11 @@ def sync_open_events(db: Session, *, today: date, batch: int = 500) -> int:
     count = 0
     for event_id in events:
         try:
-            event = db.get(Event, event_id)
+            # Zeilensperre wie in den Routen (lock_event): sonst löscht der Abgleich eine Zeile, deren
+            # Status die Leitung gleichzeitig setzt, und der frische Status ginge verloren.
+            event = db.scalar(
+                select(Event).where(Event.id == event_id).with_for_update().execution_options(populate_existing=True)
+            )
             if event is not None:
                 sync_rows(db, event)
                 db.commit()

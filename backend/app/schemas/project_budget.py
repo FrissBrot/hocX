@@ -13,7 +13,7 @@ BudgetKind = Literal["income", "expense"]
 
 class ProjectBudgetLineWrite(BaseModel):
     # Budgetbetrag in Rappen, nicht negativ (Ganzzahl; nie Float).
-    amount_rappen: int = Field(ge=0)
+    amount_rappen: int = Field(ge=0, le=99_999_999_999)
     note: Annotated[str, StringConstraints(max_length=2000)] | None = None
 
 

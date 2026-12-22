@@ -25,6 +25,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.documents.locking import lock_row
 from app.models.entities import (
     CashHandover,
     CashHandoverLine,
@@ -188,6 +189,7 @@ def create_handover(
 def refresh_snapshot(db: Session, handover: CashHandover, *, actor_user_id: int) -> CashHandover:
     """Snapshot einer noch offenen Übergabe neu berechnen (z. B. nach einer rückdatierten Buchung).
     Setzt beide Bestätigungen zurück, damit niemand veraltete Zahlen bestätigt."""
+    handover = lock_row(db, handover)  # Wettlauf mit Bestätigen/Abbrechen: frischen Stand prüfen
     if handover.status != "open":
         raise HandoverError("Nur eine offene Übergabe lässt sich neu berechnen.", code="not_open")
     db.execute(delete(CashHandoverLine).where(CashHandoverLine.handover_id == handover.id))
@@ -204,6 +206,7 @@ def refresh_snapshot(db: Session, handover: CashHandover, *, actor_user_id: int)
 
 
 def update_note(db: Session, handover: CashHandover, *, note: str | None, actor_user_id: int) -> CashHandover:
+    handover = lock_row(db, handover)
     if handover.status != "open":
         raise HandoverError("Diese Übergabe ist nicht mehr offen.", code="not_open")
     handover.note = _clean_note(note)
@@ -219,6 +222,7 @@ def confirm(
     beide Seiten bestätigt sind, wird die Übergabe eingefroren (Status 'confirmed')."""
     if side not in VALID_SIDES:
         raise HandoverError("Unbekannte Seite.", code="side_invalid")
+    handover = lock_row(db, handover)
     if handover.status != "open":
         raise HandoverError("Diese Übergabe ist nicht mehr offen.", code="not_open")
     moment = now or datetime.now(timezone.utc)
@@ -241,6 +245,7 @@ def confirm(
 
 
 def cancel(db: Session, handover: CashHandover, *, actor_user_id: int) -> CashHandover:
+    handover = lock_row(db, handover)
     if handover.status != "open":
         raise HandoverError("Diese Übergabe ist nicht mehr offen.", code="not_open")
     handover.status = "cancelled"

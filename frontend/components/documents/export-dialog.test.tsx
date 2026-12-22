@@ -356,4 +356,29 @@ describe("DocumentExportDialog", () => {
       expect(screen.getByText("Sommerferien")).toBeInTheDocument();
     });
   });
+
+  it("ignores the template list of a document type that was replaced by a quicker switch", async () => {
+    const catalogWithProtocolTypes = {
+      document_types: [
+        { key: "protocol", category: "protocols", needs_protocol: true, formats: [] },
+        { key: "agenda", category: "protocols", needs_protocol: true, formats: [] },
+      ],
+    };
+    api.studioApi.catalog.mockResolvedValue(catalogWithProtocolTypes);
+    let resolveProtocol: (items: unknown[]) => void = () => undefined;
+    api.studioApi.listTemplates.mockImplementation(({ documentType }: { documentType: string }) =>
+      documentType === "protocol"
+        ? new Promise((resolve) => { resolveProtocol = resolve; })
+        : Promise.resolve([template("agenda-1", { document_type: "agenda", is_default: true })])
+    );
+    render(<DocumentExportDialog open onClose={() => undefined} context={{ documentType: "protocol", protocolId: "p1" }} />);
+    const select = await screen.findByRole("combobox");
+    fireEvent.change(select, { target: { value: "agenda" } });
+    expect(await screen.findByRole("radio", { name: /Vorlage agenda-1/ })).toBeInTheDocument();
+    // Die späte Antwort des Protokoll-Typs darf die Liste des Ablaufs nicht mehr ersetzen
+    await act(async () => { resolveProtocol([template("protocol-1", { document_type: "protocol", is_default: true })]); });
+    await flushPreview();
+    expect(screen.queryByRole("radio", { name: /Vorlage protocol-1/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Vorlage agenda-1/ })).toBeInTheDocument();
+  });
 });

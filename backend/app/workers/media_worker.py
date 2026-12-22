@@ -163,6 +163,16 @@ def _run_live_pair_check(owner: str) -> bool:
     return True
 
 
+def _record_side_task_error(exc: Exception) -> None:
+    """Fehler einer Nebenaufgabe ins Fehlerprotokoll. Ist die Datenbank selbst weg, darf auch das den
+    Worker nicht beenden (die Aufgaben laufen ausserhalb des Durchlauf-try in main())."""
+    try:
+        with system_session("worker:media") as db:
+            record_system_error(db, exc=exc)
+    except Exception:  # noqa: BLE001 - Ursache ist bereits geloggt, nächster Versuch beim nächsten Intervall
+        _logger.warning("Fehler der Nebenaufgabe konnte nicht protokolliert werden", exc_info=True)
+
+
 def _report_pair_check_idle() -> None:
     """Warteschlange leer: der Einmal-Job ist erledigt - als Lauf melden, damit /admin/jobs ihn nicht
     als verstummt anzeigt."""
@@ -175,8 +185,7 @@ def _report_pair_check_idle() -> None:
         record_job_run(live_pair_check.JOB_NAME, status="success", started_at=started_at, finished_at=datetime.now(UTC), keep_history=False)
     except Exception as exc:  # noqa: BLE001 - nächster Versuch morgen
         _logger.exception("Live-Paar-Prüfung: Abschluss konnte nicht gemeldet werden")
-        with system_session("worker:media") as db:
-            record_system_error(db, exc=exc)
+        _record_side_task_error(exc)
 
 
 _sandbox_missing_reported = False
@@ -217,8 +226,7 @@ def _expire() -> None:
             _logger.info("%s bereinigte Fassungen verfallen", removed)
     except Exception as exc:  # noqa: BLE001 - nächster Lauf in einer Stunde
         _logger.exception("Verfall der bereinigten Fassungen fehlgeschlagen")
-        with system_session("worker:media") as db:
-            record_system_error(db, exc=exc)
+        _record_side_task_error(exc)
 
 
 def main() -> None:

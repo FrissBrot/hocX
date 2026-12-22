@@ -15,7 +15,7 @@ def normalize_domain(raw: str) -> str:
 
 
 def is_valid_domain_format(domain: str) -> bool:
-    return bool(_HOSTNAME_RE.match(domain)) and len(domain) <= 253
+    return bool(_HOSTNAME_RE.fullmatch(domain)) and len(domain) <= 253
 
 
 def challenge_record_name(domain: str) -> str:

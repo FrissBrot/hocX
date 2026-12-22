@@ -154,7 +154,7 @@ def list_handovers(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_READ)
-    require_feature(user, F.FINANCE)
+    require_feature(user, F.FINANCE, write=False)
     resolved = _resolve_book(db, user.current_tenant_id, book)
     book_id = resolved.id if resolved is not None else 0
     handovers = finance_handover_service.list_handovers(db, user.current_tenant_id, book_id)
@@ -220,7 +220,7 @@ def get_handover(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_READ)
-    require_feature(user, F.FINANCE)
+    require_feature(user, F.FINANCE, write=False)
     return _read(db, user, _get_or_404(db, user, handover_id))
 
 

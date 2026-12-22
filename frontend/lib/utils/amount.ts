@@ -20,3 +20,9 @@ export function parseRateAmount(value: string): number | null {
   const amount = Number(normalized);
   return amount <= MAX_AMOUNT ? amount : null;
 }
+
+/** Betrag in Rappen (ganzzahlig) aus der Eingabe; null = ungültig oder 0. */
+export function parseAmountToRappen(value: string): number | null {
+  const francs = parseAmountInput(value);
+  return francs === null ? null : Math.round(francs * 100);
+}

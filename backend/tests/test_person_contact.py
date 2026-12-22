@@ -187,6 +187,20 @@ def test_invalid_values_are_refused_without_changes(db, org, values, code):
     assert db.scalar(select(func.count()).select_from(PersonContactChange).where(PersonContactChange.user_id == org.beat.id)) == 0
 
 
+@pytest.mark.parametrize("values", [
+    {"phone_mobile": "+49٣٠١٢٣٤٥٦٧"},
+    {"phone_other": "+4१३०१२३४५६७"},
+    {"phone_mobile": "+49３０１２３４５６７"},
+    {"zip": "٣٠٠٠", "country": "CH"},
+    {"zip": "３０００", "country": "CH"},
+])
+def test_non_ascii_digits_are_refused(db, org, values):
+    """``\\d`` passt in Python auch auf arabisch-indische und Vollbreite-Ziffern: nur 0-9 sind gültig, mit Code statt Datenbankfehler."""
+    with pytest.raises(HTTPException) as exc:
+        _patch(db, org, org.beat, **values)
+    assert exc.value.status_code == 400 and _code(exc) in ("contact_phone_invalid", "contact_zip_invalid")
+
+
 def test_foreign_phone_numbers_and_countries(db, org):
     read = _patch(db, org, org.beat, phone_mobile="+49 30 1234567", street="Unter den Linden 1", zip="10117", town="Berlin", country="de")
     assert (read.phone_mobile, read.country, read.zip) == ("+49301234567", "DE", "10117")

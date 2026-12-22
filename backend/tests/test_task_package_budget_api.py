@@ -143,3 +143,15 @@ def test_no_name_leak_without_templates_manage(db):
     with pytest.raises(HTTPException) as exc:
         routes.read_package_budget(camp.public_id, db=db, user=finance_only)
     assert exc.value.status_code == 404
+
+
+def test_budget_amount_has_upper_bound(db):
+    """Budgetbetrag ohne Obergrenze: 2**63 scheiterte erst in der Datenbank (409 «konnte nicht gespeichert
+    werden»), Beträge über 2**53 verliert die Oberfläche (JavaScript-Zahl). Wie bei Rechnungen
+    (finance_invoice) deckelt das Schema auf 99 999 999 999 Rappen -> 422 mit klarer Meldung."""
+    from pydantic import ValidationError
+
+    TaskPackageBudgetLineWrite(amount_rappen=99_999_999_999)
+    for too_big in (100_000_000_000, 2**53 + 1, 2**63):
+        with pytest.raises(ValidationError):
+            TaskPackageBudgetLineWrite(amount_rappen=too_big)

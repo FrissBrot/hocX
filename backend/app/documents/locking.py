@@ -18,6 +18,11 @@ from sqlalchemy.orm import Session
 T = TypeVar("T")
 
 
+class RowGoneError(LookupError):
+    """Die zu sperrende Zeile gibt es nicht mehr: eine parallele Anfrage hat sie gelöscht und
+    festgeschrieben, während diese auf die Sperre wartete. Wie eine unbekannte ID zu behandeln (404)."""
+
+
 def lock_row(db: Session, obj: T) -> T:
     """Zeile von ``obj`` bis zum Ende der Transaktion sperren und mit dem aktuellen DB-Stand
     neu laden. Ausstehende Änderungen der Sitzung werden vorher geschrieben (die Sessions laufen
@@ -25,4 +30,7 @@ def lock_row(db: Session, obj: T) -> T:
     db.flush()
     model = type(obj)
     # Ergebnis abrufen: populate_existing wirkt erst beim Laden der Zeile
-    return db.execute(select(model).where(model.id == obj.id).with_for_update().execution_options(populate_existing=True)).scalar_one()  # type: ignore[attr-defined]
+    row = db.execute(select(model).where(model.id == obj.id).with_for_update().execution_options(populate_existing=True)).scalar_one_or_none()  # type: ignore[attr-defined]
+    if row is None:
+        raise RowGoneError()
+    return row
