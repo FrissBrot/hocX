@@ -1067,9 +1067,13 @@ jobs:
           # Gehashte Lockdateien (scripts/lock-python-deps.sh, G-07): geprüft wird genau das, was die
           # Images installieren (--disable-pip: keine Neuauflösung), inklusive transitiver Pakete und
           # der Doku-Site.
+          # Begründete Ausnahmen (SECURITY-RULES 5.3, Fund ohne verfügbaren Fix) - bei neuer Pillow-Version entfernen:
+          # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 (Pillow 13.0.0, 22.12.2026): Absturz nur in ImageMath-Division/
+          # Modulo mit INT32_MIN / -1. hocX ruft ImageMath nirgends auf (backend, abgabebox-backend, photo-analysis-worker).
+          ignore="--ignore-vuln GHSA-rr9w-vmjp-9cg9"
           for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
             echo "## pip-audit: ${requirements}" >> "$GITHUB_STEP_SUMMARY"
-            pip-audit -r "$requirements" --disable-pip --require-hashes -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+            pip-audit -r "$requirements" --disable-pip --require-hashes $ignore -f markdown --progress-spinner off | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           done
           exit "$status"
 
