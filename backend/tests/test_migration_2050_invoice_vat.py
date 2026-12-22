@@ -19,7 +19,7 @@ from datetime import date
 import pytest
 from sqlalchemy import text
 
-from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
 
 pytestmark = pytest.mark.serial
 
@@ -94,22 +94,24 @@ def _seed_finance(engine) -> dict:
     return ids
 
 
-def _hash(conn, sql: str, params: dict, drop: tuple[str, ...]) -> str | None:
-    minus = "".join(f" - '{c}'" for c in drop)
-    return conn.execute(text(f"SELECT md5(string_agg((to_jsonb(x){minus})::text, '|' ORDER BY x.id)) FROM ({sql}) x"), params).scalar_one()  # sql-ok: feste Abfragen/Spalten aus diesem Test
+_SEED = SeedColumns()  # nur die Spalten vom Seed (vor 2050): neue MWST-Spalten und spätere Migrationen zählen nicht
+
+
+def _hash(conn, table: str, sql: str, params: dict) -> str | None:
+    return _SEED.row_hash(conn, table, sql, params, ("updated_at",) if table == "finance_book" else ())
 
 
 def _fingerprint(engine, ids: dict) -> dict:
     p = {"t": ids["t"], "cash": ids["cash"]}
     with engine.connect() as conn:
         rows = {
-            "books": _hash(conn, "SELECT * FROM finance_book WHERE tenant_id = :t", p, _NEW_BOOK + ("updated_at",)),
-            "invoices": _hash(conn, "SELECT * FROM invoice WHERE tenant_id = :t", p, _NEW_INVOICE),
-            "invoice_lines": _hash(conn, "SELECT * FROM invoice_line WHERE tenant_id = :t", p, _NEW_LINE),
-            "payments": _hash(conn, "SELECT * FROM invoice_payment WHERE tenant_id = :t", p, ()),
-            "transactions": _hash(conn, "SELECT * FROM finance_transaction WHERE account_id = :cash", p, ()),
-            "entries": _hash(conn, "SELECT * FROM ledger_entry WHERE tenant_id = :t", p, ()),
-            "lines": _hash(conn, "SELECT * FROM ledger_line WHERE tenant_id = :t", p, ()),
+            "books": _hash(conn, "finance_book", "SELECT * FROM finance_book WHERE tenant_id = :t", p),
+            "invoices": _hash(conn, "invoice", "SELECT * FROM invoice WHERE tenant_id = :t", p),
+            "invoice_lines": _hash(conn, "invoice_line", "SELECT * FROM invoice_line WHERE tenant_id = :t", p),
+            "payments": _hash(conn, "invoice_payment", "SELECT * FROM invoice_payment WHERE tenant_id = :t", p),
+            "transactions": _hash(conn, "finance_transaction", "SELECT * FROM finance_transaction WHERE account_id = :cash", p),
+            "entries": _hash(conn, "ledger_entry", "SELECT * FROM ledger_entry WHERE tenant_id = :t", p),
+            "lines": _hash(conn, "ledger_line", "SELECT * FROM ledger_line WHERE tenant_id = :t", p),
         }
         per_account = conn.execute(text(
             "SELECT ledger_account_id, sum(debit_rappen), sum(credit_rappen) FROM ledger_line WHERE tenant_id = :t "

@@ -19,7 +19,7 @@ from datetime import date
 import pytest
 from sqlalchemy import text
 
-from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
 
 pytestmark = pytest.mark.serial
 
@@ -103,11 +103,11 @@ def _seed_finance(engine) -> dict:
             "fingerprint": _fingerprint(engine, t)}
 
 
+_SEED = SeedColumns()  # Spalten beim Seed festhalten (spätere Migrationen ergänzen Spalten, z. B. 2050 MWST)
+
+
 def _row_hash(conn, table: str, tenant_id: int, drop: tuple[str, ...] = ()) -> str | None:
-    minus = "".join(f" - '{column}'" for column in drop)
-    return conn.execute(text(
-        f"SELECT md5(string_agg((to_jsonb(x){minus})::text, '|' ORDER BY x.id)) FROM {table} x WHERE x.tenant_id = :t"  # sql-ok: feste Tabellen-/Spaltennamen
-    ), {"t": tenant_id}).scalar_one()
+    return _SEED.row_hash(conn, table, f"SELECT * FROM {table} WHERE tenant_id = :t", {"t": tenant_id}, drop)  # sql-ok: feste Tabellennamen
 
 
 def _fingerprint(engine, tenant_id: int) -> dict:

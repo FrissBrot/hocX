@@ -91,3 +91,33 @@ def deploy_upgrade(url: URL, engine: Engine, base_revision: str, seed: Callable[
     ok(alembic(url, "upgrade", "head"))
     assert version(engine) == head
     return seeded
+
+
+class SeedColumns:
+    """Fingerabdruck über die Spalten, die es beim Seed gab (Stand vor der geprüften Migration).
+
+    Ein Hash über ganze Zeilen (``to_jsonb(x)``) ändert sich, sobald eine SPÄTERE Migration der Kette eine Spalte
+    ergänzt (neuer Schlüssel mit ``null``) - der Test eines früheren Pakets fällt dann, obwohl keine Altdaten geändert
+    wurden. Darum hält der erste Aufruf je Tabelle (im Seed, vor ``upgrade head``) die Spaltenliste fest; alle
+    späteren Fingerabdrücke vergleichen genau diese Spalten. Die Aussage bleibt: jede beim Seed vorhandene Spalte jeder
+    Zeile ist nach Upgrade, Rückbau und erneutem Upgrade unverändert (eine weggefallene Spalte ergäbe ``null`` und
+    damit einen anderen Hash)."""
+
+    def __init__(self) -> None:
+        self._columns: dict[str, list[str]] = {}
+
+    def columns(self, conn, table: str) -> list[str]:
+        if table not in self._columns:
+            self._columns[table] = list(conn.execute(text(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = :t "
+                "ORDER BY ordinal_position"), {"t": table}).scalars())
+            assert self._columns[table], table
+        return self._columns[table]
+
+    def row_hash(self, conn, table: str, sql: str, params: dict, drop: tuple[str, ...] = ()) -> str | None:
+        """md5 über alle Zeilen von ``sql`` (muss ``id`` liefern), je Zeile nur die beim Seed vorhandenen Spalten."""
+        cols = [c for c in self.columns(conn, table) if c not in drop]
+        return conn.execute(text(
+            "SELECT md5(string_agg((SELECT jsonb_object_agg(k, to_jsonb(x) -> k) FROM unnest(CAST(:cols AS text[])) AS k)::text, "
+            f"'|' ORDER BY x.id)) FROM ({sql}) x"  # sql-ok: feste Abfragen aus den Testdateien
+        ), {**params, "cols": cols}).scalar_one()
