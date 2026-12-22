@@ -6,7 +6,7 @@
 // übernommen; fehlt ein Dokumenttyp, nutzt der Export den Katalog-Standard ohne Kopie. Nicht
 // verwendete Vorlagen lassen sich gesammelt archivieren («Aufräumen»).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -56,14 +56,18 @@ export function TemplateLibrary({ capabilities }: Props) {
   const [renaming, setRenaming] = useState<DocumentTemplateInfo | null>(null);
   const [newName, setNewName] = useState("");
 
+  // Nur die jüngste Anfrage zählt (Schalter «Archivierte» schnell an/aus, Aktion während des Ladens)
+  const loadSeq = useRef(0);
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     studioApi
       .listTemplates({ includeArchived: showArchived })
       .then((loaded) => {
+        if (seq !== loadSeq.current) return;
         setTemplates(loaded ?? []);
         setError("");
       })
-      .catch((reason) => setError(apiErrorMessage(reason, t("library.loadFailed"))));
+      .catch((reason) => seq === loadSeq.current && setError(apiErrorMessage(reason, t("library.loadFailed"))));
     // t/toast sind während der Lebensdauer der Komponente unveränderlich
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showArchived]);
