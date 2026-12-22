@@ -54,7 +54,7 @@
     "insertedHint": "hocX ha inserito le parti evidenziate dopo la risposta (nomi, importi ecc.); il fornitore di IA non le ha viste.",
     "helpSources": "Aiuto",
     "deepUsed": "Risposta più approfondita – conta come {tariff, plural, one {# domanda} other {# domande}}.",
-    "dataNoSource": "Non trovo nulla al riguardo che tu possa vedere.",
+    "dataNoSource": "Non ho trovato nulla al riguardo. Prova con altre parole chiave.",
     "dataUnfinished": "Non sono riuscito a determinarlo.",
     "dataOff": {
       "platform_off": "Le domande sui dati al momento non sono disponibili. Trovi i contenuti qui:",
