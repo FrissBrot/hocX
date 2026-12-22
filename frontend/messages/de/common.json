@@ -237,7 +237,8 @@
     "claude_access": "Claude-Zugriff",
     "assistant": "KI-Assistent",
     "accounting": "Buchhaltung",
-    "invoicing": "Rechnungen"
+    "invoicing": "Rechnungen",
+    "business_partners": "Geschäftspartner"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -253,7 +254,8 @@
     "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden",
     "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation.",
     "accounting": "Doppelte Buchhaltung mit Kontenrahmen, Journal und Jahresrechnung",
-    "invoicing": "Rechnungen mit QR-Zahlteil erstellen, versenden und Zahlungen erfassen"
+    "invoicing": "Rechnungen mit QR-Zahlteil erstellen, versenden und Zahlungen erfassen",
+    "business_partners": "Stammsatz für Debitoren, Kreditoren, Kunden und Lieferanten"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",

@@ -856,7 +856,27 @@ class TenantCloneService:
             id_map[row.id] = new_row.id
         db.commit()
         self._clone_person_contacts(db, source_tenant_id, new_tenant_id, participant_map=id_map)
+        self._clone_business_partners(db, source_tenant_id, new_tenant_id, participant_map=id_map)
         return id_map
+
+    def _clone_business_partners(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:
+        """Geschäftspartner (1.19 GP1) mit Rollen und Nummer; ohne Verknüpfungen zu externen Quellen
+        (die Verbindungen reisen nicht mit). Mitglieds-Partner zeigen auf das geklonte Mitglied."""
+        from app.models.partner_entities import BusinessPartner, BusinessPartnerRole
+
+        partner_map: dict[int, int] = {}
+        for row in db.scalars(select(BusinessPartner).where(BusinessPartner.tenant_id == source_tenant_id).order_by(BusinessPartner.id)).all():
+            member = participant_map.get(row.member_user_id) if row.member_user_id is not None else None
+            if row.member_user_id is not None and member is None:
+                continue
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id, "member_user_id": member, "lock_version": 1})
+            db.add(new_row)
+            db.flush()
+            partner_map[row.id] = new_row.id
+        for role in db.scalars(select(BusinessPartnerRole).where(BusinessPartnerRole.tenant_id == source_tenant_id)).all():
+            if role.partner_id in partner_map:
+                db.add(BusinessPartnerRole(tenant_id=new_tenant_id, partner_id=partner_map[role.partner_id], role=role.role))
+        db.commit()
 
     def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:
         """Kontaktdaten (1.17): nur der aktuelle Stand, nie der Verlauf mit alten Werten (der Klon ist

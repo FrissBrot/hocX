@@ -25,6 +25,8 @@ class P(StrEnum):
     FINANCES_MANAGE = "finances.manage"
     FINANCES_CLOSE = "finances.close"
     FINES_MANAGE = "fines.manage"
+    PARTNERS_READ = "partners.read"
+    PARTNERS_MANAGE = "partners.manage"
     REPORTS_PERSONAL = "reports.personal"
     FILES_READ = "files.read"
     FILES_MANAGE = "files.manage"
@@ -81,6 +83,8 @@ CATALOG: dict[P, PermissionDef] = {
     P.FINANCES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),
     P.FINANCES_CLOSE: PermissionDef(area="finances", feature="accounting", requires_mfa=True, implies=(P.FINANCES_READ,), requires_passkey=True),
     P.FINES_MANAGE: PermissionDef(area="finances", feature="fines", requires_mfa=False, implies=(P.FINANCES_READ,)),
+    P.PARTNERS_READ: PermissionDef(area="finances", feature="business_partners", requires_mfa=False, implies=()),
+    P.PARTNERS_MANAGE: PermissionDef(area="finances", feature="business_partners", requires_mfa=False, implies=(P.PARTNERS_READ,)),
     P.REPORTS_PERSONAL: PermissionDef(area="reports", feature=None, requires_mfa=False, implies=()),
     P.FILES_READ: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),
     P.FILES_MANAGE: PermissionDef(area="files", feature=None, requires_mfa=False, implies=(P.FILES_READ,)),
@@ -112,9 +116,9 @@ SCOPED_PERMISSIONS: frozenset[P] = frozenset(key for key, definition in CATALOG.
 SYSTEM_ROLE_KEYS: tuple[str, ...] = ('admin', 'president', 'writer', 'kassier', 'reader')
 SYSTEM_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
     "admin": frozenset(P),
-    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE}),
+    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE, P.PARTNERS_READ}),
     "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.ATTENDANCE_MANAGE}),
-    "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA}),
+    "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ, P.ASSISTANT_USE, P.ASSISTANT_DATA, P.PARTNERS_READ, P.PARTNERS_MANAGE}),
     "reader": frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN, P.ASSISTANT_USE, P.ASSISTANT_DATA}),
 }
 

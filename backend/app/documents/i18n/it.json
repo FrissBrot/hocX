@@ -204,6 +204,7 @@
       "answer": "Risposta",
       "answer_kind": "Tipo di risposta",
       "applied_values": "Ultimi valori ripresi",
+      "archived_at": "Archiviato il",
       "area": "Ambito",
       "areas": "Ambiti",
       "assignees": "Responsabili",
@@ -213,6 +214,7 @@
       "birthdate": "Data di nascita",
       "block": "Sezione",
       "book": "Libro",
+      "building_number": "Numero civico",
       "cancelled": "Annullato",
       "category": "Categoria",
       "changed_at": "Modificato il",
@@ -247,6 +249,7 @@
       "field": "Campo",
       "fine_tariff": "Tariffa multe",
       "first_name": "Nome",
+      "iban": "IBAN",
       "instance": "Istanza",
       "is_active": "Attivo",
       "issue_date": "Data fattura",
@@ -329,6 +332,7 @@
       "zip": "NPA"
     },
     "file": {
+      "partnerPrefix": "PartnerCommerciale",
       "personalPrefix": "Accesso-dati",
       "readme": "LEGGIMI",
       "workbook": "Rapporto dati"
@@ -345,12 +349,14 @@
       "result": "Risultato d'esercizio",
       "total": "Totale"
     },
+    "partnerReadme": "Informazioni per il partner commerciale n. {number} ({tenant}), create il {date}.\n\nLa cartella di lavoro contiene i dati di base salvati, i ruoli e i collegamenti a fonti esterne.\ndaten.json contiene gli stessi dati in formato leggibile da macchina.\n\nLe domande vanno rivolte all’organizzazione.",
     "personalReadme": "Rapporto di accesso ai dati per {name} ({tenant}), creato il {date}.\\n\\nRapporto dati.xlsx contiene un foglio per ambito: dati anagrafici, presenze (solo le tue righe), multe, attività, responsabilità, appuntamenti, liste, file caricati (elenco), fattori di accesso e abbonamenti calendario (senza segreti), attività recenti, versioni del contratto sul trattamento dei dati che hai accettato e menzioni nei verbali.\\ndaten.json contiene gli stessi dati in formato leggibile dalle macchine.\\n\\nLe menzioni sono trovate cercando il nome e possono essere incomplete. Ogni occorrenza mostra solo la frase con la menzione, i nomi di altre persone sono oscurati; in un rapporto richiesto da te provengono solo da verbali conclusi che puoi leggere. Verbali e dati di cassa sono conservati dall'organizzazione; rivolgi le domande all'organizzazione.",
     "section": {
       "activity": "Attività recenti",
       "agenda_items": "Argomenti",
       "assistant_history": "Assistente IA – cronologia",
       "attendance": "Presenze",
+      "business_partner": "Partner commerciale",
       "capture_changes": "Correzioni della data",
       "claude_access_log": "Registro accessi Claude",
       "claude_connections": "Connessioni Claude",
@@ -371,6 +377,7 @@
       "membership_changes": "Entrate e uscite",
       "mentions": "Menzioni",
       "notifications": "Notifiche e-mail",
+      "partner_links": "Partner commerciale – collegamenti",
       "person": "Persona",
       "place_changes": "Modifiche del luogo",
       "protocol_changes": "Modifiche ai verbali",

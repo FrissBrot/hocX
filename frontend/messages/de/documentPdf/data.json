@@ -232,7 +232,9 @@
       "assistant_history": "KI-Assistent – Verlauf",
       "invoices": "Rechnungen",
       "invoice_payments": "Zahlungen",
-      "invoice_reminders": "Zahlungserinnerungen"
+      "invoice_reminders": "Zahlungserinnerungen",
+      "business_partner": "Geschäftspartner",
+      "partner_links": "Geschäftspartner – Verknüpfungen"
     },
     "col": {
       "first_name": "Vorname",
@@ -367,12 +369,16 @@
       "reference": "Referenz",
       "paid_on": "Zahldatum",
       "level": "Stufe",
-      "book": "Buch"
+      "book": "Buch",
+      "building_number": "Hausnummer",
+      "iban": "IBAN",
+      "archived_at": "Archiviert am"
     },
     "file": {
       "workbook": "Auskunft",
       "readme": "LIESMICH",
-      "personalPrefix": "Datenauskunft"
+      "personalPrefix": "Datenauskunft",
+      "partnerPrefix": "Geschaeftspartner"
     },
     "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Je Fundstelle steht nur der Satz mit der Erwähnung, Namen anderer Personen sind geschwärzt; bei einer selbst angeforderten Auskunft stammen sie nur aus abgeschlossenen Protokollen, die du lesen darfst. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
     "tenant": {
@@ -445,6 +451,7 @@
       "total": "Total",
       "result": "Jahresergebnis",
       "readme": "Finanzarchiv der Organisation {tenant}, erstellt am {date}.\\n\\nDieses Archiv enthält die Buchhaltung (Journal), die Jahresrechnungen, alle Rechnungen (Liste und PDF) und die Belege aller Bücher - zur gesetzlichen Aufbewahrung von zehn Jahren. Bitte sicher aufbewahren."
-    }
+    },
+    "partnerReadme": "Datenauskunft für Geschäftspartner Nr. {number} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält die gespeicherten Stammdaten, Rollen und Verknüpfungen zu externen Quellen.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nFragen dazu richten Sie an die Organisation."
   }
 }

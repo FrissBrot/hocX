@@ -293,6 +293,16 @@
         "label": "Registrare le presenze",
         "description": "Registrare e chiudere le presenze agli appuntamenti, rispondere per conto di altre persone e vedere i motivi di assenza."
       }
+    },
+    "partners": {
+      "read": {
+        "label": "Vedere i partner commerciali",
+        "description": "Vedere i partner commerciali (debitori, creditori, clienti, fornitori). Indirizzi di persone private solo con «Vedere i dati di contatto»."
+      },
+      "manage": {
+        "label": "Gestire i partner commerciali",
+        "description": "Registrare, modificare, archiviare e anonimizzare partner commerciali."
+      }
     }
   },
   "permissionsHelp": "Un ruolo raggruppa autorizzazioni; un account riceve tutte le autorizzazioni dei suoi ruoli. «MFA»: chi la possiede accede con un secondo fattore. «Modulo non prenotato»: vale solo con quel modulo dell'abbonamento. In grigio: non la possiedi tu stesso oppure deriva da un'altra autorizzazione.",

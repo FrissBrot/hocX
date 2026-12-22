@@ -232,7 +232,9 @@
       "assistant_history": "AI assistant – history",
       "invoices": "Invoices",
       "invoice_payments": "Payments",
-      "invoice_reminders": "Payment reminders"
+      "invoice_reminders": "Payment reminders",
+      "business_partner": "Business partner",
+      "partner_links": "Business partner – links"
     },
     "col": {
       "first_name": "First name",
@@ -367,12 +369,16 @@
       "reference": "Reference",
       "paid_on": "Paid on",
       "level": "Level",
-      "book": "Book"
+      "book": "Book",
+      "building_number": "House number",
+      "iban": "IBAN",
+      "archived_at": "Archived on"
     },
     "file": {
       "workbook": "Data report",
       "readme": "README",
-      "personalPrefix": "Data-access"
+      "personalPrefix": "Data-access",
+      "partnerPrefix": "BusinessPartner"
     },
     "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Each finding shows only the sentence with the mention, names of other people are redacted; in a report you request yourself they come only from completed protocols you may read. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
     "tenant": {
@@ -445,6 +451,7 @@
       "total": "Total",
       "result": "Result for the year",
       "readme": "Finance archive of {tenant}, created on {date}.\\n\\nThis archive contains the bookkeeping (journal), the annual accounts, all invoices (list and PDF) and the receipts of every book - for the statutory ten-year retention period. Please keep it safe."
-    }
+    },
+    "partnerReadme": "Data disclosure for business partner no. {number} ({tenant}), created on {date}.\n\nThe workbook contains the stored master data, roles and links to external sources.\ndaten.json contains the same data in machine-readable form.\n\nPlease direct questions to the organisation."
   }
 }

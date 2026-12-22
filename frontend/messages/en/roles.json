@@ -293,6 +293,16 @@
         "label": "Record attendance",
         "description": "Record and close attendance at events, respond on behalf of people and see reasons for absence."
       }
+    },
+    "partners": {
+      "read": {
+        "label": "View business partners",
+        "description": "View business partners (debtors, creditors, customers, suppliers). Addresses of private persons only together with «View contact details»."
+      },
+      "manage": {
+        "label": "Manage business partners",
+        "description": "Create, edit, archive and anonymise business partners."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

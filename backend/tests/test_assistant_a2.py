@@ -72,6 +72,10 @@ def tool_phase_in_test_session(db, monkeypatch):
     return levels
 
 
+# Geschäftspartner-Rechte kamen mit 1960_business_partner dazu (Vergleich in test_migration_1960_business_partner.py)
+PARTNER_KEYS = {"partners.read", "partners.manage"}
+
+
 def _user(db, app_user, *, mfa: bool = False):
     user = build_current_user(db, app_user)
     user.auth_time = datetime.now(UTC)
@@ -507,7 +511,7 @@ def test_migration_1620_seeds_the_catalog_roles():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - PARTNER_KEYS, role
     assert all("assistant.data" in keys for keys in module.SYSTEM_ROLES.values())
 
 
