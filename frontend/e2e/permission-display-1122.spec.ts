@@ -98,7 +98,10 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     const standardKassier = roles.find((role) => role.system_key === "kassier")!; // rbac-ok: Testdaten auswählen
     // Die Standardrolle Kassier darf seit 1.15 vertrauliche Inhalte sehen und verlangt darum MFA beim
     // ersten Login; geprüft werden hier ihre Rechte - dieselben Rechte in einer Rolle bis «intern».
-    const kassierRole = await post(admin, "/api/roles", { name: `E2E Kassier ${suffix}`, permissions: standardKassier.permissions, max_classification: 1 });
+    // Seit 1.19 (Migration 2030) hat die Standardrolle «Kontaktdaten ansehen» samt «Personen ansehen»
+    // (MFA/Passkey-Recht): geprüft wird weiter eine Kassen-Rolle ohne Personenrecht.
+    const kassierPermissions = standardKassier.permissions.filter((key) => key !== "participants.read" && key !== "participants.contact_details");
+    const kassierRole = await post(admin, "/api/roles", { name: `E2E Kassier ${suffix}`, permissions: kassierPermissions, max_classification: 1 });
     cleanup.push(() => admin.delete(`/api/roles/${kassierRole.id}`));
     const viewerRole = await post(admin, "/api/roles", { name: `E2E nur ansehen ${suffix}`, permissions: ["meetings.read", "files.read", "submissions.read", "submissions.review"] });
     const cashRole = await post(admin, "/api/roles", { name: `E2E nur Kasse ${suffix}`, permissions: ["finances.read", "todos.complete_own"] });
