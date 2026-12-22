@@ -218,13 +218,22 @@ def collect(
     # zusteht, in der eigenen Auskunft. Entwürfe (noch nicht ausgestellt) gehören nicht hinein.
     # Seit 1.19 (GP3) über die eine Regel «Rechnung gehört zu dieser Person» (invoice_service.concerns_person):
     # betrifft sie (subject/recipient) oder ist an ihren Mitglieds-Partner adressiert (sie zahlt).
+    # Seit 1.19 GP4 (Entscheid E3 a): Rechnungen, die die Person nur *betreffen* (ein Zahler erhält sie,
+    # z. B. die Eltern), erscheinen nur mit Ausstelldatum und Stand offen/bezahlt - ohne Nummer, Betrag,
+    # Referenz, Zahlungen und Erinnerungen (das sind Vorgänge des Zahlers). Voll nur, was an sie adressiert ist.
     from sqlalchemy import select as sa_select
 
     from app.models.entities import Invoice as InvoiceModel
-    from app.services.invoice_service import concerns_person
+    from app.services.invoice_service import addressed_to_person, concerns_person
 
     own_invoice_ids = list(db.scalars(
-        sa_select(InvoiceModel.id).where(concerns_person(tenant_id, pid), InvoiceModel.status != "draft")
+        sa_select(InvoiceModel.id).where(addressed_to_person(tenant_id, pid), InvoiceModel.status != "draft")
+    ))
+    concerning = list(db.execute(
+        sa_select(InvoiceModel.issue_date, InvoiceModel.status, InvoiceModel.currency).where(
+            concerns_person(tenant_id, pid), ~addressed_to_person(tenant_id, pid),
+            InvoiceModel.status.in_(("issued", "partially_paid", "paid")),
+        ).order_by(InvoiceModel.issue_date, InvoiceModel.id)
     ))
     invoice_params = {**params, "ids": own_invoice_ids}
     data["invoices"] = [
@@ -237,6 +246,10 @@ def collect(
             FROM invoice WHERE tenant_id = :tenant_id AND id = ANY(:ids)
             ORDER BY issue_date NULLS LAST, id
         """, invoice_params)
+    ] + [
+        {"number": None, "issue_date": issue_date, "due_date": None, "total": None, "paid": None, "currency": currency,
+         "status": "paid" if status == "paid" else "issued", "reference": None}
+        for issue_date, status, currency in concerning
     ]
     data["invoice_payments"] = [
         {"number": r["number"], "paid_on": r["paid_on"],

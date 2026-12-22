@@ -3964,6 +3964,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "DELETE /api/finance/dues/runs/{run_id}": {
@@ -3982,6 +3985,9 @@
       ],
       "features": [
         "invoicing (lesen)"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "POST /api/finance/dues/runs/{run_id}/issue": {
@@ -3991,6 +3997,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "PATCH /api/finance/dues/runs/{run_id}/items/{item_id}": {
@@ -4000,6 +4009,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "POST /api/finance/dues/runs/{run_id}/recompute": {
@@ -4009,6 +4021,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "GET /api/finance/dues/types": {

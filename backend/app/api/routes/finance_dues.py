@@ -172,7 +172,7 @@ def _run_or_404(db: Session, user: CurrentUser, run_id: uuid.UUID) -> DuesRun:
     return run
 
 
-def _run_read(db: Session, run: DuesRun) -> sch.DuesRunRead:
+def _run_read(db: Session, run: DuesRun, user: CurrentUser) -> sch.DuesRunRead:
     items = list(db.scalars(select(DuesRunItem).where(DuesRunItem.run_id == run.id).order_by(DuesRunItem.id)))
     user_ids = {i.user_id for i in items}
     members = {u.id: u for u in db.scalars(select(AppUser).where(AppUser.id.in_(user_ids)))} if user_ids else {}
@@ -191,6 +191,7 @@ def _run_read(db: Session, run: DuesRun) -> sch.DuesRunRead:
     } if payer_ids else {}
     payer_members = partners.member_names(db, run.tenant_id, {p.member_user_id for p in payers.values() if p.member_user_id is not None})
     payer_contact = partner_payer_service.payer_contacts(db, run.tenant_id, list(payers.values()))
+    see_partners = user.can(P.PARTNERS_READ)
     item_reads: list[sch.DuesRunItemRead] = []
     for i in items:
         member = members.get(i.user_id)
@@ -199,7 +200,8 @@ def _run_read(db: Session, run: DuesRun) -> sch.DuesRunRead:
         if payer is not None:
             contact = payer_contact.get(payer.id)
             has_email, has_address = bool(contact and contact.email), bool(contact and contact.has_address)
-            bill_to = partners.display_name(payer, payer_members.get(payer.member_user_id)) or f"#{payer.number}"
+            # Name des Zahlers nur mit «Geschäftspartner ansehen» (wie /finance/payers); sonst nur «Zahler»
+            bill_to = (partners.display_name(payer, payer_members.get(payer.member_user_id)) or f"#{payer.number}") if see_partners else ""
         else:
             has_email, has_address = bool(member and (member.email or "").strip()), (i.user_id in addresses)
             bill_to = member.display_name if member else "?"
@@ -271,7 +273,7 @@ def create_dues_run(payload: sch.DuesRunCreate, book: Annotated[uuid.UUID | None
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "conflict", "message": "Konflikt"}) from exc
     db.refresh(run)
-    return _run_read(db, run)
+    return _run_read(db, run, user)
 
 
 @router.get("/finance/dues/runs/{run_id}", response_model=sch.DuesRunRead)
@@ -279,7 +281,7 @@ def get_dues_run(run_id: uuid.UUID, db: Session = Depends(get_db), user: Current
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.INVOICING, write=False)
     run = _run_or_404(db, user, run_id)
-    return _run_read(db, run)
+    return _run_read(db, run, user)
 
 
 @router.post("/finance/dues/runs/{run_id}/recompute", response_model=sch.DuesRunRead)
@@ -294,7 +296,7 @@ def recompute_dues_run(run_id: uuid.UUID, db: Session = Depends(get_db), user: C
         db.rollback()
         raise _error(exc, 422) from exc
     db.refresh(run)
-    return _run_read(db, run)
+    return _run_read(db, run, user)
 
 
 @router.patch("/finance/dues/runs/{run_id}/items/{item_id}", response_model=sch.DuesRunRead)
@@ -311,7 +313,7 @@ def patch_dues_run_item(run_id: uuid.UUID, item_id: uuid.UUID, payload: sch.Dues
         db.rollback()
         raise _error(exc, 422) from exc
     db.refresh(run)
-    return _run_read(db, run)
+    return _run_read(db, run, user)
 
 
 @router.post("/finance/dues/runs/{run_id}/issue", response_model=sch.DuesRunRead)
@@ -340,7 +342,7 @@ def issue_dues_run(run_id: uuid.UUID, payload: sch.DuesIssueRequest,
         code = 409 if exc.code in ("preview_stale", "not_ready") else 422
         raise _error(exc, code) from exc
     db.refresh(run)
-    return _run_read(db, run)
+    return _run_read(db, run, user)
 
 
 @router.delete("/finance/dues/runs/{run_id}", status_code=204)

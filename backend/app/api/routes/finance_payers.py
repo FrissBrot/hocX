@@ -149,7 +149,8 @@ def assign_payer(payload: sch.PayerAssign, db: Session = Depends(get_db), user: 
         if partner is None:
             partner = payers.create_parent_fallback(db, tenant_id=tenant_id, member_user_id=member.id, actor=user)
         link = payers.assign(db, tenant_id=tenant_id, member_user_id=member.id, partner=partner, actor=user,
-                             valid_from=payload.valid_from, replace=payload.replace)
+                             valid_from=payload.valid_from, replace=payload.replace,
+                             reason="parent_fallback" if payload.parent_fallback else "manual")
     except payers.PayerError as exc:
         db.rollback()
         raise _error(exc) from exc

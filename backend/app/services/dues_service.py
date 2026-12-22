@@ -256,8 +256,11 @@ def _payer_contact_info(
 
 
 def _payer_date(run: DuesRun) -> date:
-    """Stichtag der Zahler-Zuordnung: das Rechnungsdatum des Laufs."""
-    return run.issue_date or date.today()
+    """Stichtag der Zahler-Zuordnung: das Rechnungsdatum des Laufs, aber nie vor heute - ein heute
+    bestätigter Zahler gilt auch für einen rückdatierten Lauf (sonst ginge die Rechnung still an das Kind);
+    für einen vordatierten Lauf zählt die dann gültige Zuordnung."""
+    today = date.today()
+    return max(run.issue_date, today) if run.issue_date else today
 
 
 def _delivery_for(contact: dict) -> str:

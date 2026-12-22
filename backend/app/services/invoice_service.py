@@ -124,9 +124,10 @@ def addressed_to_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
     """Rechnung ist an die Person selbst adressiert: als Mitglied (``recipient_user_id``) oder an ihren
     Mitglieds-Partner (sie zahlt, z. B. für ihr Kind). Nur solche Rechnungen zeigt «Meine Rechnungen»
     vollständig samt PDF (Entscheid E3: wer nur *betroffen* ist, sieht nur offen/bezahlt)."""
-    return (Invoice.tenant_id == tenant_id) & or_(
+    # COALESCE: ohne Mitglieds-Partner ist der Vergleich NULL - so bleibt auch ``~addressed_to_person`` eindeutig
+    return (Invoice.tenant_id == tenant_id) & func.coalesce(or_(
         Invoice.recipient_user_id == user_id, Invoice.partner_id == member_partner_id(tenant_id, user_id),
-    )
+    ), False)
 
 
 def concerns_person(tenant_id: int, user_id: int) -> ColumnElement[bool]:
@@ -629,6 +630,10 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
         )
     ]
     for account_id, amount in by_income.items():
+        if amount == 0:
+            # Ertragskonto nur mit Gratis-Positionen (0.00): keine Buchungszeile (ck_ledger_line_amounts
+            # verbietet 0/0); Soll = Haben bleibt, weil das Total diese Positionen auch nicht enthält.
+            continue
         account = db.get(LedgerAccount, account_id)
         resolved.append(
             _ResolvedLine(

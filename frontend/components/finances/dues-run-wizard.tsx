@@ -236,11 +236,13 @@ export function DuesRunWizard({
                     <tr key={item.id} className={item.excluded ? "dues-row-archived" : undefined}>
                       <td>{item.member_name}</td>
                       <td>
-                        {item.bill_to_payer ? (
+                        {item.bill_to_payer && item.bill_to_name ? (
                           <>
                             {item.bill_to_name}
                             <span className="muted"> · {t("dues.billToPayer")}</span>
                           </>
+                        ) : item.bill_to_payer ? (
+                          t("dues.billToPayer")
                         ) : (
                           <span className="muted">{t("dues.billToSelf")}</span>
                         )}

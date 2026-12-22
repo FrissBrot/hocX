@@ -21,8 +21,10 @@ Entscheide 22.12.2026 (E1 c, E3 a, E4 a, Fristen):
   - Wird das Mitglied gelöscht, endet der Link ebenso und verliert den Personenbezug
     (``ON DELETE SET NULL (member_user_id)``); ``valid_to`` hält das Datum für die 12-Monats-Regel.
 * ``dues_run_item.payer_partner_id`` - der in der Vorschau aufgelöste Zahler (eingefroren, geht in den
-  Vorschau-Hash). Mandantengleicher FK auf ``business_partner``; ``hocx_dues_run_item_guard`` friert ihn
-  zusammen mit ``invoice_id`` ein, sobald die Rechnung ausgestellt ist.
+  Vorschau-Hash). Mandantengleicher FK auf ``business_partner`` ohne Löschaktion (NO ACTION): ein Partner,
+  der in einem Lauf als Zahler steht, lässt sich nicht löschen - sonst ginge die Rechnung eines laufenden
+  Ausstellens still an das Kind (Finanz-Prüfung GP4). ``hocx_dues_run_item_guard`` friert ihn zusammen mit
+  ``invoice_id`` ein, sobald die Rechnung ausgestellt ist.
 
 Kein Backfill: bestehende Lauf-Zeilen bleiben ohne Zahler (Selbstzahler), Rechnungen werden nicht
 berührt (Qualitätsregel Finanzen 10). Neue Funktionen sind nicht für PUBLIC ausführbar (Lehre #561).
@@ -67,6 +69,14 @@ BEGIN
            AND NOT (NEW.member_user_id IS NULL AND NOT EXISTS (SELECT 1 FROM app_user WHERE id = OLD.member_user_id)) THEN
             RAISE EXCEPTION 'partner_payer_link_immutable' USING ERRCODE = 'HX006';
         END IF;
+        -- Endzustände sind Eingabe der Löschfrist: Datum und Bestätigung bleiben (nur ein fehlendes Ende
+        -- darf nachgetragen werden, z. B. beim Löschen des Mitglieds)
+        IF OLD.status IN ('ended', 'rejected') AND (
+               (OLD.valid_to IS NOT NULL AND NEW.valid_to IS DISTINCT FROM OLD.valid_to)
+            OR NEW.confirmed_at IS DISTINCT FROM OLD.confirmed_at OR NEW.confirmed_by IS DISTINCT FROM OLD.confirmed_by
+        ) THEN
+            RAISE EXCEPTION 'partner_payer_link_immutable' USING ERRCODE = 'HX006';
+        END IF;
         IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
                (OLD.status = 'suggested' AND NEW.status IN ('confirmed', 'rejected'))
             OR (OLD.status = 'confirmed' AND NEW.status = 'ended')
@@ -75,8 +85,9 @@ BEGIN
         END IF;
     END IF;
     IF NEW.status = 'confirmed' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'confirmed') THEN
+        -- FOR SHARE: ein gleichzeitiges Archivieren (FOR UPDATE im Dienst) wartet bzw. wird gesehen
         SELECT p.member_user_id, p.status, p.anonymized_at INTO v_member, v_status, v_anonymized
-          FROM business_partner p WHERE p.id = NEW.partner_id AND p.tenant_id = NEW.tenant_id;
+          FROM business_partner p WHERE p.id = NEW.partner_id AND p.tenant_id = NEW.tenant_id FOR SHARE;
         IF v_status IS DISTINCT FROM 'active' OR v_anonymized IS NOT NULL THEN
             RAISE EXCEPTION 'partner_payer_partner_unusable' USING ERRCODE = 'HX003';
         END IF;
@@ -97,7 +108,10 @@ CREATE OR REPLACE FUNCTION public.hocx_partner_payer_member_deleted() RETURNS tr
 AS $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM tenant WHERE id = OLD.tenant_id) THEN
-        RETURN OLD;  -- Mandant wird gelöscht (Kaskade)
+        -- Mandant wird gelöscht (Kaskade): die Zuordnungen gehen mit; vorher löschen, sonst setzte die
+        -- FK-Aktion member_user_id einer bestätigten Zuordnung auf NULL (ck_partner_payer_link_member)
+        DELETE FROM partner_payer_link WHERE tenant_id = OLD.tenant_id AND member_user_id = OLD.id;
+        RETURN OLD;
     END IF;
     UPDATE partner_payer_link
        SET status = CASE status WHEN 'confirmed' THEN 'ended' WHEN 'suggested' THEN 'rejected' ELSE status END,
@@ -254,7 +268,7 @@ def _dues_run_item() -> None:
     op.execute("ALTER TABLE public.dues_run_item ADD COLUMN payer_partner_id bigint")
     op.execute(
         "ALTER TABLE public.dues_run_item ADD CONSTRAINT fk_dues_run_item_payer FOREIGN KEY (tenant_id, payer_partner_id) "
-        "REFERENCES public.business_partner (tenant_id, id) ON DELETE SET NULL (payer_partner_id)"
+        "REFERENCES public.business_partner (tenant_id, id)"
     )
     op.execute(
         "CREATE INDEX idx_dues_run_item_payer ON public.dues_run_item (tenant_id, payer_partner_id) WHERE payer_partner_id IS NOT NULL"

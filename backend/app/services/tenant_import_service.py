@@ -1005,6 +1005,13 @@ class TenantImportService:
                 return None
 
         for row in self._t("partner_payer_link"):
+            # Beschädigtes/fremdes Archiv: falsche Typen überspringen statt den Import abzubrechen
+            if not isinstance(row, dict) or not isinstance(row.get("partner_number"), int) or not isinstance(row.get("status"), str):
+                self.warnings.append("partner_payer_link: Zeile übersprungen (ungültige Angaben).")
+                continue
+            if row.get("member_user_id") is not None and not isinstance(row.get("member_user_id"), str):
+                self.warnings.append("partner_payer_link: Zeile übersprungen (ungültige Angaben).")
+                continue
             partner_id = numbers.get(row.get("partner_number"))
             member = person(row.get("member_user_id")) if row.get("member_user_id") else None
             status = row.get("status")

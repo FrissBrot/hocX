@@ -194,13 +194,16 @@ def _end(db: Session, link: PartnerPayerLink, actor: CurrentUser | None, *, reas
 
 def assign(
     db: Session, *, tenant_id: int, member_user_id: int, partner: BusinessPartner, actor: CurrentUser | None,
-    valid_from: date | None = None, replace: bool = False,
+    valid_from: date | None = None, replace: bool = False, reason: str = "manual",
 ) -> PartnerPayerLink:
     """Zahler von Hand festlegen (= bestätigt). Hat das Mitglied schon einen bestätigten Zahler, nur mit
     ``replace`` (der bisherige endet heute) - sonst 409. Flush, kein Commit."""
     _member(db, tenant_id, member_user_id)
     _check_pair(partner, member_user_id)
     current = _confirmed_of(db, tenant_id, member_user_id)
+    if current is not None and replace and valid_from is not None and valid_from > _today():
+        # Sonst entstünde eine Lücke (alter Zahler endet heute, neuer gilt erst später): das Kind zahlte still
+        raise PayerError("replace_future", status=422)
     if current is not None:
         if current.partner_id == partner.id:
             raise PayerError("already_assigned", status=409)
@@ -225,7 +228,7 @@ def assign(
     )
     db.add(link)
     db.flush()
-    _audit(db, "confirmed", actor, link, {"source": "manual"})
+    _audit(db, "confirmed", actor, link, {"source": "manual", "reason": reason})
     return link
 
 
@@ -381,8 +384,11 @@ def _pays_for(db: Session, tenant_id: int, partner_id: int) -> list[dict[str, An
         .where(PartnerPayerLink.tenant_id == tenant_id, PartnerPayerLink.partner_id == partner_id)
         .order_by(PartnerPayerLink.id)
     ):
-        rows.append({"direction": "pays_for", "other": display or "", "status": link.status, "source": link.source,
-                     "valid_from": link.valid_from, "valid_to": link.valid_to})
+        # Nur wirksame (bestätigte/beendete) Zuordnungen nennen das Mitglied; ein Vorschlag oder eine
+        # Ablehnung kann ein fremdes Kind betreffen (Review GP4) - dann ohne Namen.
+        named = link.status in ("confirmed", "ended")
+        rows.append({"direction": "pays_for", "other": (display or "") if named else "", "status": link.status,
+                     "source": link.source, "valid_from": link.valid_from, "valid_to": link.valid_to})
     return rows
 
 
@@ -395,14 +401,13 @@ def disclosure_rows_for_partner(db: Session, partner: BusinessPartner) -> list[d
 
 
 def _months_before(day: date, months: int) -> date:
+    """Gleicher Kalendertag ``months`` Monate früher; gibt es ihn nicht (31., 29.02.), der letzte Tag
+    des Zielmonats (05.12.2026 → 05.12.2025; 31.03.2027 mit 13 Monaten → 29.02.2026 gibt es nicht → 28.02.2026)."""
+    import calendar
+
     year, month = divmod(day.month - 1 - months, 12)
     target_year, target_month = day.year + year, month + 1
-    for candidate in range(day.day, 27, -1):
-        try:
-            return date(target_year, target_month, candidate)
-        except ValueError:
-            continue
-    return date(target_year, target_month, 28)
+    return date(target_year, target_month, min(day.day, calendar.monthrange(target_year, target_month)[1]))
 
 
 def parent_partners_due(db: Session, tenant_id: int, *, today: date | None = None, months: int = PARENT_RETENTION_MONTHS) -> list[int]:
@@ -410,7 +415,8 @@ def parent_partners_due(db: Session, tenant_id: int, *, today: date | None = Non
     mit mindestens einer Zahler-Zuordnung, ohne jede Rechnung, ohne Änderung seit der Frist, und **jedes**
     zugeordnete Kind ist seit mehr als ``months`` Monaten ausgetreten (``left_at``) oder gelöscht
     (``valid_to`` der durch das Löschen beendeten Zuordnung). Ein Kind, das noch Mitglied ist, hält den
-    Partner - auch bei beendeter Zuordnung (kein stilles Löschen eines aktiven Haushalts)."""
+    Partner - auch bei beendeter Zuordnung (kein stilles Löschen eines aktiven Haushalts). Nur Partner ohne
+    andere Rolle als Debitor (ein Gönner oder Lieferant ist mehr als ein Eltern-Partner)."""
     cutoff = _months_before(today or _today(), months)
     rows = db.execute(
         text(
@@ -418,6 +424,8 @@ def parent_partners_due(db: Session, tenant_id: int, *, today: date | None = Non
             SELECT p.id FROM business_partner p
             WHERE p.tenant_id = :t AND p.anonymized_at IS NULL AND p.member_user_id IS NULL AND p.kind = 'person'
               AND p.updated_at < CAST(:cutoff AS date)
+              -- nur reine Zahler (Rolle höchstens Debitor): Gönner, Lieferanten usw. bleiben
+              AND NOT EXISTS (SELECT 1 FROM business_partner_role r WHERE r.partner_id = p.id AND r.role <> 'debtor')
               AND EXISTS (SELECT 1 FROM partner_payer_link l WHERE l.tenant_id = p.tenant_id AND l.partner_id = p.id)
               AND NOT EXISTS (SELECT 1 FROM invoice i WHERE i.tenant_id = p.tenant_id AND i.partner_id = p.id)
               AND NOT EXISTS (

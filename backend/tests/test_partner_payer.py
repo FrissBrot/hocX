@@ -167,7 +167,7 @@ def test_db_invariants_on_payer_links(db):
         db.execute(text("UPDATE partner_payer_link SET partner_id = :p WHERE id = :i"), {"p": father.id, "i": link.id})
     db.execute(text("UPDATE partner_payer_link SET status = 'ended', valid_to = current_date WHERE id = :i"), {"i": link.id})
     with _rejected(db, "partner_payer_link_transition"):
-        db.execute(text("UPDATE partner_payer_link SET status = 'confirmed', valid_to = NULL WHERE id = :i"), {"i": link.id})
+        db.execute(text("UPDATE partner_payer_link SET status = 'confirmed' WHERE id = :i"), {"i": link.id})
     # nicht an einen archivierten Partner, nicht an den eigenen Mitglieds-Partner
     partners.archive(db, father, actor=None)
     with _rejected(db, "partner_payer_partner_unusable"):
@@ -707,3 +707,164 @@ def test_export_import_and_clone_carry_payer_links(db):
     assert cloned.member_user_id == clone_kid.id and cloned.status == "confirmed"
     cloned_partner = db.scalar(select(BusinessPartner).where(BusinessPartner.id == cloned.partner_id))
     assert cloned_partner.tenant_id == new_tenant.id and cloned_partner.number == parent.number
+
+
+# ── Funde der unabhängigen Prüfungen (Finanz + Security, 22.12.2026) ──────
+
+
+def test_months_before_exact_calendar_boundaries():
+    m = partner_payer_service._months_before
+    assert m(date(2026, 12, 5), 12) == date(2025, 12, 5)
+    assert m(date(2027, 3, 31), 13) == date(2026, 2, 28)
+    assert m(date(2028, 2, 29), 12) == date(2027, 2, 28)
+    assert m(date(2027, 1, 15), 12) == date(2026, 1, 15)
+
+
+def test_parent_retention_boundary_day_exact(db):
+    tenant, _book, _admin = _org(db, "GP4 Grenze")
+    today = date(2026, 12, 5)
+    on_cutoff = _member(db, tenant.id, "Stichtag", email="stichtag@example.com")
+    day_before = _member(db, tenant.id, "Vortag", email="vortag@example.com")
+    p_cut, p_before, p_customer = _parent(db, tenant.id, "Stichtag"), _parent(db, tenant.id, "Vortag"), _parent(db, tenant.id, "Kunde")
+    _assign(db, tenant.id, on_cutoff, p_cut)
+    _assign(db, tenant.id, day_before, p_before)
+    _assign(db, tenant.id, day_before, p_customer, replace=True)
+    partners.set_roles(db, p_customer, {"debtor", "customer"}, actor=None)
+    on_cutoff.left_at = date(2025, 12, 5)   # genau 12 Monate: bleibt
+    day_before.left_at = date(2025, 12, 4)  # einen Tag mehr: fällig
+    db.flush()
+    _backdate(db, "UPDATE business_partner SET updated_at = '2024-01-01' WHERE tenant_id = :t", t=tenant.id)
+    assert partner_payer_service.parent_partners_due(db, tenant.id, today=today) == [p_before.id]  # Kunde bleibt (andere Rolle)
+
+
+def test_hash_changes_with_payer_alone(db):
+    tenant, book, admin = _org(db, "GP4 Hash allein")
+    kid = _member(db, tenant.id, "Mia", email="mia-ha@example.com", role="president")
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    run = _run(db, tenant, book, admin, dues_type)
+    before = dues_service.compute_hash(db, run)
+    parent = _parent(db, tenant.id)
+    db.execute(text("UPDATE dues_run_item SET payer_partner_id = :p WHERE run_id = :r"), {"p": parent.id, "r": run.id})
+    db.expire_all()
+    assert dues_service.compute_hash(db, run) != before
+
+
+def test_payer_contact_change_after_preview_is_stale(db):
+    tenant, book, admin = _org(db, "GP4 Weg")
+    kid = _member(db, tenant.id, "Mia", email="mia-we@example.com", role="president")
+    parent = _parent(db, tenant.id)
+    _assign(db, tenant.id, kid, parent)
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    run = _run(db, tenant, book, admin, dues_type)
+    item = db.scalar(select(DuesRunItem).where(DuesRunItem.run_id == run.id))
+    assert item.delivery == "email"
+    partners.update(db, parent, values={"email": None}, kind=None, lock_version=None, actor=None)
+    with pytest.raises(dues_service.DuesError) as exc:
+        dues_service.request_issue(db, run, actor_user_id=admin.user_id, preview_hash=run.preview_hash)
+    assert exc.value.code == "preview_stale"
+    db.refresh(item)
+    assert item.delivery == "print"
+
+
+def test_replace_with_future_start_is_refused(db):
+    tenant, _book, _admin = _org(db, "GP4 Luecke")
+    kid = _member(db, tenant.id, "Mia", email="mia-lu@example.com")
+    mother, father = _parent(db, tenant.id, "Mutter"), _parent(db, tenant.id, "Vater")
+    _assign(db, tenant.id, kid, mother)
+    with pytest.raises(partner_payer_service.PayerError) as exc:
+        _assign(db, tenant.id, kid, father, replace=True, valid_from=TODAY + timedelta(days=10))
+    assert exc.value.code == "replace_future"
+
+
+def test_backdated_run_uses_payer_confirmed_today(db):
+    tenant, book, admin = _org(db, "GP4 Rueckdatiert")
+    kid = _member(db, tenant.id, "Mia", email="mia-rd@example.com", role="president")
+    parent = _parent(db, tenant.id)
+    _assign(db, tenant.id, kid, parent)
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    fy = _open_fiscal_year(db, tenant.id, book.id)
+    run = dues_service.create_run(
+        db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, title="Rückdatiert",
+        fiscal_year_public_id=fy.public_id, dues_type_public_ids=[dues_type.public_id], is_followup=False,
+        issue_date=TODAY - timedelta(days=5), due_date=None,
+    )
+    assert db.scalar(select(DuesRunItem.payer_partner_id).where(DuesRunItem.run_id == run.id)) == parent.id
+
+
+def test_partner_in_run_cannot_be_deleted(db):
+    tenant, book, admin = _org(db, "GP4 Lauf-Verweis")
+    kid = _member(db, tenant.id, "Mia", email="mia-lv@example.com", role="president")
+    parent = _parent(db, tenant.id)
+    link = _assign(db, tenant.id, kid, parent)
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    _run(db, tenant, book, admin, dues_type)
+    partner_payer_service.end(db, link, actor=None)
+    assert partners.references(db, parent)["dues_run_items"] == 1
+    with pytest.raises(partners.PartnerError):
+        partners.delete_partner(db, parent, actor=None)
+    with _rejected(db, "fk_dues_run_item_payer"):
+        db.execute(text("DELETE FROM business_partner WHERE id = :p"), {"p": parent.id})
+
+
+def test_tenant_deletion_with_confirmed_link_works(db):
+    tenant, _book, _admin = _org(db, "GP4 Mandant weg")
+    kid = _member(db, tenant.id, "Mia", email="mia-mw@example.com")
+    _assign(db, tenant.id, kid, _parent(db, tenant.id))
+    db.flush()
+    db.execute(text("SAVEPOINT tenant_delete"))
+    # Audit-Zeilen (append-only, eigener Löschweg der Plattform) aus dem Weg, damit nur die Kaskade geprüft wird
+    _backdate(db, "DELETE FROM audit_log WHERE tenant_id = :t OR actor_user_id IN (SELECT id FROM app_user WHERE tenant_id = :t)", t=tenant.id)
+    db.execute(text("DELETE FROM tenant WHERE id = :t"), {"t": tenant.id})
+    _immediate(db)
+    assert db.scalar(text("SELECT count(*) FROM partner_payer_link WHERE tenant_id = :t"), {"t": tenant.id}) == 0
+    db.execute(text("ROLLBACK TO SAVEPOINT tenant_delete"))
+
+
+def test_terminal_link_dates_are_frozen(db):
+    tenant, _book, _admin = _org(db, "GP4 Endzustand")
+    kid = _member(db, tenant.id, "Mia", email="mia-ez@example.com")
+    link = _assign(db, tenant.id, kid, _parent(db, tenant.id))
+    partner_payer_service.end(db, link, actor=None)
+    with _rejected(db, "partner_payer_link_immutable"):
+        db.execute(text("UPDATE partner_payer_link SET valid_to = valid_to + 30 WHERE id = :i"), {"i": link.id})
+
+
+def test_ten_year_rule_keeps_partner_with_open_link(db):
+    tenant, _book, _admin = _org(db, "GP4 Zehn Jahre")
+    kid = _member(db, tenant.id, "Mia", email="mia-zj@example.com")
+    parent = _parent(db, tenant.id)
+    _assign(db, tenant.id, kid, parent)
+    _backdate(db, "UPDATE business_partner SET created_at = '2010-01-01', updated_at = '2010-01-01' WHERE id = :p", p=parent.id)
+    assert parent.id not in partners.due_for_retention(db, tenant.id, years=10)
+
+
+def test_disclosures_hide_foreign_children_and_routed_details(db):
+    tenant, book, admin = _org(db, "GP4 Auskunft Review")
+    kid = _member(db, tenant.id, "Mia", email="mia-ar@example.com", role="president")
+    stranger = _member(db, tenant.id, "Fremd", email="fremd@example.com")
+    parent = _parent(db, tenant.id)
+    _assign(db, tenant.id, kid, parent)
+    suggestion = partner_payer_service.suggest(db, tenant_id=tenant.id, member_user_id=stranger.id, partner=parent, actor=None)
+    partner_payer_service.reject(db, suggestion, actor=None)
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    _issue(db, _run(db, tenant, book, admin, dues_type), admin)
+    rows = {r["status"]: r for r in partners.disclosure(db, parent)["payer_links"]}
+    assert rows["confirmed"]["other"] == kid.display_name and rows["rejected"]["other"] == ""
+    data = personal.collect(db, kid)
+    assert data["invoices"] == [{"number": None, "issue_date": TODAY, "due_date": None, "total": None, "paid": None,
+                                 "currency": "CHF", "status": "issued", "reference": None}]
+    assert data["invoice_payments"] == [] and data["invoice_reminders"] == []
+
+
+def test_bill_to_name_needs_partner_right(db):
+    tenant, book, admin = _org(db, "GP4 Name")
+    kid = _member(db, tenant.id, "Mia", email="mia-na@example.com", role="president")
+    _assign(db, tenant.id, kid, _parent(db, tenant.id))
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
+    run = _run(db, tenant, book, admin, dues_type)
+    from app.core.permissions import P
+
+    reader = make_current_user(tenant.id, permissions=frozenset({P.FINANCES_READ.value}), features=FEATURES)
+    row = dues_routes.get_dues_run(run.public_id, db=db, user=reader).items[0]
+    assert row.bill_to_payer is True and row.bill_to_name == ""
+    assert dues_routes.get_dues_run(run.public_id, db=db, user=admin).items[0].bill_to_name == "Pia Rutschmann"

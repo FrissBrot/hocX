@@ -2914,6 +2914,55 @@
       ]
     },
     {
+      "id": "MT-D-PAYER-LINKS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Wer für ein Mitglied zahlt (z. B. Eltern für ihr Kind), legt nur die Kasse fest; Vorschläge wirken erst nach ihrer Bestätigung. Die Zuordnung ist je Organisation getrennt und geht an keine KI. Bei Rechnungen an den Zahler sieht das Kind nur, ob sie offen oder bezahlt sind – ohne Betrag, PDF und Adresse des Zahlers",
+        "en": "Who pays for a member (e.g. parents for their child) is set only by the treasurer; suggestions take effect only once confirmed. The assignment is separated per organisation and never goes to any AI. For invoices sent to the payer, the child only sees whether they are open or paid – without amount, PDF or the payer’s address",
+        "fr": "Qui paie pour un membre (p. ex. les parents pour leur enfant) est fixé uniquement par la caisse ; les propositions ne s’appliquent qu’après confirmation. L’attribution est séparée par organisation et n’est transmise à aucune IA. Pour les factures adressées au payeur, l’enfant voit seulement si elles sont ouvertes ou payées – sans montant, PDF ni adresse du payeur",
+        "it": "Chi paga per un membro (p. es. i genitori per il figlio) lo stabilisce solo la cassa; le proposte valgono solo dopo la conferma. L’assegnazione è separata per organizzazione e non va a nessuna IA. Per le fatture inviate al pagatore il figlio vede solo se sono aperte o pagate – senza importo, PDF né indirizzo del pagatore"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/2010_partner_payer_link.py",
+          "symbol": "REVOKE ALL"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/partner_payer_service.py",
+          "symbol": "def resolve_payers"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/invoice_service.py",
+          "symbol": "def addressed_to_person"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_partner_payer.py",
+          "test": "test_cross_tenant_links_are_impossible_and_invisible"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_partner_payer.py",
+          "test": "test_service_roles_cannot_read_payer_links"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_partner_payer.py",
+          "test": "test_resolution_only_confirmed_valid_and_usable"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_partner_payer.py",
+          "test": "test_my_invoices_child_sees_only_state_parent_member_sees_invoice"
+        }
+      ]
+    },
+    {
       "id": "MT-D-INVOICE-RECIPIENT-ADDRESS",
       "section": "mandanten",
       "slot": "detail",

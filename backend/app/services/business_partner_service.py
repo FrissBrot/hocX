@@ -292,8 +292,15 @@ def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
     from app.services import project_service
 
     # Offene Zahler-Zuordnungen (GP4): erst beenden, sonst zahlte das Kind still selbst
+    from app.models.entities import DuesRunItem
+
+    # Zeilen eines Beitragslaufs mit diesem Zahler (FK fk_dues_run_item_payer sperrt ebenso)
+    dues_items = db.scalar(
+        select(func.count()).select_from(DuesRunItem).where(
+            DuesRunItem.tenant_id == partner.tenant_id, DuesRunItem.payer_partner_id == partner.id)
+    ) or 0
     return {"invoices": int(invoices), "projects": project_service.partner_project_count(db, partner.id),
-            "payer_links": partner_payer_service.open_link_count(db, partner)}
+            "payer_links": partner_payer_service.open_link_count(db, partner), "dues_run_items": int(dues_items)}
 
 
 # ── Lese-Audit ───────────────────────────────────────────────────────────
@@ -449,6 +456,8 @@ def archive(db: Session, partner: BusinessPartner, *, actor: CurrentUser | None)
 
     if partner.status == "archived":
         return
+    # Sperre gegen gleichzeitiges Zuordnen (der Trigger liest den Partner FOR SHARE)
+    db.execute(select(BusinessPartner.id).where(BusinessPartner.id == partner.id).with_for_update())
     links = partner_payer_service.links_for_partner(db, partner.tenant_id, partner.id)
     if any(link.status == "confirmed" for link in links):
         raise PartnerError("payer_links_active", status=409)
@@ -482,6 +491,7 @@ def anonymize(db: Session, partner: BusinessPartner, *, actor: CurrentUser | Non
 
     if partner.anonymized_at is not None:
         return
+    db.execute(select(BusinessPartner.id).where(BusinessPartner.id == partner.id).with_for_update())
     # Zahler-Zuordnungen enden mit (Trigger 2010); hier nur protokolliert
     partner_payer_service.audit_partner_closed(db, partner, actor, reason=f"partner_anonymized_{reason}")
     for key in (*OWN_FIELDS, "iban", "note"):
@@ -615,6 +625,9 @@ def due_for_retention(db: Session, tenant_id: int, *, years: int, today: date | 
             SELECT p.id FROM business_partner p
             WHERE p.tenant_id = :t AND p.anonymized_at IS NULL AND p.member_user_id IS NULL AND p.kind = 'person'
               AND p.created_at < CAST(:cutoff AS date) AND p.updated_at < CAST(:cutoff AS date)
+              -- zahlt er noch bestätigt für ein Mitglied (GP4), bleibt er
+              AND NOT EXISTS (SELECT 1 FROM partner_payer_link l WHERE l.tenant_id = p.tenant_id AND l.partner_id = p.id
+                              AND l.status IN ('suggested', 'confirmed'))
               AND NOT EXISTS (
                     SELECT 1 FROM invoice i
                     WHERE i.tenant_id = p.tenant_id AND i.partner_id = p.id
