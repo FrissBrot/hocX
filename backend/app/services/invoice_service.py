@@ -27,6 +27,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.documents.locking import lock_row
 from app.models.entities import (
     AppUser,
     Event,
@@ -354,6 +355,7 @@ def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, ac
 # --- Ausstellen --------------------------------------------------------------------------------
 
 def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_date: date | None = None) -> Invoice:
+    invoice = lock_row(db, invoice)  # parallele Ausstellung/Zahlung: frischen Stand prüfen
     if invoice.status != "draft":
         raise InvoiceError("Nur Entwürfe lassen sich ausstellen.", code="not_draft")
     lines = lines_of(db, invoice.id)
@@ -443,6 +445,7 @@ def add_payment(
     Rechnung eine eigene (Split-)Buchung - der Bankabgleich braucht ALLE dieser IDs, um «Rückgängig»
     exakt auf die eigenen Buchungen zu beschränken (F6-Race B1/M3), nicht nur ``finance_transaction_id``
     (die erste Buchung)."""
+    invoice = lock_row(db, invoice)  # zwei gleichzeitige Zahlungen dürfen den offenen Betrag nicht doppelt nutzen
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Zahlungen nur für ausgestellte, offene Rechnungen.", code="not_payable")
     if amount_rappen <= 0:
@@ -554,6 +557,7 @@ def credit_invoice(
 ) -> InvoicePayment:
     """Gutschrift (ganz oder teilweise). Bucht spiegelbildlich «Ertrag an Debitoren» (double).
     Zählt wie eine Zahlung zum beglichenen Betrag; voll beglichen + Gutschrift => Status 'credited'."""
+    invoice = lock_row(db, invoice)
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Gutschrift nur für ausgestellte, offene Rechnungen.", code="not_creditable")
     if amount_rappen <= 0:
@@ -618,6 +622,7 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
 
 def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str, cancel_date: date | None = None) -> Invoice:
     """Storno einer ausgestellten Rechnung ohne Zahlung. Bucht die Ausstellung spiegelbildlich zurück."""
+    invoice = lock_row(db, invoice)
     if invoice.status not in ("issued",):
         raise InvoiceError("Storno nur für ausgestellte Rechnungen ohne Zahlung.", code="not_cancellable")
     if _settled_rappen(db, invoice.id) != 0:

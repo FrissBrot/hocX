@@ -178,7 +178,12 @@ def font_family_of(content: bytes) -> str:
         family = name_table.getDebugName(16) or name_table.getDebugName(1)
         if not family or not font.getBestCmap():
             raise AssetValidationError("apiError.invalidFont")
-        return str(family).strip()
+        family = str(family).strip()
+        # Der Name stammt aus der Datei: Steuerzeichen (v. a. NUL, das PostgreSQL nicht speichert)
+        # machen die Schrift ungültig, statt beim Speichern mit DataError (500) zu scheitern.
+        if not family or upload_pipeline._CONTROL_CHARS.search(family):
+            raise AssetValidationError("apiError.invalidFont")
+        return family
     finally:
         font.close()
 

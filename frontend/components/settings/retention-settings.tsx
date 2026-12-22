@@ -176,7 +176,8 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
     const chosen = proposals.filter((item) => selected.has(item.id));
     const submissions = chosen.filter((item) => item.kind === "submission_upload").length;
     const contactExit = chosen.filter((item) => item.kind === "contact_exit").length;
-    const gallery = chosen.length - submissions - contactExit;
+    const finance = chosen.filter((item) => item.kind === "finance_year").length;
+    const gallery = chosen.filter((item) => item.kind === "gallery_image").length;
     const ok = action === "apply"
       ? await confirm({
         title: t("applyTitle", { count: ids.length }),
@@ -184,6 +185,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
           submissions ? t("applySubmissions", { count: submissions }) : null,
           gallery ? t("applyGallery", { count: gallery }) : null,
           contactExit ? t("applyContactExit", { count: contactExit }) : null,
+          finance ? t("applyFinance", { count: finance }) : null,
           t("applyIrreversible"),
         ].filter(Boolean).join(" "),
         tone: "danger",

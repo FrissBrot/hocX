@@ -53,7 +53,7 @@ HISTORY_LIMIT = 500
 VIEW_AUDIT_INTERVAL_MINUTES = 10
 VIEW_AUDIT_ACTION = "participant.contact_viewed"
 _PURGE_BATCH = 5000
-_E164 = re.compile(r"^\+[1-9]\d{6,14}$")
+_E164 = re.compile(r"^\+[1-9][0-9]{6,14}$")
 _PHONE_CHARS = re.compile(r"[\s/.\-–()]")
 _COUNTRY = re.compile(r"^[A-Z]{2}$")
 
@@ -302,7 +302,7 @@ def update(
         clean["country"] = DEFAULT_COUNTRY
     zip_code = clean.get("zip", current["zip"])
     country = clean.get("country", current["country"])
-    if zip_code and country in ("CH", "LI") and ("zip" in clean or "country" in clean) and not re.fullmatch(r"\d{4}", zip_code):
+    if zip_code and country in ("CH", "LI") and ("zip" in clean or "country" in clean) and not re.fullmatch(r"[0-9]{4}", zip_code):
         raise ContactValueError("zip", "zip_invalid")
 
     changed = [field for field in ALL_FIELDS if field in clean and clean[field] != current[field]]

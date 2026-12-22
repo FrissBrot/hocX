@@ -28,7 +28,7 @@ from app.documents.strings import normalize_language, text
 from app.models import TenantDataExport
 from app.services import field_values
 from app.services.data_export import workbook
-from app.services.todo_fine_service import today  # Schweizer «heute», nie date.today() in UTC
+from app.services.todo_fine_service import local_date, today  # Schweizer «heute», nie date.today() in UTC
 from app.services.data_export.archive import EncryptedZip, safe_name, validate_password
 from app.notifications.exports import on_export_finished as notify_export_finished
 from app.core.lock_ids import EXPORT_REQUEST_LOCK_NAMESPACE
@@ -56,7 +56,13 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
 
 
 def _fmt_date(value: date | datetime | None) -> str:
-    return value.strftime("%d.%m.%Y") if value else ""
+    """Datum als TT.MM.JJJJ; Zeitstempel (timestamptz) nach Schweizer Zeit, nicht als UTC-Datum
+    (00:30 am 1.1. gehört ins neue Jahr)."""
+    if not value:
+        return ""
+    if isinstance(value, datetime):
+        value = local_date(value)
+    return value.strftime("%d.%m.%Y")
 
 
 # ── Auftrag ──────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.documents.locking import lock_row
 from app.models.entities import (
     BankStatementImport,
     BankStatementLine,
@@ -318,6 +319,7 @@ def confirm_line(
     override_invoice_public_id: uuid.UUID | None = None, category_public_id: uuid.UUID | None = None,
 ) -> None:
     """Bestätigt den Vorschlag einer Zeile (oder eine vom Nutzer gewählte Rechnung/Kategorie)."""
+    line = lock_row(db, line)  # Doppelklick/zweiter Kassier: nicht zweimal buchen
     if line.status in ("booked", "ignored"):
         raise BankStatementError("Diese Zeile ist bereits entschieden.", code="already_decided")
 
@@ -366,6 +368,7 @@ def _resolve_category(db: Session, tenant_id: int, book_id: int, public_id: uuid
 
 
 def ignore_line(db: Session, line: BankStatementLine, *, actor_user_id: int) -> None:
+    line = lock_row(db, line)
     if line.status == "booked":
         raise BankStatementError("Eine gebuchte Zeile kann nicht ignoriert werden (erst rückgängig machen).", code="already_booked")
     line.status = "ignored"
@@ -421,6 +424,7 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
 def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today: date | None = None) -> None:
     """Macht eine gebuchte Zeile rückgängig: Storno der Zahlung/Buchung, Rechnung wieder offen,
     Saldo wiederhergestellt. Nur wenn die Original-Buchung in einem offenen Jahr liegt."""
+    line = lock_row(db, line)
     if line.status != "booked":
         raise BankStatementError("Nur gebuchte Zeilen lassen sich rückgängig machen.", code="not_booked")
     today = today or swiss_today()

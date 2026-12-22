@@ -169,17 +169,24 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
   useEffect(() => {
     if (!open) return;
     setTemplates(null);
+    // Antwort eines schon ersetzten Dokumenttyps verwerfen (schneller Wechsel im Typ-Feld)
+    let stale = false;
     void studioApi
       .listTemplates({ documentType })
       .then((loaded) => {
+        if (stale) return;
         const usable = (loaded ?? []).filter((item) => item.published_revision && item.status === "active");
         setTemplates(usable);
         setTemplateId(usable.find((item) => item.is_default)?.id ?? usable[0]?.id ?? null);
       })
       .catch((error) => {
+        if (stale) return;
         setTemplates([]);
         toast(apiErrorMessage(error, t("export.loadFailed")), "error");
       });
+    return () => {
+      stale = true;
+    };
     // t/toast sind während der Lebensdauer der Komponente unveränderlich
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, documentType]);

@@ -23,6 +23,7 @@ from app.core.db import engine, system_session
 from app.core.config import settings
 from app.core.validation_errors import validation_error_response
 from app.core.objstore_client import StorageUnavailable, StorageWriteFenced
+from app.documents.locking import RowGoneError
 from app.core import admin_gate as admin_gate_module
 from app.core import db_role_guard
 from app.core.admin_gate import AdminGateMiddleware, log_gate_configuration
@@ -445,6 +446,14 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
     Standardantwort gab z. B. ein Passwort mit falschem Typ zurück, und bei tief verschachteltem JSON
     lief ``jsonable_encoder`` in einen RecursionError (500). app/core/validation_errors.py."""
     return validation_error_response(exc)
+
+
+@app.exception_handler(RowGoneError)
+async def row_gone_handler(request: Request, exc: RowGoneError) -> JSONResponse:
+    """Eine parallele Anfrage hat die gesperrte Zeile (Vorlage, Brand, Komponente, Protokoll …)
+    gelöscht, während diese auf die Sperre wartete: erwartet, wie eine unbekannte ID (404), kein
+    Eintrag im Fehlerprotokoll."""
+    return JSONResponse(status_code=404, content={"detail": "Nicht gefunden"})
 
 
 @app.exception_handler(StorageWriteFenced)

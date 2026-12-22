@@ -425,3 +425,22 @@ def test_widening_needs_the_sharing_feature_like_creating(db):
     # Verkürzen geht auch ohne das Feature (macht nichts neu öffentlich)
     soon = (datetime.now(UTC) + timedelta(days=1)).isoformat()
     assert share_links_routes.update_share_link_expiry(created.id, _expiry(soon), db, downgraded).expires_at is not None
+
+
+def test_expiry_without_timezone_is_not_a_server_error(db):
+    """Ein Zeitpunkt ohne Zeitzone («2031-01-15T10:00:00») darf die Frist-Änderung nicht mit
+    einem TypeError (naiv gegen aware) zu Fall bringen: er gilt als Schweizer Zeit."""
+    from app.schemas.files import ShareLinkExpiryUpdate
+
+    tenant = make_tenant(db)
+    user = make_current_user(tenant.id, role="writer")
+    stored = _make_file(db, tenant.id)
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="Naiv", file_ids=[stored.public_id], unlimited=True), db, user)
+
+    updated = share_links_routes.update_share_link_expiry(
+        created.id, ShareLinkExpiryUpdate.model_validate({"expires_at": "2031-01-15T10:00:00"}), db, user
+    )
+
+    assert updated.expires_at is not None
+    assert updated.expires_at.utcoffset() is not None
+    assert updated.expires_at.astimezone(UTC).hour == 9  # 10:00 Zürcher Winterzeit

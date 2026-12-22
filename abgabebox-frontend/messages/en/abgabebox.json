@@ -269,7 +269,7 @@
       "changedText": "{count, plural, one {Page {pages} differs} other {Pages {pages} differ}} from the original.",
       "pageCountText": "The number of pages differs from the original.",
       "unknownText": "The file was changed after it was created. A page comparison is not possible for this document because it was created before page comparison was introduced.",
-      "pageCount": "The original has {original} pages, this file {uploaded}.",
+      "pageCount": "The original has {original, plural, one {# page} other {# pages}}, this file {uploaded}.",
       "notOriginal": "Identical text does not confirm authenticity – the appearance may still have been changed. Only the unchanged file counts as the original. If in doubt, ask for the original file.",
       "created": "Created"
     }
