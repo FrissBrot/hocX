@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1970_document_image_crop.
+"""Deploy-naher Migrationstest für 1980_document_image_crop.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1660_connector_extraction_level),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.17.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1660_connector_extraction_level"
-REVISION = "1970_document_image_crop"
+REVISION = "1980_document_image_crop"
 
 
 def _seed(engine) -> dict:
@@ -49,7 +49,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1970") as (url, engine):
+    with deploy_db("m1980") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

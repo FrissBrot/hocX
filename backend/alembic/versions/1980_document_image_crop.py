@@ -7,8 +7,8 @@
 Zuschnitts ist eine erzeugte Datei mit Rolle ``preview``. Keine neue Tabelle: die Zeile hängt per
 RLS an ``document_version`` (0134), die Stufen-Policies (1660) gelten für die ganze Zeile.
 
-Revision ID: 1970_document_image_crop
-Revises: 1960_document_text_search
+Revision ID: 1980_document_image_crop
+Revises: 1970_business_partner
 Create Date: 2026-12-22
 """
 
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision = "1970_document_image_crop"
-down_revision = "1960_document_text_search"
+revision = "1980_document_image_crop"
+down_revision = "1970_business_partner"
 branch_labels = None
 depends_on = None
 
