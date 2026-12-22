@@ -70,3 +70,32 @@ def ocr_pdf(data: bytes, *, page_count: int, work_dir: Path, limits: sandbox.Lim
         warnings=["ocr_text_unverified"],
         ocr_applied=True,
     )
+
+
+def ocr_image(data: bytes, *, work_dir: Path, limits: sandbox.Limits) -> ParsedContent:
+    """Texterkennung in einem Bild (1.19, Paket B: Dateien-/Abgabe-Uploads, nie die Foto-Galerie).
+    Zwei Kindprozesse: Aufbereitung (Dekodieren inkl. HEIC, EXIF-Drehung, Graustufen, Verkleinern;
+    parsers/image.py unter PARSER_CONFINEMENT), danach Tesseract auf dem aufbereiteten PNG."""
+    source = work_dir / "input.img"
+    source.write_bytes(data)
+    prepared = work_dir / "prepared.png"
+    sandbox.run(
+        sandbox.python_entry_args("prepare-image", str(source), str(prepared)),
+        work_dir=work_dir, limits=limits, confine=sandbox.document_confinement(sandbox.PARSER_CONFINEMENT),
+    )
+    source.unlink(missing_ok=True)
+    result = sandbox.run(
+        ["tesseract", str(prepared), "stdout", "-l", _languages(), "--psm", "3"],
+        work_dir=work_dir, limits=limits, confine=sandbox.document_confinement(sandbox.TOOL_CONFINEMENT),
+    )
+    prepared.unlink(missing_ok=True)
+    text = result.stdout.decode("utf-8", "replace")
+    blocks = [paragraph(part, page=1) for part in re.split(r"\n[ \t]*\n", text) if part.strip()]
+    return ParsedContent(
+        parser="image+ocr",
+        parser_version=f"tesseract-{tesseract_version()}",
+        blocks=blocks,
+        page_count=1,
+        warnings=["ocr_text_unverified"],
+        ocr_applied=True,
+    )

@@ -21,7 +21,7 @@ const REMOTE_DEBOUNCE_MS = 200;
 const MIN_REMOTE_LENGTH = 2;
 const RECENT_KEY = "hocx-search-recent";
 const RECENT_LIMIT = 6;
-const GROUP_ORDER: SearchGroup[] = ["list", "recent", "pages", "settings", "roles", "elements", "lists", "people", "files", "assistant"];
+const GROUP_ORDER: SearchGroup[] = ["list", "recent", "pages", "settings", "roles", "elements", "lists", "people", "files", "fileTexts", "assistant"];
 const ASSISTANT_ENTRY_ID = "assistant:ask";
 
 export type GlobalSearchAction = "profile" | "theme-light" | "theme-dark" | "theme-auto";
@@ -244,6 +244,20 @@ export function GlobalSearch({
         href: `${file.is_image || file.is_video ? "/photos" : "/files"}?open=${file.id}`,
       });
     }
+    // Treffer im Dateiinhalt (1.19): Auszug als Unterzeile; Dateien, die schon über den Namen
+    // gefunden wurden, nur einmal
+    const byName = new Set((remote?.files ?? []).map((file) => file.id));
+    for (const file of remote?.file_texts ?? []) {
+      if (byName.has(file.id)) continue;
+      result.push({
+        id: `filetext:${file.id}`,
+        group: "fileTexts",
+        label: file.name,
+        sublabel: file.excerpt || file.context || undefined,
+        icon: file.is_video ? "video" : file.is_image ? "photos" : "files",
+        href: `${file.is_image || file.is_video ? "/photos" : "/files"}?open=${file.id}`,
+      });
+    }
     if (onAskAssistant && trimmed.length >= 3) {
       result.push({ id: ASSISTANT_ENTRY_ID, group: "assistant", label: tAssistant("ask", { text: trimmed }), sublabel: tAssistant("askSublabel"), icon: "spark" });
     }
@@ -262,6 +276,7 @@ export function GlobalSearch({
     }
     if (!entry.href) return;
     if (entry.group === "files") storeSearchHandoff({ id: entry.id.slice("file:".length), search: entry.label });
+    if (entry.group === "fileTexts") storeSearchHandoff({ id: entry.id.slice("filetext:".length), search: entry.label });
     rememberRecent(userId, entry);
     router.push(entry.href as Route);
   }

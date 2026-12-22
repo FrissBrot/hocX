@@ -5,6 +5,8 @@ in der Datenbank steht - und nur Gruppen, deren Seite die Person auch öffnen da
 - Personen mit participants.manage (Seite /participants),
 - Dateien und Fotos mit files.manage (Seiten /files, /photos), über dieselbe Abfrage wie die
   Dateiliste (FileService.list_tenant_files) und damit mit derselben Mandantentrennung,
+- Treffer im Dateiinhalt (1.19, services/document_text_search.py): Volltext der Dokumente und
+  erkannter Text in Bildern aus Dateien/Abgaben, nur Dateien, die die Person öffnen darf,
 - Elemente der Bibliothek und ihre Blöcke mit templates.edit (Seite /elements),
 - strukturierte Listen mit meetings.edit (Seite /lists, dieselbe Prüfung wie routes/lists.py; eine
   Sichtbarkeit je Liste gibt es nicht). Nur der Name wird durchsucht, nie die Einträge.
@@ -25,9 +27,11 @@ from app.services.list_classification import max_level as list_max_level
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_any_permission
 from app.models.entities import ElementDefinition, ListDefinition, Participant
-from app.schemas.search import GlobalSearchQuery, GlobalSearchRead, SearchBlock, SearchElement, SearchFile, SearchList, SearchPerson
+from app.schemas.search import (
+    GlobalSearchQuery, GlobalSearchRead, SearchBlock, SearchElement, SearchFile, SearchFileText, SearchList, SearchPerson,
+)
 from app.services.file_service import FileService
-from app.services import context_visibility_service
+from app.services import context_visibility_service, document_text_search
 from app.services.access_service import AccessService
 from app.core.sql_like import contains_pattern
 from app.core.text_fold import ACCENTS_FROM, ACCENTS_TO, fold_text
@@ -195,6 +199,10 @@ def global_search(
             )
             if user.can(P.FILES_READ) or user.can(P.PHOTOS_READ) else []
         ),
+        file_texts=[
+            SearchFileText(id=hit.id, name=hit.name, is_image=hit.is_image, is_video=hit.is_video, context=hit.context, excerpt=hit.excerpt)
+            for hit in document_text_search.search(db, user, query)
+        ] if user.can(P.FILES_READ) or user.can(P.PHOTOS_READ) else [],
         elements=search_elements(db, tenant_id, query) if templates else [],
         blocks=search_blocks(db, tenant_id, query) if templates else [],
         lists=search_lists(db, tenant_id, query, max_level=list_max_level(user)) if user.can(P.MEETINGS_EDIT) else [],

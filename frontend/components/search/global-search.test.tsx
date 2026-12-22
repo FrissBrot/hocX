@@ -82,6 +82,27 @@ describe("GlobalSearch", () => {
     expect(window.localStorage.getItem("hocx-search-recent")).toBeNull();
   });
 
+  it("zeigt Treffer im Dateiinhalt mit Auszug, ohne Dateien doppelt, und öffnet sie", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/roles") return Promise.resolve([]);
+      return Promise.resolve({
+        people: [],
+        files: [{ id: "f1", name: "nachtruhe.pdf", is_image: false, context: "" }],
+        file_texts: [
+          { id: "f1", name: "nachtruhe.pdf", is_image: false, context: "", excerpt: "Nachtruhe ab 22 Uhr" },
+          { id: "f2", name: "beleg.jpg", is_image: true, context: "Abgabe: Lager", excerpt: "… Nachtruhe im Lagerhaus …" },
+        ],
+      });
+    });
+    renderSearch();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "nachtruhe" } });
+    const option = await screen.findByRole("option", { name: /beleg\.jpg/ });
+    expect(screen.getByText("Im Dateiinhalt")).toHaveClass("global-search-group");
+    expect(screen.getAllByRole("option", { name: /nachtruhe\.pdf/ })).toHaveLength(1);
+    await act(async () => { fireEvent.click(option); });
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/photos?open=f2"));
+  });
+
   it("fragt ohne meetings.edit keine Listen ab", async () => {
     const reader = { ...session, permissions: ["meetings.read"], roles: [] } as unknown as SessionInfo;
     render(<GlobalSearch open onClose={vi.fn()} session={reader} listInput={null} onAction={vi.fn()} />);

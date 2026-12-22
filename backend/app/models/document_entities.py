@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    SmallInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -19,7 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, deferred, mapped_column
 
@@ -120,6 +121,12 @@ class DocumentExtraction(Base):
         CheckConstraint(
             "status IN ('ready', 'empty', 'ocr_required', 'unsupported', 'failed')", name="ck_document_extraction_status"
         ),
+        # Volltextsuche (Migration 1960): Vektor pflegt ein Trigger aus plain_text
+        Index("idx_document_extraction_search", "search_vector", postgresql_using="gin"),
+        Index(
+            "idx_document_extraction_unindexed", "id",
+            postgresql_where=text("search_indexed_at IS NULL AND plain_text IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -136,6 +143,9 @@ class DocumentExtraction(Base):
     page_count: Mapped[int | None] = mapped_column(Integer)
     char_count: Mapped[int | None] = mapped_column(Integer)
     ocr_applied: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Suchindex (1960, Trigger trg_document_extraction_search_vector) - nie aus Python schreiben
+    search_vector: Mapped[Any | None] = deferred(mapped_column(TSVECTOR))
+    search_indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     warnings: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
@@ -147,8 +157,9 @@ class DocumentJob(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('pdf', 'extract')", name="ck_document_job_kind"),
         CheckConstraint("status IN ('queued', 'running', 'done', 'failed', 'blocked')", name="ck_document_job_status"),
+        CheckConstraint("priority IN (0, 1)", name="ck_document_job_priority"),
         UniqueConstraint("document_version_id", "kind", name="uq_document_job_version_kind"),
-        Index("idx_document_job_queued", "run_after", postgresql_where=text("status = 'queued'")),
+        Index("idx_document_job_queued", "priority", "run_after", postgresql_where=text("status = 'queued'")),
         Index("idx_document_job_running", "lease_expires_at", postgresql_where=text("status = 'running'")),
         Index("idx_document_job_tenant_status", "tenant_id", "status"),
     )
@@ -162,6 +173,8 @@ class DocumentJob(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'queued'"), default="queued")
     result: Mapped[str | None] = mapped_column(Text)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    # 0 = neuer Upload, 1 = Bestand (Backfill der Texterkennung) - der Worker nimmt 0 zuerst (1960)
+    priority: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("5"), default=5)
     run_after: Mapped[datetime] = _now()
     lease_owner: Mapped[str | None] = mapped_column(Text)

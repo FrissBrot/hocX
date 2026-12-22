@@ -153,7 +153,8 @@ Videos und sonstige Dateien bleiben unverändert normale Einträge ohne Dokument
 | TXT, MD, CSV | LibreOffice (Text-Import UTF-8) | direkt (Markdown-Struktur, CSV als Tabelle) |
 | XLSX | LibreOffice | openpyxl: je Blatt Überschrift + Tabelle (berechnete Werte) |
 | XLS, ODS, PPTX, PPT, ODP | LibreOffice | nicht unterstützt (Status `unsupported`) |
-| Pages/Keynote/Numbers, ZIP, Bilder, Video | – | kein Dokument |
+| JPEG, PNG, WebP, HEIC/HEIF (nur Dateien-/Abgabe-Uploads, 1.19) | – | Aufbereitung im Sandbox-Kindprozess (`parsers/image.py`: Dekodieren inkl. HEIC, EXIF-Drehung, Graustufen, längste Kante ≤ 4000 px, ≤ 50 MP), danach Tesseract; Bilder der Foto-Galerie bekommen kein Dokument |
+| Pages/Keynote/Numbers, ZIP, Video, Galerie-Fotos | – | kein Dokument |
 
 ## 5. Inhaltsformat (`hocx.document-content`, Schema-Version 1)
 
@@ -224,6 +225,9 @@ Konfiguration (Umgebungsvariablen, alle optional):
 | `DOCUMENT_CONVERT_TIMEOUT_SECONDS` / `_MEMORY_MB` | 120 / 3072 | Limits LibreOffice |
 | `DOCUMENT_EXTRACT_TIMEOUT_SECONDS` / `_MEMORY_MB` | 90 / 1024 | Limits Parser |
 | `DOCUMENT_OCR_TIMEOUT_SECONDS` / `DOCUMENT_OCR_MAX_PAGES` | 300 / 50 | OCR; mehr Seiten → `ocr_required` |
+| `DOCUMENT_OCR_IMAGE_MAX_MB` / `DOCUMENT_OCR_IMAGE_TIMEOUT_SECONDS` | 25 / 120 | Bild-OCR (1.19); grösser → `ocr_required` (`image_too_large_for_ocr`) |
+| `DOCUMENT_OCR_BACKFILL_MAX_QUEUED` | 40 | höchstens so viele offene Bestandsaufträge (Vorrang 1) - drosselt die Massen-OCR |
+| `DOCUMENT_SEARCH_BACKFILL_BATCH_SIZE` | 100 | Suchvektoren für Texte von vor 1.19 je `document_sync`-Durchlauf |
 | `DOCUMENT_MAX_TEXT_CHARS` | 5 000 000 | grösserer Text → Extraktion `failed` (`text_too_large`) |
 | `DOCUMENT_JOB_MAX_ATTEMPTS` | 5 | danach Auftrag `failed` |
 | `DOCUMENT_JOB_LEASE_SECONDS` | 600 | Lease; wird während der Arbeit verlängert |
@@ -281,3 +285,28 @@ Capabilities, `no-new-privileges`. Mehrere Worker-Instanzen sind möglich.
   Netz mit nur Datenbank und lokalem S3 verlegt werden).
 - Mandanten-Export/-Import und -Klon übernehmen die Dokumentebene nicht; `document_sync` legt
   sie im Zielmandanten neu an (inkl. erneuter Verarbeitung).
+
+
+## Volltextsuche und Texterkennung im Bestand (1.19)
+
+- **Textschicht** bleibt `document_extraction.plain_text` (keine Kopie). Migration 1960 ergänzt
+  `search_vector` (tsvector, `simple` über `hocx_search_fold`, erste 300 000 Zeichen) und
+  `search_indexed_at`; gepflegt vom Trigger `trg_document_extraction_search_vector` bei jedem
+  Schreiben von `plain_text` (Fehler → Vektor NULL, Speichern scheitert nie), GIN-Index
+  `idx_document_extraction_search`. Mandantentrennung über die RLS von `document_version` (0134),
+  Stufen-Policies für Connector/Assistent (1660) unverändert.
+- **Status je Datei:** Auftrag `queued/running` = ausstehend, Extraktion `ready`/`empty` = fertig,
+  `failed` = fehlgeschlagen, `ocr_required`/`unsupported` = übersprungen (Grund in `error`).
+- **Bilder:** `register_upload(include_images=True)` nur auf dem Dokument-Uploadweg
+  (`save_document_uploads`), bei Galerie-Uploads in eine Abgabe (`submission_assignment_id`) und
+  für Abgabebox-Dateien (`document_sync`). Kriterium im Bestand: `document_sync_service.ocr_image_origin`.
+- **Vorrang:** `document_job.priority` (0 neu, 1 Bestand); `claim_next_job` sortiert
+  `priority, run_after, id`. Frische Abgabebox-Bilder (< 1 h) gelten als neu.
+- **Backfill:** `document_sync.run_tick` legt Bild-Dokumente gedrosselt an
+  (`DOCUMENT_OCR_BACKFILL_MAX_QUEUED`, neueste zuerst) und indexiert alte Texte in Batches. Ohne
+  eigenen Zustand fortsetzbar; `DOCUMENT_BACKFILL_ENABLED=false` pausiert beides.
+- **Globale Suche:** `services/document_text_search.py` - Präfixsuche (`wort:*`, alle Wörter, ab 3 Zeichen; Wörter gefaltet und auf Buchstaben/Ziffern reduziert, bewertet unter den 500 neuesten Treffern),
+  Kandidaten aus dem eigenen Mandanten (nur Upload-Dokumente, Scan `clean`, nicht im Papierkorb),
+  danach `FileService.list_tenant_files` (Reichweite, Protokollregel, `files.read`/`photos.read`)
+  und je Treffer `document_read_service.get_document_for_user`. Gruppe `file_texts` in
+  `POST /api/search`.

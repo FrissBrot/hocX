@@ -27,6 +27,9 @@ def test_backfill_covers_every_origin_and_skips_non_documents(db, document_stora
     _a, _u, submission = submission_document(db, tenant.id, "sample.rtf")
     infected = gallery_document(db, tenant.id, "virus.pdf", b"%PDF-1.4", scan_status="infected")
     photo = gallery_document(db, tenant.id, "foto.png", b"\x89PNG\r\n\x1a\n")
+    # Galerie-Foto (Uploadweg Fotos): keine Texterkennung (1.19 nur Dateien-/Abgabe-Bilder)
+    photo.storage_path = f"uploads/tenant-{tenant.id}/gallery/foto.png"
+    db.flush()
     archive = gallery_document(db, tenant.id, "archiv.zip", b"PK\x03\x04")
     orphan = put_stored_file(db, tenant.id, "ohne-herkunft.pdf", b"%PDF-1.4")  # unklare Zuordnung
 

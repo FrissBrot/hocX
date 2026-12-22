@@ -3,6 +3,7 @@ Parser aus und schreibt das normalisierte Inhaltsformat als JSON. Importiert bew
 app.core (keine Konfiguration, keine Datenbank, keine Secrets).
 
     python -I sandbox_entry.py extract <parser> <mime_type> <input> <output.json>
+    python -I sandbox_entry.py prepare-image <input> <output.png>   (1.19, Texterkennung in Bildern)
 """
 
 from __future__ import annotations
@@ -30,6 +31,11 @@ def main(argv: list[str]) -> int:
     from app.services.documents.content import build_content
     from app.services.documents.parsers import get_parser
 
+    if len(argv) == 4 and argv[1] == "prepare-image":
+        from app.services.documents.parsers.image import prepare_image
+
+        Path(argv[3]).write_bytes(prepare_image(Path(argv[2]).read_bytes()))
+        return 0
     if len(argv) != 6 or argv[1] != "extract":
         print("usage: sandbox_entry.py extract <parser> <mime_type> <input> <output>", file=sys.stderr)
         return 2

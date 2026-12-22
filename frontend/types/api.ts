@@ -5353,6 +5353,8 @@ export type ParticipantInvite = {
 export type GlobalSearchResult = {
   people: { id: string; name: string; email: string | null; is_active: boolean }[];
   files: { id: string; name: string; is_image: boolean; is_video?: boolean; context: string }[];
+  /** Treffer im Dateiinhalt (1.19): extrahierter bzw. erkannter Text, mit kurzem Auszug */
+  file_texts?: { id: string; name: string; is_image: boolean; is_video?: boolean; context: string; excerpt: string }[];
   /** Elemente der Bibliothek und ihre Blöcke (nur mit templates.edit) */
   elements?: { id: string; title: string; description: string | null }[];
   blocks?: { element_id: string; element_title: string; block_id: number; title: string }[];

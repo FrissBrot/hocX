@@ -22,6 +22,17 @@ class SearchFile(BaseModel):
     context: str
 
 
+class SearchFileText(BaseModel):
+    """Treffer im Inhalt einer Datei (1.19, Paket B: extrahierter bzw. erkannter Text)."""
+    id: uuid.UUID
+    name: str
+    is_image: bool
+    is_video: bool = False
+    context: str
+    # Kurzer Auszug um den ersten Treffer
+    excerpt: str
+
+
 class SearchElement(BaseModel):
     """Element der Bibliothek (Seite /elements)."""
     id: uuid.UUID
@@ -51,6 +62,7 @@ class GlobalSearchQuery(BaseModel):
 class GlobalSearchRead(BaseModel):
     people: list[SearchPerson]
     files: list[SearchFile]
+    file_texts: list[SearchFileText] = []
     elements: list[SearchElement] = []
     blocks: list[SearchBlock] = []
     lists: list[SearchList] = []

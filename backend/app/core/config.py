@@ -690,6 +690,14 @@ class Settings(BaseSettings):
     document_convert_memory_mb: int = 3072
     document_extract_memory_mb: int = 1024
     document_ocr_max_pages: int = 50
+    # Texterkennung in Bildern aus Dateien/Abgaben (1.19, Paket B): grössere Bilder werden übersprungen.
+    document_ocr_image_max_mb: int = 25
+    document_ocr_image_timeout_seconds: int = 120
+    # Bestand (Backfill in document_sync): höchstens so viele Bild-Aufträge gleichzeitig in der
+    # Warteschlange - drosselt die Massen-OCR, neue Uploads haben ohnehin Vorrang (priority 0).
+    document_ocr_backfill_max_queued: int = 40
+    # Vektoren für vorhandene Texte (Volltextsuche) je Durchlauf von document_sync
+    document_search_backfill_batch_size: int = 100
     document_max_text_chars: int = 5_000_000
     document_job_max_attempts: int = 5
     document_job_lease_seconds: int = 600
