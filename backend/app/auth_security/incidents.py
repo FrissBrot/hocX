@@ -468,7 +468,7 @@ def _filter_sql(flt: IncidentFilter, admin_id: int) -> tuple[list[str], dict]:
         number = term.removeprefix("inc-").removeprefix("#").lstrip("0") or "0"
         parts = [":q_rule = ANY(i.rules)", "(i.subject IS NOT NULL AND left(i.subject, :q_len) = :q)"]
         params.update({"q_rule": term, "q": term, "q_len": len(term)})
-        if number.isdigit() and len(number) <= 18:
+        if number.isascii() and number.isdigit() and len(number) <= 18:
             parts.append("i.id = :q_id")
             params["q_id"] = int(number)
         conditions.append("(" + " OR ".join(parts) + ")")
