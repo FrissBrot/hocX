@@ -16,9 +16,16 @@ const CONFLICT_CODES = new Set([
   "transaction_frozen",
   // 1.18 F2: einfache Buchung einer Journalbuchung - wird nur über das Journal geändert/storniert
   "journal_entry",
+  // 1.19 MW: Steuerkonto der MWST, widersprüchliche MWST-Angaben (Datenbank-Prüfung)
+  "vat_account_in_use", "vat_inconsistent",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
-const INVALID_CODES = new Set(["category_not_found", "category_archived", "reason_required", "name_required"]);
+const INVALID_CODES = new Set([
+  "category_not_found", "category_archived", "reason_required", "name_required",
+  // 1.19 MW: MWST-Einstellungen und Sätze der Positionen
+  "vat_number_invalid", "vat_number_required", "vat_rates_required", "vat_account_invalid", "vat_rate_not_found",
+  "vat_rate_not_valid", "vat_not_enabled", "vat_rate_duplicate", "vat_rate_invalid", "vat_rate_label_invalid", "vat_rate_code_invalid",
+]);
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */
 const FINE_CODES = new Set(["no_account", "protocol_closed", "no_open_protocol", "reason_required", "foreign_currency_account"]);
 

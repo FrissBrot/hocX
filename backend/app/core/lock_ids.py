@@ -249,6 +249,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Invarianten der Projekt-Kostenstelle je Mandant prüfen und melden, nie korrigieren. 202602030 nach der
     # Migrationsnummer.
     "finance_project_consistency": 202602030,
+    # MWST-Ausweis (1.19 MW, Migration 2050, services/invoice_vat_service.py): täglich die MWST-Invarianten der
+    # ausgestellten Rechnungen je Mandant prüfen und melden, nie korrigieren. 202602050 nach der Migrationsnummer.
+    "finance_vat_consistency": 202602050,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

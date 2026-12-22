@@ -1,0 +1,32 @@
+{
+  "source": "Rechnung 120.00 (8.1 %) + 49.90 (2.6 %) + 50.00 ohne MWST, Sprache de; von Hand: 9.72 + 1.2974->1.30 = 11.02, Total 230.92. Art. 26 Abs. 2 lit. a/f MWSTG: Nummer, Satz, Steuerbetrag je Satz.",
+  "vat": {
+    "rate_heading": "MWST",
+    "amount_heading": "Betrag exkl. MWST",
+    "rows": [
+      {
+        "label": "Total exkl. MWST",
+        "amount": "219.90"
+      },
+      {
+        "label": "MWST 8.1 % auf CHF 120.00",
+        "amount": "9.72"
+      },
+      {
+        "label": "MWST 2.6 % auf CHF 49.90",
+        "amount": "1.30"
+      },
+      {
+        "label": "Ohne MWST",
+        "amount": "50.00"
+      }
+    ],
+    "total_label": "Total inkl. MWST",
+    "number_line": "MWST-Nr. CHE-123.456.788 MWST"
+  },
+  "rates": [
+    "8.1 %",
+    "2.6 %",
+    "–"
+  ]
+}

@@ -48,7 +48,7 @@ from app.models.entities import (
     TenantOrganizationDetails,
 )
 from app.models.partner_entities import BusinessPartner
-from app.services import journal_service, public_id_service, qr_bill
+from app.services import invoice_math, invoice_vat_service, journal_service, public_id_service, qr_bill
 from app.services.journal_service import _ResolvedLine
 
 MESSAGE_MAX = 140
@@ -513,9 +513,28 @@ def update_draft(
         invoice.subject_user_id = None
     if line_inputs is not None:
         _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
+    elif set_draft_issue_date:
+        # Geplantes Datum bestimmt im Entwurf den gültigen Steuersatz (1.19 MW): Beträge neu rechnen
+        _apply_amounts(db, invoice, lines_of(db, invoice.id), invoice.draft_issue_date or date.today())
     invoice.updated_by = actor_user_id
     db.flush()
     return invoice
+
+
+def _apply_amounts(db: Session, invoice: Invoice, lines: list[InvoiceLine], on_date: date) -> None:
+    """Total (und bei MWST-pflichtigem Buch Netto/Steuer/Aufstellung) aus den Positionen. Einzige Stelle, die
+    ``invoice.total_rappen`` aus Positionen setzt (Entwurf und Ausstellen)."""
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    try:
+        invoice_vat_service.apply_to_invoice(db, invoice, book, lines, on_date)
+    except invoice_vat_service.VatError as exc:
+        raise InvoiceError(str(exc), code=exc.code) from exc
+    except InvoiceError:
+        raise
+    except ValueError as exc:  # Rechenkern-Grenzen: feste Meldung, kein interner Text nach aussen
+        raise InvoiceError("MWST-Berechnung ungültig.", code="vat_invalid") from exc
+    if invoice.total_rappen <= 0:
+        raise InvoiceError("Der Rechnungsbetrag muss positiv sein.", code="total_not_positive")
 
 
 def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, actor_user_id: int) -> None:
@@ -526,9 +545,14 @@ def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, ac
     for existing in lines_of(db, invoice.id):
         db.delete(existing)
     db.flush()
-    from app.services.invoice_math import invoice_total_rappen, line_amount_rappen
+    from app.services.invoice_math import line_amount_rappen
 
-    amounts: list[int] = []
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    try:
+        invoice_vat_service.resolve_line_codes(db, book, [raw.get("vat_code") for raw in line_inputs])
+    except invoice_vat_service.VatError as exc:
+        raise InvoiceError(str(exc), code=exc.code) from exc
+    new_lines: list[InvoiceLine] = []
     for index, raw in enumerate(line_inputs, start=1):
         description = (raw.get("description") or "").strip()
         if not description:
@@ -542,24 +566,22 @@ def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, ac
         amount_rappen = line_amount_rappen(quantity_milli, unit_rappen)
         income = _resolve_income_account(db, invoice.tenant_id, invoice.book_id, raw["income_account_id"])
         event_internal = _resolve_event(db, invoice.tenant_id, raw.get("event_id"))
-        db.add(
-            InvoiceLine(
-                tenant_id=invoice.tenant_id,
-                invoice_id=invoice.id,
-                position=index,
-                description=description,
-                quantity=Decimal(quantity_milli) / Decimal(100),
-                unit_rappen=unit_rappen,
-                amount_rappen=amount_rappen,
-                income_account_id=income.id,
-                event_id=event_internal,
-            )
+        line = InvoiceLine(
+            tenant_id=invoice.tenant_id,
+            invoice_id=invoice.id,
+            position=index,
+            description=description,
+            quantity=Decimal(quantity_milli) / Decimal(100),
+            unit_rappen=unit_rappen,
+            amount_rappen=amount_rappen,  # netto (1.19 MW: Preise exklusive MWST)
+            income_account_id=income.id,
+            event_id=event_internal,
+            vat_code=(raw.get("vat_code") or None),
         )
-        amounts.append(amount_rappen)
-    total = invoice_total_rappen(amounts)
-    if total <= 0:
-        raise InvoiceError("Der Rechnungsbetrag muss positiv sein.", code="total_not_positive")
-    invoice.total_rappen = total
+        db.add(line)
+        new_lines.append(line)
+    db.flush()
+    _apply_amounts(db, invoice, new_lines, invoice.draft_issue_date or date.today())
     db.flush()
 
 
@@ -576,6 +598,10 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     _refresh_recipient_snapshot(db, invoice)
     # Rangfolge: ausdrücklich übergebenes Datum > im Entwurf geplantes Datum > heute.
     issue = issue_date or invoice.draft_issue_date or date.today()
+    # Beträge mit dem Rechnungsdatum festlegen (1.19 MW: gültiger Steuersatz, Nummer/Konto/Rundung des Buchs als
+    # Schnappschuss; ohne MWST unverändert Summe der Positionen). Danach eingefroren (HX006).
+    _apply_amounts(db, invoice, lines, issue)
+    db.flush()
     invoice.issue_date = issue
     invoice.due_date = issue + timedelta(days=int(book.payment_terms_days or 30))
     invoice.issued_at = _now()
@@ -628,6 +654,8 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
     # Kostenstelle «Projekt» (1.19 P3): das Projekt des Rechnungskopfs gilt für alle Ertragszeilen (wie der Termin).
     # invoice_line.project_id hat seit 2030 einen FK, wird beim Buchen aber (noch) nicht gelesen - erst die
     # Verrechnung (P8) setzt es; bis dahin schreibt es kein Weg.
+    # MWST (1.19 MW): Debitoren brutto, Ertrag netto je Konto, Steuer als eine Zeile auf das Steuerkonto - OHNE Termin
+    # und Projekt (die Steuer ist kein Ertrag des Projekts; die Projektrechnung zählt so nur den Netto-Erlös).
     receivables = _receivables_account(db, invoice.book_id)
     by_income: dict[int, int] = {}
     for line in lines:
@@ -653,6 +681,8 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
                 project_internal_id=invoice.project_id,
             )
         )
+    if invoice.vat_rappen:
+        resolved.append(_vat_line(db, invoice, debit_rappen=0, credit_rappen=int(invoice.vat_rappen)))
     entry = journal_service._write_entry(
         db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id,
         entry_date=invoice.issue_date, description=f"Rechnung {invoice.number}", source="invoice", resolved=resolved,
@@ -662,6 +692,22 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
 
 def invoice_event(invoice: Invoice) -> int | None:
     return invoice.event_id
+
+
+def _vat_account(db: Session, invoice: Invoice) -> LedgerAccount:
+    """Steuerkonto der Rechnung (Schnappschuss beim Ausstellen, im Buch der Rechnung)."""
+    account = db.get(LedgerAccount, invoice.vat_account_id) if invoice.vat_account_id else None
+    if account is None or account.book_id != invoice.book_id or account.tenant_id != invoice.tenant_id:
+        raise InvoiceError("Steuerkonto der Rechnung fehlt.", code="vat_account_missing")
+    return account
+
+
+def _vat_line(db: Session, invoice: Invoice, *, debit_rappen: int, credit_rappen: int) -> _ResolvedLine:
+    # Bewusst ohne Termin/Projekt: Steuer gehört keiner Kostenstelle (Projekt-Ist = Netto-Erlös).
+    return _ResolvedLine(
+        account=_vat_account(db, invoice), debit_rappen=debit_rappen, credit_rappen=credit_rappen,
+        currency=invoice.currency, text=None, event_internal_id=None,
+    )
 
 
 # --- Zahlung -----------------------------------------------------------------------------------
@@ -736,16 +782,20 @@ def _book_payment(
         db.flush()
         return [tx.id], None
 
-    # cashbook: Ertragskonten der Positionen gewichten und den Zahlbetrag aufteilen.
+    # cashbook: Ertragskonten der Positionen gewichten und den Zahlbetrag aufteilen. Mit MWST (1.19 MW) ist das
+    # Steuerkonto ein weiteres Gewicht (Steuer der Rechnung): «Bank an Ertrag» netto + «Bank an Steuerkonto» -
+    # die Steuer-Buchung ohne Termin/Projekt (kein Projektertrag).
     lines = lines_of(db, invoice.id)
-    by_income: dict[int, int] = {}
-    order: list[int] = []
-    for line in lines:
-        if line.income_account_id not in by_income:
-            order.append(line.income_account_id)
-        by_income[line.income_account_id] = by_income.get(line.income_account_id, 0) + line.amount_rappen
+    order, by_income = invoice_vat_service.net_by_income(lines)
     weights = [by_income[a] for a in order]
-    parts = allocate_rappen(amount_rappen, weights)
+    if invoice.vat_number is not None:
+        # kumuliert über die bisherigen Zahlungen (sonst summieren sich Rundungsreste der Teilzahlungen)
+        before = _settled_rappen(db, invoice.id, credits=False)
+        parts, vat_part = invoice_math.split_with_vat(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
+        )
+    else:
+        parts, vat_part = allocate_rappen(amount_rappen, weights), 0
     tx_ids: list[int] = []
     for account_id, part in zip(order, parts):
         if part == 0:
@@ -758,14 +808,26 @@ def _book_payment(
         db.add(tx)
         db.flush()
         tx_ids.append(tx.id)
+    if vat_part:
+        tx = FinanceTransaction(
+            account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(vat_part),
+            description=f"MWST Rechnung {invoice.number}", transaction_date=paid_on,
+            category_id=_vat_account(db, invoice).id, event_id=None, project_id=None,
+        )
+        db.add(tx)
+        db.flush()
+        tx_ids.append(tx.id)
     return tx_ids, None
 
 
-def _settled_rappen(db: Session, invoice_id: int) -> int:
-    return int(
-        db.scalar(select(func.coalesce(func.sum(InvoicePayment.amount_rappen), 0)).where(InvoicePayment.invoice_id == invoice_id))
-        or 0
-    )
+def _settled_rappen(db: Session, invoice_id: int, *, credits: bool | None = None) -> int:
+    """Summe der Zahlungen und Gutschriften; ``credits`` True/False = nur Gutschriften bzw. nur Zahlungen."""
+    query = select(func.coalesce(func.sum(InvoicePayment.amount_rappen), 0)).where(InvoicePayment.invoice_id == invoice_id)
+    if credits is True:
+        query = query.where(InvoicePayment.source == "credit")
+    elif credits is False:
+        query = query.where(InvoicePayment.source != "credit")
+    return int(db.scalar(query) or 0)
 
 
 def _has_credit(db: Session, invoice_id: int) -> bool:
@@ -828,24 +890,32 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
 
     receivables = _receivables_account(db, invoice.book_id)
     lines = lines_of(db, invoice.id)
-    by_income: dict[int, int] = {}
-    order: list[int] = []
-    for line in lines:
-        if line.income_account_id not in by_income:
-            order.append(line.income_account_id)
-        by_income[line.income_account_id] = by_income.get(line.income_account_id, 0) + line.amount_rappen
-    parts = allocate_rappen(amount_rappen, [by_income[a] for a in order])
+    order, by_income = invoice_vat_service.net_by_income(lines)
+    weights = [by_income[a] for a in order]
+    # MWST (1.19 MW): Gutschrift/Storno mindern Ertrag und Steuer im Verhältnis der Rechnung (voller Betrag =
+    # exakt die Ausstellungs-Beträge, grösster Rest); Steuer-Zeile ohne Termin/Projekt.
+    if invoice.vat_number is not None:
+        # kumuliert über die bisherigen Gutschriften (Rundungsreste gleichen sich aus; voll = exakt die Ausstellung)
+        before = _settled_rappen(db, invoice.id, credits=True)
+        parts, vat_part = invoice_math.split_with_vat(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
+        )
+    else:
+        parts, vat_part = allocate_rappen(amount_rappen, weights), 0
     resolved: list[_ResolvedLine] = []
     for account_id, part in zip(order, parts):
         if part == 0:
             continue
         resolved.append(
             _ResolvedLine(
-                account=db.get(LedgerAccount, account_id), debit_rappen=part, credit_rappen=0,
+                # kumulierte Aufteilung: ein Anteil kann (selten, ab drei Ertragskonten) −1 Rp sein -> Gegenseite
+                account=db.get(LedgerAccount, account_id), debit_rappen=max(part, 0), credit_rappen=max(-part, 0),
                 currency=invoice.currency, text=None, event_internal_id=invoice.event_id,
                 project_internal_id=invoice.project_id,
             )
         )
+    if vat_part:
+        resolved.append(_vat_line(db, invoice, debit_rappen=max(vat_part, 0), credit_rappen=max(-vat_part, 0)))
     resolved.append(
         _ResolvedLine(
             account=receivables, debit_rappen=0, credit_rappen=amount_rappen,

@@ -35,6 +35,20 @@
         "fr": "Pour les justificatifs et pages photographiés, hocX détecte les bords, redresse l’image et la recadre pour la reconnaissance de texte. L’original reste inchangé ; on accepte ou rejette la proposition dans la vue photo.",
         "it": "Per ricevute e pagine fotografate, hocX rileva i bordi, raddrizza l’immagine e la ritaglia per il riconoscimento del testo. L’originale resta invariato; la proposta si accetta o si scarta nella vista foto."
       }
+    },
+    {
+      "title": {
+        "de": "Mehrwertsteuer auf Rechnungen",
+        "en": "VAT on invoices",
+        "fr": "TVA sur les factures",
+        "it": "IVA sulle fatture"
+      },
+      "text": {
+        "de": "Organisationen, die mehrwertsteuerpflichtig sind, können auf ihren Rechnungen die MWST ausweisen: Satz je Position, Steuer je Satz, Total inklusive MWST und MWST-Nummer. Die Steuer wird automatisch auf ein Steuerkonto gebucht. Eine MWST-Abrechnung erstellt hocX nicht.",
+        "en": "Organisations registered for VAT can show VAT on their invoices: rate per line, tax per rate, total including VAT and the VAT number. The tax is booked automatically to a tax account. hocX does not prepare a VAT return.",
+        "fr": "Les organisations assujetties à la TVA peuvent indiquer la TVA sur leurs factures : taux par position, impôt par taux, total TVA incluse et numéro TVA. L’impôt est comptabilisé automatiquement sur un compte d’impôt. hocX n’établit pas de décompte TVA.",
+        "it": "Le organizzazioni assoggettate all’IVA possono indicare l’IVA sulle fatture: aliquota per posizione, imposta per aliquota, totale IVA inclusa e numero IVA. L’imposta viene registrata automaticamente su un conto d’imposta. hocX non allestisce il rendiconto IVA."
+      }
     }
   ]
 }

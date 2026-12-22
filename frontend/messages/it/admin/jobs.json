@@ -452,7 +452,11 @@
         "title": "Emissione serie di contributi",
         "description": "Emette le serie di contributi come fatture in background (a lotti di 50, senza doppia fatturazione)."
       },
-      "finance_reminders": "Solleciti fatture"
+      "finance_reminders": "Solleciti fatture",
+      "finance_vat_consistency": {
+        "title": "Controllo dell’indicazione IVA",
+        "description": "Ricalcola ogni giorno, per organizzazione, l’IVA di ogni fattura emessa a partire dalle posizioni e la confronta con la registrazione di emissione (debitori, ricavi, conto d’imposta). Un riscontro fa fallire l’esecuzione; non viene corretto nulla."
+      }
     },
     "kpis": {
       "title": "Cifre dei job",

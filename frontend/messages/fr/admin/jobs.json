@@ -452,7 +452,11 @@
         "title": "Émission de la série de cotisations",
         "description": "Émet les séries de cotisations comme factures en arrière-plan (par lots de 50, sans double facturation)."
       },
-      "finance_reminders": "Rappels de factures"
+      "finance_reminders": "Rappels de factures",
+      "finance_vat_consistency": {
+        "title": "Contrôle de l’indication de la TVA",
+        "description": "Recalcule chaque jour, par organisation, la TVA de chaque facture émise à partir de ses positions et la compare à l’écriture d’émission (débiteurs, produits, compte d’impôt). Une anomalie fait échouer l’exécution ; rien n’est corrigé."
+      }
     },
     "kpis": {
       "title": "Chiffres des tâches",
