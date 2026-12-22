@@ -559,6 +559,16 @@ class StoredFileMetadata(BaseModel):
     place: PhotoPlaceRead | None = None
     # Videos (0337): technische Angaben fürs Detail; None bei Fotos und Dokumenten
     video: "VideoMetadataRead | None" = None
+    # Projekt der Datei (1.19, stored_file.project_id) - nur, wenn die Person das Projekt sieht
+    project: "FileProjectRef | None" = None
+
+
+class FileProjectRef(BaseModel):
+    """Verknüpfung «Projekt» im Datei-Detail (1.19): nur Titel und Nummer eines sichtbaren Projekts."""
+
+    id: uuid.UUID
+    number: int
+    title: str
 
 
 class VideoPrepareRead(BaseModel):

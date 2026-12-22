@@ -1353,6 +1353,8 @@ export type StoredFileMetadata = {
   place?: PhotoPlace | null;
   /** Videos (1.8): technische Angaben, null für Bilder */
   video?: StoredFileVideoMetadata | null;
+  /** Projekt der Datei (1.19) - nur, wenn die Person das Projekt sieht */
+  project?: { id: string; number: number; title: string } | null;
 };
 
 export type SubmissionUploadLogEntry = {

@@ -359,7 +359,7 @@ export function PhotoAlbums({
           <ClassificationDialog
             open
             onClose={() => setClassifying(false)}
-            title={tClass("albumTitle")}
+            objectName={active.name}
             description={tClass("albumDescription")}
             current={active.classification ?? 1}
             onSubmit={(level, reason) => saveAlbumClassification(active, level, reason)}

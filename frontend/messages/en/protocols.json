@@ -1350,8 +1350,6 @@
   },
   "classification": {
     "open": "Classification: {level} – details",
-    "modalTitle": "Classification",
-    "loading": "Loading …",
     "loadFailed": "The classification could not be loaded.",
     "levelHelp": {
       "public": "Public: may also be shown outside the organisation.",
@@ -1373,12 +1371,8 @@
     "exceptionActive": "Contains {reasons} but stays «Internal»: the organisation and this meeting template allow it.",
     "legacyHint": "Contains {reasons}. The protocol predates classification and stays «Internal» until someone raises it.",
     "minimumHint": "Minimum level from the content: «{level}». Lower only via the organisation's exception.",
-    "label": "Level",
     "chooseHelp": "Everyone who edits the protocol may raise the level. Lowering needs a reason and confirmation with the second factor.",
     "finalHint": "A closed protocol keeps its level (it is printed on the PDF). Reopen the protocol to change it.",
-    "lowerTitle": "Lower the level",
-    "lowerDescription": "More people will then read the protocol. The reason is stored with your name.",
-    "lowerConfirm": "Lower the level",
     "stepUpDescription": "Confirm lowering the level with your second factor.",
     "saved": "Classification saved",
     "saveFailed": "The classification could not be saved.",
@@ -1396,14 +1390,8 @@
     "templateException": "Protocols may stay «Internal» despite fines or joins and departures",
     "templateExceptionHelp": "Only possible if the organisation allows it under Access › Security.",
     "templateStepUp": "Confirm the classification change with your second factor.",
-    "reasonLabel": "Reason",
-    "reasonPlaceholder": "Why should the level be lower?",
-    "lowerMfa": "Confirm with your second factor.",
-    "optionHelp": {
-      "internal": "Everyone who may read the minutes.",
-      "confidential": "Only roles with «Confidential», with a second factor."
-    },
-    "contactsJustChanged": "just changed: contact columns"
+    "contactsJustChanged": "just changed: contact columns",
+    "lowerLocked": "Only people who edit the minutes may lower the level, and only down to the minimum level from the content."
   },
   "editListAutosave": "Saved automatically",
   "editListDone": "Done",

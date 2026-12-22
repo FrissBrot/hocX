@@ -178,8 +178,8 @@ describe("Dokumente im Dateien-Tab", () => {
     expect(screen.getByText("Version 2 von 2")).toBeInTheDocument();
     expect(screen.getByText("Word-Dokument · 100 B", { exact: false })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Extrahierter Text" }));
-    await waitFor(() => expect(screen.getByLabelText("Extrahierter Text")).toHaveTextContent("Jahresbericht"));
+    fireEvent.click(screen.getByRole("tab", { name: "Erkannter Text" }));
+    await waitFor(() => expect(screen.getByLabelText("Erkannter Text")).toHaveTextContent("Jahresbericht"));
   });
 
   it("zeigt im Verlauf alle Versionen und eine ältere Version links an", async () => {
@@ -207,7 +207,7 @@ describe("Dokumente im Dateien-Tab", () => {
       <FileDetailModal item={makeItem({ scan_status: "clean" })} tagSuggestions={[]} onClose={() => {}} onNavigate={() => {}} onTagsSaved={() => {}} />
     );
     expect(await screen.findByText("Die PDF-Ansicht wird gerade erstellt …")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Extrahierter Text" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Erkannter Text" })).toBeDisabled();
     // Ohne PDF: primär «Original herunterladen», kein «In neuem Tab»
     expect(screen.getByRole("link", { name: "Original herunterladen" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "In neuem Tab" })).not.toBeInTheDocument();
@@ -237,10 +237,10 @@ describe("FileDetailModal: Element der Abgabe und Blättern", () => {
         tagSuggestions={[]} onClose={() => {}} onNavigate={() => {}} onTagsSaved={() => {}}
       />
     );
-    expect(await screen.findByText("Element")).toBeInTheDocument();
+    // Verknüpfungen (1.19): Element mit Datum als Zeile
+    expect(await screen.findByText("Element · 25.10.2026")).toBeInTheDocument();
     expect(screen.getByText("Gehört zu einer Abgabe – dort entfernen.")).toBeInTheDocument();
     expect(screen.getByText("Scharanlass")).toBeInTheDocument();
-    expect(screen.getByText(/25\.10\.2026/)).toBeInTheDocument();
   });
 
   it("blättert mit Pfeiltasten und Knöpfen, aber nicht beim Tippen", async () => {

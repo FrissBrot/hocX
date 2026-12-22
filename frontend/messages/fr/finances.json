@@ -826,7 +826,6 @@
     "exportFailed": "L’export des justificatifs a échoué.",
     "classify": "Modifier le niveau",
     "classifyNamed": "Modifier le niveau de {name}",
-    "classifyTitle": "Niveau du justificatif",
     "classifyStepUp": "Abaisser le niveau d'un justificatif",
     "classified": "Niveau du justificatif modifié.",
     "classifyHelp": "Les justificatifs sont «internes» tant que vous ne les passez pas en «confidentiel». Seules les personnes ayant le niveau requis (et un second facteur confirmé) voient et téléchargent les justificatifs confidentiels; ils sont sinon absents du fichier ZIP."

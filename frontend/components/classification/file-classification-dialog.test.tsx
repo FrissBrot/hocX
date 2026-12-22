@@ -26,7 +26,7 @@ describe("FileClassificationDialog (1.16, K5)", () => {
     expect(screen.getByText("Stufe für 2 Dateien ändern")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Vertraulich" }));
-    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stufe speichern" }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(2, ["a"]));
     const [url, init] = browserApiFetchMock.mock.calls[0];
@@ -42,11 +42,13 @@ describe("FileClassificationDialog (1.16, K5)", () => {
     render(<FileClassificationDialog open fileIds={["a"]} current={2} onClose={() => {}} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Intern" }));
-    expect(screen.getByRole("button", { name: "Stufe senken" })).toBeDisabled();
+    // Senken im selben Dialog (1.19, Design Nr. 102): Pflichtfeld und Hinweis auf den zweiten Faktor
+    expect(screen.getByRole("button", { name: "Stufe speichern" })).toBeDisabled();
+    expect(screen.getByText("Bestätigung mit dem zweiten Faktor")).toBeInTheDocument();
 
     const reason = screen.getByRole("textbox");
     fireEvent.change(reason, { target: { value: "Versehen" } });
-    fireEvent.click(screen.getByRole("button", { name: "Stufe senken" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stufe speichern" }));
 
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalled());
     const [, init] = browserApiFetchMock.mock.calls[0];

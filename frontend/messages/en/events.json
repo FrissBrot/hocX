@@ -561,7 +561,6 @@
   },
   "classification": {
     "change": "Change level",
-    "title": "Event level",
     "description": "Who sees the event – in hocX, in the calendar subscription and in notifications.",
     "stepUpDescription": "Confirm lowering the event's level with your second factor.",
     "rulesHelp": "Anyone who can edit events may raise the level. Lowering needs a reason and confirmation with the second factor.",

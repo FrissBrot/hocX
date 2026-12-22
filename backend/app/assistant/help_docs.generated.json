@@ -1213,11 +1213,20 @@
    "anchor": "dokumentdetails",
    "page_title": "Dateien und Dokumente",
    "heading": "Dokumentdetails",
-   "text": "Ein Klick auf die Zeile öffnet die Details mit:\n- der Vorschau der ersten Seite – ein Klick darauf öffnet das ganze PDF,\n- PDF herunterladen und Originaldatei herunterladen (die Datei, so wie sie hochgeladen\n wurde, bleibt immer unverändert erhalten),\n- Extrahierten Text anzeigen – der reine Text des Dokuments, z. B. zum Kopieren,\n- der Versionshistorie, wenn es mehrere Versionen gibt.\nKonnte ein Dokument nicht verarbeitet werden, zeigt der Status Verarbeitung fehlgeschlagen.\nMit Erneut verarbeiten (Schreibrechte nötig) startet hocX einen neuen Versuch.",
+   "text": "Ein Klick auf die Zeile öffnet die Details mit:\n- im Kopf Dateiname (mit Schreibrecht ein Klick zum Umbenennen), Herkunft, Status und die\n Stufe mit dem Knopf Stufe ändern, darunter «hochgeladen von» und die Version,\n- der Vorschau der ersten Seite – ein Klick darauf öffnet das ganze PDF – und dem Umschalter\n PDF-Ansicht / Erkannter Text: der reine Text des Dokuments mit Quelle («Text aus der\n Datei» oder «Texterkennung (OCR)») und Seitenzahl, zum Kopieren über Text kopieren,\n- den Reitern Details & Tags (Tags, Keywords, Status von Virenprüfung, PDF-Ansicht und Text,\n Details mit MIME-Typ hinter dem ?, Verknüpfungen zu Protokoll, Abgabe, Termin und Projekt)\n und Verlauf mit allen Versionen,\n- im Fuss In den Papierkorb, Link teilen, In neuem Tab und PDF herunterladen; mit\n Originaldatei herunterladen bekommst du die Datei, so wie sie hochgeladen wurde (sie bleibt\n immer unverändert erhalten). Vertrauliche Dateien lassen sich nicht über Links teilen: Link\n teilen ist dann gesperrt.\nOhne Schreibrecht steht oben der Hinweis «Nur Lesen»: ansehen und herunterladen geht, ändern nicht.\nAuf dem Smartphone öffnen die Details als Vollbild; Link teilen, In neuem Tab und In den\nPapierkorb liege",
    "part": 0
   },
   {
-   "id": "dateien#suche#4",
+   "id": "dateien#dokumentdetails#4",
+   "page": "benutzer/dateien/",
+   "anchor": "dokumentdetails",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Dokumentdetails",
+   "text": "n dort im Menü … neben dem Hauptknopf.\nKonnte ein Dokument nicht verarbeitet werden, zeigt der Status Verarbeitung fehlgeschlagen.\nMit Erneut verarbeiten (Schreibrechte nötig) startet hocX einen neuen Versuch.",
+   "part": 1
+  },
+  {
+   "id": "dateien#suche#5",
    "page": "benutzer/dateien/",
    "anchor": "suche",
    "page_title": "Dateien und Dokumente",
@@ -1226,7 +1235,7 @@
    "part": 0
   },
   {
-   "id": "dateien#texterkennung#5",
+   "id": "dateien#texterkennung#6",
    "page": "benutzer/dateien/",
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
@@ -1235,7 +1244,7 @@
    "part": 0
   },
   {
-   "id": "dateien#texterkennung#6",
+   "id": "dateien#texterkennung#7",
    "page": "benutzer/dateien/",
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
@@ -1244,7 +1253,7 @@
    "part": 1
   },
   {
-   "id": "dateien#protokollexporte-und-versionen#7",
+   "id": "dateien#protokollexporte-und-versionen#8",
    "page": "benutzer/dateien/",
    "anchor": "protokollexporte-und-versionen",
    "page_title": "Dateien und Dokumente",
@@ -1253,7 +1262,7 @@
    "part": 0
   },
   {
-   "id": "dateien#upload-verlauf#8",
+   "id": "dateien#upload-verlauf#9",
    "page": "benutzer/dateien/",
    "anchor": "upload-verlauf",
    "page_title": "Dateien und Dokumente",
@@ -1262,7 +1271,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#9",
+   "id": "dateien#papierkorb#10",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1271,7 +1280,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#10",
+   "id": "dateien#papierkorb#11",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1280,16 +1289,25 @@
    "part": 1
   },
   {
-   "id": "dateien#stufe#11",
+   "id": "dateien#stufe#12",
    "page": "benutzer/dateien/",
    "anchor": "stufe",
    "page_title": "Dateien und Dokumente",
    "heading": "Stufe von Dateien",
-   "text": "Jede Datei hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe neben dem Dateinamen; in der Dokumentdetailansicht steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Liste, in der Vorschau, beim Herunterladen und in der Suche.\n- Ändern: in der Dokumentdetailansicht auf die Stufe klicken oder Dateien auswählen und\n Stufe ändern wählen. Hochstufen darf, wer die Ablage verwalten darf. Stufe senken braucht\n eine Begründung und die Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.\n- Alle Fassungen eines Dokuments (Original, PDF-Ansicht, Vorschaubild) haben dieselbe Stufe.\n- Protokollexporte und Dateien eines Protokolls haben die Stufe des Protokolls bzw. ihres Inhalts\n und lassen sich hier nicht ändern.\n- Eingereichte Dateien einer Abgabe haben mindestens die Stufe der Abgabe (siehe\n Abgabebox).",
+   "text": "Jede Datei hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe neben dem Dateinamen; in der Dokumentdetailansicht steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Liste, in der Vorschau, beim Herunterladen und in der Suche.\n- Ändern: in der Dokumentdetailansicht neben der Stufe Stufe ändern wählen oder Dateien\n auswählen und Stufe ändern wählen. Hochstufen darf, wer die Ablage verwalten darf. Senken\n braucht eine Begründung und die Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.",
    "part": 0
   },
   {
-   "id": "dateien#gut-zu-wissen#12",
+   "id": "dateien#stufe-aendern#13",
+   "page": "benutzer/dateien/",
+   "anchor": "stufe-aendern",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Der Dialog «Stufe ändern»",
+   "text": "Dateien, Fotos, Alben, Abgaben, Belege, Protokolle, Termine und Listen nutzen denselben Dialog: zwei\nKarten Intern und Vertraulich mit den Folgen der Stufe (wer es sieht, ob Links, Abgabe-Links\nund Partner-Organisationen es zeigen, ob Claude und der Assistent es lesen), die aktuelle Stufe trägt\n«aktuell». Wählst du eine tiefere Stufe, erscheint das Pflichtfeld Begründung und der Hinweis\nBestätigung mit dem zweiten Faktor; Stufe speichern wird erst mit Begründung aktiv. Darfst du\nnicht senken, ist die Karte gesperrt und nennt den Grund. Verhindern Verbindungen das Speichern (z. B.\neine Liste, die noch als Quelle einer Abgabe dient), zeigt der Dialog Speichern nicht möglich mit\nden betroffenen Stellen und bleibt offen.\n- Alle Fassungen eines Dokuments (Original, PDF-Ansicht, Vorschaubild) haben dieselbe Stufe.\n- Protokollexporte und Dateien eines Protokolls haben die Stufe des Protokolls bzw. ihres Inhalts\n und lassen sich hier nicht ändern.\n- Eingereichte Dateien einer Abgabe haben mindestens die Stufe der Abgabe (siehe\n Abgabebox).",
+   "part": 0
+  },
+  {
+   "id": "dateien#gut-zu-wissen#14",
    "page": "benutzer/dateien/",
    "anchor": "gut-zu-wissen",
    "page_title": "Dateien und Dokumente",
@@ -4084,7 +4102,7 @@
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
    "heading": "Klassifizierung",
-   "text": "Im Kopf des Protokolls steht seine Stufe: Intern oder Vertraulich. Ein Klick darauf öffnet\nden Dialog Klassifizierung mit Erklärung und – für Personen mit «Sitzungen bearbeiten» im offenen\nProtokoll – der Auswahl Stufe als zwei Karten («Intern», «Vertraulich») und Speichern.\n- Neue Protokolle übernehmen die Stufe der Sitzungsvorlage (Vorlage › Einstellungen,\n Klassifizierung neuer Protokolle).\n- Hochstufen darf, wer das Protokoll bearbeitet – aber nur auf eine Stufe, die man selbst\n danach noch lesen darf.\n- Stufe senken ist ein eigener Schritt: Stufe, Begründung und der rote Knopf Stufe senken;\n danach folgt die Bestätigung mit dem zweiten Faktor. Die Begründung wird mit dem Namen gespeichert.\n- Mindeststufe aus dem Inhalt: Enthält ein Protokoll Bussen (Bussenliste, Anwesenheits- oder\n Pendenzenbussen, nur mit eingeschaltetem Bussen-System) oder Ein- und Austritte, wird es beim\n Abschliessen mindestens «Vertraulich». Bis dahin zeigt der Dialog, was beim Abschluss gilt.\n Ausnahme: Die Organisation erlaubt unter Zugriff › Sicherheit, dass solche Protokolle «Intern»\n bleiben dürfen, und die Sitzungsvorlage schaltet Protokolle dürfen trotz Bussen oder Ein- und\n Austritten «Intern» ble",
+   "text": "Im Kopf des Protokolls steht seine Stufe: Intern oder Vertraulich. Ein Klick darauf öffnet\nden gemeinsamen Dialog Stufe ändern (siehe Dateien) mit Erklärung\nund – für Personen mit «Sitzungen bearbeiten» im offenen Protokoll – den zwei Karten «Intern» und\n«Vertraulich» und Stufe speichern; ohne dieses Recht nur mit Schliessen.\n- Neue Protokolle übernehmen die Stufe der Sitzungsvorlage (Vorlage › Einstellungen,\n Klassifizierung neuer Protokolle).\n- Hochstufen darf, wer das Protokoll bearbeitet – aber nur auf eine Stufe, die man selbst\n danach noch lesen darf.\n- Senken: tiefere Karte wählen, Begründung eingeben und Stufe speichern; danach folgt bei\n Bedarf die Bestätigung mit dem zweiten Faktor. Die Begründung wird mit dem Namen gespeichert.\n- Mindeststufe aus dem Inhalt: Enthält ein Protokoll Bussen (Bussenliste, Anwesenheits- oder\n Pendenzenbussen, nur mit eingeschaltetem Bussen-System) oder Ein- und Austritte, wird es beim\n Abschliessen mindestens «Vertraulich». Bis dahin zeigt der Dialog, was beim Abschluss gilt.\n Ausnahme: Die Organisation erlaubt unter Zugriff › Sicherheit, dass solche Protokolle «Intern»\n bleiben dürfen, und die Sitzungsvorlage schaltet Protokolle dürfen trotz ",
    "part": 0
   },
   {
@@ -4093,11 +4111,20 @@
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
    "heading": "Klassifizierung",
-   "text": "iben ein.\n- Ein abgeschlossenes Protokoll behält seine Stufe, denn sie steht im PDF. Zum Ändern das Protokoll\n wieder öffnen (zurückstufen) und erneut abschliessen.\n- Protokolle aus der Zeit vor der Klassifizierung bleiben «Intern», auch wenn sie Bussen enthalten.\nWer liest ein vertrauliches Protokoll? Personen, deren Rolle «Vertraulich» sieht (Standard:\nAdministration, Präsidium, Kasse) und die mit dem zweiten Faktor angemeldet sind. Hat das Protokoll\neinen Lesekreis, lesen es zusätzlich die Mitglieder des Kreises mit\n«Sitzungen bearbeiten» (Protokollführung), wenn sie mit dem zweiten Faktor angemeldet sind. Alle\nanderen sehen das Protokoll nicht, auch nicht in Listen, Pendenzen, Suche oder Statistik; eine\nkommende Sitzung erscheint ihnen nur als Termin. Das PDF eines vertraulichen Protokolls trägt auf\njeder Seite den Vermerk «Vertraulich». Ein Dokument mit vertraulichen Daten (z. B. Kassenbuch,\nMitgliederliste) entsteht nur für Personen, die «Vertraulich» sehen; sonst nennt die Meldung, was\nfehlt.\nUnter Zugriff › Sicherheit zeigt Klassifizierungs-Abweichungen alle abgeschlossenen Protokolle,\nderen Inhalt eine höhere Stufe verlangt, als sie tragen.",
+   "text": "Bussen oder Ein- und\n Austritten «Intern» bleiben ein.\n- Ein abgeschlossenes Protokoll behält seine Stufe, denn sie steht im PDF. Zum Ändern das Protokoll\n wieder öffnen (zurückstufen) und erneut abschliessen.\n- Protokolle aus der Zeit vor der Klassifizierung bleiben «Intern», auch wenn sie Bussen enthalten.\nWer liest ein vertrauliches Protokoll? Personen, deren Rolle «Vertraulich» sieht (Standard:\nAdministration, Präsidium, Kasse) und die mit dem zweiten Faktor angemeldet sind. Hat das Protokoll\neinen Lesekreis, lesen es zusätzlich die Mitglieder des Kreises mit\n«Sitzungen bearbeiten» (Protokollführung), wenn sie mit dem zweiten Faktor angemeldet sind. Alle\nanderen sehen das Protokoll nicht, auch nicht in Listen, Pendenzen, Suche oder Statistik; eine\nkommende Sitzung erscheint ihnen nur als Termin. Das PDF eines vertraulichen Protokolls trägt auf\njeder Seite den Vermerk «Vertraulich». Ein Dokument mit vertraulichen Daten (z. B. Kassenbuch,\nMitgliederliste) entsteht nur für Personen, die «Vertraulich» sehen; sonst nennt die Meldung, was\nfehlt.\nUnter Zugriff › Sicherheit zeigt Klassifizierungs-Abweichungen alle abgeschlossenen Protokolle,\nderen Inhalt eine höhere Stufe verlangt, als",
    "part": 1
   },
   {
-   "id": "protokolle#historisch#39",
+   "id": "protokolle#klassifizierung#39",
+   "page": "benutzer/protokolle/",
+   "anchor": "klassifizierung",
+   "page_title": "Protokolle",
+   "heading": "Klassifizierung",
+   "text": " sie tragen.",
+   "part": 2
+  },
+  {
+   "id": "protokolle#historisch#40",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -4106,7 +4133,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#40",
+   "id": "protokolle#loeschen#41",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -4115,7 +4142,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#41",
+   "id": "protokolle#rechte#42",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -4124,7 +4151,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#42",
+   "id": "protokolle#rechte#43",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -4133,7 +4160,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#43",
+   "id": "protokolle#lesekreis-stand#44",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -4142,7 +4169,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#44",
+   "id": "protokolle#lesekreis-stand#45",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -4151,7 +4178,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#45",
+   "id": "protokolle#matrix-lesekreis#46",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -4160,7 +4187,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#46",
+   "id": "protokolle#faq#47",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",

@@ -96,10 +96,23 @@
     "renameSave": "Save",
     "renamedToast": "File renamed.",
     "renameError": "The file could not be renamed.",
-    "mimeHide": "Hide MIME",
     "trashConfirmHint": "{count, plural, =0 {} one {} other {All # versions go with it. }}It can be restored for {days} days, after that it is deleted permanently.",
     "uploadJobLink": "via upload with {count, plural, one {1 file} other {# files}} ›",
-    "uploadJobLinkReconstructed": "via upload with {count, plural, one {1 file} other {# files}} (reconstructed) ›"
+    "uploadJobLinkReconstructed": "via upload with {count, plural, one {1 file} other {# files}} (reconstructed) ›",
+    "confidentialNote": "Confidential: visible only with the second factor, never via links, partner organisations or Claude.",
+    "readOnlyNote": "Read only. You can view and download; people with write access can make changes.",
+    "shareLockedConfidential": "Confidential files cannot be shared via links.",
+    "shareLockedShort": "Share link (locked for confidential)",
+    "moreActions": "More actions",
+    "linksTitle": "Links",
+    "projectNumber": "No. {number}",
+    "linkKind": {
+      "protocol": "Minutes",
+      "submission": "Submission",
+      "reference": "Reference",
+      "element": "Element",
+      "project": "Project"
+    }
   },
   "table": {
     "columnName": "Name",
@@ -226,7 +239,7 @@
     "previewProcessing": "The PDF view is being created …",
     "loadError": "Document details could not be loaded.",
     "viewPdf": "PDF view",
-    "viewText": "Extracted text",
+    "viewText": "Recognised text",
     "olderVersion": "Showing older version {number}",
     "backToCurrent": "Back to current",
     "noPdf": "There is no PDF view for this document.",
@@ -257,7 +270,6 @@
     "historyLabel": "Versions",
     "noPdfHint": "The original file is still available.",
     "noText": "No extracted text available",
-    "textHead": "Extracted · searchable",
     "textCopiedShort": "Copied ✓",
     "autoRefresh": "The view updates itself.",
     "openPdfTitle": "Open PDF in new tab",
@@ -265,7 +277,10 @@
     "historyHint": "Every new edition (e.g. a corrected submission) is saved as a version. Click a version to see its PDF view on the left.",
     "viewRestricted": "This PDF contains information your role may not see",
     "viewRestrictedHint": "For example other people’s fines or the account balance. You can create a PDF in your view from the minutes.",
-    "noVersion": "No version available."
+    "noVersion": "No version available.",
+    "textSourceFile": "Source: text from the file",
+    "textSourceOcr": "Source: text recognition (OCR)",
+    "textPages": "{count, plural, one {# page} other {# pages}}"
   },
   "uploadResults": {
     "title": "Upload result",
@@ -455,8 +470,6 @@
     "reasonLabel": "Reason",
     "cancel": "Cancel",
     "save": "Save",
-    "lowerDescription": "Afterwards more people can see the content. The reason is saved with your name.",
-    "lowerConfirm": "Lower level",
     "stepUpDescription": "Confirm lowering the level with your second factor.",
     "savedToast": "{count, plural, one {Level saved for # file} other {Level saved for # files}}",
     "skippedToast": "{count, plural, one {# file follows its protocol or export and was not changed} other {# files follow their protocol or export and were not changed}}",
@@ -466,14 +479,12 @@
       "export": "Document export: the level follows from its content."
     },
     "albumAction": "Change level",
-    "albumTitle": "Album level",
     "albumDescription": "The level determines who sees the album. Images newly added to the album get at least this level (album default).",
     "albumApplyToItems": "Also raise images already in the album",
     "albumStandardHint": "New images in this album get at least this level.",
     "albumSavedToast": "Album level saved",
     "albumSavedItemsToast": "{count, plural, one {Level saved, # image raised} other {Level saved, # images raised}}",
     "assignmentAction": "Change level",
-    "assignmentTitle": "Submission level",
     "assignmentDescription": "Submitted files get this level. «Confidential» cannot be reached via submission links or personal links: submitting then works only when signed in.",
     "assignmentSavedToast": "Submission level saved",
     "apiErrors": {
@@ -483,6 +494,40 @@
       "classification_mfa_required": "To lower the level you must be signed in with your second factor.",
       "classification_follows_context": "This file belongs to a protocol or an export and has their level.",
       "list_classification_bound": "The list still serves as a source (responsible people, submission, matrix or one circle per entry). Remove that link first."
+    },
+    "saveLevel": "Save level",
+    "currentTag": "current",
+    "loading": "Loading …",
+    "lowerLocked": "You can't lower the level here. Ask someone who may manage this item.",
+    "reasonPlaceholder": "e.g. personal data was removed",
+    "reasonHelp": "Required when lowering. More people will see the content afterwards; the reason is saved with your name in the audit log.",
+    "mfaTitle": "Confirmation with the second factor",
+    "mfaText": "When saving, hocX asks for your passkey or code if needed.",
+    "blockedTitle": "Cannot save",
+    "bindingName": "«{name}»",
+    "bindingKind": {
+      "responsible_column": "Column «Responsible»",
+      "submission": "Submission",
+      "circle_entries": "Circle per entry",
+      "matrix_source": "Matrix"
+    },
+    "card": {
+      "internal": {
+        "text": "For everyone in the organisation with access to this area.",
+        "points": {
+          "visible": "Visible to everyone with access to the area",
+          "links": "Can be shared via links, submission links and partners",
+          "ai": "Claude and the assistant may read the content"
+        }
+      },
+      "confidential": {
+        "text": "Only for roles that see «Confidential».",
+        "points": {
+          "visible": "Visible only with clearance and second factor",
+          "links": "Never via links, submission links or partners",
+          "ai": "Never to Claude; the assistant only after confirmation per question"
+        }
+      }
     }
   }
 }

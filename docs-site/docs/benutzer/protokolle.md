@@ -499,15 +499,16 @@ Hinweise, die zu oft ignoriert werden, werden von hocX automatisch leiser und da
 ## Klassifizierung {#klassifizierung}
 
 Im Kopf des Protokolls steht seine Stufe: **Intern** oder **Vertraulich**. Ein Klick darauf öffnet
-den Dialog **Klassifizierung** mit Erklärung und – für Personen mit «Sitzungen bearbeiten» im offenen
-Protokoll – der Auswahl **Stufe** als zwei Karten («Intern», «Vertraulich») und **Speichern**.
+den gemeinsamen Dialog **Stufe ändern** (siehe [Dateien](dateien.md#stufe-aendern)) mit Erklärung
+und – für Personen mit «Sitzungen bearbeiten» im offenen Protokoll – den zwei Karten «Intern» und
+«Vertraulich» und **Stufe speichern**; ohne dieses Recht nur mit **Schliessen**.
 
 - Neue Protokolle übernehmen die Stufe der Sitzungsvorlage (Vorlage › Einstellungen,
   **Klassifizierung neuer Protokolle**).
 - **Hochstufen** darf, wer das Protokoll bearbeitet – aber nur auf eine Stufe, die man selbst
   danach noch lesen darf.
-- **Stufe senken** ist ein eigener Schritt: Stufe, **Begründung** und der rote Knopf **Stufe senken**;
-  danach folgt die Bestätigung mit dem zweiten Faktor. Die Begründung wird mit dem Namen gespeichert.
+- **Senken:** tiefere Karte wählen, **Begründung** eingeben und **Stufe speichern**; danach folgt bei
+  Bedarf die Bestätigung mit dem zweiten Faktor. Die Begründung wird mit dem Namen gespeichert.
 - **Mindeststufe aus dem Inhalt:** Enthält ein Protokoll Bussen (Bussenliste, Anwesenheits- oder
   Pendenzenbussen, nur mit eingeschaltetem Bussen-System) oder Ein- und Austritte, wird es beim
   Abschliessen mindestens «Vertraulich». Bis dahin zeigt der Dialog, was beim Abschluss gilt.

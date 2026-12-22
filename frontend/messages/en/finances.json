@@ -826,7 +826,6 @@
     "exportFailed": "Exporting the receipts failed.",
     "classify": "Change level",
     "classifyNamed": "Change level of {name}",
-    "classifyTitle": "Receipt level",
     "classifyStepUp": "Lower the level of a receipt",
     "classified": "Receipt level changed.",
     "classifyHelp": "Receipts are \"internal\" unless you set them to \"confidential\". Only people with the matching level (and a verified second factor) can see and download confidential receipts; they are also left out of the ZIP file otherwise."

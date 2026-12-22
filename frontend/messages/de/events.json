@@ -561,7 +561,6 @@
   },
   "classification": {
     "change": "Stufe ändern",
-    "title": "Stufe des Termins",
     "description": "Wer den Termin sieht – in hocX, im Kalender-Abo und in Mitteilungen.",
     "stepUpDescription": "Bestätige das Herabstufen des Termins mit deinem zweiten Faktor.",
     "rulesHelp": "Hochstufen dürfen alle, die Termine bearbeiten. Herabstufen braucht eine Begründung und die Bestätigung mit dem zweiten Faktor.",

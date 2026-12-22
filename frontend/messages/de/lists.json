@@ -471,7 +471,6 @@
     "change": "Stufe ändern",
     "confidentialSwitch": "Vertraulich",
     "confidentialHelp": "Nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind, sehen die Liste. KI-Assistent, Connector und Abgabebox erreichen sie nie.",
-    "dialogTitle": "Stufe der Liste",
     "dialogDescription": "Intern oder vertraulich. Hochstufen dürfen alle, die Listen bearbeiten; senken nur, wer die Einstellungen verwaltet, mit Begründung und zweitem Faktor.",
     "levelHelpInternal": "Intern: sehen alle, die Listen sehen.",
     "levelHelpConfidential": "Vertraulich: sehen nur Personen mit der Stufe «Vertraulich» und zweitem Faktor. Die Liste fehlt sonst überall (Listen, Profil, Suche, Document Studio). Als Quelle für Verantwortliche, Abgaben, Matrix-Spalten und Kreisnamen ist sie gesperrt. Protokolle mit einem Block aus der Liste werden vertraulich.",
@@ -480,7 +479,8 @@
     "saved": "Stufe gespeichert.",
     "reviewHint": "Prüfen, ob vertraulich",
     "reviewHintText": "Die Liste hat Spalten mit heiklen Angaben (z. B. Telefon, Adresse, Gesundheit). Prüfe, ob sie vertraulich sein soll.",
-    "confidentialNoResponsible": "Vertrauliche Listen haben keine Spalte «Verantwortliche»."
+    "confidentialNoResponsible": "Vertrauliche Listen haben keine Spalte «Verantwortliche».",
+    "lowerLocked": "Senken darf nur, wer die Einstellungen verwaltet."
   },
   "apiErrors": {
     "list_confidential_source": "Eine vertrauliche Liste lässt sich hier nicht als Quelle wählen.",
