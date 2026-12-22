@@ -98,8 +98,10 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
 - **Quellen:** Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie
   sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der
   Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten
-  Abfrage). Findet der Assistent nichts, was du sehen darfst, sagt er «Dazu finde ich nichts, was du
-  sehen darfst.»
+  Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» Er sucht dabei nur in
+  dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als
+  Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –
+  im Bereich **Dateien** zuerst dort.
 - **Zahlen rechnet hocX:** Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie
   stehen in einer Karte (z. B. **Pendenzen in Zahlen**) mit dem Stand und dem Knopf **Gefilterte
   Liste öffnen**. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie
@@ -134,7 +136,8 @@ diesen Schalter.
 
 Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
 Bestätigung je Frage** eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem
-Faktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen. Dann zeigt
+Faktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen – Protokolle,
+Termine, Pendenzen und seit 1.19 auch vertrauliche Dateien (deren Text). Dann zeigt
 der Assistent nach der Antwort die Karte **Mit vertraulichen Inhalten fragen?** (Schloss-Symbol, ein
 Hauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit **Betroffene Objekte
 anzeigen** auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut

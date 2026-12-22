@@ -87,7 +87,7 @@ def _filters(db: Session, principal: ToolContext, args: SearchArgs) -> dict | No
                                                file_ids=() if files.all_files else tuple(files.file_ids),
                                                submission_assignment_ids=assignment_ids, unrestricted=bool(files.all_files),
                                                exclude_cloud_imports=files.exclude_cloud_imports,
-                                               max_level=principal.clearance.max_level),
+                                               max_level=principal.clearance.max_level, channel=principal.channel),
     }
 
 

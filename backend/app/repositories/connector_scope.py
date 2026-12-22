@@ -4,10 +4,15 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from app.core.permissions_generated import CLASSIFICATION_CHANNEL_CAPS
+from app.core.permissions_generated import CLASSIFICATION_CHANNEL_CAPS, CLASSIFICATION_LEVELS
 
 # Harte Grenze (1.15, K4): Claude bekommt höchstens diese Stufe («intern»)
 CONNECTOR_MAX_LEVEL: int = CLASSIFICATION_CHANNEL_CAPS["connector"]  # type: ignore[assignment]
+# Harte Grenze je Kanal für die Files-Overview (1.19): der Connector immer «intern»; der KI-Assistent
+# höchstens «vertraulich» - und das nur, wenn ``AssistantPrincipal.clearance`` es für eine bestätigte Frage
+# (Opt-in der Organisation, App-Stufe mit MFA-Nachweis) schon so liefert; ohne Bestätigung ist dessen
+# Stufe «intern». Unbekannter Kanal: wie der Connector (fail closed).
+CHANNEL_MAX_LEVEL: dict[str, int] = {"connector": CONNECTOR_MAX_LEVEL, "assistant": CLASSIFICATION_LEVELS.index("confidential")}
 
 
 # Google Drive und Google Fotos gehen nie an Claude, auch nicht mit freigegebenen Cloud-Importen
@@ -34,6 +39,13 @@ class ConnectorPhotoScope:
     # Höchste Stufe (K4): Datei selbst und - bei Protokollbildern/-exporten - das Protokoll.
     # Standard ist die Obergrenze des Kanals; ein Aufrufer kann nur enger werden (min).
     max_level: int = CONNECTOR_MAX_LEVEL
+    # Kanal des Aufrufers (``ToolContext.channel``) - bestimmt die harte Obergrenze (``ceiling``)
+    channel: str = "connector"
+
+    @property
+    def ceiling(self) -> int:
+        """Höchste Stufe dieser Abfrage: die Stufe des Aufrufers, nie über der Grenze seines Kanals."""
+        return min(self.max_level, CHANNEL_MAX_LEVEL.get(self.channel, CONNECTOR_MAX_LEVEL))
 
     def blocked_import_sources(self) -> tuple[str, ...]:
         """Import-Quellen, deren Dateien nie hinausgehen: Google immer (Nutzer-Entscheid 1.10.2, Google API

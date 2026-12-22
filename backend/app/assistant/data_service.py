@@ -70,6 +70,8 @@ _logger = logging.getLogger("hocx.assistant")
 
 # Gruppen der Einordnung R (Plan 2.1); «mixed» bzw. unbekannt = alle Werkzeuge der erlaubten Bereiche
 GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "mixed")
+# Seitenbereiche (``lib/assistant/status.pageArea``), die als Rückfall der Gruppe gelten (1.19)
+PAGE_GROUPS = frozenset({"todos", "protocols", "events", "files", "lists", "finance"})
 
 
 @dataclass(frozen=True)
@@ -132,10 +134,13 @@ DATA_SYSTEM = (
     "mit 1 bis 3 Stichwörtern zum Thema (hocX hat kein Beschlussregister); eine ganze Sitzung -> protocols_list, dann "
     "protocol_get; Pendenzen -> todos_list; Termine, Orte und Zeiten von Anlässen -> events_list (vergangene mit "
     "date_from/date_to); Inhalte von Dokumenten (Reglement, Packliste, Elternbrief, Jahresbericht) -> file_text_search, "
-    "dann file_get_text; Material, Ämtli, Mitglieder, Gruppen -> lists_search, dann list_get; Finanzzahlen (Ergebnis, "
+    "dann file_get_text; Material, Ämtli, Mitglieder, Gruppen -> lists_search, dann list_get; Einteilungen, Gruppen, "
+    "Leiterlisten und Protokolle, die als Datei (Word, PDF, Tabelle) abgelegt sind -> file_text_search mit einem "
+    "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
     "Saldo je Geldkonto) -> finance_numbers (nur wenn angeboten). Findet ein Werkzeug "
-    "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list).\n"
+    "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list; file_text_search nach leerem "
+    "lists_search oder protocol_search). Ist der Bereich der Seite «files», beginne mit file_text_search.\n"
     "2a. «Was wurde an der Sitzung besprochen?» / «Fasse die Sitzung zusammen»: Fasse die Traktanden, Beschlüsse und "
     "wichtigsten Punkte in Stichworten zusammen (höchstens 8). Gib nie die Anwesenheitsliste als Namen wieder; nenne die "
     "Anwesenheit höchstens knapp als Zahl (z. B. «anwesend/entschuldigt») - die Zahlen dafür aus stats_overview mit "
@@ -832,6 +837,9 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     progress = progress or _no_progress
     models = platform.models
     principal = build_assistant_principal(user, areas=access.areas, known=anon.known, pseudonymizer=anon, confidential=confidential)
+    if (group not in GROUPS or group == "mixed") and area in PAGE_GROUPS:
+        # Ohne klare Einordnung: der Bereich der Seite (fester Code, nie Inhalt) bestimmt, welche Werkzeuge zuerst kommen
+        group = area
     offered = offered_tools(principal, group if group in GROUPS else None)
     definitions = tool_definitions(offered)
     shadow: AssistantPrincipal | None = None

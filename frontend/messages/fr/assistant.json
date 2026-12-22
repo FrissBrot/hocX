@@ -54,7 +54,7 @@
     "insertedHint": "hocX a inséré les passages surlignés après la réponse (noms, montants, etc.) ; le fournisseur d'IA ne les a pas vus.",
     "helpSources": "Aide",
     "deepUsed": "Réponse plus approfondie – compte comme {tariff, plural, one {# question} other {# questions}}.",
-    "dataNoSource": "Je ne trouve rien à ce sujet que tu aies le droit de voir.",
+    "dataNoSource": "Je n'ai rien trouvé à ce sujet. Essaie avec d'autres mots-clés.",
     "dataUnfinished": "Je n'ai pas pu le déterminer.",
     "dataOff": {
       "platform_off": "Les questions sur les données ne sont pas disponibles pour l'instant. Tu trouves les contenus ici :",

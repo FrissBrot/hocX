@@ -140,9 +140,11 @@ class FileTextSearchInput(BaseModel):
         "Namensmaskierung Personen nur als Platzhalter («Person 3») suchen. Weiterlesen mit file_get_text."
     ),
     assistant_description=(
-        "Stichwortsuche im Text aller Dokumente (Reglemente, Packliste, Elternbriefe, Jahresberichte) und im erkannten "
+        "Stichwortsuche im Text aller Dokumente (Reglemente, Packliste, Elternbriefe, Jahresberichte, als Datei "
+        "abgelegte Einteilungen, Gruppen- und Leiterlisten, Protokolle als Word/PDF) und im erkannten "
         "Text hochgeladener Bilder (fotografierte Aushänge, Scans). Erstes "
-        "Werkzeug für Fragen wie «Was gilt im Lager …», «Was muss ins Gepäck», «Was steht im Elternbrief». 1 bis 2 "
+        "Werkzeug für Fragen wie «Was gilt im Lager …», «Was muss ins Gepäck», «Was steht im Elternbrief», «Wer ist in "
+        "welcher Gruppe eingeteilt» (wenn lists_search nichts findet). 1 bis 2 "
         "Stichwörter, die wörtlich im Dokument stehen dürften; findet hocX mit allen Wörtern nichts, sucht es einzeln "
         "weiter. Beispiele: «Wann ist im Lager Nachtruhe?» -> query=«Nachtruhe»; «Brauchen die Kinder einen "
         "Schlafsack?» -> query=«Schlafsack»."

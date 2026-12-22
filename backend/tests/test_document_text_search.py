@@ -262,3 +262,79 @@ def test_too_large_image_is_skipped_without_reading_it(db, document_storage, mon
     status, content, error = processing._extract_image(db, stored_file, document_storage)
     assert (status, content, error) == ("ocr_required", None, "image_too_large_for_ocr")
 
+
+
+# ── Teilwörter und Umlaute (1.19, Dateisuche) ─────────────────────────────────
+
+
+def test_term_groups_spell_umlauts_like_the_name_search(db):
+    groups = document_text_search.term_groups(db, document_text_search.query_terms("Müller Mueller weekend ab"))
+    assert groups == [["muller", "mueller"], ["mueller", "muller"], ["weekend"]]
+    assert document_text_search.tsquery_groups(groups[:1] + groups[2:]) == "(muller:* | mueller:*) & weekend:*"
+    assert document_text_search.tsquery_groups([]) is None
+
+
+@pytest.mark.parametrize(("body", "query"), [
+    ("Leitung: Jürg Müller", "Mueller"),
+    ("Leitung: Juerg Mueller", "Müller"),
+    ("Leitung: Jürg Müller", "muller"),
+])
+def test_global_search_umlaut_spellings_find_each_other(db, document_storage, body, query):
+    tenant = make_tenant(db)
+    _with_text(db, gallery_document(db, tenant.id, "leitung.md", b"x"), body)
+    assert [hit.name for hit in _search(db, make_current_user(tenant.id, role="admin"), query)] == ["leitung.md"]
+
+
+def test_global_search_finds_part_of_a_word_only_without_prefix_hits(db, document_storage):
+    tenant = make_tenant(db)
+    _with_text(db, gallery_document(db, tenant.id, "protokoll.md", b"x"), "Protokoll Arbeitsweekend 2026: Gruppen und Ämtli")
+    admin = make_current_user(tenant.id, role="admin")
+    hits = _search(db, admin, "weekend")
+    assert [hit.name for hit in hits] == ["protokoll.md"] and "Arbeitsweekend" in hits[0].excerpt
+    assert [hit.name for hit in _search(db, admin, "weekend gruppen")] == ["protokoll.md"]
+    assert _search(db, admin, "weekend zelt") == []  # alle Wörter müssen vorkommen
+    # Gibt es Präfix-Treffer, bleibt es dabei (keine zusätzlichen Teilwort-Treffer)
+    _with_text(db, gallery_document(db, tenant.id, "weekend.md", b"x"), "Weekendplan")
+    assert [hit.name for hit in _search(db, admin, "weekend")] == ["weekend.md"]
+
+
+def test_part_of_word_search_keeps_clearance_and_tenant(db, document_storage):
+    own, other = make_tenant(db), make_tenant(db)
+    secret = gallery_document(db, own.id, "vertraulich.md", b"x")
+    _with_text(db, secret, "Vorstandsbudgetplanung")
+    secret.classification = 2
+    _with_text(db, gallery_document(db, other.id, "fremd.md", b"x"), "Fremdbudgetplanung")
+    db.flush()
+    assert _search(db, make_current_user(own.id, role="admin", max_classification=1), "budget") == []
+    assert [hit.name for hit in _search(db, make_current_user(own.id, role="admin", max_classification=2), "budget")] == ["vertraulich.md"]
+
+
+def test_part_of_word_search_gives_up_after_the_time_limit(db, document_storage, monkeypatch):
+    tenant = make_tenant(db)
+    _with_text(db, gallery_document(db, tenant.id, "plan.md", b"x"), "Arbeitsweekend")
+    monkeypatch.setattr(document_text_search, "INFIX_TIMEOUT_MS", 1)
+    original = document_text_search.text
+
+    def slow(sql, *args, **kwargs):
+        statement = original(sql, *args, **kwargs)
+        return original(str(sql).replace("SELECT sf.id AS stored_file_id", "SELECT pg_sleep(0.05), sf.id AS stored_file_id")) if "unnest(de.search_vector)" in str(sql) else statement
+
+    monkeypatch.setattr(document_text_search, "text", slow)
+    assert _search(db, make_current_user(tenant.id, role="admin"), "weekend") == []
+    # Die Sitzung bleibt nutzbar (Savepoint statt abgebrochener Transaktion)
+    assert db.execute(original("SELECT 1")).scalar() == 1
+
+
+def test_hidden_prefix_hit_does_not_suppress_visible_part_of_word_hit(db, document_storage):
+    """Security-Review 1.19: der Teilwort-Rückfall entscheidet nach der Rechteprüfung - ein verborgener
+    Präfix-Treffer (vertraulich) darf nicht verraten, dass ein Wort mit diesem Anfang existiert."""
+    tenant = make_tenant(db)
+    _with_text(db, gallery_document(db, tenant.id, "sichtbar.md", b"x"), "Arbeitsweekend im Herbst")
+    secret = gallery_document(db, tenant.id, "geheim.md", b"x")
+    _with_text(db, secret, "Weekendkasse Vorstand")
+    secret.classification = 2
+    db.flush()
+    reader = make_current_user(tenant.id, role="admin", max_classification=1)
+    assert [hit.name for hit in _search(db, reader, "weekend")] == ["sichtbar.md"]
+    # Wer «vertraulich» sieht, bekommt den Präfix-Treffer (kein Rückfall nötig)
+    assert [hit.name for hit in _search(db, make_current_user(tenant.id, role="admin", max_classification=2), "weekend")] == ["geheim.md"]
