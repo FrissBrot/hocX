@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_write
+from app.core.admin_step_up import require_step_up
 from app.core.db import get_db
 from app.models import IdentityVerificationRequest, Tenant
 from app.models.entities import AppUser, PlatformAdmin
@@ -166,7 +167,7 @@ def _decide(db: Session, tenant_id: uuid.UUID, action) -> AdminTenantVerificatio
     return _tenant_read(db, tenant, owner=True)  # Entscheidungen nur mit require_admin_write (owner)
 
 
-@router.post("/tenants/{tenant_id}/identity-verification/approve", response_model=AdminTenantVerificationRead)
+@router.post("/tenants/{tenant_id}/identity-verification/approve", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantVerificationRead)
 def approve_identity_verification(
     tenant_id: uuid.UUID, body: AdminVerificationDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)
 ):
@@ -183,7 +184,7 @@ def reject_identity_verification(
     return _decide(db, tenant_id, lambda tenant: verification.reject(db, tenant, admin_id=admin.admin_id, admin_email=admin.email, note=body.note or ""))
 
 
-@router.post("/tenants/{tenant_id}/identity-verification/revoke", response_model=AdminTenantVerificationRead)
+@router.post("/tenants/{tenant_id}/identity-verification/revoke", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantVerificationRead)
 def revoke_identity_verification(
     tenant_id: uuid.UUID, body: AdminVerificationDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)
 ):

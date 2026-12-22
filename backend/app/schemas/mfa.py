@@ -220,6 +220,7 @@ class AdminStepUpStart(BaseModel):
         "backup-restore", "backup-settings", "catalog-change", "user-mfa-reset", "user-manage", "platform-settings",
         "user-credentials", "tenant-import", "security-block", "security-export", "security-resolve",
         "cloud-import-cancel", "security-incident", "recovery-kit", "privacy-breach", "tenant-bulk", "charge-bulk", "job-run",
+        "tenant-verification",
     ]
     method: Literal["POST", "PUT", "PATCH", "DELETE"]
     path: str = Field(pattern=r"^/api/admin/[A-Za-z0-9/_.%-]+$", max_length=500)

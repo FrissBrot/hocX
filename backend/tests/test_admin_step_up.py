@@ -209,6 +209,12 @@ STEP_UP = {
     ("POST", "/api/admin/subprocessors/notify"): "platform-settings",
     ("PATCH", "/api/admin/subprocessors/{entry_id}"): "platform-settings",
     ("DELETE", "/api/admin/subprocessors/{entry_id}"): "platform-settings",
+    # 1.19 (Register B-08): Verifizierung und Nonprofit-Zulassung sind Vertrauensaussagen gegenüber Dritten
+    ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/approve"): "tenant-verification",
+    ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/revoke"): "tenant-verification",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/approve"): "tenant-verification",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/revoke"): "tenant-verification",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/extend"): "tenant-verification",
 }
 
 # Mutierende Admin-Routen ohne Passkey-Bestätigung - jede mit Begründung (Review-Inventar).
@@ -238,7 +244,7 @@ EXEMPT = {
     ("POST", "/api/admin/backups/{job_id}/cancel"): _OPERATIONAL,
     ("POST", "/api/admin/tenants"): "legt einen leeren Mandanten an (Konten darin brauchen user-manage)",
     ("POST", "/api/admin/tenants/import"): "verlangt ein Import-Ticket aus tenants/import/authorize (dort Passkey-Bestätigung, "
-                                           "an Admin und Namen gebunden, einmalig)",
+                                           "an Admin, Namen und Datei gebunden, einmalig, 15 min)",
     ("PATCH", "/api/admin/tenants/{tenant_id}"): "nur Name und Profilbild",
     ("PUT", "/api/admin/tenants/{tenant_id}/website-listing"): "Anzeige auf der Website",
     ("PUT", "/api/admin/tenants/{tenant_id}/features"): _COMMERCIAL,
@@ -262,14 +268,10 @@ EXEMPT = {
     ("PATCH", "/api/admin/cashflow/costs/{cost_id}/status"): _COMMERCIAL,
     ("DELETE", "/api/admin/cashflow/costs/{cost_id}"): _COMMERCIAL,
     ("DELETE", "/api/admin/domains/{domain_id}"): "nimmt eine Mandanten-Domain aus dem Routing (Verfügbarkeit, kein Datenzugang)",
-    ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/approve"): "Prüfvermerk, kein Datenzugang; Audit-Log",
-    ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/reject"): "Prüfvermerk, kein Datenzugang; Audit-Log",
-    ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/revoke"): "Prüfvermerk, kein Datenzugang; Audit-Log",
-    # hocX Nonprofit: wie die Verifizierung (Genehmigung verifiziert mit), kein Datenzugang, keine Buchung
-    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/approve"): "Prüfvermerk (Nonprofit + Verifizierung), kein Datenzugang; Audit-Log",
-    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/reject"): "Prüfvermerk, kein Datenzugang; Audit-Log",
-    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/revoke"): "Prüfvermerk, kein Datenzugang; Audit-Log",
-    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/extend"): "Prüfvermerk (Gültigkeit verlängern), kein Datenzugang; Audit-Log",
+    # 1.19 (B-08): Bestätigen, Verlängern und Entziehen brauchen tenant-verification (STEP_UP);
+    # Ablehnen erteilt nichts und ändert keine Aussage gegenüber Dritten.
+    ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/reject"): "Ablehnung eines Antrags: erteilt keine Vertrauensaussage, kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/reject"): "Ablehnung eines Antrags: erteilt keine Vertrauensaussage, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge"): "nur Kenntnisnahme einer Bestätigung, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/document-templates/{template_id}/archive"): "Vorlagenpflege, kein Datenzugang",
     ("POST", "/api/admin/document-templates/{template_id}/platform-default"): "Vorlagenpflege, kein Datenzugang",
@@ -399,20 +401,24 @@ def test_step_up_start_schema_lists_every_purpose():
 
 def test_tenant_import_needs_single_use_ticket(db):
     """Security-Review M2: Upload nur mit einmaligem Ticket aus der bestätigten authorize-Route."""
+    import hashlib
+
     from app.core.admin_step_up import require_step_up
 
     admin, passkey, actor = _owner(db)
     client = _client(db, actor)
-    files = {"file": ("x.zip", b"PK", "application/zip")}
+    content = b"PK"
+    files = {"file": ("x.zip", content, "application/zip")}
+    confirmed = {"file_sha256": hashlib.sha256(content).hexdigest(), "file_size": len(content)}
     assert client.post("/api/admin/tenants/import", data={"new_name": "Neu"}, files=files).status_code == 403
     client.app.dependency_overrides[require_step_up("tenant-import")] = lambda: actor
-    ticket = client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu"}).json()["ticket"]
+    ticket = client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu", **confirmed}).json()["ticket"]
     # anderer Name: abgelehnt und Ticket verbraucht
     assert client.post("/api/admin/tenants/import", data={"new_name": "Anders"}, files=files,
                        headers={"X-Hocx-Import-Ticket": ticket}).status_code == 403
     assert client.post("/api/admin/tenants/import", data={"new_name": "Neu"}, files=files,
                        headers={"X-Hocx-Import-Ticket": ticket}).status_code == 403
-    ticket = client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu"}).json()["ticket"]
+    ticket = client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu", **confirmed}).json()["ticket"]
     # Mit gültigem Ticket geht es bis zum eigentlichen Import (die Testdatei ist kein echtes Archiv)
     import zipfile
 
@@ -421,6 +427,86 @@ def test_tenant_import_needs_single_use_ticket(db):
     except zipfile.BadZipFile:
         return
     assert accepted.status_code != 403, accepted.text
+
+
+def test_tenant_import_ticket_is_bound_to_the_confirmed_file(db, monkeypatch):
+    """Register B-09: das Ticket gilt nur für die bestätigte Datei (SHA-256 und Grösse aus dem Browser).
+    Eine andere Datei unter demselben Ticket wird abgelehnt, BEVOR entschlüsselt oder entpackt wird;
+    ein Ticket ohne Dateiangaben stellt die Route nicht mehr aus, die Gültigkeit ist kurz."""
+    import hashlib
+
+    from app.core.admin_step_up import require_step_up
+
+    admin, passkey, actor = _owner(db)
+    client = _client(db, actor)
+    client.app.dependency_overrides[require_step_up("tenant-import")] = lambda: actor
+    from fastapi import HTTPException
+
+    imported: list = []
+
+    def fake_import(*args, **kwargs):
+        imported.append(args)
+        raise HTTPException(status_code=400, detail="Testimport")
+
+    monkeypatch.setattr(admin_routes.import_service, "import_zip", fake_import)
+    confirmed_content, other_content = b"PK-bestaetigt", b"PK-anders-xx"
+    confirmed = {"file_sha256": hashlib.sha256(confirmed_content).hexdigest(), "file_size": len(confirmed_content)}
+
+    # Ohne Dateibindung kein Ticket
+    assert client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu"}).status_code == 422
+    assert client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu", "file_sha256": "X" * 64, "file_size": 1}).status_code == 422
+    assert admin_routes.IMPORT_TICKET_TTL_SECONDS <= 15 * 60
+
+    def upload(content: bytes, ticket: str):
+        return client.post("/api/admin/tenants/import", data={"new_name": "Neu"}, files={"file": ("x.zip", content, "application/zip")},
+                           headers={"X-Hocx-Import-Ticket": ticket})
+
+    # andere Datei (andere Grösse) und Datei gleicher Grösse mit anderem Inhalt: 409, nichts verarbeitet
+    for content in (other_content, b"PK-bestaetigX"):
+        ticket = client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu", **confirmed}).json()["ticket"]
+        rejected = upload(content, ticket)
+        assert rejected.status_code == 409 and rejected.json()["detail"]["code"] == "import_file_mismatch", rejected.text
+        assert imported == []
+        # Ticket ist verbraucht: auch die richtige Datei braucht danach eine neue Bestätigung
+        assert upload(confirmed_content, ticket).status_code == 403
+
+    # die bestätigte Datei erreicht den Import
+    ticket = client.post("/api/admin/tenants/import/authorize", json={"new_name": "Neu", **confirmed}).json()["ticket"]
+    assert upload(confirmed_content, ticket).status_code == 400
+    assert len(imported) == 1
+
+
+def test_verification_and_nonprofit_decisions_need_a_bound_passkey(db):
+    """Register B-08: Organisation als verifiziert bzw. Nonprofit bestätigen, verlängern oder entziehen
+    ist eine Vertrauensaussage gegenüber Dritten - nur mit Passkey-Bestätigung genau dieser Anfrage."""
+    from app.api.routes import admin_identity_verification, admin_nonprofit
+
+    admin, passkey, actor = _owner(db)
+    app = FastAPI()
+    app.include_router(admin_identity_verification.router, prefix="/api/admin")
+    app.include_router(admin_nonprofit.router, prefix="/api/admin")
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_admin] = lambda: actor
+    client = TestClient(app)
+    tenant_id = uuid.uuid4()  # unbekannt: nach bestandener Bestätigung 404, ohne Bestätigung 403
+    body = json.dumps({"note": None}).encode()
+    for action in ("identity-verification/approve", "identity-verification/revoke", "nonprofit/approve", "nonprofit/revoke", "nonprofit/extend"):
+        path = f"/api/admin/tenants/{tenant_id}/{action}"
+        missing = client.post(path, content=body, headers={"Content-Type": "application/json"})
+        assert missing.status_code == 403, action
+        assert missing.json()["detail"] == {"code": "admin_step_up_required", "purpose": "tenant-verification",
+                                            "message": "Diese Aktion muss mit einem Passkey bestätigt werden"}
+        # Bestätigung für eine andere Organisation gilt nicht
+        other = step_up_header(db, admin.id, passkey, purpose="tenant-verification", method="POST",
+                               path=f"/api/admin/tenants/{uuid.uuid4()}/{action}", body=body, rp_id=RP_ID, origin=ORIGIN)
+        assert client.post(path, content=body, headers={"Content-Type": "application/json", **other}).status_code == 401
+        headers = step_up_header(db, admin.id, passkey, purpose="tenant-verification", method="POST", path=path, body=body,
+                                 rp_id=RP_ID, origin=ORIGIN)
+        assert client.post(path, content=body, headers={"Content-Type": "application/json", **headers}).status_code in (404, 422), action
+    # Ablehnen erteilt nichts: ohne Passkey (404 für die unbekannte Organisation)
+    reject = client.post(f"/api/admin/tenants/{tenant_id}/identity-verification/reject", content=json.dumps({"note": "fehlt"}).encode(),
+                         headers={"Content-Type": "application/json"})
+    assert reject.status_code == 404
 
 
 def test_cloud_import_emergency_cancel_requires_step_up(db):

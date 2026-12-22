@@ -1510,10 +1510,10 @@
         "it": "Azione delicata"
       },
       "text": {
-        "de": "Rollen, Exporte, Sicherheitseinstellungen, Buchungen ändern oder löschen",
-        "en": "roles, exports, security settings, changing or deleting bookings",
-        "fr": "rôles, exports, paramètres de sécurité, modifier ou supprimer des écritures",
-        "it": "ruoli, esportazioni, impostazioni di sicurezza, modificare o eliminare registrazioni"
+        "de": "Rollen, Exporte, Sicherheits-, Aufbewahrungs- und Datenschutz-Einstellungen, Konten löschen, Buchungen ändern oder löschen",
+        "en": "roles, exports, security, retention and privacy settings, deleting accounts, changing or deleting bookings",
+        "fr": "rôles, exports, paramètres de sécurité, de conservation et de protection des données, supprimer des comptes, modifier ou supprimer des écritures",
+        "it": "ruoli, esportazioni, impostazioni di sicurezza, conservazione e protezione dei dati, eliminare account, modificare o eliminare registrazioni"
       },
       "outcome": {
         "de": "Erneut bestätigen: Passkey, App-Code oder Passwort (Verwaltung: nur Passkey)",
@@ -1537,6 +1537,11 @@
           "type": "test",
           "path": "backend/tests/test_auth_hardening.py",
           "test": "test_role_change_of_other_member_needs_step_up"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_step_up_inventory.py",
+          "test": "test_deleting_an_account_needs_a_fresh_confirmation"
         }
       ]
     },
@@ -1978,10 +1983,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Erneute Bestätigung für Faktoren, Rollen, Rechte, Exporte und Domains, sobald die letzte Bestätigung der Sitzung nicht mehr frisch ist",
-        "en": "Renewed confirmation for factors, roles, permissions, exports and domains once the session’s last confirmation is no longer recent",
-        "fr": "Nouvelle confirmation pour facteurs, rôles, droits, exports et domaines dès que la dernière confirmation de la session n’est plus récente",
-        "it": "Nuova conferma per fattori, ruoli, diritti, esportazioni e domini appena l’ultima conferma della sessione non è più recente"
+        "de": "Erneute Bestätigung für Faktoren, Rollen, Rechte, Exporte, Domains, Konten löschen, Aufbewahrung und Datenschutz-Einstellungen, sobald die letzte Bestätigung der Sitzung nicht mehr frisch ist; jede Aktion mit Zugangs-, Einstellungs- oder Exportrecht ohne Bestätigung ist im Code einzeln begründet",
+        "en": "Renewed confirmation for factors, roles, permissions, exports, domains, deleting accounts, retention and privacy settings once the session’s last confirmation is no longer recent; every action requiring access, settings or export rights without confirmation is justified individually in the code",
+        "fr": "Nouvelle confirmation pour facteurs, rôles, droits, exports, domaines, suppression de comptes, conservation et paramètres de protection des données dès que la dernière confirmation de la session n’est plus récente ; chaque action exigeant un droit d’accès, de paramétrage ou d’export sans confirmation est justifiée individuellement dans le code",
+        "it": "Nuova conferma per fattori, ruoli, diritti, esportazioni, domini, eliminazione di account, conservazione e impostazioni di protezione dei dati appena l’ultima conferma della sessione non è più recente; ogni azione che richiede diritti di accesso, impostazione o esportazione senza conferma è motivata singolarmente nel codice"
       },
       "evidence": [
         {
@@ -1993,6 +1998,21 @@
           "type": "test",
           "path": "backend/tests/test_auth_hardening.py",
           "test": "test_T17_removing_a_factor_needs_a_fresh_step_up"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_step_up_inventory.py",
+          "test": "test_every_sensitive_tenant_route_has_step_up_or_a_reason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_step_up_inventory.py",
+          "test": "test_retention_policy_and_applying_need_a_fresh_confirmation_dismissing_not"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_step_up_inventory.py",
+          "test": "test_privacy_settings_need_a_fresh_confirmation"
         }
       ]
     },
@@ -4047,10 +4067,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Admin-Bestätigung: Passkey je Anfrage, gebunden an Zweck, Methode, Pfad und Inhalt; jede Ausnahme ist im Code einzeln begründet",
-        "en": "Admin confirmation: passkey per request, bound to purpose, method, path and content; every exception is justified individually in the code",
-        "fr": "Confirmation admin : passkey par requête, liée au but, à la méthode, au chemin et au contenu ; chaque exception est justifiée individuellement dans le code",
-        "it": "Conferma admin: passkey per richiesta, legata a scopo, metodo, percorso e contenuto; ogni eccezione è motivata singolarmente nel codice"
+        "de": "Admin-Bestätigung: Passkey je Anfrage, gebunden an Zweck, Methode, Pfad und Inhalt – auch für das Bestätigen einer Organisation als verifiziert oder Nonprofit; ein Import gilt nur für die bestätigte Datei; jede Ausnahme ist im Code einzeln begründet",
+        "en": "Admin confirmation: passkey per request, bound to purpose, method, path and content – including confirming an organisation as verified or nonprofit; an import is only valid for the confirmed file; every exception is justified individually in the code",
+        "fr": "Confirmation admin : passkey par requête, liée au but, à la méthode, au chemin et au contenu – y compris pour confirmer une organisation comme vérifiée ou nonprofit ; une importation ne vaut que pour le fichier confirmé ; chaque exception est justifiée individuellement dans le code",
+        "it": "Conferma admin: passkey per richiesta, legata a scopo, metodo, percorso e contenuto – anche per confermare un’organizzazione come verificata o nonprofit; un’importazione vale solo per il file confermato; ogni eccezione è motivata singolarmente nel codice"
       },
       "evidence": [
         {
@@ -4062,6 +4082,16 @@
           "type": "test",
           "path": "backend/tests/test_admin_step_up.py",
           "test": "test_every_mutating_admin_route_has_step_up_or_a_reason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_step_up.py",
+          "test": "test_verification_and_nonprofit_decisions_need_a_bound_passkey"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_step_up.py",
+          "test": "test_tenant_import_ticket_is_bound_to_the_confirmed_file"
         }
       ]
     },
