@@ -43,3 +43,14 @@ def test_session_time_is_stored_on_the_next_event(db):
     service._sync_session_date_marker(db, block)
     db.refresh(event)
     assert event.start_time is None
+
+
+def test_invalid_or_out_of_range_session_date_is_ignored(db):
+    """Nachtlauf 2026-12-19: ein Text, der kein Datum ist (selected_date wird nur als Text geprüft), liess
+    das Speichern des Blocks mit ValueError (500) scheitern; ein Datum ausserhalb von 1900-2999 legte
+    einen Termin an, an dem Kalender-Abo und Zyklus überlaufen. Beides bleibt nur im Block."""
+    service = ProtocolElementService()
+    for value in ("abc", "2026-13-01", "9999-12-31", "1800-01-01"):
+        template, block = _session_block(db, {"selected_date": value})
+        service._sync_session_date_marker(db, block)
+        assert db.get(Template, template.id).next_event_id is None, value

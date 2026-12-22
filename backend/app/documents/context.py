@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.core.security import CurrentUser
 from app.documents.model import ImageRef
 from app.services import public_id_service
+from app.services.block_config_shape import _MAX_BIGINT, bigint_digits
 
 logger = logging.getLogger(__name__)
 
@@ -427,14 +428,14 @@ class BuildContext:
         if ref is None or isinstance(ref, bool) or ref == "":
             return None
         if isinstance(ref, int):
-            return ref or None
+            return ref if 0 < ref <= _MAX_BIGINT else None
         if isinstance(ref, uuid.UUID):
             return public_id_service.resolve_internal_id(self.db, model, ref, tenant_id=self.tenant_id)
         try:
             public_id = uuid.UUID(str(ref))
         except ValueError:
-            text = str(ref)
-            return (int(text) or None) if text.isdigit() else None
+            # nur ASCII-Ziffern im BIGINT-Bereich: «²» und zu grosse Zahlen sind keine ids (kein 500)
+            return bigint_digits(str(ref)) or None
         return public_id_service.resolve_internal_id(self.db, model, public_id, tenant_id=self.tenant_id)
 
     def entity_by_ref(self, model: type, ref: Any):

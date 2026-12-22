@@ -40,7 +40,19 @@ def test_upload_runs_every_storage_call_through_to_thread():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "to_thread"
         and node.args and isinstance(node.args[0], ast.Name)
     }
-    assert STORAGE_CALLS <= threaded
+    # delete_object läuft nur noch über _delete_moved/_discard_quarantined (jeweils to_thread)
+    assert STORAGE_CALLS - {"delete_object"} <= threaded
+
+
+def test_delete_helpers_run_delete_object_through_to_thread():
+    tree = ast.parse((REPO_ROOT / "app" / "routes" / "public.py").read_text(encoding="utf-8"))
+    for name in ("_delete_moved", "_discard_quarantined"):
+        helper = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == name)
+        assert any(
+            isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "to_thread"
+            and n.args and isinstance(n.args[0], ast.Name) and n.args[0].id == "delete_object"
+            for n in ast.walk(helper)
+        ), name
 
 
 def test_upload_route_runs_the_whole_pipeline_in_a_worker_thread():

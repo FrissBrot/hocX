@@ -25,6 +25,7 @@ from app.services.snapshot_reference_ids import (
     translate_list_snapshot_refs,
     translate_participant_refs,
 )
+from app.schemas.event import EVENT_DATE_MAX, EVENT_DATE_MIN
 from app.services import public_id_service
 from app.services.element_config import parse_session_time
 from app.services.linked_todo import linked_todo_id, load_linked_todo, public_config
@@ -301,7 +302,14 @@ class ProtocolElementService:
             return
 
         selected_date = config.get("selected_date")
-        parsed_date = date.fromisoformat(selected_date) if isinstance(selected_date, str) and selected_date else None
+        parsed_date = None
+        if isinstance(selected_date, str) and selected_date:
+            try:
+                parsed_date = date.fromisoformat(selected_date.strip())
+            except ValueError:
+                return  # kein Datum (freier Text im Block): nur im Block, kein Termin, kein 500
+            if not EVENT_DATE_MIN <= parsed_date <= EVENT_DATE_MAX:
+                return  # ausserhalb des Terminbereichs (wie POST /events): Kalender-Abo/Zyklus liefen über
         parsed_time = parse_session_time(config.get("selected_time"))
         title = (config.get("session_label") or "Nächste Sitzung").strip() or "Nächste Sitzung"
         tag = (config.get("session_tag") or "next_session").strip() or "next_session"

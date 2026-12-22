@@ -88,6 +88,14 @@ _pending_releases: list[tuple[int, str]] = []
 _heartbeat_task: asyncio.Task | None = None
 
 
+def _release_user_slot(user_id: int) -> None:
+    remaining = _sockets_per_user.get(user_id, 1) - 1
+    if remaining > 0:
+        _sockets_per_user[user_id] = remaining
+    else:
+        _sockets_per_user.pop(user_id, None)
+
+
 def connection_owner_key(connection_id: str) -> str:
     """Wem gehört eine WS-Verbindung (öffentliche Nutzer-ID) - collab_events prüft damit den
     Absender-Header X-Collab-Connection, damit niemand eine fremde Verbindung angibt."""
@@ -721,14 +729,20 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         await websocket.close(code=1013)
         return
 
-    await websocket.accept()
+    # Platz vor dem ersten await belegen: sonst sehen parallele Handshakes alle den alten Stand und
+    # umgehen die Obergrenze (Nachtlauf 2026-12-19)
+    _sockets_per_user[user.user_id] = _sockets_per_user.get(user.user_id, 0) + 1
+    try:
+        await websocket.accept()
+    except BaseException:
+        _release_user_slot(user.user_id)
+        raise
     runtime_metrics.count("collab_ws_connects")
     _ensure_process_heartbeat()
     redis = get_redis()
     collab = CollaborationService(redis, process_id=PROCESS_ID)
     connection_id = uuid.uuid4().hex
     _local_sockets[websocket] = (user.user_id, connection_id)
-    _sockets_per_user[user.user_id] = _sockets_per_user.get(user.user_id, 0) + 1
     channel = collab.channel(protocol_id)
 
     # Collaboration-Audit F-02: kein eigenes Pub/Sub-Abo (= eigene Redis-Verbindung) mehr je
@@ -740,6 +754,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
     except Exception as exc:
         # Vorher lag das Abo vor dem try: der Fehler erreichte system_error_log nie und der
         # Socket brach ohne Close-Frame ab. Jetzt melden und mit 1013 («später erneut») schliessen.
+        _local_sockets.pop(websocket, None)
+        _release_user_slot(user.user_id)
         await asyncio.to_thread(_record_ws_error, exc, user)
         try:
             await websocket.close(code=1013)
@@ -1002,7 +1018,8 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
                 break
             try:
                 payload = json.loads(raw)  # raw None (Binär-Frame) -> TypeError
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, RecursionError):
+                # RecursionError: tief verschachtelte Frames ("[[[[…") sind ungültige Eingabe, kein Programmfehler
                 continue
             msg_type = payload.get("type") if isinstance(payload, dict) else None
             field_key = payload.get("field_key") if isinstance(payload, dict) else None
@@ -1096,11 +1113,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         await fanout.unsubscribe(subscription)
 
         _local_sockets.pop(websocket, None)
-        remaining_sockets = _sockets_per_user.get(user.user_id, 1) - 1
-        if remaining_sockets > 0:
-            _sockets_per_user[user.user_id] = remaining_sockets
-        else:
-            _sockets_per_user.pop(user.user_id, None)
+        _release_user_slot(user.user_id)
         try:
             released_fields = await collab.release_all_for_connection(protocol_id, connection_id)
             await collab.leave(protocol_id, connection_id)

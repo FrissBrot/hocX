@@ -632,6 +632,11 @@ def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> To
         # Bussen nur in der Organisationswährung (1.13)
         raise TodoFineError(fine_account_guard.CODE, "Bussen laufen nur über Konten in der Organisationswährung")
     now = datetime.now(timezone.utc)
+    from app.services import fiscal_year_service
+
+    if fiscal_year_service.closed_year_for(db, account.book_id, local_date(now)) is not None:
+        # Heute liegt in einem (vorzeitig) abgeschlossenen Geschäftsjahr: fachlich statt am Datenbank-Trigger
+        raise TodoFineError("fiscal_year_closed", "Das Geschäftsjahr ist abgeschlossen; eine Busse lässt sich darin nicht einkassieren")
     tx = FinanceTransaction(
         account_id=account.id, amount=fine.amount, description=_todo_fine_transaction_text(db, tenant_id, fine)[:500],
         transaction_date=local_date(now),
