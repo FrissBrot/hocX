@@ -495,6 +495,11 @@ class UserService:
             # 404, not 403 - see _tenant_user (avoids cross-tenant user-id enumeration).
             return False
         role_service.ensure_can_manage_account(db, actor, user.id)
+        # 1.19 (Register B-10, Entscheid): ein Konto löschen verlangt eine frische Bestätigung - nach den
+        # Rechte- und Schutzprüfungen, damit eine fehlende Berechtigung nicht erst nach dem Faktor fragt.
+        from app.auth_security.step_up import ADMIN, require_recent_auth
+
+        require_recent_auth(actor, kind=ADMIN, action="user.delete")
         from app.services.participant_service import ParticipantService
         return ParticipantService().delete_participant(db, user_id, tenant_id=user.tenant_id)
 

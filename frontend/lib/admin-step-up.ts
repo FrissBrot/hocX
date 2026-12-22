@@ -31,7 +31,8 @@ export type StepUpPurpose =
   | "privacy-breach"
   | "tenant-bulk"
   | "charge-bulk"
-  | "job-run";
+  | "job-run"
+  | "tenant-verification";
 
 export const STEP_UP_HEADER = "X-Hocx-Step-Up";
 

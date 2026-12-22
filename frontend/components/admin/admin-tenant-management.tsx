@@ -26,6 +26,7 @@ import {
 import { adminDownload } from "@/lib/admin/download";
 import { browserApiFetch } from "@/lib/api/client";
 import { stepUpFetch } from "@/lib/admin-step-up";
+import { fileSha256 as fileSha256Hex } from "@/lib/file-sha256";
 import { useToast } from "@/contexts/toast-context";
 import { formatFileSize, formatPercentNumber } from "@/lib/utils/format";
 import {
@@ -87,6 +88,9 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importName, setImportName] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
+  // SHA-256 der gewählten Datei schon bei der Auswahl berechnen (B-09): so folgt die Passkey-Abfrage
+  // direkt auf den Klick «Importieren» (Browser verlangen dafür eine frische Nutzeraktion).
+  const importHashRef = useRef<{ file: File; hash: Promise<string> } | null>(null);
   const [importPassword, setImportPassword] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const [importWarnings, setImportWarnings] = useState<string[] | null>(null);
@@ -294,9 +298,13 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
       formData.append("new_name", importName);
       formData.append("file", importFile);
       if (importPassword) formData.append("password", importPassword);
+      // Register B-09: bestätigt wird genau diese Datei (SHA-256 und Grösse); das Backend lehnt eine
+      // andere Datei unter dem Ticket vor jeder Verarbeitung ab.
+      const pending = importHashRef.current?.file === importFile ? importHashRef.current.hash : fileSha256Hex(importFile);
+      const fileSha256 = await pending;
       const { ticket } = await stepUpFetch<{ ticket: string }>("tenant-import", "/api/admin/tenants/import/authorize", {
         method: "POST",
-        body: JSON.stringify({ new_name: importName }),
+        body: JSON.stringify({ new_name: importName, file_sha256: fileSha256, file_size: importFile.size }),
       });
       const result = await browserApiFetch<{ tenant: AdminTenantSummary; warnings: string[] }>(
         "/api/admin/tenants/import",
@@ -567,7 +575,12 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
             <input
               type="file"
               accept=".hocxenc,.zip"
-              onChange={(event) => setImportFile(event.target.files?.[0] ?? null)}
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                importHashRef.current = file ? { file, hash: fileSha256Hex(file) } : null;
+                importHashRef.current?.hash.catch(() => undefined);
+                setImportFile(file);
+              }}
               disabled={importBusy}
               required
             />

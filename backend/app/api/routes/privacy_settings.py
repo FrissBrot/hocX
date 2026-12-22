@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
+from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
@@ -74,6 +75,9 @@ def get_privacy_settings(db: Session = Depends(get_db), user: CurrentUser = Depe
 @router.patch("/privacy-settings", response_model=PrivacySettingsRead)
 def update_privacy_settings(body: PrivacySettingsWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
+    # B-10 (1.19, Entscheid): bestimmt, wer Personendaten anderer sieht, und den Datenschutz-Link der
+    # Abgabebox - frische Bestätigung wie bei den übrigen Sicherheitseinstellungen
+    require_recent_auth(user, kind=ADMIN, action="privacy.settings")
     tenant = _tenant(db, user)
     changes = body.model_dump(exclude_none=True)
     if "statistics_per_person_public" in changes:

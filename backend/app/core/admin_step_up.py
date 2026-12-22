@@ -62,6 +62,9 @@ PURPOSES = frozenset({
     "tenant-bulk",        # Sammelaktion Mandanten: Plan ändern, Mitteilung an die Admins
     "charge-bulk",        # Sammelaktion Forderungen: bezahlt/erlassen
     "job-run",            # Job jetzt ausführen (Jobs)
+    # 1.19 (Register B-08): Vertrauensaussage gegenüber Dritten - Organisation als verifiziert bzw.
+    # Nonprofit bestätigen, verlängern oder entziehen. Ablehnen bleibt ohne (erteilt nichts).
+    "tenant-verification",
 })
 
 

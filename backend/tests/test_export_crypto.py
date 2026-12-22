@@ -134,8 +134,13 @@ def _admin():
 
 
 def _import(db, path: Path, name: str, password: str | None = None):
-    upload = UploadFile(file=io.BytesIO(path.read_bytes()), filename=path.name, headers=Headers({"content-type": "application/octet-stream"}))
-    return asyncio.run(admin_routes.import_tenant(new_name=name, file=upload, password=password, db=db, current_admin=_admin()))
+    import hashlib
+
+    content = path.read_bytes()
+    upload = UploadFile(file=io.BytesIO(content), filename=path.name, headers=Headers({"content-type": "application/octet-stream"}))
+    # B-09: Ticket gilt nur für genau diese Datei
+    ticket = admin_routes.ImportTicket(file_sha256=hashlib.sha256(content).hexdigest(), file_size=len(content))
+    return asyncio.run(admin_routes.import_tenant(new_name=name, file=upload, password=password, db=db, current_admin=_admin(), ticket=ticket))
 
 
 # Feste IDs: PASSWORD entsteht zur Laufzeit zufällig - pytest-xdist verlangt in jedem Worker dieselben Test-IDs.

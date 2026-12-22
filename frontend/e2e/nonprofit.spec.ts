@@ -1,6 +1,7 @@
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { authFiles } from "./auth";
+import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
+import { SoftPasskey, confirmedAdminPost, stepUpHeaders } from "./soft-passkey";
 
 // hocX Nonprofit (1.13): Antrag in den Einstellungen (Tastatur) → Genehmigung im Adminportal
 // (Zulassung + Verifizierung, kein Abo) → Buchung über die Abo-Verwaltung des Betreibers; API-Umgehung
@@ -35,8 +36,15 @@ type AdminTenant = {
 };
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
+const origin = new URL(baseURL).origin;
 let admin: APIRequestContext;
+let passkey: SoftPasskey;
 let tenantId = "";
+
+// Verifizierung/Nonprofit bestätigen, verlängern oder entziehen nur mit Passkey (B-08, tenant-verification)
+function verificationPost(path: string, data: unknown) {
+  return confirmedAdminPost(admin, passkey, origin, "tenant-verification", path, data);
+}
 let original: AdminTenant;
 
 async function shot(page: Page, name: string, theme: string, width: number) {
@@ -62,13 +70,16 @@ function subscription(tenant: AdminTenant, planCode: string | null) {
 }
 
 test.beforeAll(async ({ request }) => {
-  admin = await playwrightRequest.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: new URL(baseURL).origin } });
+  admin = await playwrightRequest.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
+  const loaded = await SoftPasskey.load(platformAdminSpecPasskeyFile("nonprofit"));
+  expect(loaded, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
+  passkey = loaded!;
   const session: { current_tenant: { id: string } } = await (await request.get("/api/auth/session")).json();
   tenantId = session.current_tenant.id;
   original = await adminTenant();
   // Sauberer Start: offener Antrag weg, Zulassung entzogen (Wiederholung nach Abbruch)
   await request.delete("/api/nonprofit/application");
-  await admin.post(`/api/admin/tenants/${tenantId}/nonprofit/revoke`, { data: { note: "E2E-Start" } });
+  await verificationPost(`/api/admin/tenants/${tenantId}/nonprofit/revoke`, { note: "E2E-Start" });
   // Nonprofit-Pläne mit den Modulen des aktuellen Plans: der Wechsel ändert so keine Module anderer Specs
   const plans: { code: string; feature_codes: string[] }[] = await (await admin.get("/api/admin/plans")).json();
   const featureCodes = plans.find((plan) => plan.code === original.plan_code)?.feature_codes ?? [];
@@ -88,8 +99,8 @@ test.afterAll(async () => {
   if (!admin) return;
   const current = await adminTenant();
   await admin.patch(`/api/admin/tenants/${tenantId}/subscription`, { data: subscription(current, original.plan_code) });
-  await admin.post(`/api/admin/tenants/${tenantId}/nonprofit/revoke`, { data: { note: "E2E-Ende" } });
-  if (!original.identity_verified_at) await admin.post(`/api/admin/tenants/${tenantId}/identity-verification/revoke`, { data: {} });
+  await verificationPost(`/api/admin/tenants/${tenantId}/nonprofit/revoke`, { note: "E2E-Ende" });
+  if (!original.identity_verified_at) await verificationPost(`/api/admin/tenants/${tenantId}/identity-verification/revoke`, {});
   const plans: Record<string, unknown>[] = await (await admin.get("/api/admin/plans")).json();
   for (const plan of plans.filter((row) => PLANS.some((own) => own.code === row.code))) {
     await admin.put(`/api/admin/plans/${plan.code}`, { data: { ...plan, is_bookable: false } });
@@ -190,6 +201,23 @@ test("Genehmigung im Adminportal: Zulassung + Verifizierung, keine Buchung; dana
   test.setTimeout(180_000);
   const context = await browser.newContext({ storageState: authFiles.platformAdmin, viewport: { width: 1440, height: 900 } });
   const adminPage = await context.newPage();
+  // Genehmigen verlangt eine Passkey-Bestätigung (B-08): die Browser-Abfrage wird simuliert, die
+  // Anfrage selbst bekommt eine echte, an Methode/Pfad/Body gebundene Bestätigung des Software-Passkeys.
+  await adminPage.addInitScript(() => {
+    const one = new Uint8Array([1]).buffer;
+    Object.defineProperty(navigator.credentials, "get", {
+      configurable: true,
+      value: async () => ({ id: "AQ", rawId: one, type: "public-key", response: { clientDataJSON: one, authenticatorData: one, signature: one, userHandle: null } }),
+    });
+  });
+  await adminPage.route("**/api/admin/mfa/step-up/start", (route) => route.fulfill({ json: { flow_token: "e2e", public_key: { challenge: "AQ", rpId: "localhost" } } }));
+  await adminPage.route(/\/api\/admin\/tenants\/[^/]+\/nonprofit\/(approve|revoke|extend)$/, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const confirm = await stepUpHeaders(admin, passkey, origin, "tenant-verification", request.method(), path, request.postData() ?? "");
+    const headers = Object.fromEntries(Object.entries(request.headers()).filter(([name]) => name.toLowerCase() !== "x-hocx-step-up"));
+    await route.continue({ headers: { ...headers, ...confirm } });
+  });
   try {
     await adminPage.goto("/admin/nonprofit");
     const row = adminPage.getByRole("row").filter({ hasText: original.name });

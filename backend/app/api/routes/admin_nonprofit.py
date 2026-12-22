@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_write
+from app.core.admin_step_up import require_step_up
 from app.core.db import get_db
 from app.models import NonprofitApplication, NonprofitConfirmation, Plan, Tenant
 from app.models.entities import AppUser, PlatformAdmin
@@ -266,7 +267,7 @@ def _decide(db: Session, tenant_id: uuid.UUID, action) -> AdminTenantNonprofitRe
     return _tenant_read(db, tenant, owner=True)  # Entscheidungen nur mit require_admin_write (owner)
 
 
-@router.post("/tenants/{tenant_id}/nonprofit/approve", response_model=AdminTenantNonprofitRead)
+@router.post("/tenants/{tenant_id}/nonprofit/approve", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantNonprofitRead)
 def approve_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)):
     if body.expected_name is None:
         raise HTTPException(status_code=422, detail="expected_name is required")
@@ -282,12 +283,12 @@ def reject_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Ses
     return _decide(db, tenant_id, lambda tenant: nonprofit.reject(db, tenant, admin_id=admin.admin_id, admin_email=admin.email, note=body.note))
 
 
-@router.post("/tenants/{tenant_id}/nonprofit/revoke", response_model=AdminTenantNonprofitRead)
+@router.post("/tenants/{tenant_id}/nonprofit/revoke", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantNonprofitRead)
 def revoke_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)):
     return _decide(db, tenant_id, lambda tenant: nonprofit.revoke(db, tenant, admin_email=admin.email, note=body.note, admin_id=admin.admin_id))
 
 
-@router.post("/tenants/{tenant_id}/nonprofit/extend", response_model=AdminTenantNonprofitRead)
+@router.post("/tenants/{tenant_id}/nonprofit/extend", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantNonprofitRead)
 def extend_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)):
     """Zulassung um 24 Monate ab heute verlängern (z. B. nach Ablauf ohne Bestätigung)."""
     return _decide(db, tenant_id, lambda tenant: nonprofit.extend(db, tenant, admin_email=admin.email, note=body.note, admin_id=admin.admin_id))

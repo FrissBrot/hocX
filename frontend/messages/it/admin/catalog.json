@@ -268,6 +268,7 @@
         "tenant-bulk": "Azioni di gruppo per i mandanti (cambiare piano, comunicazione agli admin)",
         "charge-bulk": "Segnare più crediti come pagati o condonati",
         "job-run": "Eseguire un job manualmente",
+        "tenant-verification": "Confermare, prolungare o revocare la verifica o lo stato nonprofit di un’organizzazione",
         "privacy-breach": "Registro delle violazioni dei dati (registrare, modificare, notificare)",
         "recovery-kit": "Kit di emergenza: mostra lo script"
       }

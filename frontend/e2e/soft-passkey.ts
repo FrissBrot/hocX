@@ -192,3 +192,17 @@ export async function stepUpHeaders(
   const proof = JSON.stringify({ flow_token, credential: passkey.assertion(public_key, origin) });
   return { "X-Hocx-Step-Up": Buffer.from(proof).toString("base64url") };
 }
+
+// POST an die Admin-API mit Passkey-Bestätigung genau dieses Bodys (JSON-Text, wie gesendet).
+export async function confirmedAdminPost(
+  context: { post: (url: string, options: { data: unknown; headers?: Record<string, string> }) => Promise<{ ok(): boolean; status(): number; text(): Promise<string>; json(): Promise<any> }> },
+  passkey: SoftPasskey,
+  origin: string,
+  purpose: string,
+  path: string,
+  data: unknown
+) {
+  const body = JSON.stringify(data);
+  const headers = await stepUpHeaders(context, passkey, origin, purpose, "POST", path, body);
+  return context.post(path, { data: body, headers: { "Content-Type": "application/json", ...headers } });
+}

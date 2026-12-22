@@ -153,7 +153,10 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
   };
 
   // 1. Organisation mit Admin-Konto über den Import anlegen
-  const authorizeBody = JSON.stringify({ new_name: name });
+  // Ticket gilt nur für genau diese Datei (B-09): SHA-256 und Grösse des Archivs
+  const archive = manifestArchive(name, accounts.admin!);
+  const fileSha256 = crypto.createHash("sha256").update(archive).digest("hex");
+  const authorizeBody = JSON.stringify({ new_name: name, file_sha256: fileSha256, file_size: archive.length });
   const authorize = await platform.post("/api/admin/tenants/import/authorize", {
     data: authorizeBody,
     headers: { "Content-Type": "application/json", ...(await confirmed("tenant-import", "POST", "/api/admin/tenants/import/authorize", authorizeBody)) },
@@ -161,7 +164,7 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
   const { ticket } = await ok<{ ticket: string }>(authorize, "Import freigeben");
   const imported = await platform.post("/api/admin/tenants/import", {
     headers: { [IMPORT_TICKET_HEADER]: ticket },
-    multipart: { new_name: name, file: { name: "isolated.zip", mimeType: "application/zip", buffer: manifestArchive(name, accounts.admin!) } },
+    multipart: { new_name: name, file: { name: "isolated.zip", mimeType: "application/zip", buffer: archive } },
     timeout: 120_000,
   });
   const result = await ok<{ tenant: { id: string }; warnings: string[] }>(imported, "Organisation importieren");

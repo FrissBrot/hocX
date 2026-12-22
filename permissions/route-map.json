@@ -1282,7 +1282,8 @@
     "POST /api/admin/tenants/{tenant_id}/identity-verification/approve": {
       "handler": "admin_identity_verification.approve_identity_verification",
       "platform": true,
-      "admin_level": "W"
+      "admin_level": "W",
+      "step_up": "tenant-verification"
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/reject": {
       "handler": "admin_identity_verification.reject_identity_verification",
@@ -1292,7 +1293,8 @@
     "POST /api/admin/tenants/{tenant_id}/identity-verification/revoke": {
       "handler": "admin_identity_verification.revoke_identity_verification",
       "platform": true,
-      "admin_level": "W"
+      "admin_level": "W",
+      "step_up": "tenant-verification"
     },
     "GET /api/admin/tenants/{tenant_id}/nonprofit": {
       "handler": "admin_nonprofit.get_tenant_nonprofit",
@@ -1302,12 +1304,14 @@
     "POST /api/admin/tenants/{tenant_id}/nonprofit/approve": {
       "handler": "admin_nonprofit.approve_nonprofit",
       "platform": true,
-      "admin_level": "W"
+      "admin_level": "W",
+      "step_up": "tenant-verification"
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/extend": {
       "handler": "admin_nonprofit.extend_nonprofit",
       "platform": true,
-      "admin_level": "W"
+      "admin_level": "W",
+      "step_up": "tenant-verification"
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/reject": {
       "handler": "admin_nonprofit.reject_nonprofit",
@@ -1317,7 +1321,8 @@
     "POST /api/admin/tenants/{tenant_id}/nonprofit/revoke": {
       "handler": "admin_nonprofit.revoke_nonprofit",
       "platform": true,
-      "admin_level": "W"
+      "admin_level": "W",
+      "step_up": "tenant-verification"
     },
     "GET /api/admin/tenants/{tenant_id}/notes": {
       "handler": "admin_actions.list_tenant_notes",
