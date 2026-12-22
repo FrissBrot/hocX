@@ -9,6 +9,12 @@ künftige Zuordnungen. Golden: QR-Zahlteil einer umgeleiteten Rechnung (Zahlungs
 
 Entscheide 22.12.2026: E1 (Rückfall «Eltern von <Kind>»), E3 (Kind sieht nur offen/bezahlt), E4 (je Kind
 eine Rechnung), Fristen (12-Monats-Regel). Nur erfundene Testdaten.
+
+Mutationstest (gezielte Mutanten, 22.12.2026, je Mutant Lauf dieser Datei): 29 Mutanten in
+``resolve_payers`` (Status, Gültigkeit, Partner aktiv), Vorschau-Hash, ``refresh_payers``/``request_issue``,
+``_issue_item`` (Zahler, «betrifft», Position), ``member_status``, «Meine Rechnungen»/PDF,
+``addressed_to_person``, Auskunft, Zustellweg, ``assign`` (Ersetzen, Lücke), Archiv-/Löschsperre,
+12-Monats-Regel (Austritt, Rechnung, Rolle, Monatsrechnung, Frist) und 10-Jahres-Regel - alle getötet.
 """
 from __future__ import annotations
 
@@ -718,6 +724,8 @@ def test_months_before_exact_calendar_boundaries():
     assert m(date(2027, 3, 31), 13) == date(2026, 2, 28)
     assert m(date(2028, 2, 29), 12) == date(2027, 2, 28)
     assert m(date(2027, 1, 15), 12) == date(2026, 1, 15)
+    assert m(date(2027, 1, 31), 12) == date(2026, 1, 31)
+    assert m(date(2027, 5, 31), 13) == date(2026, 4, 30)
 
 
 def test_parent_retention_boundary_day_exact(db):
@@ -868,3 +876,15 @@ def test_bill_to_name_needs_partner_right(db):
     row = dues_routes.get_dues_run(run.public_id, db=db, user=reader).items[0]
     assert row.bill_to_payer is True and row.bill_to_name == ""
     assert dues_routes.get_dues_run(run.public_id, db=db, user=admin).items[0].bill_to_name == "Pia Rutschmann"
+
+
+def test_resolution_ignores_inactive_partner_even_if_link_survived(db):
+    """Verteidigung in der Tiefe: auch wenn ein bestätigter Link an einem archivierten Partner hängen bliebe
+    (der Trigger verhindert es), löst die Auflösung ihn nicht auf - die Vorschau zeigt dann das Mitglied."""
+    tenant, _book, _admin = _org(db, "GP4 Tiefe")
+    kid = _member(db, tenant.id, "Mia", email="mia-ti@example.com")
+    parent = _parent(db, tenant.id)
+    _assign(db, tenant.id, kid, parent)
+    _backdate(db, "UPDATE business_partner SET status = 'archived', archived_at = now() WHERE id = :p", p=parent.id)
+    assert db.scalar(select(PartnerPayerLink.status).where(PartnerPayerLink.partner_id == parent.id)) == "confirmed"
+    assert partner_payer_service.resolve_payers(db, tenant.id, {kid.id}, TODAY) == {}
