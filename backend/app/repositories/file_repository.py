@@ -36,7 +36,7 @@ from app.services import live_clip_service, public_id_service
 from app.services.capture_date import date_source_sql, effective_capture_date_sql
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.photo_search import SearchPlan, build_search_plan, search_scores_subquery
-from app.repositories.connector_scope import CONNECTOR_MAX_LEVEL, ConnectorPhotoScope
+from app.repositories.connector_scope import ConnectorPhotoScope
 from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 
 # Cap for the "list every tag/origin-tag currently in use" suggestion query - this app is
@@ -559,7 +559,7 @@ class StoredFileRepository:
                 # K4: Freigabe über ein Album nur, solange das Album höchstens auf der Stufe liegt
                 in_album = select(PhotoAlbumItem.file_id).join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumItem.album_id).where(
                     PhotoAlbumItem.album_id.in_(list(connector_scope.album_ids)),
-                    func.greatest(PhotoAlbum.classification, PhotoAlbum.classification_min) <= min(connector_scope.max_level, CONNECTOR_MAX_LEVEL),
+                    func.greatest(PhotoAlbum.classification, PhotoAlbum.classification_min) <= connector_scope.ceiling,
                 )
                 query = query.where(or_(
                     union_query.c.public_id.in_(in_album) if connector_scope.album_ids else literal(False),
@@ -573,9 +573,10 @@ class StoredFileRepository:
                     union_query.c.upload_id.in_(select(SubmissionUpload.id).where(
                         SubmissionUpload.assignment_id.in_(list(connector_scope.submission_assignment_ids) or [-1]))),
                 ))
-            # Harte Grenze (1.15, K4): höchstens «intern» - die Datei selbst und, für Protokollbilder
-            # und -exporte, das Protokoll dieser Zeile (Stufe je Kontext, Plan 2.4)
-            max_level = min(connector_scope.max_level, CONNECTOR_MAX_LEVEL)
+            # Harte Grenze (1.15, K4): Connector höchstens «intern», Assistent nur mit bestätigter Frage
+            # «vertraulich» (1.19, ``ConnectorPhotoScope.ceiling``) - die Datei selbst und, für
+            # Protokollbilder und -exporte, das Protokoll dieser Zeile (Stufe je Kontext, Plan 2.4)
+            max_level = connector_scope.ceiling
             from app.services.content_access import stored_file_within
 
             query = query.where(union_query.c.id.in_(select(StoredFile.id).where(stored_file_within(max_level))))

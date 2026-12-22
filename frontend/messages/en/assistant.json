@@ -54,7 +54,7 @@
     "insertedHint": "hocX inserted the highlighted parts after the answer (names, amounts etc.); the AI provider did not see them.",
     "helpSources": "Help",
     "deepUsed": "Answered more thoroughly – counts as {tariff, plural, one {# question} other {# questions}}.",
-    "dataNoSource": "I can't find anything about this that you are allowed to see.",
+    "dataNoSource": "I didn't find anything about this. Try other keywords.",
     "dataUnfinished": "I couldn't determine that.",
     "dataOff": {
       "platform_off": "Questions about data are currently not available. You can find the content here:",

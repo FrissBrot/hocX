@@ -3,7 +3,10 @@
 Textschicht ist die Extraktion der aktuellen Dokumentversion (``document_extraction.plain_text``,
 OCR für gescannte PDFs und Bilder aus Dateien/Abgaben), Index ``search_vector`` (Migration 1960,
 Konfiguration ``simple`` über ``hocx_search_fold`` - gleich für alle UI-Sprachen). Gesucht wird mit
-Präfixen («rechn» findet «Rechnung»), alle Wörter müssen vorkommen.
+Präfixen («rechn» findet «Rechnung»), alle Wörter müssen vorkommen. Umlaute wie in der Namenssuche
+(``hocx_search_terms``): «Müller», «Mueller» und «Muller» finden einander (Schreibweisen je Wort mit
+ODER, ``term_groups``). Findet die Präfixsuche nichts, sucht hocX einmal Teilwörter («weekend» in
+«Arbeitsweekend», ``_infix_candidates``) - nur in den Wörtern des Index, mit Zeitgrenze und Limit.
 
 Rechte (nur Treffer, die die Person auch öffnen darf), dreistufig:
 1. Kandidaten nur aus dem eigenen Mandanten, nur Upload-Dokumente (keine Protokollexporte), nur
@@ -43,6 +46,15 @@ EXCERPT_SOURCE_CHARS = 100_000
 EXCERPT_WIDTH = 160
 # Nur Buchstaben und Ziffern (Unicode) - kein Operator der tsquery-Syntax kann durchrutschen
 _WORD = re.compile(r"[^\W_]{2,}", re.UNICODE)
+# Schreibweisen je Wort (ä=ae=a wie hocx_search_terms): höchstens so viele
+MAX_VARIANTS = 3
+_UMLAUT_SPELLING = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue"})
+_AE_SPELLING = re.compile(r"([aou])e")
+# Teilwort-Suche (nur ohne Präfix-Treffer): Zeitgrenze, damit ein grosser Bestand die Suche nicht aufhält
+INFIX_TIMEOUT_MS = 800
+# Teilwörter erst ab dieser Länge (kürzere treffen fast jeden Text) und höchstens so oft je Person und Minute
+MIN_INFIX = 4
+INFIX_PER_MINUTE = 20
 
 
 @dataclass(frozen=True)
@@ -79,6 +91,46 @@ def folded_terms(db: Session, words: list[str]) -> list[str]:
         if word and len(word) >= MIN_PREFIX and word not in cleaned:
             cleaned.append(word)
     return cleaned
+
+
+def _fold_each(db: Session, values: list[str]) -> list[str]:
+    """Wie ``folded_terms``, aber je Eingabe genau ein Ergebnis (Reihenfolge, leere bleiben)."""
+    if not values:
+        return []
+    return [value or "" for value in db.execute(
+        text("SELECT regexp_replace(public.hocx_search_fold(t.w), '[^[:alnum:]]+', '', 'g') "
+             "FROM unnest(CAST(:words AS text[])) WITH ORDINALITY AS t(w, pos) ORDER BY t.pos"),
+        {"words": values},
+    ).scalars().all()]
+
+
+def term_groups(db: Session, words: list[str]) -> list[list[str]]:
+    """Je Suchwort die Schreibweisen (gefaltet, nur Buchstaben/Ziffern wie ``folded_terms``): das Wort
+    selbst, mit «ae/oe/ue» statt Umlaut und mit «a/o/u» statt «ae/oe/ue». Der Index faltet «ü» zu «u»
+    (unaccent), darum findet «Mueller» so «Müller» und «Müller» auch «Mueller». Wörter unter
+    MIN_PREFIX Zeichen fallen weg, doppelte Gruppen auch."""
+    if not words:
+        return []
+    folded = _fold_each(db, [variant for word in words for variant in (word, word.translate(_UMLAUT_SPELLING))])
+    groups: list[list[str]] = []
+    for index in range(len(words)):
+        plain_form, spelled = folded[2 * index], folded[2 * index + 1]
+        variants: list[str] = []
+        for variant in (plain_form, spelled, _AE_SPELLING.sub(r"\1", plain_form)):
+            if variant and len(variant) >= MIN_PREFIX and variant not in variants:
+                variants.append(variant)
+        if variants and variants[:MAX_VARIANTS] not in groups:
+            groups.append(variants[:MAX_VARIANTS])
+    return groups
+
+
+def tsquery_groups(groups: list[list[str]]) -> str | None:
+    """Präfixsuche, alle Gruppen, je Gruppe eine der Schreibweisen (``(a:* | b:*) & c:*``) - nur
+    bereits bereinigte Wörter (``term_groups``: nur Buchstaben und Ziffern)."""
+    parts = [" | ".join(f"{word}:*" for word in group) for group in groups if group]
+    if not parts:
+        return None
+    return " & ".join(part if " " not in part else f"({part})" for part in parts)
 
 
 def tsquery_text(words: list[str]) -> str | None:
@@ -121,6 +173,47 @@ def _candidates(db: Session, tenant_id: int, query_text: str, *, limit: int) -> 
     return [(row.stored_file_id, row.public_id) for row in rows]
 
 
+def _infix_candidates(db: Session, tenant_id: int, groups: list[list[str]], *, limit: int) -> list[tuple[int, uuid.UUID]]:
+    """Teilwörter («weekend» in «Arbeitsweekend»): jede Gruppe muss als Teil eines Index-Worts
+    vorkommen. Liest nur die Wörter des Index (``unnest(search_vector)``), nicht die Texte; neueste
+    zuerst, höchstens ``limit``. Läuft die Abfrage länger als INFIX_TIMEOUT_MS, gibt es keine
+    Teilwort-Treffer (die Suche bleibt bei «nichts gefunden»)."""
+    from sqlalchemy.exc import OperationalError
+
+    params: dict = {"tenant_id": tenant_id, "limit": limit, "source": DOCUMENT_SOURCE_UPLOAD, "role": FILE_ROLE_ORIGINAL}
+    conditions = []
+    for index, group in enumerate(groups):
+        # Muster nur aus Buchstaben/Ziffern (term_groups) - kein LIKE-Platzhalter aus der Eingabe
+        params[f"g{index}"] = [f"%{word}%" for word in group]
+        conditions.append(
+            f"EXISTS (SELECT 1 FROM unnest(de.search_vector) AS u WHERE u.lexeme LIKE ANY(CAST(:g{index} AS text[])))"  # sql-ok: nur Zähler aus dem Code
+        )
+    if not conditions:
+        return []
+    sql = text(
+        "SELECT sf.id AS stored_file_id, sf.public_id FROM document_extraction de "
+        "JOIN document_file df ON df.document_version_id = de.document_version_id AND df.role = :role "
+        "JOIN document d ON d.current_version_id = df.document_version_id "
+        "JOIN stored_file sf ON sf.id = df.stored_file_id "
+        "WHERE d.tenant_id = :tenant_id AND sf.tenant_id = :tenant_id AND d.source_kind = :source "
+        "AND sf.scan_status = 'clean' AND sf.deleted_at IS NULL AND de.search_vector IS NOT NULL AND "
+        + " AND ".join(conditions)
+        + " ORDER BY sf.created_at DESC, sf.id DESC LIMIT :limit"
+    )  # sql-ok: nur feste Bausteine, alle Werte gebunden
+    # Savepoint wie photo_search._expand_terms: ein Timeout bricht nur bis hierher zurück (samt SET LOCAL)
+    db.execute(text("SAVEPOINT document_text_infix"))
+    try:
+        db.execute(text(f"SET LOCAL statement_timeout = {int(INFIX_TIMEOUT_MS)}"))  # sql-ok: feste Zahl aus dem Code
+        rows = db.execute(sql, params).all()
+    except OperationalError:
+        db.execute(text("ROLLBACK TO SAVEPOINT document_text_infix"))
+        db.execute(text("RELEASE SAVEPOINT document_text_infix"))
+        return []
+    db.execute(text("SET LOCAL statement_timeout = DEFAULT"))
+    db.execute(text("RELEASE SAVEPOINT document_text_infix"))
+    return [(row.stored_file_id, row.public_id) for row in rows]
+
+
 def _texts(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, str]:
     rows = db.execute(
         select(DocumentFile.stored_file_id, func.left(DocumentExtraction.plain_text, EXCERPT_SOURCE_CHARS))
@@ -142,26 +235,16 @@ def _document_ids(db: Session, tenant_id: int, stored_file_ids: list[int]) -> di
     ).all())
 
 
-def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> list[TextHit]:
-    from app.claude_access.search_text import excerpt
+def _allowed(db: Session, user: CurrentUser, tenant_id: int, candidates: list[tuple[int, uuid.UUID]], *, documents: bool,
+             images: bool, limit: int) -> tuple[list, dict[uuid.UUID, int]]:
+    """Stufen 2 und 3 der Rechte (Dateiliste, Zugriffsregel des Dokuments) in der Reihenfolge der Bewertung."""
     from app.services import context_visibility_service, document_read_service
     from app.services.access_service import AccessService
     from app.services.file_service import FileService
 
-    tenant_id = user.current_tenant_id
-    documents, images = user.can(P.FILES_READ), user.can(P.PHOTOS_READ)
-    if tenant_id is None or not (documents or images):
-        return []
-    words = query_terms(query)
-    query_text = tsquery_text(folded_terms(db, words))
-    if query_text is None:
-        return []
-    # query_text enthält nur Buchstaben/Ziffern je Wort (folded_terms) - to_tsquery kann daran nicht
-    # scheitern (Security-Review B; Testfälle mit den Zeichen, die unaccent in Satzzeichen wandelt)
-    candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
-    if not candidates:
-        return []
     internal = {public_id: internal_id for internal_id, public_id in candidates}
+    if not candidates:
+        return [], internal
     items = FileService().list_tenant_files(
         db, tenant_id, limit=len(candidates), file_ids=list(internal),
         exclude_images=not images, only_images=not documents,
@@ -185,12 +268,41 @@ def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> lis
         allowed.append(item)
         if len(allowed) >= limit:
             break
+    return allowed, internal
+
+
+def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> list[TextHit]:
+    from app.claude_access.search_text import excerpt
+    from app.core.rate_limit import within_limit
+
+    tenant_id = user.current_tenant_id
+    documents, images = user.can(P.FILES_READ), user.can(P.PHOTOS_READ)
+    if tenant_id is None or not (documents or images):
+        return []
+    words = query_terms(query)
+    groups = term_groups(db, words)
+    query_text = tsquery_groups(groups)
+    if query_text is None:
+        return []
+    # query_text enthält nur Buchstaben/Ziffern je Wort (term_groups) - to_tsquery kann daran nicht
+    # scheitern (Security-Review B; Testfälle mit den Zeichen, die unaccent in Satzzeichen wandelt)
+    candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
+    allowed, internal = _allowed(db, user, tenant_id, candidates, documents=documents, images=images, limit=limit)
+    # Teilwörter erst, wenn die Person unter den Präfix-Treffern nichts sehen darf - nach der Rechteprüfung,
+    # sonst verriete ein verborgener Präfix-Treffer (kein Rückfall) ein Wort aus einem nicht lesbaren Text
+    # (Security-Review 1.19). Eigenes Limit je Person: der Rückfall liest alle Index-Wörter des Mandanten.
+    if not allowed and any(len(word) >= MIN_INFIX for group in groups for word in group) and within_limit(
+            f"document-text-infix:{user.user_id}", limit=INFIX_PER_MINUTE, period_seconds=60):
+        candidates = _infix_candidates(db, tenant_id, groups, limit=CANDIDATES)
+        allowed, internal = _allowed(db, user, tenant_id, candidates, documents=documents, images=images, limit=limit)
+    if not allowed:
+        return []
     texts = _texts(db, tenant_id, [internal[item.id] for item in allowed])
     return [
         TextHit(
             id=item.id, name=item.original_name, is_image=item.is_image, is_video=item.is_video,
             context=item.origin_tag or item.ref_label or "",
-            excerpt=excerpt(texts.get(internal[item.id], ""), words, width=EXCERPT_WIDTH),
+            excerpt=excerpt(texts.get(internal[item.id], ""), [*words, *(word for group in groups for word in group)], width=EXCERPT_WIDTH),
         )
         for item in allowed
     ]
