@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.documents.locking import lock_row
 from app.models.entities import (
     BankStatementLine,
     FinanceBook,
@@ -187,6 +188,8 @@ def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid
     result = {"sent": 0, "skipped": 0}
     for public_id in reminder_public_ids:
         reminder = public_id_service.get_by_public_id(db, InvoiceReminder, public_id, tenant_id=tenant_id)
+        if reminder is not None:
+            reminder = lock_row(db, reminder)  # Doppelklick/zweiter Kassier: nicht zweimal einreihen
         if reminder is None or reminder.status != "proposed":
             result["skipped"] += 1
             continue
@@ -210,6 +213,8 @@ def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid
 
 def cancel_proposed(db: Session, *, tenant_id: int, reminder_public_id: uuid.UUID) -> None:
     reminder = public_id_service.get_by_public_id(db, InvoiceReminder, reminder_public_id, tenant_id=tenant_id)
+    if reminder is not None:
+        reminder = lock_row(db, reminder)
     if reminder is None or reminder.status != "proposed":
         raise ReminderError("Erinnerung nicht gefunden oder bereits versendet.", code="not_found")
     reminder.status = "cancelled"
