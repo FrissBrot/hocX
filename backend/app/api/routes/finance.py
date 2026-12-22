@@ -26,6 +26,7 @@ from app.schemas.finance import (
     FinanceAccountRead,
     FinanceAccountUpdate,
     FinanceEventOption,
+    FinanceProjectOption,
     FinanceTaskPackageOption,
     FinancePeriodSummary,
     FinanceTransactionCreate,
@@ -33,7 +34,7 @@ from app.schemas.finance import (
     FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import budget_service, finance_book_service, finance_event_service, finance_receipt_service, finance_task_package_service, ledger_service, public_id_service
+from app.services import budget_service, finance_book_service, finance_event_service, finance_project_service, finance_receipt_service, finance_task_package_service, ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
@@ -95,6 +96,27 @@ def _task_package_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None
     if not found:
         raise HTTPException(status_code=404, detail="Task package not found")
     return internal_id
+
+
+def _project_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
+    """Projekt einer Buchung (1.19 P3) auflösen: nur sichtbare, nicht beendete Projekte des eigenen Mandanten
+    (projects.read ∧ Kreis ∧ Stufe, Feature projects; finance_project_service). Fremd, unbekannt oder nicht
+    sichtbar = dieselbe 404 (SECURITY-RULES 1.6). Das bisherige Projekt bleibt erlaubt. Nie aus dem Termin
+    abgeleitet: gespeichert wird nur, was gesendet wurde."""
+    found, internal_id = finance_project_service.resolve_project_for_booking(db, user, public_id, current_id=current_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return internal_id
+
+
+def _filter_project_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None) -> int | None:
+    """Filter «Projekt» der Kasse: nur ein sichtbares Projekt (sonst 404 wie unbekannt)."""
+    if public_id is None:
+        return None
+    project = finance_project_service.visible_project(db, user, public_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return project.id
 
 
 def _fiscal_period(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID | None) -> tuple[date, date] | None:
@@ -284,6 +306,7 @@ def list_transactions(
     year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
     fiscal_year_id: uuid.UUID | None = None,
     event_id: uuid.UUID | None = None,
+    project_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -294,10 +317,10 @@ def list_transactions(
     # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
     items = repo.list_transactions(
         db, internal_id, skip=skip, limit=limit, year=year, period=_fiscal_period(db, user, fiscal_year_id),
-        event_id=_filter_event_id(db, user, event_id),
+        event_id=_filter_event_id(db, user, event_id), project_id=_filter_project_id(db, user, project_id),
     )
     # Termin-Titel nur für Termine, die die Person sieht (1.16), Anzahl sichtbarer Belege (1.16)
-    items = finance_task_package_service.label_transactions(db, user, finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, items)))
+    items = finance_project_service.label_transactions(db, user, finance_task_package_service.label_transactions(db, user, finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, items))))
     # Aufgabe einer Pendenzen-Busse (ältere Buchungen) nur, wenn die Pendenz sichtbar ist (1.14)
     items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
     if not hides_fine_names(user):
@@ -406,11 +429,12 @@ def create_transaction(
     category_id = _category_id(db, user, book_id, payload.category_id)
     event_internal_id = _event_id(db, user, payload.event_id)
     task_package_internal_id = _task_package_id(db, user, payload.task_package_id)
+    project_internal_id = _project_id(db, user, payload.project_id)
     decision_internal_id = _decision_internal_id(db, user, payload.decision_id, book_id)
     try:
         created = repo.create_transaction(
             db, internal_id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id,
-            task_package_id=task_package_internal_id, decision_id=decision_internal_id,
+            task_package_id=task_package_internal_id, decision_id=decision_internal_id, project_id=project_internal_id,
         )
     except FinanceAccountGoneError as exc:
         # Gleichzeitig gelöscht: dieselbe 404 wie bei einer unbekannten ID.
@@ -432,9 +456,10 @@ def create_transaction(
             "description": created.description, "category_id": str(created.category_id) if created.category_id else None,
             "event_id": str(created.event_id) if created.event_id else None,
             "task_package_id": str(created.task_package_id) if created.task_package_id else None,
+            "project_id": str(created.project_id) if created.project_id else None,
         },
     )
-    read = finance_task_package_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [created]))[0]
+    read = finance_project_service.label_transactions(db, user, finance_task_package_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [created])))[0]
     # Budget-Warnung (nach dem Commit, sodass das Ist die neue Buchung schon enthält).
     read.budget_warning = _budget_warning(db, book_id, category_id, payload.transaction_date)
     return read
@@ -464,12 +489,16 @@ def update_transaction(
         _task_package_id(db, user, payload.task_package_id, current_id=existing.task_package_id)
         if "task_package_id" in payload.model_fields_set else None
     )
+    project_internal_id = (
+        _project_id(db, user, payload.project_id, current_id=existing.project_id) if "project_id" in payload.model_fields_set else None
+    )
     decision_set = "decision_id" in payload.model_fields_set
     decision_internal_id = _decision_internal_id(db, user, payload.decision_id, existing.book_id) if decision_set else None
     try:
         result = repo.update_transaction(
             db, existing.id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id,
             task_package_id=task_package_internal_id, decision_id=decision_internal_id, decision_set=decision_set,
+            project_id=project_internal_id,
         )
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
@@ -485,12 +514,13 @@ def update_transaction(
             "fields": sorted(payload.model_fields_set),
             **({"event_id": str(result.event_id) if result.event_id else None} if "event_id" in payload.model_fields_set else {}),
             **({"task_package_id": str(result.task_package_id) if result.task_package_id else None} if "task_package_id" in payload.model_fields_set else {}),
+            **({"project_id": str(result.project_id) if result.project_id else None} if "project_id" in payload.model_fields_set else {}),
         },
     )
-    read = finance_task_package_service.label_transactions(
+    read = finance_project_service.label_transactions(db, user, finance_task_package_service.label_transactions(
         db, user,
         finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [result])),
-    )[0]
+    ))[0]
     effective_category = category_id if "category_id" in payload.model_fields_set else prev_category_id
     effective_date = payload.transaction_date if payload.transaction_date is not None else prev_date
     read.budget_warning = _budget_warning(db, prev_book_id, effective_category, effective_date)
@@ -548,16 +578,23 @@ def reverse_transaction(
         db, action="finance_transaction.reversed", actor=user, entity_type="finance_transaction", entity_id=existing.id,
         details={"reversal_id": str(created.id), "amount_rappen": created.amount_rappen, "reason": payload.reason},
     )
-    return finance_task_package_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [created]))[0]
+    return finance_project_service.label_transactions(db, user, finance_task_package_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [created])))[0]
 
 
 # ── Termine (1.16) ───────────────────────────────────────────────────────────
 
-def _event_option(label: finance_event_service.EventLabel) -> FinanceEventOption:
+def _event_option(label: finance_event_service.EventLabel, projects: dict[uuid.UUID, uuid.UUID] | None = None) -> FinanceEventOption:
     return FinanceEventOption(
         id=label.public_id, title=label.title, event_date=label.event_date,
         event_end_date=label.event_end_date, is_cancelled=label.is_cancelled,
+        project_id=(projects or {}).get(label.public_id),
     )
+
+
+def _event_options(db: Session, user: CurrentUser, labels: list) -> list[FinanceEventOption]:
+    """Termin-Optionen mit dem Projekt des Termins als Vorschlag (1.19 P3, nur sichtbare Projekte)."""
+    projects = finance_project_service.event_project_public_ids(db, user, {label.public_id for label in labels})
+    return [_event_option(label, projects) for label in labels]
 
 
 @router.get("/finance/event-options", response_model=list[FinanceEventOption])
@@ -574,8 +611,32 @@ def list_event_options(
     require_permission(user, P.FINANCES_READ)
     if event_id is not None:
         event = finance_event_service.visible_event(db, user, event_id)
-        return [] if event is None else [_event_option(finance_event_service.event_labels(db, user, {event.id})[event.id])]
-    return [_event_option(label) for label in finance_event_service.event_options(db, user, q, limit=limit)]
+        return [] if event is None else _event_options(db, user, [finance_event_service.event_labels(db, user, {event.id})[event.id]])
+    return _event_options(db, user, finance_event_service.event_options(db, user, q, limit=limit))
+
+
+def _project_option(label: finance_project_service.ProjectLabel) -> FinanceProjectOption:
+    return FinanceProjectOption(id=label.public_id, number=label.number, title=label.title, status=label.status)
+
+
+@router.get("/finance/project-options", response_model=list[FinanceProjectOption])
+def list_project_options(
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    limit: int = Query(default=finance_project_service.PROJECT_OPTION_LIMIT, ge=1, le=100),
+    project_id: uuid.UUID | None = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Projekt-Auswahl an der Buchung (Kostenstelle, 1.19 P3): nur Projekte, die die Person sieht
+    (projects.read ∧ Kreis ∧ Stufe, Feature projects). Lesend. Ohne ``project_id`` nur nicht beendete
+    Projekte; mit ``project_id`` genau dieses Projekt (Vorbelegung, auch beendet) - leer, wenn unbekannt
+    oder nicht sichtbar."""
+    require_permission(user, P.FINANCES_READ)
+    if project_id is not None:
+        project = finance_project_service.visible_project(db, user, project_id)
+        return [] if project is None else [_project_option(finance_project_service.ProjectLabel(
+            public_id=project.public_id, number=int(project.number), title=project.title, status=project.status))]
+    return [_project_option(label) for label in finance_project_service.project_options(db, user, q, limit=limit)]
 
 
 def _task_package_option(label: finance_task_package_service.TaskPackageLabel) -> FinanceTaskPackageOption:
@@ -643,7 +704,7 @@ def settlement_accounts(db: Session, user: CurrentUser, event) -> list[EventSett
         items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
         if hides_fine_names(user):
             items = mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, entry.account.id, [item.id for item in items]))
-        items = finance_task_package_service.label_transactions(db, user, finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, items)))
+        items = finance_project_service.label_transactions(db, user, finance_task_package_service.label_transactions(db, user, finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, items))))
         # älteste zuerst, wie ein Kassenbuch
         items.reverse()
         accounts.append(EventSettlementAccount(

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
+import { ProjectPicker } from "@/components/finances/booking-project-select";
 import { TaskPackagePicker } from "@/components/finances/booking-task-package-select";
 import { useReceiptsModule } from "@/components/finances/receipts-lazy";
 import { ActionIcon } from "@/components/ui/action-icons";
@@ -25,19 +26,20 @@ type LineDraft = {
   text: string;
   event_id: string | null;
   task_package_id: string | null;
+  project_id: string | null;
   debit: string;
   credit: string;
 };
 
 let lineCounter = 0;
-const newLine = (): LineDraft => ({ key: `l${++lineCounter}`, account_id: null, text: "", event_id: null, task_package_id: null, debit: "", credit: "" });
+const newLine = (): LineDraft => ({ key: `l${++lineCounter}`, account_id: null, text: "", event_id: null, task_package_id: null, project_id: null, debit: "", credit: "" });
 
 function toRappen(input: string): number | null {
   const amount = parseAmountInput(input);
   return amount === null ? null : Math.round(amount * 100);
 }
 
-const CREATE_ERRORS = new Set(["unbalanced", "account_is_group", "fiscal_year_closed", "account_not_found", "too_few_lines"]);
+const CREATE_ERRORS = new Set(["unbalanced", "account_is_group", "fiscal_year_closed", "account_not_found", "too_few_lines", "project_not_found"]);
 
 type Props = {
   accounts: LedgerAccountNode[];
@@ -48,9 +50,11 @@ type Props = {
   initialTemplate?: JournalTemplate | null;
   onClose: () => void;
   onSaved: (entry: JournalEntry) => void;
+  /** Spalte «Projekt» (1.19 P3) */
+  showProjects?: boolean;
 };
 
-export function JournalEntryModal({ accounts, templates, currency, bk, initialDate, initialTemplate = null, onClose, onSaved }: Props) {
+export function JournalEntryModal({ accounts, templates, currency, bk, initialDate, initialTemplate = null, onClose, onSaved, showProjects = false }: Props) {
   const t = useTranslations("finances");
   const tKeys = useTranslations("common.keys");
   const locale = useLocale();
@@ -68,6 +72,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
       text: line.text ?? "",
       event_id: null,
       task_package_id: null,
+      project_id: null,
       debit: line.side === "debit" && line.amount_rappen ? String(line.amount_rappen / 100) : "",
       credit: line.side === "credit" && line.amount_rappen ? String(line.amount_rappen / 100) : "",
     }));
@@ -123,6 +128,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
         text: line.text.trim() || undefined,
         event_id: line.event_id ?? undefined,
         task_package_id: line.task_package_id ?? undefined,
+        project_id: line.project_id ?? undefined,
       }));
       const entry = await browserApiFetch<JournalEntry>(bk("/api/finance/journal"), {
         method: "POST",
@@ -196,6 +202,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
               <th>{t("journal.colText")}</th>
               <th>{t("journal.colEvent")}</th>
               <th>{t("journal.colTaskPackage")}</th>
+              {showProjects ? <th>{t("journal.colProject")}</th> : null}
               <th className="num">
                 {t("journal.colDebit")}
                 <HelpPopover topic={t("journal.sollHelpTopic")}>{t("journal.sollHelp")}</HelpPopover>
@@ -227,6 +234,11 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
                 <td>
                   <TaskPackagePicker value={line.task_package_id} onChange={(option) => patchLine(line.key, { task_package_id: option?.id ?? null })} nullLabel={t("journal.taskPackageNone")} ariaLabel={t("journal.colTaskPackage")} />
                 </td>
+                {showProjects ? (
+                  <td>
+                    <ProjectPicker value={line.project_id} onChange={(option) => patchLine(line.key, { project_id: option?.id ?? null })} nullLabel={t("journal.projectNone")} ariaLabel={t("journal.colProject")} />
+                  </td>
+                ) : null}
                 <td className="num"><input className="journal-line-amount" inputMode="decimal" value={line.debit} onChange={(e) => setDebit(line.key, e.target.value)} aria-label={t("journal.colDebit")} /></td>
                 <td className="num"><input className="journal-line-amount" inputMode="decimal" value={line.credit} onChange={(e) => setCredit(line.key, e.target.value)} aria-label={t("journal.colCredit")} /></td>
                 <td>

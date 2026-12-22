@@ -386,6 +386,7 @@ def create_draft(
     recipient_partner_public_id: uuid.UUID | None = None,
     dues_run_id: int | None = None,
     subject_user_id: int | None = None,
+    project_id: int | None = None,
 ) -> Invoice:
     """Entwurf anlegen. Genau ein Empfängerweg: Mitglied (``recipient_user_public_id``),
     Geschäftspartner (``recipient_partner_public_id``, 1.19 GP3) oder eingetippte Dritt-Adresse
@@ -425,6 +426,9 @@ def create_draft(
         reference_type="NON",
         message=(message or None),
         event_id=event_internal,
+        # Projekt (1.19 P3): intern, von der Route aufgelöst (sichtbar, nicht beendet, eigener Mandant; FK
+        # (tenant_id, project_id) zusätzlich)
+        project_id=project_id,
         draft_issue_date=draft_issue_date,
         created_by=actor_user_id,
         updated_by=actor_user_id,
@@ -481,6 +485,8 @@ def update_draft(
     draft_issue_date: date | None = None,
     set_draft_issue_date: bool = False,
     recipient_partner_public_id: uuid.UUID | None = None,
+    project_id: int | None = None,
+    set_project: bool = False,
 ) -> Invoice:
     if invoice.status != "draft":
         raise InvoiceError("Nur Entwürfe lassen sich ändern.", code="not_draft")
@@ -492,6 +498,8 @@ def update_draft(
         invoice.event_id = None
     elif event_public_id is not None:
         invoice.event_id = _resolve_event(db, invoice.tenant_id, event_public_id)
+    if set_project:
+        invoice.project_id = project_id
     recipient_user_id, partner_id, snapshot = _resolve_recipient(
         db, invoice.tenant_id, recipient_user_public_id=recipient_user_public_id,
         recipient_partner_public_id=recipient_partner_public_id, third_party=third_party,
@@ -617,6 +625,9 @@ def _refresh_recipient_snapshot(db: Session, invoice: Invoice) -> None:
 
 
 def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, actor_user_id: int) -> None:
+    # Kostenstelle «Projekt» (1.19 P3): das Projekt des Rechnungskopfs gilt für alle Ertragszeilen (wie der Termin).
+    # invoice_line.project_id hat seit 2030 einen FK, wird beim Buchen aber (noch) nicht gelesen - erst die
+    # Verrechnung (P8) setzt es; bis dahin schreibt es kein Weg.
     receivables = _receivables_account(db, invoice.book_id)
     by_income: dict[int, int] = {}
     for line in lines:
@@ -639,6 +650,7 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
             _ResolvedLine(
                 account=account, debit_rappen=0, credit_rappen=amount,
                 currency=invoice.currency, text=None, event_internal_id=invoice_event(invoice),
+                project_internal_id=invoice.project_id,
             )
         )
     entry = journal_service._write_entry(
@@ -718,7 +730,7 @@ def _book_payment(
         tx = FinanceTransaction(
             account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(amount_rappen),
             description=f"Zahlung Rechnung {invoice.number}", transaction_date=paid_on,
-            category_id=receivables.id, event_id=invoice.event_id,
+            category_id=receivables.id, event_id=invoice.event_id, project_id=invoice.project_id,
         )
         db.add(tx)
         db.flush()
@@ -741,7 +753,7 @@ def _book_payment(
         tx = FinanceTransaction(
             account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(part),
             description=f"Zahlung Rechnung {invoice.number}", transaction_date=paid_on,
-            category_id=account_id, event_id=invoice.event_id,
+            category_id=account_id, event_id=invoice.event_id, project_id=invoice.project_id,
         )
         db.add(tx)
         db.flush()
@@ -831,6 +843,7 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
             _ResolvedLine(
                 account=db.get(LedgerAccount, account_id), debit_rappen=part, credit_rappen=0,
                 currency=invoice.currency, text=None, event_internal_id=invoice.event_id,
+                project_internal_id=invoice.project_id,
             )
         )
     resolved.append(

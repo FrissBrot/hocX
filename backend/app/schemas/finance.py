@@ -90,6 +90,9 @@ class FinanceTransactionCreate(BaseModel):
     # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b): nur ein
     # Aufgabenpaket, das die Person sieht (sonst 404 wie unbekannt). Unabhängig vom Termin wählbar.
     task_package_id: uuid.UUID | None = None
+    # Projekt als dritte Kostenstelle (1.19 P3): nur ein sichtbares, nicht beendetes Projekt (sonst 404 wie
+    # unbekannt). Einzige Quelle der Projektrechnung - wird nie aus dem Termin abgeleitet.
+    project_id: uuid.UUID | None = None
     # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (nur im selben Buch, sonst 404)
     decision_id: uuid.UUID | None = None
 
@@ -104,6 +107,8 @@ class FinanceTransactionUpdate(BaseModel):
     event_id: uuid.UUID | None = None
     # Aufgabenpaket (1.18, Paket 3b): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
     task_package_id: uuid.UUID | None = None
+    # Projekt (1.19 P3): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
+    project_id: uuid.UUID | None = None
     # Finanzbeschluss (1860): gesendet null = Bezug lösen; nicht gesendet = unverändert
     decision_id: uuid.UUID | None = None
     # Stand, von dem die Oberfläche ausging (Entscheid E12): weicht er ab, hat inzwischen jemand
@@ -149,6 +154,11 @@ class FinanceTransactionRead(BaseModel):
     # (finance_task_package_service.label_transactions), sonst null («Aufgabenpaket nicht sichtbar»)
     task_package_id: uuid.UUID | None = None
     task_package_name: str | None = None
+    # Projekt (1.19 P3): ID immer; Titel/Nummer nur, wenn die Person das Projekt sieht
+    # (finance_project_service.label_transactions), sonst null («Projekt nicht sichtbar»)
+    project_id: uuid.UUID | None = None
+    project_title: str | None = None
+    project_number: int | None = None
     # Belege (1.16): Anzahl der für die Person sichtbaren Belege (finance_receipt_service)
     receipt_count: int = 0
     # Finanzbeschluss (1860): Bezug der Ausgabe zum Beschluss (öffentliche ID)
@@ -213,6 +223,17 @@ class FinanceEventOption(BaseModel):
     event_date: date
     event_end_date: date | None
     is_cancelled: bool
+    # Projekt des Termins (1.19 P3), nur wenn die Person es sieht und es nicht beendet ist: Vorschlag für die
+    # Kostenstelle «Projekt» an der Buchung (gespeichert wird nur, was die Person ausdrücklich wählt)
+    project_id: uuid.UUID | None = None
+
+
+class FinanceProjectOption(BaseModel):
+    """Eintrag der Projekt-Auswahl an der Buchung (nur sichtbare, nicht beendete Projekte, 1.19 P3)."""
+    id: uuid.UUID
+    number: int
+    title: str
+    status: str
 
 
 class FinanceTaskPackageOption(BaseModel):

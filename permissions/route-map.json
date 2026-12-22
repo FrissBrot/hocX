@@ -4711,6 +4711,30 @@
         "accounting"
       ]
     },
+    "GET /api/finance/project-options": {
+      "handler": "finance.list_project_options",
+      "requires": [
+        "finances.read"
+      ]
+    },
+    "GET /api/finance/projects/{project_id}/financials": {
+      "handler": "finance_project_finances.read_project_finances",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
+    "GET /api/finance/projects/{project_id}/lines": {
+      "handler": "finance_project_finances.list_project_lines",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
+      ]
+    },
     "POST /api/finance/receipts/scan": {
       "handler": "finance_receipts.scan_receipt",
       "requires": [

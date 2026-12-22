@@ -187,6 +187,7 @@ def reverse_transfer(
         reversal = FinanceTransaction(
             account_id=leg.account_id, book_id=leg.book_id, amount=-Decimal(leg.amount), description=leg.description,
             transaction_date=on, category_id=leg.category_id, reversal_of_id=leg.id, reversal_reason=reason,
+            project_id=leg.project_id,  # Storno = Projekt des Originals (hocx_finance_tx_project, 1.19 P3)
             transfer_group=transfer_group,
         )
         db.add(reversal)

@@ -1151,6 +1151,14 @@
     "inactiveOption": "{label} (inactive)",
     "hidden": "Task package not visible"
   },
+  "projects": {
+    "label": "Project",
+    "none": "No project",
+    "searchPlaceholder": "Search project (title or number) …",
+    "noMatches": "No projects found.",
+    "hidden": "Project not visible",
+    "suggested": "Suggested by the event – saved with the booking."
+  },
   "reports": {
     "lead": "Balance sheet, income statement and overview.",
     "tabBalance": "Balance sheet",
@@ -1778,12 +1786,14 @@
     "colAccount": "Account",
     "colEvent": "Event",
     "colTaskPackage": "Task package",
+    "colProject": "Project",
     "colDebit": "Debit",
     "colCredit": "Credit",
     "colRemove": "Remove line",
     "accountPlaceholder": "Choose account",
     "eventNone": "No event",
     "taskPackageNone": "No task package",
+    "projectNone": "No project",
     "sollHelpTopic": "What does debit mean?",
     "sollHelp": "Debit is on the left: where the money goes (e.g. a purchase raises expense or assets).",
     "habenHelpTopic": "What does credit mean?",
@@ -1806,6 +1816,7 @@
       "account_is_group": "Groups cannot hold entries.",
       "fiscal_year_closed": "The date is in a closed fiscal year.",
       "account_not_found": "A selected account does not exist.",
+      "project_not_found": "Project not found or no longer selectable.",
       "too_few_lines": "An entry needs at least two lines.",
       "already_reversed": "This entry has already been reversed."
     }

@@ -416,6 +416,10 @@
         "title": "Mettre à jour les présences des rendez-vous",
         "description": "Toutes les 15 minutes : met à jour les listes des rendez-vous ouverts avec présences (cercles, rôles, entrées et sorties, valeurs par défaut). Les vues en lecture affichent déjà les nouveaux invités."
       },
+      "finance_project_consistency": {
+        "title": "Contrôle du centre de coûts projet",
+        "description": "Vérifie chaque jour, pour chaque organisation, que les écritures et lignes de journal portent leur projet sans contradiction (une seule source par montant, projet dans la même organisation). Une anomalie fait échouer l’exécution ; rien n’est corrigé."
+      },
       "publication_consistency": {
         "title": "Contrôle des publications",
         "description": "Contrôle chaque jour toutes les publications et retire ce qui ne peut plus être « public » (p. ex. amendes ajoutées après la clôture, contexte d’un fichier classé plus haut). En informe la personne qui a publié."

@@ -405,6 +405,18 @@ Neben dem Termin kannst du ein **Aufgabenpaket** als eigene Kostenstelle budgeti
 
 Aufgabenpaket-Budget lesen darf, wer Finanzen sehen darf (Recht «Finanzen lesen»); erfassen und ändern darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»). Es erscheinen nur Aufgabenpakete, die du sehen darfst; Aufgabenpakete fremder Organisationen sind nie wählbar. Nur mit eingeschalteter Buchhaltung.
 
+## Projekt als Kostenstelle {#projekt-kostenstelle}
+
+Neben Termin und Aufgabenpaket kann eine Buchung ein **Projekt** tragen – eine dritte, eigene Kostenstelle. Das Feld erscheint nur, wenn deine Organisation Projekte gebucht hat und du Projekte sehen darfst (Recht «Projekte ansehen»).
+
+**Beim Buchen.** In der Buchungsmaske der Kasse wählst du optional unter **Projekt** ein Projekt; die Suche findet es über den Titel oder die Projektnummer. Im Journal hat jede Zeile eine Spalte **Projekt**. Es erscheinen nur Projekte, die du sehen darfst und die nicht abgeschlossen oder abgebrochen sind; mit **Kein Projekt** löst du die Zuordnung. Ein Storno trägt automatisch dasselbe Projekt wie die Buchung, die es aufhebt.
+
+**Vorschlag aus dem Termin.** Wählst du einen Termin, der zu einem Projekt gehört, und ist noch kein Projekt gewählt, schlägt hocX dessen Projekt vor («Vom Termin vorgeschlagen – wird mit der Buchung gespeichert.»). Du kannst den Vorschlag ändern oder entfernen. hocX rechnet eine Buchung nie still über den Termin einem Projekt zu: massgebend ist nur, was im Feld **Projekt** steht.
+
+**Was zum Projekt zählt.** Zum Projekt zählen alle Ertrags- und Aufwandbuchungen mit diesem Projekt – aus dem Kassenbuch und aus dem Journal, je Buch und Geschäftsjahr. Eine Buchung mit Termin **und** Projekt zählt genau einmal. Buchungen auf einen Termin des Projekts ohne Projekt zählen nicht mit; hocX weist in der Projektrechnung darauf hin, ebenso auf Buchungen, deren Termin zu einem anderen Projekt gehört. Das Budget des Projekts ist die Summe der Projektbudgets seiner Termine plus das Budget, das am Projekt selbst erfasst ist.
+
+**Sperren.** In einem abgeschlossenen Geschäftsjahr lässt sich das Projekt einer Buchung nicht mehr ändern, ebenso wenig an einer Journalbuchung (dort über ein Storno). Ein Projekt mit Buchungen oder Rechnungen lässt sich nicht löschen, nur abschliessen oder abbrechen.
+
 ## Rechnungen {#rechnungen}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.

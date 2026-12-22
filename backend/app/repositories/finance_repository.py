@@ -8,6 +8,7 @@ from sqlalchemy import BigInteger, any_, bindparam, case, func, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
+from app.models.project_entities import Project
 from app.models.entities import (
     AttendanceFine,
     Event,
@@ -343,6 +344,7 @@ class FinanceRepository:
     def list_transactions(
         self, db: Session, account_id: int, skip: int = 0, limit: int | None = 50, *, year: int | None = None,
         period: tuple[date, date] | None = None, only_ids: set[int] | None = None, event_id: int | None = None,
+        project_id: int | None = None,
     ) -> list[FinanceTransactionRead]:
         """Buchungen eines Kontos, neueste zuerst. ``only_ids``: genau diese Buchungen (Protokoll-
         Finanzblock), ohne Seitenlimit - sonst fehlten bei vielen Buchungen die älteren (F-362).
@@ -369,6 +371,10 @@ class FinanceRepository:
             statement = statement.where(FinanceTransaction.transaction_date >= period[0], FinanceTransaction.transaction_date <= period[1])
         if event_id is not None:
             statement = statement.where(FinanceTransaction.event_id == event_id)
+        if project_id is not None:
+            # Filter «Projekt» (1.19 P3): Kassenbuch-Buchungen mit diesem Projekt (die Projektrechnung liest
+            # zusätzlich Journalzeilen, project_finance_service)
+            statement = statement.where(FinanceTransaction.project_id == project_id)
         if only_ids is not None:
             # als ein Array-Parameter: auch zehntausende IDs bleiben ein gebundener Wert
             statement = statement.where(FinanceTransaction.id == any_(bindparam("only_ids", sorted(only_ids), type_=ARRAY(BigInteger))))
@@ -531,6 +537,7 @@ class FinanceRepository:
     def create_transaction(
         self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate, *, category_id: int | None = None,
         event_id: int | None = None, task_package_id: int | None = None, decision_id: int | None = None,
+        project_id: int | None = None,
     ) -> FinanceTransactionRead | None:
         """``event_id``/``task_package_id``: intern, von der Route aufgelöst (sichtbarer Termin bzw.
         sichtbares Aufgabenpaket des Mandanten).
@@ -577,6 +584,7 @@ class FinanceRepository:
             category_id=category_id,
             event_id=event_id,
             task_package_id=task_package_id,
+            project_id=project_id,
             decision_id=decision_id,
         )
         db.add(tx)
@@ -587,6 +595,7 @@ class FinanceRepository:
     def update_transaction(
         self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate, *, category_id: int | None = None,
         event_id: int | None = None, task_package_id: int | None = None, decision_id: int | None = None, decision_set: bool = False,
+        project_id: int | None = None,
     ) -> FinanceTransactionRead | None:
         """``category_id``, ``event_id`` bzw. ``task_package_id`` (intern, von der Route aufgelöst)
         zählen nur, wenn das jeweilige Feld gesendet wurde (null = entfernen)."""
@@ -614,6 +623,8 @@ class FinanceRepository:
             tx.event_id = event_id
         if "task_package_id" in payload.model_fields_set:
             tx.task_package_id = task_package_id
+        if "project_id" in payload.model_fields_set:
+            tx.project_id = project_id
         if decision_set:
             tx.decision_id = decision_id
         tx.lock_version = (tx.lock_version or 1) + 1
@@ -663,6 +674,8 @@ class FinanceRepository:
             # gleichen sich aus
             event_id=tx.event_id,
             task_package_id=tx.task_package_id,
+            # ... und des Projekts (eine Quelle: das Storno trägt dasselbe project_id wie das Original)
+            project_id=tx.project_id,
             reversal_of_id=tx.id,
             reversal_reason=reason,
         )
@@ -764,6 +777,9 @@ class FinanceRepository:
         task_package_public_id = None
         if tx.task_package_id is not None:
             task_package_public_id = public_id_service.resolve_public_id(db, TaskPackage, tx.task_package_id)
+        project_public_id = None
+        if tx.project_id is not None:
+            project_public_id = public_id_service.resolve_public_id(db, Project, tx.project_id)
         decision_public_id = None
         if tx.decision_id is not None:
             decision_public_id = public_id_service.resolve_public_id(db, FinanceDecision, tx.decision_id)
@@ -787,6 +803,7 @@ class FinanceRepository:
             lock_version=tx.lock_version or 1,
             event_id=event_public_id,
             task_package_id=task_package_public_id,
+            project_id=project_public_id,
             decision_id=decision_public_id,
             transfer_group=tx.transfer_group,
         )

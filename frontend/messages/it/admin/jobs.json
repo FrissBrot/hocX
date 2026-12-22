@@ -416,6 +416,10 @@
         "title": "Aggiornare le presenze agli appuntamenti",
         "description": "Ogni 15 minuti: aggiorna le liste degli appuntamenti aperti con presenze (cerchie, ruoli, entrate e uscite, valori predefiniti). Le viste in lettura mostrano già i nuovi invitati."
       },
+      "finance_project_consistency": {
+        "title": "Controllo del centro di costo progetto",
+        "description": "Verifica ogni giorno, per ogni organizzazione, che le registrazioni e le righe di giornale portino il loro progetto in modo coerente (una sola fonte per importo, progetto nella stessa organizzazione). Un riscontro fa fallire l’esecuzione; non viene corretto nulla."
+      },
       "publication_consistency": {
         "title": "Controllo delle pubblicazioni",
         "description": "Controlla ogni giorno tutte le pubblicazioni e ritira ciò che non può più essere «pubblico» (p. es. multe aggiunte dopo la chiusura, contesto di un file classificato più in alto). Lo segnala alla persona che ha pubblicato."

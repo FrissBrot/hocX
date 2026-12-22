@@ -3382,6 +3382,9 @@ export type JournalLine = {
   event_title: string | null;
   task_package_id?: string | null;
   task_package_name?: string | null;
+  /** Projekt als Kostenstelle (1.19 P3); Titel nur, wenn die Person das Projekt sieht. */
+  project_id?: string | null;
+  project_title?: string | null;
 };
 
 export type JournalEntry = {
@@ -3959,6 +3962,10 @@ export type FinanceTransaction = {
    * Aufgabenpaket sieht (templates.manage). Orthogonal zum Termin. */
   task_package_id?: string | null;
   task_package_name?: string | null;
+  /** Projekt als Kostenstelle (1.19 P3). Titel/Nummer nur, wenn die Person das Projekt sieht. */
+  project_id?: string | null;
+  project_title?: string | null;
+  project_number?: number | null;
   /** Anzahl der für die Person sichtbaren Belege (1.16). */
   receipt_count?: number;
   /** Finanzbeschluss (1.18, Paket 2): Bezug der Ausgabe zum Beschluss (public_id). */
@@ -4068,6 +4075,16 @@ export type FinanceEventOption = {
   event_date: string;
   event_end_date: string | null;
   is_cancelled: boolean;
+  /** Projekt des Termins als Vorschlag für die Kostenstelle (1.19 P3), nur sichtbare, nicht beendete Projekte. */
+  project_id?: string | null;
+};
+
+/** Projekt-Auswahl an einer Buchung (Kostenstelle, 1.19 P3): nur sichtbare Projekte. */
+export type FinanceProjectOption = {
+  id: string;
+  number: number;
+  title: string;
+  status: string;
 };
 
 /** Aufgabenpaket-Auswahl an einer Buchung (Kostenstelle, Paket 3b, 1.18); nur Name + Aktiv-Status. */

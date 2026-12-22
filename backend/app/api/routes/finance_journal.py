@@ -29,6 +29,7 @@ from app.core.offload import run_coroutine_in_thread
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models.entities import AppUser, Event, FinanceTransaction, TaskPackage, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
+from app.models.project_entities import Project
 from app.schemas.finance import FinanceReceiptRead, FinanceReceiptRejected, FinanceReceiptUploadResult
 from app.schemas.journal import (
     JournalCreate,
@@ -40,7 +41,7 @@ from app.schemas.journal import (
     JournalTemplateRead,
     JournalTemplateWrite,
 )
-from app.services import finance_book_service, finance_event_service, finance_receipt_service, finance_task_package_service, fiscal_year_service, journal_service, public_id_service
+from app.services import finance_book_service, finance_event_service, finance_project_service, finance_receipt_service, finance_task_package_service, fiscal_year_service, journal_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.ledger_service import LedgerError
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, stage_upload_to_disk
@@ -96,12 +97,15 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
     lines_by_entry: dict[int, list] = {}
     event_ids: set[int] = set()
     task_package_ids: set[int] = set()
+    project_ids: set[int] = set()
     for line, account in lines:
         lines_by_entry.setdefault(line.entry_id, []).append((line, account))
         if line.event_id is not None:
             event_ids.add(line.event_id)
         if line.task_package_id is not None:
             task_package_ids.add(line.task_package_id)
+        if line.project_id is not None:
+            project_ids.add(line.project_id)
     # Termin-Titel nur für sichtbare Termine (Sichtregel in finance_event_service, EventReadScope);
     # unsichtbare behalten nur die ID («Termin nicht sichtbar»).
     event_labels = finance_event_service.event_labels(db, user, event_ids) if event_ids else {}
@@ -112,6 +116,9 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
     tp_labels = finance_task_package_service.task_package_labels(db, user, task_package_ids) if task_package_ids else {}
     tp_names = {tid: label.name for tid, label in tp_labels.items()}
     tp_public = public_id_service.resolve_public_ids(db, TaskPackage, list(task_package_ids)) if task_package_ids else {}
+    # Projekt-Titel nur für sichtbare Projekte (finance_project_service); unsichtbare behalten nur die ID
+    project_titles = {pid: label.title for pid, label in finance_project_service.project_labels(db, user, project_ids).items()}
+    project_public = public_id_service.resolve_public_ids(db, Project, list(project_ids)) if project_ids else {}
     # Storno-Verweise
     original_ids = {e.reversal_of_entry_id for e in entries if e.reversal_of_entry_id is not None}
     originals = {
@@ -150,6 +157,8 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
                 event_title=event_titles.get(line.event_id) if line.event_id else None,
                 task_package_id=tp_public.get(line.task_package_id) if line.task_package_id else None,
                 task_package_name=tp_names.get(line.task_package_id) if line.task_package_id else None,
+                project_id=project_public.get(line.project_id) if line.project_id else None,
+                project_title=project_titles.get(line.project_id) if line.project_id else None,
             )
             for line, account in rows
         ]
@@ -230,6 +239,12 @@ def create_journal(
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
     book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
+    # Projekt (1.19 P3): nur sichtbare, nicht beendete Projekte (Sichtregel finance_project_service); fremd,
+    # unbekannt oder nicht sichtbar = dieselbe 422 wie ein ungültiger Wert
+    for project_public_id in {line.project_id for line in payload.lines if line.project_id is not None}:
+        found, _internal = finance_project_service.resolve_project_for_booking(db, user, project_public_id)
+        if not found:
+            raise _error(LedgerError("Projekt nicht gefunden", code="project_not_found"), 422)
     try:
         entry = journal_service.create_journal(
             db, user.current_tenant_id, book_id, actor_user_id=user.user_id, entry_date=payload.entry_date,
@@ -243,7 +258,9 @@ def create_journal(
         raise _db_error(exc, "Journal entry could not be created") from exc
     audit.log(
         db, action="finance_journal.created", actor=user, entity_type="ledger_entry", entity_id=entry.id,
-        details={"source": entry.source, "entry_number": entry.entry_number, "lines": len(payload.lines)}, commit=False,
+        details={"source": entry.source, "entry_number": entry.entry_number, "lines": len(payload.lines),
+                 "project_ids": sorted({str(line.project_id) for line in payload.lines if line.project_id is not None})},
+        commit=False,
     )
     db.commit()
     return _assemble(db, user, [_entry_or_404(db, user, entry.public_id)])[0]

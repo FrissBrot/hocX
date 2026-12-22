@@ -29,6 +29,8 @@ type Props = {
   initialAccountFilter: string | null;
   currency: string;
   canWrite: boolean;
+  /** Spalte «Projekt» im Erfassen-Dialog (1.19 P3): nur mit projects.read und Feature projects */
+  showProjects?: boolean;
 };
 
 const SOURCE_BADGE: Record<JournalSource, BadgeVariant> = {
@@ -43,7 +45,7 @@ const SOURCE_BADGE: Record<JournalSource, BadgeVariant> = {
 
 const PAGE_SIZE = 100;
 
-export function JournalView({ books, initialYears, initialAccounts, initialJournal, initialAccountFilter, currency, canWrite }: Props) {
+export function JournalView({ books, initialYears, initialAccounts, initialJournal, initialAccountFilter, currency, canWrite, showProjects = false }: Props) {
   const t = useTranslations("finances");
   const locale = useLocale();
   const showToast = useToast();
@@ -290,6 +292,7 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
           initialTemplate={modalTemplate}
           onClose={() => { setModalOpen(false); setModalTemplate(null); }}
           onSaved={onCreated}
+          showProjects={showProjects}
         />
       ) : null}
 

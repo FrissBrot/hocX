@@ -860,6 +860,10 @@ def references(db: Session, project: Project) -> dict[str, int]:
     from app.services import time_service
 
     counts["time"] = time_service.project_entry_count(db, project)
+    # Buchungen, Journalzeilen und Rechnungen (1.19 P3): FK ohne SET NULL - nur abschliessen/archivieren
+    from app.services import project_finance_service
+
+    counts["finance"] = project_finance_service.project_reference_count(db, project)
     return counts
 
 

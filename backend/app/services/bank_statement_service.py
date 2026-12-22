@@ -488,6 +488,8 @@ def _reverse_transaction(db: Session, tx: FinanceTransaction, *, reverse_on: dat
         FinanceTransaction(
             account_id=tx.account_id, book_id=tx.book_id, amount=-tx.amount, description=tx.description,
             transaction_date=reverse_on, category_id=tx.category_id, event_id=tx.event_id,
+            # Storno zählt zu denselben Kostenstellen (Projekt: DB-Invariante hocx_finance_tx_project, 1.19 P3)
+            task_package_id=tx.task_package_id, project_id=tx.project_id,
             reversal_of_id=tx.id, reversal_reason="Storno Bankabgleich",
         )
     )

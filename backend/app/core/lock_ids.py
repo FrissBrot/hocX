@@ -245,6 +245,10 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # baut bestellte Finanzarchive vor der Organisations-Löschung und löscht abgelaufene Dateien.
     # 202601930 nach der Migrationsnummer.
     "finance_archive_export": 202601930,
+    # Projekt-Kostenstelle (1.19 P3, Migration 2030, services/project_finance_service.py): täglich die
+    # Invarianten der Projekt-Kostenstelle je Mandant prüfen und melden, nie korrigieren. 202602030 nach der
+    # Migrationsnummer.
+    "finance_project_consistency": 202602030,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
