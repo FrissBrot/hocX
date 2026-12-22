@@ -13,6 +13,7 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata, UploadJobOfFile } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
 import { PhotoViewerContext } from "./photo-viewer-context";
+import { PhotoViewerCrop } from "./photo-viewer-crop";
 import { PhotoViewerKeywords } from "./photo-viewer-keywords";
 import type { SearchPlaceHandler } from "./photo-viewer-place";
 import { formatPlaceLabel, type PhotoPlace } from "@/lib/photos/places";
@@ -67,6 +68,8 @@ export function PhotoViewerSidebar(props: Props) {
         <TagInput value={props.tagsValue} onChange={props.onTagsChange} placeholder={t("tagPlaceholder")} alwaysShowPlaceholder readOnly={!props.canManage} />
         <PhotoViewerKeywords fileId={item.id} />
       </section>
+
+      <PhotoViewerCrop documentId={item.document?.id} canManage={props.canManage} />
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />
 

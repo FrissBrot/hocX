@@ -3716,3 +3716,19 @@ div.photo-viewer-card-image {
 .ablage-back {
   white-space: nowrap;
 }
+
+/* Zuschnitt-Vorschlag in der Foto-Ansicht (1.19 B+, photo-viewer-crop.tsx) */
+.photo-viewer-crop-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.photo-viewer-crop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

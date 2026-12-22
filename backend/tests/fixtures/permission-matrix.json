@@ -1224,6 +1224,23 @@
         "reader"
       ]
     },
+    "GET /api/documents/{document_id}/crop": {
+      "handler": "managed_documents.get_document_crop",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/documents/{document_id}/crop": {
+      "handler": "managed_documents.decide_document_crop",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/documents/{document_id}/reprocess": {
       "handler": "managed_documents.reprocess_document",
       "allowed": [

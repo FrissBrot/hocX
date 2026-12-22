@@ -35,6 +35,10 @@ fonttools==4.68.0
 # WOFF2-Schriften (Document Studio, eigene Schriften): fontTools entpackt sie nur mit Brotli
 brotli==1.2.1
 pillow-heif==1.9.0
+# Zuschnitt/Entzerrung von Beleg-/Dokumentbildern vor der Texterkennung (1.19, Paket B+), nur im
+# Sandbox-Kindprozess des document-workers (services/documents/parsers/image.py); gleiche Version
+# wie der Foto-Worker
+opencv-python-headless==5.1.0.95
 ImageHash==4.3.2
 
 # S3-Objektspeicher (app/core/objstore_client.py, docs-site/docs/technik/storage/architektur.md)

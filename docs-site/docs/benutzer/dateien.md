@@ -50,7 +50,13 @@ auch nach Wörtern im Inhalt suchen kannst (Gruppe **Im Dateiinhalt**):
 
 Die Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits
 vorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.
-Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen. Erkannter Text kann
+Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.
+
+**Zuschnitt-Vorschlag:** Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das
+Bild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der
+Foto-Ansicht des Bildes steht dazu der Abschnitt **Zuschnitt-Vorschlag** mit einer Vorschau:
+**Übernehmen** bestätigt ihn, **Verwerfen** lässt den Text aus dem ganzen Bild neu lesen. Beides
+braucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann
 Lesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen
 darfst.
 

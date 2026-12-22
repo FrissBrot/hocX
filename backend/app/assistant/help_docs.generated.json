@@ -1231,11 +1231,20 @@
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
    "heading": "Texterkennung und Suche im Inhalt",
-   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen. Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen\ndarfst.",
+   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.\nZuschnitt-Vorschlag: Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das\nBild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der\nFoto-Ansicht des Bildes steht dazu der Abschnitt Zuschnitt-Vorschlag mit einer Vorschau:\nÜbernehmen bestätigt ihn, Verwerfen lässt den Text aus dem ganzen Bild neu lesen. Beides\nbraucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du",
    "part": 0
   },
   {
-   "id": "dateien#protokollexporte-und-versionen#6",
+   "id": "dateien#texterkennung#6",
+   "page": "benutzer/dateien/",
+   "anchor": "texterkennung",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Texterkennung und Suche im Inhalt",
+   "text": " mit deinen Rechten auch öffnen\ndarfst.",
+   "part": 1
+  },
+  {
+   "id": "dateien#protokollexporte-und-versionen#7",
    "page": "benutzer/dateien/",
    "anchor": "protokollexporte-und-versionen",
    "page_title": "Dateien und Dokumente",
@@ -1244,7 +1253,7 @@
    "part": 0
   },
   {
-   "id": "dateien#upload-verlauf#7",
+   "id": "dateien#upload-verlauf#8",
    "page": "benutzer/dateien/",
    "anchor": "upload-verlauf",
    "page_title": "Dateien und Dokumente",
@@ -1253,7 +1262,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#8",
+   "id": "dateien#papierkorb#9",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1262,7 +1271,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#9",
+   "id": "dateien#papierkorb#10",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1271,7 +1280,7 @@
    "part": 1
   },
   {
-   "id": "dateien#stufe#10",
+   "id": "dateien#stufe#11",
    "page": "benutzer/dateien/",
    "anchor": "stufe",
    "page_title": "Dateien und Dokumente",
@@ -1280,7 +1289,7 @@
    "part": 0
   },
   {
-   "id": "dateien#gut-zu-wissen#11",
+   "id": "dateien#gut-zu-wissen#12",
    "page": "benutzer/dateien/",
    "anchor": "gut-zu-wissen",
    "page_title": "Dateien und Dokumente",

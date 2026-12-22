@@ -5362,6 +5362,15 @@ export type GlobalSearchResult = {
   lists?: { id: string; name: string; description: string | null }[];
 };
 
+/** Zuschnitt-Vorschlag eines Bildes mit Texterkennung (1.19 B+, GET/POST /api/documents/{id}/crop) */
+export type DocumentCrop = {
+  status: "proposed" | "accepted" | "rejected" | "adjusted";
+  corners: number[][] | null;
+  confidence: number | null;
+  preview_url: string | null;
+  processing: boolean;
+};
+
 /** GET /api/public-links (app/public_links): gerade gültige Zugangswege ohne Anmeldung. */
 export type PublicLinkItem = {
   kind: string;

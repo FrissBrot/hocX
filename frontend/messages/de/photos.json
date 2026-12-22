@@ -689,6 +689,23 @@
       "placeholder": "+ Suchbegriff",
       "hint": "Nur für die Suche, wird nirgends angezeigt. Enter oder Komma trennt.",
       "loadError": "Die Suchbegriffe konnten nicht geladen werden."
+    },
+    "crop": {
+      "title": "Zuschnitt-Vorschlag",
+      "hint": "Für die Texterkennung hat hocX den Rand erkannt, das Bild entzerrt und zugeschnitten. Das Original bleibt unverändert.",
+      "processing": "Der Text wird neu gelesen …",
+      "previewAlt": "Zugeschnittenes und entzerrtes Bild",
+      "accept": "Übernehmen",
+      "reject": "Verwerfen",
+      "accepted": "Zuschnitt übernommen",
+      "rejected": "Zuschnitt verworfen – der Text wird aus dem ganzen Bild neu gelesen",
+      "error": "Der Zuschnitt konnte nicht gespeichert werden.",
+      "status": {
+        "proposed": "Vorschlag",
+        "accepted": "Übernommen",
+        "adjusted": "Angepasst",
+        "rejected": "Verworfen"
+      }
     }
   },
   "dateMarker": {

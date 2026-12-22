@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 DocumentStatus = Literal["processing", "ready", "partial", "failed"]
 JobStatus = Literal["queued", "running", "done", "failed", "blocked", "none"]
@@ -103,3 +103,22 @@ class DocumentText(BaseModel):
 
 class DocumentReprocessResult(BaseModel):
     requeued: int
+
+
+class DocumentCropRead(BaseModel):
+    """Zuschnitt-Vorschlag eines Bildes mit Texterkennung (1.19 B+, document_crop_service)."""
+
+    status: Literal["proposed", "accepted", "rejected", "adjusted"]
+    # Ecken im Uhrzeigersinn ab oben links, relativ zur (gedrehten) Bildgrösse 0..1
+    corners: list[list[float]] | None = None
+    confidence: float | None = None
+    preview_url: str | None = None
+    # Neuer Text wird gerade gelesen (nach Anpassen/Verwerfen)
+    processing: bool = False
+
+
+class DocumentCropDecision(BaseModel):
+    action: Literal["accept", "reject", "adjust"]
+    corners: list[Annotated[list[Annotated[float, Field(ge=0, le=1)]], Field(min_length=2, max_length=2)]] | None = Field(
+        default=None, min_length=4, max_length=4
+    )
