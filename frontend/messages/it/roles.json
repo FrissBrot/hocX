@@ -314,6 +314,24 @@
         "label": "Gestire i progetti",
         "description": "Registrare, modificare, chiudere, riaprire, archiviare ed eliminare progetti e tipi di progetto."
       }
+    },
+    "time": {
+      "track": {
+        "label": "Registrare il proprio tempo",
+        "description": "Registrare, modificare e inviare il proprio tempo di lavoro sui progetti visibili con registrazione del tempo. Vedi sempre le tue registrazioni."
+      },
+      "approve": {
+        "label": "Approvare il tempo",
+        "description": "Nei progetti che dirigi o di cui sei sostituto: approvare o respingere il tempo inviato, correggere con motivazione il tempo approvato e registrare il tempo di persone senza accesso. Non approvi il tuo tempo."
+      },
+      "read_all": {
+        "label": "Vedere tutti i tempi",
+        "description": "Vedere registrazioni e valutazioni di tutti i progetti a te visibili ed esportarle come file cifrato."
+      },
+      "manage": {
+        "label": "Configurare la registrazione del tempo",
+        "description": "Definire attività, tariffe e arrotondamento e bloccare o sbloccare mesi."
+      }
     }
   },
   "permissionsHelp": "Un ruolo raggruppa autorizzazioni; un account riceve tutte le autorizzazioni dei suoi ruoli. «MFA»: chi la possiede accede con un secondo fattore. «Modulo non prenotato»: vale solo con quel modulo dell'abbonamento. In grigio: non la possiedi tu stesso oppure deriva da un'altra autorizzazione.",

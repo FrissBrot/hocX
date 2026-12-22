@@ -1,0 +1,29 @@
+{
+  "timeExport": {
+    "sheet": "Temps",
+    "file": "saisie-du-temps",
+    "yes": "oui",
+    "no": "non",
+    "col": {
+      "date": "Date",
+      "person": "Personne",
+      "project_number": "N° de projet",
+      "project": "Projet",
+      "activity": "Activité",
+      "minutes": "Minutes",
+      "rounded_minutes": "Minutes arrondies",
+      "hours": "Heures",
+      "billable": "Facturable",
+      "status": "Statut",
+      "description": "Texte",
+      "rate": "Tarif horaire"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "submitted": "Soumis",
+      "approved": "Validé",
+      "rejected": "Refusé",
+      "billed": "Facturé"
+    }
+  }
+}

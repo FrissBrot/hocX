@@ -74,7 +74,8 @@ def tool_phase_in_test_session(db, monkeypatch):
 
 # Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
 # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
-PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage"}
+# Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
+PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
 
 
 def _user(db, app_user, *, mfa: bool = False):

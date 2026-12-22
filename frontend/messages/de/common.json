@@ -239,7 +239,8 @@
     "accounting": "Buchhaltung",
     "invoicing": "Rechnungen",
     "business_partners": "Geschäftspartner",
-    "projects": "Projekte"
+    "projects": "Projekte",
+    "time_tracking": "Zeiterfassung"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -257,7 +258,8 @@
     "accounting": "Doppelte Buchhaltung mit Kontenrahmen, Journal und Jahresrechnung",
     "invoicing": "Rechnungen mit QR-Zahlteil erstellen, versenden und Zahlungen erfassen",
     "business_partners": "Stammsatz für Debitoren, Kreditoren, Kunden und Lieferanten",
-    "projects": "Projekte und Anlässe mit Projektart, Leitung und verknüpften Terminen, Pendenzen und Protokollen"
+    "projects": "Projekte und Anlässe mit Projektart, Leitung und verknüpften Terminen, Pendenzen und Protokollen",
+    "time_tracking": "Zeiterfassung auf Projekten mit Tätigkeiten, Sätzen, Freigabe und Monatssperre"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",

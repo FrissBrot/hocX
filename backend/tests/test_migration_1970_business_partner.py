@@ -71,7 +71,7 @@ def test_seed_roles_match_catalog():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
-    later = {"projects.read", "projects.manage"}
+    later = {"projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}  # Zeit: 2010_time_tracking
     for role, keys in module.SYSTEM_ROLES.items():
         assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later, role
 

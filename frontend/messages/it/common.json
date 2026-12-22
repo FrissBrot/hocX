@@ -239,7 +239,8 @@
     "accounting": "Contabilità",
     "invoicing": "Fatture",
     "business_partners": "Partner commerciali",
-    "projects": "Progetti"
+    "projects": "Progetti",
+    "time_tracking": "Registrazione del tempo"
   },
   "featureDescriptions": {
     "finance": "Cassa e multe",
@@ -257,7 +258,8 @@
     "accounting": "Contabilità in partita doppia con piano dei conti, giornale e conto annuale",
     "invoicing": "Creare e inviare fatture con QR-fattura e registrare i pagamenti",
     "business_partners": "Dati di base di debitori, creditori, clienti e fornitori",
-    "projects": "Progetti ed eventi con tipo di progetto, responsabile e appuntamenti, attività e verbali collegati"
+    "projects": "Progetti ed eventi con tipo di progetto, responsabile e appuntamenti, attività e verbali collegati",
+    "time_tracking": "Registrazione del tempo sui progetti con attività, tariffe, approvazione e blocco mensile"
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",
