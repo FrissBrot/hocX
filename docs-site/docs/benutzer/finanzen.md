@@ -419,7 +419,7 @@ Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer 
 
 **Zahlungen.** «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».
 
-**Meine Rechnungen.** Jede Person sieht unter **Meine Rechnungen** ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.
+**Meine Rechnungen.** Jede Person sieht unter **Meine Rechnungen** ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile **Rechnung an zahlende Person** mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.
 
 ## Beiträge {#beitraege}
 
@@ -430,15 +430,17 @@ Mit dem Feature **Rechnungen** stellst du in der Kasse unter **Beiträge** die M
 **Rechnungslauf.** Der Assistent führt in vier Schritten:
 
 - **Was.** Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.
-- **Wer.** hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.
-- **Prüfen.** Anzahl, Gesamtsumme und Ausnahmen auf einen Blick.
+- **Wer.** hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Die Spalte **Rechnung an** zeigt, ob die Rechnung an das Mitglied selbst («Mitglied selbst») oder an seinen Zahler geht (Name mit «Zahler»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.
+- **Prüfen.** Anzahl, Gesamtsumme und Ausnahmen auf einen Blick, dazu die Anzahl Rechnungen **an Zahler (z. B. Eltern)**.
 - **Ausstellen und senden.** hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.
 
 Je Geschäftsjahr und Beitragsart erhält eine Person **höchstens eine** Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).
 
 **Sammeldruck.** Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in **ein PDF**. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.
 
-**Beitragsstatus.** In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»).
+**Beitragsstatus.** In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»). Dabei zählen auch Rechnungen, die ein Zahler für die Person erhält.
+
+**Zahler (z. B. Eltern).** Für ein Mitglied lässt sich ein Geschäftspartner als Zahler festlegen; ohne Zahler erhält das Mitglied die Rechnung selbst. Der Rechnungslauf schickt die Beitragsrechnung dann an den Zahler (dessen Adresse bzw. E-Mail entscheidet über den Versand) und nennt das Mitglied in der Position. Auch bei Geschwistern mit denselben Eltern entsteht je Kind eine eigene Rechnung; Betrag und Doppelrechnungs-Schutz bleiben beim Mitglied. Eine Zuordnung gilt erst, wenn die Kasse sie bestätigt hat (Rechte «Finanzen verwalten» und «Geschäftspartner ansehen»); Vorschläge, etwa aus einer Verbindung, wirken vorher nicht. Sind die Eltern nicht erfasst, legt hocX auf Wunsch einen Partner «Eltern von <Kind>» an der Adresse des Kindes an (dafür braucht es zusätzlich «Geschäftspartner verwalten» und «Kontaktdaten ansehen» mit zweitem Faktor). Ändert sich ein Zahler, nachdem du den Lauf geprüft hast, verlangt hocX vor dem Ausstellen eine neue Prüfung. Ein Geschäftspartner, der für Mitglieder zahlt, lässt sich erst archivieren oder löschen, wenn die Zuordnung beendet ist. Eltern ohne Rechnung löscht hocX automatisch 12 Monate, nachdem alle ihre Kinder ausgetreten sind. Die Auswahl des Zahlers in der Oberfläche folgt mit der Ansicht der Geschäftspartner.
 
 ## Bankabgleich {#bankabgleich}
 

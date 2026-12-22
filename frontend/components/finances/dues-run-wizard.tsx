@@ -224,6 +224,7 @@ export function DuesRunWizard({
                 <thead>
                   <tr>
                     <th>{t("dues.colMember")}</th>
+                    <th>{t("dues.colBillTo")}</th>
                     <th>{t("dues.colType")}</th>
                     <th className="num num-end">{t("dues.colMemberAmount", { currency })}</th>
                     <th>{t("dues.colDelivery")}</th>
@@ -234,6 +235,18 @@ export function DuesRunWizard({
                   {items.map((item) => (
                     <tr key={item.id} className={item.excluded ? "dues-row-archived" : undefined}>
                       <td>{item.member_name}</td>
+                      <td>
+                        {item.bill_to_payer && item.bill_to_name ? (
+                          <>
+                            {item.bill_to_name}
+                            <span className="muted"> · {t("dues.billToPayer")}</span>
+                          </>
+                        ) : item.bill_to_payer ? (
+                          t("dues.billToPayer")
+                        ) : (
+                          <span className="muted">{t("dues.billToSelf")}</span>
+                        )}
+                      </td>
                       <td>{item.dues_type_name}</td>
                       <td className="num num-end">
                         <input
@@ -274,6 +287,7 @@ export function DuesRunWizard({
                 <div><dt>{t("dues.reviewEmail")}</dt><dd className="num">{preview.email}</dd></div>
                 <div><dt>{t("dues.reviewPrint")}</dt><dd className="num">{preview.print}</dd></div>
                 <div><dt>{t("dues.reviewNoContact")}</dt><dd className="num">{preview.without_address_email}</dd></div>
+                <div><dt>{t("dues.reviewPayerRouted")}</dt><dd className="num">{preview.payer_routed ?? 0}</dd></div>
                 <div><dt>{t("dues.reviewExcluded")}</dt><dd className="num">{preview.excluded}</dd></div>
               </dl>
               <p className="muted">{t("dues.reviewHint")}</p>

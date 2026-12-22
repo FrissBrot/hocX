@@ -156,7 +156,7 @@ def run_job(db: Session) -> dict[str, int]:
     """Job retention_proposals (täglich): Vorschläge je Mandant, bei auto_apply direkt umsetzen."""
     from app.core.error_log import record_system_error
 
-    result = {"tenants": 0, "proposed": 0, "applied": 0, "failed": 0, "partners_anonymized": 0}
+    result = {"tenants": 0, "proposed": 0, "applied": 0, "failed": 0, "partners_anonymized": 0, "parent_partners_deleted": 0}
     _partner_retention(db, result)
     tenant_ids = list(db.scalars(select(TenantRetentionPolicy.tenant_id)))
     for tenant_id in tenant_ids:
@@ -184,11 +184,13 @@ def _partner_retention(db: Session, result: dict[str, int]) -> None:
     """Geschäftspartner (1.19 GP3, Fristen-Entscheid 22.12.2026): Privatpersonen ohne Rechnung und
     Änderung seit der Finanz-Aufbewahrungsfrist (mindestens 10 Jahre) automatisch anonymisieren - für
     ALLE Mandanten mit Partnern, auch ohne gespeicherte Aufbewahrungsregel (die Frist ist Pflicht).
+    Dazu die 12-Monats-Regel (1.19 GP4): Eltern-Partner ohne Rechnung, deren Kinder alle seit mehr als 12
+    Monaten ausgetreten oder gelöscht sind, werden gelöscht (``partner_payer_service.apply_parent_retention``).
     Kein Vorschlag, kein Knopf (Regel «keine Bereinigungsknöpfe»). Je Mandant eigener Commit."""
     from app.core.error_log import record_system_error
     from app.core.tenant_scope import tenant_scope
     from app.models.partner_entities import BusinessPartner
-    from app.services import business_partner_service
+    from app.services import business_partner_service, partner_payer_service
 
     tenant_ids = list(db.scalars(
         select(BusinessPartner.tenant_id).where(BusinessPartner.anonymized_at.is_(None)).distinct()
@@ -198,6 +200,7 @@ def _partner_retention(db: Session, result: dict[str, int]) -> None:
             years = get_policy(db, tenant_id).finance_years or 10
             with tenant_scope(db, tenant_id):
                 result["partners_anonymized"] += business_partner_service.apply_retention(db, tenant_id, years=years)
+                result["parent_partners_deleted"] += partner_payer_service.apply_parent_retention(db, tenant_id)
                 db.commit()
         except Exception as exc:  # noqa: BLE001 - ein Mandant bricht den Lauf für die anderen nicht ab
             db.rollback()

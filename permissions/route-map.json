@@ -3964,6 +3964,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "DELETE /api/finance/dues/runs/{run_id}": {
@@ -3982,6 +3985,9 @@
       ],
       "features": [
         "invoicing (lesen)"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "POST /api/finance/dues/runs/{run_id}/issue": {
@@ -3991,6 +3997,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "PATCH /api/finance/dues/runs/{run_id}/items/{item_id}": {
@@ -4000,6 +4009,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "POST /api/finance/dues/runs/{run_id}/recompute": {
@@ -4009,6 +4021,9 @@
       ],
       "features": [
         "invoicing"
+      ],
+      "branches": [
+        "partners.read"
       ]
     },
     "GET /api/finance/dues/types": {
@@ -4512,6 +4527,65 @@
       "handler": "finance_ledger.ledger_balances",
       "requires": [
         "finances.read"
+      ]
+    },
+    "GET /api/finance/payers": {
+      "handler": "finance_payers.list_payer_links",
+      "requires": [
+        "finances.read",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)",
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/payers": {
+      "handler": "finance_payers.assign_payer",
+      "requires": [
+        "finances.manage",
+        "partners.read"
+      ],
+      "requires_if": [
+        "participants.contact_details",
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/payers/{link_id}/confirm": {
+      "handler": "finance_payers.confirm_payer",
+      "requires": [
+        "finances.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/payers/{link_id}/end": {
+      "handler": "finance_payers.end_payer",
+      "requires": [
+        "finances.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/payers/{link_id}/reject": {
+      "handler": "finance_payers.reject_payer",
+      "requires": [
+        "finances.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing"
       ]
     },
     "GET /api/finance/payment-orders": {

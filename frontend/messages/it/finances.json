@@ -1452,7 +1452,9 @@
     "colPaidOn": "Pagata il",
     "colPdf": "PDF",
     "empty": "Non hai fatture.",
-    "downloadPdf": "Fattura QR (PDF)"
+    "downloadPdf": "Fattura QR (PDF)",
+    "payerInvoice": "Fattura alla persona che paga",
+    "payerInvoiceHint": "Questa fattura è indirizzata alla persona che paga per te. Vedi solo se è aperta o pagata."
   },
   "dues": {
     "lead": "Gestire i tipi di contributo ed emettere i contributi dei membri come fatture con una serie di fatturazione.",
@@ -1552,6 +1554,9 @@
     "followupHelp": "Solo per una seconda serie volontaria nello stesso anno.",
     "whoLead": "Escludi persone o adegua l'importo. I membri senza e-mail sono coperti dalla stampa collettiva.",
     "colMember": "Membro",
+    "colBillTo": "Fattura a",
+    "billToPayer": "pagatore",
+    "billToSelf": "membro",
     "colType": "Tipo di contributo",
     "colMemberAmount": "Importo ({currency})",
     "colDelivery": "Invio",
@@ -1567,6 +1572,7 @@
     "reviewEmail": "per e-mail",
     "reviewPrint": "solo stampa",
     "reviewNoContact": "senza indirizzo né e-mail",
+    "reviewPayerRouted": "a un pagatore (p. es. genitori)",
     "reviewExcluded": "esclusi",
     "reviewHint": "L'emissione crea le fatture in background; l'invio per e-mail è automatico.",
     "issueConfirm": "Emettere e inviare {count} fatture per un totale di {sum}?",

@@ -231,7 +231,8 @@
     "mfa_reset_second_admin_available": "Diese Organisation hat eine weitere Person mit Admin-Rechten. Sie setzt den Zugang zurück.",
     "support_reset_required": "Für dieses Konto gilt die Passkey-Pflicht. Plane die Rücksetzung mit Grund und Prüfvermerk.",
     "passkey_reset_not_pending": "Für dieses Konto steht keine Neueinrichtung an.",
-    "support_reset_reason_required": "Grund und Prüfvermerk sind Pflicht."
+    "support_reset_reason_required": "Grund und Prüfvermerk sind Pflicht.",
+    "participant_open_invoices": "Löschen nicht möglich: Es gibt noch offene Rechnungen für diese Person (auch solche, die für sie an einen Zahler gingen). Lösche erst, wenn sie bezahlt, storniert oder gutgeschrieben sind."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",

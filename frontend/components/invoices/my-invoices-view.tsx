@@ -12,7 +12,7 @@ import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { MyInvoice } from "@/types/api";
 
 function isOverdue(invoice: MyInvoice): boolean {
-  if (!invoice.due_date || invoice.open_rappen <= 0) return false;
+  if (!invoice.due_date || invoice.open_rappen == null || invoice.open_rappen <= 0) return false;
   if (invoice.status !== "issued" && invoice.status !== "partially_paid") return false;
   return invoice.due_date < new Date().toISOString().slice(0, 10);
 }
@@ -62,7 +62,9 @@ export function MyInvoicesTable({ invoices }: { invoices: MyInvoice[] }) {
       >
         {invoices.map((invoice) => (
           <tr key={invoice.id}>
-            <td>{invoice.number ?? "–"}</td>
+            <td>
+              {invoice.concerns_only ? <span className="muted" title={t("myInvoices.payerInvoiceHint")}>{t("myInvoices.payerInvoice")}</span> : invoice.number ?? "–"}
+            </td>
             <td>
               <InvoiceStatusBadge status={invoice.status} overdue={isOverdue(invoice)} />
             </td>
@@ -71,9 +73,13 @@ export function MyInvoicesTable({ invoices }: { invoices: MyInvoice[] }) {
             <td className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</td>
             <td className="num">{invoice.paid_on ? formatDate(invoice.paid_on) : "–"}</td>
             <td>
-              <button type="button" className="button-secondary button-ghost" onClick={() => download(invoice)}>
-                {t("myInvoices.downloadPdf")}
-              </button>
+              {invoice.concerns_only ? (
+                "–"
+              ) : (
+                <button type="button" className="button-secondary button-ghost" onClick={() => download(invoice)}>
+                  {t("myInvoices.downloadPdf")}
+                </button>
+              )}
             </td>
           </tr>
         ))}
@@ -99,32 +105,38 @@ export function MyInvoicesCards({ invoices }: { invoices: MyInvoice[] }) {
           {invoices.map((invoice) => (
             <li key={invoice.id} className="card my-invoice-card">
               <div className="my-invoice-card-head">
-                <span className="num">{invoice.number ?? "–"}</span>
+                <span className="num">{invoice.concerns_only ? t("myInvoices.payerInvoice") : invoice.number ?? "–"}</span>
                 <InvoiceStatusBadge status={invoice.status} overdue={isOverdue(invoice)} />
               </div>
-              <dl className="my-invoice-card-meta">
-                <div>
-                  <dt>{t("invoices.colTotal")}</dt>
-                  <dd className="num">{money(invoice.total_rappen, invoice.currency)}</dd>
-                </div>
-                <div>
-                  <dt>{t("invoices.colOpen")}</dt>
-                  <dd className="num">{money(invoice.open_rappen, invoice.currency)}</dd>
-                </div>
-                <div>
-                  <dt>{t("invoices.colDue")}</dt>
-                  <dd className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</dd>
-                </div>
-                {invoice.paid_on ? (
+              {invoice.concerns_only ? (
+                <p className="muted">{t("myInvoices.payerInvoiceHint")}</p>
+              ) : (
+                <dl className="my-invoice-card-meta">
                   <div>
-                    <dt>{t("myInvoices.colPaidOn")}</dt>
-                    <dd className="num">{formatDate(invoice.paid_on)}</dd>
+                    <dt>{t("invoices.colTotal")}</dt>
+                    <dd className="num">{money(invoice.total_rappen, invoice.currency)}</dd>
                   </div>
-                ) : null}
-              </dl>
-              <button type="button" className="button-secondary" onClick={() => download(invoice)}>
-                {t("myInvoices.downloadPdf")}
-              </button>
+                  <div>
+                    <dt>{t("invoices.colOpen")}</dt>
+                    <dd className="num">{money(invoice.open_rappen, invoice.currency)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("invoices.colDue")}</dt>
+                    <dd className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</dd>
+                  </div>
+                  {invoice.paid_on ? (
+                    <div>
+                      <dt>{t("myInvoices.colPaidOn")}</dt>
+                      <dd className="num">{formatDate(invoice.paid_on)}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              )}
+              {invoice.concerns_only ? null : (
+                <button type="button" className="button-secondary" onClick={() => download(invoice)}>
+                  {t("myInvoices.downloadPdf")}
+                </button>
+              )}
             </li>
           ))}
         </ul>

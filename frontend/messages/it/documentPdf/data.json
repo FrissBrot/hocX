@@ -236,6 +236,7 @@
       "business_partner": "Partner commerciale",
       "partner_links": "Partner commerciale – collegamenti",
       "projects": "Progetti",
+      "payer_links": "Assegnazioni del pagatore",
       "time_entries": "Registrazioni del tempo"
     },
     "col": {
@@ -376,6 +377,10 @@
       "iban": "IBAN",
       "archived_at": "Archiviato il",
       "start_date": "Inizio",
+      "direction": "Direzione",
+      "other": "Controparte",
+      "valid_from": "Valido dal",
+      "valid_to": "Valido fino al",
       "project": "Progetto",
       "activity": "Attività",
       "minutes": "Minuti",

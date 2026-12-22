@@ -3688,6 +3688,9 @@ class DuesRunItem(Base):
     is_followup: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="SET NULL"))
     delivery: Mapped[str | None] = mapped_column(Text)
+    # Aufgelöster Zahler (1.19 GP4, Migration 2020): Geschäftspartner, an den die Rechnung geht (NULL =
+    # Mitglied selbst). In der Vorschau eingefroren, Teil des Vorschau-Hashs; mandantengleicher FK.
+    payer_partner_id: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 

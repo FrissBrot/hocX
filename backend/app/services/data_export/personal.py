@@ -218,13 +218,22 @@ def collect(
     # zusteht, in der eigenen Auskunft. Entwürfe (noch nicht ausgestellt) gehören nicht hinein.
     # Seit 1.19 (GP3) über die eine Regel «Rechnung gehört zu dieser Person» (invoice_service.concerns_person):
     # betrifft sie (subject/recipient) oder ist an ihren Mitglieds-Partner adressiert (sie zahlt).
+    # Seit 1.19 GP4 (Entscheid E3 a): Rechnungen, die die Person nur *betreffen* (ein Zahler erhält sie,
+    # z. B. die Eltern), erscheinen nur mit Ausstelldatum und Stand offen/bezahlt - ohne Nummer, Betrag,
+    # Referenz, Zahlungen und Erinnerungen (das sind Vorgänge des Zahlers). Voll nur, was an sie adressiert ist.
     from sqlalchemy import select as sa_select
 
     from app.models.entities import Invoice as InvoiceModel
-    from app.services.invoice_service import concerns_person
+    from app.services.invoice_service import addressed_to_person, concerns_person
 
     own_invoice_ids = list(db.scalars(
-        sa_select(InvoiceModel.id).where(concerns_person(tenant_id, pid), InvoiceModel.status != "draft")
+        sa_select(InvoiceModel.id).where(addressed_to_person(tenant_id, pid), InvoiceModel.status != "draft")
+    ))
+    concerning = list(db.execute(
+        sa_select(InvoiceModel.issue_date, InvoiceModel.status, InvoiceModel.currency).where(
+            concerns_person(tenant_id, pid), ~addressed_to_person(tenant_id, pid),
+            InvoiceModel.status.in_(("issued", "partially_paid", "paid")),
+        ).order_by(InvoiceModel.issue_date, InvoiceModel.id)
     ))
     invoice_params = {**params, "ids": own_invoice_ids}
     data["invoices"] = [
@@ -237,6 +246,10 @@ def collect(
             FROM invoice WHERE tenant_id = :tenant_id AND id = ANY(:ids)
             ORDER BY issue_date NULLS LAST, id
         """, invoice_params)
+    ] + [
+        {"number": None, "issue_date": issue_date, "due_date": None, "total": None, "paid": None, "currency": currency,
+         "status": "paid" if status == "paid" else "issued", "reference": None}
+        for issue_date, status, currency in concerning
     ]
     data["invoice_payments"] = [
         {"number": r["number"], "paid_on": r["paid_on"],
@@ -261,6 +274,11 @@ def collect(
     from app.services.business_partner_service import member_partner_rows
 
     data["business_partner"] = member_partner_rows(db, tenant_id, pid)
+    # Zahler-Zuordnungen (1.19 GP4): wer für die Person zahlt (nur Partnernummer, keine Daten Dritter) und
+    # für wen sie als Geschäftspartner zahlt
+    from app.services.partner_payer_service import disclosure_rows_for_member
+
+    data["payer_links"] = disclosure_rows_for_member(db, tenant_id, pid)
 
     # Projekte (1.19 P1), die die Person leitet oder stellvertritt (ohne Beschreibung: kann Dritte nennen)
     from app.services.project_service import person_rows as project_person_rows
@@ -763,6 +781,7 @@ _SECTIONS: dict[str, list[str]] = {
     "fines": ["protocol", "date", "type", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
     "business_partner": ["number", "roles", "status", "iban", "note", "created_at"],
+    "payer_links": ["direction", "other", "status", "source", "valid_from", "valid_to"],
     "projects": ["number", "title", "role", "status", "start_date", "end_date"],
     "time_entries": ["date", "project", "activity", "minutes", "rounded_minutes", "billable", "status", "description"],
     "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],

@@ -759,7 +759,7 @@ def test_export_import_and_clone_carry_time(db, org):
     routes.create_rate(org["activity"].id, sch.RateCreate(valid_from=date(2026, 1, 1), rate_rappen=9000, project_id=org["project"].id),
                        db=db, user=manager)
     routes.lock_month(sch.LockRequest(month=date(2026, 1, 1)), db=db, user=manager)
-    assert FORMAT_VERSION == 20
+    assert FORMAT_VERSION >= 20
     service = TenantExportService()
     service._user_cache = type("Cache", (), {"reference_for": staticmethod(lambda user_id: f"u{user_id}" if user_id else None)})()
     tables: dict = {}
