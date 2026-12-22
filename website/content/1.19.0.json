@@ -21,6 +21,20 @@
         "fr": "La recherche trouve désormais aussi des mots dans les fichiers : texte des PDF et fichiers Office, et texte reconnu dans les PDF numérisés et les images des fichiers et dépôts. La reconnaissance s’exécute localement sur le serveur de hocX, sans service externe ; les fichiers existants sont lus peu à peu. Seuls les fichiers que l’on peut ouvrir apparaissent.",
         "it": "La ricerca trova ora anche parole nel contenuto dei file: testo di PDF e file Office, nonché testo riconosciuto nei PDF scansionati e nelle immagini di file e consegne. Il riconoscimento del testo avviene localmente sul server di hocX, senza servizi esterni; i file esistenti vengono letti man mano dopo l’aggiornamento. Compaiono solo i file che si è autorizzati ad aprire."
       }
+    },
+    {
+      "title": {
+        "de": "Belege automatisch zuschneiden",
+        "en": "Automatic receipt cropping",
+        "fr": "Recadrage automatique des justificatifs",
+        "it": "Ritaglio automatico delle ricevute"
+      },
+      "text": {
+        "de": "Bei fotografierten Belegen und Seiten erkennt hocX den Rand, richtet das Bild gerade und schneidet es für die Texterkennung zu. Das Original bleibt unverändert; den Vorschlag übernimmt oder verwirft man in der Foto-Ansicht.",
+        "en": "For photographed receipts and pages, hocX detects the edges, straightens the image and crops it for text recognition. The original stays unchanged; you accept or discard the suggestion in the photo view.",
+        "fr": "Pour les justificatifs et pages photographiés, hocX détecte les bords, redresse l’image et la recadre pour la reconnaissance de texte. L’original reste inchangé ; on accepte ou rejette la proposition dans la vue photo.",
+        "it": "Per ricevute e pagine fotografate, hocX rileva i bordi, raddrizza l’immagine e la ritaglia per il riconoscimento del testo. L’originale resta invariato; la proposta si accetta o si scarta nella vista foto."
+      }
     }
   ]
 }

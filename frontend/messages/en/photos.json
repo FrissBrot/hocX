@@ -689,6 +689,23 @@
       "placeholder": "+ Search term",
       "hint": "Only used for search, never displayed. Enter or comma separates.",
       "loadError": "The search terms could not be loaded."
+    },
+    "crop": {
+      "title": "Suggested crop",
+      "hint": "For text recognition, hocX detected the edges, straightened the image and cropped it. The original stays unchanged.",
+      "processing": "The text is being read again …",
+      "previewAlt": "Cropped and straightened image",
+      "accept": "Accept",
+      "reject": "Discard",
+      "accepted": "Crop accepted",
+      "rejected": "Crop discarded – the text is read again from the whole image",
+      "error": "The crop could not be saved.",
+      "status": {
+        "proposed": "Suggestion",
+        "accepted": "Accepted",
+        "adjusted": "Adjusted",
+        "rejected": "Discarded"
+      }
     }
   },
   "dateMarker": {
