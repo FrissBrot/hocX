@@ -52,7 +52,9 @@ jobs:
           for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
             out="$RUNNER_TEMP/audit/pip-$(echo "$requirements" | tr '/' '_').json"
             # Exit 1 = Funde: gewollt, das Ergebnis geht ins SARIF.
-            pip-audit -r "$requirements" --disable-pip --require-hashes -f json --progress-spinner off > "$out" || true
+            # Begründete Ausnahme wie in ci.yml (dependency-audit), SECURITY-RULES 5.3 - bei neuer Pillow-Version entfernen:
+            # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, ohne Fix): nur ImageMath-Division/Modulo, von hocX nicht genutzt.
+            pip-audit -r "$requirements" --disable-pip --require-hashes --ignore-vuln GHSA-rr9w-vmjp-9cg9 -f json --progress-spinner off > "$out" || true
             # Leere/fehlerhafte Ausgabe (Netz, Registry) ist kein «keine Funde»: Lauf rot, kein Upload,
             # sonst schlösse ein leeres SARIF die offenen Alerts.
             python3 -c 'import json,sys; assert "dependencies" in json.load(open(sys.argv[1]))' "$out" \
