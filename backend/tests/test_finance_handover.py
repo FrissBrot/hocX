@@ -472,3 +472,23 @@ def test_drift_detected_for_a_backdated_booking_on_an_account_added_after_snapsh
     _flush_triggers(db)
     fresh = routes.get_handover(created.id, db=db, user=admin)
     assert fresh.has_drift is True
+
+
+def test_route_read_only_finance_still_lists_and_reads_handovers(db):
+    """Abo «nur noch lesend» (Downgrade): Lesen bleibt erlaubt (permissions/features.json), also auch
+    die Übergabeliste und -details; Schreiben bleibt gesperrt."""
+    import dataclasses
+
+    tenant, admin, book = _setup(db)
+    make_finance_account(db, tenant.id, "Kasse", book_id=book.id)
+    created = routes.create_handover(HandoverCreate(as_of_date=TODAY), book=None, db=db, user=admin)
+    _flush_triggers(db)
+    read_only = dataclasses.replace(
+        admin, current_tenant_features=frozenset(admin.current_tenant_features - {"finance"}),
+        current_tenant_read_only_features=frozenset({"finance"}),
+    )
+    assert any(item.id == created.id for item in routes.list_handovers(book=None, db=db, user=read_only))
+    assert routes.get_handover(created.id, db=db, user=read_only).id == created.id
+    with pytest.raises(HTTPException) as blocked:
+        routes.update_note(created.id, HandoverNoteUpdate(note="x"), db=db, user=read_only)
+    assert blocked.value.status_code == 403
