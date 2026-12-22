@@ -238,7 +238,8 @@
     "assistant": "KI-Assistent",
     "accounting": "Buchhaltung",
     "invoicing": "Rechnungen",
-    "business_partners": "Geschäftspartner"
+    "business_partners": "Geschäftspartner",
+    "projects": "Projekte"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -255,7 +256,8 @@
     "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation.",
     "accounting": "Doppelte Buchhaltung mit Kontenrahmen, Journal und Jahresrechnung",
     "invoicing": "Rechnungen mit QR-Zahlteil erstellen, versenden und Zahlungen erfassen",
-    "business_partners": "Stammsatz für Debitoren, Kreditoren, Kunden und Lieferanten"
+    "business_partners": "Stammsatz für Debitoren, Kreditoren, Kunden und Lieferanten",
+    "projects": "Projekte und Anlässe mit Projektart, Leitung und verknüpften Terminen, Pendenzen und Protokollen"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",

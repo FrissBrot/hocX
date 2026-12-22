@@ -5914,6 +5914,216 @@
         "settings.manage"
       ]
     },
+    "GET /api/project-types": {
+      "handler": "projects.list_project_types",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
+    "POST /api/project-types": {
+      "handler": "projects.create_project_type",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "DELETE /api/project-types/{type_id}": {
+      "handler": "projects.delete_project_type",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "PUT /api/project-types/{type_id}": {
+      "handler": "projects.update_project_type",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "POST /api/project-types/{type_id}/archive": {
+      "handler": "projects.archive_project_type",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "POST /api/project-types/{type_id}/restore": {
+      "handler": "projects.restore_project_type",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "GET /api/projects": {
+      "handler": "projects.list_projects",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/projects": {
+      "handler": "projects.create_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "DELETE /api/projects/{project_id}": {
+      "handler": "projects.delete_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "GET /api/projects/{project_id}": {
+      "handler": "projects.get_project",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "PUT /api/projects/{project_id}": {
+      "handler": "projects.update_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/projects/{project_id}/archive": {
+      "handler": "projects.archive_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/projects/{project_id}/cancel": {
+      "handler": "projects.cancel_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/projects/{project_id}/close": {
+      "handler": "projects.close_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "GET /api/projects/{project_id}/links": {
+      "handler": "projects.list_project_links",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
+    "POST /api/projects/{project_id}/links": {
+      "handler": "projects.link_project_item",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/links/{kind}/{item_id}": {
+      "handler": "projects.unlink_project_item",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "POST /api/projects/{project_id}/reopen": {
+      "handler": "projects.reopen_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "POST /api/projects/{project_id}/restore": {
+      "handler": "projects.restore_project",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
+    "PUT /api/projects/{project_id}/status": {
+      "handler": "projects.set_project_status",
+      "requires": [
+        "projects.manage"
+      ],
+      "features": [
+        "projects"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
     "DELETE /api/protocol-element-blocks/{protocol_element_block_id}": {
       "handler": "protocol_elements.delete_protocol_element_block",
       "requires": [

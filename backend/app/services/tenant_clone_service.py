@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import functools
 import logging
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -87,6 +88,11 @@ _ALWAYS_EXCLUDE = {"id", "public_id", "created_at", "updated_at"}
 _logger = logging.getLogger(__name__)
 
 
+# Projekte (1.19 P1): alte -> neue project.id je Klonlauf. Ohne Eintrag (Struktur-Klon, unbekanntes
+# Projekt) fällt die Verknüpfung weg - nie zeigt ein Klon auf ein Projekt des Originals.
+_PROJECT_MAP: ContextVar[dict[int, int] | None] = ContextVar("clone_project_map", default=None)
+
+
 @functools.lru_cache(maxsize=None)
 def _user_reference_columns(model: type) -> frozenset[str]:
     """Columns of `model` that point at app_user (created_by, assigned_user_id, ...)."""
@@ -113,6 +119,8 @@ def _copy_row(source: Any, overrides: dict[str, Any] | None = None) -> Any:
         for column in mapper.columns
         if column.key not in _ALWAYS_EXCLUDE and column.computed is None
     }
+    if "project_id" in values:
+        values["project_id"] = (_PROJECT_MAP.get() or {}).get(values["project_id"])
     if issubclass(model, PublicationMixin):
         # Veröffentlichen ist ein bewusster Schritt (K9): ein Klon ist nie veröffentlicht
         values["published_at"] = None
@@ -159,6 +167,7 @@ class TenantCloneService:
         `self._partial_tenant_id` as soon as the new tenant row exists, so this can tear
         everything written so far back down (cascade) before the error propagates."""
         self._partial_tenant_id: int | None = None
+        project_token = _PROJECT_MAP.set({})
         try:
             return impl(db, source_tenant_id, new_name)
         except Exception as exc:
@@ -169,6 +178,8 @@ class TenantCloneService:
 
                 AdminTenantService().cleanup_partial_tenant(db, self._partial_tenant_id, original=exc)
             raise
+        finally:
+            _PROJECT_MAP.reset(project_token)
 
     def _clone_structure_impl(self, db: Session, source_tenant_id: int, new_name: str) -> Tenant:
         source = db.get(Tenant, source_tenant_id)
@@ -184,6 +195,8 @@ class TenantCloneService:
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
         # Kreise (1.15, K2) vor den Vorlagen (Standard-Lesekreis); ohne Personen nur Rollen-Mitglieder
         self._circle_map = self._clone_circles(db, source.id, new_tenant.id, participant_map={})
+        # Projektarten (1.19 P1) sind Konfiguration; Projekte selbst nicht (Struktur-Klon)
+        self._clone_project_types(db, source.id, new_tenant.id)
         # Cloned before element_definitions/templates (mirrors _clone_full_impl's ordering)
         # and its returned id map threaded through both, instead of the empty dict used
         # here before this fix (audit finding, 2026-08-25) - element/template
@@ -243,6 +256,9 @@ class TenantCloneService:
         participant_map = self._clone_participants(db, source.id, new_tenant.id)
         # Kreise (1.15, K2) vor Vorlagen und Protokollen (Standard- bzw. Lesekreis)
         self._circle_map = self._clone_circles(db, source.id, new_tenant.id, participant_map=participant_map)
+        # Projekte (1.19 P1) nach Personen/Partnern/Kreisen, vor allem, was ein project_id trägt
+        self._clone_projects(db, source.id, new_tenant.id, participant_map=participant_map,
+                             type_map=self._clone_project_types(db, source.id, new_tenant.id))
         cycle_config_map = self._clone_cycle_configs(db, source.id, new_tenant.id)
         self._clone_document_brands(db, source.id, new_tenant.id)
         self._clone_organization_details(db, source.id, new_tenant.id)
@@ -873,9 +889,60 @@ class TenantCloneService:
             db.add(new_row)
             db.flush()
             partner_map[row.id] = new_row.id
+        self._partner_map = partner_map
         for role in db.scalars(select(BusinessPartnerRole).where(BusinessPartnerRole.tenant_id == source_tenant_id)).all():
             if role.partner_id in partner_map:
                 db.add(BusinessPartnerRole(tenant_id=new_tenant_id, partner_id=partner_map[role.partner_id], role=role.role))
+        db.commit()
+
+    def _clone_project_types(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> dict[int, int]:
+        """Projektarten (1.19 P1). Die mitgelieferten legt der Mandanten-Trigger schon an: sie übernehmen die
+        Einstellungen des Originals; eigene Arten werden kopiert. Standard-Kreis nur mit Gegenstück."""
+        from app.models.project_entities import ProjectType
+
+        existing = {row.system_key: row for row in db.scalars(select(ProjectType).where(ProjectType.tenant_id == new_tenant_id))
+                    if row.system_key is not None}
+        type_map: dict[int, int] = {}
+        for row in db.scalars(select(ProjectType).where(ProjectType.tenant_id == source_tenant_id).order_by(ProjectType.id)).all():
+            settings_values = {
+                "name": row.name, "term": row.term, "tabs": list(row.tabs or []), "time_enabled": row.time_enabled,
+                "approval_required": row.approval_required, "project_required_for_time": row.project_required_for_time,
+                # Ohne Gegenstück abbrechen: neue Projekte der Art wären sonst ohne Kreis (Security-Review P1 L3)
+                "default_circle_id": self._mapped_circle(row.default_circle_id),
+                "sort_index": row.sort_index, "archived_at": row.archived_at,
+            }
+            target = existing.get(row.system_key) if row.system_key is not None else None
+            if target is None:
+                target = _copy_row(row, {"tenant_id": new_tenant_id, "lock_version": 1, **settings_values})
+                db.add(target)
+            else:
+                for key, value in settings_values.items():
+                    setattr(target, key, value)
+            db.flush()
+            type_map[row.id] = target.id
+        db.commit()
+        return type_map
+
+    def _clone_projects(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int],
+                        type_map: dict[int, int]) -> None:
+        """Projekte (1.19 P1) mit Nummer; Leitung/Stellvertretung nur mit geklonter Person, Partner nur mit
+        geklontem Partner. Ein Projekt mit Kreis ohne Gegenstück bricht ab (sonst sähen es alle)."""
+        from app.models.project_entities import Project
+
+        project_map = _PROJECT_MAP.get()
+        partners = getattr(self, "_partner_map", {})
+        for row in db.scalars(select(Project).where(Project.tenant_id == source_tenant_id).order_by(Project.id)).all():
+            new_row = _copy_row(row, {
+                "tenant_id": new_tenant_id, "project_type_id": type_map[row.project_type_id], "lock_version": 1,
+                "leader_user_id": participant_map.get(row.leader_user_id) if row.leader_user_id else None,
+                "deputy_user_id": participant_map.get(row.deputy_user_id) if row.deputy_user_id else None,
+                "partner_id": partners.get(row.partner_id) if row.partner_id else None,
+                "circle_id": self._mapped_circle(row.circle_id),
+            })
+            db.add(new_row)
+            db.flush()
+            if project_map is not None:
+                project_map[row.id] = new_row.id
         db.commit()
 
     def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:

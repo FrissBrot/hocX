@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1248 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 830
+- Routen gesamt: 1268 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 850
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 51
@@ -844,6 +844,26 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/places/sources` | files.read oder photos.read |
 | `GET /api/privacy-settings` | settings.manage |
 | `PATCH /api/privacy-settings` | settings.manage |
+| `GET /api/project-types` | projects.read · Feature projects (lesen) |
+| `POST /api/project-types` | projects.manage · Feature projects |
+| `DELETE /api/project-types/{type_id}` | projects.manage · Feature projects |
+| `PUT /api/project-types/{type_id}` | projects.manage · Feature projects |
+| `POST /api/project-types/{type_id}/archive` | projects.manage · Feature projects |
+| `POST /api/project-types/{type_id}/restore` | projects.manage · Feature projects |
+| `GET /api/projects` | projects.read · Feature projects (lesen) |
+| `POST /api/projects` | projects.manage · Feature projects |
+| `DELETE /api/projects/{project_id}` | projects.manage · Feature projects |
+| `GET /api/projects/{project_id}` | projects.read · Feature projects (lesen) |
+| `PUT /api/projects/{project_id}` | projects.manage · Feature projects |
+| `POST /api/projects/{project_id}/archive` | projects.manage · Feature projects |
+| `POST /api/projects/{project_id}/cancel` | projects.manage · Feature projects |
+| `POST /api/projects/{project_id}/close` | projects.manage · Feature projects |
+| `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
+| `POST /api/projects/{project_id}/links` | projects.read · Feature projects |
+| `DELETE /api/projects/{project_id}/links/{kind}/{item_id}` | projects.read · Feature projects |
+| `POST /api/projects/{project_id}/reopen` | projects.manage · Feature projects |
+| `POST /api/projects/{project_id}/restore` | projects.manage · Feature projects |
+| `PUT /api/projects/{project_id}/status` | projects.manage · Feature projects |
 | `DELETE /api/protocol-element-blocks/{protocol_element_block_id}` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/attendance/{participant_id}` | meetings.edit |

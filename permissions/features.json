@@ -1,6 +1,6 @@
 {
   "_comment": "Einzige Quelle der buchbaren Produkt-Features (Entitlements). Generiert backend/app/core/features_generated.py und frontend/lib/features.generated.ts via python3 scripts/sync-feature-catalog.py. Hintergrund: docs/FEATURE_ENTITLEMENT_ARCHITECTURE.md. module = Produktmodul (docs/PRODUCT_MODULE_ARCHITECTURE.md); downgrade = Verhalten, wenn das Feature beim Planwechsel wegfällt: read_only (Daten lesbar, Änderungen gesperrt) oder blocked (Feature aus, z. B. Domain-Routing); read_permissions = Berechtigungen, die im Zustand read_only weiter gelten; requires = Features, die zusätzlich gebucht sein müssen.",
-  "modules": ["meetings", "people", "documents", "finance", "media", "submissions", "administration"],
+  "modules": ["meetings", "people", "projects", "documents", "finance", "media", "submissions", "administration"],
   "features": [
     {"code": "finance", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": []},
     {"code": "abgabebox", "module": "submissions", "downgrade": "read_only", "read_permissions": ["submissions.read"], "requires": []},
@@ -13,6 +13,7 @@
     {"code": "fines", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
     {"code": "todo_fines", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance", "fines"]},
     {"code": "accounting", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
+    {"code": "projects", "module": "projects", "downgrade": "read_only", "read_permissions": ["projects.read"], "requires": []},
     {"code": "business_partners", "module": "finance", "downgrade": "read_only", "read_permissions": ["partners.read"], "requires": []},
     {"code": "invoicing", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
     {"code": "claude_access", "module": "administration", "downgrade": "blocked", "read_permissions": [], "requires": []},

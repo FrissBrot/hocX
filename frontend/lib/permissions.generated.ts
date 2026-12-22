@@ -1,9 +1,9 @@
 // GENERATED FILE - do not edit by hand. Source of truth: permissions/catalog.json (repo root).
 // Regenerate with: python3 scripts/sync-permission-catalog.py
 
-export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "attendance.manage" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.contact_details" | "participants.export" | "finances.read" | "finances.manage" | "finances.close" | "fines.manage" | "partners.read" | "partners.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "reading_circles.manage" | "data.export" | "history.edit" | "assistant.use" | "assistant.data";
-export type PermissionArea = "meetings" | "templates" | "participants" | "finances" | "reports" | "files" | "submissions" | "administration";
-export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "fines" | "todo_fines" | "accounting" | "business_partners" | "invoicing" | "claude_access" | "assistant";
+export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "attendance.manage" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.contact_details" | "participants.export" | "finances.read" | "finances.manage" | "finances.close" | "fines.manage" | "partners.read" | "partners.manage" | "projects.read" | "projects.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "reading_circles.manage" | "data.export" | "history.edit" | "assistant.use" | "assistant.data";
+export type PermissionArea = "meetings" | "templates" | "participants" | "finances" | "projects" | "reports" | "files" | "submissions" | "administration";
+export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "fines" | "todo_fines" | "accounting" | "projects" | "business_partners" | "invoicing" | "claude_access" | "assistant";
 export type SystemRoleKey = "admin" | "president" | "writer" | "kassier" | "reader";
 export type PermissionScope = "all" | "assigned";
 
@@ -17,7 +17,7 @@ export type PermissionInfo = {
   scopes: PermissionScope[];
 };
 
-export const PERMISSION_AREAS: readonly PermissionArea[] = ["meetings", "templates", "participants", "finances", "reports", "files", "submissions", "administration"];
+export const PERMISSION_AREAS: readonly PermissionArea[] = ["meetings", "templates", "participants", "finances", "projects", "reports", "files", "submissions", "administration"];
 
 export const PERMISSIONS: readonly PermissionInfo[] = [
   { key: "meetings.read", area: "meetings", feature: null, requiresMfa: false, implies: [], scopes: [] },
@@ -40,6 +40,8 @@ export const PERMISSIONS: readonly PermissionInfo[] = [
   { key: "fines.manage", area: "finances", feature: "fines", requiresMfa: false, implies: ["finances.read"], scopes: [] },
   { key: "partners.read", area: "finances", feature: "business_partners", requiresMfa: false, implies: [], scopes: [] },
   { key: "partners.manage", area: "finances", feature: "business_partners", requiresMfa: false, implies: ["partners.read"], scopes: [] },
+  { key: "projects.read", area: "projects", feature: "projects", requiresMfa: false, implies: [], scopes: [] },
+  { key: "projects.manage", area: "projects", feature: "projects", requiresMfa: false, implies: ["projects.read"], scopes: [] },
   { key: "reports.personal", area: "reports", feature: null, requiresMfa: false, implies: [], scopes: [] },
   { key: "files.read", area: "files", feature: null, requiresMfa: false, implies: [], scopes: [] },
   { key: "files.manage", area: "files", feature: null, requiresMfa: false, implies: ["files.read"], scopes: [] },
@@ -69,8 +71,8 @@ export const SYSTEM_ROLE_KEYS: readonly SystemRoleKey[] = ["admin", "president",
 
 export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly PermissionKey[]>> = {
   admin: PERMISSION_KEYS,
-  president: ["meetings.read", "meetings.read_drafts", "meetings.approve", "todos.complete_own", "todos.read_all", "participants.read", "participants.contacts", "finances.read", "reports.personal", "files.read", "photos.read", "submissions.read", "assistant.use", "assistant.data", "attendance.manage", "partners.read"],
-  writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage", "assistant.use", "assistant.data", "attendance.manage"],
+  president: ["meetings.read", "meetings.read_drafts", "meetings.approve", "todos.complete_own", "todos.read_all", "participants.read", "participants.contacts", "finances.read", "reports.personal", "files.read", "photos.read", "submissions.read", "assistant.use", "assistant.data", "attendance.manage", "partners.read", "projects.read", "projects.manage"],
+  writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage", "assistant.use", "assistant.data", "attendance.manage", "projects.read", "projects.manage"],
   kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read", "assistant.use", "assistant.data", "partners.read", "partners.manage"],
   reader: ["meetings.read", "todos.complete_own", "assistant.use", "assistant.data"],
 };

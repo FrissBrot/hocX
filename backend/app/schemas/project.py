@@ -1,0 +1,207 @@
+"""Schemas des Projekt-Kerns (1.19 P1). Fachliche Prüfung/Normalisierung im Dienst (project_service)."""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+ProjectStatus = Literal["planned", "active", "paused", "closed", "cancelled"]
+OpenStatus = Literal["planned", "active", "paused"]
+BillingMode = Literal["none", "effort"]
+ProjectTerm = Literal["event", "project", "order", "mandate"]
+LinkKindName = Literal["event", "protocol", "template", "todo", "submission", "album", "file"]
+
+
+class ProjectFields(BaseModel):
+    """Felder eines Projekts. Nur gesetzte Felder zählen (``changes``); ``None`` = leeren."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, max_length=400)
+    type_id: uuid.UUID | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    leader_id: uuid.UUID | None = None
+    deputy_id: uuid.UUID | None = None
+    partner_id: uuid.UUID | None = None
+    location: str | None = Field(default=None, max_length=400)
+    description: str | None = Field(default=None, max_length=8000)
+    tags: list[str] | None = Field(default=None, max_length=40)
+    circle_id: uuid.UUID | None = None
+    classification: int | None = Field(default=None, ge=0, le=2)
+    billing_mode: BillingMode | None = None
+    budget_minutes: int | None = Field(default=None, ge=0)
+    budget_rappen: int | None = Field(default=None, ge=0)
+
+    def changes(self) -> dict:
+        values = {key: getattr(self, key) for key in self.model_fields_set if key != "lock_version"}
+        # Liste/Abrechnung/Stufe: «leer» heisst Standard, nicht NULL
+        if "tags" in values and values["tags"] is None:
+            values["tags"] = []
+        if "billing_mode" in values and values["billing_mode"] is None:
+            values["billing_mode"] = "none"
+        return values
+
+
+class ProjectCreate(ProjectFields):
+    title: str = Field(max_length=400)
+
+
+class ProjectUpdate(ProjectFields):
+    lock_version: int = Field(ge=1)
+
+
+class ProjectStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: OpenStatus
+    lock_version: int = Field(ge=1)
+
+
+class ProjectClose(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str | None = Field(default=None, max_length=2000)
+    lock_version: int = Field(ge=1)
+
+
+class ProjectReopen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(max_length=2000)
+    lock_version: int = Field(ge=1)
+
+
+class ProjectLinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: LinkKindName
+    item_id: uuid.UUID
+
+
+class PersonRef(BaseModel):
+    id: uuid.UUID
+    display_name: str
+
+
+class PartnerRef(BaseModel):
+    id: uuid.UUID
+    number: int
+    display_name: str
+
+
+class TypeRef(BaseModel):
+    id: uuid.UUID
+    system_key: str | None
+    name: str | None
+    term: str
+
+
+class ProjectListItem(BaseModel):
+    id: uuid.UUID
+    number: int
+    title: str
+    type: TypeRef | None
+    status: ProjectStatus
+    start_date: date | None
+    end_date: date | None
+    leader: PersonRef | None
+    partner: PartnerRef | None
+    archived: bool
+
+
+class ProjectListResponse(BaseModel):
+    items: list[ProjectListItem]
+    total: int
+
+
+class ProjectRead(BaseModel):
+    """Detail. ``partner`` nur mit «Geschäftspartner ansehen» (sonst ``None``, ``partner_hidden``)."""
+
+    id: uuid.UUID
+    number: int
+    title: str
+    type: TypeRef | None
+    status: ProjectStatus
+    start_date: date | None
+    end_date: date | None
+    leader: PersonRef | None
+    deputy: PersonRef | None
+    partner: PartnerRef | None
+    partner_hidden: bool
+    location: str | None
+    description: str | None
+    tags: list[str]
+    circle_id: uuid.UUID | None
+    classification: int
+    billing_mode: BillingMode
+    budget_minutes: int | None
+    budget_rappen: int | None
+    closed_at: datetime | None
+    closed_reason: str | None
+    reopened_at: datetime | None
+    reopened_reason: str | None
+    archived_at: datetime | None
+    lock_version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class LinkedItemRead(BaseModel):
+    kind: LinkKindName
+    id: uuid.UUID
+    title: str
+    date: date | None
+
+
+class LinkedItemsResponse(BaseModel):
+    items: list[LinkedItemRead]
+    truncated: bool
+
+
+# ── Projektarten ─────────────────────────────────────────────────────────
+
+
+class ProjectTypeFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, max_length=200)
+    term: ProjectTerm | None = None
+    tabs: list[str] | None = Field(default=None, max_length=20)
+    time_enabled: bool | None = None
+    approval_required: bool | None = None
+    project_required_for_time: bool | None = None
+    default_circle_id: uuid.UUID | None = None
+    sort_index: int | None = Field(default=None, ge=0, le=10000)
+
+    def changes(self) -> dict:
+        values = {key: getattr(self, key) for key in self.model_fields_set if key != "lock_version"}
+        for key in ("term", "tabs", "time_enabled", "approval_required", "project_required_for_time"):
+            if key in values and values[key] is None:
+                values.pop(key)
+        return values
+
+
+class ProjectTypeCreate(ProjectTypeFields):
+    name: str = Field(max_length=200)
+
+
+class ProjectTypeUpdate(ProjectTypeFields):
+    lock_version: int = Field(ge=1)
+
+
+class ProjectTypeRead(BaseModel):
+    id: uuid.UUID
+    system_key: str | None
+    name: str | None
+    term: ProjectTerm
+    tabs: list[str]
+    time_enabled: bool
+    approval_required: bool
+    project_required_for_time: bool
+    default_circle_id: uuid.UUID | None
+    sort_index: int
+    archived_at: datetime | None
+    lock_version: int

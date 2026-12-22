@@ -86,6 +86,7 @@
     "templates": "Templates",
     "participants": "Participants",
     "finances": "Finances",
+    "projects": "Projects",
     "reports": "Reports",
     "files": "Files & photos",
     "submissions": "Submission box",
@@ -302,6 +303,16 @@
       "manage": {
         "label": "Manage business partners",
         "description": "Create, edit, archive and anonymise business partners."
+      }
+    },
+    "projects": {
+      "read": {
+        "label": "View projects",
+        "description": "View projects and events that are visible to you (project circle and classification). You only see linked meetings, tasks and minutes if you may see them anyway."
+      },
+      "manage": {
+        "label": "Manage projects",
+        "description": "Create, edit, close, reopen, archive and delete projects and project types."
       }
     }
   },

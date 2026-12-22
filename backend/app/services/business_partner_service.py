@@ -281,7 +281,9 @@ def member_contact(db: Session, tenant_id: int, user_id: int) -> PersonContact |
 def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
     """Verweise, die ein Löschen verhindern (GP1: noch keine; GP3 ergänzt Rechnungen, GP6
     Lieferantenrechnungen, das Projekt-Modul Projekte). Nur Zähler."""
-    return {}
+    from app.services import project_service
+
+    return {"projects": project_service.partner_project_count(db, partner.id)}
 
 
 # ── Lese-Audit ───────────────────────────────────────────────────────────

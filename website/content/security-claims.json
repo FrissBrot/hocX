@@ -2914,6 +2914,65 @@
       ]
     },
     {
+      "id": "MT-D-PROJECTS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Projekte und Anlässe liegen je Organisation getrennt und brauchen eigene Rechte. Ein Projekt mit Kreis sehen nur dessen Mitglieder, die Leitung und wer Projekte verwaltet; die Klassifizierung gilt wie überall. Die Projektakte zeigt verknüpfte Termine, Pendenzen, Protokolle, Abgaben, Alben und Dateien nur, wenn man sie ohnehin sehen darf – ein vertrauliches Protokoll bleibt vertraulich. Verknüpfen verlangt das Schreibrecht am Objekt. Claude-Verbindung, KI-Assistent, Abgabebox und Foto-Dienst haben keinen Zugriff",
+        "en": "Projects and events are separated per organisation and need their own permissions. A project with a circle is visible only to its members, the lead and those who manage projects; classification applies as everywhere. The project file shows linked meetings, tasks, minutes, submissions, albums and files only if you may see them anyway – confidential minutes stay confidential. Linking requires write permission on the item. The Claude connection, AI assistant, submission box and photo service have no access",
+        "fr": "Les projets et manifestations sont séparés par organisation avec des autorisations propres. Un projet avec cercle n’est visible que par ses membres, la direction et ceux qui gèrent les projets ; la classification s’applique comme partout. Le dossier de projet n’affiche les rendez-vous, tâches, procès-verbaux, dépôts, albums et fichiers liés que si vous pouvez déjà les voir – un procès-verbal confidentiel reste confidentiel. Lier exige le droit d’écriture sur l’objet. Connexion Claude, assistant IA, boîte de dépôt et service photo n’y accèdent pas",
+        "it": "Progetti ed eventi sono separati per organizzazione con autorizzazioni proprie. Un progetto con cerchia è visibile solo ai suoi membri, alla direzione e a chi gestisce i progetti; la classificazione vale come ovunque. Il fascicolo di progetto mostra appuntamenti, attività, verbali, consegne, album e file collegati solo se puoi già vederli – un verbale confidenziale resta confidenziale. Collegare richiede il diritto di scrittura sull’oggetto. Connessione Claude, assistente IA, casella di consegna e servizio foto non vi accedono"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/project_service.py",
+          "symbol": "class ProjectScope"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/project_service.py",
+          "symbol": "def list_links"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1980_project_core.py",
+          "symbol": "REVOKE ALL"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_core.py",
+          "test": "test_circle_and_classification_limit_visibility"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_core.py",
+          "test": "test_links_show_only_what_one_may_see"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_core.py",
+          "test": "test_link_needs_write_right_on_item_and_is_audited"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_core.py",
+          "test": "test_foreign_tenant_ids_give_404"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_core.py",
+          "test": "test_rls_hides_other_tenants_and_blocks_cross_tenant_links"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_project_core.py",
+          "test": "test_service_roles_cannot_read_project_tables"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PEOPLE-BLOCK",
       "section": "mandanten",
       "slot": "detail",

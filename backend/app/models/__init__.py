@@ -424,3 +424,8 @@ __all__ += ["SetupPerson", "SetupStepState"]
 from app.models.partner_entities import BusinessPartner, BusinessPartnerExternalLink, BusinessPartnerRole  # noqa: E402 - Geschäftspartner, Migration 1960
 
 __all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRole"]
+
+
+from app.models.project_entities import Project, ProjectType  # noqa: E402 - Projekt-Kern, Migration 1980_project_core
+
+__all__ += ["Project", "ProjectType"]

@@ -265,6 +265,13 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | GP-01 | P2 | Neue Personendaten Dritter (Geschäftspartner, z. B. Eltern ohne Konto): Privatadressen, E-Mail und IBAN nur mit Kontaktdaten-Recht und zweitem Faktor, Ansehen auditiert, eigene Rechte, RLS und mandantengleiche Fremdschlüssel, kein Zugriff für Connector/Assistent/Abgabebox/Foto-Dienst, Namen in der Pseudonymisierung | umgesetzt (1.19) | `backend/alembic/versions/1970_business_partner.py`, `backend/app/services/business_partner_service.py` (`can_see_private`, `audit_view`), `backend/app/claude_access/anon.py` (`load_known_entities`), Tests `backend/tests/test_business_partner.py` |
 | GP-02 | P3 | Kontaktdaten Dritter auf Rechnungen einheitlich an das Kontaktdaten-Recht binden | geplant (1.19) | – |
 
+## Projekt-Modul 1.19 (P1)
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| PR-01 | P2 | Neue Projektakte mit Verknüpfungen zu Terminen, Protokollen, Pendenzen, Abgaben, Alben und Dateien: Sicht nur über Recht, Kreis und Klassifizierung; verknüpfte Objekte nur nach ihrer eigenen Leseregel (keine Hintertür über das Projekt), Verknüpfen nur mit Schreibrecht am Objekt, mandantengleiche Fremdschlüssel, RLS, kein Zugriff für Connector/Assistent/Abgabebox/Foto-Dienst, ein Kreis mit Projekt lässt sich nicht löschen | umgesetzt (1.19) | `backend/alembic/versions/1980_project_core.py`, `backend/app/services/project_service.py` (`ProjectScope`, `list_links`, `set_link`), `backend/app/services/reading_circle_service.py` (`delete_circle`), Tests `backend/tests/test_project_core.py` |
+| PR-02 | P3 | Projekttitel und Projektdaten an die KI-Werkzeuge nur mit Pseudonymisierung (Titel nennen oft Kunden) | geplant (1.19) | – |
+
 ## Nachtlauf- und Review-Funde 1.17
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |

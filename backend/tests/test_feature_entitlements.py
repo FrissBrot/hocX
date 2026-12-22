@@ -41,12 +41,13 @@ def _subscribe(db, tenant_id: int, plan_code: str) -> None:
 
 
 def test_catalog_lists_every_feature_with_downgrade_rule():
-    assert {feature.value for feature in F} == {"finance", "abgabebox", "custom_domain", "verify_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer", "fines", "todo_fines", "accounting", "invoicing", "business_partners", "claude_access", "assistant"}
+    assert {feature.value for feature in F} == {"finance", "abgabebox", "custom_domain", "verify_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer", "fines", "todo_fines", "accounting", "invoicing", "business_partners", "projects", "claude_access", "assistant"}
     assert FEATURES[F.FINES].requires == ("finance",)
     assert FEATURES[F.TODO_FINES].requires == ("finance", "fines")
     assert FEATURES[F.ACCOUNTING].requires == ("finance",)
     assert FEATURES[F.INVOICING].requires == ("finance",)
     assert FEATURES[F.BUSINESS_PARTNERS].read_permissions == frozenset({"partners.read"})
+    assert FEATURES[F.PROJECTS].read_permissions == frozenset({"projects.read"})
     assert FEATURES[F.FINANCE].read_permissions == frozenset({"finances.read"})
     assert FEATURES[F.CUSTOM_DOMAIN].downgrade == "blocked"
 
