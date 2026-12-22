@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 InvoiceStatus = Literal["draft", "issued", "partially_paid", "paid", "cancelled", "credited"]
 ReferenceType = Literal["QRR", "SCOR", "NON"]
 Currency = Literal["CHF", "EUR"]
+RecipientKind = Literal["member", "partner_person", "partner_organization", "third_party"]
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Country = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=2)]
@@ -45,6 +46,8 @@ class InvoiceLineWrite(BaseModel):
 class InvoiceCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     recipient_user_id: uuid.UUID | None = None
+    # Rechnung an Geschäftspartner (1.19 GP3): dritter Empfängerweg neben Mitglied und Dritt-Adresse.
+    recipient_partner_id: uuid.UUID | None = None
     third_party: ThirdPartyRecipient | None = None
     currency: Currency = "CHF"
     message: Message | None = None
@@ -55,14 +58,19 @@ class InvoiceCreate(BaseModel):
 
     @model_validator(mode="after")
     def _one_recipient(self):
-        if (self.recipient_user_id is None) == (self.third_party is None):
-            raise ValueError("recipient_required")  # genau eines von recipient_user_id / third_party
+        if _recipient_count(self) != 1:
+            raise ValueError("recipient_required")  # genau eines von recipient_user_id / recipient_partner_id / third_party
         return self
+
+
+def _recipient_count(model) -> int:
+    return sum(x is not None for x in (model.recipient_user_id, model.recipient_partner_id, model.third_party))
 
 
 class InvoiceUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     recipient_user_id: uuid.UUID | None = None
+    recipient_partner_id: uuid.UUID | None = None
     third_party: ThirdPartyRecipient | None = None
     currency: Currency | None = None
     message: Message | None = None
@@ -72,6 +80,12 @@ class InvoiceUpdate(BaseModel):
     draft_issue_date: date | None = None
     set_draft_issue_date: bool = False
     lines: list[InvoiceLineWrite] | None = None
+
+    @model_validator(mode="after")
+    def _at_most_one_recipient(self):
+        if _recipient_count(self) > 1:
+            raise ValueError("recipient_ambiguous")  # höchstens ein Empfängerweg je Änderung
+        return self
 
 
 class IssueRequest(BaseModel):
@@ -118,6 +132,7 @@ class PrintRequest(BaseModel):
 
 class AddressRead(BaseModel):
     name: str
+    address_extra: str = ""
     street: str = ""
     building_number: str = ""
     postal_code: str = ""
@@ -165,6 +180,10 @@ class InvoiceRead(BaseModel):
     recipient: AddressRead
     recipient_address_visible: bool
     recipient_has_address: bool
+    # Empfängerart (1.19 GP3): member | partner_person | partner_organization | third_party
+    recipient_kind: RecipientKind = "third_party"
+    recipient_partner_id: uuid.UUID | None = None
+    dues_run_id: uuid.UUID | None = None
     creditor: AddressRead
     account: str
     account_type: str

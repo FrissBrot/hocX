@@ -627,7 +627,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/import/chart` | finances.manage · Feature accounting |
 | `POST /api/finance/import/chart/apply` | finances.manage · Feature accounting |
 | `GET /api/finance/invoices` | finances.read · Feature invoicing (lesen) |
-| `POST /api/finance/invoices` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices` | finances.manage · je nach Fall: partners.read · Feature business_partners, invoicing |
 | `POST /api/finance/invoices/print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `GET /api/finance/invoices/recipients` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/reminders` | finances.read · Feature invoicing (lesen) |
@@ -636,7 +636,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
 | `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/{invoice_id}` | finances.read · Feature invoicing (lesen) |
-| `PATCH /api/finance/invoices/{invoice_id}` | finances.manage · Feature invoicing |
+| `PATCH /api/finance/invoices/{invoice_id}` | finances.manage · je nach Fall: partners.read · Feature business_partners, invoicing |
 | `POST /api/finance/invoices/{invoice_id}/cancel` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/credit` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/issue` | finances.manage · Feature invoicing |

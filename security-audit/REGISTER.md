@@ -263,7 +263,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
 |---|---|---|---|---|
 | GP-01 | P2 | Neue Personendaten Dritter (Geschäftspartner, z. B. Eltern ohne Konto): Privatadressen, E-Mail und IBAN nur mit Kontaktdaten-Recht und zweitem Faktor, Ansehen auditiert, eigene Rechte, RLS und mandantengleiche Fremdschlüssel, kein Zugriff für Connector/Assistent/Abgabebox/Foto-Dienst, Namen in der Pseudonymisierung | umgesetzt (1.19) | `backend/alembic/versions/1970_business_partner.py`, `backend/app/services/business_partner_service.py` (`can_see_private`, `audit_view`), `backend/app/claude_access/anon.py` (`load_known_entities`), Tests `backend/tests/test_business_partner.py` |
-| GP-02 | P3 | Kontaktdaten Dritter auf Rechnungen einheitlich an das Kontaktdaten-Recht binden | geplant (1.19) | – |
+| GP-02 | P3 | Kontaktdaten Dritter auf Rechnungen einheitlich an das Kontaktdaten-Recht binden | umgesetzt (1.19) | `backend/app/services/invoice_service.py` (`address_protected`, `audit_address_view`), `backend/app/api/routes/finance_invoices.py` (`_require_address_right`), Tests `backend/tests/test_invoice_partner.py` |
 
 ## Nachtlauf- und Review-Funde 1.17
 

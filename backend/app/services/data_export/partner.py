@@ -1,5 +1,6 @@
 """Datenauskunft je Geschäftspartner (1.19 GP1; DSG Art. 25, DSGVO Art. 15).
 
+Enthält seit 1.19 GP3 auch die an den Partner ausgestellten Rechnungen und ihre Zahlungen.
 Eltern und andere Dritte haben kein Konto in hocX: ihre Auskunft löst die Organisation aus
 (``participants.export``, Zwei-Faktor). Gleiches Format wie die Auskunft je Person
 (``personal.py``): ZIP mit Arbeitsmappe, ``daten.json`` und LIESMICH, immer passwortgeschützt
@@ -29,6 +30,9 @@ SECTIONS: dict[str, list[str]] = {
         "country", "email", "preferred_language", "iban", "note", "roles", "source", "status", "created_at", "archived_at",
     ],
     "partner_links": ["source", "external_id", "kind", "state", "updated_at"],
+    # Rechnungen an den Partner (1.19 GP3), gleiche Spalten wie in der Auskunft je Person
+    "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],
+    "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
 }
 
 
