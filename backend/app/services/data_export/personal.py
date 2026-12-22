@@ -216,6 +216,17 @@ def collect(
     # Person), ihre Zahlungen und Erinnerungen. Beträge aus Rappen in Franken. Ausnahme §4.4: eine
     # Rechnung per Mail an die betroffene Person selbst ist kein Export - hier steht sie, wie ihr
     # zusteht, in der eigenen Auskunft. Entwürfe (noch nicht ausgestellt) gehören nicht hinein.
+    # Seit 1.19 (GP3) über die eine Regel «Rechnung gehört zu dieser Person» (invoice_service.concerns_person):
+    # betrifft sie (subject/recipient) oder ist an ihren Mitglieds-Partner adressiert (sie zahlt).
+    from sqlalchemy import select as sa_select
+
+    from app.models.entities import Invoice as InvoiceModel
+    from app.services.invoice_service import concerns_person
+
+    own_invoice_ids = list(db.scalars(
+        sa_select(InvoiceModel.id).where(concerns_person(tenant_id, pid), InvoiceModel.status != "draft")
+    ))
+    invoice_params = {**params, "ids": own_invoice_ids}
     data["invoices"] = [
         {"number": r["number"], "issue_date": r["issue_date"], "due_date": r["due_date"],
          "total": float(r["total_rappen"]) / 100 if r["total_rappen"] is not None else None,
@@ -223,9 +234,9 @@ def collect(
          "currency": r["currency"], "status": r["status"], "reference": r["reference"]}
         for r in _rows(db, """
             SELECT number, issue_date, due_date, total_rappen, paid_rappen, currency, status, reference
-            FROM invoice WHERE tenant_id = :tenant_id AND recipient_user_id = :pid AND status <> 'draft'
+            FROM invoice WHERE tenant_id = :tenant_id AND id = ANY(:ids)
             ORDER BY issue_date NULLS LAST, id
-        """, params)
+        """, invoice_params)
     ]
     data["invoice_payments"] = [
         {"number": r["number"], "paid_on": r["paid_on"],
@@ -234,16 +245,16 @@ def collect(
         for r in _rows(db, """
             SELECT i.number, p.paid_on, p.amount_rappen, i.currency, p.source
             FROM invoice_payment p JOIN invoice i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id
-            WHERE i.tenant_id = :tenant_id AND i.recipient_user_id = :pid AND i.status <> 'draft'
+            WHERE i.tenant_id = :tenant_id AND i.id = ANY(:ids)
             ORDER BY p.paid_on, p.id
-        """, params)
+        """, invoice_params)
     ]
     data["invoice_reminders"] = [dict(row) for row in _rows(db, """
         SELECT i.number, rem.level, rem.status, rem.created_at, rem.sent_at
         FROM invoice_reminder rem JOIN invoice i ON i.id = rem.invoice_id AND i.tenant_id = rem.tenant_id
-        WHERE i.tenant_id = :tenant_id AND i.recipient_user_id = :pid AND i.status <> 'draft'
+        WHERE i.tenant_id = :tenant_id AND i.id = ANY(:ids)
         ORDER BY i.id, rem.level
-    """, params)]
+    """, invoice_params)]
 
     # Geschäftspartner (1.19 GP1): der Partner-Datensatz des Mitglieds (z. B. als Lieferant), falls vorhanden.
     # Name/Adresse stehen nicht dort (ein Adressstamm), sondern oben bei Person/Kontaktdaten.

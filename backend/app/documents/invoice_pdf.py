@@ -173,7 +173,9 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
             "place_date": place_date,
             "dates_line": dates_line,
             "recipient_name": debtor.get("name", ""),
+            # Adresszusatz (z. B. «c/o», 1.19 GP3) nur im Brief - der QR-Zahlteil (Typ S) kennt ihn nicht.
             "recipient_lines": [x for x in [
+                (debtor.get("address_extra") or "").strip(),
                 f"{debtor.get('street', '')} {debtor.get('building_number', '')}".strip(),
                 f"{debtor.get('postal_code', '')} {debtor.get('town', '')}".strip(),
             ] if x],

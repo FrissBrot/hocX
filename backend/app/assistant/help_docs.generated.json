@@ -1231,11 +1231,20 @@
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
    "heading": "Texterkennung und Suche im Inhalt",
-   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen. Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen\ndarfst.",
+   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.\nZuschnitt-Vorschlag: Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das\nBild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der\nFoto-Ansicht des Bildes steht dazu der Abschnitt Zuschnitt-Vorschlag mit einer Vorschau:\nÜbernehmen bestätigt ihn, Verwerfen lässt den Text aus dem ganzen Bild neu lesen. Beides\nbraucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du",
    "part": 0
   },
   {
-   "id": "dateien#protokollexporte-und-versionen#6",
+   "id": "dateien#texterkennung#6",
+   "page": "benutzer/dateien/",
+   "anchor": "texterkennung",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Texterkennung und Suche im Inhalt",
+   "text": " mit deinen Rechten auch öffnen\ndarfst.",
+   "part": 1
+  },
+  {
+   "id": "dateien#protokollexporte-und-versionen#7",
    "page": "benutzer/dateien/",
    "anchor": "protokollexporte-und-versionen",
    "page_title": "Dateien und Dokumente",
@@ -1244,7 +1253,7 @@
    "part": 0
   },
   {
-   "id": "dateien#upload-verlauf#7",
+   "id": "dateien#upload-verlauf#8",
    "page": "benutzer/dateien/",
    "anchor": "upload-verlauf",
    "page_title": "Dateien und Dokumente",
@@ -1253,7 +1262,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#8",
+   "id": "dateien#papierkorb#9",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1262,7 +1271,7 @@
    "part": 0
   },
   {
-   "id": "dateien#papierkorb#9",
+   "id": "dateien#papierkorb#10",
    "page": "benutzer/dateien/",
    "anchor": "papierkorb",
    "page_title": "Dateien und Dokumente",
@@ -1271,7 +1280,7 @@
    "part": 1
   },
   {
-   "id": "dateien#stufe#10",
+   "id": "dateien#stufe#11",
    "page": "benutzer/dateien/",
    "anchor": "stufe",
    "page_title": "Dateien und Dokumente",
@@ -1280,7 +1289,7 @@
    "part": 0
   },
   {
-   "id": "dateien#gut-zu-wissen#11",
+   "id": "dateien#gut-zu-wissen#12",
    "page": "benutzer/dateien/",
    "anchor": "gut-zu-wissen",
    "page_title": "Dateien und Dokumente",
@@ -2806,7 +2815,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplanten Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und ",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adresse, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplante",
    "part": 0
   },
   {
@@ -2815,7 +2824,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jed",
+   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Fa",
    "part": 1
   },
   {
@@ -2824,7 +2833,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "e Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.",
+   "text": "ktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF.",
    "part": 2
   },
   {

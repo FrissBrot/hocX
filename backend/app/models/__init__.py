@@ -426,6 +426,6 @@ from app.models.partner_entities import BusinessPartner, BusinessPartnerExternal
 __all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRole"]
 
 
-from app.models.project_entities import Project, ProjectType  # noqa: E402 - Projekt-Kern, Migration 1980_project_core
+from app.models.project_entities import Project, ProjectType  # noqa: E402 - Projekt-Kern, Migration 2000_project_core
 
 __all__ += ["Project", "ProjectType"]

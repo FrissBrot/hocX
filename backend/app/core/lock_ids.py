@@ -59,9 +59,9 @@ FINANCE_ARCHIVE_LOCK_NAMESPACE = 909101930
 # Partnernummer je Mandant (1.19 GP1): der Trigger hocx_business_partner_number (Migration 1960) nimmt
 # sie je Mandant, damit zwei gleichzeitige Anlagen keine Doppelung erzeugen; der Wert steht dort als Literal.
 PARTNER_NUMBER_LOCK_NAMESPACE = 909101960
-# Projektnummer je Mandant (1.19 P1): der Trigger hocx_project_number (Migration 1980_project_core) nimmt sie je
+# Projektnummer je Mandant (1.19 P1): der Trigger hocx_project_number (Migration 2000_project_core) nimmt sie je
 # Mandant, damit zwei gleichzeitige Anlagen keine Doppelung erzeugen; der Wert steht dort als Literal.
-PROJECT_NUMBER_LOCK_NAMESPACE = 909101990
+PROJECT_NUMBER_LOCK_NAMESPACE = 909102000
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,

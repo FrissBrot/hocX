@@ -689,6 +689,23 @@
       "placeholder": "+ Terme de recherche",
       "hint": "Uniquement pour la recherche, jamais affiché. Entrée ou virgule pour séparer.",
       "loadError": "Les termes de recherche n'ont pas pu être chargés."
+    },
+    "crop": {
+      "title": "Recadrage proposé",
+      "hint": "Pour la reconnaissance de texte, hocX a détecté les bords, redressé l’image et l’a recadrée. L’original reste inchangé.",
+      "processing": "Le texte est relu …",
+      "previewAlt": "Image recadrée et redressée",
+      "accept": "Accepter",
+      "reject": "Rejeter",
+      "accepted": "Recadrage accepté",
+      "rejected": "Recadrage rejeté – le texte est relu à partir de l’image entière",
+      "error": "Le recadrage n’a pas pu être enregistré.",
+      "status": {
+        "proposed": "Proposition",
+        "accepted": "Accepté",
+        "adjusted": "Ajusté",
+        "rejected": "Rejeté"
+      }
     }
   },
   "dateMarker": {

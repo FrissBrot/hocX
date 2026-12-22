@@ -574,6 +574,7 @@ def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
                 "description": dues_type.name, "quantity": 1, "unit_rappen": int(item.amount_rappen),
                 "income_account_id": income.public_id, "event_id": None,
             }],
+            dues_run_id=run.id,
         )
         invoice_service.issue_invoice(db, invoice, actor_user_id=run.issued_by or run.created_by, issue_date=run.issue_date)
         try:

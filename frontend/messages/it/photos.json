@@ -689,6 +689,23 @@
       "placeholder": "+ Termine di ricerca",
       "hint": "Solo per la ricerca, non viene mai mostrato. Invio o virgola separa.",
       "loadError": "Non è stato possibile caricare i termini di ricerca."
+    },
+    "crop": {
+      "title": "Ritaglio proposto",
+      "hint": "Per il riconoscimento del testo, hocX ha rilevato i bordi, raddrizzato l’immagine e l’ha ritagliata. L’originale resta invariato.",
+      "processing": "Il testo viene riletto …",
+      "previewAlt": "Immagine ritagliata e raddrizzata",
+      "accept": "Accetta",
+      "reject": "Scarta",
+      "accepted": "Ritaglio accettato",
+      "rejected": "Ritaglio scartato – il testo viene riletto dall’immagine intera",
+      "error": "Non è stato possibile salvare il ritaglio.",
+      "status": {
+        "proposed": "Proposta",
+        "accepted": "Accettato",
+        "adjusted": "Adattato",
+        "rejected": "Scartato"
+      }
     }
   },
   "dateMarker": {

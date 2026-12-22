@@ -2914,6 +2914,55 @@
       ]
     },
     {
+      "id": "MT-D-INVOICE-RECIPIENT-ADDRESS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Rechnungen gehen an ein Mitglied, an einen Geschäftspartner oder an eine eingetippte Adresse – nie an zwei zugleich, und ein Geschäftspartner einer anderen Organisation lässt sich nicht wählen. Die Adresse auf der Rechnung (Detail, PDF, Sammeldruck) sehen andere nur mit dem Kontaktdaten-Recht samt zweitem Faktor; ausgenommen sind Firmen als Geschäftspartner. Das Ansehen steht ohne Werte im Audit-Log. Nach dem Ausstellen bleiben Empfänger und Adresse unveränderlich",
+        "en": "Invoices go to a member, a business partner or a typed-in address – never two at once, and a business partner of another organisation cannot be chosen. Others see the address on the invoice (detail, PDF, batch print) only with the contact details permission and second factor; companies as business partners are the exception. Viewing is audited without values. Once issued, recipient and address stay unchangeable",
+        "fr": "Les factures vont à un membre, à un partenaire commercial ou à une adresse saisie – jamais à deux à la fois, et un partenaire d’une autre organisation ne peut pas être choisi. L’adresse sur la facture (détail, PDF, impression groupée) n’est visible qu’avec l’autorisation des coordonnées et le deuxième facteur ; exception faite des entreprises comme partenaires. La consultation est auditée sans valeurs. Après l’émission, destinataire et adresse restent inchangeables",
+        "it": "Le fatture vanno a un membro, a un partner commerciale o a un indirizzo digitato – mai a due contemporaneamente, e non si può scegliere un partner di un’altra organizzazione. L’indirizzo sulla fattura (dettaglio, PDF, stampa raggruppata) è visibile solo con l’autorizzazione ai dati di contatto e il secondo fattore; fanno eccezione le aziende come partner. La consultazione è registrata senza valori. Dopo l’emissione, destinatario e indirizzo restano immutabili"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/invoice_service.py",
+          "symbol": "def address_protected"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/api/routes/finance_invoices.py",
+          "symbol": "def _require_address_right"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1990_invoice_partner.py",
+          "symbol": "ck_invoice_one_recipient"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_invoice_partner.py",
+          "test": "test_address_right_private_vs_organization"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_invoice_partner.py",
+          "test": "test_print_needs_contact_right_for_private_partner"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_invoice_partner.py",
+          "test": "test_foreign_partner_rejected_in_service_and_database"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_invoice_partner.py",
+          "test": "test_snapshot_taken_at_issue_and_frozen_after"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PROJECTS",
       "section": "mandanten",
       "slot": "detail",
@@ -2937,7 +2986,7 @@
         },
         {
           "type": "code",
-          "path": "backend/alembic/versions/1980_project_core.py",
+          "path": "backend/alembic/versions/2000_project_core.py",
           "symbol": "REVOKE ALL"
         },
         {

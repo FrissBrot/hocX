@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1980_project_core.
+"""Deploy-naher Migrationstest für 2000_project_core.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1660_connector_extraction_level),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.17.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1660_connector_extraction_level"
-REVISION = "1980_project_core"
+REVISION = "2000_project_core"
 
 
 def _seed(engine) -> dict:
@@ -25,7 +25,7 @@ def _seed(engine) -> dict:
         tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Projekt-Deploy') RETURNING id")).scalar_one()
         custom = conn.execute(text("INSERT INTO tenant_role (tenant_id, name) VALUES (:t, 'Revision') RETURNING id"), {"t": tenant}).scalar_one()
         user = conn.execute(
-            text("INSERT INTO app_user (tenant_id, display_name, email) VALUES (:t, 'Leitung', 'm1980@example.com') RETURNING id"),
+            text("INSERT INTO app_user (tenant_id, display_name, email) VALUES (:t, 'Leitung', 'm2000@example.com') RETURNING id"),
             {"t": tenant},
         ).scalar_one()
         event = conn.execute(text(
@@ -91,7 +91,7 @@ def test_seed_roles_match_catalog():
     from app.core.permissions_generated import SYSTEM_ROLE_PERMISSIONS
 
     path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / f"{REVISION}.py"
-    spec = importlib.util.spec_from_file_location("m1980", path)
+    spec = importlib.util.spec_from_file_location("m2000", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for role, keys in module.SYSTEM_ROLES.items():
@@ -99,7 +99,7 @@ def test_seed_roles_match_catalog():
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1980") as (url, engine):
+    with deploy_db("m2000") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

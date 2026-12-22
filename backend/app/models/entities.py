@@ -801,7 +801,7 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
         from app.services import event_sources
 
         return event_sources.for_event(self)
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -1706,7 +1706,7 @@ class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     fine_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="SET NULL"))
     fine_amount_late: Mapped[float] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
     fine_amount_absent: Mapped[float] = mapped_column(Numeric(15, 2), nullable=False, server_default=text("0"))
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -1876,7 +1876,7 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Public
     # Inhalt beim Abschluss anwenden (Bestand false). services/protocol_classification.py.
     classification_content: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     classification_auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -2125,7 +2125,7 @@ class StoredFile(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     # Kürzel der Kamera-Seriennummer (0250, E-13): HMAC je Mandant, nie Klartext - nur für die
     # Kameragruppen im Upload-Verlauf (services/camera_serial.py), nie in API-Antworten.
     camera_serial_key: Mapped[str | None] = mapped_column(Text)
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -2283,7 +2283,7 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     # 1.16 T1 (Migration 1200): Kind einer Sammelpendenz mit eigener Frist (nur ein Datum, von
     # Bearbeitenden gesetzt). Das Verteilen der gemeinsamen Frist überspringt es (todo_collective_service).
     due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -3361,6 +3361,15 @@ class Invoice(Base):
     number_seq: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
     recipient_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Rechnung an Geschäftspartner (1.19 GP3): mandantengleicher FK auf business_partner, schliesst
+    # recipient_user_id aus (ck_invoice_one_recipient). Nach dem Ausstellen eingefroren (HX006).
+    partner_id: Mapped[int | None] = mapped_column(BigInteger)
+    # «Betrifft Mitglied» (z. B. das Kind, wenn die Eltern zahlen; gesetzt ab GP4), nur mit partner_id.
+    subject_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Beitragslauf, der die Rechnung ausgestellt hat (Rest C), mandantengleicher FK auf dues_run.
+    dues_run_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Projekt (Projekt-Modul P3/P8); FK folgt mit der Projekt-Tabelle.
+    project_id: Mapped[int | None] = mapped_column(BigInteger)
     recipient_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     creditor_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
@@ -3414,6 +3423,8 @@ class InvoiceLine(Base):
     amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
     income_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
     event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
+    # Projekt der Position (Projekt-Modul P3/P8); FK folgt mit der Projekt-Tabelle.
+    project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class InvoicePayment(Base):
@@ -4165,7 +4176,7 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationM
         lazy="selectin",
         passive_deletes=True,
     )
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -4789,7 +4800,7 @@ class PhotoAlbum(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     # "event-<public_id>" / "entry-<public_id>", same format as SubmissionUploadLog.element_ref
     # (see submission_service.py's _element_ref) - only set when kind == "submission_element".
     submission_element_ref: Mapped[str | None] = mapped_column(Text)
-    # Projekt (1.19 P1, Migration 1980_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
+    # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
 
 

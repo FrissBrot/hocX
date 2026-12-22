@@ -70,7 +70,7 @@ def test_seed_roles_match_catalog():
     spec = importlib.util.spec_from_file_location("m1970", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # Projekt-Rechte kamen mit 1980_project_core dazu (Vergleich in test_migration_1980_project_core.py)
+    # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
     later = {"projects.read", "projects.manage"}
     for role, keys in module.SYSTEM_ROLES.items():
         assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later, role

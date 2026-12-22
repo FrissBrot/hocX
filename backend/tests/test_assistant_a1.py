@@ -33,7 +33,7 @@ def fake_provider(monkeypatch):
 
 
 # Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
-# Projekt-Rechte kamen mit 1980_project_core dazu (Vergleich in test_migration_1980_project_core.py)
+# Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage"}
 
 

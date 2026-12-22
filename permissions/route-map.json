@@ -2768,6 +2768,21 @@
         "meetings.edit"
       ]
     },
+    "GET /api/documents/{document_id}/crop": {
+      "handler": "managed_documents.get_document_crop",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/documents/{document_id}/crop": {
+      "handler": "managed_documents.decide_document_crop",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
+      ]
+    },
     "POST /api/documents/{document_id}/reprocess": {
       "handler": "managed_documents.reprocess_document",
       "requires": [
@@ -4188,7 +4203,11 @@
       "requires": [
         "finances.manage"
       ],
+      "requires_if": [
+        "partners.read"
+      ],
       "features": [
+        "business_partners",
         "invoicing"
       ],
       "branches": [
@@ -4279,7 +4298,11 @@
       "requires": [
         "finances.manage"
       ],
+      "requires_if": [
+        "partners.read"
+      ],
       "features": [
+        "business_partners",
         "invoicing"
       ],
       "branches": [

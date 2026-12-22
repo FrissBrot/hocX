@@ -1,7 +1,7 @@
 """Projekt-Kern (1.19 P1)
 
-Revision ID: 1980_project_core
-Revises: 1970_business_partner
+Revision ID: 2000_project_core
+Revises: 1990_invoice_partner
 Create Date: 2026-12-22
 
 Bau-Prüfung ``release-1.19/projekt-modul-BAU-PRUEFUNG.md`` Abschnitte 2.1/2.2/2.5, Zeile P1, Entscheide
@@ -40,8 +40,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "1980_project_core"
-down_revision = "1970_business_partner"
+revision = "2000_project_core"
+down_revision = "1990_invoice_partner"
 branch_labels = None
 depends_on = None
 
@@ -49,7 +49,7 @@ SCOPE = "(SELECT public.hocx_rls_tenant())"
 BASE = f"({SCOPE} IS NULL OR tenant_id = {SCOPE})"
 
 # Advisory-Lock-Namensraum (core/lock_ids.py PROJECT_NUMBER_LOCK_NAMESPACE); hier als Literal wie 1740/1970.
-PROJECT_NUMBER_LOCK = 909101990
+PROJECT_NUMBER_LOCK = 909102000
 
 _EXTERNAL_ROLES = ("hocx_connector", "hocx_assistant", "hocx_abgabebox", "hocx_photo_worker")
 TABLES = ("project_type", "project")
