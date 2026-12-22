@@ -22,6 +22,8 @@ LATER_FOR_ALL = {"assistant.use", "assistant.data"}  # assistant.data: 1620_assi
 # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
 # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
+# Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
+LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}  # 2030_kassier_reader_rights
 
 
 def _migration():
@@ -33,7 +35,8 @@ def _migration():
 
 def test_reader_of_new_tenants_reads_neither_ledger_nor_submissions():
     reader = {key.value for key in SYSTEM_ROLE_PERMISSIONS["reader"]}
-    assert reader == {"meetings.read", "todos.complete_own"} | LATER_FOR_ALL
+    # projects.read kam mit 2030_kassier_reader_rights dazu (Entscheid 22.12.2026)
+    assert reader == {"meetings.read", "todos.complete_own", "projects.read"} | LATER_FOR_ALL
     assert not reader & NO_LONGER_FOR_READERS
     # auch nicht über Implikationen
     assert not {key.value for key in expand(SYSTEM_ROLE_PERMISSIONS["reader"])} & NO_LONGER_FOR_READERS
@@ -48,7 +51,7 @@ def test_migration_seeds_exactly_the_generated_standard_roles():
     migration = _migration()
     later = {"writer": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role in ("writer", "kassier", "reader"):
-        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL - later.get(role, set()) - PARTNER_KEYS, role
+        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL - later.get(role, set()) - PARTNER_KEYS - LATER_2030.get(role, set()), role
     assert "admin" not in migration.SYSTEM_ROLES  # admin hat keine Zeilen = alle Rechte
     assert set(migration.REMOVED_FROM_READER) == NO_LONGER_FOR_READERS
 
@@ -61,7 +64,7 @@ def test_migration_matches_the_catalog_file_when_available():
     migration = _migration()
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role, keys in migration.SYSTEM_ROLES.items():
-        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL - later.get(role, set()) - PARTNER_KEYS, role
+        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL - later.get(role, set()) - PARTNER_KEYS - LATER_2030.get(role, set()), role
 
 
 def test_migration_touches_only_the_seed_function():

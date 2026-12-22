@@ -61,6 +61,11 @@ from app.core.security import CurrentUser
 ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset(
     {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value}
 )
+# Bildtext im Bereich Dateien (Entscheid 22.12.2026, 1.19): erkannten Text von Bildern aus Dateien liest der
+# Assistent nur, wenn die Person Fotos sehen darf (wie in der App). ``photos.read`` gilt dafür nur als
+# Lesenachweis (``read_proofs``, geprüft in ``sources/files._verify_ocr_images``), nie im gekürzten Benutzer -
+# sonst sähen andere Leseregeln Fotos. Kein Werkzeug hat ``photos.read`` als Recht im Kanal assistant.
+IMAGE_TEXT_PROOFS: frozenset[str] = frozenset({P.PHOTOS_READ.value})
 # Bereiche, die der Kanal überhaupt kennt (1.18: «finance», nur Aggregat-Zahlen, eigener Org-Schalter)
 ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
@@ -270,7 +275,7 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
                        mfa_verified=bool(full_user.mfa_verified))
         level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
-    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS if full_user.can(P(permission)))
+    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS if full_user.can(P(permission)))
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",
                               blocked_reason=blocked_reason, read_proofs=proofs, pseudonymizer=pseudonymizer,
                               confidential_level=level, limit_suffix=limit_suffix)

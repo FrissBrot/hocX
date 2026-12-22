@@ -6107,19 +6107,21 @@
         "projects (lesen)"
       ],
       "branches": [
-        "partners.read"
+        "partners.read",
+        "projects.manage"
       ]
     },
     "PUT /api/projects/{project_id}": {
       "handler": "projects.update_project",
       "requires": [
-        "projects.manage"
+        "projects.read"
       ],
       "features": [
         "projects"
       ],
       "branches": [
-        "partners.read"
+        "partners.read",
+        "projects.manage"
       ]
     },
     "POST /api/projects/{project_id}/archive": {
@@ -6137,25 +6139,27 @@
     "POST /api/projects/{project_id}/cancel": {
       "handler": "projects.cancel_project",
       "requires": [
-        "projects.manage"
+        "projects.read"
       ],
       "features": [
         "projects"
       ],
       "branches": [
-        "partners.read"
+        "partners.read",
+        "projects.manage"
       ]
     },
     "POST /api/projects/{project_id}/close": {
       "handler": "projects.close_project",
       "requires": [
-        "projects.manage"
+        "projects.read"
       ],
       "features": [
         "projects"
       ],
       "branches": [
-        "partners.read"
+        "partners.read",
+        "projects.manage"
       ]
     },
     "GET /api/projects/{project_id}/links": {
@@ -6188,13 +6192,14 @@
     "POST /api/projects/{project_id}/reopen": {
       "handler": "projects.reopen_project",
       "requires": [
-        "projects.manage"
+        "projects.read"
       ],
       "features": [
         "projects"
       ],
       "branches": [
-        "partners.read"
+        "partners.read",
+        "projects.manage"
       ]
     },
     "POST /api/projects/{project_id}/restore": {
@@ -6212,13 +6217,14 @@
     "PUT /api/projects/{project_id}/status": {
       "handler": "projects.set_project_status",
       "requires": [
-        "projects.manage"
+        "projects.read"
       ],
       "features": [
         "projects"
       ],
       "branches": [
-        "partners.read"
+        "partners.read",
+        "projects.manage"
       ]
     },
     "DELETE /api/protocol-element-blocks/{protocol_element_block_id}": {

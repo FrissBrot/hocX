@@ -72,8 +72,10 @@ def test_seed_roles_match_catalog():
     spec.loader.exec_module(module)
     # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
     later = {"projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}  # Zeit: 2010_time_tracking
+    # Kassier/Leser: 2030_kassier_reader_rights
+    later_for_role = {"kassier": {"participants.read", "participants.contact_details"}}
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later - later_for_role.get(role, set()), role
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():

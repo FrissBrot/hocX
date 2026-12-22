@@ -76,6 +76,8 @@ def tool_phase_in_test_session(db, monkeypatch):
 # Projekt-Rechte kamen mit 2000_project_core dazu (Vergleich in test_migration_2000_project_core.py)
 # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
+# Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
+LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}  # 2030_kassier_reader_rights
 
 
 def _user(db, app_user, *, mfa: bool = False):
@@ -513,7 +515,7 @@ def test_migration_1620_seeds_the_catalog_roles():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - PARTNER_KEYS, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - PARTNER_KEYS - LATER_2030.get(role, set()), role
     assert all("assistant.data" in keys for keys in module.SYSTEM_ROLES.values())
 
 

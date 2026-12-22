@@ -862,16 +862,16 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/projects` | projects.manage · Feature projects |
 | `DELETE /api/projects/{project_id}` | projects.manage · Feature projects |
 | `GET /api/projects/{project_id}` | projects.read · Feature projects (lesen) |
-| `PUT /api/projects/{project_id}` | projects.manage · Feature projects |
+| `PUT /api/projects/{project_id}` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/archive` | projects.manage · Feature projects |
-| `POST /api/projects/{project_id}/cancel` | projects.manage · Feature projects |
-| `POST /api/projects/{project_id}/close` | projects.manage · Feature projects |
+| `POST /api/projects/{project_id}/cancel` | projects.read · Feature projects |
+| `POST /api/projects/{project_id}/close` | projects.read · Feature projects |
 | `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/links` | projects.read · Feature projects |
 | `DELETE /api/projects/{project_id}/links/{kind}/{item_id}` | projects.read · Feature projects |
-| `POST /api/projects/{project_id}/reopen` | projects.manage · Feature projects |
+| `POST /api/projects/{project_id}/reopen` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/restore` | projects.manage · Feature projects |
-| `PUT /api/projects/{project_id}/status` | projects.manage · Feature projects |
+| `PUT /api/projects/{project_id}/status` | projects.read · Feature projects |
 | `DELETE /api/protocol-element-blocks/{protocol_element_block_id}` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/attendance/{participant_id}` | meetings.edit |

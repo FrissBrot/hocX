@@ -65,7 +65,8 @@ def _assert_upgraded(engine, ids: dict) -> None:
         for role in ("president", "writer"):
             assert {"projects.read", "projects.manage"} <= _role_keys(conn, tenant, role), role
             assert {"projects.read", "projects.manage"} <= _role_keys(conn, fresh, role), role
-        assert not {"projects.read", "projects.manage"} & _role_keys(conn, tenant, "reader")
+        # projects.read bekommt der Leser erst mit 2030 (Entscheid 22.12.2026), verwalten nie
+        assert "projects.manage" not in _role_keys(conn, tenant, "reader")
         assert conn.execute(text("SELECT count(*) FROM tenant_role_permission WHERE role_id = :r"), {"r": ids["custom"]}).scalar_one() == 0
         assert conn.execute(text("SELECT count(*) FROM feature WHERE code = 'projects'")).scalar_one() == 1
         # Bestehende Zeilen bleiben unverknüpft; Verknüpfen über den mandantengleichen Fremdschlüssel
@@ -96,8 +97,10 @@ def test_seed_roles_match_catalog():
     spec.loader.exec_module(module)
     # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
     later = {"time.track", "time.approve", "time.read_all", "time.manage"}
+    # Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
+    later_for_role = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}
     for role, keys in module.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later - later_for_role.get(role, set()), role
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():

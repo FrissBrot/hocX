@@ -19,8 +19,8 @@ früheren festen Rollen; **Präsident** kam mit Version 1.15 dazu und ist zunäc
 | Admin | Alle Berechtigungen, auch künftige. Fest, nicht änderbar, nicht löschbar | vertraulich |
 | Präsident | Protokolle lesen (auch Entwürfe) und freigeben, alle Pendenzen, Personen mit Kontaktdaten, Kassenbuch, Personenbezogene Daten aller, Dateien, Fotos und Abgaben ansehen, eigene Pendenzen – keine Administrationsrechte | vertraulich |
 | Schreiber | Sitzungen, Protokolle, Vorlagen gestalten, Teilnehmende, Dateien & Fotos, Abgaben; alle Bussen lesen | intern |
-| Kassier | Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen | vertraulich |
-| Leser | Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen | intern |
+| Kassier | Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen, Personen mit Kontaktdaten ansehen, Projekte ansehen | vertraulich |
+| Leser | Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen, Projekte ansehen | intern |
 
 !!! info "Leser: Kassenbuch und Einreichungen"
     Organisationen, die **ab Version 1.7** angelegt werden, starten mit einer Leser-Rolle **ohne**
@@ -37,6 +37,19 @@ früheren festen Rollen; **Präsident** kam mit Version 1.15 dazu und ist zunäc
 
     Wollt ihr in einer neuen Organisation, dass alle Mitglieder die Kasse sehen, hakt ihr in der
     Leser-Rolle «Kassenbuch ansehen» an.
+
+!!! info "Seit 1.19: Kassier mit Kontaktdaten, Projekte für Kassier und Leser"
+    Beim Update auf 1.19 bekommt die Standardrolle **Kassier** das Recht **Kontaktdaten ansehen**
+    (Adresse, Telefon und Geburtsdatum, damit auch «Personen ansehen»): Rechnungen an eine Adresse ausserhalb der Mitgliederliste
+    brauchen es. Das Recht verlangt wie bisher den zweiten Faktor und einen Passkey – Konten mit der
+    Rolle Kassier ohne Passkey richten ihn bei der nächsten Anmeldung nach dem bisherigen Faktor ein
+    (feste Regel für Rechte mit MFA-Pflicht, ohne Frist; siehe [Passkey-Pflicht](konto.md#passkey-pflicht)).
+
+    Kassier und Leser bekommen zudem **Projekte ansehen**. Geändert werden nur diese Standardrollen;
+    eigene Rollen bleiben, wie sie sind. Wer ein Projekt **leitet oder stellvertritt**, darf es mit
+    «Projekte ansehen» bearbeiten (Angaben, Status, Abschliessen, Abbrechen, Wiederöffnen, Verknüpfen;
+    die Stufe nur erhöhen), aber nicht löschen, archivieren, Leitung, Stellvertretung, Projektart oder
+    Kreis ändern und keine Projektarten verwalten – dafür braucht es «Projekte verwalten».
 
 Schreiber, Kassier und Leser lassen sich umbenennen und anpassen, aber nicht löschen. Eigene Rollen
 (z. B. «Revisor» oder «Protokollführung») legt man zusätzlich an. Wer Schreib- und Kassierrechte
@@ -167,7 +180,7 @@ nichts Veröffentlichtes ausserhalb der App.
 | | Vorlagen verwalten | Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags |
 | Teilnehmende | Personen ansehen | Mitgliederliste und Personenseiten, ohne Kontaktdaten |
 | | E-Mail-Adressen ansehen | E-Mail-Adressen der Personen (hiess bis 1.16 «Kontaktdaten ansehen») |
-| | Kontaktdaten ansehen | Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk nur Admin); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen |
+| | Kontaktdaten ansehen | Adresse, Telefon und Geburtsdatum der Mitglieder ansehen (nur mit zweitem Faktor, ab Werk Admin und seit 1.19 Kassier); mit «Teilnehmende verwalten» auch ändern, Verlauf ansehen und Werte samt Verlauf entfernen |
 | | Personendaten exportieren | Datenauskunft für andere Personen (nur mit MFA) |
 | | Teilnehmende verwalten | Teilnehmende samt E-Mail-Adressen, Zuordnung zu Vorlagen; Adresse, Telefon und Geburtsdatum nur zusammen mit «Kontaktdaten ansehen» |
 | Finanzen | Kassenbuch ansehen | Konten und Buchungen |

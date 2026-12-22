@@ -41,6 +41,14 @@ def _write_access(user: CurrentUser) -> None:
     require_feature(user, F.PROJECTS)
 
 
+def _edit_access(user: CurrentUser) -> None:
+    """Felder und Status: Projekt sehen (Lesen) und das Feature schreibend; ob die Person das Projekt
+    bearbeiten darf (projects.manage oder Leitung/Stellvertretung, Entscheid 22.12.2026), prüft der
+    Dienst am Projekt (``project_service.ensure_can_edit``)."""
+    require_permission(user, P.PROJECTS_READ)
+    require_feature(user, F.PROJECTS)
+
+
 def _link_access(user: CurrentUser) -> None:
     """Verknüpfen ändert das Objekt: Projekt sehen (Lesen) und das Feature schreibend; die Rechte am Objekt
     prüft der Dienst je Art."""
@@ -118,6 +126,7 @@ def _detail(db: Session, user: CurrentUser, project: Project) -> sch.ProjectRead
         budget_rappen=project.budget_rappen, closed_at=project.closed_at, closed_reason=project.closed_reason,
         reopened_at=project.reopened_at, reopened_reason=project.reopened_reason, archived_at=project.archived_at,
         lock_version=project.lock_version, created_at=project.created_at, updated_at=project.updated_at,
+        can_edit=projects.can_edit(user, project), can_manage=user.can(P.PROJECTS_MANAGE),
     )
 
 
@@ -295,7 +304,7 @@ def get_project(project_id: uuid.UUID, db: Session = Depends(get_db), user: Curr
 def update_project(
     project_id: uuid.UUID, payload: sch.ProjectUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
-    _write_access(user)
+    _edit_access(user)
     project = _project_or_404(db, user, project_id)
     try:
         projects.update(db, user, project, values=payload.changes(), lock_version=payload.lock_version)
@@ -310,7 +319,7 @@ def update_project(
 def set_project_status(
     project_id: uuid.UUID, payload: sch.ProjectStatusUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
-    _write_access(user)
+    _edit_access(user)
     project = _project_or_404(db, user, project_id)
     try:
         projects.set_status(db, user, project, payload.status, lock_version=payload.lock_version)
@@ -322,7 +331,7 @@ def set_project_status(
 
 
 def _close(db: Session, user: CurrentUser, project_id: uuid.UUID, payload: sch.ProjectClose, *, cancel: bool) -> sch.ProjectRead:
-    _write_access(user)
+    _edit_access(user)
     project = _project_or_404(db, user, project_id)
     try:
         projects.close(db, user, project, cancel=cancel, reason=payload.reason, lock_version=payload.lock_version)
@@ -354,7 +363,7 @@ def reopen_project(
     project_id: uuid.UUID, payload: sch.ProjectReopen, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     """Wiederöffnen mit Begründung (Pflicht)."""
-    _write_access(user)
+    _edit_access(user)
     project = _project_or_404(db, user, project_id)
     try:
         projects.reopen(db, user, project, reason=payload.reason, lock_version=payload.lock_version)

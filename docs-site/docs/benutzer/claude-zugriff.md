@@ -76,7 +76,9 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
     - **Termine:** Zeitraum und Termin-Tags. Personenlisten (Leitung, Teilnehmende) gehen nie an
       Claude, nur ihre Anzahl.
     - **Dateien:** Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der
-      Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind
+      Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Seit 1.19 gehört dazu auch der
+      per Texterkennung gelesene Text von Bildern, die über Dateien oder Abgaben hochgeladen wurden
+      (nie das Bild selbst, nie Fotos der Galerie; nur mit dem Recht, Fotos zu sehen). Dateien aus Cloud-Importen sind
       standardmässig blockiert, Freigabe wie bei den Fotos.
     - **Abgaben:** nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,
       Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.
