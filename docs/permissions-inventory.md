@@ -617,9 +617,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | je nach Fall: finances.close, finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
-| `GET /api/finance/handovers` | finances.read · Feature finance |
+| `GET /api/finance/handovers` | finances.read · Feature finance (lesen) |
 | `POST /api/finance/handovers` | finances.manage · Feature finance |
-| `GET /api/finance/handovers/{handover_id}` | finances.read · Feature finance |
+| `GET /api/finance/handovers/{handover_id}` | finances.read · Feature finance (lesen) |
 | `PATCH /api/finance/handovers/{handover_id}` | finances.manage · Feature finance |
 | `POST /api/finance/handovers/{handover_id}/cancel` | finances.manage · Feature finance |
 | `POST /api/finance/handovers/{handover_id}/confirm` | finances.manage · Feature finance |
