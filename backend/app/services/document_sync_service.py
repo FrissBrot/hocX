@@ -6,7 +6,11 @@ Uploadweg kamen, und räumt auf.
    dieser Loop, sobald die Zeilen sichtbar sind.
 2. Bestand (Backfill): dieselbe Abfrage findet auch alle vor der Einführung hochgeladenen
    Dokumente. Wiederholbar und ohne Duplikate (Unique-Index auf dem Original), in Batches.
-   Zugeordnet wird ausschliesslich über die bestehenden Herkunftstabellen, nie über Dateinamen.
+   Zugeordnet wird ausschliesslich über die bestehenden Herkunftstabellen, nie über Dateinamen:
+   Dateien-Uploads (gallery_image), Abgaben und - seit 1.19 - Protokollanhänge (protocol_image,
+   z. B. Word-Originale aus dem früheren Word-Import). Frische Abgabebox-Uploads sofort, der
+   Bestand gedrosselt wie die Texterkennung (3a): Vorrang 1, gemeinsames Limit
+   ``document_ocr_backfill_max_queued`` offener Bestandsaufträge, neueste zuerst.
 3. Protokollexporte der Dokument-Engine aus document_export (protocol_export_document_service.backfill).
 3a. Texterkennung im Bestand (1.19, Paket B): Bilder aus Dateien-/Abgabe-Uploads (nie die
    Foto-Galerie) bekommen schrittweise ein Dokument mit Extraktionsauftrag - neueste zuerst, mit
@@ -28,7 +32,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import GalleryImage, StoredFile, SubmissionUploadFile
+from app.models import GalleryImage, ProtocolImage, StoredFile, SubmissionUploadFile
 from app.models.document_entities import FILE_ROLE_ORIGINAL, DocumentFile, DocumentJob
 from app.services import document_service
 from app.services.documents import formats
@@ -36,25 +40,38 @@ from app.services.documents import formats
 _logger = logging.getLogger(__name__)
 
 
-def _missing_upload_documents(db: Session, *, limit: int) -> list[StoredFile]:
-    has_origin = or_(
+def document_origin():
+    """Datei mit Herkunft, die in der Dateien-Seite erscheint und eine Dokumentebene bekommt:
+    Dateien-Upload (gallery_image), Abgabe (nicht entfernt) oder Protokollanhang (protocol_image,
+    1.19). Protokollexporte haben ihren eigenen Weg (protocol_export_document_service)."""
+    return or_(
         select(GalleryImage.id).where(GalleryImage.stored_file_id == StoredFile.id).exists(),
         select(SubmissionUploadFile.id)
         .where(SubmissionUploadFile.stored_file_id == StoredFile.id, SubmissionUploadFile.delete_comment.is_(None))
         .exists(),
+        select(ProtocolImage.id).where(ProtocolImage.stored_file_id == StoredFile.id).exists(),
     )
+
+
+def _missing_upload_documents(db: Session, *, limit: int, fresh: bool | None = None) -> list[StoredFile]:
+    """``fresh``: True nur die letzte Stunde, False nur ältere, None alle (Betriebswerkzeug)."""
+    cutoff = datetime.now(UTC) - _FRESH_UPLOAD
+    age = () if fresh is None else (StoredFile.created_at >= cutoff if fresh else StoredFile.created_at < cutoff,)
     return list(
         db.scalars(
             select(StoredFile)
             .where(
+                *age,
                 StoredFile.mime_type.in_(sorted(formats.DOCUMENT_MIMES)),
                 StoredFile.scan_status != "infected",
-                has_origin,
+                StoredFile.deleted_at.is_(None),
+                document_origin(),
                 ~select(DocumentFile.id)
                 .where(DocumentFile.stored_file_id == StoredFile.id, DocumentFile.role == FILE_ROLE_ORIGINAL)
                 .exists(),
             )
-            .order_by(StoredFile.id)
+            # Neueste zuerst: was gerade gebraucht wird, hat zuerst eine PDF-Ansicht
+            .order_by(StoredFile.id.desc())
             .limit(limit)
         )
     )
@@ -90,8 +107,18 @@ def _register(db: Session, stored_files: list[StoredFile], *, include_images: bo
     return created
 
 
-def register_missing_documents(db: Session, *, limit: int) -> int:
-    return _register(db, _missing_upload_documents(db, limit=limit), include_images=False)
+def register_missing_documents(db: Session, *, limit: int, throttled: bool = True) -> int:
+    """Frische Uploads (letzte Stunde, v. a. Abgabebox) sofort; der Bestand gedrosselt - nie mehr
+    als ``document_ocr_backfill_max_queued`` offene Bestandsaufträge (gemeinsam mit der
+    Texterkennung). ``throttled=False`` (Betriebswerkzeug document_admin backfill): ohne Limit."""
+    if not throttled:
+        return _register(db, _missing_upload_documents(db, limit=limit), include_images=False)
+    created = _register(db, _missing_upload_documents(db, limit=limit, fresh=True), include_images=False)
+    # Ein Dokument bringt bis zu zwei Aufträge (PDF und Text)
+    room = min(limit, (settings.document_ocr_backfill_max_queued - open_backfill_jobs(db)) // 2)
+    if room > 0:
+        created += _register(db, _missing_upload_documents(db, limit=room, fresh=False), include_images=False)
+    return created
 
 
 def ocr_image_origin():

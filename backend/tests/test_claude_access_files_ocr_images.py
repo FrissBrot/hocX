@@ -140,3 +140,21 @@ def test_video_and_non_ocr_images_stay_blocked():
         raise AssertionError(mime)
     file_source.ensure_text_allowed(StoredFile(tenant_id=1, original_name="x", mime_type="image/png", storage_path="x"))
     file_source.ensure_text_allowed(StoredFile(tenant_id=1, original_name="x", mime_type="application/pdf", storage_path="x"))
+
+
+def test_word_original_attached_to_a_protocol_never_reaches_claude(db, areas, club):  # noqa: F811
+    """1.19: Protokollanhänge (Word-Originale) bekommen PDF-Ansicht und Text - Connector und
+    Assistent bekommen den Text trotzdem nie (word_import_legacy.attachment_file_ids)."""
+    from app.models import ProtocolImage
+    from tests.factories import make_protocol_element, make_protocol_element_block
+
+    tenant = areas["tenant"]
+    block = make_protocol_element_block(db, make_protocol_element(db, club["final"].id, sort_index=9).id, {})
+    original = _image(db, tenant.id, "original.docx", "WORDORIGINAL Sitzung", path="documents", gallery=False)
+    original.mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    db.add(ProtocolImage(protocol_element_block_id=block.id, stored_file_id=original.id, sort_index=0))
+    db.flush()
+    token = _token(db, areas["anna"], {"files": {"mask_names": False}})
+    assert _ids(_call(db, token, "file_text_search", {"query": "WORDORIGINAL"})) == []
+    assert _call(db, token, "file_get_text", {"file_id": str(original.public_id)}).outcome != "ok"
+    assert _payload(_run(db, _assistant(db, areas["anna"]), "file_text_search", {"query": "WORDORIGINAL"}))["treffer"] == []

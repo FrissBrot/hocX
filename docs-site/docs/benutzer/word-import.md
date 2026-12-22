@@ -14,7 +14,9 @@ oder als ganzer Ordner). Ihr Text ist dort durchsuchbar.
 - **Bereits importierte Protokolle** sind normale Protokolle; ihr Inhalt bleibt unverändert.
 - **Die Originaldatei eines importierten Protokolls** hängt jetzt an diesem Protokoll: im Abschnitt
   «Word-Original» am Ende, als Link zum Öffnen. Sie sehen genau die Personen, die das Protokoll lesen
-  dürfen (auch bei einem Lesekreis). Im PDF des Protokolls erscheint der Abschnitt nicht.
+  dürfen (auch bei einem Lesekreis). Im PDF des Protokolls erscheint der Abschnitt nicht. Unter
+  [Dateien](dateien.md) bekommt die Originaldatei eine PDF-Ansicht und ist in der Suche auffindbar,
+  mit denselben Leserechten.
 - **Noch nicht importierte Originale** (aus der Warteschlange) liegen unter [Dateien](dateien.md),
   mit dem Tag «Word-Import» und als **vertraulich** eingestuft. Wer sie breiter zeigen will, stuft sie
   über die Klassifizierung herab.

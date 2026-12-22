@@ -55,6 +55,7 @@ from app.schemas.files import (
 from app.schemas.protocol import ProtocolImageRead
 from app.services.event_labels import label_shown_everywhere
 from app.services import document_service, public_id_service
+from app.services.documents import formats
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.apple_media import (
     convert_heic_to_jpeg,
@@ -804,6 +805,12 @@ class FileService:
             summaries.update(document_read_service.summaries_for_files(db, tenant_id, stored_file_ids))
         for row, item in candidates:
             item.document = summaries.get(row.id)
+            # Noch ohne Dokumentebene, bekommt sie aber (document_sync_service.document_origin:
+            # Dateien-Uploads, Abgaben, Protokollanhänge; Protokollexporte haben eigene)
+            item.document_pending = (
+                item.document is None and row.source != "protocol_export" and formats.is_document_mime(row.mime_type)
+                and item.scan_status != "infected"
+            )
 
     def analysis_progress(self, db: Session, tenant_id: int) -> PhotoAnalysisProgress:
         """Backs the Fotos page's tenant-wide "Foto-Analyse läuft - X von Y Bildern

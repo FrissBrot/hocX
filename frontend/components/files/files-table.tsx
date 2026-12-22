@@ -94,6 +94,11 @@ export function FilesTable({
                         ? t("table.processingStage", { stage: t(`table.processingStages.${item.document.processing_stage}`) })
                         : t("document.statusLabel.processing")}
                     </span>
+                  ) : item.document_pending ? (
+                    <span className="files-table-processing" role="status">
+                      <span className="files-table-processing-spinner" aria-hidden="true" />
+                      {t("grid.pdfPending")}
+                    </span>
                   ) : null}
                 </span>
               </span>

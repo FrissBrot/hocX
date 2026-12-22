@@ -318,6 +318,7 @@
     "openDetails": "{name} – Details öffnen",
     "noPdf": "Keine PDF-Ansicht",
     "noPdfFailed": "Keine PDF-Ansicht – Verarbeitung fehlgeschlagen",
+    "pdfPending": "PDF-Ansicht wird erstellt",
     "originalHint": "PDF-Ansicht von «{name}»"
   },
   "trash": {

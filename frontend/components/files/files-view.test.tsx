@@ -124,6 +124,16 @@ describe("FilesView (Dateien)", () => {
     expect(screen.getByRole("button", { name: "Teilen" })).toBeInTheDocument();
   });
 
+  it("says the PDF view is being created for a document still waiting for it, in tiles and list", () => {
+    window.localStorage.removeItem("hocx.files.view");
+    render(<FilesView initialItems={[makeItem({ id: "a1", original_name: "Sitzung.docx", source: "protocol_image", document: null, document_pending: true })]} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("PDF-Ansicht wird erstellt");
+    expect(screen.queryByText("Keine PDF-Ansicht")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Liste" }));
+    expect(screen.getByRole("status")).toHaveTextContent("PDF-Ansicht wird erstellt");
+  });
+
   it("shows tiles by default and remembers the chosen view", () => {
     window.localStorage.removeItem("hocx.files.view");
     render(<FilesView initialItems={[makeItem({ id: "a1", original_name: "Statuten.pdf" })]} />);
