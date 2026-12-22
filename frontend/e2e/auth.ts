@@ -20,6 +20,8 @@ export const platformAdminPasskeyFile = "e2e/.auth/platform-admin-passkey.json";
 export const platformAdminSpecPasskeys = [
   "admin-passkey", "security-admin", "admin-backups", "storage-quota", "cloud-imports", "security-incidents", "backup-probe", "incident-actions",
   "claude-access", "recovery-kit", "privacy-breaches", "tenant-deletion",
+  // 1.19 (B-08): Verifizierung und Nonprofit-Zulassung bestätigen/entziehen (tenant-verification)
+  "nonprofit", "org-settings",
   // isolated-tenant.ts: je Spec-Datei mit eigenem Mandanten ein eigener Passkey
   "isolated-dashboard-widgets", "isolated-kasse", "isolated-permission-display", "isolated-setup-wizard", "isolated-storage-usage",
 ] as const;

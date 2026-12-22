@@ -268,6 +268,7 @@
         "tenant-bulk": "Actions groupées pour les mandants (changer de plan, message aux admins)",
         "charge-bulk": "Marquer plusieurs créances comme payées ou remises",
         "job-run": "Exécuter un job manuellement",
+        "tenant-verification": "Confirmer, prolonger ou retirer la vérification ou le statut nonprofit d’une organisation",
         "privacy-breach": "Registre des violations de données (saisir, modifier, notifier)",
         "recovery-kit": "Dossier d'urgence : afficher le script"
       }

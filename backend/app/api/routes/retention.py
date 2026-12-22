@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
@@ -90,6 +91,9 @@ def get_retention_policy(db: Session = Depends(get_db), user: CurrentUser = Depe
 @router.put("/retention/policy", response_model=RetentionPolicyRead)
 def update_retention_policy(payload: RetentionPolicyUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
+    # B-10 (1.19, Entscheid): Fristen und «automatisch umsetzen» bestimmen, was gelöscht wird -
+    # frische Bestätigung wie bei den übrigen Sicherheitseinstellungen
+    require_recent_auth(user, kind=ADMIN, action="retention.policy")
     values = payload.model_dump()
     if "contact_history_months" not in payload.model_fields_set:
         values.pop("contact_history_months")
@@ -133,4 +137,8 @@ def decide_retention_proposals(payload: RetentionDecision, db: Session = Depends
         # Löscht Finanzdaten abgeschlossener Jahre endgültig: wie das übrige Löschen in der Kasse
         # nur mit finances.manage (eine Rolle mit settings.manage allein genügt nicht).
         require_permission(user, P.FINANCES_MANAGE)
+    if payload.action == "apply":
+        # B-10 (1.19, Entscheid): Umsetzen löscht endgültig -> frische Bestätigung; Verwerfen löscht nichts.
+        # Nach den Rechteprüfungen, damit eine fehlende Berechtigung nicht erst nach dem Faktor fragt.
+        require_recent_auth(user, kind=ADMIN, action="retention.apply")
     return RetentionDecisionResult(**retention.decide(db, user.current_tenant_id, payload.ids, action=payload.action, user_id=user.user_id))

@@ -397,7 +397,8 @@ def _trigger(action: str, db, client, monkeypatch, tmp_path, actor: CurrentAdmin
         return client.post("/api/admin/auth-security/export", json={"kind": "audit_log", "date_from": today, "date_to": today,
                                                                     "password": EXPORT_PASSWORD}).status_code
     if action == "tenant_import_authorized":
-        return client.post("/api/admin/tenants/import/authorize", json={"new_name": "Import Organisation"}).status_code
+        return client.post("/api/admin/tenants/import/authorize", json={"new_name": "Import Organisation",
+                                                                         "file_sha256": "0" * 64, "file_size": 2}).status_code
     if action == "recovery_kit_script":
         return client.post("/api/admin/backups/recovery-kit/script").status_code
     if action == "backup_targets_changed":

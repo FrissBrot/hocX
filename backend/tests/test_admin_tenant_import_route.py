@@ -12,6 +12,13 @@ from starlette.datastructures import Headers
 from app.api.routes import admin as admin_routes
 
 
+def _ticket(content: bytes) -> admin_routes.ImportTicket:
+    """Ticket für genau diesen Inhalt (B-09: Bindung an SHA-256 und Grösse der Datei)."""
+    import hashlib
+
+    return admin_routes.ImportTicket(file_sha256=hashlib.sha256(content).hexdigest(), file_size=len(content))
+
+
 def test_import_runs_in_threadpool_and_cleans_up_staged_upload(db, monkeypatch):
     seen: dict[str, object] = {}
 
@@ -26,7 +33,7 @@ def test_import_runs_in_threadpool_and_cleans_up_staged_upload(db, monkeypatch):
 
     async def run():
         seen["loop_thread"] = threading.get_ident()
-        return await admin_routes.import_tenant(new_name="Neu", file=upload, db=db, current_admin=None)
+        return await admin_routes.import_tenant(new_name="Neu", file=upload, db=db, current_admin=None, ticket=_ticket(b"PK-test-bytes"))
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(run())
@@ -50,5 +57,5 @@ def test_upload_spool_is_released_before_the_import_runs(db, monkeypatch):
     monkeypatch.setattr(admin_routes.import_service, "import_zip", fake_import_zip)
     upload = UploadFile(file=raw, filename="export.zip", headers=Headers({"content-type": "application/zip"}))
     with pytest.raises(HTTPException):
-        asyncio.run(admin_routes.import_tenant(new_name="Neu", file=upload, db=db, current_admin=None))
+        asyncio.run(admin_routes.import_tenant(new_name="Neu", file=upload, db=db, current_admin=None, ticket=_ticket(b"PK-test-bytes")))
     assert seen["spool_closed"] is True
