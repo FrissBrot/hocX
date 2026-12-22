@@ -18,7 +18,7 @@ NO_LONGER_FOR_READERS = {"finances.read", "submissions.read"}
 LATER_FOR_ALL = {"assistant.use", "assistant.data"}  # assistant.data: 1620_assistant_a2
 
 
-# Geschäftspartner-Rechte kamen mit 1960_business_partner dazu (Vergleich in test_migration_1960_business_partner.py)
+# Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
 PARTNER_KEYS = {"partners.read", "partners.manage"}
 
 

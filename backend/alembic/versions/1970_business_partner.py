@@ -1,7 +1,7 @@
 """Geschäftspartner-Stammsatz (1.19 GP1)
 
-Revision ID: 1960_business_partner
-Revises: 1950_invoice_editor_v2
+Revision ID: 1970_business_partner
+Revises: 1960_document_text_search
 Create Date: 2026-12-22
 
 Bau-Prüfung ``release-1.19/geschaeftspartner-BAU-PRUEFUNG.md`` Abschnitt 2.1/2.3, Entscheide 22.12.2026
@@ -42,8 +42,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "1960_business_partner"
-down_revision = "1950_invoice_editor_v2"
+revision = "1970_business_partner"
+down_revision = "1960_document_text_search"
 branch_labels = None
 depends_on = None
 

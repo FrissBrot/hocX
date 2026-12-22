@@ -72,7 +72,7 @@ def tool_phase_in_test_session(db, monkeypatch):
     return levels
 
 
-# Geschäftspartner-Rechte kamen mit 1960_business_partner dazu (Vergleich in test_migration_1960_business_partner.py)
+# Geschäftspartner-Rechte kamen mit 1970_business_partner dazu (Vergleich in test_migration_1970_business_partner.py)
 PARTNER_KEYS = {"partners.read", "partners.manage"}
 
 
