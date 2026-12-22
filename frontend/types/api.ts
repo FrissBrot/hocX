@@ -841,6 +841,8 @@ export type FileOverviewItem = {
   classification_context?: "protocol" | "export" | null;
   // Logisches Dokument (PDF-Ansicht, Status, Versionen) - fehlt/null bei Bildern, ZIPs usw.
   document?: DocumentSummary | null;
+  // Dokument ohne Dokumentebene, das sie noch bekommt (Bestand, 1.19): «PDF-Ansicht wird erstellt»
+  document_pending?: boolean;
   // Every album this file belongs to (only populated on the unscoped GET /files listing).
   albums: FileAlbumRef[];
   // Best-of ("Stern") state: within the album this item was fetched for when scoped by

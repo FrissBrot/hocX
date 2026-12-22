@@ -309,6 +309,17 @@ class AccessService:
         Einbetten in Dokumente, Live-Clip/ZIP): dort zählen nur Rollenrechte."""
         from app.services import finance_receipt_service
 
+        original_id = _original_of_generated(db, stored_file_id)
+        if original_id is not None:
+            # Von der Dokumentverarbeitung erzeugte Datei (PDF-Ansicht, Vorschaubild): hat keine
+            # Herkunftszeile und folgt deshalb ganz den Regeln ihres Originals (Protokoll, Lesekreis,
+            # Abgabe, Stufe) - nie freier über die eigene ID (Security-Review 1.19)
+            self.ensure_can_read_stored_file(db, user, original_id, allow_context_grant=allow_context_grant)
+            from app.services import file_classification
+
+            if not file_classification.file_allows(db, user, stored_file_id):
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
+            return
         if finance_receipt_service.is_receipt_file(db, stored_file_id) or finance_receipt_service.has_finance_context(db, stored_file_id):
             # Belege an Buchungen (1.16): nur über die Kasse (finances.read, eigene Routen), nie über
             # die allgemeinen Dateiwege, Links, Alben oder Kontext-Freigaben - 404 wie unbekannt. Auch
@@ -555,3 +566,21 @@ class AccessService:
             template_id=template_id,
             protocol_id=protocol_id,
         )
+
+
+def _original_of_generated(db: Session, stored_file_id: int) -> int | None:
+    """Original zu einer von der Dokumentverarbeitung erzeugten Datei (document_file.is_generated),
+    sonst None. Originale und Export-PDFs selbst sind nie «erzeugt»."""
+    from sqlalchemy.orm import aliased
+
+    from app.models.document_entities import FILE_ROLE_ORIGINAL, DocumentFile
+
+    generated, original = aliased(DocumentFile), aliased(DocumentFile)
+    return db.scalar(
+        select(original.stored_file_id)
+        .select_from(generated)
+        .join(original, (original.document_version_id == generated.document_version_id) & (original.role == FILE_ROLE_ORIGINAL))
+        .where(generated.stored_file_id == stored_file_id, generated.is_generated.is_(True), original.stored_file_id != stored_file_id)
+        .limit(1)
+    )
+

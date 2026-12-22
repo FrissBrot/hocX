@@ -333,6 +333,7 @@
     "openDetails": "{name} – ouvrir les détails",
     "noPdf": "Pas de vue PDF",
     "noPdfFailed": "Pas de vue PDF – le traitement a échoué",
+    "pdfPending": "Vue PDF en cours de création",
     "originalHint": "Vue PDF de « {name} »"
   },
   "trash": {

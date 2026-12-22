@@ -36,6 +36,12 @@ function TilePreview({ item }: { item: FileOverviewItem }) {
             ? t("table.processingStage", { stage: t(`table.processingStages.${document.processing_stage}`) })
             : t("document.statusLabel.processing")}
         </span>
+      ) : item.document_pending ? (
+        // Bestand ohne Dokumentebene: der document_sync-Backfill legt sie noch an (1.19)
+        <span className="files-tile-note files-tile-note-busy" role="status">
+          <span className="files-table-processing-spinner" aria-hidden="true" />
+          {t("grid.pdfPending")}
+        </span>
       ) : document?.view_restricted ? (
         <span className="files-tile-note">{t("document.statusLabel.restricted")}</span>
       ) : status === "failed" ? (

@@ -123,6 +123,12 @@ Videos und sonstige Dateien bleiben unverändert normale Einträge ohne Dokument
 2. **Abgabebox**: der öffentliche Dienst darf (Isolationsgrenze) nur INSERT auf seine Tabellen.
    Der Backend-Loop `document_sync` legt für neue Abgabebox-Dateien Dokument und Jobs an
    (gleiche Funktion wie der Backfill).
+   Seit 1.19 gehören auch Protokollanhänge mit Dokument-MIME (`protocol_image`, v. a.
+   Word-Originale aus Migration 1650/Archiv-Import) dazu (`document_sync_service.document_origin`).
+   Der Bestand (älter als eine Stunde) läuft gedrosselt wie die Bild-OCR: Vorrang 1, neueste
+   zuerst, gemeinsames Limit `DOCUMENT_OCR_BACKFILL_MAX_QUEUED` (je Dokument bis zu zwei
+   Aufträge). Bis dahin meldet `GET /files` `document_pending`. Claude-Connector und Assistent
+   sehen Word-Originale weiterhin nicht (`word_import_legacy.attachment_file_ids`).
 3. **Worker** (`document-worker`, Backend-Image, eigener Container): holt Jobs per
    `FOR UPDATE SKIP LOCKED` mit Lease; abgestürzte/hängende Jobs werden nach Ablauf der Lease
    erneut übernommen. Verarbeitung nur bei `scan_status = clean` (`pending` → später erneut,
@@ -226,7 +232,7 @@ Konfiguration (Umgebungsvariablen, alle optional):
 | `DOCUMENT_EXTRACT_TIMEOUT_SECONDS` / `_MEMORY_MB` | 90 / 1024 | Limits Parser |
 | `DOCUMENT_OCR_TIMEOUT_SECONDS` / `DOCUMENT_OCR_MAX_PAGES` | 300 / 50 | OCR; mehr Seiten → `ocr_required` |
 | `DOCUMENT_OCR_IMAGE_MAX_MB` / `DOCUMENT_OCR_IMAGE_TIMEOUT_SECONDS` | 25 / 120 | Bild-OCR (1.19); grösser → `ocr_required` (`image_too_large_for_ocr`) |
-| `DOCUMENT_OCR_BACKFILL_MAX_QUEUED` | 40 | höchstens so viele offene Bestandsaufträge (Vorrang 1) - drosselt die Massen-OCR |
+| `DOCUMENT_OCR_BACKFILL_MAX_QUEUED` | 40 | höchstens so viele offene Bestandsaufträge (Vorrang 1) - drosselt Massen-OCR und den Dokument-Backfill (1.19) |
 | `DOCUMENT_SEARCH_BACKFILL_BATCH_SIZE` | 100 | Suchvektoren für Texte von vor 1.19 je `document_sync`-Durchlauf |
 | `DOCUMENT_MAX_TEXT_CHARS` | 5 000 000 | grösserer Text → Extraktion `failed` (`text_too_large`) |
 | `DOCUMENT_JOB_MAX_ATTEMPTS` | 5 | danach Auftrag `failed` |

@@ -333,6 +333,7 @@
     "openDetails": "{name} – open details",
     "noPdf": "No PDF view",
     "noPdfFailed": "No PDF view – processing failed",
+    "pdfPending": "PDF view is being created",
     "originalHint": "PDF view of “{name}”"
   },
   "trash": {
