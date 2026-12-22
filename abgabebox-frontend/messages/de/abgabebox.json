@@ -269,7 +269,7 @@
       "changedText": "{count, plural, one {Seite {pages} weicht} other {Die Seiten {pages} weichen}} vom Original ab.",
       "pageCountText": "Die Seitenzahl weicht vom Original ab.",
       "unknownText": "Die Datei wurde nach der Erstellung verändert. Für dieses Dokument ist kein Seitenvergleich möglich, weil es vor der Einführung des Seitenvergleichs erstellt wurde.",
-      "pageCount": "Das Original hat {original} Seiten, diese Datei {uploaded}.",
+      "pageCount": "Das Original hat {original, plural, one {# Seite} other {# Seiten}}, diese Datei {uploaded}.",
       "notOriginal": "Ein gleicher Text bestätigt die Echtheit nicht – das Aussehen kann trotzdem verändert sein. Als Original gilt nur die unveränderte Datei. Frage im Zweifel nach der Originaldatei.",
       "created": "Erstellt"
     }
