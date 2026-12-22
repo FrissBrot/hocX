@@ -329,7 +329,11 @@
       "updated_at": "Modifié le",
       "uploaded": "Téléversés",
       "version": "Version",
-      "zip": "NPA"
+      "zip": "NPA",
+      "direction": "Sens",
+      "other": "Contrepartie",
+      "valid_from": "Valable dès",
+      "valid_to": "Valable jusqu’au"
     },
     "file": {
       "partnerPrefix": "PartenaireCommercial",
@@ -389,7 +393,8 @@
       "todo_fines": "Amendes pour tâches",
       "todos": "Tâches",
       "upload_items": "Entrées de téléversement",
-      "uploads": "Téléversements"
+      "uploads": "Téléversements",
+      "payer_links": "Attributions de payeur"
     },
     "tenant": {
       "attendance": {

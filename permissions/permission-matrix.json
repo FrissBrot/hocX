@@ -2717,6 +2717,42 @@
         "kassier"
       ]
     },
+    "GET /api/finance/payers": {
+      "handler": "finance_payers.list_payer_links",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payers": {
+      "handler": "finance_payers.assign_payer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payers/{link_id}/confirm": {
+      "handler": "finance_payers.confirm_payer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payers/{link_id}/end": {
+      "handler": "finance_payers.end_payer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/payers/{link_id}/reject": {
+      "handler": "finance_payers.reject_payer",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/payment-orders": {
       "handler": "finance_payment_orders.list_payment_orders",
       "allowed": [

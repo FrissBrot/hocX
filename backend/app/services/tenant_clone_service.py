@@ -876,6 +876,19 @@ class TenantCloneService:
         for role in db.scalars(select(BusinessPartnerRole).where(BusinessPartnerRole.tenant_id == source_tenant_id)).all():
             if role.partner_id in partner_map:
                 db.add(BusinessPartnerRole(tenant_id=new_tenant_id, partner_id=partner_map[role.partner_id], role=role.role))
+        db.flush()
+        # Zahler-Zuordnungen (1.19 GP4): auf geklonte Mitglieder und Partner umgehängt
+        from app.models.partner_entities import PartnerPayerLink
+
+        for link in db.scalars(select(PartnerPayerLink).where(PartnerPayerLink.tenant_id == source_tenant_id).order_by(PartnerPayerLink.id)).all():
+            member = participant_map.get(link.member_user_id) if link.member_user_id is not None else None
+            if link.partner_id not in partner_map or (link.member_user_id is not None and member is None):
+                continue
+            db.add(_copy_row(link, {
+                "tenant_id": new_tenant_id, "member_user_id": member, "partner_id": partner_map[link.partner_id],
+                "confirmed_by": participant_map.get(link.confirmed_by) if link.confirmed_by else None,
+                "created_by": None, "updated_by": None, "lock_version": 1,
+            }))
         db.commit()
 
     def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:

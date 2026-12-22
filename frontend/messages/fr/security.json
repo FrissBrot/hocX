@@ -231,7 +231,8 @@
     "mfa_reset_second_admin_available": "Cette organisation a une autre personne avec des droits d'admin. C'est elle qui réinitialise l'accès.",
     "support_reset_required": "Une clé d'accès est obligatoire pour ce compte. Prévois la réinitialisation avec un motif et une note de vérification.",
     "passkey_reset_not_pending": "Aucune nouvelle configuration n'est en attente pour ce compte.",
-    "support_reset_reason_required": "Le motif et la note de vérification sont obligatoires."
+    "support_reset_reason_required": "Le motif et la note de vérification sont obligatoires.",
+    "participant_open_invoices": "Suppression impossible : il reste des factures ouvertes pour cette personne (y compris celles adressées à un payeur pour elle). Supprime seulement lorsqu'elles sont payées, annulées ou créditées."
   },
   "grace": {
     "title": "Le second facteur devient obligatoire",

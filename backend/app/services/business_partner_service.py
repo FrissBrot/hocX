@@ -284,10 +284,13 @@ def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
     sichert dasselbe über den Fremdschlüssel ``fk_invoice_partner`` (Löschen scheitert)."""
     from app.models.entities import Invoice
 
+    from app.services import partner_payer_service
+
     invoices = db.scalar(
         select(func.count()).select_from(Invoice).where(Invoice.tenant_id == partner.tenant_id, Invoice.partner_id == partner.id)
     ) or 0
-    return {"invoices": int(invoices)}
+    # Offene Zahler-Zuordnungen (GP4): erst beenden, sonst zahlte das Kind still selbst
+    return {"invoices": int(invoices), "payer_links": partner_payer_service.open_link_count(db, partner)}
 
 
 # ── Lese-Audit ───────────────────────────────────────────────────────────
@@ -437,8 +440,16 @@ def set_roles(
 
 
 def archive(db: Session, partner: BusinessPartner, *, actor: CurrentUser | None) -> None:
+    """Archivieren. Zahlt der Partner bestätigt für Mitglieder (GP4), zuerst die Zuordnung beenden (409) -
+    sonst ginge die nächste Beitragsrechnung still an das Kind. Offene Vorschläge entfallen (Trigger 2000)."""
+    from app.services import partner_payer_service
+
     if partner.status == "archived":
         return
+    links = partner_payer_service.links_for_partner(db, partner.tenant_id, partner.id)
+    if any(link.status == "confirmed" for link in links):
+        raise PartnerError("payer_links_active", status=409)
+    partner_payer_service.audit_partner_closed(db, partner, actor, reason="partner_archived")
     partner.status = "archived"
     partner.archived_at = datetime.now(UTC)
     partner.lock_version = int(partner.lock_version) + 1
@@ -464,8 +475,12 @@ def anonymize(db: Session, partner: BusinessPartner, *, actor: CurrentUser | Non
     bleiben, damit spätere Verweise (Rechnungen ab GP3, deren Snapshot unverändert bleibt) gültig
     bleiben. Verknüpfungen zu externen Quellen werden entfernt (enthalten übernommene Werte).
     Ein Mitglieds-Partner verliert die Verknüpfung zum Mitglied."""
+    from app.services import partner_payer_service
+
     if partner.anonymized_at is not None:
         return
+    # Zahler-Zuordnungen enden mit (Trigger 2000); hier nur protokolliert
+    partner_payer_service.audit_partner_closed(db, partner, actor, reason=f"partner_anonymized_{reason}")
     for key in (*OWN_FIELDS, "iban", "note"):
         setattr(partner, key, None)
     partner.member_user_id = None
@@ -507,6 +522,18 @@ def before_members_deleted(db: Session, tenant_id: int, user_ids: list[int]) -> 
     ))
     for partner in rows:
         _audit(db, "anonymized", None, partner, {"reason": "member_deleted"})
+    # Zahler-Zuordnungen der gelöschten Mitglieder und ihrer Mitglieds-Partner enden (Trigger 2000/1990)
+    from app.models.partner_entities import PartnerPayerLink
+    from app.services import partner_payer_service
+
+    own_partners = select(BusinessPartner.id).where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id.in_(user_ids))
+    for link in db.scalars(
+        select(PartnerPayerLink).where(
+            PartnerPayerLink.tenant_id == tenant_id, PartnerPayerLink.status.in_(partner_payer_service.OPEN_STATUSES),
+            or_(PartnerPayerLink.member_user_id.in_(user_ids), PartnerPayerLink.partner_id.in_(own_partners)),
+        )
+    ):
+        partner_payer_service._audit(db, "ended" if link.status == "confirmed" else "rejected", None, link, {"reason": "member_deleted"})
     return len(rows)
 
 
@@ -516,7 +543,9 @@ def before_members_deleted(db: Session, tenant_id: int, user_ids: list[int]) -> 
 def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str, Any]]]:
     """Alle gespeicherten Daten eines Partners (ohne Mitgliedsdaten - die stehen in der Auskunft
     des Mitglieds), dazu die an ihn ausgestellten Rechnungen und ihre Zahlungen (GP3; Entwürfe nicht,
-    gleich wie die Auskunft je Person)."""
+    gleich wie die Auskunft je Person) und seine Zahler-Zuordnungen (GP4)."""
+    from app.services import partner_payer_service
+
     roles = roles_of(db, [partner.id]).get(partner.id, [])
     invoice_rows = db.execute(
         text(
@@ -562,6 +591,8 @@ def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str
              "currency": r["currency"], "source": r["source"]}
             for r in payment_rows
         ],
+        # Zahler-Zuordnungen (GP4): für welche Mitglieder der Partner zahlt bzw. vorgeschlagen ist
+        "payer_links": partner_payer_service.disclosure_rows_for_partner(db, partner),
     }
     return data
 

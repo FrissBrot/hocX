@@ -19,6 +19,15 @@ ausdrücklicher «Nachlauf» (``is_followup``). Der Wächter ``hocx_dues_run_ite
 einmal gesetzte ``invoice_id`` ein. Jede ausgestellte Rechnung entsteht und wird im **selben**
 Transaktionsschritt mit ihrer Zeile verknüpft; ein Abbruch rollt beides zurück (keine verwaiste
 Rechnung), die Wiederaufnahme findet die Zeile wieder mit ``invoice_id IS NULL``.
+
+Zahler (1.19 GP4, Entscheide E1/E3/E4): je Mitglied löst ``partner_payer_service.resolve_payers`` am
+Rechnungsdatum den bestätigten Zahler auf (kein Link = Mitglied selbst). Er wird in
+``dues_run_item.payer_partner_id`` eingefroren, bestimmt den Zustellweg (E-Mail/Adresse des Zahlers) und geht
+in den Vorschau-Hash. Ändert sich die Zuordnung zwischen Vorschau und Ausstellen, aktualisiert
+``request_issue`` die Zeilen und verlangt eine neue Prüfung (409 ``preview_stale``). Die Rechnung geht dann an
+den Zahler-Partner mit ``subject_user_id`` = Mitglied, **je Mitglied eine Rechnung** (E4, keine
+Sammelrechnung); Betrag, Beitragsart, Ertragskonto und der Doppelrechnungs-Schutz am Mitglied bleiben
+unverändert - der Zahler ändert nur den Empfänger.
 """
 
 from __future__ import annotations
@@ -51,7 +60,8 @@ from app.models.entities import (
     TenantRole,
     UserRole,
 )
-from app.services import invoice_service, list_columns, public_id_service
+from app.models.partner_entities import BusinessPartner
+from app.services import invoice_service, list_columns, partner_payer_service, public_id_service
 
 ISSUE_BATCH = 50          # Portionsgrösse des Ausstell-Jobs (Spezifikation F5)
 RUNS_PER_TICK = 5         # höchstens so viele Läufe je Tick anstossen
@@ -227,6 +237,29 @@ def _contact_info(db: Session, tenant_id: int, user_ids: set[int]) -> dict[int, 
     return info
 
 
+def _payer_contact_info(
+    db: Session, tenant_id: int, user_ids: set[int], payer_of: dict[int, int | None]
+) -> dict[int, dict]:
+    """``user_id -> {email, address}`` vom tatsächlichen Empfänger: vom Zahler-Partner, wenn einer
+    eingetragen ist (``payer_of``), sonst vom Mitglied (Zustellweg vom Zahler, GP4)."""
+    info = _contact_info(db, tenant_id, {u for u in user_ids if payer_of.get(u) is None})
+    partner_ids = {p for p in payer_of.values() if p is not None}
+    if partner_ids:
+        payers = list(db.scalars(select(BusinessPartner).where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.id.in_(partner_ids))))
+        contacts = partner_payer_service.payer_contacts(db, tenant_id, payers)
+        for user_id in user_ids:
+            partner_id = payer_of.get(user_id)
+            if partner_id is not None:
+                contact = contacts.get(partner_id)
+                info[user_id] = {"email": bool(contact and contact.email), "address": bool(contact and contact.has_address)}
+    return info
+
+
+def _payer_date(run: DuesRun) -> date:
+    """Stichtag der Zahler-Zuordnung: das Rechnungsdatum des Laufs."""
+    return run.issue_date or date.today()
+
+
 def _delivery_for(contact: dict) -> str:
     """E-Mail wenn vorhanden, sonst Druck (der Sammeldruck deckt alle ohne E-Mail ab)."""
     return "email" if contact.get("email") else "print"
@@ -242,7 +275,7 @@ def compute_preview(db: Session, run: DuesRun) -> dict:
     """Vorschau-Kennzahlen aus den aktuellen Lauf-Zeilen (nur nicht ausgeschlossene werden Rechnungen).
     Unabhängig nachrechenbar (Qualitätsregel 3): reine Summe über die Rohzeilen."""
     items = _items(db, run.id)
-    contact = _contact_info(db, run.tenant_id, {i.user_id for i in items})
+    contact = _payer_contact_info(db, run.tenant_id, {i.user_id for i in items}, {i.user_id: i.payer_partner_id for i in items})
     active = [i for i in items if not i.excluded]
     sum_rappen = sum(int(i.amount_rappen) for i in active)
     email = sum(1 for i in active if i.delivery == "email")
@@ -258,13 +291,17 @@ def compute_preview(db: Session, run: DuesRun) -> dict:
         "without_address_email": without_address_email,
         "excluded": len(items) - len(active),
         "total_members": len(items),
+        # Rechnungen an einen Zahler statt an das Mitglied (GP4)
+        "payer_routed": sum(1 for i in active if i.payer_partner_id is not None),
     }
 
 
 def compute_hash(db: Session, run: DuesRun) -> str:
     """Deterministischer Hash über die exakt auszustellende Menge. Jede für das Ergebnis relevante
-    Änderung (Mitglied, Betrag, Ausschluss, Weg, Jahr, Buch, Nachlauf) verändert den Hash - «Ausstellen»
-    gilt nur mit dem zuletzt gesehenen Hash (Schutz gegen zwischenzeitlich geänderte Daten)."""
+    Änderung (Mitglied, Betrag, Ausschluss, Weg, Zahler, Jahr, Buch, Nachlauf) verändert den Hash -
+    «Ausstellen» gilt nur mit dem zuletzt gesehenen Hash (Schutz gegen zwischenzeitlich geänderte Daten).
+    Der Zahler (GP4) steht nur bei umgeleiteten Zeilen im Hash: Läufe ohne Zahler behalten ihren Hash aus
+    1.18 (die Zeile hat dann eine andere Länge, keine Verwechslung möglich)."""
     items = _items(db, run.id)
     payload = {
         "book_id": run.book_id,
@@ -275,6 +312,7 @@ def compute_hash(db: Session, run: DuesRun) -> str:
         "items": sorted(
             [
                 [int(i.user_id), int(i.dues_type_id), int(i.amount_rappen), bool(i.excluded), i.delivery or ""]
+                + ([int(i.payer_partner_id)] if i.payer_partner_id is not None else [])
                 for i in items
             ]
         ),
@@ -361,7 +399,9 @@ def _materialize(db: Session, run: DuesRun, types: list[DuesType], *, actor_user
     eine Rechnung dieser Beitragsart haben, werden - ausser im Nachlauf - vorab ausgeschlossen
     (``already_invoiced``); der Teilindex ist die harte Absicherung."""
     chosen = resolve_run_members(db, run.tenant_id, types)
-    contact = _contact_info(db, run.tenant_id, set(chosen))
+    payers = partner_payer_service.resolve_payers(db, run.tenant_id, set(chosen), _payer_date(run))
+    payer_of = {user_id: (payers[user_id].id if user_id in payers else None) for user_id in chosen}
+    contact = _payer_contact_info(db, run.tenant_id, set(chosen), payer_of)
     already = set() if run.is_followup else _already_invoiced(db, run.tenant_id, run.fiscal_year_id, chosen)
     for user_id, dues_type in sorted(chosen.items(), key=lambda kv: kv[0]):
         excluded = (user_id, dues_type.id) in already
@@ -371,9 +411,32 @@ def _materialize(db: Session, run: DuesRun, types: list[DuesType], *, actor_user
                 dues_type_id=dues_type.id, user_id=user_id, amount_rappen=int(dues_type.amount_rappen),
                 excluded=excluded, exclude_reason=("already_invoiced" if excluded else None),
                 is_followup=run.is_followup, delivery=_delivery_for(contact.get(user_id, {})),
+                payer_partner_id=payer_of.get(user_id),
             )
         )
     db.flush()
+
+
+def refresh_payers(db: Session, run: DuesRun) -> int:
+    """Zahler und Zustellweg der Zeilen gegen die aktuelle Zuordnung prüfen und nachführen (GP4). Gibt
+    die Anzahl geänderter Zeilen zurück; > 0 heisst: die Vorschau ist veraltet. Ausschlüsse und
+    Beträge bleiben (nur Empfänger/Weg sind betroffen)."""
+    items = [i for i in _items(db, run.id) if i.invoice_id is None]
+    if not items:
+        return 0
+    payers = partner_payer_service.resolve_payers(db, run.tenant_id, {i.user_id for i in items}, _payer_date(run))
+    payer_of = {i.user_id: (payers[i.user_id].id if i.user_id in payers else None) for i in items}
+    contact = _payer_contact_info(db, run.tenant_id, {i.user_id for i in items}, payer_of)
+    changed = 0
+    for item in items:
+        delivery = _delivery_for(contact.get(item.user_id, {}))
+        if item.payer_partner_id != payer_of[item.user_id] or item.delivery != delivery:
+            item.payer_partner_id = payer_of[item.user_id]
+            item.delivery = delivery
+            changed += 1
+    if changed:
+        db.flush()
+    return changed
 
 
 def _already_invoiced(db: Session, tenant_id: int, fiscal_year_id: int, chosen: dict[int, DuesType]) -> set[tuple[int, int]]:
@@ -448,6 +511,11 @@ def request_issue(db: Session, run: DuesRun, *, actor_user_id: int, preview_hash
     run = lock_row(db, run)
     if run.status not in ("ready", "draft"):
         raise DuesError("Dieser Lauf wird bereits ausgestellt oder ist abgeschlossen.", code="not_ready")
+    # Zahler-Zuordnung seit der Vorschau geändert (GP4): Zeilen nachführen, neue Prüfung verlangen. Der
+    # Aufrufer committet diesen Stand vor der 409, damit die neue Vorschau sichtbar ist.
+    if refresh_payers(db, run):
+        _refresh_preview(db, run, actor_user_id=actor_user_id)
+        raise DuesError("Die Zahler-Zuordnung hat sich geändert. Bitte erneut prüfen.", code="preview_stale")
     current = compute_hash(db, run)
     if run.preview_hash != current:
         # Vorschau war veraltet gespeichert: still aktualisieren, dann 409.
@@ -466,6 +534,11 @@ def request_issue(db: Session, run: DuesRun, *, actor_user_id: int, preview_hash
     run.updated_by = actor_user_id
     db.flush()
     return run
+
+
+def routed_count(db: Session, run: DuesRun) -> int:
+    """Anzahl auszustellender Zeilen mit Zahler (für das Audit ``finance_dues.run_payer_routed``)."""
+    return sum(1 for i in _items(db, run.id) if not i.excluded and i.payer_partner_id is not None)
 
 
 # --- Ausstell-Job (idempotent, 50er-Portionen, je Zeile eine Rechnung F4) ----------------------
@@ -562,16 +635,33 @@ def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
     member = db.get(AppUser, item.user_id)
     dues_type = db.get(DuesType, item.dues_type_id)
     income = db.get(LedgerAccount, dues_type.income_account_id) if dues_type else None
+    payer = (
+        db.scalar(select(BusinessPartner).where(BusinessPartner.tenant_id == run.tenant_id, BusinessPartner.id == item.payer_partner_id))
+        if item.payer_partner_id is not None else None
+    )
     db.execute(text("SAVEPOINT dues_item"))
     try:
-        if member is None or income is None:
+        if member is None or income is None or member.tenant_id != run.tenant_id:
             raise DuesError("Mitglied oder Ertragskonto fehlt.", code="member_missing")
+        if item.payer_partner_id is not None and payer is None:
+            raise DuesError("Zahler fehlt.", code="payer_missing")
+        # Zahler (GP4): Rechnung an den in der Vorschau bestätigten Zahler, «betrifft» das Mitglied; je
+        # Mitglied eine Rechnung (E4) - die Position nennt das Mitglied, damit Eltern mehrerer Kinder die
+        # Rechnungen unterscheiden. Ist der Zahler inzwischen archiviert, scheitert die Zeile sichtbar
+        # (issue_failed), sie geht nie still an das Mitglied.
+        description = dues_type.name
+        if payer is not None:
+            child = (member.display_name or f"{member.first_name or ''} {member.last_name or ''}").strip()
+            description = f"{dues_type.name} – {child}".strip(" –")[: invoice_service.DESCRIPTION_MAX]
         invoice = invoice_service.create_draft(
             db, tenant_id=run.tenant_id, book_id=run.book_id, actor_user_id=run.issued_by or run.created_by,
-            recipient_user_public_id=member.public_id, third_party=None, currency="CHF",
+            recipient_user_public_id=(member.public_id if payer is None else None),
+            recipient_partner_public_id=(payer.public_id if payer is not None else None),
+            subject_user_id=(member.id if payer is not None else None),
+            third_party=None, currency="CHF",
             message=run.title[:140], event_public_id=None,
             line_inputs=[{
-                "description": dues_type.name, "quantity": 1, "unit_rappen": int(item.amount_rappen),
+                "description": description, "quantity": 1, "unit_rappen": int(item.amount_rappen),
                 "income_account_id": income.public_id, "event_id": None,
             }],
             dues_run_id=run.id,
@@ -610,16 +700,20 @@ def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
 # --- Beitragsstatus je Mitglied (Personenliste/-seite, nur finances.read) ----------------------
 
 def member_status(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, str]:
-    """Beitragsstatus je Mitglied aus den Rechnungen: ``paid`` / ``open`` / ``overdue`` / ``none``.
-    Überfällig = offene Rechnung mit Fälligkeit in der Vergangenheit. Reine Ableitung aus ``invoice``."""
+    """Beitragsstatus je Mitglied aus den Rechnungen, die es *betreffen* (``invoice_service.subject_user``):
+    ``paid`` / ``open`` / ``overdue`` / ``none``. Überfällig = offene Rechnung mit Fälligkeit in der
+    Vergangenheit. Reine Ableitung aus ``invoice``."""
     if not user_ids:
         return {}
     today = date.today()
     result: dict[int, str] = {}
+    # «Betrifft» (GP4): auch Rechnungen, die ein Zahler für das Mitglied erhält, zählen für das Mitglied;
+    # Rechnungen, die das Mitglied als Zahler für andere erhält, nicht.
+    subject = invoice_service.subject_user()
     rows = db.execute(
-        select(Invoice.recipient_user_id, Invoice.status, Invoice.due_date).where(
+        select(subject, Invoice.status, Invoice.due_date).where(
             Invoice.tenant_id == tenant_id,
-            Invoice.recipient_user_id.in_(user_ids),
+            subject.in_(user_ids),
             Invoice.status.in_(("issued", "partially_paid", "paid")),
         )
     ).all()

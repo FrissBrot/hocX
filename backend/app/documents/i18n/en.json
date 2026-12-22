@@ -329,7 +329,11 @@
       "updated_at": "Changed on",
       "uploaded": "Uploaded",
       "version": "Version",
-      "zip": "Postcode"
+      "zip": "Postcode",
+      "direction": "Direction",
+      "other": "Counterpart",
+      "valid_from": "Valid from",
+      "valid_to": "Valid until"
     },
     "file": {
       "partnerPrefix": "BusinessPartner",
@@ -389,7 +393,8 @@
       "todo_fines": "Task fines",
       "todos": "Tasks",
       "upload_items": "Upload entries",
-      "uploads": "Uploads"
+      "uploads": "Uploads",
+      "payer_links": "Payer assignments"
     },
     "tenant": {
       "attendance": {

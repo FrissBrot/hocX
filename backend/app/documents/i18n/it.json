@@ -329,7 +329,11 @@
       "updated_at": "Modificato il",
       "uploaded": "Caricati",
       "version": "Versione",
-      "zip": "NPA"
+      "zip": "NPA",
+      "direction": "Direzione",
+      "other": "Controparte",
+      "valid_from": "Valido dal",
+      "valid_to": "Valido fino al"
     },
     "file": {
       "partnerPrefix": "PartnerCommerciale",
@@ -389,7 +393,8 @@
       "todo_fines": "Multe per compiti",
       "todos": "Attività",
       "upload_items": "Voci di caricamento",
-      "uploads": "Caricamenti"
+      "uploads": "Caricamenti",
+      "payer_links": "Assegnazioni del pagatore"
     },
     "tenant": {
       "attendance": {

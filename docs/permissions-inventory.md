@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1250 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 832
+- Routen gesamt: 1255 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 837
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 51
@@ -660,6 +660,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
+| `GET /api/finance/payers` | finances.read, partners.read · Feature business_partners (lesen), invoicing (lesen) |
+| `POST /api/finance/payers` | finances.manage, partners.read · je nach Fall: participants.contact_details, partners.manage · Feature business_partners, invoicing |
+| `POST /api/finance/payers/{link_id}/confirm` | finances.manage, partners.read · Feature business_partners, invoicing |
+| `POST /api/finance/payers/{link_id}/end` | finances.manage, partners.read · Feature business_partners, invoicing |
+| `POST /api/finance/payers/{link_id}/reject` | finances.manage, partners.read · Feature business_partners, invoicing |
 | `GET /api/finance/payment-orders` | finances.read · Feature finance (lesen) |
 | `POST /api/finance/payment-orders` | finances.manage · Feature finance |
 | `DELETE /api/finance/payment-orders/{order_id}` | finances.manage · Feature finance |

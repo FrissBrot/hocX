@@ -35,8 +35,10 @@ from app.models.entities import (
     PersonContact,
     TenantRole,
 )
+from app.models.partner_entities import BusinessPartner
 from app.schemas import finance_dues as sch
-from app.services import dues_service, finance_book_service, public_id_service
+from app.services import business_partner_service as partners
+from app.services import dues_service, finance_book_service, partner_payer_service, public_id_service
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -182,17 +184,32 @@ def _run_read(db: Session, run: DuesRun) -> sch.DuesRunRead:
             ) if c.street and c.zip and c.town
         }
     type_names = {t.id: t.name for t in db.scalars(select(DuesType).where(DuesType.id.in_({i.dues_type_id for i in items})))} if items else {}
+    # Zahler (GP4): «Rechnung an» und Kontaktweg vom tatsächlichen Empfänger (nur Name, keine Adresse)
+    payer_ids = {i.payer_partner_id for i in items if i.payer_partner_id is not None}
+    payers = {
+        p.id: p for p in db.scalars(select(BusinessPartner).where(BusinessPartner.tenant_id == run.tenant_id, BusinessPartner.id.in_(payer_ids)))
+    } if payer_ids else {}
+    payer_members = partners.member_names(db, run.tenant_id, {p.member_user_id for p in payers.values() if p.member_user_id is not None})
+    payer_contact = partner_payer_service.payer_contacts(db, run.tenant_id, list(payers.values()))
     item_reads: list[sch.DuesRunItemRead] = []
     for i in items:
         member = members.get(i.user_id)
         invoice = db.get(Invoice, i.invoice_id) if i.invoice_id else None
+        payer = payers.get(i.payer_partner_id) if i.payer_partner_id is not None else None
+        if payer is not None:
+            contact = payer_contact.get(payer.id)
+            has_email, has_address = bool(contact and contact.email), bool(contact and contact.has_address)
+            bill_to = partners.display_name(payer, payer_members.get(payer.member_user_id)) or f"#{payer.number}"
+        else:
+            has_email, has_address = bool(member and (member.email or "").strip()), (i.user_id in addresses)
+            bill_to = member.display_name if member else "?"
         item_reads.append(
             sch.DuesRunItemRead(
                 id=i.public_id, member_name=(member.display_name if member else "?"),
                 dues_type_id=_pub(db, DuesType, i.dues_type_id), dues_type_name=type_names.get(i.dues_type_id, ""),
                 amount_rappen=i.amount_rappen, excluded=i.excluded, exclude_reason=i.exclude_reason,
-                delivery=i.delivery, has_email=bool(member and (member.email or "").strip()),
-                has_address=(i.user_id in addresses),
+                delivery=i.delivery, has_email=has_email, has_address=has_address,
+                bill_to_name=bill_to, bill_to_payer=payer is not None,
                 invoice_id=(invoice.public_id if invoice else None),
                 invoice_number=(invoice.number if invoice else None),
                 invoice_status=(invoice.status if invoice else None),
@@ -307,9 +324,19 @@ def issue_dues_run(run_id: uuid.UUID, payload: sch.DuesIssueRequest,
         dues_service.request_issue(db, run, actor_user_id=user.user_id, preview_hash=payload.preview_hash)
         audit.log(db, action="finance_dues.run_issue_requested", actor=user, entity_type="dues_run",
                   entity_id=run.id, details={"count": run.total_count}, commit=False)
+        routed = dues_service.routed_count(db, run)
+        if routed:
+            # Zähler je Lauf, keine Namen (Bau-Prüfung 2.4)
+            audit.log(db, action="finance_dues.run_payer_routed", actor=user, entity_type="dues_run",
+                      entity_id=run.id, details={"count": routed}, commit=False)
         db.commit()
     except dues_service.DuesError as exc:
-        db.rollback()
+        if exc.code == "preview_stale":
+            # Die nachgeführte Vorschau (Zahler/Weg, Hash) behalten, damit die neue Prüfung sie zeigt;
+            # der Lauf bleibt im Entwurf, nichts wird ausgestellt.
+            db.commit()
+        else:
+            db.rollback()
         code = 409 if exc.code in ("preview_stale", "not_ready") else 422
         raise _error(exc, code) from exc
     db.refresh(run)

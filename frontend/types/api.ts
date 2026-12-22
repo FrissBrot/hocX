@@ -3313,11 +3313,14 @@ export type MyInvoice = {
   number: string | null;
   status: InvoiceStatus;
   currency: string;
-  total_rappen: number;
-  open_rappen: number;
+  /** Leer, wenn die Rechnung die Person nur betrifft (ein Zahler erhält sie, `concerns_only`). */
+  total_rappen: number | null;
+  open_rappen: number | null;
   issue_date: string | null;
   due_date: string | null;
   paid_on: string | null;
+  /** Nur «betrifft mich» (1.19 GP4): Stand offen/bezahlt, ohne Nummer, Betrag und PDF. */
+  concerns_only?: boolean;
 };
 
 /** Kontenplan-Knoten (Buchhaltung F1, GET /api/finance/ledger-accounts): Ertragskonto an einer
@@ -5698,6 +5701,8 @@ export type DuesPreview = {
   without_address_email: number;
   excluded: number;
   total_members: number;
+  /** Rechnungen an einen Zahler statt an das Mitglied (1.19 GP4). */
+  payer_routed?: number;
 };
 
 export type DuesRunItem = {
@@ -5711,6 +5716,9 @@ export type DuesRunItem = {
   delivery: DuesDelivery | null;
   has_email: boolean;
   has_address: boolean;
+  /** «Rechnung an» (1.19 GP4): Zahler oder Mitglied; has_email/has_address gelten für diesen Empfänger. */
+  bill_to_name?: string;
+  bill_to_payer?: boolean;
   invoice_id: string | null;
   invoice_number: string | null;
   invoice_status: string | null;

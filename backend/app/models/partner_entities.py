@@ -139,3 +139,53 @@ class BusinessPartnerExternalLink(Base):
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'linked'"), default="linked")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+PAYER_LINK_STATUSES = ("suggested", "confirmed", "rejected", "ended")
+PAYER_LINK_SOURCES = ("manual", "hitobito")
+
+
+class PartnerPayerLink(Base):
+    """Zahler-Zuordnung (1.19 GP4, Migration 2000): ``partner_id`` zahlt für das Mitglied
+    ``member_user_id`` (z. B. Eltern für ihr Kind). Höchstens ein bestätigter Link je Mitglied; kein Link =
+    Selbstzahler. Übergänge und Bestätigungsregel prüft der Trigger ``hocx_partner_payer_link_guard``.
+    Schreiben nur über ``services/partner_payer_service.py``."""
+
+    __tablename__ = "partner_payer_link"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "member_user_id"], ["app_user.tenant_id", "app_user.id"],
+            name="fk_partner_payer_link_member", ondelete="SET NULL",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "partner_id"], ["business_partner.tenant_id", "business_partner.id"],
+            name="fk_partner_payer_link_partner", ondelete="CASCADE",
+        ),
+        Index("uq_partner_payer_link_confirmed", "tenant_id", "member_user_id", unique=True,
+              postgresql_where=text("status = 'confirmed'")),
+        Index("uq_partner_payer_link_open", "tenant_id", "member_user_id", "partner_id", unique=True,
+              postgresql_where=text("status IN ('suggested', 'confirmed')")),
+        Index("idx_partner_payer_link_member", "tenant_id", "member_user_id"),
+        Index("idx_partner_payer_link_partner", "tenant_id", "partner_id"),
+        CheckConstraint("status IN ('suggested', 'confirmed', 'rejected', 'ended')", name="ck_partner_payer_link_status"),
+        CheckConstraint("source IN ('manual', 'hitobito')", name="ck_partner_payer_link_source"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    member_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    partner_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'suggested'"), default="suggested")
+    source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'manual'"), default="manual")
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("current_date"))
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))

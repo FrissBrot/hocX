@@ -21,7 +21,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -345,6 +345,7 @@ def list_invoices(
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
 
     channels = _last_delivery_channels(db, [inv.id for inv in invoices])
+    member_partners = _member_partner_ids(db, tenant_id, {inv.partner_id for inv in invoices if inv.partner_id is not None})
     items = [
         sch.InvoiceListItem(
             id=inv.public_id, number=inv.number, status=inv.status,
@@ -352,7 +353,7 @@ def list_invoices(
             total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
             issue_date=inv.issue_date, due_date=inv.due_date,
             overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < date.today()),
-            delivery_channel=_delivery_channel(inv, channels.get(inv.id)),
+            delivery_channel=_delivery_channel(inv, channels.get(inv.id), member_partners),
         )
         for inv in invoices
     ]
@@ -376,12 +377,25 @@ def _last_delivery_channels(db: Session, invoice_ids: list[int]) -> dict[int, st
     return latest
 
 
-def _delivery_channel(inv: Invoice, last_channel: str | None) -> str | None:
+def _member_partner_ids(db: Session, tenant_id: int, partner_ids: set[int]) -> set[int]:
+    """Welche dieser Partner Mitglieds-Partner sind (ihre Rechnungen stehen in «Meine Rechnungen»)."""
+    if not partner_ids:
+        return set()
+    from app.models.partner_entities import BusinessPartner
+
+    return set(db.scalars(select(BusinessPartner.id).where(
+        BusinessPartner.tenant_id == tenant_id, BusinessPartner.id.in_(partner_ids), BusinessPartner.member_user_id.is_not(None),
+    )))
+
+
+def _delivery_channel(inv: Invoice, last_channel: str | None, member_partners: set[int] | None = None) -> str | None:
     """Versand-Spalte: letzter tatsächlicher Versand (E-Mail/Druck); sonst «app», wenn die Rechnung
-    ausgestellt und an ein Mitglied adressiert ist (sie erscheint dann in «Meine Rechnungen»)."""
+    ausgestellt und an ein Mitglied adressiert ist - direkt oder an seinen Mitglieds-Partner (GP4; sie
+    erscheint dann in «Meine Rechnungen»)."""
     if last_channel in ("email", "print"):
         return last_channel
-    if inv.status in ("issued", "partially_paid", "paid") and inv.recipient_user_id is not None:
+    addressed_member = inv.recipient_user_id is not None or (inv.partner_id is not None and inv.partner_id in (member_partners or set()))
+    if inv.status in ("issued", "partially_paid", "paid") and addressed_member:
         return "app"
     return None
 
@@ -715,17 +729,31 @@ me_router = APIRouter()
 
 @me_router.get("/me/invoices", response_model=list[sch.MyInvoiceRead])
 def my_invoices(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eigene Rechnungen. An die Person adressiert (als Mitglied oder an ihren Mitglieds-Partner, z. B.
+    wenn sie für ihr Kind zahlt): vollständig mit PDF. Nur *betroffen* (ein Zahler erhält die Rechnung,
+    1.19 GP4, Entscheid E3 a): nur der Stand offen/bezahlt - ohne Nummer, Betrag, PDF und Adresse des
+    Zahlers; stornierte/gutgeschriebene erscheinen dort nicht."""
     require_feature(user, F.INVOICING, write=False)
+    tenant_id = user.current_tenant_id
+    addressed = invoice_service.addressed_to_person(tenant_id, user.user_id)
     invoices = list(
         db.scalars(
             select(Invoice).where(
-                Invoice.tenant_id == user.current_tenant_id, Invoice.recipient_user_id == user.user_id,
-                Invoice.status != "draft",
+                Invoice.tenant_id == tenant_id, Invoice.status != "draft",
+                or_(addressed, (invoice_service.subject_user() == user.user_id) & Invoice.status.in_(("issued", "partially_paid", "paid"))),
             ).order_by(Invoice.id.desc())
         )
     )
+    own_ids = set(db.scalars(select(Invoice.id).where(addressed, Invoice.id.in_([i.id for i in invoices])))) if invoices else set()
     out = []
     for inv in invoices:
+        if inv.id not in own_ids:
+            out.append(sch.MyInvoiceRead(
+                id=inv.public_id, number=None, status=("paid" if inv.status == "paid" else "issued"), currency=inv.currency,
+                total_rappen=None, open_rappen=None, issue_date=inv.issue_date, due_date=None, paid_on=None,
+                concerns_only=True,
+            ))
+            continue
         paid_on = None
         if inv.status == "paid":
             last = db.scalar(
@@ -747,7 +775,11 @@ def my_invoice_pdf(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: C
     require_feature(user, F.INVOICING, write=False)
     invoice = public_id_service.get_by_public_id(db, Invoice, invoice_id, tenant_id=user.current_tenant_id)
     # Fremde oder nicht existierende ID: identische Antwort (kein Existenz-Orakel).
-    if invoice is None or invoice.recipient_user_id != user.user_id or invoice.status == "draft":
+    # Nur an die Person adressierte Rechnungen (Mitglied oder ihr Mitglieds-Partner); wer nur betroffen ist
+    # (Zahler erhält die Rechnung, E3 a), bekommt kein PDF - gleiche 404.
+    if invoice is None or invoice.status == "draft" or db.scalar(
+        select(Invoice.id).where(Invoice.id == invoice.id, invoice_service.addressed_to_person(user.current_tenant_id, user.user_id))
+    ) is None:
         raise HTTPException(status_code=404, detail="Invoice not found")
     try:
         pdf, _ = invoice_pdf.render_invoice_pdf(db, invoice)

@@ -329,7 +329,11 @@
       "updated_at": "Geändert am",
       "uploaded": "Hochgeladen",
       "version": "Version",
-      "zip": "PLZ"
+      "zip": "PLZ",
+      "direction": "Richtung",
+      "other": "Gegenseite",
+      "valid_from": "Gültig ab",
+      "valid_to": "Gültig bis"
     },
     "file": {
       "partnerPrefix": "Geschaeftspartner",
@@ -389,7 +393,8 @@
       "todo_fines": "Pendenzen-Bussen",
       "todos": "Aufgaben",
       "upload_items": "Upload-Einträge",
-      "uploads": "Uploads"
+      "uploads": "Uploads",
+      "payer_links": "Zahler-Zuordnungen"
     },
     "tenant": {
       "attendance": {

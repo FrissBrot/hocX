@@ -222,7 +222,11 @@ def set_business_partner_roles(
 def archive_business_partner(partner_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _write_access(user)
     partner = _partner_or_404(db, user, partner_id)
-    partners.archive(db, partner, actor=user)
+    try:
+        partners.archive(db, partner, actor=user)
+    except partners.PartnerError as exc:
+        # Bestätigte Zahler-Zuordnung (GP4): erst beenden; geprüft vor jedem Schreiben
+        raise _error(exc) from exc
     _commit(db, "Partner could not be archived")
     return _respond(db, user, partner)
 

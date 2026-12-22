@@ -87,6 +87,8 @@ class DuesPreview(BaseModel):
     without_address_email: int
     excluded: int
     total_members: int
+    # Rechnungen an einen Zahler statt an das Mitglied (1.19 GP4; ältere Vorschauen ohne Wert = 0)
+    payer_routed: int = 0
 
 
 class DuesRunItemRead(BaseModel):
@@ -100,6 +102,10 @@ class DuesRunItemRead(BaseModel):
     delivery: Delivery | None
     has_email: bool
     has_address: bool
+    # «Rechnung an» (1.19 GP4): Name des tatsächlichen Empfängers (Zahler oder Mitglied), keine Adresse.
+    # has_email/has_address gelten für diesen Empfänger.
+    bill_to_name: str = ""
+    bill_to_payer: bool = False
     invoice_id: uuid.UUID | None
     invoice_number: str | None
     invoice_status: str | None

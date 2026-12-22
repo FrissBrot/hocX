@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18}  # 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}  # 19: Zahler-Zuordnungen; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -964,6 +964,61 @@ class TenantImportService:
                     self.db.flush()
             except IntegrityError:
                 self.warnings.append("business_partner: Zeile übersprungen (ungültige oder doppelte Angaben).")
+        self.db.commit()
+        self._import_payer_links(new_tenant_id, person)
+
+    def _import_payer_links(self, new_tenant_id: int, person) -> None:
+        """Zahler-Zuordnungen (1.19 GP4, ab Format 19). Partner über die Nummer im neuen Mandanten,
+        Mitglied nur, wenn es mit diesem Import angelegt wurde. Ein bestätigter Link an einen archivierten
+        Partner oder ein zweiter bestätigter Link je Mitglied scheitert an Trigger/Index und wird mit
+        Warnung übersprungen (nie still ein anderer Zahler)."""
+        from datetime import date as date_type
+        from datetime import datetime as datetime_type
+
+        from sqlalchemy import select as sa_select
+        from sqlalchemy.exc import DBAPIError, IntegrityError
+
+        from app.models.partner_entities import PAYER_LINK_SOURCES, PAYER_LINK_STATUSES, BusinessPartner, PartnerPayerLink
+
+        numbers = dict(self.db.execute(
+            sa_select(BusinessPartner.number, BusinessPartner.id).where(BusinessPartner.tenant_id == new_tenant_id)
+        ).all())
+
+        def day(value) -> date_type | None:
+            try:
+                return date_type.fromisoformat(str(value)) if value else None
+            except ValueError:
+                return None
+
+        def moment(value) -> datetime_type | None:
+            try:
+                return datetime_type.fromisoformat(str(value)) if value else None
+            except ValueError:
+                return None
+
+        for row in self._t("partner_payer_link"):
+            partner_id = numbers.get(row.get("partner_number"))
+            member = person(row.get("member_user_id")) if row.get("member_user_id") else None
+            status = row.get("status")
+            valid_from = day(row.get("valid_from"))
+            if partner_id is None or status not in PAYER_LINK_STATUSES or valid_from is None or (row.get("member_user_id") and member is None):
+                self.warnings.append("partner_payer_link: Zeile übersprungen (Partner/Mitglied fehlt oder ungültig).")
+                continue
+            confirmed_at = moment(row.get("confirmed_at"))
+            if status in ("confirmed", "ended") and confirmed_at is None:
+                confirmed_at = moment(row.get("created_at")) or datetime_type.now().astimezone()
+            link = PartnerPayerLink(
+                tenant_id=new_tenant_id, member_user_id=member, partner_id=partner_id, status=status,
+                source=row.get("source") if row.get("source") in PAYER_LINK_SOURCES else "manual",
+                valid_from=valid_from, valid_to=day(row.get("valid_to")), confirmed_at=confirmed_at,
+                confirmed_by=person(row.get("confirmed_by")),
+            )
+            try:
+                with self.db.begin_nested():
+                    self.db.add(link)
+                    self.db.flush()
+            except (IntegrityError, DBAPIError):
+                self.warnings.append("partner_payer_link: Zeile übersprungen (ungültige oder doppelte Angaben).")
         self.db.commit()
 
     def _import_participants(self, tenant_id: int) -> dict[int, int]:

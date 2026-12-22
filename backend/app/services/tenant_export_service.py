@@ -148,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 18  # 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 19  # 19: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -346,6 +346,28 @@ class TenantExportService:
             row["roles"] = roles.get(partner.id, [])
             rows.append(row)
         tables["business_partner"] = rows
+        self._export_payer_links(db, tenant_id, tables)
+
+    def _export_payer_links(self, db: Session, tenant_id: int, tables: dict[str, Any]) -> None:
+        """Zahler-Zuordnungen (1.19 GP4, ab Format 19): Mitglied als Verweis, Partner über seine Nummer
+        (bleibt beim Import erhalten)."""
+        from app.models.partner_entities import BusinessPartner, PartnerPayerLink
+
+        rows = []
+        for link, number in db.execute(
+            select(PartnerPayerLink, BusinessPartner.number)
+            .join(BusinessPartner, (BusinessPartner.id == PartnerPayerLink.partner_id) & (BusinessPartner.tenant_id == PartnerPayerLink.tenant_id))
+            .where(PartnerPayerLink.tenant_id == tenant_id).order_by(PartnerPayerLink.id)
+        ):
+            rows.append({
+                "member_user_id": self._user_cache.reference_for(link.member_user_id), "partner_number": number,
+                "status": link.status, "source": link.source, "valid_from": link.valid_from.isoformat(),
+                "valid_to": link.valid_to.isoformat() if link.valid_to else None,
+                "confirmed_at": link.confirmed_at.isoformat() if link.confirmed_at else None,
+                "confirmed_by": self._user_cache.reference_for(link.confirmed_by),
+                "created_at": link.created_at.isoformat() if link.created_at else None,
+            })
+        tables["partner_payer_link"] = rows
 
     # ── generic row/file helpers ─────────────────────────────────────────
 
