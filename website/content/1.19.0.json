@@ -1,0 +1,26 @@
+{
+  "version": "1.19.0",
+  "draft": true,
+  "title": {
+    "de": "Suchen im Inhalt von Dateien",
+    "en": "Search inside your files",
+    "fr": "Rechercher dans le contenu des fichiers",
+    "it": "Cercare nel contenuto dei file"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Texterkennung und Volltextsuche",
+        "en": "Text recognition and full-text search",
+        "fr": "Reconnaissance de texte et recherche plein texte",
+        "it": "Riconoscimento del testo e ricerca nel testo completo"
+      },
+      "text": {
+        "de": "Die Suche findet jetzt auch Wörter im Inhalt von Dateien: Text aus PDFs und Office-Dateien sowie erkannten Text in gescannten PDFs und in Bildern aus Dateien und Abgaben. Die Texterkennung läuft lokal auf dem Server von hocX, ohne externen Dienst; bestehende Dateien werden nach dem Update nach und nach ausgelesen. Es erscheinen nur Dateien, die man auch öffnen darf.",
+        "en": "Search now also finds words inside files: text from PDFs and Office files, and recognised text in scanned PDFs and in images from files and submissions. Text recognition runs locally on the hocX server, without any external service; existing files are read gradually after the update. Only files you are allowed to open appear.",
+        "fr": "La recherche trouve désormais aussi des mots dans les fichiers : texte des PDF et fichiers Office, et texte reconnu dans les PDF numérisés et les images des fichiers et dépôts. La reconnaissance s’exécute localement sur le serveur de hocX, sans service externe ; les fichiers existants sont lus peu à peu. Seuls les fichiers que l’on peut ouvrir apparaissent.",
+        "it": "La ricerca trova ora anche parole nel contenuto dei file: testo di PDF e file Office, nonché testo riconosciuto nei PDF scansionati e nelle immagini di file e consegne. Il riconoscimento del testo avviene localmente sul server di hocX, senza servizi esterni; i file esistenti vengono letti man mano dopo l’aggiornamento. Compaiono solo i file che si è autorizzati ad aprire."
+      }
+    }
+  ]
+}

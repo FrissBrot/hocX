@@ -104,7 +104,8 @@ def claim_next_job(db: Session, owner: str) -> int | None:
                 SELECT id FROM document_job
                 WHERE (status = 'queued' AND run_after <= NOW())
                    OR (status = 'running' AND lease_expires_at < NOW())
-                ORDER BY run_after, id
+                -- Neue Uploads (priority 0) vor dem Bestand (1, Backfill der Texterkennung, 1960)
+                ORDER BY priority, run_after, id
                 LIMIT 1
                 FOR UPDATE SKIP LOCKED
             )
@@ -483,6 +484,8 @@ def _extract_content(db: Session, context: _JobContext, work_dir: Path) -> tuple
     parser = formats.extraction_parser(mime_type)
     if parser is None:
         return "unsupported", None, None
+    if parser == "image":
+        return _extract_image(db, original, work_dir)
     if _too_large(original):
         return "failed", None, "input_too_large"
     try:
@@ -521,6 +524,34 @@ def _extract_content(db: Session, context: _JobContext, work_dir: Path) -> tuple
             ),
         )
         content = build_content(parsed, mime_type=mime_type)
+    if not any(block["type"] in ("heading", "paragraph", "list", "table") for block in content.get("blocks") or []):
+        return "empty", content, None
+    return "ready", content, None
+
+
+def _extract_image(db: Session, original: StoredFile, work_dir: Path) -> tuple[str, dict | None, str | None]:
+    """Texterkennung in einem Bild (1.19, Paket B). Zu grosse Bilder und fehlende OCR-Engine enden
+    wie bei gescannten PDFs mit ``ocr_required`` (= übersprungen), nie mit einem Fehler."""
+    mime_type = original.mime_type
+    if not ocr.ocr_available():
+        return "ocr_required", None, "ocr_unavailable"
+    if (original.file_size_bytes or 0) > settings.document_ocr_image_max_mb * MB:
+        return "ocr_required", None, "image_too_large_for_ocr"
+    try:
+        data = _read_original(db, original)
+    except InputTooLarge:
+        return "ocr_required", None, "image_too_large_for_ocr"
+    if len(data) > settings.document_ocr_image_max_mb * MB:
+        return "ocr_required", None, "image_too_large_for_ocr"
+    ocr_dir = work_dir / "ocr"
+    ocr_dir.mkdir(parents=True, exist_ok=True)
+    parsed = ocr.ocr_image(
+        data, work_dir=ocr_dir,
+        limits=sandbox.Limits(
+            timeout_seconds=settings.document_ocr_image_timeout_seconds, memory_bytes=settings.document_extract_memory_mb * MB
+        ),
+    )
+    content = build_content(parsed, mime_type=mime_type)
     if not any(block["type"] in ("heading", "paragraph", "list", "table") for block in content.get("blocks") or []):
         return "empty", content, None
     return "ready", content, None

@@ -69,11 +69,14 @@ def sync_display_name_for_original(db: Session, stored_file: StoredFile, name: s
     document.display_name = name
 
 
-def register_upload(db: Session, stored_file: StoredFile) -> Document | None:
+def register_upload(db: Session, stored_file: StoredFile, *, include_images: bool = False, priority: int = 0) -> Document | None:
     """Legt für eine hochgeladene Datei das logische Dokument samt Version 1 und Aufträgen an.
-    Nicht-Dokumente (Bilder, ZIP, Video, ...) bekommen keins und liefern None. Idempotent: hat die
-    Datei schon ein Dokument, wird dieses zurückgegeben."""
-    if not formats.is_document_mime(stored_file.mime_type):
+    Nicht-Dokumente (ZIP, Video, ...) bekommen keins und liefern None. Bilder nur mit
+    ``include_images`` (1.19: Dateien-/Abgabe-Uploads mit Texterkennung, nie die Foto-Galerie) - sie
+    bekommen nur den Extraktionsauftrag. ``priority`` 1 = Bestand (Backfill), der Worker nimmt neue
+    Uploads zuerst. Idempotent: hat die Datei schon ein Dokument, wird dieses zurückgegeben."""
+    is_image = include_images and formats.is_ocr_image_mime(stored_file.mime_type)
+    if not formats.is_document_mime(stored_file.mime_type) and not is_image:
         return None
     existing = document_for_original(db, stored_file.id)
     if existing is not None:
@@ -86,7 +89,8 @@ def register_upload(db: Session, stored_file: StoredFile) -> Document | None:
     db.add(document)
     db.flush()
     version = _add_version(
-        db, document, number=1, original=stored_file, fingerprint=stored_file.checksum_sha256, created_by=stored_file.created_by
+        db, document, number=1, original=stored_file, fingerprint=stored_file.checksum_sha256, created_by=stored_file.created_by,
+        priority=priority,
     )
     document.current_version_id = version.id
     db.flush()
@@ -102,6 +106,7 @@ def _add_version(
     fingerprint: str | None,
     label: str | None = None,
     created_by: int | None = None,
+    priority: int = 0,
 ) -> DocumentVersion:
     version = DocumentVersion(
         document_id=document.id, version_number=number, label=label, content_fingerprint=fingerprint, created_by=created_by
@@ -113,30 +118,33 @@ def _add_version(
         # Bereits ein PDF: dieselbe Datei ist zugleich Darstellung, keine Neukonvertierung. Der
         # PDF-Auftrag erzeugt hier nur das Vorschaubild der ersten Seite.
         db.add(DocumentFile(document_version_id=version.id, stored_file_id=original.id, role=FILE_ROLE_PDF, is_generated=False))
-        enqueue_job(db, version, JOB_KIND_PDF, tenant_id=document.tenant_id)
+        enqueue_job(db, version, JOB_KIND_PDF, tenant_id=document.tenant_id, priority=priority)
     elif formats.needs_conversion(original.mime_type):
-        enqueue_job(db, version, JOB_KIND_PDF, tenant_id=document.tenant_id)
+        enqueue_job(db, version, JOB_KIND_PDF, tenant_id=document.tenant_id, priority=priority)
     if formats.extraction_parser(original.mime_type) is not None:
-        enqueue_job(db, version, JOB_KIND_EXTRACT, tenant_id=document.tenant_id)
+        enqueue_job(db, version, JOB_KIND_EXTRACT, tenant_id=document.tenant_id, priority=priority)
     else:
         db.add(DocumentExtraction(document_version_id=version.id, status="unsupported", warnings=[]))
     db.flush()
     return version
 
 
-def enqueue_job(db: Session, version: DocumentVersion, kind: str, *, tenant_id: int, reset: bool = False) -> None:
+def enqueue_job(
+    db: Session, version: DocumentVersion, kind: str, *, tenant_id: int, reset: bool = False, priority: int = 0
+) -> None:
     """Legt den Auftrag an (höchstens einer je Version und Art). reset=True stellt einen
     abgeschlossenen/fehlgeschlagenen Auftrag erneut in die Warteschlange (erneute Verarbeitung);
     ein gerade laufender bleibt unberührt."""
     statement = pg_insert(DocumentJob).values(
         tenant_id=tenant_id, document_version_id=version.id, kind=kind, status="queued", attempts=0,
-        max_attempts=_max_attempts(),
+        max_attempts=_max_attempts(), priority=priority,
     )
     if reset:
         statement = statement.on_conflict_do_update(
             constraint="uq_document_job_version_kind",
             set_={
                 "status": "queued", "attempts": 0, "result": None, "last_error": None, "run_after": func.now(),
+                "priority": priority,
                 "lease_owner": None, "lease_expires_at": None, "started_at": None, "finished_at": None,
                 "updated_at": func.now(),
             },

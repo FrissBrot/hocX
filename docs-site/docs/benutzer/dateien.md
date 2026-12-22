@@ -38,6 +38,22 @@ In den Dokumentdetails setzt du unter **Keywords** zusätzliche Suchbegriffe, di
 werden. Für mehrere Dateien: Kästchen in der Liste oder auf den Kacheln anwählen ›
 **Keywords bearbeiten**. Keywords ändern braucht bei Dateien die Berechtigung «Dateien & Fotos verwalten», bei Fotos «Fotos verwalten».
 
+## Texterkennung und Suche im Inhalt {#texterkennung}
+
+hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche ([Ctrl+K / ⌘K](erste-schritte.md))
+auch nach Wörtern im Inhalt suchen kannst (Gruppe **Im Dateiinhalt**):
+
+- PDF-, Office- und Textdateien direkt,
+- gescannte PDFs und **Bilder** (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung
+  – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden
+  nicht ausgelesen.
+
+Die Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits
+vorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.
+Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen. Erkannter Text kann
+Lesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen
+darfst.
+
 ## Protokollexporte und Versionen
 
 Exportierst du ein Protokoll mehrmals, entsteht kein neuer Eintrag, sondern eine neue

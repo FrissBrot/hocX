@@ -131,8 +131,9 @@ class FileTextSearchInput(BaseModel):
     name="file_text_search", group="files", channels=("connector", "assistant"), title="hocX: In Dateitexten suchen",
     area="files", permission=P.FILES_READ, input_model=FileTextSearchInput,
     description=(
-        "Volltextsuche im extrahierten Text der Dokumente (PDF, Word, Excel …), die diese Verbindung freigibt, neueste zuerst. "
-        "Alle Wörter von query müssen vorkommen. Jeder Treffer: Datei (ID, Name, Datum) und ein kurzer Auszug. Bei "
+        "Volltextsuche im extrahierten Text der Dokumente (PDF, Word, Excel …, gescannte PDFs per lokaler Texterkennung), die "
+        "diese Verbindung freigibt, neueste zuerst. Alle Wörter von query müssen vorkommen. Jeder Treffer: Datei (ID, Name, "
+        "Datum), ein kurzer Auszug und texterkennung (true = erkannter Text, Lesefehler möglich). Bei "
         "Namensmaskierung Personen nur als Platzhalter («Person 3») suchen. Weiterlesen mit file_get_text."
     ),
     assistant_description=(
@@ -155,6 +156,8 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
         {"datei": {"id": str(hit.file_id), "name": masker.mask(hit.name) if masker else hit.name,
                    "datum": hit.created_at.date().isoformat() if hit.created_at else None},
          "auszug": excerpt(hit.text, locate, masker=masker),
+         # Text aus Texterkennung (gescanntes PDF): Lesefehler möglich, Zahlen im Zweifel nachfragen
+         "texterkennung": hit.ocr_applied,
          # Quelle (W9; Quellen-Chip des Assistenten): Dateiname, Datum, Dateiseite der App
          "quelle": source_ref(masker.mask(hit.name) if masker else hit.name, hit.created_at.date() if hit.created_at else None,
                               FILES_PATH)}

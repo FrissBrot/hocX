@@ -441,7 +441,7 @@ def test_orphaned_generated_files_are_removed(db, document_storage):
 # ── document_sync: Abgabebox und Bestand ──────────────────────────────────────
 
 
-def test_sync_registers_abgabebox_documents_once_and_skips_non_documents(db, document_storage):
+def test_sync_registers_abgabebox_documents_and_images_once_and_skips_withdrawn(db, document_storage):
     tenant = make_tenant(db)
     _assignment, _upload, report = submission_document(db, tenant.id, "sample.odt")
     _a, _u, photo = submission_document(db, tenant.id, "foto.png", b"\x89PNG\r\n\x1a\n")
@@ -458,7 +458,8 @@ def test_sync_registers_abgabebox_documents_once_and_skips_non_documents(db, doc
 
     assert originals(report) == 1
     assert originals(legacy) == 1
-    assert originals(photo) == 0
+    # Bilder in Abgaben bekommen seit 1.19 die Texterkennung (Paket B) - nur den Extraktionsauftrag
+    assert originals(photo) == 1
     assert originals(withdrawn) == 0
     # Die Abgabe-Zuordnung bleibt allein in submission_upload_file - nichts wird kopiert.
     document = document_service.document_for_original(db, report.id)

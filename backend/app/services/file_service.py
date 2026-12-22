@@ -2082,6 +2082,9 @@ class FileService:
                 )
             )
             db.flush()
+            if upload_assignment is not None:
+                # Texterkennung (1.19, Paket B): Bilder in eine Abgabe ja, Fotos der Galerie nie
+                document_service.register_upload(db, stored_file, include_images=True)
             if live_video_file is not None:
                 from app.services import live_clip_service
 
@@ -2533,7 +2536,9 @@ class FileService:
             db.flush()
             # Logisches Dokument samt PDF-/Extraktionsauftrag in derselben Transaktion (ZIP und
             # andere Nicht-Dokumente bekommen keins, siehe documents/formats.py).
-            document_service.register_upload(db, stored_file)
+            # Bilder dieses Wegs (Pendenz-Dialog, persönlicher Abgabe-Link) bekommen die
+            # Texterkennung (1.19, Paket B) - sie gehören zu Dateien/Abgaben, nicht zur Galerie.
+            document_service.register_upload(db, stored_file, include_images=True)
             saved_public_ids.append(stored_file.public_id)
 
         if before_commit:

@@ -51,7 +51,11 @@ sofort lostippen. Sie findet:
   Ein Klick springt direkt in den passenden Abschnitt,
 - Rollen, auch die Standardrollen über ihren Namen,
 - Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,
-- Personen und Dateien.
+- Personen und Dateien,
+- Wörter im Inhalt von Dateien (Gruppe **Im Dateiinhalt**, mit kurzem Auszug): der Text von PDFs,
+  Office- und Textdateien sowie der erkannte Text in gescannten PDFs und in Bildern aus Dateien und
+  Abgaben. Es genügt der Wortanfang («rechn» findet «Rechnung»); bei mehreren Wörtern müssen alle
+  vorkommen. Fotos der Galerie werden nicht nach Text durchsucht.
 
 Es erscheint nur, was man mit den eigenen Rechten auch öffnen darf. Auf Seiten mit einer Liste
 sucht **Ctrl+F** (⌘F) direkt in dieser Liste.

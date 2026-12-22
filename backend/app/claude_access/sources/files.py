@@ -188,6 +188,8 @@ class TextHit:
     name: str
     created_at: object
     text: str
+    # Text aus Texterkennung (gescanntes PDF, 1.19) - kann Lesefehler enthalten
+    ocr_applied: bool = False
 
 
 def text_search(db: Session, principal: ToolContext, words: list[str], *, offset: int, limit: int) -> list[TextHit]:
@@ -203,7 +205,8 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
     if not words or _filters(db, principal, SearchArgs()) is None:
         return []
     statement = (
-        select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at, DocumentExtraction.plain_text)
+        select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at, DocumentExtraction.plain_text,
+               DocumentExtraction.ocr_applied)
         .select_from(StoredFile)
         .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
         .join(Document, Document.current_version_id == DocumentFile.document_version_id)
@@ -223,7 +226,8 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
             break
         scanned += len(rows)
         allowed = verify(db, principal, [row.public_id for row in rows])
-        visible.extend(TextHit(file_id=row.public_id, name=row.original_name, created_at=row.created_at, text=row.plain_text)
+        visible.extend(TextHit(file_id=row.public_id, name=row.original_name, created_at=row.created_at, text=row.plain_text,
+                               ocr_applied=bool(row.ocr_applied))
                        for row in rows if row.public_id in allowed)
         if len(rows) < _TEXT_SEARCH_BATCH:
             break
