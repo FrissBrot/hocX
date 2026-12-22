@@ -29,6 +29,8 @@ Bau-Prüfung ``release-1.19/projekt-modul-BAU-PRUEFUNG.md`` 2.2 «Migration B (F
   der einfachen Buchung einer Journalbuchung (HX007; das Journal korrigiert per Storno). Anders als beim Termin
   fällt das Projekt nie per Fremdschlüssel-Aktion weg, darum braucht es diese Lücke nicht.
   ``hocx_ledger_line_guard`` (Stand 1730) sperrt Zeilen in abgeschlossenen Jahren schon vollständig.
+* Storno-Invariante in ``hocx_finance_tx_project`` (HX003): ein Storno trägt das Projekt des Originals, und das
+  Projekt einer stornierten Buchung ändert sich nicht mehr (sonst lägen +X und −X auf zwei Projekten).
 * Invariante «eine Quelle» als Trigger ``hocx_ledger_line_project`` (HX003): ``ledger_line.project_id`` nur an
   Zeilen einer Journal-/Rechnungsbuchung, nie an der Spiegelzeile einer einfachen Buchung (dort steht es auf der
   Transaktion) - sonst gäbe es zwei Werte für denselben Betrag.
@@ -96,6 +98,16 @@ CREATE OR REPLACE FUNCTION public.hocx_finance_tx_project() RETURNS trigger
     LANGUAGE plpgsql SET search_path = public
 AS $$
 BEGIN
+    -- Storno trägt das Projekt des Originals (Summe je Projekt gleicht sich aus), und das Projekt einer
+    -- stornierten Buchung bleibt fest - sonst lägen +X und −X auf zwei Projekten.
+    IF NEW.reversal_of_id IS NOT NULL
+       AND NEW.project_id IS DISTINCT FROM (SELECT o.project_id FROM finance_transaction o WHERE o.id = NEW.reversal_of_id) THEN
+        RAISE EXCEPTION 'finance_tx_reversal_project' USING ERRCODE = 'HX003';
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.project_id IS DISTINCT FROM OLD.project_id
+       AND EXISTS (SELECT 1 FROM finance_transaction r WHERE r.reversal_of_id = NEW.id) THEN
+        RAISE EXCEPTION 'finance_tx_reversal_project' USING ERRCODE = 'HX003';
+    END IF;
     IF NEW.project_id IS NULL THEN
         RETURN NEW;
     END IF;
@@ -152,7 +164,7 @@ def upgrade() -> None:
     op.execute(_tx_guard_with_project())
     op.execute(TX_PROJECT)
     op.execute(
-        "CREATE TRIGGER trg_finance_tx_project BEFORE INSERT OR UPDATE OF project_id, account_id "
+        "CREATE TRIGGER trg_finance_tx_project BEFORE INSERT OR UPDATE OF project_id, account_id, reversal_of_id "
         "ON public.finance_transaction FOR EACH ROW EXECUTE FUNCTION public.hocx_finance_tx_project()"
     )
     op.execute(LINE_PROJECT)

@@ -25,7 +25,7 @@ from app.schemas.accounting import AccountingSettingsWrite
 from app.schemas.journal import JournalLineWrite
 from app.services import finance_book_service, journal_service, project_budget_service, project_finance_service
 from tests.factories import GRANDFATHERED_FEATURES, make_current_user, make_event, make_finance_account, make_tenant
-from tests.test_project_cost_center import TODAY, _ensure_year, make_project
+from tests.test_project_cost_center import TODAY, _ensure_year, _raw_er, make_project
 
 CATEGORIES = {"member_fees": "income", "donations": "income", "material": "expense", "pfila_food": "expense"}
 PROJECTS = (0, 1, None)     # Index in [P0, P1] oder ohne
@@ -137,8 +137,13 @@ def test_project_actuals_one_source_no_double_count(db, ops):
             assert len(items) == result.line_count
         seen_total[0] += result.income_actual_rappen
         seen_total[1] += result.expense_actual_rappen
-    unassigned = by_project.get(None, [0, 0])
-    assert [seen_total[0] + unassigned[0], seen_total[1] + unassigned[1]] == total
+    # Gegen die Rohsumme der Erfolgsrechnung (ohne Projekt-Gruppierung): Referenz-Modell und Datenbank stimmen
+    # überein, und Projekte (Produktcode) + Zeilen ohne Projekt (Rohzeilen) ergeben genau die Erfolgsrechnung
+    raw_total = _raw_er(db, book, year)
+    raw_none = _raw_er(db, book, year, without_project=True)
+    assert list(raw_total) == total
+    assert list(raw_none) == by_project.get(None, [0, 0])
+    assert (seen_total[0] + raw_none[0], seen_total[1] + raw_none[1]) == raw_total
 
     # Termin-Achse unabhängig von der Projekt-Zuordnung
     for index, event in enumerate(events):

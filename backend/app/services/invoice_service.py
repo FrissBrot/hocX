@@ -625,6 +625,9 @@ def _refresh_recipient_snapshot(db: Session, invoice: Invoice) -> None:
 
 
 def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, actor_user_id: int) -> None:
+    # Kostenstelle «Projekt» (1.19 P3): das Projekt des Rechnungskopfs gilt für alle Ertragszeilen (wie der Termin).
+    # invoice_line.project_id hat seit 2030 einen FK, wird beim Buchen aber (noch) nicht gelesen - erst die
+    # Verrechnung (P8) setzt es; bis dahin schreibt es kein Weg.
     receivables = _receivables_account(db, invoice.book_id)
     by_income: dict[int, int] = {}
     for line in lines:

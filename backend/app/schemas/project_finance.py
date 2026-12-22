@@ -39,8 +39,11 @@ class ProjectFinances(BaseModel):
     fiscal_year_label: str | None
     fiscal_year_closed: bool
     event_budgets: list[ProjectFinanceEventBudget]
-    # Direktes Kostenziel am Projekt (project.budget_rappen), zählt zum Aufwandbudget
+    # Direktes Kostenziel am Projekt (project.budget_rappen) für die ganze Projektdauer: getrennt von den
+    # Jahresbudgets, gegen den Aufwand aller Jahre dieses Buchs (nur im Buch in der Währung der Organisation)
     direct_budget_rappen: int | None
+    direct_expense_actual_rappen: int = 0
+    direct_remaining_rappen: int | None = None
     income_budget_rappen: int
     expense_budget_rappen: int
     result_budget_rappen: int

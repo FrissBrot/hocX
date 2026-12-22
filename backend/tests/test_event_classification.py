@@ -245,6 +245,8 @@ REVIEWED_WITHOUT_SCOPE = {
     "repositories/submission_repository.py": "Abgabe-Elemente: Bezeichnung über submission_service (label_shown_everywhere)",
     "services/connections/holidays/sync.py": "Synchronisation Feiertage (System)",
     "services/element_definition_service.py": "Elementdefinition (Bearbeitende), Termin nur als Bezug",
+    "services/finance_project_service.py": "Projekt-Vorschlag des Termins (1.19 P3): nur public_id des sichtbaren Projekts für bereits sichtbare Termine",
+    "services/project_finance_service.py": "Projekt-Kostenstelle (1.19 P3): Termin nur als ID/project_id in Summen und Hinweisen, kein Termininhalt",
     "services/list_import_service.py": "Listenimport (meetings.edit), Zuordnung",
     "services/photo_album_service.py": "automatische Alben je Abgabe: Bezeichnung über submission_service",
     "services/photo_event_link_service.py": "Systemzuordnung Foto↔Termin; Bezeichnung in Listen über file_repository (≤ intern)",

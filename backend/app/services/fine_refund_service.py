@@ -93,6 +93,7 @@ def refund(
         category_id=category_id,
         reversal_of_id=original.id,
         reversal_reason=reason,
+        project_id=original.project_id,  # Storno = Projekt des Originals (hocx_finance_tx_project, 1.19 P3)
     )
     db.add(reversal)
     db.flush()

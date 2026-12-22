@@ -152,33 +152,22 @@ def _ref(db, book, year, project_id):
     return income, expense, len(rows)
 
 
-def _ref_totals(db, book, year):
-    """Erfolgsrechnung gesamt (Ertrag, Aufwand) und je wirksamem Projekt (inkl. None)."""
-    rows = db.execute(
-        text(
-            """
-            SELECT COALESCE(ll.project_id, ft.project_id), la.kind, ll.debit_rappen, ll.credit_rappen
-              FROM ledger_line ll
-              JOIN ledger_entry e ON e.id = ll.entry_id
-              JOIN ledger_account la ON la.id = ll.ledger_account_id
-              LEFT JOIN finance_transaction ft ON ft.id = e.finance_transaction_id
-             WHERE ll.book_id = :book AND ll.currency = 'CHF' AND la.is_group = false AND la.kind IN ('income', 'expense')
-               AND e.entry_date BETWEEN :start AND :end
-            """
-        ),
-        {"book": book.id, "start": year.start_date, "end": year.end_date},
-    ).all()
-    per: dict = {}
-    total = [0, 0]
-    for project, kind, d, c in rows:
-        slot = per.setdefault(project, [0, 0])
-        if kind == "income":
-            slot[0] += int(c) - int(d)
-            total[0] += int(c) - int(d)
-        else:
-            slot[1] += int(d) - int(c)
-            total[1] += int(d) - int(c)
-    return tuple(total), per
+def _raw_er(db, book, year, *, without_project=False):
+    """Erfolgsrechnung (Ertrag, Aufwand) direkt aus den Rohzeilen, ohne Projekt-Gruppierung."""
+    extra = "AND COALESCE(ll.project_id, ft.project_id) IS NULL" if without_project else ""
+    row = db.execute(text(
+        f"""
+        SELECT COALESCE(sum(ll.credit_rappen - ll.debit_rappen) FILTER (WHERE la.kind = 'income'), 0),
+               COALESCE(sum(ll.debit_rappen - ll.credit_rappen) FILTER (WHERE la.kind = 'expense'), 0)
+          FROM ledger_line ll
+          JOIN ledger_entry e ON e.id = ll.entry_id
+          JOIN ledger_account la ON la.id = ll.ledger_account_id
+          LEFT JOIN finance_transaction ft ON ft.id = e.finance_transaction_id
+         WHERE ll.book_id = :book AND ll.currency = 'CHF' AND la.is_group = false
+           AND e.entry_date BETWEEN :start AND :end {extra}
+        """  # sql-ok: fester Zusatz aus diesem Test
+    ), {"book": book.id, "start": year.start_date, "end": year.end_date}).one()
+    return int(row[0]), int(row[1])
 
 
 # ── Golden + Nachrechnung + keine Doppelzählung ───────────────────────────
@@ -225,11 +214,12 @@ def test_golden_mixed_cost_centers_no_double_count(db):
     income, expense, count = _ref(db, book, year, lager.id)
     assert (result.income_actual_rappen, result.expense_actual_rappen) == (income, expense)
     assert result.line_count == count == 5
-    # Budget nur direkt: 500.00 Aufwand
-    assert result.direct_budget_rappen == 50_000
-    assert (result.income_budget_rappen, result.expense_budget_rappen) == (0, 50_000)
-    assert result.expense_remaining_rappen == 50_000 - 121_025
+    # Kein Termin-Budget: Jahresbudget 0; das direkte Kostenziel (500.00) steht getrennt gegen den Aufwand aller Jahre
+    assert (result.income_budget_rappen, result.expense_budget_rappen) == (0, 0)
+    assert result.expense_remaining_rappen == -121_025
     assert result.income_deviation_rappen == 120_000
+    assert result.direct_budget_rappen == 50_000
+    assert result.direct_expense_actual_rappen == 121_025 and result.direct_remaining_rappen == 50_000 - 121_025
     # Hinweise: 1 Zeile ohne Projekt auf einem Termin des Projekts (-300.00 Aufwand), 2 Konflikte
     # (Journalzeile Sommerlager auf Herbst-Termin, Buchung Herbstlager auf Sommerlager-Termin)
     assert result.unassigned_line_count == 1
@@ -241,12 +231,14 @@ def test_golden_mixed_cost_centers_no_double_count(db):
     assert by_number["310"].actual_rappen == 12_050 - 1_025 + 30_000
     assert by_number["330"].account.is_group and by_number["330"].actual_rappen == 80_000
 
-    # Summe je Projekt + ohne Projekt = Erfolgsrechnung (keine Zeile doppelt, keine verloren)
-    (total_income, total_expense), per = _ref_totals(db, book, year)
-    assert sum(v[0] for v in per.values()) == total_income
-    assert sum(v[1] for v in per.values()) == total_expense
+    # Summe der Projekte (Produktcode) + Zeilen ohne Projekt = Erfolgsrechnung (Rohsumme ohne Projekt-Gruppierung):
+    # keine Zeile doppelt, keine verloren
     other = project_finance_service.finances(db, book, year, andere)
-    assert other.expense_actual_rappen == 4_440 == per[andere.id][1]
+    assert other.expense_actual_rappen == 4_440
+    raw_income, raw_expense = _raw_er(db, book, year)
+    none_income, none_expense = _raw_er(db, book, year, without_project=True)
+    assert result.income_actual_rappen + other.income_actual_rappen + none_income == raw_income
+    assert result.expense_actual_rappen + other.expense_actual_rappen + none_expense == raw_expense
 
     # Buchungsliste: genau die Ist-Zeilen, Summe = Ergebnis
     items, has_more = project_finance_service.lines(db, book, year, lager, offset=0, limit=200)
@@ -286,18 +278,22 @@ def test_budget_from_event_budgets_plus_direct_each_once(db):
     db.flush()
 
     result = project_finance_service.finances(db, book, year, lager)
-    # Von Hand: Ertrag 150000; Aufwand Tag 1: 100000 (40000 subsumiert) + Tag 2: 25000 + 5000 + direkt 10000
+    # Von Hand: Ertrag 150000; Aufwand Tag 1: 100000 (40000 subsumiert) + Tag 2: 25000 + 5000; direkt 10000 getrennt
     assert result.income_budget_rappen == 150_000
-    assert result.expense_budget_rappen == 100_000 + 30_000 + 10_000
+    assert result.expense_budget_rappen == 100_000 + 30_000
+    assert result.direct_budget_rappen == 10_000 and result.direct_remaining_rappen == 10_000
     assert sorted(p.event_id for p in result.event_budgets) == sorted([day1.id, day2.id])
     # Je Termin dieselben Summen wie die Termin-Budgetrechnung
     for part in result.event_budgets:
         comp = project_budget_service.comparison(db, book, year, part.event_id)
         assert (part.income_budget_rappen, part.expense_budget_rappen) == (comp.income_budget_rappen, comp.expense_budget_rappen)
     by_number = {row.account.number: row for row in result.accounts}
-    # Budget je Konto: Summe der Zeilen beider Termin-Budgets (Anzeige)
-    assert by_number[accounts["pfila_food"].number].budget_rappen == 45_000
+    # Budget je Konto: nicht subsumierte Zeilen beider Termin-Budgets; je Art ergeben die Zeilen genau die Summen
+    assert by_number[accounts["pfila_food"].number].budget_rappen == 5_000
+    assert by_number[accounts["exp_pentecost_camp"].number].budget_rappen == 100_000
     assert by_number[accounts["material"].number].budget_rappen == 25_000
+    for kind, total in (("income", result.income_budget_rappen), ("expense", result.expense_budget_rappen)):
+        assert sum(row.budget_rappen or 0 for row in result.accounts if row.account.kind == kind) == total
 
 
 def test_reversal_keeps_project_and_nets_to_zero(db):
@@ -530,7 +526,8 @@ def test_financials_route_rights_visibility_and_tenant(db):
     _flush(db)
     reader = _person(tenant.id, frozenset({P.FINANCES_READ.value, P.PROJECTS_READ.value}))
     body = pf_routes.read_project_finances(lager.public_id, book=None, fiscal_year=None, db=db, user=reader)
-    assert body.expense_actual_rappen == 735 and body.expense_budget_rappen == 1_000 and body.expense_remaining_rappen == 265
+    assert body.expense_actual_rappen == 735 and body.expense_budget_rappen == 0
+    assert body.direct_budget_rappen == 1_000 and body.direct_expense_actual_rappen == 735 and body.direct_remaining_rappen == 265
     page = pf_routes.list_project_lines(lager.public_id, book=None, fiscal_year=None, offset=0, limit=50, db=db, user=reader)
     assert sum(item.signed_rappen for item in page.items) == body.result_actual_rappen == -735
     # Ohne finances.read: 403; ohne Projekt-Sicht: 404; fremder Mandant: 404; fremdes Buch: 404
@@ -704,3 +701,57 @@ def test_financials_need_accounting_and_hide_invisible_event_budgets(db):
     with pytest.raises(HTTPException) as denied_lines:
         pf_routes.list_project_lines(lager.public_id, book=None, fiscal_year=None, offset=0, limit=50, db=db, user=no_accounting)
     assert denied_lines.value.status_code == 403
+
+
+def test_scoping_other_year_other_book_and_closed_year(db):
+    """Filter Geschäftsjahr, Buch und Währung: Buchungen ausserhalb zählen nicht zum Jahres-Ist, aber zum
+    direkten Kostenziel (alle Jahre dieses Buchs); ein abgeschlossenes Vorjahr bleibt gezählt und gesperrt."""
+    from datetime import timedelta
+
+    tenant, admin, cash, _bank, book, year, accounts = _setup(db, "P3 Bereiche")
+    lager = make_project(db, tenant.id, budget_rappen=100_000)
+    last_year_day = year.start_date - timedelta(days=1)
+    fiscal_year_service.ensure_years(db, tenant.id, book.id, upto=TODAY, since=last_year_day)
+    _tx(db, cash, "-40.00", accounts["material"].id, project_id=lager.id, on=last_year_day)
+    _tx(db, cash, "-10.00", accounts["material"].id, project_id=lager.id)
+    # Zweites Buch (gleiche Organisation): eigene Zeilen, zählen dort und nicht hier
+    from app.services import ledger_service
+
+    second = finance_book_service.create_book(db, tenant.id, name="Lagerkasse", method="cashbook", chart=None, currency="CHF",
+                                              actor_user_id=None)
+    ledger_service.ensure_chart(db, second.id)
+    second_cash = make_finance_account(db, tenant.id, "Lagerkasse", book_id=second.id)
+    _tx(db, second_cash, "-7.00", None, project_id=lager.id)  # «Übrige Ausgaben» im zweiten Buch
+    _flush(db)
+    previous = db.scalar(select(fiscal_year_service.FiscalYear).where(
+        fiscal_year_service.FiscalYear.book_id == book.id, fiscal_year_service.FiscalYear.end_date == last_year_day))
+    fiscal_year_service.close_year(db, tenant.id, book.id, previous.public_id, actor_user_id=admin.user_id, today=TODAY)
+    db.flush()
+    current = project_finance_service.finances(db, book, year, lager)
+    assert current.expense_actual_rappen == 1_000 == _ref(db, book, year, lager.id)[1]
+    earlier = project_finance_service.finances(db, book, previous, lager)
+    assert earlier.expense_actual_rappen == 4_000 and earlier.fiscal_year.status == "closed"
+    assert current.direct_expense_actual_rappen == 5_000 and current.direct_remaining_rappen == 95_000
+    other_year = _ensure_year(db, second)
+    assert project_finance_service.finances(db, second, other_year, lager).expense_actual_rappen == 700
+
+
+def test_reversal_invariant_and_bank_undo_keep_project(db):
+    """Storno trägt immer das Projekt des Originals (DB-Invariante), auch der Storno aus dem Bankabgleich; das Projekt
+    einer stornierten Buchung ist fest."""
+    from app.services import bank_statement_service
+
+    tenant, admin, cash, _bank, book, year, accounts = _setup(db, "P3 Storno")
+    lager = make_project(db, tenant.id)
+    andere = make_project(db, tenant.id, "Anderes")
+    tx_id = _tx(db, cash, "250.00", accounts["member_fees"].id, project_id=lager.id)
+    _rejects(db, "INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id, reversal_of_id, reversal_reason, project_id) "
+                 "VALUES (:a, -250, 'x', :on, :c, :r, 'Fehler', NULL)", {"a": cash.id, "on": TODAY, "c": accounts["member_fees"].id, "r": tx_id},
+             "finance_tx_reversal_project")
+    bank_statement_service._reverse_transaction(db, db.get(FinanceTransaction, tx_id), reverse_on=TODAY)
+    _flush(db)
+    reversal = db.scalar(select(FinanceTransaction).where(FinanceTransaction.reversal_of_id == tx_id))
+    assert reversal.project_id == lager.id
+    assert project_finance_service.finances(db, book, year, lager).income_actual_rappen == 0
+    _rejects(db, "UPDATE finance_transaction SET project_id = :p WHERE id = :t", {"p": andere.id, "t": tx_id}, "finance_tx_reversal_project")
+    _rejects(db, "UPDATE finance_transaction SET project_id = :p WHERE id = :t", {"p": andere.id, "t": reversal.id}, "finance_tx_reversal_project")

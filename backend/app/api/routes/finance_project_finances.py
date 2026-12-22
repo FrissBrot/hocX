@@ -80,12 +80,13 @@ def read_project_finances(
     resolved_book = _book(db, user, book)
     year = _year(db, user, resolved_book, fiscal_year) if resolved_book is not None else None
     if resolved_book is None:
+        # Noch kein Finanzbuch: nichts gebucht, nichts budgetiert
         direct = int(project.budget_rappen) if project.budget_rappen is not None else None
         return ProjectFinances(
             project_id=project.public_id, book_id=None, currency="CHF", fiscal_year_id=None, fiscal_year_label=None,
-            fiscal_year_closed=False, event_budgets=[], direct_budget_rappen=direct, income_budget_rappen=0,
-            expense_budget_rappen=direct or 0, result_budget_rappen=-(direct or 0), income_actual_rappen=0,
-            expense_actual_rappen=0, result_actual_rappen=0, expense_remaining_rappen=direct or 0,
+            fiscal_year_closed=False, event_budgets=[], direct_budget_rappen=direct, direct_remaining_rappen=direct,
+            income_budget_rappen=0, expense_budget_rappen=0, result_budget_rappen=0, income_actual_rappen=0,
+            expense_actual_rappen=0, result_actual_rappen=0, expense_remaining_rappen=0,
             income_deviation_rappen=0, line_count=0, accounts=[], unassigned_line_count=0, unassigned_result_rappen=0,
             conflicting_line_count=0, hidden_event_budget_count=0,
         )
@@ -112,7 +113,8 @@ def read_project_finances(
             for part in result.event_budgets if part.event_id in labels
         ],
         hidden_event_budget_count=sum(1 for part in result.event_budgets if part.event_id not in labels),
-        direct_budget_rappen=result.direct_budget_rappen,
+        direct_budget_rappen=result.direct_budget_rappen, direct_expense_actual_rappen=result.direct_expense_actual_rappen,
+        direct_remaining_rappen=result.direct_remaining_rappen,
         income_budget_rappen=result.income_budget_rappen, expense_budget_rappen=result.expense_budget_rappen,
         result_budget_rappen=result.result_budget_rappen,
         income_actual_rappen=result.income_actual_rappen, expense_actual_rappen=result.expense_actual_rappen,

@@ -10,7 +10,9 @@ Tageslauf ``run_consistency_job``), nie still korrigiert.
 
 **Budget** (2.3, keine Datenmigration): die Termin-Budgets (``project_budget``) der Termine des Projekts - Summen
 genau so, wie sie die Termin-Budgetrechnung zeigt (``project_budget_service.comparison``, subsumierte Zeilen
-ausgeschlossen) - plus das direkte Kostenziel ``project.budget_rappen`` (Aufwand). Aufgabenpaket-Budgets fliessen
+ausgeschlossen) - je Buch und Geschäftsjahr. Das direkte Kostenziel ``project.budget_rappen`` gilt für die ganze
+Projektdauer und steht darum getrennt gegen den Aufwand aller Jahre (sonst zählte es in jedem Jahr und jedem Buch
+erneut). Aufgabenpaket-Budgets fliessen
 ein, sobald Aufgabenpakete einem Projekt gehören (heute hat ``task_package`` keine Projekt-Verknüpfung). Jede
 Quelle genau einmal (``project_finance_math.combine_budgets``).
 
@@ -54,20 +56,19 @@ def effective_event_expr():
     return func.coalesce(LedgerLine.event_id, FinanceTransaction.event_id)
 
 
-def _lines_base(book: FinanceBook, year: FiscalYear):
-    """Hauptbuch-Zeilen des Buchs im Geschäftsjahr in der Buchwährung, mit Transaktion (einfache Buchung)."""
-    return (
+def _lines_base(book: FinanceBook, year: FiscalYear | None):
+    """Hauptbuch-Zeilen des Buchs in der Buchwährung, mit Transaktion (einfache Buchung); mit ``year`` nur im
+    Geschäftsjahr, ohne über alle Jahre (direktes Kostenziel, das für die ganze Projektdauer gilt)."""
+    statement = (
         select()
         .select_from(LedgerLine)
         .join(LedgerEntry, LedgerEntry.id == LedgerLine.entry_id)
         .outerjoin(FinanceTransaction, FinanceTransaction.id == LedgerEntry.finance_transaction_id)
-        .where(
-            LedgerLine.book_id == book.id,
-            LedgerLine.currency == book.currency,
-            LedgerEntry.entry_date >= year.start_date,
-            LedgerEntry.entry_date <= year.end_date,
-        )
+        .where(LedgerLine.book_id == book.id, LedgerLine.currency == book.currency)
     )
+    if year is not None:
+        statement = statement.where(LedgerEntry.entry_date >= year.start_date, LedgerEntry.entry_date <= year.end_date)
+    return statement
 
 
 def _result_accounts(accounts: list[LedgerAccount]) -> dict[int, LedgerAccount]:
@@ -79,8 +80,8 @@ def _events_of(project: Project):
     return select(Event.id).where(Event.tenant_id == project.tenant_id, Event.project_id == project.id)
 
 
-def leaf_debit_credit(db: Session, book: FinanceBook, year: FiscalYear, project: Project, accounts: list[LedgerAccount]) -> dict[int, tuple[int, int]]:
-    """Soll/Haben je Ertrags-/Aufwand-Blatt, wirksames Projekt = ``project``."""
+def leaf_debit_credit(db: Session, book: FinanceBook, year: FiscalYear | None, project: Project, accounts: list[LedgerAccount]) -> dict[int, tuple[int, int]]:
+    """Soll/Haben je Ertrags-/Aufwand-Blatt, wirksames Projekt = ``project`` (``year`` None = alle Jahre)."""
     leaves = _result_accounts(accounts)
     rows = db.execute(
         _lines_base(book, year)
@@ -116,7 +117,11 @@ class ProjectFinances:
     currency: str
     fiscal_year: FiscalYear | None
     event_budgets: list[EventBudgetPart] = field(default_factory=list)
+    # Direktes Kostenziel am Projekt (project.budget_rappen): gilt für die ganze Projektdauer, darum NICHT in den
+    # Jahresbudgets, sondern gegen den Aufwand aller Jahre dieses Buchs; nur in einem Buch in der Währung der
+    # Organisation (sonst None)
     direct_budget_rappen: int | None = None
+    direct_expense_actual_rappen: int = 0
     income_budget_rappen: int = 0
     expense_budget_rappen: int = 0
     income_actual_rappen: int = 0
@@ -142,14 +147,20 @@ class ProjectFinances:
         return project_finance_math.deviation_rappen(self.expense_budget_rappen, self.expense_actual_rappen)
 
     @property
+    def direct_remaining_rappen(self) -> int | None:
+        if self.direct_budget_rappen is None:
+            return None
+        return project_finance_math.deviation_rappen(self.direct_budget_rappen, self.direct_expense_actual_rappen)
+
+    @property
     def income_deviation_rappen(self) -> int:
         """Ist − Budget beim Ertrag (positiv = mehr Ertrag als geplant)."""
         return self.income_actual_rappen - self.income_budget_rappen
 
 
 def _budget_sources(db: Session, book: FinanceBook, year: FiscalYear, project: Project, accounts: list[LedgerAccount]) -> tuple[list[BudgetSource], list[EventBudgetPart], dict[int, int]]:
-    """Termin-Budgets der Termine des Projekts (eine Quelle je Termin-Budget) und Budget je Konto (Summe der
-    Zeilen über alle Termin-Budgets, nur zur Anzeige je Konto)."""
+    """Termin-Budgets der Termine des Projekts (eine Quelle je Termin-Budget) und Budget je Konto: Summe der
+    nicht subsumierten Zeilen über alle Termin-Budgets - so ergeben die Konto-Zeilen je Art genau die Summen."""
     budgets = db.scalars(
         select(ProjectBudget)
         .where(
@@ -167,10 +178,10 @@ def _budget_sources(db: Session, book: FinanceBook, year: FiscalYear, project: P
         parts.append(EventBudgetPart(budget.event_id, comp.income_budget_rappen, comp.expense_budget_rappen, comp.over_count))
         by_public = {a.public_id: a.id for a in accounts}
         for line in comp.lines:
+            if line.subsumed:
+                continue
             account_id = by_public[line.account_public_id]
             per_account[account_id] = per_account.get(account_id, 0) + line.budget_rappen
-    if project.budget_rappen is not None:
-        sources.append(BudgetSource("direct", project.id, 0, int(project.budget_rappen)))
     return sources, parts, per_account
 
 
@@ -204,16 +215,22 @@ def _hints(db: Session, book: FinanceBook, year: FiscalYear, project: Project, l
 
 def finances(db: Session, book: FinanceBook, year: FiscalYear | None, project: Project) -> ProjectFinances:
     """Budget/Ist/Abweichung des Projekts im Buch und Geschäftsjahr. Ohne Geschäftsjahr: leer."""
-    result = ProjectFinances(project_id=project.id, currency=book.currency, fiscal_year=year,
-                             direct_budget_rappen=int(project.budget_rappen) if project.budget_rappen is not None else None)
-    if year is None or project.tenant_id != book.tenant_id:
-        if project.budget_rappen is not None:
-            result.expense_budget_rappen = int(project.budget_rappen)
+    result = ProjectFinances(project_id=project.id, currency=book.currency, fiscal_year=year)
+    if project.tenant_id != book.tenant_id:
         return result
     accounts = list(db.scalars(select(LedgerAccount).where(LedgerAccount.book_id == book.id)).all())
     kinds = {a.id: a.kind for a in accounts}
     parents = {a.id: a.parent_id for a in accounts}
     leaves = _result_accounts(accounts)
+    from app.models.entities import Tenant
+
+    tenant_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == project.tenant_id))
+    if project.budget_rappen is not None and book.currency == tenant_currency:
+        result.direct_budget_rappen = int(project.budget_rappen)
+        result.direct_expense_actual_rappen = project_finance_math.actual_totals(
+            leaf_debit_credit(db, book, None, project, accounts), kinds)[1]
+    if year is None:
+        return result
 
     sources, parts, budget_per_account = _budget_sources(db, book, year, project, accounts)
     result.event_budgets = parts
@@ -224,7 +241,7 @@ def finances(db: Session, book: FinanceBook, year: FiscalYear | None, project: P
     result.line_count = line_count(db, book, year, project, leaves)
     actual = project_finance_math.account_actuals(leaf_dc, parents, kinds)
     by_id = {a.id: a for a in accounts}
-    shown = {aid for aid, value in actual.items() if value != 0 or aid in leaf_dc} | set(budget_per_account)
+    shown = set(actual) | set(budget_per_account)
     ordered = sorted((by_id[aid] for aid in shown if aid in by_id and by_id[aid].kind in project_finance_math.RESULT_KINDS),
                      key=lambda a: (a.kind, a.sort_index or 0, a.number or "", a.id))
     result.accounts = [AccountRow(a, budget_per_account.get(a.id), int(actual.get(a.id, 0))) for a in ordered]
