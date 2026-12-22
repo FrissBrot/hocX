@@ -7199,6 +7199,9 @@
       "handler": "retention.decide_retention_proposals",
       "requires": [
         "settings.manage"
+      ],
+      "requires_if": [
+        "finances.manage"
       ]
     },
     "POST /api/retention/proposals/refresh": {

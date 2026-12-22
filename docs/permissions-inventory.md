@@ -1013,7 +1013,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |
-| `POST /api/retention/proposals/decide` | settings.manage |
+| `POST /api/retention/proposals/decide` | settings.manage · je nach Fall: finances.manage |
 | `POST /api/retention/proposals/refresh` | settings.manage |
 | `GET /api/roles` | access.manage |
 | `POST /api/roles` | access.manage · Feature custom_roles |
