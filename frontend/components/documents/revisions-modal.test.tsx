@@ -66,4 +66,24 @@ describe("RevisionsModal", () => {
     expect(differences.textContent).toContain("Ausrichtung Hochformat → Querformat");
     expect(differences.textContent).not.toContain("documentStudio.");
   });
+
+  // Wählt man das Paar um, bevor der erste Vergleich antwortet, darf dessen späte Antwort nicht
+  // unter den neu gewählten Revisionen erscheinen.
+  it("drops the comparison of a pair that is no longer selected", async () => {
+    api.studioApi.revisions.mockResolvedValue([revision("r1", 1, "superseded"), revision("r2", 2, "superseded"), revision("r3", 3, "published")]);
+    let resolveFirst: (value: unknown) => void = () => undefined;
+    const diffOf = (name: string) => ({ nodes: [{ change: "added", node_id: name, type: "text", name, area: "body" }], settings: [], masters: [] });
+    api.studioApi.compare.mockImplementation((_template: string, first: string) =>
+      first === "r1" ? new Promise((resolve) => { resolveFirst = resolve; }) : Promise.resolve(diffOf("Zweites Paar"))
+    );
+    render(<RevisionsModal template={template} onClose={() => undefined} onRestored={() => undefined} />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Revision 1/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Revision 2/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Revision 3/ }));
+    const differences = await screen.findByRole("region", { name: "Unterschiede" });
+    await waitFor(() => expect(differences.textContent).toContain("Zweites Paar"));
+    resolveFirst(diffOf("Erstes Paar"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("region", { name: "Unterschiede" }).textContent).not.toContain("Erstes Paar");
+  });
 });
