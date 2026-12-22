@@ -23,7 +23,8 @@ import uuid
 from dataclasses import dataclass
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -36,6 +37,9 @@ MAX_INDEXED_CHARS = 300_000
 MAX_TERMS = 6
 # Kandidaten je Suche (danach Rechteprüfung) und Textlänge für den Auszug
 CANDIDATES = 40
+# Neueste Treffer, unter denen bewertet wird; Präfixe kürzer als MIN_PREFIX werden nicht gesucht
+RANK_POOL = 500
+MIN_PREFIX = 3
 EXCERPT_SOURCE_CHARS = 100_000
 EXCERPT_WIDTH = 160
 # Nur Buchstaben und Ziffern (Unicode) - kein Operator der tsquery-Syntax kann durchrutschen
@@ -60,18 +64,39 @@ def query_terms(query: str) -> list[str]:
     return seen[:MAX_TERMS]
 
 
+def folded_terms(db: Session, words: list[str]) -> list[str]:
+    """Wörter wie der Index gefaltet (hocx_search_fold) und danach auf Buchstaben/Ziffern reduziert:
+    unaccent macht aus manchen Zeichen erst Satzzeichen (⑴ -> «(1)», ː -> «:»), die sonst als
+    tsquery-Syntax gälten (Security-Review B). Präfixe unter MIN_PREFIX Zeichen fallen weg."""
+    if not words:
+        return []
+    rows = db.execute(
+        text("SELECT regexp_replace(public.hocx_search_fold(t.w), '[^[:alnum:]]+', '', 'g') "
+             "FROM unnest(CAST(:words AS text[])) WITH ORDINALITY AS t(w, pos) ORDER BY t.pos"),
+        {"words": words},
+    ).scalars().all()
+    cleaned: list[str] = []
+    for word in rows:
+        if word and len(word) >= MIN_PREFIX and word not in cleaned:
+            cleaned.append(word)
+    return cleaned
+
+
 def tsquery_text(words: list[str]) -> str | None:
-    """Präfixsuche, alle Wörter (``wort1:* & wort2:*``). Nur alphanumerische Wörter (siehe _WORD);
-    gefaltet wird in der Datenbank wie der Index (hocx_search_fold)."""
+    """Präfixsuche, alle Wörter (``wort1:* & wort2:*``) - nur bereits bereinigte Wörter
+    (folded_terms: nur Buchstaben und Ziffern)."""
     if not words:
         return None
     return " & ".join(f"{word}:*" for word in words)
 
 
 def _candidates(db: Session, tenant_id: int, query_text: str, *, limit: int) -> list[tuple[int, uuid.UUID]]:
-    tsquery = func.to_tsquery("simple", func.hocx_search_fold(query_text))
-    rows = db.execute(
-        select(StoredFile.id, StoredFile.public_id)
+    tsquery = func.to_tsquery("simple", query_text)
+    # Kurze Präfixe treffen viele Texte: erst die neuesten Treffer begrenzen, dann bewerten
+    # (ts_rank liest jeden Vektor) - Security-Review B, Last
+    matches = (
+        select(StoredFile.id.label("stored_file_id"), StoredFile.public_id, StoredFile.created_at,
+               DocumentExtraction.search_vector)
         .select_from(DocumentExtraction)
         .join(DocumentFile, (DocumentFile.document_version_id == DocumentExtraction.document_version_id)
               & (DocumentFile.role == FILE_ROLE_ORIGINAL))
@@ -85,10 +110,16 @@ def _candidates(db: Session, tenant_id: int, query_text: str, *, limit: int) -> 
             StoredFile.deleted_at.is_(None),
             DocumentExtraction.search_vector.op("@@")(tsquery),
         )
-        .order_by(func.ts_rank(DocumentExtraction.search_vector, tsquery).desc(), StoredFile.created_at.desc(), StoredFile.id.desc())
+        .order_by(StoredFile.created_at.desc(), StoredFile.id.desc())
+        .limit(RANK_POOL)
+        .subquery()
+    )
+    rows = db.execute(
+        select(matches.c.stored_file_id, matches.c.public_id)
+        .order_by(func.ts_rank(matches.c.search_vector, tsquery).desc(), matches.c.created_at.desc(), matches.c.stored_file_id.desc())
         .limit(limit)
     ).all()
-    return [(row.id, row.public_id) for row in rows]
+    return [(row.stored_file_id, row.public_id) for row in rows]
 
 
 def _texts(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, str]:
@@ -103,13 +134,13 @@ def _texts(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int,
     return {stored_file_id: text or "" for stored_file_id, text in rows}
 
 
-def _document_id(db: Session, tenant_id: int, stored_file_id: int) -> uuid.UUID | None:
-    return db.scalar(
-        select(Document.public_id)
-        .join(DocumentFile, DocumentFile.document_version_id == Document.current_version_id)
-        .where(DocumentFile.stored_file_id == stored_file_id, DocumentFile.role == FILE_ROLE_ORIGINAL,
+def _document_ids(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, uuid.UUID]:
+    return dict(db.execute(
+        select(DocumentFile.stored_file_id, Document.public_id)
+        .join(Document, Document.current_version_id == DocumentFile.document_version_id)
+        .where(DocumentFile.stored_file_id.in_(stored_file_ids), DocumentFile.role == FILE_ROLE_ORIGINAL,
                Document.tenant_id == tenant_id, Document.source_kind == DOCUMENT_SOURCE_UPLOAD)
-    )
+    ).all())
 
 
 def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> list[TextHit]:
@@ -120,11 +151,18 @@ def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> lis
 
     tenant_id = user.current_tenant_id
     documents, images = user.can(P.FILES_READ), user.can(P.PHOTOS_READ)
-    words = query_terms(query)
-    query_text = tsquery_text(words)
-    if tenant_id is None or query_text is None or not (documents or images):
+    if tenant_id is None or not (documents or images):
         return []
-    candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
+    words = query_terms(query)
+    query_text = tsquery_text(folded_terms(db, words))
+    if query_text is None:
+        return []
+    try:
+        with db.begin_nested():
+            candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
+    except DataError:
+        # Sicherheitsnetz: eine unerwartet ungültige tsquery ergibt «keine Treffer», nie einen 500
+        return []
     if not candidates:
         return []
     internal = {public_id: internal_id for internal_id, public_id in candidates}
@@ -135,12 +173,13 @@ def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> lis
         protocol_scope=AccessService().protocol_read_scope(db, user),
     )
     by_id = {item.id: item for item in items}
+    document_ids = _document_ids(db, tenant_id, [internal[item.id] for item in items])
     allowed = []
     for _internal_id, public_id in candidates:  # Reihenfolge der Bewertung
         item = by_id.get(public_id)
         if item is None:
             continue
-        document_id = _document_id(db, tenant_id, internal[public_id])
+        document_id = document_ids.get(internal[public_id])
         if document_id is None:
             continue
         try:

@@ -166,10 +166,22 @@ def test_trigger_indexes_text_and_backfill_catches_up_old_rows(db, document_stor
     ), {"id": extraction.id})
 
 
-def test_query_terms_never_pass_tsquery_operators():
-    assert document_text_search.query_terms("Rechnung & !(Strom) | a:* 'x' 2026") == ["Rechnung", "Strom", "2026"]
-    assert document_text_search.tsquery_text(["Rechnung", "Strom"]) == "Rechnung:* & Strom:*"
+def test_query_terms_never_pass_tsquery_operators(db):
+    words = document_text_search.query_terms("Rechnung & !(Strom) | a:* 'x' 2026")
+    assert words == ["Rechnung", "Strom", "2026"]
+    assert document_text_search.folded_terms(db, words) == ["rechnung", "strom", "2026"]
+    assert document_text_search.tsquery_text(["rechnung", "strom"]) == "rechnung:* & strom:*"
     assert document_text_search.tsquery_text([]) is None
+    # unaccent macht aus diesen Zeichen Satzzeichen (⑴ -> «(1)», ː -> «:», ʼ -> «'») - Security-Review B
+    assert document_text_search.folded_terms(db, document_text_search.query_terms("abc⑴ abːx deʼf Müller")) == [
+        "abc1", "abx", "def", "muller"]
+
+
+@pytest.mark.parametrize("query", ["ab⑴", "abːx", "abːa", "deʼf", "x⑴y⑵z", "ab"])
+def test_odd_characters_never_break_the_search(db, document_storage, query):
+    tenant = make_tenant(db)
+    _with_text(db, gallery_document(db, tenant.id, "plan.md", b"x"), "abc def")
+    assert isinstance(_search(db, make_current_user(tenant.id, role="admin"), query), list)
 
 
 # ── Globale Suche ─────────────────────────────────────────────────────────────

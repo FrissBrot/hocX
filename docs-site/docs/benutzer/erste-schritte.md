@@ -54,7 +54,7 @@ sofort lostippen. Sie findet:
 - Personen und Dateien,
 - Wörter im Inhalt von Dateien (Gruppe **Im Dateiinhalt**, mit kurzem Auszug): der Text von PDFs,
   Office- und Textdateien sowie der erkannte Text in gescannten PDFs und in Bildern aus Dateien und
-  Abgaben. Es genügt der Wortanfang («rechn» findet «Rechnung»); bei mehreren Wörtern müssen alle
+  Abgaben. Es genügt der Wortanfang ab drei Buchstaben («rech» findet «Rechnung»); bei mehreren Wörtern müssen alle
   vorkommen. Fotos der Galerie werden nicht nach Text durchsucht.
 
 Es erscheint nur, was man mit den eigenen Rechten auch öffnen darf. Auf Seiten mit einer Liste

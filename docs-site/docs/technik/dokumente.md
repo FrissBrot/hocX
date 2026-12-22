@@ -305,7 +305,7 @@ Capabilities, `no-new-privileges`. Mehrere Worker-Instanzen sind möglich.
 - **Backfill:** `document_sync.run_tick` legt Bild-Dokumente gedrosselt an
   (`DOCUMENT_OCR_BACKFILL_MAX_QUEUED`, neueste zuerst) und indexiert alte Texte in Batches. Ohne
   eigenen Zustand fortsetzbar; `DOCUMENT_BACKFILL_ENABLED=false` pausiert beides.
-- **Globale Suche:** `services/document_text_search.py` - Präfixsuche (`wort:*`, alle Wörter),
+- **Globale Suche:** `services/document_text_search.py` - Präfixsuche (`wort:*`, alle Wörter, ab 3 Zeichen; Wörter gefaltet und auf Buchstaben/Ziffern reduziert, bewertet unter den 500 neuesten Treffern),
   Kandidaten aus dem eigenen Mandanten (nur Upload-Dokumente, Scan `clean`, nicht im Papierkorb),
   danach `FileService.list_tenant_files` (Reichweite, Protokollregel, `files.read`/`photos.read`)
   und je Treffer `document_read_service.get_document_for_user`. Gruppe `file_texts` in
