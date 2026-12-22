@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Dateien: PDF-Ansicht für alle Dokumente.** Word-, OpenDocument-, Excel-, PowerPoint-, RTF- und Textdateien bekommen jetzt auch dann eine PDF-Ansicht und einen durchsuchbaren Text, wenn sie als Anhang eines Protokolls in hocX liegen (z. B. das Word-Original eines früher importierten Protokolls) – bisher nur direkt hochgeladene Dateien und Abgaben. Bestehende Dokumente ohne PDF-Ansicht holt hocX nach dem Update selbständig nach, gedrosselt im Hintergrund und die neuesten zuerst; bis dahin zeigt die Dateien-Seite **PDF-Ansicht wird erstellt** statt «Keine PDF-Ansicht». PDF-Ansicht und Text folgen Stufe und Leserechten der Originaldatei (bei Protokollanhängen denen des Protokolls) und zählen wie bisher zum Speicher; wird das Original gelöscht, verschwinden sie mit. Word-Originale von Protokollen bleiben für Claude-Zugriff und KI-Assistent gesperrt.

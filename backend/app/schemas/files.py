@@ -125,6 +125,9 @@ class FileOverviewItem(BaseModel):
     # Logisches Dokument hinter diesem Eintrag (PDF-Ansicht, Verarbeitungsstatus, Versionen) -
     # None für Bilder, ZIPs und andere Nicht-Dokumente (siehe app/services/documents/formats.py).
     document: DocumentSummary | None = None
+    # Dokument ohne Dokumentebene, das sie noch bekommt (Bestand, document_sync-Backfill): die
+    # Oberfläche zeigt «PDF-Ansicht wird erstellt» statt «Keine PDF-Ansicht» (1.19).
+    document_pending: bool = False
     # Every album this file belongs to (unscoped GET /files only - see
     # FileService.attach_album_context; empty when the file is in no album).
     albums: list[FileAlbumRef] = []

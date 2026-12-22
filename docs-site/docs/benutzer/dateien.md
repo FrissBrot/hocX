@@ -17,6 +17,13 @@ Direkt nach dem Hochladen steht neben dem Namen kurz **In Verarbeitung** – die
 der Text werden im Hintergrund erstellt, meist innerhalb weniger Sekunden bis Minuten. Die
 Originaldatei ist in dieser Zeit schon verfügbar.
 
+Das gilt für alle Dokumente der Seite, egal woher sie kommen: direkt hochgeladene Dateien, Dateien
+aus Abgaben und Anhänge von Protokollen (z. B. das Word-Original eines früher importierten
+Protokolls). Ältere Dokumente ohne PDF-Ansicht holt hocX nach einem Update selbständig nach, nach
+und nach im Hintergrund, die neuesten zuerst. Bis es so weit ist, steht beim Dokument **PDF-Ansicht
+wird erstellt**. Die PDF-Ansicht und der Text haben immer dieselbe Stufe und dieselben Leserechte
+wie das Original – bei einem Protokollanhang also die des Protokolls.
+
 ## Dokumentdetails
 
 Ein Klick auf die Zeile öffnet die Details mit:

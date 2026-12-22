@@ -112,6 +112,11 @@ def _document_file(document_id, version_id, role, request, download: bool, db: S
     is_pdf = mime == "application/pdf" or (role == "preview" and mime == "image/png")
     attachment = download or not is_pdf
     level = protected_download.download_level(db, stored_file.id)
+    if original is not None and original.id != stored_file.id:
+        # Die erzeugte Darstellung kennt Protokoll/Abgabe des Originals nicht (keine Herkunftszeile):
+        # Stufe des Originals zählt mit, sonst ginge das PDF eines vertraulichen Protokollanhangs
+        # unverschlüsselt und cachebar hinaus (Security-Review 1.19)
+        level = max(level, protected_download.download_level(db, original.id))
     if attachment and not protected:
         # Klassifizierung K8: Speichern vertraulicher Dokumente nur verschlüsselt
         protected_download.gate(
