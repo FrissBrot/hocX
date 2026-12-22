@@ -680,8 +680,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
 | `PUT /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
 | `GET /api/finance/project-options` | finances.read |
-| `GET /api/finance/projects/{project_id}/financials` | finances.read |
-| `GET /api/finance/projects/{project_id}/lines` | finances.read |
+| `GET /api/finance/projects/{project_id}/financials` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/projects/{project_id}/lines` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/receipts/scan` | finances.manage |
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
 | `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |

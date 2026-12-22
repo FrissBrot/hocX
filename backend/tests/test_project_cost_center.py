@@ -658,3 +658,49 @@ def test_export_import_clone_map_booking_project(db):
     finally:
         clone._PROJECT_MAP.reset(token)
     assert clone._copy_row(tx).project_id is None
+
+
+def test_consistency_detects_foreign_project_under_tenant_scope_and_job_fails(db):
+    """Security-Review P3: ein Projekt eines anderen Mandanten an einer Buchung (Trigger umgangen) fällt auch unter
+    der Mandanten-Bindung auf; der Lauf schlägt fehl und ändert nichts."""
+    from app.core.tenant_scope import tenant_scope
+
+    tenant, admin, cash, _bank, _book, _year, accounts = _setup(db, "P3 Fremdprojekt")
+    other = make_tenant(db, "P3 Fremdprojekt B", features=GRANDFATHERED_FEATURES + ("projects",))
+    foreign = make_project(db, other.id)
+    tx_id = _tx(db, cash, "-2.00", accounts["material"].id)
+    _flush(db)
+    db.execute(text("SET LOCAL session_replication_role = replica"))
+    db.execute(text("UPDATE finance_transaction SET project_id = :p WHERE id = :t"), {"p": foreign.id, "t": tx_id})
+    db.execute(text("SET LOCAL session_replication_role = origin"))
+    with tenant_scope(db, tenant.id):
+        check = project_finance_service.check_tenant(db, tenant.id)
+    assert check.foreign_project == 1 and check.integrity_failures == 1
+    assert db.scalar(select(FinanceTransaction.project_id).where(FinanceTransaction.id == tx_id)) == foreign.id
+
+
+def test_financials_need_accounting_and_hide_invisible_event_budgets(db):
+    tenant, admin, cash, _bank, book, year, accounts = _setup(db, "P3 Sicht Budget")
+    lager = make_project(db, tenant.id)
+    visible = make_event(db, tenant.id, "Offen", event_date=TODAY)
+    hidden = make_event(db, tenant.id, "Geheim", event_date=TODAY)
+    hidden.classification = 2
+    for event in (visible, hidden):
+        event.project_id = lager.id
+    db.flush()
+    for event, amount in ((visible, 1_000), (hidden, 2_000)):
+        budget = project_budget_service.ensure_project_budget(db, tenant.id, book.id, year.id, event.id, actor_user_id=None)
+        project_budget_service.set_line(db, budget, accounts["material"].public_id, amount_rappen=amount, note=None, actor_user_id=None)
+    db.flush()
+    reader = _person(tenant.id, {P.FINANCES_READ.value, P.PROJECTS_READ.value, P.MEETINGS_READ.value}, max_classification=1)
+    body = pf_routes.read_project_finances(lager.public_id, book=None, fiscal_year=None, db=db, user=reader)
+    assert [b.event_title for b in body.event_budgets] == ["Offen"] and body.hidden_event_budget_count == 1
+    assert body.expense_budget_rappen == 3_000  # Summe unabhängig vom Betrachter
+    no_accounting = _person(tenant.id, {P.FINANCES_READ.value, P.PROJECTS_READ.value}, features=frozenset(DEFAULT_TEST_FEATURES | {"projects"}))
+    for call in (pf_routes.read_project_finances,):
+        with pytest.raises(HTTPException) as denied:
+            call(lager.public_id, book=None, fiscal_year=None, db=db, user=no_accounting)
+        assert denied.value.status_code == 403
+    with pytest.raises(HTTPException) as denied_lines:
+        pf_routes.list_project_lines(lager.public_id, book=None, fiscal_year=None, offset=0, limit=50, db=db, user=no_accounting)
+    assert denied_lines.value.status_code == 403

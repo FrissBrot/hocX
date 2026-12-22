@@ -342,11 +342,13 @@ def check_tenant(db: Session, tenant_id: int) -> TenantCheck:
         .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
         .where(FinanceAccount.tenant_id == tenant_id, FinanceTransaction.journal_entry_id.is_not(None), ~matching)
     ) or 0)
+    # Unter tenant_scope ist ein fremdes Projekt unsichtbar (RLS): der FK garantiert, dass es existiert - fehlt es
+    # im eigenen Mandanten, gehört es einem anderen.
     result.foreign_project = int(db.scalar(
         select(func.count()).select_from(FinanceTransaction)
         .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
-        .join(Project, Project.id == FinanceTransaction.project_id)
-        .where(FinanceAccount.tenant_id == tenant_id, Project.tenant_id != FinanceAccount.tenant_id)
+        .outerjoin(Project, (Project.id == FinanceTransaction.project_id) & (Project.tenant_id == FinanceAccount.tenant_id))
+        .where(FinanceAccount.tenant_id == tenant_id, FinanceTransaction.project_id.is_not(None), Project.id.is_(None))
     ) or 0)
     event_project = aliased(Event)
     result.event_other_project = int(db.scalar(
@@ -397,9 +399,10 @@ def run_consistency_job(db: Session) -> dict[str, int]:
             affected += 1
     if stats["event_other_project"]:
         _logger.warning("Projekt-Kostenstelle: %s Zeilen mit Termin eines anderen Projekts", stats["event_other_project"])
-    if stats["integrity_failures"]:
+    if stats["integrity_failures"] or stats["failed"]:
         raise ProjectCostCenterIntegrityError(
-            f"Projekt-Kostenstelle: {stats['integrity_failures']} Abweichungen in {affected} Organisation(en) - nichts korrigiert"
+            f"Projekt-Kostenstelle: {stats['integrity_failures']} Abweichungen in {affected} Organisation(en), "
+            f"{stats['failed']} Prüfung(en) fehlgeschlagen - nichts korrigiert"
         )
     return stats
 

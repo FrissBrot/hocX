@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, require_permission
+from app.core.features_generated import F
+from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models import Event
 from app.models.entities import FinanceBook, FiscalYear, LedgerAccount
 from app.models.project_entities import Project
@@ -31,7 +32,7 @@ from app.schemas.project_finance import (
 )
 from app.services import finance_book_service, finance_event_service, finance_project_service, project_finance_service, public_id_service
 from app.services.event_service import swiss_today
-from app.services.fine_name_masking import fine_names_by_transaction, hides_fine_names, mask_name
+from app.services.fine_name_masking import fine_names_by_transaction, hidden_fine_tasks, hides_fine_names, mask_name, mask_task
 
 router = APIRouter()
 
@@ -73,6 +74,8 @@ def read_project_finances(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_READ)
+    # Wie Termin-/Aufgabenpaket-Budget und Journal: Hauptbuch-Zeilen und Budgets nur mit Buchhaltung
+    require_feature(user, F.ACCOUNTING, write=False)
     project = _project(db, user, project_id)
     resolved_book = _book(db, user, book)
     year = _year(db, user, resolved_book, fiscal_year) if resolved_book is not None else None
@@ -84,13 +87,12 @@ def read_project_finances(
             expense_budget_rappen=direct or 0, result_budget_rappen=-(direct or 0), income_actual_rappen=0,
             expense_actual_rappen=0, result_actual_rappen=0, expense_remaining_rappen=direct or 0,
             income_deviation_rappen=0, line_count=0, accounts=[], unassigned_line_count=0, unassigned_result_rappen=0,
-            conflicting_line_count=0,
+            conflicting_line_count=0, hidden_event_budget_count=0,
         )
     result = project_finance_service.finances(db, resolved_book, year, project)
     event_ids = {part.event_id for part in result.event_budgets}
     labels = finance_event_service.event_labels(db, user, event_ids) if event_ids else {}
     event_public = public_id_service.resolve_public_ids(db, Event, list(event_ids)) if event_ids else {}
-    event_dates = dict(db.execute(select(Event.id, Event.event_date).where(Event.id.in_(event_ids)))) if event_ids else {}
     account_public = {row.account.parent_id for row in result.accounts if row.account.parent_id is not None}
     parent_public = public_id_service.resolve_public_ids(db, LedgerAccount, list(account_public)) if account_public else {}
     return ProjectFinances(
@@ -101,12 +103,15 @@ def read_project_finances(
             ProjectFinanceEventBudget(
                 event_id=event_public[part.event_id],
                 event_title=labels[part.event_id].title if part.event_id in labels else None,
-                event_date=event_dates.get(part.event_id) if part.event_id in labels else None,
+                event_date=labels[part.event_id].event_date,
                 income_budget_rappen=part.income_budget_rappen, expense_budget_rappen=part.expense_budget_rappen,
                 over_count=part.over_count,
             )
-            for part in result.event_budgets
+            # Termin-Budgets unsichtbarer Termine nicht einzeln (wie /finance/project-budget); sie zählen in die
+            # Summen des Projekts (eine Quelle, unabhängig vom Betrachter) und nur als Anzahl
+            for part in result.event_budgets if part.event_id in labels
         ],
+        hidden_event_budget_count=sum(1 for part in result.event_budgets if part.event_id not in labels),
         direct_budget_rappen=result.direct_budget_rappen,
         income_budget_rappen=result.income_budget_rappen, expense_budget_rappen=result.expense_budget_rappen,
         result_budget_rappen=result.result_budget_rappen,
@@ -140,6 +145,7 @@ def list_project_lines(
 ):
     """Buchungsliste des Projekts: die Hauptbuch-Zeilen, die das Ist bilden (neueste zuerst)."""
     require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.ACCOUNTING, write=False)
     project = _project(db, user, project_id)
     resolved_book = _book(db, user, book)
     year = _year(db, user, resolved_book, fiscal_year) if resolved_book is not None else None
@@ -149,16 +155,20 @@ def list_project_lines(
     event_ids = {item.event_id for item in items if item.event_id is not None}
     labels = finance_event_service.event_labels(db, user, event_ids) if event_ids else {}
     event_public = public_id_service.resolve_public_ids(db, Event, list(event_ids)) if event_ids else {}
-    fine_names = (
-        fine_names_by_transaction(db, [item.transaction.id for item in items if item.transaction is not None])
-        if hides_fine_names(user) else {}
-    )
+    tx_ids = [item.transaction.id for item in items if item.transaction is not None]
+    fine_names = fine_names_by_transaction(db, tx_ids) if hides_fine_names(user) else {}
+    hidden_tasks = hidden_fine_tasks(db, user, tx_ids)
 
     def _text(value: str | None, item) -> str | None:
-        # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
-        if value is None or item.transaction is None or item.transaction.id not in fine_names:
+        # Wie die Kasse: Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25), Aufgabe
+        # einer unsichtbaren Pendenz nie (1.14)
+        if value is None or item.transaction is None:
             return value
-        return mask_name(value, fine_names[item.transaction.id])
+        if item.transaction.id in fine_names:
+            value = mask_name(value, fine_names[item.transaction.id])
+        if item.transaction.id in hidden_tasks:
+            value = mask_task(value, hidden_tasks[item.transaction.id])
+        return value
 
     return ProjectFinanceLinePage(
         items=[

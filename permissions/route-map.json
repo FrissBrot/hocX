@@ -4721,12 +4721,18 @@
       "handler": "finance_project_finances.read_project_finances",
       "requires": [
         "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
       ]
     },
     "GET /api/finance/projects/{project_id}/lines": {
       "handler": "finance_project_finances.list_project_lines",
       "requires": [
         "finances.read"
+      ],
+      "features": [
+        "accounting (lesen)"
       ]
     },
     "POST /api/finance/receipts/scan": {

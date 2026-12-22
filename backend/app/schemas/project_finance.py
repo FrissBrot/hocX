@@ -57,6 +57,8 @@ class ProjectFinances(BaseModel):
     unassigned_line_count: int
     unassigned_result_rappen: int
     conflicting_line_count: int
+    # Termin-Budgets auf Terminen, die die Person nicht sieht: in den Summen enthalten, nicht einzeln gezeigt
+    hidden_event_budget_count: int = 0
 
 
 class ProjectFinanceLine(BaseModel):
