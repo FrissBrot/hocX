@@ -146,12 +146,37 @@ def vat_breakdown(lines: Sequence[tuple[int, int | None]], step_rappen: int = DE
     return {"groups": groups, "net_rappen": net_total, "vat_rappen": vat_total, "total_rappen": net_total + vat_total}
 
 
-def split_with_vat(amount_rappen: int, net_by_account: Sequence[int], vat_rappen: int) -> tuple[list[int], int]:
+def _vat_share_rappen(settled_rappen: int, gross_rappen: int, vat_rappen: int) -> int:
+    """Steuer-Anteil eines kumulierten Betrags: round(settled × Steuer / Brutto), kaufmännisch. Monoton in
+    ``settled``, 0 bei 0 und genau ``vat_rappen`` beim vollen Betrag."""
+    if settled_rappen < 0 or vat_rappen < 0 or settled_rappen > gross_rappen:
+        raise ValueError("Beglichener Betrag zwischen 0 und Brutto, Steuer nicht negativ")
+    if gross_rappen == 0:
+        return 0
+    return (2 * settled_rappen * vat_rappen + gross_rappen) // (2 * gross_rappen)
+
+
+def _split_at(settled_rappen: int, net_by_account: Sequence[int], vat_rappen: int) -> tuple[list[int], int]:
+    gross = sum(net_by_account) + vat_rappen
+    tax = _vat_share_rappen(settled_rappen, gross, vat_rappen)
+    return allocate_rappen(settled_rappen - tax, list(net_by_account)), tax
+
+
+def split_with_vat(
+    amount_rappen: int, net_by_account: Sequence[int], vat_rappen: int, *, settled_before_rappen: int = 0
+) -> tuple[list[int], int]:
     """Teilt einen Betrag (Zahlung im Kassenbuch, Gutschrift, Storno) im Verhältnis der Rechnung auf die
-    Ertragskonten (netto) und das Steuerkonto auf. Summe bleibt exakt ``amount_rappen`` (grösster Rest über
-    ``allocate_rappen``); der volle Rechnungsbetrag ergibt genau die Ausstellungs-Beträge."""
-    parts = allocate_rappen(amount_rappen, [*net_by_account, vat_rappen])
-    return parts[:-1], parts[-1]
+    Ertragskonten (netto) und das Steuerkonto auf - **kumuliert**: der Anteil ist ``Aufteilung(bisher + Betrag) −
+    Aufteilung(bisher)``. So summieren sich Teilbeträge nie zu Rundungsfehlern: nach dem vollen Betrag sind
+    Steuer und Ertrag genau die Ausstellungs-Beträge, die gebuchte Steuer liegt jederzeit innerhalb eines halben
+    Rappens am exakten Verhältnis und übersteigt die Rechnungssteuer nie. Steuer zuerst (kaufmännisch), der Rest
+    über ``allocate_rappen`` (grösster Rest) auf die Ertragskonten. Summe = ``amount_rappen`` exakt."""
+    for value in (amount_rappen, vat_rappen, settled_before_rappen):
+        if type(value) is not int:
+            raise TypeError("Beträge nur als Ganzzahl in Rappen")
+    before_parts, before_tax = _split_at(settled_before_rappen, net_by_account, vat_rappen)
+    after_parts, after_tax = _split_at(settled_before_rappen + amount_rappen, net_by_account, vat_rappen)
+    return [a - b for a, b in zip(after_parts, before_parts)], after_tax - before_tax
 
 
 _UID_WEIGHTS = (5, 4, 3, 2, 7, 6, 5, 4)

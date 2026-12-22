@@ -635,3 +635,29 @@ def test_second_book_without_vat_unaffected(db):
     first_vat = db.get(FinanceBook, book.id).vat_account_id
     with _rejected(db, "finance_book_vat_account_invalid"):
         db.execute(text("UPDATE finance_book SET vat_account_id = :a WHERE id = :b"), {"a": first_vat, "b": second.id})
+
+
+def test_partial_credits_and_payments_sum_exactly(db):
+    """Befund der unabhängigen Prüfung: Teilbeträge werden kumuliert aufgeteilt - drei Gutschriften (doppelt) bzw.
+    drei Zahlungen (Kassenbuch) à 18.09 auf 54.27 (netto 50.20, MWST 4.07) ergeben genau 4.07 Steuer und 50.20 Ertrag."""
+    for method in ("double", "cashbook"):
+        tenant, bank, book, admin = _setup(db, f"MW Kumuliert {method}", method=method)
+        invoice = _draft(db, admin, [_line(db, book, 5_020, "normal")])
+        invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
+        _immediate(db)
+        assert (invoice.vat_rappen, invoice.total_rappen) == (407, 5_427)
+        bank_public = db.scalar(select(FinanceAccount.public_id).where(FinanceAccount.id == bank.id))
+        for _ in range(3):
+            if method == "double":
+                invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=1_809, reason="Teil")
+            else:
+                invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=1_809, paid_on=TODAY,
+                                            finance_account_public_id=bank_public)
+        _immediate(db)
+        _assert_balanced(db, book.id)
+        tax = _balance(db, invoice.vat_account_id)
+        income = _balance(db, _account(db, book.id, "member_fees").id)
+        if method == "double":
+            assert (tax, income) == (0, 0)  # vollständig gutgeschrieben
+        else:
+            assert (tax, income) == (-407, -5_020)

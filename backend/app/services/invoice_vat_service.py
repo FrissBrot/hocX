@@ -56,8 +56,8 @@ _VAT_ACCOUNT_NUMBERS = ("220", "2200", "2201", "2202")
 _CODE_RE = re.compile(r"^[a-z0-9_]{1,32}$")
 # Eingabe: «CHE-123.456.789 MWST», «CHE123456789», «che 123 456 789 tva» … (Zusatz MWST/TVA/IVA/VAT optional)
 _VAT_INPUT_RE = re.compile(r"^CHE[-\s.]*(\d{3})[\s.]*(\d{3})[\s.]*(\d{3})\s*(MWST|TVA|IVA|VAT)?$")
-# Gedruckter Zusatz je Sprache (ESTV: «MWST», «TVA», «IVA»; englisch «VAT»)
-VAT_SUFFIX = {"de": "MWST", "fr": "TVA", "it": "IVA", "en": "VAT"}
+# Gedruckter Zusatz je Sprache (ESTV: «MWST», «TVA», «IVA»; englische Rechnungen «MWST»)
+VAT_SUFFIX = {"de": "MWST", "fr": "TVA", "it": "IVA", "en": "MWST"}  # ESTV kennt nur MWST/TVA/IVA
 
 
 def normalize_vat_number(raw: str | None) -> str | None:

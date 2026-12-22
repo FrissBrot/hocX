@@ -527,11 +527,12 @@ def _apply_amounts(db: Session, invoice: Invoice, lines: list[InvoiceLine], on_d
     book = _book(db, invoice.tenant_id, invoice.book_id)
     try:
         invoice_vat_service.apply_to_invoice(db, invoice, book, lines, on_date)
-    except (invoice_vat_service.VatError, ValueError) as exc:
-        if isinstance(exc, InvoiceError):
-            raise
-        code = getattr(exc, "code", "vat_invalid")
-        raise InvoiceError(str(exc), code=code) from exc
+    except invoice_vat_service.VatError as exc:
+        raise InvoiceError(str(exc), code=exc.code) from exc
+    except InvoiceError:
+        raise
+    except ValueError as exc:  # Rechenkern-Grenzen: feste Meldung, kein interner Text nach aussen
+        raise InvoiceError("MWST-Berechnung ungültig.", code="vat_invalid") from exc
     if invoice.total_rappen <= 0:
         raise InvoiceError("Der Rechnungsbetrag muss positiv sein.", code="total_not_positive")
 
@@ -788,7 +789,11 @@ def _book_payment(
     order, by_income = invoice_vat_service.net_by_income(lines)
     weights = [by_income[a] for a in order]
     if invoice.vat_number is not None:
-        parts, vat_part = invoice_math.split_with_vat(amount_rappen, weights, int(invoice.vat_rappen or 0))
+        # kumuliert über die bisherigen Zahlungen (sonst summieren sich Rundungsreste der Teilzahlungen)
+        before = _settled_rappen(db, invoice.id, credits=False)
+        parts, vat_part = invoice_math.split_with_vat(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
+        )
     else:
         parts, vat_part = allocate_rappen(amount_rappen, weights), 0
     tx_ids: list[int] = []
@@ -815,11 +820,14 @@ def _book_payment(
     return tx_ids, None
 
 
-def _settled_rappen(db: Session, invoice_id: int) -> int:
-    return int(
-        db.scalar(select(func.coalesce(func.sum(InvoicePayment.amount_rappen), 0)).where(InvoicePayment.invoice_id == invoice_id))
-        or 0
-    )
+def _settled_rappen(db: Session, invoice_id: int, *, credits: bool | None = None) -> int:
+    """Summe der Zahlungen und Gutschriften; ``credits`` True/False = nur Gutschriften bzw. nur Zahlungen."""
+    query = select(func.coalesce(func.sum(InvoicePayment.amount_rappen), 0)).where(InvoicePayment.invoice_id == invoice_id)
+    if credits is True:
+        query = query.where(InvoicePayment.source == "credit")
+    elif credits is False:
+        query = query.where(InvoicePayment.source != "credit")
+    return int(db.scalar(query) or 0)
 
 
 def _has_credit(db: Session, invoice_id: int) -> bool:
@@ -887,7 +895,11 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
     # MWST (1.19 MW): Gutschrift/Storno mindern Ertrag und Steuer im Verhältnis der Rechnung (voller Betrag =
     # exakt die Ausstellungs-Beträge, grösster Rest); Steuer-Zeile ohne Termin/Projekt.
     if invoice.vat_number is not None:
-        parts, vat_part = invoice_math.split_with_vat(amount_rappen, weights, int(invoice.vat_rappen or 0))
+        # kumuliert über die bisherigen Gutschriften (Rundungsreste gleichen sich aus; voll = exakt die Ausstellung)
+        before = _settled_rappen(db, invoice.id, credits=True)
+        parts, vat_part = invoice_math.split_with_vat(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
+        )
     else:
         parts, vat_part = allocate_rappen(amount_rappen, weights), 0
     resolved: list[_ResolvedLine] = []
@@ -896,13 +908,14 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
             continue
         resolved.append(
             _ResolvedLine(
-                account=db.get(LedgerAccount, account_id), debit_rappen=part, credit_rappen=0,
+                # kumulierte Aufteilung: ein Anteil kann (selten, ab drei Ertragskonten) −1 Rp sein -> Gegenseite
+                account=db.get(LedgerAccount, account_id), debit_rappen=max(part, 0), credit_rappen=max(-part, 0),
                 currency=invoice.currency, text=None, event_internal_id=invoice.event_id,
                 project_internal_id=invoice.project_id,
             )
         )
     if vat_part:
-        resolved.append(_vat_line(db, invoice, debit_rappen=vat_part, credit_rappen=0))
+        resolved.append(_vat_line(db, invoice, debit_rappen=max(vat_part, 0), credit_rappen=max(-vat_part, 0)))
     resolved.append(
         _ResolvedLine(
             account=receivables, debit_rappen=0, credit_rappen=amount_rappen,

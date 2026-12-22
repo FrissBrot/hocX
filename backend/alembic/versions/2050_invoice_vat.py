@@ -161,6 +161,14 @@ BEGIN
             RAISE EXCEPTION 'invoice_vat_breakdown_invalid' USING ERRCODE = 'HX003';
         END IF;
     END IF;
+    -- Steuerkonto immer (auch im Entwurf): Passivkonto des Buchs und Mandanten der Rechnung
+    IF NEW.vat_account_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM ledger_account a
+         WHERE a.id = NEW.vat_account_id AND a.book_id = NEW.book_id AND a.tenant_id = NEW.tenant_id
+           AND a.kind = 'liability' AND NOT a.is_group AND a.finance_account_id IS NULL
+    ) THEN
+        RAISE EXCEPTION 'invoice_vat_account_invalid' USING ERRCODE = 'HX003';
+    END IF;
     -- Ausstellen: Positionen gegen den Rechnungskopf prüfen (danach sind beide eingefroren, HX006)
     IF TG_OP = 'UPDATE' AND OLD.status = 'draft' AND NEW.status <> 'draft' THEN
         IF NEW.vat_number IS NULL THEN

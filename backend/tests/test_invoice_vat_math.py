@@ -4,10 +4,11 @@ Qualitätsregel Finanzen: feste Rappen-Beispiele (Golden ``tests/golden/invoice_
 ESTV seit 1.1.2024: 8.1 / 2.6 / 3.8 %), unabhängige Referenz mit ``fractions.Fraction`` (anders geschrieben als der
 Produktcode: exakter Bruch, Rundung über ``Fraction``-Vergleich), Eigenschaftstests (Hypothesis) über gemischte Sätze,
 Schritte 1/5 Rappen, Aufteilung von Teilzahlungen/Gutschriften, Prüfziffer der UID (eCH-0097).
-Mutationstest (mutmut 3, 22.12.2026, ``invoice_math`` ganz, zusammen mit ``test_invoice_math.py``): 224 Mutanten fallen auf;
-überlebend sind nur Fehlermeldungstexte (48) und gleichwertige Mutanten (8): ``>= 0`` → ``> 0``/``>= 1`` bzw. ``< 0`` →
-``<= 0``/``< 1`` bei Ganzzahl 0 (Ergebnis 0 = −0), ``digits[:8]`` → ``digits[:9]`` (zip kürzt auf 8 Gewichte) und
-``check == 10`` → ``check == 11`` (11 kommt nach der Abbildung auf 0 nie vor, 10 trifft keine Ziffer).
+Mutationstest (mutmut 3, 22.12.2026, ``invoice_math`` ganz, zusammen mit ``test_invoice_math.py``): 271 Mutanten fallen auf;
+überlebend sind nur Fehlermeldungstexte (56) und gleichwertige Mutanten (9): ``>= 0`` → ``> 0``/``>= 1`` bzw. ``< 0`` →
+``<= 0``/``< 1`` bei Ganzzahl 0 (Ergebnis 0 = −0), ``digits[:8]`` → ``digits[:9]`` (zip kürzt auf 8 Gewichte),
+``check == 10`` → ``check == 11`` (11 kommt nach der Abbildung auf 0 nie vor, 10 trifft keine Ziffer) und
+``_vat_share_rappen`` bei Brutto 0 → 1 (vorher und nachher gleich, die Differenz bleibt 0).
 """
 
 from __future__ import annotations
@@ -137,7 +138,15 @@ def test_split_with_vat_exact_full_amount():
     assert parts == [100_000, 2_000] and vat == 8_810
 
 
-def test_split_with_vat_partial_example():
+def test_split_with_vat_partial_example_and_guards():
+    with pytest.raises(TypeError):
+        m.split_with_vat(1.0, [100], 8)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        m.split_with_vat(100, [100], 8, settled_before_rappen=1.5)  # type: ignore[arg-type]
+    assert m.split_with_vat(0, [0], 0) == ([0], 0)
+    for args, before in (((100, [100], 8), 9), ((-1, [100], 8), 0), ((1, [100], -8), 0), ((1, [100], 8), -1)):
+        with pytest.raises(ValueError):
+            m.split_with_vat(*args, settled_before_rappen=before)  # über Brutto, negativ
     # 1081.00 brutto (1000 netto + 81 MWST), Teilzahlung 540.50 -> 500.00 netto + 40.50 MWST
     parts, vat = m.split_with_vat(54_050, [100_000], 8_100)
     assert parts == [50_000] and vat == 4_050
@@ -193,6 +202,26 @@ def test_breakdown_invariants(lines, step):
     assert all(g["vat_rappen"] == 0 for g in got["groups"] if g["rate_bp"] is None)
 
 
+def _ref_split_cumulative(before: int, amount: int, nets: list[int], vat: int) -> tuple[list[int], int]:
+    """Unabhängige Referenz der kumulierten Aufteilung: Steuer = runde(S × Steuer / Brutto), Rest grösster Rest."""
+    def at(total: int) -> tuple[list[int], int]:
+        gross = sum(nets) + vat
+        tax = _ref_round_half_away(Fraction(total * vat, gross)) if gross else 0
+        rest = total - tax
+        weight = sum(nets)
+        if weight == 0:
+            return [rest] + [0] * (len(nets) - 1), tax
+        raw = [Fraction(rest * w, weight) for w in nets]
+        floor = [x.numerator // x.denominator for x in raw]
+        order = sorted(range(len(nets)), key=lambda i: (-(raw[i] - floor[i]), i))
+        for k in range(rest - sum(floor)):
+            floor[order[k]] += 1
+        return floor, tax
+    a, ta = at(before + amount)
+    b, tb = at(before)
+    return [x - y for x, y in zip(a, b)], ta - tb
+
+
 @given(st.lists(st.integers(min_value=0, max_value=10_000_000), min_size=1, max_size=6),
        st.integers(min_value=0, max_value=2_000_000), st.data())
 @settings(max_examples=1500, deadline=None)
@@ -200,31 +229,50 @@ def test_split_with_vat_properties(nets, vat, data):
     gross = sum(nets) + vat
     amount = data.draw(st.integers(min_value=0, max_value=gross))
     parts, vat_part = m.split_with_vat(amount, nets, vat)
+    assert (parts, vat_part) == _ref_split_cumulative(0, amount, nets, vat)
     assert sum(parts) + vat_part == amount
-    assert all(p >= 0 for p in parts) and vat_part >= 0
+    assert all(p >= 0 for p in parts) and 0 <= vat_part <= vat
     if gross:
-        # Jeder Anteil weicht vom exakten Verhältnis um weniger als 1 Rappen ab
-        for weight, part in zip([*nets, vat], [*parts, vat_part]):
-            assert abs(Fraction(part) - Fraction(amount * weight, gross)) < 1
+        assert abs(Fraction(vat_part) - Fraction(amount * vat, gross)) <= Fraction(1, 2)
+        for weight, part in zip(nets, parts):
+            assert abs(Fraction(part) - Fraction(amount * weight, gross)) < 2
     if amount == gross:
         assert parts == nets and vat_part == vat
 
 
 @given(st.lists(st.integers(min_value=0, max_value=1_000_000), min_size=1, max_size=4),
-       st.integers(min_value=0, max_value=200_000), st.lists(st.integers(min_value=1, max_value=50_000), min_size=1, max_size=6))
-@settings(max_examples=800, deadline=None)
-def test_partial_payments_never_exceed_invoice_shares(nets, vat, payments):
-    """Folge von Teilzahlungen bis höchstens zum Total: Summe der gebuchten Steuer-Anteile bleibt nahe am Verhältnis
-    (je Zahlung < 1 Rp Abweichung) und übersteigt die Rechnungssteuer bei voller Zahlung nicht."""
+       st.integers(min_value=0, max_value=200_000), st.lists(st.integers(min_value=1, max_value=500_000), min_size=1, max_size=8))
+@settings(max_examples=1500, deadline=None)
+def test_partial_settlements_cumulative_never_drift(nets, vat, amounts):
+    """Folge von Teilzahlungen/Gutschriften (kumuliert aufgeteilt): Steuer-Anteile nie negativ, Summe nie über der
+    Rechnungssteuer, jederzeit höchstens ½ Rp vom exakten Verhältnis; voll beglichen = exakt Ausstellung."""
     gross = sum(nets) + vat
-    paid = 0
-    vat_booked = 0
-    for amount in payments:
-        amount = min(amount, gross - paid)
+    settled = 0
+    tax_total = 0
+    income = [0] * len(nets)
+    for raw in [*amounts, gross]:  # zuletzt der Rest
+        amount = min(raw, gross - settled)
         if amount <= 0:
-            break
-        _, vat_part = m.split_with_vat(amount, nets, vat)
-        paid += amount
-        vat_booked += vat_part
-    if gross:
-        assert abs(Fraction(vat_booked) - Fraction(paid * vat, gross)) < len(payments)
+            continue
+        parts, vat_part = m.split_with_vat(amount, nets, vat, settled_before_rappen=settled)
+        assert (parts, vat_part) == _ref_split_cumulative(settled, amount, nets, vat)
+        assert sum(parts) + vat_part == amount and vat_part >= 0
+        settled += amount
+        tax_total += vat_part
+        income = [a + b for a, b in zip(income, parts)]
+        assert tax_total <= vat
+        if gross:
+            assert abs(Fraction(tax_total) - Fraction(settled * vat, gross)) <= Fraction(1, 2)
+    assert settled == gross and tax_total == vat and income == nets
+
+
+def test_split_review_example_three_credits():
+    # Befund unabhängige Prüfung: netto 50.20, MWST 4.07, drei Teile à 18.09 -> zusammen genau 4.07 / 50.20
+    nets, vat = [5_020], 407
+    settled, tax, net = 0, 0, 0
+    for _ in range(3):
+        parts, vat_part = m.split_with_vat(1_809, nets, vat, settled_before_rappen=settled)
+        settled += 1_809
+        tax += vat_part
+        net += sum(parts)
+    assert (settled, tax, net) == (5_427, 407, 5_020)
