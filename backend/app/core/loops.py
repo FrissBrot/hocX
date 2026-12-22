@@ -628,6 +628,16 @@ async def publication_consistency_loop() -> None:
     await run_advisory_locked_loop(name="publication_consistency", interval_seconds=24 * 60 * 60, task=publication.run_consistency_job)
 
 
+async def finance_vat_consistency_loop() -> None:
+    """MWST-Ausweis (1.19 MW, services/invoice_vat_service.py): tägliche Nachrechnung der MWST-Rechnungen je
+    Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
+    from app.services import invoice_vat_service
+
+    await run_advisory_locked_loop(
+        name="finance_vat_consistency", interval_seconds=24 * 60 * 60, task=invoice_vat_service.run_consistency_job
+    )
+
+
 async def finance_project_consistency_loop() -> None:
     """Projekt-Kostenstelle (1.19 P3, services/project_finance_service.py): tägliche Prüfung der Invarianten
     je Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
@@ -835,6 +845,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     list_assignment_sync_loop,
     publication_consistency_loop,
     finance_project_consistency_loop,
+    finance_vat_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

@@ -433,6 +433,23 @@ Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer 
 
 **Meine Rechnungen.** Jede Person sieht unter **Meine Rechnungen** ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile **Rechnung an zahlende Person** mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.
 
+### Mehrwertsteuer {#mwst}
+
+Ist eure Organisation mehrwertsteuerpflichtig, schaltest du unter **Rechnungen › Einstellungen** im Abschnitt **Mehrwertsteuer** den Schalter **MWST-pflichtig: MWST auf Rechnungen ausweisen** ein. Die Einstellung gilt je Buch. hocX weist die MWST nur aus und bucht sie. Eine MWST-Abrechnung mit der Steuerverwaltung erstellt hocX nicht.
+
+- **MWST-Nummer:** im Format CHE-123.456.789 MWST; hocX prüft das Format und die Prüfziffer. Sie steht auf jeder Rechnung des Buchs (auf französischen Rechnungen mit «TVA», auf italienischen mit «IVA»).
+- **Steuerkonto:** das Passivkonto, auf das die Steuer gebucht wird. Wählst du keines, legt hocX das Konto «Geschuldete MWST» an. Dieses Konto lässt sich nicht löschen oder archivieren, solange das Buch MWST ausweist.
+- **Steuer runden auf:** 1 Rappen oder 5 Rappen. Die Steuer je Satz wird kaufmännisch gerundet; der Zahlbetrag ist Netto plus Steuer.
+- **Steuersätze:** Bezeichnung, Satz in % und **Gültig ab**. Mit **Schweizer Sätze übernehmen** erfasst hocX Normalsatz 8.1 %, reduzierten Satz 2.6 % und Beherbergung 3.8 % (gültig ab 1.1.2024); du kannst sie anpassen. Ein Satzwechsel ist eine neue Zeile mit gleicher Bezeichnung und neuem «Gültig ab». Ausgestellte Rechnungen behalten ihren Satz.
+
+**Rechnung mit MWST.** Gib die Preise ohne MWST ein und wähle je Position den **MWST-Satz** oder «Ohne MWST» (z. B. für Leistungen, die von der Steuer ausgenommen sind). hocX rechnet die Steuer je Satz auf das Total aller Positionen dieses Satzes (nicht je Position) und zeigt im Editor beim Speichern des Entwurfs **Total exkl. MWST**, **MWST … % auf …** und **Total inkl. MWST**. Massgebend ist der Satz, der am Rechnungsdatum gilt. Beim Ausstellen friert hocX Sätze, MWST-Nummer, Steuerkonto und Beträge ein.
+
+**PDF und QR-Zahlteil.** Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das Total inkl. MWST.
+
+**Buchungen.** Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.
+
+Beitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.
+
 ## Beiträge {#beitraege}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse unter **Beiträge** die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.

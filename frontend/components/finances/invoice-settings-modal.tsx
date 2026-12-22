@@ -3,12 +3,44 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { Switch } from "@/components/ui/switch";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { ratePercent } from "@/components/finances/vat-format";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
-import type { InvoiceSettings } from "@/types/api";
+import { parseAmountInput } from "@/lib/utils/amount";
+import type { InvoiceSettings, LedgerAccountChart, LedgerAccountNode, VatRate } from "@/types/api";
+
+type RateDraft = { key: string; code: string | null; label: string; percent: string; valid_from: string };
+
+
+/** Prozent-Eingabe («8.1», «8,1») in Basispunkten; null = ungültig. */
+function toBasisPoints(input: string): number | null {
+  const value = parseAmountInput(input);
+  if (value === null || value < 0 || value > 100) return null;
+  return Math.round(value * 100);
+}
+
+/** Code eines neuen Satzes aus der Bezeichnung (gleiche Bezeichnung = gleicher Satz mit neuem «gültig ab»). */
+function codeFromLabel(label: string, index: number): string {
+  const slug = label
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+  return slug || `rate_${index + 1}`;
+}
+
+function rateDraft(rate: VatRate): RateDraft {
+  return { key: crypto.randomUUID(), code: rate.code, label: rate.label, percent: ratePercent(rate.rate_bp), valid_from: rate.valid_from };
+}
 
 /**
  * Einstellungen der Rechnungen je Buch (F4, 1.18): QR-IBAN (bestimmt QR-Referenz), Präfix der
@@ -33,6 +65,14 @@ export function InvoiceSettingsModal({
   const [qrIban, setQrIban] = useState("");
   const [prefix, setPrefix] = useState("");
   const [terms, setTerms] = useState("30");
+  // MWST-Ausweis (1.19): Schalter, Nummer, Steuerkonto, Rundung, Sätze mit «gültig ab»
+  const [vatEnabled, setVatEnabled] = useState(false);
+  const [vatNumber, setVatNumber] = useState("");
+  const [vatAccountId, setVatAccountId] = useState<string | null>(null);
+  const [vatRounding, setVatRounding] = useState<1 | 5>(1);
+  const [rates, setRates] = useState<RateDraft[]>([]);
+  const [suggestions, setSuggestions] = useState<NonNullable<InvoiceSettings["vat"]>["suggestions"]>([]);
+  const [liabilityAccounts, setLiabilityAccounts] = useState<LedgerAccountNode[]>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -43,22 +83,71 @@ export function InvoiceSettingsModal({
         setIbanType(data?.qr_iban_type ?? "none");
         setPrefix(data?.invoice_prefix ?? "");
         setTerms(String(data?.payment_terms_days ?? 30));
+        setVatEnabled(Boolean(data?.vat?.enabled));
+        setVatNumber(data?.vat?.vat_number ?? "");
+        setVatAccountId(data?.vat?.vat_account_id ?? null);
+        setVatRounding(data?.vat?.rounding_rappen === 5 ? 5 : 1);
+        setRates((data?.vat?.rates ?? []).map(rateDraft));
+        setSuggestions(data?.vat?.suggestions ?? []);
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
+    browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
+      .then((chart) =>
+        setLiabilityAccounts((chart?.accounts ?? []).filter((a) => a.kind === "liability" && !a.is_group && !a.is_archived && !a.is_money_account))
+      )
+      .catch(() => setLiabilityAccounts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  const ratesInvalid = rates.some((r) => r.label.trim() === "" || toBasisPoints(r.percent) === null || r.valid_from === "");
+  const vatInvalid = vatEnabled && (vatNumber.trim() === "" || rates.length === 0 || ratesInvalid);
+
+  function applySuggestions() {
+    const existing = new Set(rates.map((r) => r.code));
+    const added = suggestions
+      .filter((s) => !existing.has(s.code))
+      .map((s) => ({
+        key: crypto.randomUUID(),
+        code: s.code,
+        label: t(`invoices.vat.suggestion.${s.code}`),
+        percent: ratePercent(s.rate_bp),
+        valid_from: s.valid_from,
+      }));
+    setRates((cur) => [...cur, ...added]);
+  }
+
+  function accountName(account: LedgerAccountNode): string {
+    const name = account.name ?? (account.template_key ? t(`categories.templates.${account.template_key}`) : "");
+    return [account.number, name].filter(Boolean).join(" ");
+  }
 
   const termsValue = Number(terms);
   const termsInvalid = terms.trim() === "" || !Number.isInteger(termsValue) || termsValue < 0 || termsValue > 365;
 
   async function save() {
-    if (termsInvalid) return;
+    if (termsInvalid || vatInvalid) return;
     setSaving(true);
     try {
       const saved = await browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"), {
         method: "PUT",
-        body: JSON.stringify({ qr_iban: qrIban.trim() || null, invoice_prefix: prefix.trim() || null, payment_terms_days: termsValue }),
+        body: JSON.stringify({
+          qr_iban: qrIban.trim() || null,
+          invoice_prefix: prefix.trim() || null,
+          payment_terms_days: termsValue,
+          vat: {
+            enabled: vatEnabled,
+            vat_number: vatNumber.trim() || null,
+            vat_account_id: vatAccountId,
+            rounding_rappen: vatRounding,
+            rates: rates.map((r, index) => ({
+              code: r.code ?? codeFromLabel(r.label, index),
+              label: r.label.trim(),
+              rate_bp: toBasisPoints(r.percent) ?? 0,
+              valid_from: r.valid_from,
+            })),
+          },
+        }),
       });
       setIbanType(saved?.qr_iban_type ?? "none");
       showToast(t("invoices.settingsSaved"), "success");
@@ -99,12 +188,124 @@ export function InvoiceSettingsModal({
               <span className="field-help">{t("invoices.paymentTermsHelp")}</span>
             </label>
           </div>
+          <fieldset className="invoice-fieldset invoice-vat-settings">
+            <legend className="field-label">{t("invoices.vat.sectionTitle")}</legend>
+            <Switch
+              checked={vatEnabled}
+              onChange={setVatEnabled}
+              disabled={!canWrite}
+              label={t("invoices.vat.enabled")}
+              help={t("invoices.vat.enabledHelp")}
+            />
+            <StatusBanner tone="info" message={t("invoices.vat.noReturnHint")} />
+            {vatEnabled ? (
+              <div className="field-stack-group">
+                <label className="field-stack">
+                  <span className="field-label">{t("invoices.vat.number")}</span>
+                  <input
+                    value={vatNumber}
+                    onChange={(e) => setVatNumber(e.target.value)}
+                    maxLength={40}
+                    placeholder={t("invoices.vat.numberPlaceholder")}
+                    disabled={!canWrite}
+                    aria-invalid={vatEnabled && vatNumber.trim() === "" ? true : undefined}
+                  />
+                  <span className="field-help">{t("invoices.vat.numberHelp")}</span>
+                </label>
+                <div className="field-stack">
+                  <span className="field-label">{t("invoices.vat.account")}</span>
+                  <SearchableSelect
+                    options={liabilityAccounts}
+                    getId={(account) => account.id}
+                    getLabel={accountName}
+                    value={vatAccountId}
+                    onChange={(account) => setVatAccountId(account?.id ?? null)}
+                    placeholder={t("invoices.vat.accountAuto")}
+                    disabled={!canWrite}
+                  />
+                  <span className="field-help">{t("invoices.vat.accountHelp")}</span>
+                </div>
+                <label className="field-stack">
+                  <span className="field-label">{t("invoices.vat.rounding")}</span>
+                  <Select value={String(vatRounding)} onChange={(e) => setVatRounding(e.target.value === "5" ? 5 : 1)} disabled={!canWrite}>
+                    <option value="1">{t("invoices.vat.rounding1")}</option>
+                    <option value="5">{t("invoices.vat.rounding5")}</option>
+                  </Select>
+                  <span className="field-help">{t("invoices.vat.roundingHelp")}</span>
+                </label>
+                <div className="field-stack">
+                  <span className="field-label">{t("invoices.vat.rates")}</span>
+                  <span className="field-help">{t("invoices.vat.ratesHelp")}</span>
+                  {rates.length === 0 ? <p className="muted">{t("invoices.vat.noRates")}</p> : null}
+                  {rates.map((rate) => (
+                    <div key={rate.key} className="invoice-vat-rate-row">
+                      <label className="field-stack">
+                        <span className="field-label">{t("invoices.vat.rateLabel")}</span>
+                        <input
+                          value={rate.label}
+                          maxLength={60}
+                          disabled={!canWrite}
+                          onChange={(e) => setRates((cur) => cur.map((r) => (r.key === rate.key ? { ...r, label: e.target.value } : r)))}
+                        />
+                      </label>
+                      <label className="field-stack">
+                        <span className="field-label">{t("invoices.vat.ratePercent")}</span>
+                        <input
+                          inputMode="decimal"
+                          value={rate.percent}
+                          disabled={!canWrite}
+                          aria-invalid={toBasisPoints(rate.percent) === null ? true : undefined}
+                          onChange={(e) => setRates((cur) => cur.map((r) => (r.key === rate.key ? { ...r, percent: e.target.value } : r)))}
+                        />
+                      </label>
+                      <label className="field-stack">
+                        <span className="field-label">{t("invoices.vat.rateValidFrom")}</span>
+                        <DateInput
+                          value={rate.valid_from}
+                          disabled={!canWrite}
+                          onChange={(value) => setRates((cur) => cur.map((r) => (r.key === rate.key ? { ...r, valid_from: value } : r)))}
+                        />
+                      </label>
+                      {canWrite ? (
+                        <button
+                          type="button"
+                          className="button-icon-soft-danger"
+                          aria-label={t("invoices.vat.removeRate")}
+                          onClick={() => setRates((cur) => cur.filter((r) => r.key !== rate.key))}
+                        >
+                          ✕
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                  {canWrite ? (
+                    <div className="u-flex u-wrap u-gap-2">
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        onClick={() =>
+                          setRates((cur) => [...cur, { key: crypto.randomUUID(), code: null, label: "", percent: "", valid_from: "" }])
+                        }
+                      >
+                        {t("invoices.vat.addRate")}
+                      </button>
+                      {suggestions.some((s) => !rates.some((r) => r.code === s.code)) ? (
+                        <button type="button" className="button-ghost" onClick={applySuggestions}>
+                          {t("invoices.vat.applySuggestions")}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </fieldset>
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={onClose}>
               {t("invoices.close")}
             </button>
             {canWrite ? (
-              <button type="button" className="button-primary" onClick={save} disabled={saving || termsInvalid} data-help-id="finances.invoices.settings">
+              <button type="button" className="button-primary" onClick={save} disabled={saving || termsInvalid || vatInvalid} data-help-id="finances.invoices.settings">
                 {t("invoices.save")}
               </button>
             ) : null}

@@ -10,6 +10,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { ratePercent } from "@/components/finances/vat-format";
 import { browserApiFetch } from "@/lib/api/client";
 import { getAndDownload } from "@/lib/download";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -51,6 +52,7 @@ export function InvoiceDetail({
   const showToast = useToast();
   const confirm = useConfirm();
   const money = (rp: number | null | undefined) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
+  const vat = invoice.vat ?? null;
 
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState<ActionModal>("none");
@@ -281,7 +283,8 @@ export function InvoiceDetail({
             t("invoices.lineDescription"),
             { key: "qty", label: t("invoices.colQuantity"), numeric: true },
             { key: "unit", label: t("invoices.colUnitPrice"), numeric: true },
-            { key: "amount", label: t("invoices.colAmount"), numeric: true },
+            ...(vat ? [{ key: "vat", label: t("invoices.vat.colRate"), numeric: true }] : []),
+            { key: "amount", label: vat ? t("invoices.vat.colNetAmount") : t("invoices.colAmount"), numeric: true },
           ]}
           emptyMessage={t("invoices.noLines")}
         >
@@ -290,14 +293,34 @@ export function InvoiceDetail({
               <td>{line.description}</td>
               <td className="num num-end">{line.quantity}</td>
               <td className="num num-end">{money(line.unit_rappen)}</td>
+              {vat ? <td className="num num-end">{line.vat_rate_bp != null ? `${ratePercent(line.vat_rate_bp)} %` : "–"}</td> : null}
               <td className="num num-end">{money(line.amount_rappen)}</td>
             </tr>
           ))}
+          {vat ? (
+            <>
+              <tr>
+                <td colSpan={4}>{t("invoices.vat.netTotal")}</td>
+                <td className="num num-end">{money(vat.net_rappen)}</td>
+              </tr>
+              {vat.groups.map((group) => (
+                <tr key={group.rate_bp ?? "none"}>
+                  <td colSpan={4}>
+                    {group.rate_bp === null
+                      ? t("invoices.vat.withoutVatAmount")
+                      : t("invoices.vat.groupLine", { rate: ratePercent(group.rate_bp), net: money(group.net_rappen) })}
+                  </td>
+                  <td className="num num-end">{money(group.rate_bp === null ? group.net_rappen : group.vat_rappen)}</td>
+                </tr>
+              ))}
+            </>
+          ) : null}
           <tr className="finance-report-total">
-            <td colSpan={3}>{t("invoices.total")}</td>
+            <td colSpan={vat ? 4 : 3}>{vat ? t("invoices.vat.grossTotal") : t("invoices.total")}</td>
             <td className="num num-end">{money(invoice.total_rappen)}</td>
           </tr>
         </DataTable>
+        {vat ? <p className="field-help">{t("invoices.vat.numberOnInvoice", { number: vat.vat_number })}</p> : null}
 
         <h3 className="invoice-detail-subtitle">{t("invoices.history")}</h3>
         {invoice.payments.length === 0 && invoice.deliveries.length === 0 ? (

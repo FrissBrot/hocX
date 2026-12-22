@@ -71,3 +71,43 @@ def test_status_transitions():
 def test_rappen_type_guard():
     with pytest.raises(TypeError):
         m.line_amount_rappen(1.5, 100)  # type: ignore[arg-type]
+
+
+# --- Nachtrag 1.19 MW: Mutationstest (mutmut) auf invoice_math - Lücken der Grundfunktionen schliessen ------------
+
+def test_line_amount_boundaries_and_negative_units():
+    assert m.line_amount_rappen(0, 100) == 0               # Menge 0 rechnet (der Dienst lehnt sie vorher ab)
+    assert m.line_amount_rappen(149, 1) == 1               # 1.49 Rp -> 1 (nicht aufwärts)
+    assert m.line_amount_rappen(150, 1) == 2               # 1.5 Rp -> 2
+    assert m.line_amount_rappen(149, -1) == -1             # Gutschrift-Position: symmetrisch
+    assert m.line_amount_rappen(150, -1) == -2
+    assert m.line_amount_rappen(150, -333) == -500         # -4.995 -> -5.00
+    assert m.line_amount_rappen(100, -12_345) == -12_345
+    with pytest.raises(ValueError):
+        m.line_amount_rappen(-1, 100)
+
+
+def test_invoice_total_sums_and_guards():
+    assert m.invoice_total_rappen([]) == 0
+    assert m.invoice_total_rappen([100, 200, -50]) == 250
+    with pytest.raises(TypeError):
+        m.invoice_total_rappen([100, 1.5])  # type: ignore[list-item]
+
+
+def test_allocate_negative_total_and_weight_guards():
+    assert m.allocate_rappen(-10_000, [1, 1, 1]) == [-3_334, -3_333, -3_333]
+    assert m.allocate_rappen(-500, [0, 0]) == [-500, 0]
+    assert m.allocate_rappen(0, [1, 2]) == [0, 0]
+    with pytest.raises(ValueError):
+        m.allocate_rappen(10, [1, -1])
+    with pytest.raises(ValueError):
+        m.allocate_rappen(10, [1.0, 1])  # type: ignore[list-item]
+    with pytest.raises(ValueError):
+        m.allocate_rappen(10, [])
+    with pytest.raises(TypeError):
+        m.allocate_rappen(10.0, [1])  # type: ignore[arg-type]
+
+
+def test_status_for_one_rappen_settled():
+    assert m.status_for(10_000, 1, has_credit=False) == "partially_paid"
+    assert m.status_for(10_000, 9_999, has_credit=True) == "partially_paid"

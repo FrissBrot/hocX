@@ -452,7 +452,11 @@
         "title": "Issue dues run",
         "description": "Issues dues runs as invoices in the background (batches of 50, no double billing)."
       },
-      "finance_reminders": "Invoice reminders"
+      "finance_reminders": "Invoice reminders",
+      "finance_vat_consistency": {
+        "title": "VAT statement check",
+        "description": "Recalculates the VAT of every issued invoice per organisation each day from its lines and compares it with the issue booking (receivables, income, tax account). A finding makes the run fail; nothing is corrected."
+      }
     },
     "kpis": {
       "title": "Job figures",

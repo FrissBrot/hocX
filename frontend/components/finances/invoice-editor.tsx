@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
@@ -8,11 +8,13 @@ import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/fina
 import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Select } from "@/components/ui/select";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { browserApiFetch } from "@/lib/api/client";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { ratePercent } from "@/components/finances/vat-format";
 import { useToast } from "@/contexts/toast-context";
 import type {
   FinanceEventOption,
@@ -66,6 +68,8 @@ type LineDraft = {
   income_account_id: string | null;
   event_id: string | null;
   event: FinanceEventOption | null;
+  /** MWST-Satz (1.19): Code, null = ohne MWST, undefined = noch nicht gewählt (Vorschlag: höchster gültiger Satz). */
+  vat_code?: string | null;
 };
 
 function emptyLine(): LineDraft {
@@ -81,6 +85,7 @@ function lineFrom(line: InvoiceRead["lines"][number]): LineDraft {
     income_account_id: line.income_account_id,
     event_id: line.event_id,
     event: null,
+    vat_code: line.vat_code ?? null,
   };
 }
 
@@ -197,6 +202,12 @@ export function InvoiceEditor({
     return { third_party: { ...tp, email: tp.email.trim() || null } };
   }
 
+  // MWST-Ausweis (1.19): nur bei MWST-pflichtigem Buch; Sätze und Beträge rechnet der Server
+  const vatEnabled = Boolean(settings?.vat?.enabled);
+  const vatRates = settings?.vat?.current_rates ?? [];
+  const defaultVatCode = vatRates[0]?.code ?? null;
+  const lineVatCode = (line: LineDraft): string | null => (!vatEnabled ? null : line.vat_code === undefined ? defaultVatCode : line.vat_code);
+
   function buildLines(): InvoiceLineInput[] {
     return lines.map((line) => ({
       description: line.description.trim(),
@@ -204,8 +215,18 @@ export function InvoiceEditor({
       unit_rappen: toRappen(line.unit) ?? 0,
       income_account_id: line.income_account_id as string,
       event_id: line.event_id ?? null,
+      ...(vatEnabled ? { vat_code: lineVatCode(line) } : {}),
     }));
   }
+
+  // Aufstellung des Servers passt nur, solange die Positionen dem gespeicherten Stand entsprechen
+  const savedLinesKey = current
+    ? JSON.stringify(current.lines.map((l) => [l.description, l.quantity, l.unit_rappen, l.income_account_id, l.vat_code ?? null]))
+    : "";
+  const draftLinesKey = JSON.stringify(
+    buildLines().map((l) => [l.description, l.quantity, l.unit_rappen, l.income_account_id, l.vat_code ?? null])
+  );
+  const dirtyVat = savedLinesKey !== draftLinesKey;
 
   // --- Autosave ------------------------------------------------------------------------------
   const dirtyRef = useRef(false);
@@ -505,6 +526,22 @@ export function InvoiceEditor({
                       placeholder={t("invoices.lineIncomeAccountPlaceholder")}
                     />
                   </label>
+                  {vatEnabled ? (
+                    <label className="field-stack invoice-line-vat">
+                      <span className="field-label">{t("invoices.vat.lineRate")}</span>
+                      <Select
+                        value={lineVatCode(line) ?? ""}
+                        onChange={(e) => updateLine(line.key, { vat_code: e.target.value || null })}
+                      >
+                        {vatRates.map((rate) => (
+                          <option key={rate.code} value={rate.code}>
+                            {t("invoices.vat.rateOption", { label: rate.label, rate: ratePercent(rate.rate_bp) })}
+                          </option>
+                        ))}
+                        <option value="">{t("invoices.vat.withoutVat")}</option>
+                      </Select>
+                    </label>
+                  ) : null}
                   <label className="field-stack invoice-line-event">
                     <span className="field-label">{t("invoices.lineEvent")}</span>
                     <EventPicker value={line.event_id} onChange={(option) => updateLine(line.key, { event_id: option?.id ?? null })} nullLabel={t("invoices.noEvent")} ariaLabel={t("invoices.lineEvent")} />
@@ -516,6 +553,34 @@ export function InvoiceEditor({
             <button type="button" className="button-secondary button-ghost" onClick={() => setLines((cur) => [...cur, emptyLine()])}>
               {t("invoices.addLine")}
             </button>
+            {vatEnabled ? (
+              <div className="invoice-field-spaced">
+                {current?.vat && !dirtyVat ? (
+                  <dl className="invoice-vat-summary num">
+                    <dt>{t("invoices.vat.netTotal")}</dt>
+                    <dd className="num-end">{money(current.vat.net_rappen)}</dd>
+                    {current.vat.groups.map((group) =>
+                      group.rate_bp === null ? (
+                        <Fragment key="none">
+                          <dt>{t("invoices.vat.withoutVatAmount")}</dt>
+                          <dd className="num-end">{money(group.net_rappen)}</dd>
+                        </Fragment>
+                      ) : (
+                        <Fragment key={group.rate_bp}>
+                          <dt>{t("invoices.vat.groupLine", { rate: ratePercent(group.rate_bp), net: money(group.net_rappen) })}</dt>
+                          <dd className="num-end">{money(group.vat_rappen)}</dd>
+                        </Fragment>
+                      )
+                    )}
+                    <dt className="invoice-vat-summary-total">{t("invoices.vat.grossTotal")}</dt>
+                    <dd className="num-end invoice-vat-summary-total">{money(current.total_rappen)}</dd>
+                  </dl>
+                ) : (
+                  <p className="field-help">{t("invoices.vat.computedOnSave")}</p>
+                )}
+                <p className="field-help">{t("invoices.vat.netPricesHint")}</p>
+              </div>
+            ) : null}
           </fieldset>
 
           <fieldset className="invoice-fieldset invoice-payment-info">
@@ -570,7 +635,7 @@ export function InvoiceEditor({
             reference={current?.reference ?? t("invoices.a4.assignedOnIssue")}
             referencePlaceholder={!current?.reference}
             currency={currency}
-            totalRappen={total}
+            totalRappen={vatEnabled ? (current?.vat && !dirtyVat ? current.total_rappen : null) : total}
             lines={previewLines}
             hasIban={hasIban}
           />

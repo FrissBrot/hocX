@@ -42,7 +42,15 @@ from app.models.entities import (
     PersonContact,
 )
 from app.schemas import finance_invoice as sch
-from app.services import finance_book_service, finance_project_service, invoice_service, person_contact_service, public_id_service, qr_bill
+from app.services import (
+    finance_book_service,
+    finance_project_service,
+    invoice_service,
+    invoice_vat_service,
+    person_contact_service,
+    public_id_service,
+    qr_bill,
+)
 from app.services.audit_service import AuditService
 from app.services.participant_service import ParticipantService
 
@@ -68,6 +76,9 @@ def _db_error(exc: Exception) -> HTTPException:
         return HTTPException(status_code=409, detail={"code": "fiscal_year_closed", "message": "Geschäftsjahr geschlossen"})
     if "HX006" in text or "invoice_immutable" in text:
         return HTTPException(status_code=409, detail={"code": "immutable", "message": "Rechnung ist unveränderlich"})
+    if "invoice_vat_" in text or "finance_book_vat_" in text:
+        # MWST-Invariante verletzt (Trigger hocx_invoice_vat_check / hocx_finance_book_vat_check, 1.19 MW)
+        return HTTPException(status_code=409, detail={"code": "vat_inconsistent", "message": "MWST-Angaben widersprüchlich"})
     if "uq_invoice_reference" in text:
         return HTTPException(status_code=409, detail={"code": "reference_conflict", "message": "Referenz-Konflikt"})
     return HTTPException(status_code=409, detail={"code": "conflict", "message": "Konflikt"})
@@ -199,12 +210,14 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         project_id=_pub(db, Project, invoice.project_id),
         project_title=_project_title(db, user, invoice.project_id),
         reminder_level=invoice.reminder_level,
+        vat=_vat_read(invoice),
         lines=[
             sch.InvoiceLineRead(
                 id=line.public_id, position=line.position, description=line.description,
                 quantity=float(line.quantity), unit_rappen=int(line.unit_rappen), amount_rappen=int(line.amount_rappen),
                 income_account_id=_pub(db, LedgerAccount, line.income_account_id),
                 event_id=_pub(db, Event, line.event_id),
+                vat_code=line.vat_code, vat_rate_bp=line.vat_rate_bp,
             )
             for line in lines
         ],
@@ -228,9 +241,34 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
     return result
 
 
+def _vat_read(invoice: Invoice) -> sch.InvoiceVatRead | None:
+    if invoice.vat_number is None:
+        return None
+    return sch.InvoiceVatRead(
+        vat_number=invoice.vat_number, rounding_rappen=int(invoice.vat_rounding_rappen or 1),
+        net_rappen=int(invoice.net_rappen or 0), vat_rappen=int(invoice.vat_rappen or 0),
+        groups=[sch.InvoiceVatGroupRead(**group) for group in (invoice.vat_breakdown or [])],
+    )
+
+
 # --- Einstellungen je Buch ---------------------------------------------------------------------
 
-def _settings_read(book: FinanceBook) -> sch.InvoiceSettingsRead:
+def _vat_settings_read(db: Session, book: FinanceBook) -> sch.VatSettingsRead:
+    def rate_read(rate) -> sch.VatRateRead:
+        return sch.VatRateRead(code=rate.code, label=rate.label, rate_bp=rate.rate_bp, valid_from=rate.valid_from)
+
+    return sch.VatSettingsRead(
+        enabled=book.vat_enabled, vat_number=book.vat_number,
+        vat_account_id=_pub(db, LedgerAccount, book.vat_account_id),
+        rounding_rappen=int(book.vat_rounding_rappen or 1),
+        rates=[rate_read(r) for r in invoice_vat_service.rates_of(db, book.id)],
+        current_rates=[rate_read(r) for r in invoice_vat_service.current_rates(db, book.id, date.today())],
+        suggestions=[sch.VatRateSuggestion(code=x.code, rate_bp=x.rate_bp, valid_from=x.valid_from)
+                     for x in invoice_vat_service.RATE_SUGGESTIONS],
+    )
+
+
+def _settings_read(book: FinanceBook, db: Session | None = None) -> sch.InvoiceSettingsRead:
     from app.services import qr_bill
     iban_type = "none"
     if book.qr_iban:
@@ -242,6 +280,7 @@ def _settings_read(book: FinanceBook) -> sch.InvoiceSettingsRead:
     return sch.InvoiceSettingsRead(
         qr_iban=book.qr_iban, qr_iban_type=iban_type, invoice_prefix=book.invoice_prefix,
         payment_terms_days=book.payment_terms_days, reminder_after_days=reminder_days,
+        vat=_vat_settings_read(db, book) if db is not None else None,
     )
 
 
@@ -255,7 +294,7 @@ def get_invoice_settings(book: Annotated[uuid.UUID | None, Query()] = None,
     book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
     if book_row is None:
         raise HTTPException(status_code=404, detail="Book not found")
-    return _settings_read(book_row)
+    return _settings_read(book_row, db)
 
 
 @router.put("/finance/invoices/settings", response_model=sch.InvoiceSettingsRead)
@@ -280,11 +319,29 @@ def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid
     book_row.invoice_prefix = payload.invoice_prefix or None
     book_row.payment_terms_days = payload.payment_terms_days
     book_row.updated_by = user.user_id
+    details = None
+    if payload.vat is not None:
+        vat = payload.vat
+        was_enabled = book_row.vat_enabled
+        try:
+            invoice_vat_service.save_settings(
+                db, book_row, enabled=vat.enabled, vat_number=vat.vat_number, vat_account_public_id=vat.vat_account_id,
+                rounding_rappen=vat.rounding_rappen, rates=[r.model_dump() for r in vat.rates], actor_user_id=user.user_id,
+            )
+        except invoice_vat_service.VatError as exc:
+            db.rollback()
+            raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+        except SQLAlchemyError as exc:
+            db.rollback()
+            raise _db_error(exc) from exc
+        # Audit ohne Werte ausser Schalter, Rundung und Anzahl Sätze (die Nummer ist öffentlich, aber kein Audit-Inhalt)
+        details = {"vat_enabled": vat.enabled, "vat_was_enabled": was_enabled, "vat_rounding_rappen": vat.rounding_rappen,
+                   "vat_rates": len(vat.rates)}
     audit.log(db, action="finance_invoice.settings_updated", actor=user, entity_type="finance_book",
-              entity_id=book_row.id, commit=False)
+              entity_id=book_row.id, details=details, commit=False)
     db.commit()
     db.refresh(book_row)
-    return _settings_read(book_row)
+    return _settings_read(book_row, db)
 
 
 # --- Empfänger-Picker --------------------------------------------------------------------------
@@ -448,7 +505,7 @@ def _line_inputs(lines: list[sch.InvoiceLineWrite]) -> list[dict]:
     return [
         {
             "description": line.description, "quantity": line.quantity, "unit_rappen": line.unit_rappen,
-            "income_account_id": line.income_account_id, "event_id": line.event_id,
+            "income_account_id": line.income_account_id, "event_id": line.event_id, "vat_code": line.vat_code,
         }
         for line in lines
     ]

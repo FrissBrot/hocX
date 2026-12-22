@@ -20,6 +20,8 @@ RecipientKind = Literal["member", "partner_person", "partner_organization", "thi
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Country = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=2)]
 Message = Annotated[str, StringConstraints(max_length=140)]
+# Code eines Steuersatzes (1.19 MW), z. B. «normal»; Satz und Gültigkeit kommen aus den Buch-Einstellungen.
+VatCode = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[a-z0-9_]{1,32}$")]
 
 
 class ThirdPartyRecipient(BaseModel):
@@ -41,6 +43,8 @@ class InvoiceLineWrite(BaseModel):
     unit_rappen: Annotated[int, Field(ge=0, le=99_999_999_99)]
     income_account_id: uuid.UUID
     event_id: uuid.UUID | None = None
+    # MWST-Satz der Position (1.19 MW, nur bei MWST-pflichtigem Buch); leer = ohne MWST
+    vat_code: VatCode | None = None
 
 
 class InvoiceCreate(BaseModel):
@@ -154,6 +158,24 @@ class InvoiceLineRead(BaseModel):
     amount_rappen: int
     income_account_id: uuid.UUID | None
     event_id: uuid.UUID | None
+    vat_code: str | None = None
+    # Satz-Schnappschuss in Basispunkten (8.1 % = 810); im Entwurf der am geplanten Datum gültige Satz
+    vat_rate_bp: int | None = None
+
+
+class InvoiceVatGroupRead(BaseModel):
+    rate_bp: int | None  # None = ohne MWST
+    net_rappen: int
+    vat_rappen: int
+
+
+class InvoiceVatRead(BaseModel):
+    """MWST-Ausweis der Rechnung (1.19 MW): Total = Netto + Steuer, Aufstellung je Satz."""
+    vat_number: str
+    rounding_rappen: int
+    net_rappen: int
+    vat_rappen: int
+    groups: list[InvoiceVatGroupRead]
 
 
 class InvoicePaymentRead(BaseModel):
@@ -207,6 +229,8 @@ class InvoiceRead(BaseModel):
     project_id: uuid.UUID | None = None
     project_title: str | None = None
     reminder_level: int
+    # MWST-Ausweis (1.19 MW); None = Rechnung ohne MWST
+    vat: InvoiceVatRead | None = None
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]
@@ -264,6 +288,51 @@ class InvoiceSettingsRead(BaseModel):
     # Erinnerungs-Abstände (Tage nach Fälligkeit) des Buchs, damit der Editor die echten statt
     # fest verdrahteter Termine zeigt; höchstens zwei Stufen, aufsteigend.
     reminder_after_days: list[int] = Field(default_factory=list)
+    # MWST-Ausweis je Buch (1.19 MW)
+    vat: "VatSettingsRead | None" = None
+
+
+class VatRateRead(BaseModel):
+    code: str
+    label: str
+    rate_bp: int
+    valid_from: date
+
+
+class VatRateSuggestion(BaseModel):
+    code: str
+    rate_bp: int
+    valid_from: date
+
+
+class VatSettingsRead(BaseModel):
+    enabled: bool
+    vat_number: str | None
+    vat_account_id: uuid.UUID | None
+    rounding_rappen: int
+    rates: list[VatRateRead]
+    # Je Code der heute gültige Satz (Auswahl im Editor)
+    current_rates: list[VatRateRead]
+    # Vorschläge (CH-Sätze), keine festen Sätze
+    suggestions: list[VatRateSuggestion]
+
+
+class VatRateWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: VatCode
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    rate_bp: Annotated[int, Field(ge=0, le=10_000)]
+    valid_from: date
+
+
+class VatSettingsWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    vat_number: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    # Ohne Angabe: bisheriges Steuerkonto bzw. hocX legt «Geschuldete MWST» an
+    vat_account_id: uuid.UUID | None = None
+    rounding_rappen: Literal[1, 5] = 1
+    rates: list[VatRateWrite] = Field(default_factory=list, max_length=50)
 
 
 class InvoiceSettingsWrite(BaseModel):
@@ -271,6 +340,8 @@ class InvoiceSettingsWrite(BaseModel):
     qr_iban: Annotated[str, StringConstraints(strip_whitespace=True, max_length=34)] | None = None
     invoice_prefix: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] | None = None
     payment_terms_days: Annotated[int, Field(ge=0, le=365)] = 30
+    # MWST (1.19 MW): None = unverändert
+    vat: VatSettingsWrite | None = None
 
 
 class MyInvoiceRead(BaseModel):
@@ -286,3 +357,6 @@ class MyInvoiceRead(BaseModel):
     paid_on: date | None
     # Nur «betrifft mich»: Stand offen (issued) / bezahlt (paid), ohne Nummer, Betrag, PDF
     concerns_only: bool = False
+
+
+InvoiceSettingsRead.model_rebuild()

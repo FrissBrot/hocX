@@ -2570,10 +2570,48 @@ class FinanceBook(Base):
     reminder_after_days: Mapped[list[int]] = mapped_column(
         ARRAY(Integer), nullable=False, server_default=text("'{10,30}'"), default=lambda: [10, 30]
     )
+    # Einfacher MWST-Ausweis (1.19 MW, 2050): MWST-pflichtig, MWST-Nummer «CHE-123.456.789 MWST», Steuerkonto
+    # (Passivkonto dieses Buchs, Trigger hocx_finance_book_vat_check) und Rundung der Steuer je Satz (1 | 5 Rappen,
+    # invoice_math.vat_amount_rappen). Keine MWST-Abrechnung.
+    vat_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    vat_number: Mapped[str | None] = mapped_column(Text)
+    # FK auf ledger_account nur in der Datenbank (ledger_account verweist schon auf finance_book; ein zweiter
+    # ORM-Fremdschlüssel ergäbe einen Zyklus in der Flush-Reihenfolge).
+    vat_account_id: Mapped[int | None] = mapped_column(BigInteger)
+    vat_rounding_rappen: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class FinanceVatRate(Base):
+    """Steuersatz eines Buchs (1.19 MW, 2050) mit «gültig ab»: je Code (z. B. ``normal``) gilt am Rechnungsdatum
+    die Zeile mit dem jüngsten ``valid_from``. Satz in Basispunkten (8.1 % = 810). Ausgestellte Rechnungen tragen
+    den Satz als Schnappschuss (``invoice_line.vat_rate_bp``) und hängen nicht mehr an dieser Tabelle."""
+
+    __tablename__ = "finance_vat_rate"
+    __table_args__ = (
+        UniqueConstraint("book_id", "code", "valid_from", name="uq_finance_vat_rate_valid"),
+        Index("idx_finance_vat_rate_book", "book_id", "code", "valid_from"),
+        Index("idx_finance_vat_rate_tenant", "tenant_id"),
+        CheckConstraint("code ~ '^[a-z0-9_]{1,32}$'", name="ck_finance_vat_rate_code"),
+        CheckConstraint("char_length(label) BETWEEN 1 AND 60", name="ck_finance_vat_rate_label"),
+        CheckConstraint("rate_bp BETWEEN 0 AND 10000", name="ck_finance_vat_rate_bp"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id", ondelete="CASCADE"), nullable=False)
+    code: Mapped[str] = mapped_column(Text, nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    rate_bp: Mapped[int] = mapped_column(Integer, nullable=False)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class FinanceAccount(Base, TimestampMixin, UpdatedAtMixin):
@@ -3404,6 +3442,15 @@ class Invoice(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    # MWST-Ausweis (1.19 MW, 2050): alle leer = Rechnung ohne MWST. Gesetzt: total_rappen = net_rappen + vat_rappen
+    # (ck_invoice_vat), Aufstellung je Satz [{rate_bp, net_rappen, vat_rappen}] (Trigger hocx_invoice_vat_check rechnet
+    # nach), Nummer/Steuerkonto/Rundung als Schnappschuss des Buchs. Nach dem Ausstellen eingefroren (HX006).
+    vat_number: Mapped[str | None] = mapped_column(Text)
+    vat_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
+    vat_rounding_rappen: Mapped[int | None] = mapped_column(SmallInteger)
+    net_rappen: Mapped[int | None] = mapped_column(BigInteger)
+    vat_rappen: Mapped[int | None] = mapped_column(BigInteger)
+    vat_breakdown: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))  # None = SQL NULL
 
 
 class InvoiceLine(Base):
@@ -3434,6 +3481,10 @@ class InvoiceLine(Base):
     event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
     # Projekt der Position (Projekt-Modul P3/P8); FK folgt mit der Projekt-Tabelle.
     project_id: Mapped[int | None] = mapped_column(BigInteger)
+    # MWST (1.19 MW): gewählter Satz-Code und Satz-Schnappschuss in Basispunkten (beim Ausstellen mit dem
+    # Rechnungsdatum festgelegt). amount_rappen ist der NETTO-Betrag. Leer = ohne MWST.
+    vat_code: Mapped[str | None] = mapped_column(Text)
+    vat_rate_bp: Mapped[int | None] = mapped_column(Integer)
 
 
 class InvoicePayment(Base):

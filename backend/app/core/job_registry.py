@@ -171,6 +171,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Projekt-Kostenstelle (1.19 P3): Invarianten täglich prüfen; ein Fund lässt den Lauf fehlschlagen
     # (Braucht Aufmerksamkeit), korrigiert wird nichts (services/project_finance_service.py)
     _loop("finance_project_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # MWST-Ausweis (1.19 MW): Aufstellung und Ausstellungs-Buchung jeder MWST-Rechnung täglich nachrechnen; ein Fund
+    # lässt den Lauf fehlschlagen (Braucht Aufmerksamkeit), korrigiert wird nichts (services/invoice_vat_service.py)
+    _loop("finance_vat_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),

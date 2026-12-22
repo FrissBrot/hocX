@@ -60,6 +60,53 @@ _LETTER_TEXTS = {
 }
 
 
+# MWST-Ausweis (1.19 MW, Art. 26 Abs. 2 MWSTG: MWST-Nummer, Satz, Steuerbetrag je Satz). Je Sprache der Rechnung.
+_VAT_TEXTS = {
+    "de": {"rate": "MWST", "amount": "Betrag exkl. MWST", "net_total": "Total exkl. MWST",
+           "vat_on": "MWST {rate} % auf {net}", "without": "Ohne MWST", "total": "Total inkl. MWST",
+           "number": "MWST-Nr.", "no_rate": "–"},
+    "en": {"rate": "VAT", "amount": "Amount excl. VAT", "net_total": "Total excl. VAT",
+           "vat_on": "VAT {rate} % on {net}", "without": "Without VAT", "total": "Total incl. VAT",
+           "number": "VAT no.", "no_rate": "–"},
+    "fr": {"rate": "TVA", "amount": "Montant hors TVA", "net_total": "Total hors TVA",
+           "vat_on": "TVA {rate} % sur {net}", "without": "Sans TVA", "total": "Total TVA incluse",
+           "number": "N° TVA", "no_rate": "–"},
+    "it": {"rate": "IVA", "amount": "Importo IVA esclusa", "net_total": "Totale IVA esclusa",
+           "vat_on": "IVA {rate} % su {net}", "without": "Senza IVA", "total": "Totale IVA inclusa",
+           "number": "N. IVA", "no_rate": "–"},
+}
+
+
+def _rate_display(rate_bp: int) -> str:
+    """Satz in Prozent ohne überflüssige Nullen: 810 -> «8.1», 800 -> «8», 260 -> «2.6», 5 -> «0.05»."""
+    whole, frac = divmod(int(rate_bp), 100)
+    return f"{whole}.{frac:02d}".rstrip("0").rstrip(".")
+
+
+def _vat_data(invoice: Invoice, lang: str) -> dict | None:
+    """Daten des MWST-Blocks (None = Rechnung ohne MWST: Vorlage zeigt exakt die bisherige Darstellung)."""
+    if invoice.vat_number is None:
+        return None
+    from app.services import invoice_vat_service
+
+    texts = _VAT_TEXTS.get(lang, _VAT_TEXTS["de"])
+    rows = [{"label": texts["net_total"], "amount": _amount_display(int(invoice.net_rappen or 0))}]
+    for group in invoice.vat_breakdown or []:
+        if group.get("rate_bp") is None:
+            rows.append({"label": texts["without"], "amount": _amount_display(int(group["net_rappen"]))})
+            continue
+        label = texts["vat_on"].format(rate=_rate_display(int(group["rate_bp"])),
+                                       net=f"{invoice.currency} {_amount_display(int(group['net_rappen']))}")
+        rows.append({"label": label, "amount": _amount_display(int(group["vat_rappen"]))})
+    return {
+        "rate_heading": texts["rate"],
+        "amount_heading": texts["amount"],
+        "rows": rows,
+        "total_label": texts["total"],
+        "number_line": f"{texts['number']} {invoice_vat_service.vat_number_for_language(invoice.vat_number, lang)}",
+    }
+
+
 def _amount_str(rappen: int) -> str:
     return f"{rappen // 100}.{rappen % 100:02d}"
 
@@ -139,17 +186,20 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
     has_debtor_address = bool(debtor.get("street") and debtor.get("postal_code") and debtor.get("town"))
     payload = build_payload(invoice)
 
+    vat = _vat_data(invoice, lang)
     lines = []
     for line in invoice_service.lines_of(db, invoice.id):
         qty = line.quantity
-        lines.append(
-            {
-                "description": line.description,
-                "quantity": (f"{qty:.2f}".rstrip("0").rstrip(".") if qty is not None else "1"),
-                "unit": _amount_display(int(line.unit_rappen)),
-                "amount": _amount_display(int(line.amount_rappen)),
-            }
-        )
+        row = {
+            "description": line.description,
+            "quantity": (f"{qty:.2f}".rstrip("0").rstrip(".") if qty is not None else "1"),
+            "unit": _amount_display(int(line.unit_rappen)),
+            "amount": _amount_display(int(line.amount_rappen)),
+        }
+        if vat is not None:
+            # Satz je Position (Zuordnung bei mehreren Sätzen); Betrag der Position ist netto
+            row["rate"] = f"{_rate_display(int(line.vat_rate_bp))} %" if line.vat_rate_bp is not None else _VAT_TEXTS.get(lang, _VAT_TEXTS["de"])["no_rate"]
+        lines.append(row)
 
     issue = invoice.issue_date or date.today()
     due = invoice.due_date or issue
@@ -186,6 +236,7 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
             "lines": lines,
             "total": _amount_display(invoice.total_rappen),
             "message": invoice.message or "",
+            **({"vat": vat} if vat is not None else {}),
         },
     }
 

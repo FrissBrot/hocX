@@ -1,0 +1,242 @@
+{
+  "source": "Schweizer MWST-Sätze ab 1.1.2024 (ESTV: Normalsatz 8.1 %, reduzierter Satz 2.6 %, Sondersatz Beherbergung 3.8 %); Steuer je Satz auf das Netto-Total, kaufmännisch gerundet (Hälfte aufwärts) auf 1 bzw. 5 Rappen. Von Hand nachgerechnet (Feld hand).",
+  "cases": [
+    {
+      "name": "Normalsatz 100.00 zu 8.1 %",
+      "step": 1,
+      "lines": [
+        [
+          10000,
+          810
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 10000,
+            "vat_rappen": 810
+          }
+        ],
+        "net_rappen": 10000,
+        "vat_rappen": 810,
+        "total_rappen": 10810
+      },
+      "hand": "100.00 × 8.1 % = 8.10; Total 108.10"
+    },
+    {
+      "name": "Drei Sätze, Rappen",
+      "step": 1,
+      "lines": [
+        [
+          4990,
+          260
+        ],
+        [
+          12000,
+          810
+        ],
+        [
+          24500,
+          380
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 12000,
+            "vat_rappen": 972
+          },
+          {
+            "rate_bp": 380,
+            "net_rappen": 24500,
+            "vat_rappen": 931
+          },
+          {
+            "rate_bp": 260,
+            "net_rappen": 4990,
+            "vat_rappen": 130
+          }
+        ],
+        "net_rappen": 41490,
+        "vat_rappen": 2033,
+        "total_rappen": 43523
+      },
+      "hand": "120.00 × 8.1 % = 9.72; 245.00 × 3.8 % = 9.31; 49.90 × 2.6 % = 1.2974 -> 1.30; Steuer 20.33; Total 435.23"
+    },
+    {
+      "name": "Drei Sätze, 5 Rappen",
+      "step": 5,
+      "lines": [
+        [
+          4990,
+          260
+        ],
+        [
+          12000,
+          810
+        ],
+        [
+          24500,
+          380
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 12000,
+            "vat_rappen": 970
+          },
+          {
+            "rate_bp": 380,
+            "net_rappen": 24500,
+            "vat_rappen": 930
+          },
+          {
+            "rate_bp": 260,
+            "net_rappen": 4990,
+            "vat_rappen": 130
+          }
+        ],
+        "net_rappen": 41490,
+        "vat_rappen": 2030,
+        "total_rappen": 43520
+      },
+      "hand": "9.72 -> 9.70; 9.31 -> 9.30; 1.2974 -> 1.30; Steuer 20.30; Total 435.20"
+    },
+    {
+      "name": "Ausgenommene Position (ohne MWST)",
+      "step": 1,
+      "lines": [
+        [
+          5000,
+          null
+        ],
+        [
+          1234,
+          810
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 1234,
+            "vat_rappen": 100
+          },
+          {
+            "rate_bp": null,
+            "net_rappen": 5000,
+            "vat_rappen": 0
+          }
+        ],
+        "net_rappen": 6234,
+        "vat_rappen": 100,
+        "total_rappen": 6334
+      },
+      "hand": "12.34 × 8.1 % = 0.99954 -> 1.00; 50.00 ohne MWST; Total 63.34"
+    },
+    {
+      "name": "Kleinbeträge: Steuer auf das Total",
+      "step": 1,
+      "lines": [
+        [
+          10,
+          810
+        ],
+        [
+          10,
+          810
+        ],
+        [
+          10,
+          810
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 30,
+            "vat_rappen": 2
+          }
+        ],
+        "net_rappen": 30,
+        "vat_rappen": 2,
+        "total_rappen": 32
+      },
+      "hand": "0.30 × 8.1 % = 0.0243 -> 0.02 (je Position gerechnet wären es 0.00)"
+    },
+    {
+      "name": "Genau halber Rappen, Rappen",
+      "step": 1,
+      "lines": [
+        [
+          500,
+          810
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 500,
+            "vat_rappen": 41
+          }
+        ],
+        "net_rappen": 500,
+        "vat_rappen": 41,
+        "total_rappen": 541
+      },
+      "hand": "5.00 × 8.1 % = 0.405 -> 0.41 (Hälfte aufwärts)"
+    },
+    {
+      "name": "Genau halber Rappen, 5 Rappen",
+      "step": 5,
+      "lines": [
+        [
+          500,
+          810
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 810,
+            "net_rappen": 500,
+            "vat_rappen": 40
+          }
+        ],
+        "net_rappen": 500,
+        "vat_rappen": 40,
+        "total_rappen": 540
+      },
+      "hand": "0.405 -> 0.40 (nächste 5 Rappen: 0.40 liegt 0.005 entfernt, 0.45 0.045)"
+    },
+    {
+      "name": "Beherbergung 199.90 zu 3.8 %, 5 Rappen",
+      "step": 5,
+      "lines": [
+        [
+          19990,
+          380
+        ]
+      ],
+      "expected": {
+        "groups": [
+          {
+            "rate_bp": 380,
+            "net_rappen": 19990,
+            "vat_rappen": 760
+          }
+        ],
+        "net_rappen": 19990,
+        "vat_rappen": 760,
+        "total_rappen": 20750
+      },
+      "hand": "199.90 × 3.8 % = 7.5962 -> 7.60; Total 207.50"
+    }
+  ]
+}

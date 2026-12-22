@@ -82,3 +82,89 @@ def status_for(total_rappen: int, settled_rappen: int, *, has_credit: bool) -> s
     if settled_rappen >= total_rappen:
         return "credited" if has_credit else "paid"
     return "partially_paid"
+
+
+# --- Mehrwertsteuer (1.19 MW) ------------------------------------------------------------------
+#
+# Einfacher MWST-Ausweis (Entscheid Nutzer 22.12.2026): Preise exklusive MWST (netto); die Steuer wird
+# je Satz auf das Netto-Total aller Positionen dieses Satzes gerechnet (nicht je Position) und erst dann
+# gerundet. Satz in Basispunkten (1/100 Prozent, 8.1 % = 810), damit nie Fliesskomma rechnet.
+#
+# Rundung - EINE zentrale Stelle: ``vat_amount_rappen``. Schritt je Buch (``finance_book.vat_rounding_rappen``):
+# 1 = kaufmännisch auf den Rappen (Standard), 5 = kaufmännisch auf 5 Rappen. Beides ist laut ESTV zulässig
+# («Rundung nach den kaufmännischen Regeln»; einzelne Posten auf Rappen- oder 5-Rappen-Beträge), solange stets
+# gleich gerundet wird. Der Zahlbetrag (QR) bleibt Netto + Steuer und wird NICHT zusätzlich gerundet (wie bisher:
+# hocX-Rechnungen und QR-Zahlteil rechnen auf den Rappen genau). Siehe docs-site finanzen.md «Mehrwertsteuer».
+
+VAT_ROUNDING_STEPS = (1, 5)
+DEFAULT_VAT_ROUNDING_RAPPEN = 1
+VAT_RATE_BP_MAX = 10_000  # 100 %
+
+
+def vat_amount_rappen(net_rappen: int, rate_bp: int, step_rappen: int = DEFAULT_VAT_ROUNDING_RAPPEN) -> int:
+    """Steuerbetrag in Rappen = Netto × Satz, kaufmännisch (0.5 weg von null) auf ``step_rappen`` gerundet.
+
+    Rechnet exakt in Ganzzahlen: Netto × Basispunkte ergibt 1/10 000 Rappen; geteilt durch 10 000 × Schritt
+    und kaufmännisch gerundet, dann × Schritt. Beispiel: 49.90 × 2.6 % = 1.2974 -> 1.30 (Schritt 1) bzw. 1.30
+    (Schritt 5); 100.00 × 8.1 % = 8.10; 12.34 × 8.1 % = 0.99954 -> 1.00 (Schritt 1) bzw. 1.00 (Schritt 5)."""
+    if type(net_rappen) is not int or type(rate_bp) is not int or type(step_rappen) is not int:
+        raise TypeError("Netto, Satz und Rundungsschritt nur als Ganzzahl")
+    if step_rappen not in VAT_ROUNDING_STEPS:
+        raise ValueError("Rundungsschritt ist 1 oder 5 Rappen")
+    if rate_bp < 0 or rate_bp > VAT_RATE_BP_MAX:
+        raise ValueError("Steuersatz zwischen 0 und 100 %")
+    exact = net_rappen * rate_bp  # in 1/10 000 Rappen
+    unit = 10_000 * step_rappen
+    magnitude = abs(exact)
+    steps = (2 * magnitude + unit) // (2 * unit)  # kaufmännisch: Hälfte weg von null
+    return (steps * step_rappen) if exact >= 0 else -(steps * step_rappen)
+
+
+def vat_breakdown(lines: Sequence[tuple[int, int | None]], step_rappen: int = DEFAULT_VAT_ROUNDING_RAPPEN) -> dict:
+    """MWST-Aufstellung einer Rechnung aus ``(netto_rappen, satz_bp | None)`` je Position.
+
+    Gruppiert nach Satz (``None`` = Position ohne MWST, z. B. von der Steuer ausgenommen); Steuer je Satz auf
+    das Netto-Total des Satzes (``vat_amount_rappen``). Reihenfolge: höchster Satz zuerst, «ohne MWST» zuletzt.
+    Rückgabe ``{"groups": [{"rate_bp", "net_rappen", "vat_rappen"}], "net_rappen", "vat_rappen", "total_rappen"}``
+    - Netto-Summe = Summe der Positionen, Total = Netto + Steuer (Invariante, auch als DB-Constraint)."""
+    nets: dict[int | None, int] = {}
+    for net, rate in lines:
+        if type(net) is not int:
+            raise TypeError("Positionsbetrag nur als Ganzzahl in Rappen")
+        if rate is not None and type(rate) is not int:
+            raise TypeError("Steuersatz nur als Ganzzahl (Basispunkte)")
+        nets[rate] = nets.get(rate, 0) + net
+    groups = []
+    for rate in sorted(nets, key=lambda r: (r is None, -(r or 0))):
+        net = nets[rate]
+        if net < 0:
+            raise ValueError("Netto je Steuersatz darf nicht negativ sein")
+        tax = 0 if rate is None else vat_amount_rappen(net, rate, step_rappen)
+        groups.append({"rate_bp": rate, "net_rappen": net, "vat_rappen": tax})
+    net_total = sum(g["net_rappen"] for g in groups)
+    vat_total = sum(g["vat_rappen"] for g in groups)
+    return {"groups": groups, "net_rappen": net_total, "vat_rappen": vat_total, "total_rappen": net_total + vat_total}
+
+
+def split_with_vat(amount_rappen: int, net_by_account: Sequence[int], vat_rappen: int) -> tuple[list[int], int]:
+    """Teilt einen Betrag (Zahlung im Kassenbuch, Gutschrift, Storno) im Verhältnis der Rechnung auf die
+    Ertragskonten (netto) und das Steuerkonto auf. Summe bleibt exakt ``amount_rappen`` (grösster Rest über
+    ``allocate_rappen``); der volle Rechnungsbetrag ergibt genau die Ausstellungs-Beträge."""
+    parts = allocate_rappen(amount_rappen, [*net_by_account, vat_rappen])
+    return parts[:-1], parts[-1]
+
+
+_UID_WEIGHTS = (5, 4, 3, 2, 7, 6, 5, 4)
+
+
+def uid_check_digit_ok(digits: str) -> bool:
+    """Prüfziffer der Unternehmens-Identifikationsnummer (UID, eCH-0097, Modulo 11) über 9 Ziffern."""
+    if len(digits) != 9 or not digits.isdigit():
+        return False
+    total = sum(int(d) * w for d, w in zip(digits[:8], _UID_WEIGHTS))
+    check = 11 - (total % 11)
+    if check == 11:
+        check = 0
+    if check == 10:
+        return False
+    return check == int(digits[8])

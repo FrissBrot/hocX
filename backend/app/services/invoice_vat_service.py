@@ -1,0 +1,373 @@
+"""Einfacher MWST-Ausweis auf Kundenrechnungen (1.19 MW).
+
+Entscheid Nutzer 22.12.2026: Satz je Position, Total, MWST-Nummer, Buchung auf EIN Steuerkonto je Buch -
+**keine MWST-Abrechnung** (die Abrechnung mit der ESTV macht die Organisation weiterhin selbst). Preise werden
+exklusive MWST (netto) erfasst; die Steuer rechnet ``invoice_math.vat_breakdown`` je Satz auf das Netto-Total und
+rundet an EINER Stelle (``invoice_math.vat_amount_rappen``, Schritt je Buch 1 oder 5 Rappen).
+
+* Einstellungen je Buch (wie QR-IBAN/Präfix): MWST-pflichtig, MWST-Nummer (UID mit Prüfziffer, eCH-0097), Steuerkonto
+  (Passivkonto des Buchs; ohne Auswahl legt hocX «Geschuldete MWST» an), Rundung, Steuersätze mit «gültig ab».
+* Sätze sind Daten, keine Konstanten: ``RATE_SUGGESTIONS`` sind nur Vorschläge (CH ab 1.1.2024) für «Vorschläge
+  übernehmen»; die Organisation pflegt ihre Sätze selbst (Satzwechsel = neue Zeile mit neuem «gültig ab»).
+* Eine Rechnung ist MWST-Rechnung, wenn ihr Buch beim Speichern/Ausstellen MWST-pflichtig ist. Beim Ausstellen wird
+  alles mit dem Rechnungsdatum neu gerechnet und eingefroren (HX006). Bücher ohne MWST: nichts ändert sich.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models.entities import FinanceBook, FinanceVatRate, Invoice, InvoiceLine, LedgerAccount
+from app.services import invoice_math, public_id_service
+
+
+class VatError(ValueError):
+    """Fachlicher Fehler (Route: 422). ``code`` übersetzt das Frontend."""
+
+    def __init__(self, message: str, *, code: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class RateSuggestion:
+    code: str
+    rate_bp: int
+    valid_from: date
+
+
+# Vorschläge (keine harten Sätze): Schweizer Sätze seit 1.1.2024 (ESTV «MWST-Sätze»: Normalsatz 8.1 %,
+# reduzierter Satz 2.6 %, Sondersatz Beherbergung 3.8 %). Bezeichnungen übersetzt das Frontend.
+RATE_SUGGESTIONS: tuple[RateSuggestion, ...] = (
+    RateSuggestion("normal", 810, date(2024, 1, 1)),
+    RateSuggestion("reduced", 260, date(2024, 1, 1)),
+    RateSuggestion("accommodation", 380, date(2024, 1, 1)),
+)
+
+MAX_RATES = 50
+VAT_ACCOUNT_TEMPLATE_KEY = "vat_payable"
+_VAT_ACCOUNT_NUMBERS = ("220", "2200", "2201", "2202")
+_CODE_RE = re.compile(r"^[a-z0-9_]{1,32}$")
+# Eingabe: «CHE-123.456.789 MWST», «CHE123456789», «che 123 456 789 tva» … (Zusatz MWST/TVA/IVA/VAT optional)
+_VAT_INPUT_RE = re.compile(r"^CHE[-\s.]*(\d{3})[\s.]*(\d{3})[\s.]*(\d{3})\s*(MWST|TVA|IVA|VAT)?$")
+# Gedruckter Zusatz je Sprache (ESTV: «MWST», «TVA», «IVA»; englisch «VAT»)
+VAT_SUFFIX = {"de": "MWST", "fr": "TVA", "it": "IVA", "en": "VAT"}
+
+
+def normalize_vat_number(raw: str | None) -> str | None:
+    """MWST-Nummer prüfen und einheitlich speichern (``CHE-123.456.789 MWST``). Leer = None.
+    Prüft das Format und die UID-Prüfziffer (Modulo 11); sonst ``VatError('vat_number_invalid')``."""
+    value = (raw or "").strip().upper()
+    if not value:
+        return None
+    match = _VAT_INPUT_RE.match(value)
+    if match is None:
+        raise VatError("MWST-Nummer im Format CHE-123.456.789 MWST.", code="vat_number_invalid")
+    digits = "".join(match.group(i) for i in (1, 2, 3))
+    if not invoice_math.uid_check_digit_ok(digits):
+        raise VatError("Die Prüfziffer der MWST-Nummer stimmt nicht.", code="vat_number_invalid")
+    return f"CHE-{digits[0:3]}.{digits[3:6]}.{digits[6:9]} MWST"
+
+
+def vat_number_for_language(vat_number: str, language: str | None) -> str:
+    """Gedruckte Form der Nummer in der Sprache der Rechnung (Zusatz MWST/TVA/IVA/VAT)."""
+    base = vat_number.removesuffix(" MWST")
+    return f"{base} {VAT_SUFFIX.get((language or 'de')[:2], 'MWST')}"
+
+
+# --- Sätze -------------------------------------------------------------------------------------
+
+def rates_of(db: Session, book_id: int) -> list[FinanceVatRate]:
+    return list(db.scalars(
+        select(FinanceVatRate).where(FinanceVatRate.book_id == book_id)
+        .order_by(FinanceVatRate.code, FinanceVatRate.valid_from)
+    ))
+
+
+def rate_for(db: Session, book_id: int, code: str, on_date: date) -> FinanceVatRate | None:
+    """Der am ``on_date`` gültige Satz eines Codes (jüngstes ``valid_from`` <= Datum)."""
+    return db.scalar(
+        select(FinanceVatRate)
+        .where(FinanceVatRate.book_id == book_id, FinanceVatRate.code == code, FinanceVatRate.valid_from <= on_date)
+        .order_by(FinanceVatRate.valid_from.desc())
+        .limit(1)
+    )
+
+
+def current_rates(db: Session, book_id: int, on_date: date) -> list[FinanceVatRate]:
+    """Je Code der am Datum gültige Satz (für die Auswahl im Editor); Codes ohne gültigen Satz fehlen."""
+    out: dict[str, FinanceVatRate] = {}
+    for rate in rates_of(db, book_id):
+        if rate.valid_from <= on_date:
+            out[rate.code] = rate  # aufsteigend sortiert: der letzte gültige gewinnt
+    return sorted(out.values(), key=lambda r: (-r.rate_bp, r.code))
+
+
+def _validate_rates(rates: list[dict]) -> list[dict]:
+    if len(rates) > MAX_RATES:
+        raise VatError("Zu viele Steuersätze.", code="vat_rates_too_many")
+    seen: set[tuple[str, date]] = set()
+    labels: dict[str, str] = {}
+    clean: list[dict] = []
+    for raw in rates:
+        code = (raw.get("code") or "").strip().lower()
+        label = (raw.get("label") or "").strip()
+        rate_bp = raw.get("rate_bp")
+        valid_from = raw.get("valid_from")
+        if not _CODE_RE.match(code):
+            raise VatError("Ungültiger Code eines Steuersatzes.", code="vat_rate_code_invalid")
+        if not label or len(label) > 60:
+            raise VatError("Bezeichnung des Steuersatzes fehlt oder ist zu lang.", code="vat_rate_label_invalid")
+        if type(rate_bp) is not int or not 0 <= rate_bp <= invoice_math.VAT_RATE_BP_MAX:
+            raise VatError("Steuersatz zwischen 0 und 100 %.", code="vat_rate_invalid")
+        if not isinstance(valid_from, date):
+            raise VatError("«Gültig ab» fehlt.", code="vat_rate_valid_from")
+        if (code, valid_from) in seen:
+            raise VatError("Derselbe Satz ist zweimal mit gleichem «gültig ab» erfasst.", code="vat_rate_duplicate")
+        seen.add((code, valid_from))
+        labels.setdefault(code, label)
+        clean.append({"code": code, "label": label, "rate_bp": rate_bp, "valid_from": valid_from})
+    return clean
+
+
+# --- Steuerkonto -------------------------------------------------------------------------------
+
+def _valid_vat_account(account: LedgerAccount | None, book_id: int) -> bool:
+    return (
+        account is not None and account.book_id == book_id and account.kind == "liability"
+        and not account.is_group and account.finance_account_id is None and not account.is_archived
+    )
+
+
+def ensure_vat_account(db: Session, book: FinanceBook) -> LedgerAccount:
+    """Steuerkonto «Geschuldete MWST» des Buchs (Vorlagen-Konto ``vat_payable``, Passivkonto). Besteht es schon,
+    wird es wiederverwendet; sonst angelegt (unter der Gruppe «Passiven», falls das Buch einen Kontenrahmen hat;
+    Nummer 220 bzw. die nächste freie). Ändert keine bestehenden Konten."""
+    from app.services import ledger_service
+
+    existing = db.scalar(
+        select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == VAT_ACCOUNT_TEMPLATE_KEY)
+    )
+    if existing is not None:
+        if existing.is_archived:
+            existing.is_archived = False
+        return existing
+    used = set(db.scalars(
+        select(LedgerAccount.number).where(
+            LedgerAccount.book_id == book.id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
+        )
+    ))
+    number = next((n for n in _VAT_ACCOUNT_NUMBERS if n not in used), None)
+    max_sort = db.scalar(
+        select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.book_id == book.id, LedgerAccount.kind == "liability")
+    ) or 0
+    account = LedgerAccount(
+        tenant_id=book.tenant_id, book_id=book.id, kind="liability", name=None, number=number,
+        template_key=VAT_ACCOUNT_TEMPLATE_KEY, sort_index=int(max_sort) + 1,
+        parent_id=ledger_service.template_group_id(db, book.id, "liability"),
+    )
+    db.add(account)
+    db.flush()
+    return account
+
+
+# --- Einstellungen -----------------------------------------------------------------------------
+
+def save_settings(
+    db: Session, book: FinanceBook, *, enabled: bool, vat_number: str | None, vat_account_public_id: uuid.UUID | None,
+    rounding_rappen: int, rates: list[dict], actor_user_id: int | None,
+) -> FinanceBook:
+    """MWST-Einstellungen eines Buchs speichern (alles oder nichts). Die Sätze werden als Ganzes ersetzt; ausgestellte
+    Rechnungen tragen ihre Sätze als Schnappschuss und ändern sich nicht."""
+    if rounding_rappen not in invoice_math.VAT_ROUNDING_STEPS:
+        raise VatError("Rundung auf 1 oder 5 Rappen.", code="vat_rounding_invalid")
+    number = normalize_vat_number(vat_number)
+    clean_rates = _validate_rates(rates)
+    account: LedgerAccount | None = None
+    if vat_account_public_id is not None:
+        account = public_id_service.get_by_public_id(db, LedgerAccount, vat_account_public_id, tenant_id=book.tenant_id)
+        if not _valid_vat_account(account, book.id):
+            raise VatError("Steuerkonto: ein Passivkonto dieses Buchs wählen.", code="vat_account_invalid")
+    if enabled:
+        if number is None:
+            raise VatError("Für den MWST-Ausweis ist die MWST-Nummer nötig.", code="vat_number_required")
+        if not clean_rates:
+            raise VatError("Mindestens ein Steuersatz nötig.", code="vat_rates_required")
+        if account is None:
+            current = db.get(LedgerAccount, book.vat_account_id) if book.vat_account_id else None
+            account = current if _valid_vat_account(current, book.id) else ensure_vat_account(db, book)
+    book.vat_number = number
+    if account is not None:
+        book.vat_account_id = account.id
+    book.vat_rounding_rappen = rounding_rappen
+    book.vat_enabled = enabled
+    book.updated_by = actor_user_id
+    for existing in rates_of(db, book.id):
+        db.delete(existing)
+    db.flush()
+    for rate in clean_rates:
+        db.add(FinanceVatRate(tenant_id=book.tenant_id, book_id=book.id, created_by=actor_user_id, **rate))
+    db.flush()
+    return book
+
+
+# --- Rechnung: Sätze anwenden ------------------------------------------------------------------
+
+class InvoiceVatError(VatError):
+    """Fehler beim Anwenden der Sätze auf eine Rechnung (wird in der Route wie ``InvoiceError`` behandelt)."""
+
+
+def resolve_line_codes(db: Session, book: FinanceBook, codes: list[str | None]) -> None:
+    """Prüft beim Speichern eines Entwurfs die gewählten Codes (ohne MWST-Pflicht: keiner erlaubt)."""
+    chosen = {c for c in codes if c}
+    if not chosen:
+        return
+    if not book.vat_enabled:
+        raise InvoiceVatError("Dieses Buch weist keine MWST aus.", code="vat_not_enabled")
+    known = set(db.scalars(select(FinanceVatRate.code).where(FinanceVatRate.book_id == book.id)))
+    if chosen - known:
+        raise InvoiceVatError("Steuersatz nicht gefunden.", code="vat_rate_not_found")
+
+
+def apply_to_invoice(db: Session, invoice: Invoice, book: FinanceBook, lines: list[InvoiceLine], on_date: date) -> None:
+    """Rechnet die Beträge einer Rechnung im Entwurf neu (beim Speichern mit dem geplanten Datum, beim Ausstellen
+    mit dem Rechnungsdatum). Buch ohne MWST: Total = Summe der Positionen, alle MWST-Felder leer (Verhalten wie
+    vor 1.19). Buch mit MWST: Satz je Position aus dem Code (am Datum gültig), Aufstellung je Satz, Total brutto."""
+    amounts = [int(line.amount_rappen) for line in lines]
+    if not book.vat_enabled:
+        # Buch inzwischen ohne MWST (Entwurf von früher): gewählte Sätze fallen weg, Preise bleiben (netto = total)
+        for line in lines:
+            line.vat_code = None
+            line.vat_rate_bp = None
+        if invoice.vat_number is not None or invoice.vat_breakdown is not None:
+            invoice.vat_number = None
+            invoice.vat_account_id = None
+            invoice.vat_rounding_rappen = None
+            invoice.net_rappen = None
+            invoice.vat_rappen = None
+            invoice.vat_breakdown = None
+        invoice.total_rappen = invoice_math.invoice_total_rappen(amounts)
+        return
+    pairs: list[tuple[int, int | None]] = []
+    for line in lines:
+        rate_bp: int | None = None
+        if line.vat_code is not None:
+            rate = rate_for(db, book.id, line.vat_code, on_date)
+            if rate is None:
+                raise InvoiceVatError(
+                    "Für diesen Steuersatz gilt am Rechnungsdatum noch kein Satz.", code="vat_rate_not_valid"
+                )
+            rate_bp = int(rate.rate_bp)
+        line.vat_rate_bp = rate_bp
+        pairs.append((int(line.amount_rappen), rate_bp))
+    db.flush()  # Positionen vor dem Rechnungskopf schreiben (der Trigger prüft beim Ausstellen beide)
+    step = int(book.vat_rounding_rappen or invoice_math.DEFAULT_VAT_ROUNDING_RAPPEN)
+    summary = invoice_math.vat_breakdown(pairs, step)
+    invoice.vat_number = book.vat_number
+    invoice.vat_account_id = book.vat_account_id
+    invoice.vat_rounding_rappen = step
+    invoice.net_rappen = summary["net_rappen"]
+    invoice.vat_rappen = summary["vat_rappen"]
+    invoice.vat_breakdown = summary["groups"]
+    invoice.total_rappen = summary["total_rappen"]
+
+
+def net_by_income(lines: list[InvoiceLine]) -> tuple[list[int], dict[int, int]]:
+    """Netto je Ertragskonto in Positionsreihenfolge (Reihenfolge, Summen)."""
+    order: list[int] = []
+    sums: dict[int, int] = {}
+    for line in lines:
+        if line.income_account_id not in sums:
+            order.append(line.income_account_id)
+        sums[line.income_account_id] = sums.get(line.income_account_id, 0) + int(line.amount_rappen)
+    return order, sums
+
+
+# --- Tageslauf: Invarianten prüfen, nie still korrigieren (Qualitätsregel Finanzen 8) ---------
+
+class VatIntegrityError(RuntimeError):
+    """Eine MWST-Invariante ist verletzt (darf nie vorkommen). Der Job meldet sie als Fehlschlag (/admin/jobs,
+    «Braucht Aufmerksamkeit»); korrigiert wird nichts."""
+
+
+def check_tenant(db: Session, tenant_id: int) -> int:
+    """Zählt Abweichungen der ausgestellten MWST-Rechnungen eines Mandanten (Soll 0), unabhängig vom Ausstellweg:
+
+    1. Aufstellung neu gerechnet aus den eingefrorenen Positionen (``invoice_math.vat_breakdown``) = gespeicherte
+       Aufstellung, Netto, Steuer und Total;
+    2. Ausstellungs-Buchung (doppelte Buchhaltung): Debitoren Soll = Total, Steuerkonto Haben = Steuer, Ertrag
+       Haben = Netto, Steuerzeile ohne Projekt/Termin."""
+    from app.models.entities import LedgerLine
+
+    failures = 0
+    invoices = list(db.scalars(
+        select(Invoice).where(Invoice.tenant_id == tenant_id, Invoice.vat_number.is_not(None), Invoice.status != "draft")
+    ))
+    for invoice in invoices:
+        lines = list(db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == invoice.id)))
+        try:
+            summary = invoice_math.vat_breakdown(
+                [(int(line.amount_rappen), line.vat_rate_bp) for line in lines], int(invoice.vat_rounding_rappen or 0)
+            )
+        except (TypeError, ValueError):
+            failures += 1
+            continue
+        if (summary["groups"] != invoice.vat_breakdown or summary["net_rappen"] != invoice.net_rappen
+                or summary["vat_rappen"] != invoice.vat_rappen or summary["total_rappen"] != invoice.total_rappen):
+            failures += 1
+            continue
+        if invoice.ledger_entry_id is None:
+            continue
+        rows = db.execute(
+            select(LedgerLine.ledger_account_id, LedgerLine.debit_rappen, LedgerLine.credit_rappen, LedgerLine.project_id,
+                   LedgerLine.event_id, LedgerAccount.template_key, LedgerAccount.kind)
+            .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
+            .where(LedgerLine.entry_id == invoice.ledger_entry_id, LedgerLine.tenant_id == tenant_id)
+        ).all()
+        receivables = sum(int(r.debit_rappen) - int(r.credit_rappen) for r in rows if r.template_key == "receivables")
+        tax_rows = [r for r in rows if r.ledger_account_id == invoice.vat_account_id]
+        tax = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in tax_rows)
+        income = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in rows
+                     if r.ledger_account_id != invoice.vat_account_id and r.template_key != "receivables")
+        if (receivables != invoice.total_rappen or tax != invoice.vat_rappen or income != invoice.net_rappen
+                or any(r.project_id is not None or r.event_id is not None for r in tax_rows)):
+            failures += 1
+    return failures
+
+
+def run_consistency_job(db: Session) -> dict[str, int]:
+    """Täglich je Mandant mit MWST-Rechnungen: Invarianten prüfen. Ein Fund lässt den Lauf fehlschlagen (Braucht
+    Aufmerksamkeit); ändert nie Daten."""
+    from app.core.error_log import record_system_error
+    from app.core.tenant_scope import tenant_scope
+
+    stats = {"tenants": 0, "invoices_failed": 0, "failed": 0}
+    tenant_ids = sorted(set(db.scalars(select(Invoice.tenant_id).where(Invoice.vat_number.is_not(None)).distinct())))
+    db.rollback()
+    affected = 0
+    for tenant_id in tenant_ids:
+        try:
+            with tenant_scope(db, tenant_id):
+                failures = check_tenant(db, tenant_id)
+                db.rollback()
+        except Exception as exc:  # noqa: BLE001 - nächster Mandant; Fehler sichtbar im Fehlerprotokoll
+            db.rollback()
+            stats["failed"] += 1
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+            continue
+        stats["tenants"] += 1
+        stats["invoices_failed"] += failures
+        if failures:
+            affected += 1
+    if stats["invoices_failed"] or stats["failed"]:
+        raise VatIntegrityError(
+            f"MWST-Ausweis: {stats['invoices_failed']} Abweichungen in {affected} Organisation(en), "
+            f"{stats['failed']} Prüfung(en) fehlgeschlagen - nichts korrigiert"
+        )
+    return stats

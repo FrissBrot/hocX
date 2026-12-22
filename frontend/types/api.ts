@@ -3228,6 +3228,18 @@ export type InvoiceLine = {
   amount_rappen: number;
   income_account_id: string | null;
   event_id: string | null;
+  /** MWST (1.19): gewählter Satz-Code und Satz in Basispunkten (8.1 % = 810); null = ohne MWST. */
+  vat_code?: string | null;
+  vat_rate_bp?: number | null;
+};
+
+/** MWST-Ausweis einer Rechnung (1.19): Total = Netto + Steuer, Aufstellung je Satz (vom Server gerechnet). */
+export type InvoiceVat = {
+  vat_number: string;
+  rounding_rappen: number;
+  net_rappen: number;
+  vat_rappen: number;
+  groups: { rate_bp: number | null; net_rappen: number; vat_rappen: number }[];
 };
 
 export type InvoicePayment = {
@@ -3274,6 +3286,7 @@ export type InvoiceRead = {
   message: string | null;
   event_id: string | null;
   reminder_level: number;
+  vat?: InvoiceVat | null;
   lines: InvoiceLine[];
   payments: InvoicePayment[];
   deliveries: InvoiceDelivery[];
@@ -3286,6 +3299,7 @@ export type InvoiceLineInput = {
   unit_rappen: number;
   income_account_id: string;
   event_id?: string | null;
+  vat_code?: string | null;
 };
 
 /** Dritt-Adresse (Empfänger ohne Konto) für POST/PATCH. */
@@ -3306,6 +3320,20 @@ export type InvoiceSettings = {
   invoice_prefix: string | null;
   payment_terms_days: number;
   reminder_after_days: number[];
+  vat?: VatSettings | null;
+};
+
+export type VatRate = { code: string; label: string; rate_bp: number; valid_from: string };
+
+/** MWST-Einstellungen je Buch (1.19): Ausweis auf Rechnungen, keine MWST-Abrechnung. */
+export type VatSettings = {
+  enabled: boolean;
+  vat_number: string | null;
+  vat_account_id: string | null;
+  rounding_rappen: 1 | 5;
+  rates: VatRate[];
+  current_rates: VatRate[];
+  suggestions: { code: string; rate_bp: number; valid_from: string }[];
 };
 
 export type MyInvoice = {

@@ -160,22 +160,55 @@
   #v(2mm)
   #text(size: 9pt)[#data.letter.dates_line]
   #v(4mm)
-  #table(
-    columns: (1fr, auto, auto, auto),
-    align: (left, right, right, right),
-    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + black) } else { (bottom: 0.2pt + luma(200)) },
-    inset: (x: 3pt, y: 5pt),
-    table.header(
-      text(weight: "bold")[#data.letter.headings.description],
-      text(weight: "bold")[#data.letter.headings.quantity],
-      text(weight: "bold")[#data.letter.headings.unit],
-      text(weight: "bold")[#data.letter.headings.amount],
-    ),
-    ..data.letter.lines.map(r => (r.description, r.quantity, r.unit, r.amount)).flatten(),
-  )
-  #v(2mm)
-  #align(right)[
-    #text(weight: "bold")[#data.letter.headings.total: #data.currency #data.letter.total]
+  // MWST-Ausweis (1.19 MW): nur bei MWST-Rechnungen (sonst exakt die bisherige Darstellung)
+  #let vat = data.letter.at("vat", default: none)
+  #if vat == none [
+    #table(
+      columns: (1fr, auto, auto, auto),
+      align: (left, right, right, right),
+      stroke: (x, y) => if y == 0 { (bottom: 0.6pt + black) } else { (bottom: 0.2pt + luma(200)) },
+      inset: (x: 3pt, y: 5pt),
+      table.header(
+        text(weight: "bold")[#data.letter.headings.description],
+        text(weight: "bold")[#data.letter.headings.quantity],
+        text(weight: "bold")[#data.letter.headings.unit],
+        text(weight: "bold")[#data.letter.headings.amount],
+      ),
+      ..data.letter.lines.map(r => (r.description, r.quantity, r.unit, r.amount)).flatten(),
+    )
+    #v(2mm)
+    #align(right)[
+      #text(weight: "bold")[#data.letter.headings.total: #data.currency #data.letter.total]
+    ]
+  ] else [
+    #table(
+      columns: (1fr, auto, auto, auto, auto),
+      align: (left, right, right, right, right),
+      stroke: (x, y) => if y == 0 { (bottom: 0.6pt + black) } else { (bottom: 0.2pt + luma(200)) },
+      inset: (x: 3pt, y: 5pt),
+      table.header(
+        text(weight: "bold")[#data.letter.headings.description],
+        text(weight: "bold")[#data.letter.headings.quantity],
+        text(weight: "bold")[#data.letter.headings.unit],
+        text(weight: "bold")[#vat.rate_heading],
+        text(weight: "bold")[#vat.amount_heading],
+      ),
+      ..data.letter.lines.map(r => (r.description, r.quantity, r.unit, r.rate, r.amount)).flatten(),
+    )
+    #v(2mm)
+    #align(right)[
+      #table(
+        columns: (auto, auto),
+        align: (right, right),
+        stroke: none,
+        inset: (x: 3pt, y: 2pt),
+        ..vat.rows.map(r => (r.label, [#data.currency #r.amount])).flatten(),
+        text(weight: "bold")[#vat.total_label],
+        text(weight: "bold")[#data.currency #data.letter.total],
+      )
+    ]
+    #v(1mm)
+    #text(size: 8pt)[#vat.number_line]
   ]
   #if data.letter.message != "" [
     #v(4mm)

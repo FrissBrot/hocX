@@ -57,14 +57,15 @@ export function InvoiceA4Preview({
   reference: string;
   referencePlaceholder: boolean;
   currency: string;
-  totalRappen: number;
+  /** Total (bei MWST brutto vom Server); null = noch nicht berechnet (Anzeige «–»). */
+  totalRappen: number | null;
   lines: A4Line[];
   hasIban: boolean;
 }) {
   const t = useTranslations("finances.invoices");
   const locale = useLocale();
   const money = (rp: number | null) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
-  const amountDisplay = (totalRappen / 100).toFixed(2);
+  const amountDisplay = totalRappen == null ? "–" : (totalRappen / 100).toFixed(2);
   const initials = (creditor.name || "")
     .split(/\s+/)
     .filter(Boolean)

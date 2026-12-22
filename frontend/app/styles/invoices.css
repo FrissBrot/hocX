@@ -164,6 +164,49 @@
   font-weight: 600;
 }
 
+/* MWST-Ausweis (1.19): Satz je Position, Aufstellung unter den Positionen, Sätze in den Einstellungen */
+.invoice-line-vat {
+  grid-column: 1 / -1;
+}
+
+.invoice-vat-summary {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+}
+
+.invoice-vat-summary dt {
+  color: var(--muted);
+}
+
+.invoice-vat-summary dd {
+  margin: 0;
+}
+
+.invoice-vat-summary-total {
+  font-weight: 600;
+}
+
+.invoice-vat-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invoice-vat-rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+@media (max-width: 640px) {
+  .invoice-vat-rate-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 /* ---- Vorschau ------------------------------------------------------------ */
 
 .invoice-preview {

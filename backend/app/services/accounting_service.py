@@ -403,6 +403,19 @@ def _is_system(account: LedgerAccount) -> bool:
     return bool(account.is_system or account.template_key in SYSTEM_KEYS)
 
 
+def _is_vat_account(db: Session, account: LedgerAccount, *, include_invoices: bool) -> bool:
+    """Steuerkonto eines MWST-pflichtigen Buchs (1.19 MW) bzw. auf einer Rechnung eingefroren."""
+    from app.models.entities import FinanceBook, Invoice
+
+    if db.scalar(select(FinanceBook.id).where(FinanceBook.vat_account_id == account.id, FinanceBook.vat_enabled.is_(True)).limit(1)):
+        return True
+    if include_invoices:
+        in_book = db.scalar(select(FinanceBook.id).where(FinanceBook.vat_account_id == account.id).limit(1))
+        on_invoice = db.scalar(select(Invoice.id).where(Invoice.vat_account_id == account.id).limit(1))
+        return in_book is not None or on_invoice is not None
+    return False
+
+
 def update_account(
     db: Session, account: LedgerAccount, *, fields: set[str], name: str | None, number: str | None,
     parent_id: uuid.UUID | None, description: str | None, is_archived: bool | None,
@@ -429,6 +442,8 @@ def update_account(
                 raise LedgerError("Systemkonten lassen sich nicht archivieren.", code="system_account")
             if account.finance_account_id is not None:
                 raise LedgerError("Geldkonten werden im Kassenbuch verwaltet.", code="money_account")
+            if _is_vat_account(db, account, include_invoices=False):
+                raise LedgerError("Das Konto ist das Steuerkonto der MWST.", code="vat_account_in_use")
             if account.is_group and db.scalar(
                 select(LedgerAccount.id).where(LedgerAccount.parent_id == account.id, LedgerAccount.is_archived.is_(False)).limit(1)
             ) is not None:
@@ -466,5 +481,7 @@ def delete_account(db: Session, account: LedgerAccount) -> None:
     used = used or db.scalar(select(LedgerLine.id).where(LedgerLine.ledger_account_id == account.id).limit(1))
     if used is not None:
         raise LedgerError("Das Konto hat Buchungen; archivieren statt löschen.", code="account_in_use")
+    if _is_vat_account(db, account, include_invoices=True):
+        raise LedgerError("Das Konto ist das Steuerkonto der MWST.", code="vat_account_in_use")
     db.delete(account)
     db.flush()

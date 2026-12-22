@@ -452,7 +452,11 @@
         "title": "Beitragslauf ausstellen",
         "description": "Stellt Beitragsläufe im Hintergrund als Rechnungen aus (Portionen zu 50, ohne Doppelrechnung)."
       },
-      "finance_reminders": "Rechnungs-Erinnerungen"
+      "finance_reminders": "Rechnungs-Erinnerungen",
+      "finance_vat_consistency": {
+        "title": "Prüfung des MWST-Ausweises",
+        "description": "Rechnet täglich je Organisation die MWST jeder ausgestellten Rechnung aus den Positionen nach und vergleicht sie mit der Ausstellungs-Buchung (Debitoren, Ertrag, Steuerkonto). Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
+      }
     },
     "kpis": {
       "title": "Kennzahlen der Jobs",
