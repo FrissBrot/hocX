@@ -30,6 +30,13 @@
       "1": "Cosa è stato deciso sul budget?"
     },
     "placeholderData": "Domanda su hocX o sui vostri dati …",
+    "placeholderArea": {
+      "protocols": "Una domanda sui vostri verbali …",
+      "todos": "Una domanda sulle vostre attività …",
+      "events": "Una domanda sui vostri appuntamenti …",
+      "files": "Una domanda sui vostri file …",
+      "lists": "Una domanda sulle vostre liste …"
+    },
     "privacyHintData": "Prima dell'invio hocX sostituisce nomi, recapiti e importi con segnaposto.",
     "footerData": "Vede solo ciò che puoi vedere · al massimo contenuti interni · Le risposte possono contenere errori",
     "footerDataConfidential": "Vede solo ciò che puoi vedere · al massimo contenuti interni, confidenziali solo dopo conferma per domanda · Le risposte possono contenere errori",

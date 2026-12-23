@@ -30,6 +30,13 @@
       "1": "What was decided about the budget?"
     },
     "placeholderData": "Question about hocX or your data …",
+    "placeholderArea": {
+      "protocols": "Ask something about your protocols …",
+      "todos": "Ask something about your todos …",
+      "events": "Ask something about your events …",
+      "files": "Ask something about your files …",
+      "lists": "Ask something about your lists …"
+    },
     "privacyHintData": "hocX replaces names, contact details and amounts with placeholders before sending.",
     "footerData": "Sees only what you may see · internal content at most · Answers may contain mistakes",
     "footerDataConfidential": "Sees only what you may see · internal content at most, confidential only after confirmation per question · Answers may contain mistakes",
