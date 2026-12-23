@@ -1064,6 +1064,7 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
                 files=saved_files,
                 close_after=close_after,
                 link_id=tenant.get("link_id"),
+                max_files=max_files,
             )
         except Exception as exc:
             closed_meanwhile = isinstance(exc, repository.ElementClosedError)
@@ -1084,6 +1085,15 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
             if isinstance(exc, repository.UploadDiscardedError):
                 _log("element_closed", "Abgabe oder Link während des Uploads geändert - nicht gespeichert")
                 raise PublicError(409, "upload_discarded", UPLOAD_DISCARDED) from None
+            if isinstance(exc, repository.TooManyFilesError):
+                remaining = max(0, exc.max_files - exc.already)
+                _log("validation_failed", f"Zu viele Dateien (max. {exc.max_files} insgesamt, {remaining} noch möglich)")
+                raise PublicError(
+                    400,
+                    "too_many_files_total",
+                    f"Maximal {exc.max_files} Dateien insgesamt erlaubt ({remaining} noch möglich)",
+                    params={"maxFiles": exc.max_files, "remaining": remaining},
+                ) from None
             if closed_meanwhile:
                 _log("element_closed", "Element wurde während des Uploads geschlossen")
                 # erwarteter Fall (kein Programmfehler), daher nicht ins Fehlerprotokoll

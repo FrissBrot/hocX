@@ -458,6 +458,15 @@ class ElementClosedError(Exception):
     """Das Element wurde geschlossen, während der Upload lief."""
 
 
+class TooManyFilesError(Exception):
+    """Das Dateilimit des Elements wurde durch einen parallelen Upload erreicht (max_files_per_element)."""
+
+    def __init__(self, already: int, max_files: int):
+        super().__init__(f"{already} von {max_files} Dateien bereits vorhanden")
+        self.already = already
+        self.max_files = max_files
+
+
 class UploadDiscardedError(ElementClosedError):
     """Abgabe deaktiviert oder vom Link genommen, während der Upload lief (Entscheid E8)."""
 
@@ -507,6 +516,7 @@ def insert_full_upload(
     close_after: bool = False,
     manual_element_id: int | None = None,
     link_id: int | None = None,
+    max_files: int | None = None,
 ) -> int:
     """Insert submission_upload + all stored_files + upload_files in one transaction.
 
@@ -518,6 +528,9 @@ def insert_full_upload(
     wurde das Element inzwischen von Hand geschlossen, wird nichts gespeichert (ElementClosedError).
     link_id: zusätzlich prüfen, ob die Abgabe noch aktiv und über diesen Link erreichbar ist
     (UploadDiscardedError, Entscheid E8).
+    max_files: Dateilimit des Elements; unter dem Element-Lock neu gezählt, weil der Mandanten-Lock
+    des Uploads schon vor dem Einfügen freigegeben ist und ein paralleler Upload inzwischen
+    eingefügt haben kann (TooManyFilesError).
     """
     db.execute(
         text("SELECT pg_advisory_xact_lock(:ns, :assignment_id)"),
@@ -532,6 +545,11 @@ def insert_full_upload(
     if link_id is not None and not _assignment_reachable(db, assignment_id=assignment_id, link_id=link_id):
         db.rollback()
         raise UploadDiscardedError()
+    if max_files is not None:
+        already = count_files_by_element(db, assignment_id=assignment_id).get((event_id, list_entry_id, manual_element_id), 0)
+        if already + len(files) > max_files:
+            db.rollback()
+            raise TooManyFilesError(already, max_files)
     upload_result = db.execute(
         insert(submission_upload_table)
         .values(
