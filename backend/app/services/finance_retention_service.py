@@ -151,6 +151,23 @@ def delete_fiscal_year_data(db: Session, tenant_id: int, fiscal_year_id: int) ->
     receipt_ids = [row["id"] for row in receipt_rows]
     stored_file_ids = [row["stored_file_id"] for row in receipt_rows]
 
+    # Lieferantenrechnungen (1.19 GP6) nach Rechnungsdatum: Belege sammeln, alte Zahlungsauftrag-Zeilen lösen, dann löschen
+    # (Kaskade: Zeilen, Zahlungen, Beleg-Verknüpfungen). Schnappschüsse mit Adresse/IBAN fallen so nach der Frist weg.
+    supplier_where = (
+        "tenant_id = :t AND book_id = :b AND COALESCE(invoice_date, CAST(created_at AS date)) BETWEEN :s AND :e"
+    )
+    supplier_files = list(db.execute(sql(
+        "SELECT r.stored_file_id FROM finance_receipt r JOIN supplier_invoice i ON i.id = r.supplier_invoice_id "
+        "WHERE r.tenant_id = :t AND i.tenant_id = :t AND i.book_id = :b "
+        "AND COALESCE(i.invoice_date, CAST(i.created_at AS date)) BETWEEN :s AND :e"
+    ), params).scalars())
+    stored_file_ids += supplier_files
+    db.execute(sql(
+        "DELETE FROM payment_order_line WHERE tenant_id = :t AND supplier_invoice_id IN "
+        "(SELECT id FROM supplier_invoice WHERE " + supplier_where + ")"  # sql-ok: feste Bedingung aus dieser Funktion
+    ), params)
+    supplier_deleted = db.execute(sql("DELETE FROM supplier_invoice WHERE " + supplier_where), params).rowcount  # sql-ok: feste Bedingung
+
     # Rechnungen (Kaskade: Positionen, Zahlungen, Versand, Erinnerungen).
     invoices_deleted = db.execute(
         sql("DELETE FROM invoice WHERE tenant_id = :t AND book_id = :b AND issue_date BETWEEN :s AND :e"), params
@@ -186,6 +203,7 @@ def delete_fiscal_year_data(db: Session, tenant_id: int, fiscal_year_id: int) ->
         "payments": before["payments"],
         "bank_lines": int(bank_deleted or 0),
         "receipts": erased,
+        "supplier_invoices": int(supplier_deleted or 0),
     }
     _logger.info(
         "Finanz-Aufbewahrung: Mandant %s, Geschäftsjahr %s (Buch %s) gelöscht: %s",

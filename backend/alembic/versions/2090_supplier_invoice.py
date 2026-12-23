@@ -121,6 +121,11 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM tenant WHERE id = OLD.tenant_id) THEN
             RETURN OLD;  -- Mandant wird gelöscht (Kaskade)
         END IF;
+        -- Finanz-Aufbewahrung (finance_retention_service, wie 1790): nach Ablauf der Frist löschbar, nur für diesen
+        -- Mandanten und diese Transaktion freigeschaltet
+        IF COALESCE(current_setting('app.finance_retention_tenant', true), '') = OLD.tenant_id::text THEN
+            RETURN OLD;
+        END IF;
         IF OLD.status <> 'draft' THEN
             RAISE EXCEPTION 'supplier_invoice_immutable' USING ERRCODE = 'HX006';
         END IF;
@@ -256,8 +261,9 @@ CREATE OR REPLACE FUNCTION public.hocx_supplier_invoice_payment_guard() RETURNS 
     LANGUAGE plpgsql SET search_path = public
 AS $$
 BEGIN
-    IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM tenant WHERE id = OLD.tenant_id) THEN
-        RETURN OLD;  -- Mandant wird gelöscht (Kaskade)
+    IF TG_OP = 'DELETE' AND (NOT EXISTS (SELECT 1 FROM tenant WHERE id = OLD.tenant_id)
+        OR COALESCE(current_setting('app.finance_retention_tenant', true), '') = OLD.tenant_id::text) THEN
+        RETURN OLD;  -- Mandant wird gelöscht (Kaskade) bzw. Finanz-Aufbewahrung abgelaufen
     END IF;
     RAISE EXCEPTION 'supplier_invoice_payment_immutable' USING ERRCODE = 'HX006';
 END

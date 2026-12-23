@@ -412,6 +412,8 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
     : [newLine()]);
   const [saving, setSaving] = useState(false);
   const [current, setCurrent] = useState<SupplierInvoice | null>(invoice);
+  // Privatperson ohne Kontaktdaten-Recht: Zahlungsangaben gesperrt (der Server lässt sie unverändert)
+  const paymentLocked = !!current?.address_hidden;
 
   useEffect(() => {
     browserApiFetch<{ items: PartnerOption[] }>("/api/partners?status=active&limit=200&role=supplier")
@@ -637,11 +639,12 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
             </label>
             <label className="field-stack si-span-2">
               <span className="field-label">{t("supplierInvoices.ibanLabel")} {mark("iban")}</span>
-              <input value={iban} maxLength={42} autoComplete="off" onChange={(e) => setIban(e.target.value)} />
+              <input value={paymentLocked ? t("supplierInvoices.protectedValue") : iban} maxLength={42} autoComplete="off"
+                     disabled={paymentLocked} onChange={(e) => setIban(e.target.value)} />
             </label>
             <label className="field-stack">
               <span className="field-label">{t("supplierInvoices.refTypeLabel")}</span>
-              <Select value={refType} onChange={(e) => setRefType(e.target.value as PaymentReferenceType)}>
+              <Select value={refType} disabled={paymentLocked} onChange={(e) => setRefType(e.target.value as PaymentReferenceType)}>
                 <option value="NON">{t("paymentOrders.refNON")}</option>
                 <option value="QRR">{t("paymentOrders.refQRR")}</option>
                 <option value="SCOR">{t("paymentOrders.refSCOR")}</option>
@@ -655,7 +658,8 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
             ) : (
               <label className="field-stack">
                 <span className="field-label">{t("supplierInvoices.payReferenceLabel")} {mark("payRef")}</span>
-                <input value={payRef} maxLength={40} onChange={(e) => setPayRef(e.target.value)} />
+                <input value={paymentLocked ? t("supplierInvoices.protectedValue") : payRef} maxLength={40} disabled={paymentLocked}
+                       onChange={(e) => setPayRef(e.target.value)} />
               </label>
             )}
           </div>

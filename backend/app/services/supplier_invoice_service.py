@@ -247,23 +247,33 @@ class DraftInput:
     message: str | None = None
     note: str | None = None
     lines: list[dict] = field(default_factory=list)
+    # Kontaktdaten-Recht + zweiter Faktor (Entscheid E2 b): ohne dieses Recht bleiben IBAN/Referenz einer Privatperson
+    # unangetastet (gespeicherter Wert bleibt, ein neuer Entwurf bekommt keine) - nie still gelöscht oder überschrieben
+    can_see_private: bool = True
 
 
 def _apply_header(db: Session, invoice: SupplierInvoice, data: DraftInput) -> None:
     partner = _partner(db, invoice.tenant_id, data.partner_public_id)
-    invoice.partner_id = partner.id
+    keep_payment = partner.kind == "person" and not data.can_see_private
     invoice.supplier_reference = _clean_text(data.supplier_reference, max_len=SUPPLIER_REFERENCE_MAX, code="supplier_reference")
     invoice.supplier_reference_key = reference_key(invoice.supplier_reference)
     if data.invoice_date and data.due_date and data.due_date < data.invoice_date:
         raise SupplierInvoiceError("Die Fälligkeit liegt vor dem Rechnungsdatum.", code="due_before_invoice_date")
     invoice.invoice_date = data.invoice_date
     invoice.due_date = data.due_date
-    iban, ref_type, ref, msg = _validate_payment(data.iban or None, data.reference_type, data.reference, data.message)
-    invoice.creditor_iban = iban
-    invoice.reference_type = ref_type
-    invoice.reference = ref
-    invoice.message = msg
+    if keep_payment:
+        if invoice.partner_id is not None and invoice.partner_id != partner.id:
+            # anderer Lieferant: alte Zahlungsangaben gehören nicht zu ihm
+            invoice.creditor_iban, invoice.reference_type, invoice.reference = None, "NON", None
+        invoice.message = _clean_text(data.message, max_len=140, code="message") if invoice.reference_type == "NON" else None
+    else:
+        iban, ref_type, ref, msg = _validate_payment(data.iban or None, data.reference_type, data.reference, data.message)
+        invoice.creditor_iban = iban
+        invoice.reference_type = ref_type
+        invoice.reference = ref
+        invoice.message = msg
     invoice.note = _clean_text(data.note, max_len=NOTE_MAX, code="note", multiline=True)
+    invoice.partner_id = partner.id
     # Anzeige im Entwurf: Name des Lieferanten (Adresse erst beim Erfassen frisch aus dem Stamm)
     invoice.creditor_name = _partner_name(db, partner)[:70] or None
     invoice.address_protected = partner.kind == "person"
@@ -349,7 +359,7 @@ def _apply_amounts(db: Session, invoice: SupplierInvoice, book: FinanceBook, on_
 def create_draft(db: Session, *, tenant_id: int, book_id: int, actor_user_id: int, data: DraftInput) -> SupplierInvoice:
     book = _book(db, tenant_id, book_id)
     invoice = SupplierInvoice(tenant_id=tenant_id, book_id=book_id, status="draft", created_by=actor_user_id,
-                              updated_by=actor_user_id, partner_id=0)
+                              updated_by=actor_user_id, partner_id=None, reference_type="NON")
     _apply_header(db, invoice, data)
     db.add(invoice)
     db.flush()
@@ -564,7 +574,8 @@ def approve(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
         raise SupplierInvoiceError("Nur offene Rechnungen lassen sich freigeben.", code="not_open")
     if invoice.approved_at is not None:
         raise SupplierInvoiceError("Die Rechnung ist schon freigegeben.", code="already_approved")
-    if invoice.captured_by is not None and invoice.captured_by == actor_user_id:
+    if actor_user_id in {invoice.captured_by, invoice.created_by} - {None}:
+        # weder wer erfasst noch wer den Entwurf (samt Zahlungsangaben) angelegt hat
         raise SupplierInvoiceError("Vier-Augen: Eine andere Person muss freigeben.", code="four_eyes_self")
     invoice.approved_at = _now()
     invoice.approved_by = actor_user_id

@@ -54,7 +54,7 @@ def test_rights_features_and_private_masking(db):
     kassier, reader, private = _users(db, tenant)
     person = business_partner_service.create(db, tenant_id=tenant.id, kind="person", values={
         "first_name": "Pia", "last_name": "Muster", "postal_code": "9000", "town": "St. Gallen", "iban": IBAN}, roles={"supplier"}, actor=None)
-    created = routes.create_supplier_invoice(payload=_payload(db, book, person), book=None, db=db, user=kassier)
+    created = routes.create_supplier_invoice(payload=_payload(db, book, person), book=None, db=db, user=private)
     captured = routes.capture_supplier_invoice(invoice_id=created.id, db=db, user=kassier)
     assert captured.status == "open" and captured.address_hidden and captured.creditor_iban is None and captured.creditor_town is None
     # mit Kontaktdaten-Recht + MFA sichtbar
@@ -129,3 +129,24 @@ def test_four_eyes_setting_and_approval_route(db):
     assert exc.value.detail["code"] == "four_eyes_self"
     approved = routes.approve_supplier_invoice(invoice_id=created.id, db=db, user=second)
     assert approved.approved and not approved.needs_approval
+
+
+def test_private_supplier_payment_fields_untouched_without_right(db):
+    """Security-Review M1/N1: ohne Kontaktdaten-Recht weder IBAN einer Privatperson setzen noch still löschen, und die
+    Texterkennung ordnet ihre IBAN nicht zu."""
+    tenant, _bank, book, _admin = setup_book(db, "GP6 Routen M1")
+    kassier, _reader, private = _users(db, tenant)
+    person = business_partner_service.create(db, tenant_id=tenant.id, kind="person", values={
+        "first_name": "Pia", "last_name": "Muster", "postal_code": "9000", "town": "St. Gallen", "iban": IBAN}, roles={"supplier"}, actor=None)
+    created = routes.create_supplier_invoice(payload=_payload(db, book, person), book=None, db=db, user=private)
+    assert created.creditor_iban == IBAN
+    # Kasse ohne Recht speichert den Entwurf (Formular schickt iban=null bzw. eine fremde IBAN): bleibt unverändert
+    for iban in (None, "CH5604835012345678009"):
+        payload = _payload(db, book, person).model_copy(update={"iban": iban, "lock_version": None})
+        routes.update_supplier_invoice(invoice_id=created.id, payload=payload, db=db, user=kassier)
+        assert routes.get_supplier_invoice(invoice_id=created.id, db=db, user=private).creditor_iban == IBAN
+    # neuer Entwurf ohne Recht: keine IBAN übernommen
+    other = routes.create_supplier_invoice(payload=_payload(db, book, person, ref="R-2"), book=None, db=db, user=kassier)
+    assert routes.get_supplier_invoice(invoice_id=other.id, db=db, user=private).creditor_iban is None
+    assert routes._supplier_by_iban(db, kassier, IBAN) is None
+    assert routes._supplier_by_iban(db, private, IBAN).id == person.id

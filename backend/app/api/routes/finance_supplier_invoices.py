@@ -314,8 +314,8 @@ def _supplier_by_iban(db: Session, user: CurrentUser, iban: str | None) -> Busin
     if not user.can(P.PARTNERS_READ):
         return None
     partner = svc.partner_by_iban(db, user.current_tenant_id, iban)
-    if partner is None:
-        return None
+    if partner is None or (partner.kind == "person" and not _can_see_private(user)):
+        return None  # IBAN einer Privatperson nie ohne Kontaktdaten-Recht zuordnen (kein Orakel)
     roles = business_partner_service.roles_of(db, [partner.id]).get(partner.id, [])
     return partner if set(roles) & set(svc.SUPPLIER_ROLES) else None
 
@@ -433,8 +433,9 @@ def take_into_payment_order(
 # ── Einzelne Rechnung ────────────────────────────────────────────────────────────────────────
 
 
-def _draft_input(payload: sch.SupplierInvoiceWrite) -> svc.DraftInput:
+def _draft_input(payload: sch.SupplierInvoiceWrite, user: CurrentUser) -> svc.DraftInput:
     return svc.DraftInput(
+        can_see_private=_can_see_private(user),
         partner_public_id=payload.partner_id, supplier_reference=payload.supplier_reference, invoice_date=payload.invoice_date,
         due_date=payload.due_date, iban=payload.iban, reference_type=payload.reference_type, reference=payload.reference,
         message=payload.message, note=payload.note, lines=[line.model_dump() for line in payload.lines],
@@ -463,7 +464,7 @@ def create_supplier_invoice(
     _require_partner_choice(user)
     book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     try:
-        invoice = svc.create_draft(db, tenant_id=user.current_tenant_id, book_id=book_id, actor_user_id=user.user_id, data=_draft_input(payload))
+        invoice = svc.create_draft(db, tenant_id=user.current_tenant_id, book_id=book_id, actor_user_id=user.user_id, data=_draft_input(payload, user))
         _audit(db, user, "created", invoice, {"partner_id": invoice.partner_id})
         db.commit()
     except svc.SupplierInvoiceError as exc:
@@ -484,7 +485,7 @@ def update_supplier_invoice(
     _require_partner_choice(user)
     invoice = _invoice_or_404(db, user, invoice_id)
     try:
-        invoice = svc.update_draft(db, invoice, actor_user_id=user.user_id, data=_draft_input(payload), lock_version=payload.lock_version)
+        invoice = svc.update_draft(db, invoice, actor_user_id=user.user_id, data=_draft_input(payload, user), lock_version=payload.lock_version)
         _audit(db, user, "updated", invoice)
         db.commit()
     except svc.SupplierInvoiceError as exc:
@@ -548,6 +549,9 @@ def approve_supplier_invoice(invoice_id: uuid.UUID, db: Session = Depends(get_db
     except svc.SupplierInvoiceError as exc:
         # approve prüft vollständig, bevor es schreibt: nichts zurückzurollen
         raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
     db.refresh(invoice)
     return _read(db, user, invoice)
 

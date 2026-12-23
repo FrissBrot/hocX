@@ -428,6 +428,11 @@ def undo_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUs
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
     line = _line_or_404(db, user, line_id)
+    if line.supplier_invoice_payment_id is not None:
+        # Lieferantenzahlung (1.19 GP6): gleiche frische Bestätigung wie «Zahlung rückgängig» an der Rechnung
+        from app.services import finance_confirm
+
+        finance_confirm.require_confirmation(user, "finance.supplier_payment_reverse")
     try:
         bank_statement_service.undo_line(db, line, actor_user_id=user.user_id, today=swiss_today())
         db.commit()
