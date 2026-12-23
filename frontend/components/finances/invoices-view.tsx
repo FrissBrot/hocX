@@ -141,6 +141,7 @@ export function InvoicesView({
           bk={bk}
           currency={currency}
           invoice={view.invoice}
+          canWrite={canWrite}
           onCancel={() => {
             setView({ kind: "list" });
             void reload();

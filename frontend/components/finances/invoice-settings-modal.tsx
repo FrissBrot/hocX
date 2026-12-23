@@ -50,12 +50,18 @@ export function InvoiceSettingsModal({
   bk,
   open,
   canWrite,
+  focusIban = false,
   onClose,
+  onSaved,
 }: {
   bk: (path: string) => string;
   open: boolean;
   canWrite: boolean;
+  /** Fokus beim Öffnen aufs IBAN-Feld (Sprung aus dem Hinweis «IBAN fehlt»). */
+  focusIban?: boolean;
   onClose: () => void;
+  /** Nach dem Speichern mit dem gespeicherten Stand (z. B. damit der Editor die IBAN neu kennt). */
+  onSaved?: (saved: InvoiceSettings | null) => void;
 }) {
   const t = useTranslations("finances");
   const showToast = useToast();
@@ -151,6 +157,7 @@ export function InvoiceSettingsModal({
       });
       setIbanType(saved?.qr_iban_type ?? "none");
       showToast(t("invoices.settingsSaved"), "success");
+      onSaved?.(saved ?? null);
       onClose();
     } catch (error) {
       showToast(financeErrorMessage(error, t, "invoices.settingsSaveFailed"), "error");
@@ -174,7 +181,7 @@ export function InvoiceSettingsModal({
           <div className="field-stack-group">
             <label className="field-stack">
               <span className="field-label">{t("invoices.qrIban")}</span>
-              <input value={qrIban} onChange={(e) => setQrIban(e.target.value)} maxLength={34} disabled={!canWrite} data-search-anchor="invoice-qr-iban" />
+              <input value={qrIban} onChange={(e) => setQrIban(e.target.value)} maxLength={34} disabled={!canWrite} autoFocus={focusIban && canWrite} data-search-anchor="invoice-qr-iban" />
               <span className="field-help">{t("invoices.qrIbanHelp")}</span>
             </label>
             <label className="field-stack">
