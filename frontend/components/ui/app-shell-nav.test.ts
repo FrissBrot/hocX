@@ -318,4 +318,15 @@ describe("navCrumbLabelKey (Brotkrumen Unterseiten)", () => {
     expect(navCrumbLabelKey(link, "/finances/years")).toBe("financeYears");
     expect(navCrumbLabelKey(link, "/finances")).toBe("financeAccounts");
   });
+
+  it("zeigt bei den Kasse-Reitern Rechnungen, Beiträge, Kontenplan und Journal den eigenen Reiter statt «Konten»", async () => {
+    const { navCrumbLabelKey } = await import("./app-shell-nav");
+    const groups = buildNav({ ...sessionFor("admin"), permissions: ["finances.read"] } as SessionInfo);
+    const link = groups.flatMap((g) => g.links).find((l) => l.href === "/finances");
+    expect(link).toBeDefined();
+    expect(navCrumbLabelKey(link!, "/finances/invoices")).toBe("financeInvoices");
+    expect(navCrumbLabelKey(link!, "/finances/dues")).toBe("financeDues");
+    expect(navCrumbLabelKey(link!, "/finances/accounts")).toBe("financeChart");
+    expect(navCrumbLabelKey(link!, "/finances/journal")).toBe("financeJournal");
+  });
 });
