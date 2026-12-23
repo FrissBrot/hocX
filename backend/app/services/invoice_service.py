@@ -344,6 +344,9 @@ def _resolve_income_account(db: Session, tenant_id: int, book_id: int, public_id
         raise InvoiceError("Ertragskonto ist eine Gruppe oder archiviert.", code="income_account_invalid")
     if account.kind not in ("income", "clearing"):
         raise InvoiceError("Für eine Rechnungsposition ist ein Ertragskonto nötig.", code="income_account_kind")
+    if account.template_key == invoice_vat_service.ROUNDING_ACCOUNT_TEMPLATE_KEY:
+        # «Rundungsdifferenzen» (1.19 MW2) bucht nur die Rundung des Zahlbetrags, nie eine Position
+        raise InvoiceError("Das Rundungskonto ist kein Ertragskonto für Positionen.", code="income_account_invalid")
     return account
 
 
@@ -387,6 +390,7 @@ def create_draft(
     dues_run_id: int | None = None,
     subject_user_id: int | None = None,
     project_id: int | None = None,
+    service_date: date | None = None,
 ) -> Invoice:
     """Entwurf anlegen. Genau ein Empfängerweg: Mitglied (``recipient_user_public_id``),
     Geschäftspartner (``recipient_partner_public_id``, 1.19 GP3) oder eingetippte Dritt-Adresse
@@ -430,6 +434,8 @@ def create_draft(
         # (tenant_id, project_id) zusätzlich)
         project_id=project_id,
         draft_issue_date=draft_issue_date,
+        # Leistungsdatum (1.19 MW2): bestimmt bei MWST den Satz (Art. 115 MWSTG), sonst Rechnungsdatum
+        service_date=service_date,
         created_by=actor_user_id,
         updated_by=actor_user_id,
     )
@@ -487,6 +493,8 @@ def update_draft(
     recipient_partner_public_id: uuid.UUID | None = None,
     project_id: int | None = None,
     set_project: bool = False,
+    service_date: date | None = None,
+    set_service_date: bool = False,
 ) -> Invoice:
     if invoice.status != "draft":
         raise InvoiceError("Nur Entwürfe lassen sich ändern.", code="not_draft")
@@ -494,6 +502,8 @@ def update_draft(
         invoice.message = message or None
     if set_draft_issue_date:
         invoice.draft_issue_date = draft_issue_date
+    if set_service_date:
+        invoice.service_date = service_date
     if clear_event:
         invoice.event_id = None
     elif event_public_id is not None:
@@ -513,8 +523,8 @@ def update_draft(
         invoice.subject_user_id = None
     if line_inputs is not None:
         _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
-    elif set_draft_issue_date:
-        # Geplantes Datum bestimmt im Entwurf den gültigen Steuersatz (1.19 MW): Beträge neu rechnen
+    elif set_draft_issue_date or set_service_date:
+        # Geplantes Datum bzw. Leistungsdatum bestimmt im Entwurf den gültigen Steuersatz (1.19 MW): neu rechnen
         _apply_amounts(db, invoice, lines_of(db, invoice.id), invoice.draft_issue_date or date.today())
     invoice.updated_by = actor_user_id
     db.flush()
@@ -601,6 +611,9 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     # Beträge mit dem Rechnungsdatum festlegen (1.19 MW: gültiger Steuersatz, Nummer/Konto/Rundung des Buchs als
     # Schnappschuss; ohne MWST unverändert Summe der Positionen). Danach eingefroren (HX006).
     _apply_amounts(db, invoice, lines, issue)
+    if invoice.vat_number is not None and invoice.payable_rounding_rappen:
+        # Rundungsdifferenz des Zahlbetrags (1.19 MW2): Konto «Rundungsdifferenzen» als Schnappschuss
+        invoice.rounding_account_id = invoice_vat_service.ensure_rounding_account(db, book).id
     db.flush()
     invoice.issue_date = issue
     invoice.due_date = issue + timedelta(days=int(book.payment_terms_days or 30))
@@ -683,6 +696,10 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
         )
     if invoice.vat_rappen:
         resolved.append(_vat_line(db, invoice, debit_rappen=0, credit_rappen=int(invoice.vat_rappen)))
+    rounding = int(invoice.payable_rounding_rappen or 0)
+    if rounding:
+        # Aufrundung = Ertrag (Haben), Abrundung = Erlösminderung (Soll); ohne Termin/Projekt
+        resolved.append(_rounding_line(db, invoice, debit_rappen=max(-rounding, 0), credit_rappen=max(rounding, 0)))
     entry = journal_service._write_entry(
         db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id,
         entry_date=invoice.issue_date, description=f"Rechnung {invoice.number}", source="invoice", resolved=resolved,
@@ -706,6 +723,22 @@ def _vat_line(db: Session, invoice: Invoice, *, debit_rappen: int, credit_rappen
     # Bewusst ohne Termin/Projekt: Steuer gehört keiner Kostenstelle (Projekt-Ist = Netto-Erlös).
     return _ResolvedLine(
         account=_vat_account(db, invoice), debit_rappen=debit_rappen, credit_rappen=credit_rappen,
+        currency=invoice.currency, text=None, event_internal_id=None,
+    )
+
+
+def _rounding_account(db: Session, invoice: Invoice) -> LedgerAccount:
+    """Konto «Rundungsdifferenzen» der Rechnung (Schnappschuss beim Ausstellen, im Buch der Rechnung)."""
+    account = db.get(LedgerAccount, invoice.rounding_account_id) if invoice.rounding_account_id else None
+    if account is None or account.book_id != invoice.book_id or account.tenant_id != invoice.tenant_id:
+        raise InvoiceError("Rundungskonto der Rechnung fehlt.", code="rounding_account_missing")
+    return account
+
+
+def _rounding_line(db: Session, invoice: Invoice, *, debit_rappen: int, credit_rappen: int) -> _ResolvedLine:
+    # Wie die Steuer ohne Termin/Projekt: die Rappenrundung ist kein Projektertrag.
+    return _ResolvedLine(
+        account=_rounding_account(db, invoice), debit_rappen=debit_rappen, credit_rappen=credit_rappen,
         currency=invoice.currency, text=None, event_internal_id=None,
     )
 
@@ -791,11 +824,12 @@ def _book_payment(
     if invoice.vat_number is not None:
         # kumuliert über die bisherigen Zahlungen (sonst summieren sich Rundungsreste der Teilzahlungen)
         before = _settled_rappen(db, invoice.id, credits=False)
-        parts, vat_part = invoice_math.split_with_vat(
-            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
+        parts, vat_part, rounding_part = invoice_math.split_settlement(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), int(invoice.payable_rounding_rappen or 0),
+            settled_before_rappen=before,
         )
     else:
-        parts, vat_part = allocate_rappen(amount_rappen, weights), 0
+        parts, vat_part, rounding_part = allocate_rappen(amount_rappen, weights), 0, 0
     tx_ids: list[int] = []
     for account_id, part in zip(order, parts):
         if part == 0:
@@ -813,6 +847,16 @@ def _book_payment(
             account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(vat_part),
             description=f"MWST Rechnung {invoice.number}", transaction_date=paid_on,
             category_id=_vat_account(db, invoice).id, event_id=None, project_id=None,
+        )
+        db.add(tx)
+        db.flush()
+        tx_ids.append(tx.id)
+    if rounding_part:
+        # Rundungsdifferenz des Zahlbetrags (1.19 MW2) anteilig auf «Rundungsdifferenzen», ohne Termin/Projekt
+        tx = FinanceTransaction(
+            account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(rounding_part),
+            description=f"Rundung Rechnung {invoice.number}", transaction_date=paid_on,
+            category_id=_rounding_account(db, invoice).id, event_id=None, project_id=None,
         )
         db.add(tx)
         db.flush()
@@ -869,12 +913,14 @@ def credit_invoice(
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
     when = credit_date or date.today()
     book = _book(db, invoice.tenant_id, invoice.book_id)
+    vat_split, rounding_split = _credit_vat_split(db, invoice, amount_rappen)
     entry_id: int | None = None
     if book.method == "double":
         entry_id = _book_credit(db, invoice, amount_rappen=amount_rappen, when=when, actor_user_id=actor_user_id)
     payment = InvoicePayment(
         tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=amount_rappen, paid_on=when,
         source="credit", ledger_entry_id=entry_id, note=reason.strip(), created_by=actor_user_id,
+        vat_breakdown=vat_split, payable_rounding_rappen=rounding_split,
     )
     db.add(payment)
     db.flush()
@@ -882,6 +928,19 @@ def credit_invoice(
     invoice.updated_by = actor_user_id
     db.flush()
     return payment
+
+
+def _credit_vat_split(db: Session, invoice: Invoice, amount_rappen: int) -> tuple[list[dict] | None, int | None]:
+    """Aufteilung einer Gutschrift auf die Sätze (MWST-Auswertung, 1.19 MW2), kumuliert über die bisherigen
+    Gutschriften - dieselbe Formel wie die Buchung (Steuer gesamt = Steueranteil der Buchung). Ohne MWST: (None, None)."""
+    if invoice.vat_number is None:
+        return None, None
+    before = _settled_rappen(db, invoice.id, credits=True)
+    groups, rounding = invoice_math.split_credit_by_rate(
+        amount_rappen, list(invoice.vat_breakdown or []), int(invoice.payable_rounding_rappen or 0),
+        credited_before_rappen=before,
+    )
+    return groups, rounding
 
 
 def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: date, actor_user_id: int) -> int:
@@ -897,11 +956,12 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
     if invoice.vat_number is not None:
         # kumuliert über die bisherigen Gutschriften (Rundungsreste gleichen sich aus; voll = exakt die Ausstellung)
         before = _settled_rappen(db, invoice.id, credits=True)
-        parts, vat_part = invoice_math.split_with_vat(
-            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
+        parts, vat_part, rounding_part = invoice_math.split_settlement(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), int(invoice.payable_rounding_rappen or 0),
+            settled_before_rappen=before,
         )
     else:
-        parts, vat_part = allocate_rappen(amount_rappen, weights), 0
+        parts, vat_part, rounding_part = allocate_rappen(amount_rappen, weights), 0, 0
     resolved: list[_ResolvedLine] = []
     for account_id, part in zip(order, parts):
         if part == 0:
@@ -916,6 +976,9 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
         )
     if vat_part:
         resolved.append(_vat_line(db, invoice, debit_rappen=max(vat_part, 0), credit_rappen=max(-vat_part, 0)))
+    if rounding_part:
+        # Gutschrift: Rundungsanteil spiegelbildlich (Aufrundung zurück = Soll, Abrundung zurück = Haben)
+        resolved.append(_rounding_line(db, invoice, debit_rappen=max(rounding_part, 0), credit_rappen=max(-rounding_part, 0)))
     resolved.append(
         _ResolvedLine(
             account=receivables, debit_rappen=0, credit_rappen=amount_rappen,
@@ -943,6 +1006,7 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
     if book.method == "double" and invoice.ledger_entry_id is not None:
         _book_credit(db, invoice, amount_rappen=invoice.total_rappen, when=when, actor_user_id=actor_user_id)
     invoice.status = "cancelled"
+    invoice.cancelled_on = when  # Stornodatum (MWST-Auswertung im Zeitraum, 1.19 MW2)
     invoice.cancel_reason = reason.strip()
     invoice.updated_by = actor_user_id
     db.flush()

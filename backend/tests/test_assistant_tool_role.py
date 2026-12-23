@@ -136,7 +136,7 @@ def test_tool_role_cannot_write_app_tables(db):
 # ── Finanzzahlen (1.18, Paket FK, Migration 1780) ──────────────────────────
 
 # Die Werkzeug-Rolle liest NUR die beiden Aggregat-Sichten, nie die Finanz-Basistabellen.
-_FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open")
+_FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_assistant_finance_vat")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
 # (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.

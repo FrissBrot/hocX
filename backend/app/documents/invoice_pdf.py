@@ -50,13 +50,17 @@ _SLIP_LABELS = {
 
 _LETTER_TEXTS = {
     "de": {"title": "Rechnung", "description": "Beschreibung", "quantity": "Menge", "unit": "Einzelpreis",
-           "amount": "Betrag", "total": "Total", "invoice_date": "Rechnungsdatum", "due": "Fällig bis"},
+           "amount": "Betrag", "total": "Total", "invoice_date": "Rechnungsdatum", "due": "Fällig bis",
+           "service_date": "Leistungsdatum"},
     "en": {"title": "Invoice", "description": "Description", "quantity": "Qty", "unit": "Unit price",
-           "amount": "Amount", "total": "Total", "invoice_date": "Invoice date", "due": "Due by"},
+           "amount": "Amount", "total": "Total", "invoice_date": "Invoice date", "due": "Due by",
+           "service_date": "Date of supply"},
     "fr": {"title": "Facture", "description": "Description", "quantity": "Qté", "unit": "Prix unitaire",
-           "amount": "Montant", "total": "Total", "invoice_date": "Date de facture", "due": "Échéance"},
+           "amount": "Montant", "total": "Total", "invoice_date": "Date de facture", "due": "Échéance",
+           "service_date": "Date de la prestation"},
     "it": {"title": "Fattura", "description": "Descrizione", "quantity": "Qtà", "unit": "Prezzo unitario",
-           "amount": "Importo", "total": "Totale", "invoice_date": "Data fattura", "due": "Scadenza"},
+           "amount": "Importo", "total": "Totale", "invoice_date": "Data fattura", "due": "Scadenza",
+           "service_date": "Data della prestazione"},
 }
 
 
@@ -64,16 +68,16 @@ _LETTER_TEXTS = {
 _VAT_TEXTS = {
     "de": {"rate": "MWST", "amount": "Betrag exkl. MWST", "net_total": "Total exkl. MWST",
            "vat_on": "MWST {rate} % auf {net}", "without": "Ohne MWST", "total": "Total inkl. MWST",
-           "number": "MWST-Nr.", "no_rate": "–"},
+           "number": "MWST-Nr.", "no_rate": "–", "rounding": "Rundung auf 5 Rappen"},
     "en": {"rate": "VAT", "amount": "Amount excl. VAT", "net_total": "Total excl. VAT",
            "vat_on": "VAT {rate} % on {net}", "without": "Without VAT", "total": "Total incl. VAT",
-           "number": "VAT no.", "no_rate": "–"},
+           "number": "VAT no.", "no_rate": "–", "rounding": "Rounding to 5 centimes"},
     "fr": {"rate": "TVA", "amount": "Montant hors TVA", "net_total": "Total hors TVA",
            "vat_on": "TVA {rate} % sur {net}", "without": "Sans TVA", "total": "Total TVA incluse",
-           "number": "N° TVA", "no_rate": "–"},
+           "number": "N° TVA", "no_rate": "–", "rounding": "Arrondi à 5 centimes"},
     "it": {"rate": "IVA", "amount": "Importo IVA esclusa", "net_total": "Totale IVA esclusa",
            "vat_on": "IVA {rate} % su {net}", "without": "Senza IVA", "total": "Totale IVA inclusa",
-           "number": "N. IVA", "no_rate": "–"},
+           "number": "N. IVA", "no_rate": "–", "rounding": "Arrotondamento a 5 centesimi"},
 }
 
 
@@ -98,6 +102,10 @@ def _vat_data(invoice: Invoice, lang: str) -> dict | None:
         label = texts["vat_on"].format(rate=_rate_display(int(group["rate_bp"])),
                                        net=f"{invoice.currency} {_amount_display(int(group['net_rappen']))}")
         rows.append({"label": label, "amount": _amount_display(int(group["vat_rappen"]))})
+    rounding = int(invoice.payable_rounding_rappen or 0)
+    if rounding:
+        # Rundung des Zahlbetrags auf 5 Rappen (1.19 MW2) als eigene Zeile vor dem Total (QR = gerundetes Total)
+        rows.append({"label": texts["rounding"], "amount": _signed_amount_display(rounding)})
     return {
         "rate_heading": texts["rate"],
         "amount_heading": texts["amount"],
@@ -117,6 +125,11 @@ def _amount_display(rappen: int) -> str:
     Trenner."""
     whole = f"{rappen // 100:,}".replace(",", " ")
     return f"{whole}.{rappen % 100:02d}"
+
+
+def _signed_amount_display(rappen: int) -> str:
+    """Wie ``_amount_display``, mit Vorzeichen für negative Beträge (Abrundung «-0.02»)."""
+    return f"-{_amount_display(-rappen)}" if rappen < 0 else _amount_display(rappen)
 
 
 def _group_from_right(digits: str, size: int = 5) -> str:
@@ -204,6 +217,9 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
     issue = invoice.issue_date or date.today()
     due = invoice.due_date or issue
     dates_line = f"{texts['invoice_date']}: {issue.strftime('%d.%m.%Y')} · {texts['due']}: {due.strftime('%d.%m.%Y')}"
+    if invoice.service_date is not None:
+        # Leistungsdatum (1.19 MW2, Art. 26 Abs. 2 lit. d MWSTG) nur, wenn gesetzt
+        dates_line += f" · {texts['service_date']}: {invoice.service_date.strftime('%d.%m.%Y')}"
     place_date = f"{creditor.get('town', '')}, {issue.strftime('%d.%m.%Y')}"
 
     return {

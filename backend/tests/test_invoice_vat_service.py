@@ -9,13 +9,14 @@ gemischten Sätzen, Teilzahlungen, Gutschriften und Storno in beiden Buchführun
 from __future__ import annotations
 
 import json
+import uuid
 from contextlib import contextmanager
 from datetime import date, timedelta
 from fractions import Fraction
 
 import pytest
 from fastapi import HTTPException
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
@@ -262,17 +263,19 @@ def test_double_issue_payment_credit_mixed_rates_independent_recalc(db):
     ]
     invoice = _draft(db, admin, lines)
     # Entwurf zeigt schon die Aufstellung (Vorschau)
-    assert invoice.net_rappen == 46_490 and invoice.vat_rappen == 972 + 931 + 130 and invoice.total_rappen == 48_523
+    # Zahlbetrag 485.23 -> 485.25 (Rundung auf 5 Rappen, 1.19 MW2)
+    assert invoice.net_rappen == 46_490 and invoice.vat_rappen == 972 + 931 + 130 and invoice.total_rappen == 48_525
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
     _immediate(db)
     _assert_balanced(db, book.id)
     pairs = [(12_000, 810), (4_990, 260), (24_500, 380), (5_000, None)]
     net, vat = _ref_issue(pairs, 1)
-    assert (invoice.net_rappen, invoice.vat_rappen, invoice.total_rappen) == (net, vat, net + vat) == (46_490, 2_033, 48_523)
+    assert (invoice.net_rappen, invoice.vat_rappen, invoice.total_rappen) == (net, vat, net + vat + 2) == (46_490, 2_033, 48_525)
     assert invoice.vat_number == VAT_NUMBER and invoice.vat_rounding_rappen == 1
     vat_account = invoice.vat_account_id
-    assert _balance(db, _account(db, book.id, "receivables").id) == 48_523
+    assert _balance(db, _account(db, book.id, "receivables").id) == 48_525
     assert _balance(db, vat_account) == -2_033
+    assert _balance(db, invoice.rounding_account_id) == -2
     assert _balance(db, _account(db, book.id, "member_fees").id) == -12_000
     assert _balance(db, _account(db, book.id, "camp_income").id) == -(4_990 + 24_500)
     assert _balance(db, _account(db, book.id, "donations").id) == -5_000
@@ -287,22 +290,25 @@ def test_double_issue_payment_credit_mixed_rates_independent_recalc(db):
     invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=10_000, reason="Rabatt")
     _immediate(db)
     _assert_balanced(db, book.id)
-    expected_vat_back = round(Fraction(10_000 * 2_033, 48_523))  # 418.97… -> 419 (grösster Rest)
+    expected_vat_back = round(Fraction(10_000 * 2_033, 48_525))  # 418.95… -> 419
+    expected_rounding_back = round(Fraction(10_000 * 2, 48_525))  # 0.41 -> 0
     assert _balance(db, vat_account) == -2_033 + expected_vat_back
-    assert _balance(db, _account(db, book.id, "receivables").id) == 48_523 - 20_000 - 10_000
+    assert _balance(db, invoice.rounding_account_id) == -2 + expected_rounding_back
+    assert _balance(db, _account(db, book.id, "receivables").id) == 48_525 - 20_000 - 10_000
     income_total = sum(_balance(db, _account(db, book.id, k).id) for k in ("member_fees", "camp_income", "donations"))
-    assert income_total == -(46_490 - (10_000 - expected_vat_back))
+    assert income_total == -(46_490 - (10_000 - expected_vat_back - expected_rounding_back))
 
     # Rest gutschreiben: Steuer genau 0, Ertrag genau 0, Debitoren 0
-    invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=48_523 - 30_000, reason="Erlass")
+    invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=48_525 - 30_000, reason="Erlass")
     _immediate(db)
     _assert_balanced(db, book.id)
     assert _balance(db, _account(db, book.id, "receivables").id) == 0
     # Netto-Effekt: bezahlt 200.00 brutto, davon Steuer = 2033 - Gutschrift-Steueranteile
     remaining_vat = -_balance(db, vat_account)
     remaining_income = -sum(_balance(db, _account(db, book.id, k).id) for k in ("member_fees", "camp_income", "donations"))
-    assert remaining_vat + remaining_income == 20_000
-    assert abs(Fraction(remaining_vat) - Fraction(20_000 * 2_033, 48_523)) < 2
+    remaining_rounding = -_balance(db, invoice.rounding_account_id)
+    assert remaining_vat + remaining_income + remaining_rounding == 20_000
+    assert abs(Fraction(remaining_vat) - Fraction(20_000 * 2_033, 48_525)) < 2
 
 
 def test_double_cancel_reverses_exactly(db):
@@ -504,9 +510,9 @@ def test_read_model_and_pdf_data(db):
     golden = json.loads((__import__("pathlib").Path(__file__).parent / "golden" / "invoice_vat_pdf_letter.json").read_text(encoding="utf-8"))
     assert data["letter"]["vat"] == golden["vat"]
     assert [line["rate"] for line in data["letter"]["lines"]] == golden["rates"]
-    assert data["letter"]["total"] == "230.92"
-    # QR-Betrag = Brutto-Total
-    assert "\r\n230.92\r\nCHF\r\n" in data["qr_payload"]
+    # Zahlbetrag 230.92 -> 230.90 (Rundung auf 5 Rappen, 1.19 MW2); QR-Betrag = gerundetes Total
+    assert data["letter"]["total"] == "230.90"
+    assert "\r\n230.90\r\nCHF\r\n" in data["qr_payload"]
 
 
 # --- Integritätsjob ----------------------------------------------------------------------------
@@ -547,14 +553,18 @@ _RATE = {None: None, "normal": 810, "reduced": 260, "accommodation": 380}
 def test_property_invariants_random_invoices(db, method, rounding, lines, actions, cancel):
     # Je Beispiel eine eigene Organisation (die Routen committen = Savepoint der Test-Transaktion; kein eigener Savepoint)
     _PROP_COUNTER[0] += 1
-    tenant, bank, book, admin = _setup(db, f"MW Prop {_PROP_COUNTER[0]}", method=method, rounding=rounding)
+    # eindeutiger Name auch bei Wiederholungen durch Hypothesis (Replay nach einem Fund)
+    tenant, bank, book, admin = _setup(db, f"MW Prop {_PROP_COUNTER[0]} {uuid.uuid4().hex[:8]}", method=method, rounding=rounding)
     if method == "cashbook":
         actions = [a for a in actions if a[0] == "pay"]
+    net_ref, vat_ref = _ref_issue([(unit, _RATE[code]) for unit, code, _ in lines], rounding)
+    assume(net_ref + vat_ref >= 3)  # Zahlbetrag 0.00 (0.01/0.02 abgerundet) ist keine Rechnung
     invoice = _draft(db, admin, [_line(db, book, unit, code, key=key) for unit, code, key in lines])
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
     _immediate(db)
     net, vat = _ref_issue([(unit, _RATE[code]) for unit, code, _ in lines], rounding)
-    assert (invoice.net_rappen, invoice.vat_rappen, invoice.total_rappen) == (net, vat, net + vat)
+    payable = int(Fraction(net + vat, 5) + Fraction(1, 2)) * 5  # unabhängig: auf 5 Rappen, Hälfte auf
+    assert (invoice.net_rappen, invoice.vat_rappen, invoice.total_rappen) == (net, vat, payable)
     bank_public = db.scalar(select(FinanceAccount.public_id).where(FinanceAccount.id == bank.id))
     if cancel and not actions and method == "double":
         invoice_service.cancel_invoice(db, invoice, actor_user_id=admin.user_id, reason="Test")
@@ -576,6 +586,9 @@ def test_property_invariants_random_invoices(db, method, rounding, lines, action
     assert _money_balance(db, bank.id) == _cashbook_balance(db, bank.id)
     tax = -_balance(db, invoice.vat_account_id)
     income = -sum(_balance(db, _account(db, book.id, k).id) for k in ("member_fees", "donations"))
+    # Rundung des Zahlbetrags (1.19 MW2) auf «Rundungsdifferenzen»
+    rnd = -_balance(db, invoice.rounding_account_id) if invoice.rounding_account_id else 0
+    income += rnd
     if method == "double":
         receivables = _balance(db, _account(db, book.id, "receivables").id)
         assert receivables == (0 if invoice.status == "cancelled" else invoice.total_rappen - settled)
@@ -586,7 +599,8 @@ def test_property_invariants_random_invoices(db, method, rounding, lines, action
         paid = _money_balance(db, bank.id)
         assert tax + income == paid
         if paid == invoice.total_rappen:
-            assert tax == invoice.vat_rappen and income == invoice.net_rappen
+            assert tax == invoice.vat_rappen and income - rnd == invoice.net_rappen
+            assert rnd == invoice.payable_rounding_rappen
     assert invoice_vat_service.check_tenant(db, tenant.id) == 0
 
 
@@ -607,9 +621,10 @@ def test_pdf_renders_vat_block_and_gross_qr_amount(db):
     content = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
     flat = " ".join(content.split())
     for expected in ("MWST-Nr. CHE-123.456.788 MWST", "Total exkl. MWST", "MWST 8.1 % auf CHF 120.00", "MWST 2.6 % auf CHF 49.90",
-                     "Total inkl. MWST", "180.92"):
+                     "Rundung auf 5 Rappen", "-0.02", "Total inkl. MWST", "180.90"):
         assert expected in flat, expected
-    assert "\r\n180.92\r\nCHF\r\n" in invoice_pdf.build_payload(invoice)
+    # 180.92 -> 180.90 (1.19 MW2): QR-Betrag = gerundetes Total
+    assert "\r\n180.90\r\nCHF\r\n" in invoice_pdf.build_payload(invoice)
 
 
 def test_second_book_without_vat_unaffected(db):
@@ -639,19 +654,20 @@ def test_second_book_without_vat_unaffected(db):
 
 def test_partial_credits_and_payments_sum_exactly(db):
     """Befund der unabhängigen Prüfung: Teilbeträge werden kumuliert aufgeteilt - drei Gutschriften (doppelt) bzw.
-    drei Zahlungen (Kassenbuch) à 18.09 auf 54.27 (netto 50.20, MWST 4.07) ergeben genau 4.07 Steuer und 50.20 Ertrag."""
+    drei Zahlungen (Kassenbuch) 18.09 + 18.08 + 18.08 auf 54.25 (netto 50.20, MWST 4.07, Rundung −0.02) ergeben genau
+    4.07 Steuer, 50.20 Ertrag und −0.02 Rundung."""
     for method in ("double", "cashbook"):
         tenant, bank, book, admin = _setup(db, f"MW Kumuliert {method}", method=method)
         invoice = _draft(db, admin, [_line(db, book, 5_020, "normal")])
         invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
         _immediate(db)
-        assert (invoice.vat_rappen, invoice.total_rappen) == (407, 5_427)
+        assert (invoice.vat_rappen, invoice.payable_rounding_rappen, invoice.total_rappen) == (407, -2, 5_425)
         bank_public = db.scalar(select(FinanceAccount.public_id).where(FinanceAccount.id == bank.id))
-        for _ in range(3):
+        for amount in (1_809, 1_808, 1_808):
             if method == "double":
-                invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=1_809, reason="Teil")
+                invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, reason="Teil")
             else:
-                invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=1_809, paid_on=TODAY,
+                invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=TODAY,
                                             finance_account_public_id=bank_public)
         _immediate(db)
         _assert_balanced(db, book.id)
@@ -659,5 +675,7 @@ def test_partial_credits_and_payments_sum_exactly(db):
         income = _balance(db, _account(db, book.id, "member_fees").id)
         if method == "double":
             assert (tax, income) == (0, 0)  # vollständig gutgeschrieben
+            assert _balance(db, invoice.rounding_account_id) == 0
         else:
             assert (tax, income) == (-407, -5_020)
+            assert _balance(db, invoice.rounding_account_id) == 2  # Abrundung = Soll

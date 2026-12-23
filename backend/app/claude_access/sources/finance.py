@@ -110,3 +110,47 @@ def finance_open(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = None
         )
         for row in rows
     ]
+
+
+# --- MWST je Satz und Monat (1.19 MW2, Sicht v_assistant_finance_vat aus Migration 2060) ------------------------
+
+@dataclass(frozen=True)
+class VatRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    month: str  # JJJJ-MM-01
+    rate_bp: int | None
+    invoiced_net_rappen: int
+    invoiced_vat_rappen: int
+    credited_net_rappen: int
+    credited_vat_rappen: int
+    invoice_count: int
+
+
+_VAT_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, month, rate_bp, invoiced_net_rappen, invoiced_vat_rappen,
+           credited_net_rappen, credited_vat_rappen, invoice_count
+    FROM public.v_assistant_finance_vat
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+      AND month >= CAST(:month_from AS date) AND month <= CAST(:month_to AS date)
+    ORDER BY book_name, month, rate_bp DESC NULLS LAST
+    """
+)
+
+
+def finance_vat(db: Session, ctx: ToolContext, *, book: uuid.UUID | None, month_from, month_to) -> list[VatRow]:
+    """MWST je (Buch, Monat, Satz) im Monatsbereich [``month_from``, ``month_to``] (je erster Tag des Monats). Die
+    Sicht scopt selbst auf den gebundenen Mandanten; nur Aggregate, keine Rechnungen/Personen."""
+    rows = db.execute(_VAT_SQL, {"book": book, "month_from": month_from, "month_to": month_to}).mappings().all()
+    return [
+        VatRow(
+            book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+            month=row["month"].isoformat(), rate_bp=None if row["rate_bp"] is None else int(row["rate_bp"]),
+            invoiced_net_rappen=int(row["invoiced_net_rappen"]), invoiced_vat_rappen=int(row["invoiced_vat_rappen"]),
+            credited_net_rappen=int(row["credited_net_rappen"]), credited_vat_rappen=int(row["credited_vat_rappen"]),
+            invoice_count=int(row["invoice_count"]),
+        )
+        for row in rows
+    ]

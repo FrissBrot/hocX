@@ -3451,6 +3451,13 @@ class Invoice(Base):
     net_rappen: Mapped[int | None] = mapped_column(BigInteger)
     vat_rappen: Mapped[int | None] = mapped_column(BigInteger)
     vat_breakdown: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))  # None = SQL NULL
+    # MWST-Nachgang (1.19 MW2, 2060): Leistungsdatum (bestimmt den Satz, sonst Rechnungsdatum), Rundung des Zahlbetrags
+    # auf 5 Rappen (−2…+2; total = netto + steuer + rundung, ck_invoice_vat) mit Konto «Rundungsdifferenzen» und
+    # Stornodatum. Nach dem Ausstellen eingefroren (HX006; cancelled_on nur beim Storno).
+    service_date: Mapped[date | None] = mapped_column(Date)
+    payable_rounding_rappen: Mapped[int | None] = mapped_column(SmallInteger)
+    rounding_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
+    cancelled_on: Mapped[date | None] = mapped_column(Date)
 
 
 class InvoiceLine(Base):
@@ -3514,6 +3521,10 @@ class InvoicePayment(Base):
     auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     reversed_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_payment.id"))
     note: Mapped[str | None] = mapped_column(Text)
+    # Gutschrift auf MWST-Rechnung (1.19 MW2, 2060): Aufteilung je Satz [{rate_bp, net_rappen, vat_rappen}] und
+    # Rundungsanteil; Summe = amount_rappen (Trigger hocx_invoice_payment_vat_check), danach fest.
+    vat_breakdown: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
+    payable_rounding_rappen: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 

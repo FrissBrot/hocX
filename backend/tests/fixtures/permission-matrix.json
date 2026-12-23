@@ -2541,6 +2541,15 @@
         "kassier"
       ]
     },
+    "GET /api/finance/invoices/vat-report": {
+      "handler": "finance_invoices.get_vat_report",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "GET /api/finance/invoices/{invoice_id}": {
       "handler": "finance_invoices.get_invoice",
       "allowed": [

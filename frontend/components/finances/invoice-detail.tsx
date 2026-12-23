@@ -263,6 +263,12 @@ export function InvoiceDetail({
                 <dt>{t("invoices.dueDate")}</dt>
                 <dd className="num">{invoice.due_date ? formatDate(invoice.due_date) : "–"}</dd>
               </div>
+              {invoice.service_date ? (
+                <div>
+                  <dt>{t("invoices.serviceDate")}</dt>
+                  <dd className="num">{formatDate(invoice.service_date)}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt>{t("invoices.reference")}</dt>
                 <dd className="num">{invoice.reference ?? "–"}</dd>
@@ -313,6 +319,12 @@ export function InvoiceDetail({
                   <td className="num num-end">{money(group.rate_bp === null ? group.net_rappen : group.vat_rappen)}</td>
                 </tr>
               ))}
+              {vat.payable_rounding_rappen ? (
+                <tr>
+                  <td colSpan={4}>{t("invoices.vat.payableRounding")}</td>
+                  <td className="num num-end">{money(vat.payable_rounding_rappen)}</td>
+                </tr>
+              ) : null}
             </>
           ) : null}
           <tr className="finance-report-total">

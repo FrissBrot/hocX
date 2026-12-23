@@ -3144,6 +3144,32 @@ export type InvoiceSummary = {
   paid_rappen: number;
   all_count: number;
   status_counts: Partial<Record<InvoiceStatus, number>>;
+  /** MWST-Auswertung anbieten (1.19): Buch MWST-pflichtig oder mit ausgestellten MWST-Rechnungen. */
+  vat_report_available?: boolean;
+};
+
+/** MWST je Satz im Zeitraum (1.19): Rechnungen nach Rechnungsdatum, Gutschriften/Storno nach ihrem Datum. */
+export type VatReportRow = {
+  rate_bp: number | null;
+  invoiced_net_rappen: number;
+  invoiced_vat_rappen: number;
+  credited_net_rappen: number;
+  credited_vat_rappen: number;
+  net_rappen: number;
+  vat_rappen: number;
+};
+
+export type VatReport = {
+  book_id: string;
+  currency: string;
+  date_from: string;
+  date_to: string;
+  rows: VatReportRow[];
+  net_rappen: number;
+  vat_rappen: number;
+  total_rappen: number;
+  invoice_count: number;
+  credit_count: number;
 };
 
 /** Wählbare Empfängerperson im Rechnungs-Editor (nur Name + Ja/Nein-Merkmale, keine Kontaktdaten). */
@@ -3244,6 +3270,8 @@ export type InvoiceVat = {
   net_rappen: number;
   vat_rappen: number;
   groups: { rate_bp: number | null; net_rappen: number; vat_rappen: number }[];
+  /** Rundung des Zahlbetrags auf 5 Rappen (1.19, −2…+2): Total = Netto + Steuer + Rundung. */
+  payable_rounding_rappen?: number;
 };
 
 export type InvoicePayment = {
@@ -3285,6 +3313,8 @@ export type InvoiceRead = {
   issue_date: string | null;
   due_date: string | null;
   draft_issue_date: string | null;
+  /** Leistungsdatum (1.19): bestimmt bei MWST den Satz; null = Rechnungsdatum. */
+  service_date?: string | null;
   reference: string | null;
   reference_type: InvoiceReferenceType;
   message: string | null;
