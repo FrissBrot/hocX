@@ -10,6 +10,8 @@ export const HELP_TARGETS = {
   "protocols.block.people": { kind: "action", route: "/protocols" },
   "protocols.close_check": { kind: "action", route: "/protocols" },
   "events": { kind: "page", route: "/events" },
+  "events.import": { kind: "action", route: "/events" },
+  "events.import_batches": { kind: "action", route: "/events" },
   "events.attendance.rsvp": { kind: "action", route: "/" },
   "agenda": { kind: "page", route: "/agenda" },
   "todos": { kind: "page", route: "/todos" },

@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Iterable
 from datetime import date, datetime, time
 from io import StringIO
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -19,10 +20,14 @@ from app.schemas.protocol import ProtocolCycleInfo
 from app.services import event_attendance_service, public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
 from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
-from app.services.event_visibility import EventReadScope
+from app.services.event_visibility import EventReadScope, event_read_scope
+from app.services import event_import_batch_service, event_import_review
 from app.services import event_table_format as table_format
 from app.services import import_matching
 from app.services.tabular_import import MAX_CELL_CHARS, TabularData
+
+if TYPE_CHECKING:
+    from app.core.security import CurrentUser
 
 
 def swiss_today() -> date:
@@ -588,6 +593,7 @@ class EventService:
         tenant_id: int | None = None,
         people_allowed: bool = False,
         contacts_allowed: bool = False,
+        scope: EventReadScope | None = None,
     ) -> dict:
         reader = self._open_csv_reader(csv_text)
         if reader is None:
@@ -596,7 +602,7 @@ class EventService:
         fieldnames = [name for name in reader.fieldnames if name is not None]
         resolved_map = table_format.resolve_columns(fieldnames, context["aliases"], column_map)
         rows = self._parse_csv_rows(reader, resolved_map, context)
-        return self._preview_result(fieldnames, resolved_map, rows)
+        return self._preview_result(db, fieldnames, resolved_map, rows, scope=scope)
 
     def preview_table(
         self,
@@ -607,21 +613,34 @@ class EventService:
         tenant_id: int | None = None,
         people_allowed: bool = False,
         contacts_allowed: bool = False,
+        scope: EventReadScope | None = None,
     ) -> dict:
-        """Vorschau aus einer XLSX-Tabelle (tabular_import.py), gleiche Prüfungen wie preview_csv."""
+        """Vorschau aus einer Tabelle (XLSX über tabular_import.py oder geprüfte Zeilen), gleiche Prüfungen wie preview_csv."""
         context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
         resolved_map = table_format.resolve_columns(table.headers, context["aliases"], column_map)
         rows = self._parse_table_rows(table, resolved_map, context)
-        return self._preview_result(table.headers, resolved_map, rows)
+        return self._preview_result(db, table.headers, resolved_map, rows, scope=scope)
 
-    def _preview_result(self, fieldnames: list[str], resolved_map: dict[str, str], rows: list[dict]) -> dict:
+    def _preview_result(
+        self, db: Session, fieldnames: list[str], resolved_map: dict[str, str], rows: list[dict], *, scope: EventReadScope | None = None,
+    ) -> dict:
+        """Ergebnis der Vorschau. Mit ``scope`` (Route, Person) zusätzlich Status, Dubletten und Tag-/Ortsabgleich
+        gegen den Bestand, den die Person sieht (1.19 I1, event_import_review.py)."""
         error_count = sum(1 for row in rows if row["error"])
+        extras = (
+            event_import_review.review_rows(db, rows, scope=scope)
+            if scope is not None else {"new_tags": [], "known_tags": [], "duplicate_count": 0}
+        )
+        if scope is None:
+            for row in rows:
+                row["status"] = "error" if row["error"] else "ready"
         return {
             "detected_columns": fieldnames,
             "resolved_map": resolved_map,
             "rows": rows,
             "valid_count": len(rows) - error_count,
             "error_count": error_count,
+            **extras,
         }
 
     def import_csv(
@@ -633,15 +652,16 @@ class EventService:
         column_map: dict[str, str] | None = None,
         people_allowed: bool = False,
         contacts_allowed: bool = False,
-    ) -> list[Event]:
+        **import_kwargs,
+    ) -> ImportedEvents:
         reader = self._open_csv_reader(csv_text)
         if reader is None:
-            return []
+            return ImportedEvents()
         context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
         fieldnames = [name for name in reader.fieldnames if name is not None]
         resolved_map = table_format.resolve_columns(fieldnames, context["aliases"], column_map)
         rows = self._parse_csv_rows(reader, resolved_map, context)
-        return self._import_parsed_rows(db, rows, tenant_id=tenant_id)
+        return self._import_parsed_rows(db, rows, tenant_id=tenant_id, **import_kwargs)
 
     def import_table(
         self,
@@ -652,12 +672,13 @@ class EventService:
         column_map: dict[str, str] | None = None,
         people_allowed: bool = False,
         contacts_allowed: bool = False,
-    ) -> list[Event]:
-        """Import aus einer XLSX-Tabelle (tabular_import.py), gleiche Prüfungen wie import_csv."""
+        **import_kwargs,
+    ) -> ImportedEvents:
+        """Import aus einer Tabelle (XLSX über tabular_import.py oder geprüfte Zeilen), gleiche Prüfungen wie import_csv."""
         context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
         resolved_map = table_format.resolve_columns(table.headers, context["aliases"], column_map)
         rows = self._parse_table_rows(table, resolved_map, context)
-        return self._import_parsed_rows(db, rows, tenant_id=tenant_id)
+        return self._import_parsed_rows(db, rows, tenant_id=tenant_id, **import_kwargs)
 
     def _parse_table_rows(self, table: TabularData, resolved_map: dict[str, str], context: dict) -> list[dict]:
         if any("\x00" in cell for row in table.rows for cell in row):
@@ -666,12 +687,35 @@ class EventService:
             table.as_dicts(), resolved_map, context, start=table.header_row + 1, cell_limit=MAX_CELL_CHARS
         )
 
-    def _import_parsed_rows(self, db: Session, rows: list[dict], *, tenant_id: int) -> list[Event]:
+    def _import_parsed_rows(
+        self,
+        db: Session,
+        rows: list[dict],
+        *,
+        tenant_id: int,
+        user: CurrentUser | None = None,
+        options: event_import_review.EventImportOptions | None = None,
+        source: str = "file",
+        file_format: str | None = None,
+    ) -> ImportedEvents:
+        """Legt die Zeilen an. Mit ``user`` (Route): Auswahl und Entscheidungen (E8, E10, erneute
+        Dublettenprüfung), Stapel und Audit ``event.imported`` in derselben Transaktion (1.19 I1).
+        Ohne ``user`` wie bisher: alle Zeilen, eine fehlerhafte bricht ab, kein Stapel."""
         category_id = self.repository.category_id_by_code(db, "other")
         if category_id is None:
             raise ValueError("Default event category missing")
 
+        result = ImportedEvents()
+        if user is not None:
+            selection = event_import_review.apply_selection(db, rows, options, scope=event_read_scope(user))
+            rows = selection.rows
+            result.skipped_count = selection.skipped_rows
+            result.skipped_duplicate_rows = selection.skipped_duplicate_rows
         lock_cycle_assignments(db, tenant_id, exclusive=False)
+        batch = None
+        if user is not None and rows:
+            batch = event_import_batch_service.create_batch(db, user, source=source)
+            result.batch_public_id = batch.public_id
         created: list[Event] = []
         for row in rows:
             if row["error"]:
@@ -701,11 +745,12 @@ class EventService:
                 spezial_count3=values.get("spezial_count3"),
                 **{field: row["people_ids"].get(field) or [] for field in table_format.PEOPLE_FIELDS},
             )
+            event.import_batch_id = batch.id if batch is not None else None
             db.add(event)
             created.append(event)
 
         if not created:
-            return []
+            return result
 
         try:
             db.flush()
@@ -713,13 +758,18 @@ class EventService:
             # importierte Termine in Zyklusfiltern von Protokollen, Abgaben und Fotoalben.
             for event in created:
                 self._apply_default_cycle_assignments(db, event.id, event.event_date, tenant_id=tenant_id)
+            if batch is not None and user is not None:
+                event_import_batch_service.finish_batch(
+                    db, user, batch, created=len(created), skipped=result.skipped_count, file_format=file_format,
+                )
         except Exception:
             db.rollback()
             raise
         db.commit()
         for event in created:
             db.refresh(event)
-        return created
+        result.extend(created)
+        return result
 
     def _open_csv_reader(self, csv_text: str) -> csv.DictReader | None:
         normalized = csv_text.lstrip("﻿").strip()
@@ -1041,6 +1091,16 @@ class EventService:
                 max=EVENT_PARTICIPANT_COUNT_MAX,
             )
         return count
+
+
+class ImportedEvents(list):
+    """Angelegte Termine eines Imports (Liste wie bisher) plus Stapel und Auslassungen (1.19 I1)."""
+
+    def __init__(self, *args) -> None:
+        super().__init__(*args)
+        self.batch_public_id = None
+        self.skipped_count = 0
+        self.skipped_duplicate_rows: list[int] = []
 
 
 def _time_or_none(value: str | None) -> time | None:

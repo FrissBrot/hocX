@@ -125,8 +125,8 @@ export function EventsStep({ ctx }: SetupStepProps) {
         <EventImportDialog
           open
           onClose={() => setImportOpen(false)}
-          onImported={(events) => {
-            setImported((current) => current + events.length);
+          onImported={(result) => {
+            setImported((current) => current + result.created_count);
             setImportOpen(false);
           }}
         />

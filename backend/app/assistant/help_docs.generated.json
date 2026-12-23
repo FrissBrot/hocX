@@ -4777,7 +4777,7 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": "sen, mehrere mit ; getrennt. · \n · Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 · Wie die Spezialfelder im Termin. · \n- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter\n Rollen und Zusatzfelder benannt habt; ausgeblendete Spezialfelder\n fehlen.\n- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,\n Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du\n die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.\n- Personen werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder\n E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder\n mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen\n ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem\n Recht «E-Mail-Adressen ansehen».\n- Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig\n sind.\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der",
+   "text": "sen, mehrere mit ; getrennt. · \n · Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 · Wie die Spezialfelder im Termin. · \n- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter\n Rollen und Zusatzfelder benannt habt; ausgeblendete Spezialfelder\n fehlen.\n- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,\n Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du\n die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.\n- Personen werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder\n E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder\n mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen\n ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem\n Recht «E-Mail-Adressen ansehen».\n- Die Vorschau zeigt jede Zeile mit Status: Gültig, mit Fehler oder Gibt es schon. In der\n Spalte Übernehmen wählst du, welche Zeilen angelegt werden. Gewählt sind zuerst alle gültigen\n Zeilen; Zeilen mit Fehler lassen sich nicht wählen. Unten steh",
    "part": 1
   },
   {
@@ -4786,11 +4786,29 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": " Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- hocX prüft keine Duplikate: Wer dieselbe Datei zweimal importiert, hat die Termine\n doppelt.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+   "text": "t, wie viele gewählt sind und wie\n viele ausgelassen werden. Lässt du Zeilen aus, fragt hocX vor dem Anlegen nach\n («… Termine anlegen · … Zeilen werden ausgelassen»).\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- Gibt es schon: Hat ein bestehender Termin, den du siehst, dasselbe Startdatum und denselben\n oder einen sehr ähnlichen Titel, ist die Zeile abgewählt («Gibt es schon: …»). Dasselbe gilt für\n eine Zeile, die weiter oben in derselben Datei schon vorkommt («Wie Zeile …»). Du kannst sie\n trotzdem wählen. Beim Übernehmen prüft hocX nochmals: ist ein Termin inzwischen entstanden, wird\n die Zeile ausgelassen und gemeldet.\n- Neue Tags legt der Import nur nach Rückfrage an: Unter Vor dem Übernehmen steht jeder\n Tag, den es noch nicht gibt («‹Biber› gibt es noch nicht»), mit der Wahl Neu anlegen,\n Zuordnen zu ‹…› (bestehender Tag) oder Leer lassen. Ein Tag, der sich nur in Gross- und\n Kleinschreibung unterscheidet, wird in der bestehenden Schreibweise übernommen.\n- Orte bleiben ",
    "part": 2
   },
   {
-   "id": "termine#ansicht#12",
+   "id": "termine#csv-import#12",
+   "page": "benutzer/termine/",
+   "anchor": "csv-import",
+   "page_title": "Termine",
+   "heading": "Import und Export (CSV/Excel)",
+   "text": "freier Text. Entspricht ein Ort bis auf Schreibweise einem Ort, den es schon\n gibt, zeigt die Vorschau «Vorschlag: …»; mit Schreibweise bestehender Orte übernehmen (an)\n wird der bestehende Ort eingetragen. Neue Orte legt der Import nicht an.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+   "part": 3
+  },
+  {
+   "id": "termine#import-rueckgaengig#13",
+   "page": "benutzer/termine/",
+   "anchor": "import-rueckgaengig",
+   "page_title": "Termine",
+   "heading": "Import rückgängig machen",
+   "text": "Jeder Import wird als Ganzes festgehalten (wer, wann, wie viele Termine, im Protokoll ohne\nInhalte). Nach dem Import bietet die Meldung Rückgängig an; später findest du alle Importe im\nImport-Dialog unter Frühere Importe (Datum, Person, Herkunft, Anzahl, Status).\n- Rückgängig geht 30 Tage lang und einmal je Import. hocX zeigt vorher, wie viele Termine\n gelöscht werden.\n- Gelöscht werden nur Termine, die seither nicht geändert und nicht verknüpft wurden. Ein\n Termin bleibt, wenn er bearbeitet wurde, ein Protokoll, eine Abgabe, Anmeldungen, ein Budget,\n eine Rechnung oder Buchung, einen Listeneintrag oder ein von Hand zugeordnetes Foto hat; die\n Rückfrage zählt diese Termine auf. Automatisch nach Datum zugeordnete Fotos lösen sich einfach.\n- Rückgängig machen darf, wer Termine bearbeiten darf.",
+   "part": 0
+  },
+  {
+   "id": "termine#ansicht#14",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -4799,7 +4817,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#13",
+   "id": "termine#rollen-und-zusatzfelder#15",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -4808,7 +4826,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#14",
+   "id": "termine#anwesenheit#16",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4817,7 +4835,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#15",
+   "id": "termine#anwesenheit#17",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4826,7 +4844,7 @@
    "part": 1
   },
   {
-   "id": "termine#anwesenheit#16",
+   "id": "termine#anwesenheit#18",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4835,7 +4853,7 @@
    "part": 2
   },
   {
-   "id": "termine#anwesenheit#17",
+   "id": "termine#anwesenheit#19",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4844,7 +4862,7 @@
    "part": 3
   },
   {
-   "id": "termine#abmelden#18",
+   "id": "termine#abmelden#20",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4853,7 +4871,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#19",
+   "id": "termine#abmelden#21",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4862,7 +4880,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#20",
+   "id": "termine#ferien-feiertage#22",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -4871,7 +4889,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#21",
+   "id": "termine#mobil#23",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

@@ -282,6 +282,22 @@ class EventImportPreviewRow(BaseModel):
     # Übersetzbarer Fehler-Code (Frontend events.csvErrors.<code>) mit Parametern, z. B. {"row": 3}.
     error_code: str | None = None
     error_params: dict[str, str | int] | None = None
+    # 1.19 I1 (event_import_review.py): ready | error | duplicate
+    status: str = "ready"
+    # Gibt es schon: {"kind": "existing", "event_id", "title", "event_date"} oder {"kind": "file", "row_number"}
+    duplicate: dict[str, str | int] | None = None
+    # Schreibweise eines bestehenden Orts (E10, Vorschlag, nie still ersetzt)
+    location_suggestion: str | None = None
+    # Tag gibt es noch nicht: braucht beim Übernehmen eine Entscheidung (EventImportOptions.tag_decisions)
+    tag_new: bool = False
+    # Schlüssel der Entscheidung (EventImportPreview.new_tags[].key)
+    tag_key: str | None = None
+
+
+class EventImportNewTag(BaseModel):
+    key: str
+    value: str
+    count: int
 
 
 class EventImportPreview(BaseModel):
@@ -290,3 +306,59 @@ class EventImportPreview(BaseModel):
     rows: list[EventImportPreviewRow]
     valid_count: int
     error_count: int
+    duplicate_count: int = 0
+    new_tags: list[EventImportNewTag] = []
+    # Bestehende Tags (Auswahl «Zuordnen zu …»), nur aus Terminen, die die Person sieht
+    known_tags: list[str] = []
+
+
+class EventImportResult(BaseModel):
+    """Ergebnis eines Imports (1.19 I1): angelegte Termine, Stapel für «Rückgängig», Auslassungen."""
+
+    batch_id: uuid.UUID | None = None
+    created_count: int
+    skipped_count: int = 0
+    # Gewählte Zeilen, die es inzwischen schon gibt (erneute Prüfung beim Übernehmen)
+    skipped_duplicate_rows: list[int] = []
+    events: list[EventRead] = []
+
+
+class ImportBatchRead(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    created_by_name: str | None = None
+    source: str
+    created_count: int
+    skipped_count: int
+    # active | undone | expired
+    status: str
+    undone_at: datetime | None = None
+    undone_count: int | None = None
+    kept_count: int | None = None
+    undo_until: datetime
+
+
+class ImportBatchKeptEvent(BaseModel):
+    id: uuid.UUID
+    title: str
+    event_date: date
+    # changed | linked
+    reason: str
+
+
+class ImportBatchUndoPreview(BaseModel):
+    status: str
+    created_at: datetime
+    delete_count: int
+    kept_count: int
+    kept: list[ImportBatchKeptEvent] = []
+    kept_hidden_count: int = 0
+
+
+class ImportBatchUndoResult(BaseModel):
+    deleted_count: int
+    # Gelöschte Termine (für die Terminliste der Oberfläche)
+    deleted_ids: list[uuid.UUID] = []
+    kept_count: int
+    kept: list[ImportBatchKeptEvent] = []
+    kept_hidden_count: int = 0

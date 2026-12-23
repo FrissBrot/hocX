@@ -49,6 +49,20 @@
         "fr": "Les organisations assujetties à la TVA peuvent l’indiquer sur leurs factures : taux par position, impôt par taux, total et numéro TVA, avec écriture sur un compte d’impôt. Le taux suit la date de la prestation, le montant est arrondi à 5 centimes et un aperçu montre la TVA par taux par trimestre, semestre ou période libre. hocX n’établit pas de décompte TVA.",
         "it": "Le organizzazioni assoggettate all’IVA possono indicarla sulle fatture: aliquota per posizione, imposta per aliquota, totale e numero IVA, con registrazione su un conto d’imposta. L’aliquota segue la data della prestazione, l’importo è arrotondato a 5 centesimi e una panoramica mostra l’IVA per trimestre, semestre o periodo libero. hocX non allestisce il rendiconto IVA."
       }
+    },
+    {
+      "title": {
+        "de": "Termine importieren mit Auswahl und Rückgängig",
+        "en": "Event import with selection and undo",
+        "fr": "Import d'événements avec sélection et annulation",
+        "it": "Importazione di eventi con selezione e annullamento"
+      },
+      "text": {
+        "de": "Beim Import einer Terminliste wählt man die Zeilen selbst aus. hocX erkennt Termine, die es schon gibt, fragt vor neuen Tags nach und schlägt die Schreibweise bestehender Orte vor. Ein Import lässt sich 30 Tage lang rückgängig machen; geänderte oder verknüpfte Termine bleiben.",
+        "en": "When importing a list of events you choose the rows yourself. hocX detects events that already exist, asks before creating new tags and suggests the spelling of existing locations. An import can be undone for 30 days; changed or linked events are kept.",
+        "fr": "Lors de l'import d'une liste d'événements, on choisit soi-même les lignes. hocX reconnaît les événements qui existent déjà, demande avant de créer de nouveaux tags et propose l'orthographe des lieux existants. Un import peut être annulé pendant 30 jours ; les événements modifiés ou liés sont conservés.",
+        "it": "Importando un elenco di eventi si scelgono le righe. hocX riconosce gli eventi già esistenti, chiede prima di creare nuovi tag e propone la grafia dei luoghi esistenti. Un'importazione si può annullare per 30 giorni; gli eventi modificati o collegati restano."
+      }
     }
   ]
 }

@@ -436,3 +436,8 @@ __all__ += ["Project", "ProjectType"]
 from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings  # noqa: E402 - Zeiterfassung, Migration 2010_time_tracking
 
 __all__ += ["ActivityRate", "ActivityType", "TimeEntry", "TimePeriodLock", "TimeSettings"]
+
+
+from app.models.import_batch_entities import ImportBatch  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
+
+__all__ += ["ImportBatch"]
