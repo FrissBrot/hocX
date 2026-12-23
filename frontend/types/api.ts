@@ -4016,7 +4016,7 @@ export type FinanceTransaction = {
   running_balance: number | null;
   /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse, abgeschlossenes Protokoll,
    * abgeschlossenes Geschäftsjahr (1.13, nur noch Storno), storniert bzw. selbst ein Storno. */
-  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | "transfer_leg" | null;
+  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | "transfer_leg" | "supplier_invoice_payment" | null;
   /** Person der Busse, Protokollnummer bzw. Geschäftsjahr. */
   locked_detail?: string | null;
   /** 1.13: Betrag in Rappen (ganzzahlig). */

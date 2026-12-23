@@ -66,7 +66,9 @@ export function financeTabs(
  */
 export function financeTabsForSession(t: TFunc, session: FeatureSession): RouteTab[] {
   const accounting = featureAccess(session, "accounting") !== "none";
-  return financeTabs(t, finesEnabled(session), accounting, featureAccess(session, "invoicing") !== "none", accounting);
+  // Lieferantenrechnungen (1.19 GP6): Features finance + business_partners, wie InvoicingProvider
+  const suppliers = featureAccess(session, "finance") !== "none" && featureAccess(session, "business_partners") !== "none";
+  return financeTabs(t, finesEnabled(session), accounting, featureAccess(session, "invoicing") !== "none", accounting, suppliers);
 }
 
 // Konfiguration ist in drei Bereiche geteilt, je mit eigenem Eintrag in der Seitenleiste
