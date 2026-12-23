@@ -2194,11 +2194,20 @@
    "anchor": "suchen-ctrlk-k",
    "page_title": "Erste Schritte",
    "heading": "Suchen (Ctrl+K / ⌘K)",
-   "text": "Mit Ctrl+K (Mac: ⌘K) oder der Lupe in der Kopfleiste öffnet sich die Suche, man kann\nsofort lostippen. Sie findet:\n- Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,\n- einzelne Einstellungen, z. B. «Name der Organisation», «Löschfristen» oder «Tarif je Person».\n Ein Klick springt direkt in den passenden Abschnitt,\n- Rollen, auch die Standardrollen über ihren Namen,\n- Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,\n- Personen und Dateien,\n- Wörter im Inhalt von Dateien (Gruppe Im Dateiinhalt, mit kurzem Auszug): der Text von PDFs,\n Office- und Textdateien sowie der erkannte Text in gescannten PDFs und in Bildern aus Dateien und\n Abgaben. Es genügt der Wortanfang ab drei Buchstaben («rech» findet «Rechnung»); bei mehreren Wörtern müssen alle\n vorkommen. Fotos der Galerie werden nicht nach Text durchsucht.\nEs erscheint nur, was man mit den eigenen Rechten auch öffnen darf. Auf Seiten mit einer Liste\nsucht Ctrl+F (⌘F) direkt in dieser Liste.",
+   "text": "Mit Ctrl+K (Mac: ⌘K) oder der Lupe in der Kopfleiste öffnet sich die Suche, man kann\nsofort lostippen. Sie findet:\n- Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,\n- einzelne Einstellungen, also Abschnitte, Felder und Schalter, z. B. «IBAN», «UID / Handelsregister»,\n «Sprache», «Zweiter Faktor», «Passkey hinzufügen», «Verlauf» (KI-Assistent), «Präfix der Rechnungsnummer»,\n «Zahlungsfrist (Tage)», «Mehrwertsteuer» oder «Erinnerungen automatisch senden». Die zweite Zeile zeigt, wo\n die Einstellung liegt («Seite › Abschnitt»). Enter oder ein Klick öffnet die Seite, wählt den Reiter bzw.\n öffnet den Dialog («Rechnungs-Einstellungen», «Bankabgleich und Erinnerungen»), springt zum Feld, hebt es\n kurz hervor und setzt den Fokus hinein: man kann sofort tippen. Gesucht wird auch mit Begriffen in anderen\n Sprachen und mit Stichwörtern wie «Mahnung» oder «MWST»,\n- Rollen, auch die Standardrollen über ihren Namen,\n- Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,\n- Personen und Dateien,\n- Wörter im Inhalt von Dateien (Gruppe Im Dateiinhalt, mit kurzem Auszug): der Text von PDFs,\n Office- und Textdateien sowie der erkannte Text in gescannten PDFs und in Bildern au",
    "part": 0
   },
   {
-   "id": "erste-schritte#wichtig-snapshot-prinzip#4",
+   "id": "erste-schritte#suchen-ctrlk-k#4",
+   "page": "benutzer/erste-schritte/",
+   "anchor": "suchen-ctrlk-k",
+   "page_title": "Erste Schritte",
+   "heading": "Suchen (Ctrl+K / ⌘K)",
+   "text": "s Dateien und\n Abgaben. Es genügt der Wortanfang ab drei Buchstaben («rech» findet «Rechnung»); bei mehreren Wörtern müssen alle\n vorkommen. Fotos der Galerie werden nicht nach Text durchsucht.\nEs erscheint nur, was man mit den eigenen Rechten auch öffnen darf. Auf Seiten mit einer Liste\nsucht Ctrl+F (⌘F) direkt in dieser Liste.",
+   "part": 1
+  },
+  {
+   "id": "erste-schritte#wichtig-snapshot-prinzip#5",
    "page": "benutzer/erste-schritte/",
    "anchor": "wichtig-snapshot-prinzip",
    "page_title": "Erste Schritte",

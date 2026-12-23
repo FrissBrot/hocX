@@ -36,7 +36,7 @@ export function ProfileDataSection({ tenantName }: { tenantName: string }) {
           ))}
         </ul>
       </ProfileCard>
-      <ProfileCard width="half" title={t("exportTitle")}>
+      <ProfileCard width="half" title={t("exportTitle")} searchAnchor="profile-data-export">
         <ProtectedExportForm path="/api/users/me/personal-data" fallbackFilename="hocx-data.zip" submitLabel={tModal("personalData.download")} />
       </ProfileCard>
       <ProfileCallout title={t("deleteTitle")}>

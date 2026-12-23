@@ -2989,8 +2989,21 @@ button.table-row-link.table-row-toggle {
   border-bottom-color: var(--accent);
 }
 /* Sprungziel aus der Suche (Ctrl+K): Abstand unter der Kopfleiste */
-.settings-anchor {
+.settings-anchor,
+[data-search-anchor] {
   scroll-margin-top: var(--space-6);
+}
+/* Kurze Hervorhebung des Ziels (components/search/search-anchor-target.tsx) */
+.search-anchor-highlight {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  animation: search-anchor-fade var(--dur-slow) var(--ease-out) 2s forwards;
+}
+@keyframes search-anchor-fade {
+  to { outline-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-anchor-highlight { animation: none; }
 }
 
 .tabs-count {

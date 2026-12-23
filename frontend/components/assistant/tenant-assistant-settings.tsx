@@ -71,7 +71,7 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
       {reason ? <StatusBanner tone="info" message={t(`reasons.${reason}`)} /> : null}
       {settings.paused ? <StatusBanner tone="warning" message={t("paused")} /> : null}
       <p className="muted">{t("stepsIntro")}</p>
-      <section className="card section-stack assistant-step" aria-labelledby="assistant-step-1">
+      <section className="card section-stack assistant-step" aria-labelledby="assistant-step-1" data-search-anchor="assistant-enable">
         <StepHead
           id="assistant-step-1"
           number={1}
@@ -210,7 +210,7 @@ function TenantAssistantData({ settings, onSaved, parentEnabled }: { settings: A
   return (
     <>
       {/* Schritt 2: Fragen zu euren Daten. Ohne Schritt 1 bleibt der Schritt sichtbar, aber ausgegraut. */}
-      <section className={`card section-stack assistant-step${locked ? " assistant-step-locked" : ""}`} aria-labelledby="assistant-data-title">
+      <section className={`card section-stack assistant-step${locked ? " assistant-step-locked" : ""}`} aria-labelledby="assistant-data-title" data-search-anchor="assistant-data">
         <StepHead
           id="assistant-data-title"
           number={2}
@@ -251,7 +251,7 @@ function TenantAssistantData({ settings, onSaved, parentEnabled }: { settings: A
         )}
       </section>
       {/* Schritt 3: Vertrauliche Inhalte (inkl. Fragen zu Finanzzahlen) und Verlauf. */}
-      <section className={`card section-stack assistant-step${locked ? " assistant-step-locked" : ""}`} aria-labelledby="assistant-confidential-title">
+      <section className={`card section-stack assistant-step${locked ? " assistant-step-locked" : ""}`} aria-labelledby="assistant-confidential-title" data-search-anchor="assistant-confidential">
         <StepHead
           id="assistant-confidential-title"
           number={3}
@@ -336,7 +336,7 @@ function TenantAssistantHistory({ settings, onSaved }: { settings: AssistantTena
   }
 
   return (
-    <div className="section-stack assistant-substep" role="group" aria-labelledby="assistant-history-settings-title">
+    <div className="section-stack assistant-substep" role="group" aria-labelledby="assistant-history-settings-title" data-search-anchor="assistant-history">
       <h3 id="assistant-history-settings-title" className="assistant-substep-title">{t("title")}</h3>
       <p className="muted">{t("intro")}</p>
       <SegmentedControl

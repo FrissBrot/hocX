@@ -16,7 +16,7 @@ export function PrivacyCard({ id, title, count, description, actions, children, 
   className?: string;
 }) {
   return (
-    <section className={`card privacy-card${id ? " settings-anchor" : ""}${className ? ` ${className}` : ""}`} id={id}>
+    <section className={`card privacy-card${id ? " settings-anchor" : ""}${className ? ` ${className}` : ""}`} id={id} data-search-anchor={id}>
       {title || actions ? (
         <div className="privacy-card-head">
           <div className="privacy-card-heading">

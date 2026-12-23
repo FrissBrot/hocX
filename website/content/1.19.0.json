@@ -49,6 +49,20 @@
         "fr": "Les organisations assujetties à la TVA peuvent l’indiquer sur leurs factures : taux par position, impôt par taux, total et numéro TVA, avec écriture sur un compte d’impôt. Le taux suit la date de la prestation, le montant est arrondi à 5 centimes et un aperçu montre la TVA par taux par trimestre, semestre ou période libre. hocX n’établit pas de décompte TVA.",
         "it": "Le organizzazioni assoggettate all’IVA possono indicarla sulle fatture: aliquota per posizione, imposta per aliquota, totale e numero IVA, con registrazione su un conto d’imposta. L’aliquota segue la data della prestazione, l’importo è arrotondato a 5 centesimi e una panoramica mostra l’IVA per trimestre, semestre o periodo libero. hocX non allestisce il rendiconto IVA."
       }
+    },
+    {
+      "title": {
+        "de": "Einstellungen direkt finden",
+        "en": "Find settings directly",
+        "fr": "Trouver directement les réglages",
+        "it": "Trovare direttamente le impostazioni"
+      },
+      "text": {
+        "de": "Die Suche (Ctrl+K) findet jetzt auch einzelne Felder und Schalter in den Einstellungen, zum Beispiel IBAN, Sprache, Passkey, Zahlungsfrist oder MWST. Ein Treffer öffnet die Seite, springt zum Feld und setzt den Cursor hinein – auch mit der Tastatur. Es erscheint nur, was man mit den eigenen Rechten öffnen darf.",
+        "en": "Search (Ctrl+K) now also finds individual fields and switches in the settings, for example IBAN, language, passkey, payment terms or VAT. A result opens the page, jumps to the field and puts the cursor in it – keyboard included. Only what your permissions allow you to open appears.",
+        "fr": "La recherche (Ctrl+K) trouve désormais aussi les champs et interrupteurs des réglages, par exemple IBAN, langue, passkey, délai de paiement ou TVA. Un résultat ouvre la page, va au champ et y place le curseur – aussi au clavier. Seul ce que vos droits permettent d’ouvrir apparaît.",
+        "it": "La ricerca (Ctrl+K) trova ora anche singoli campi e interruttori nelle impostazioni, ad esempio IBAN, lingua, passkey, termine di pagamento o IVA. Un risultato apre la pagina, salta al campo e vi posiziona il cursore – anche da tastiera. Appare solo ciò che i propri diritti consentono di aprire."
+      }
     }
   ]
 }

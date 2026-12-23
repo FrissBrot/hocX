@@ -186,7 +186,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
         </section>
       ) : null}
 
-      <section className="panel acsec-card" aria-labelledby="acsec-login">
+      <section className="panel acsec-card" aria-labelledby="acsec-login" data-search-anchor="access-login">
         <header className="acsec-card-head">
           <h2 id="acsec-login" className="section-title">{t("security.loginTitle")}</h2>
           <p className="muted">{t("security.loginIntro")}</p>
@@ -237,6 +237,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
               <span className="acsec-tier-num" aria-hidden="true">2</span>
               <div className="acsec-tier-body">
                 <Switch
+                  searchAnchor="access-require-mfa"
                   checked={policy.require_mfa}
                   disabled={busy}
                   onChange={(next) => void toggle(next)}
@@ -272,7 +273,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
           {policy ? (
             <li className="acsec-tier">
               <span className="acsec-tier-num" aria-hidden="true">3</span>
-              <section className="acsec-tier-body" aria-labelledby="acsec-passkey">
+              <section className="acsec-tier-body" aria-labelledby="acsec-passkey" data-search-anchor="access-passkey">
                 <h3 id="acsec-passkey" className="acsec-tier-title">{t("security.passkeyTitle")}</h3>
                 <p className="field-help">{t("security.passkeyIntro")}</p>
                 <SegmentedControl<PasskeyScope>
@@ -317,7 +318,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
       </section>
 
       {showProtocols ? (
-        <section className="panel acsec-card" aria-labelledby="acsec-protocols">
+        <section className="panel acsec-card" aria-labelledby="acsec-protocols" data-search-anchor="access-protocols">
           <header className="acsec-card-head">
             <h2 id="acsec-protocols" className="section-title">{t("security.protocolsTitle")}</h2>
             <p className="muted">{t("security.protocolsIntro")}</p>

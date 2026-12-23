@@ -247,7 +247,7 @@ export function InvoicesView({
                 clearLabel={t("invoices.searchClear")}
                 className="invoice-search"
               />
-              <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)} data-help-id="finances.invoices.settings">
+              <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)} data-help-id="finances.invoices.settings" data-search-opener="invoice-settings-dialog">
                 {t("invoices.settings")}
               </button>
             </>

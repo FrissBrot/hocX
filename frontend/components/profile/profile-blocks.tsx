@@ -11,12 +11,14 @@ type CardProps = {
   className?: string;
   children?: ReactNode;
   headingLevel?: "h3" | "h4";
+  /** Sprungmarke der Einstellungssuche (lib/search/setting-entries.ts) */
+  searchAnchor?: string;
 };
 
-export function ProfileCard({ title, description, actions, width = "full", className, children, headingLevel = "h3" }: CardProps) {
+export function ProfileCard({ title, description, actions, width = "full", className, children, headingLevel = "h3", searchAnchor }: CardProps) {
   const Heading = headingLevel;
   return (
-    <section className={`profile-card profile-card-${width}${className ? ` ${className}` : ""}`}>
+    <section className={`profile-card profile-card-${width}${className ? ` ${className}` : ""}`} data-search-anchor={searchAnchor}>
       {title || actions ? (
         <div className="profile-card-head">
           <div className="profile-card-heading">
