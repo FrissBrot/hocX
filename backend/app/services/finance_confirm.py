@@ -31,6 +31,8 @@ ACTIONS = frozenset({
     # Lieferantenrechnungen (1.19 GP6): Zahlung rückgängig (bucht Geld zurück) und Storno einer erfassten Rechnung
     "finance.supplier_payment_reverse",
     "finance.supplier_invoice_cancel",
+    # Vier-Augen bei Lieferantenrechnungen ein-/ausschalten: ändert eine Kontrolle über Zahlungen
+    "finance.supplier_four_eyes",
 })
 
 

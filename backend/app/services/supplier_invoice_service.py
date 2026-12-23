@@ -412,13 +412,16 @@ def ensure_input_vat_account(db: Session, book: FinanceBook) -> LedgerAccount:
     from app.services import ledger_service
 
     existing = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == INPUT_VAT_TEMPLATE_KEY))
-    if existing is not None:
-        if existing.is_archived:
-            existing.is_archived = False
-        return existing
     used = set(db.scalars(select(LedgerAccount.number).where(
         LedgerAccount.book_id == book.id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
     )))
+    if existing is not None:
+        if existing.is_archived:
+            existing.is_archived = False
+            if existing.number in used:
+                existing.number = None  # Nummer inzwischen vergeben: ohne Nummer reaktivieren (keine Unique-Verletzung)
+            db.flush()
+        return existing
     number = next((n for n in _INPUT_VAT_NUMBERS if n not in used), None)
     max_sort = db.scalar(select(func.max(LedgerAccount.sort_index)).where(
         LedgerAccount.book_id == book.id, LedgerAccount.kind == "asset")) or 0
@@ -482,6 +485,11 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
     if invoice.due_date < invoice.invoice_date:
         raise SupplierInvoiceError("Die Fälligkeit liegt vor dem Rechnungsdatum.", code="due_before_invoice_date")
     book = _book(db, invoice.tenant_id, invoice.book_id)
+    if book.method == "double":
+        from app.services import fiscal_year_service
+
+        if fiscal_year_service.closed_year_for(db, book.id, invoice.invoice_date) is not None:
+            raise SupplierInvoiceError("Das Geschäftsjahr des Rechnungsdatums ist abgeschlossen.", code="fiscal_year_closed")
     _refresh_snapshot(db, invoice)
     duplicate = find_duplicate(db, invoice)
     if duplicate is not None:
@@ -641,6 +649,10 @@ def add_payment(
         raise SupplierInvoiceError("Der Zahlbetrag ist grösser als der offene Betrag.", code="amount_exceeds_open")
     if finance_account.book_id != invoice.book_id or finance_account.tenant_id != invoice.tenant_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
+    from app.services import fiscal_year_service
+
+    if fiscal_year_service.closed_year_for(db, invoice.book_id, paid_on) is not None:
+        raise SupplierInvoiceError("Das Geschäftsjahr des Zahlungsdatums ist abgeschlossen.", code="year_closed")
     split_json = None
     if invoice.ledger_entry_id is not None:
         tx = FinanceTransaction(
@@ -845,10 +857,14 @@ def take_into_order(
 def stale_order_lines(db: Session, order: PaymentOrder) -> list[str]:
     """Zeilen aus Lieferantenrechnungen, die nicht mehr zahlbar sind (Rechnung inzwischen bezahlt/teilbezahlt/storniert):
     der Export verweigert sie, damit nie mehr als offen überwiesen wird. Gibt die Rechnungsnummern zurück."""
+    # FOR SHARE auf den Rechnungen: eine gleichzeitige Zahlung (FOR UPDATE) wartet bzw. wird gesehen, nie eine Datei über
+    # mehr als den offenen Betrag
     rows = db.execute(
         select(PaymentOrderLine.amount_rappen, SupplierInvoice)
         .join(SupplierInvoice, SupplierInvoice.id == PaymentOrderLine.supplier_invoice_id)
         .where(PaymentOrderLine.order_id == order.id)
+        .with_for_update(read=True, of=SupplierInvoice)
+        .execution_options(populate_existing=True)
     ).all()
     return [inv.number for amount, inv in rows if inv.status not in OPEN_STATUSES or int(amount) > open_rappen(inv)]
 

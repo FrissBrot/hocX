@@ -271,11 +271,18 @@ def list_supplier_invoices(
     )
 
 
-@router.get("/finance/supplier-invoices/settings", response_model=sch.SupplierInvoiceSettings)
+@router.get("/finance/supplier-invoices/settings", response_model=sch.SupplierInvoiceSettingsRead)
 def get_settings(book: uuid.UUID | None = Query(default=None), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    from app.services import invoice_vat_service
+
     _require_read(user)
     book_id = _resolve_book_id(db, user.current_tenant_id, book)
-    return sch.SupplierInvoiceSettings(four_eyes=bool(db.get(FinanceBook, book_id).supplier_four_eyes))
+    row = db.get(FinanceBook, book_id)
+    rates = invoice_vat_service.current_rates(db, book_id, _swiss_today()) if row.vat_enabled else []
+    return sch.SupplierInvoiceSettingsRead(
+        four_eyes=bool(row.supplier_four_eyes), vat_enabled=bool(row.vat_enabled), method=row.method,
+        vat_rates=[sch.SupplierVatRate(code=r.code, label=r.label, rate_bp=r.rate_bp) for r in rates],
+    )
 
 
 @router.put("/finance/supplier-invoices/settings", response_model=sch.SupplierInvoiceSettings)
@@ -286,6 +293,7 @@ def put_settings(
     """Vier-Augen je Buch ein-/ausschalten (Organisations-Einstellung: ``settings.manage``)."""
     _require_write(user)
     require_permission(user, P.SETTINGS_MANAGE)
+    finance_confirm.require_confirmation(user, "finance.supplier_four_eyes")
     book_id = _resolve_book_id(db, user.current_tenant_id, book, create=True)
     row = db.get(FinanceBook, book_id)
     before = bool(row.supplier_four_eyes)

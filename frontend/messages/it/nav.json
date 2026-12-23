@@ -120,5 +120,6 @@
   "financeJournal": "Giornale",
   "financeAssets": "Ammortamenti",
   "financeHandover": "Consegna di cassa",
-  "financePaymentOrders": "Ordini di pagamento"
+  "financePaymentOrders": "Ordini di pagamento",
+  "financeSupplierInvoices": "Fatture fornitori"
 }

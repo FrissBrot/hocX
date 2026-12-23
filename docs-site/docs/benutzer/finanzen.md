@@ -506,6 +506,45 @@ Im Schritt **Stand prüfen** seht ihr je Geldkonto den eingefrorenen Stand, den 
 
 Im Schritt **Bestätigen** bestätigen **beide Seiten** den eingefrorenen Stand mit **Bestätigen**; hocX hält fest, wer wann bestätigt hat. Sobald beide bestätigt haben, ist die Übergabe **abgeschlossen und unveränderlich**. Eine noch offene Übergabe könnt ihr mit **Übergabe abbrechen** verwerfen. Die Kassenübergabe funktioniert für das einfache Kassenbuch und für die doppelte Buchhaltung.
 
+## Lieferantenrechnungen (Kreditoren) {#lieferantenrechnungen}
+
+Unter **Kasse › Lieferantenrechnungen** erfasst ihr Rechnungen, die eure Organisation von Lieferanten erhält, und führt sie als offene Posten, bis sie bezahlt sind. Der Reiter erscheint, wenn eure Organisation die Funktionen Finanzen und Geschäftspartner hat. Lesen dürfen alle mit «Finanzen ansehen», erfassen und bezahlen alle mit «Finanzen verwalten» (dazu «Geschäftspartner sehen», um den Lieferanten zu wählen).
+
+**Lieferantenrechnung erfassen**
+
+1. **Lieferantenrechnung erfassen** wählen. Links den Beleg mit **Beleg wählen** hochladen oder fotografieren (PDF oder Bild).
+2. hocX liest den Beleg **lokal** (ohne externe KI) und schlägt Felder vor: Rechnungsnummer, Rechnungsdatum, Fälligkeit, Betrag sowie IBAN und Referenz aus dem QR-Zahlteil. Vorgeschlagene Felder tragen die Markierung **Vorschlag**; mit **Vorschläge verwerfen** setzt ihr sie zurück. Passt die IBAN zu einem Lieferanten im Stammsatz, steht «Erkannt über IBAN».
+3. **Lieferant** wählen: ein Geschäftspartner mit der Rolle Lieferant oder Kreditor.
+4. Unter **Aufteilung** die Zeilen erfassen (Text, Betrag, Aufwandkonto, optional Termin und Projekt; ist das Buch MWST-pflichtig, auch den MWST-Satz). Die Kontrollzeile zeigt, ob die Summe der Zeilen dem Rechnungsbetrag entspricht.
+5. **Als Entwurf speichern** oder direkt **Erfassen**.
+
+Beträge erfasst ihr **brutto**, so wie sie auf der Rechnung stehen. Bei einem MWST-pflichtigen Buch rechnet hocX die **Vorsteuer** je Satz aus dem Brutto-Betrag (Betrag × Satz / (100 % + Satz), auf den Rappen gerundet) und bucht sie auf das Konto «Vorsteuer». hocX erstellt keine MWST-Abrechnung.
+
+Eine erfasste Rechnung ist **unveränderlich**. Ist etwas falsch, wählt ihr **Stornieren** (mit Grund) und erfasst die Rechnung neu. Dieselbe Rechnungsnummer desselben Lieferanten lässt sich nur einmal erfassen (Dubletten-Schutz); nach einem Storno ist sie wieder frei. Die Zahlungsangaben (Name, Adresse, IBAN) werden beim Erfassen in die Rechnung **kopiert** – eine spätere Änderung am Lieferanten ändert erfasste Rechnungen nicht.
+
+**Buchung**
+
+- Mit Buchhaltung (doppisch): beim Erfassen «Aufwand und Vorsteuer an Kreditoren», bei der Zahlung «Kreditoren an Bank».
+- Ohne Buchhaltung (Kassenbuch): gebucht wird erst die Zahlung, aufgeteilt auf die Aufwandkonten der Zeilen (und die Vorsteuer). Teilzahlungen werden fortlaufend aufgeteilt; bei voller Zahlung stimmt jede Zeile auf den Rappen.
+
+**Offene Posten**
+
+Die Kacheln zeigen **Offen**, **Diese Woche fällig**, **Überfällig** und **Bezahlt (Jahr)**. Mit den Filtern seht ihr offene, im Zahlungsauftrag stehende, bezahlte, entworfene und stornierte Rechnungen.
+
+**Bezahlen**
+
+- Rechnungen in der Liste anhaken und **Zur Zahlung übernehmen** wählen: hocX übernimmt sie in einen neuen oder bestehenden [Zahlungsauftrag](#zahlungsauftraege). Auffälligkeiten (z. B. «IBAN fehlt», «Adresse unvollständig») zeigt der Dialog je Rechnung. Zeilen aus Lieferantenrechnungen sind im Zahlungsauftrag gesperrt; entfernen könnt ihr sie.
+- hocX überweist nichts selbst. **Bezahlt** ist eine Rechnung erst, wenn der Kontoauszug im [Bankabgleich](#bankabgleich) die Belastung zeigt (hocX erkennt sie an der Zahlungsauftrag-Zeile, der Referenz oder an IBAN und Betrag) oder wenn ihr **Zahlung von Hand erfassen** wählt.
+- Eine von Hand erfasste Zahlung macht ihr in der Rechnung mit **Rückgängig** rückgängig; Zahlungen aus dem Kontoauszug über den Bankabgleich. Die Buchungen einer Lieferantenzahlung lassen sich im Kassenbuch nicht direkt ändern.
+
+**Vier-Augen-Prinzip**
+
+Unter **Einstellungen** schaltet ihr das **Vier-Augen-Prinzip** je Buch ein (Standard aus; nur mit dem Recht «Einstellungen verwalten»). Dann gibt eine **andere** Person jede erfasste Rechnung mit **Freigeben** frei, bevor sie in einen Zahlungsauftrag darf.
+
+**Privatpersonen als Lieferant**
+
+Adresse und IBAN einer Privatperson sind Kontaktdaten: ihr seht sie nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Ohne dieses Recht lässt sich eine solche Rechnung nicht in einen Zahlungsauftrag übernehmen.
+
 ## Zahlungsaufträge (pain.001) {#zahlungsauftraege}
 
 Mit **Zahlungsaufträgen** stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als **pain.001-Datei** (ISO 20022, Format der Banken) herunter. Ihr findet sie unter **Kasse › Zahlungsaufträge**.

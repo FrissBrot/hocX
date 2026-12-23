@@ -49,6 +49,20 @@
         "fr": "Les organisations assujetties à la TVA peuvent l’indiquer sur leurs factures : taux par position, impôt par taux, total et numéro TVA, avec écriture sur un compte d’impôt. Le taux suit la date de la prestation, le montant est arrondi à 5 centimes et un aperçu montre la TVA par taux par trimestre, semestre ou période libre. hocX n’établit pas de décompte TVA.",
         "it": "Le organizzazioni assoggettate all’IVA possono indicarla sulle fatture: aliquota per posizione, imposta per aliquota, totale e numero IVA, con registrazione su un conto d’imposta. L’aliquota segue la data della prestazione, l’importo è arrotondato a 5 centesimi e una panoramica mostra l’IVA per trimestre, semestre o periodo libero. hocX non allestisce il rendiconto IVA."
       }
+    },
+    {
+      "title": {
+        "de": "Lieferantenrechnungen",
+        "en": "Supplier invoices",
+        "fr": "Factures fournisseurs",
+        "it": "Fatture fornitori"
+      },
+      "text": {
+        "de": "Rechnungen von Lieferanten erfassen und bis zur Zahlung im Blick behalten: Beleg hochladen, hocX schlägt Betrag, IBAN und Referenz aus dem QR-Zahlteil vor, die Kasse prüft und erfasst. Offene Rechnungen gehen gesammelt in einen Zahlungsauftrag fürs E-Banking, der Kontoauszug zeigt, was bezahlt ist. Auf Wunsch gibt eine zweite Person jede Rechnung frei.",
+        "en": "Record invoices from suppliers and keep track of them until they are paid: upload the receipt, hocX suggests amount, IBAN and reference from the QR payment part, the treasurer checks and records. Open invoices go together into a payment order for your e-banking, and the bank statement shows what has been paid. Optionally a second person approves each invoice.",
+        "fr": "Saisir les factures des fournisseurs et les suivre jusqu’au paiement : téléverser le justificatif, hocX propose montant, IBAN et référence de la section paiement QR, la caisse vérifie et saisit. Les factures ouvertes passent ensemble dans un ordre de paiement pour l’e-banking, le relevé bancaire montre ce qui est payé. Sur demande, une deuxième personne valide chaque facture.",
+        "it": "Registrare le fatture dei fornitori e seguirle fino al pagamento: caricare il giustificativo, hocX propone importo, IBAN e riferimento della sezione pagamento QR, la cassa verifica e registra. Le fatture aperte confluiscono insieme in un ordine di pagamento per l’e-banking, l’estratto conto mostra cosa è pagato. Su richiesta una seconda persona approva ogni fattura."
+      }
     }
   ]
 }

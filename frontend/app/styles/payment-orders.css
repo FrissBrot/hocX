@@ -106,3 +106,9 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Zeile aus einer Lieferantenrechnung (1.19 GP6): Hinweis unter dem Empfänger */
+.po-supplier-mark {
+  display: block;
+  margin-top: var(--space-1);
+}

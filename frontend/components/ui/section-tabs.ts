@@ -19,7 +19,7 @@ export function dashboardTabs(t: TFunc): RouteTab[] {
  * Einstellungen unter Konfiguration > Bussen-Konfiguration (/fine-settings). Ohne Bussen-System
  * (1.15, `finesEnabled` aus lib/fines-access.ts) entfällt der Reiter «Bussen». */
 export function financeTabs(
-  t: TFunc, includeFines: boolean, includeDouble = false, includeInvoices = false, includeBank = false,
+  t: TFunc, includeFines: boolean, includeDouble = false, includeInvoices = false, includeBank = false, includeSuppliers = false,
 ): RouteTab[] {
   return [
     { href: "/finances", label: t("financeAccounts") },
@@ -42,6 +42,8 @@ export function financeTabs(
     { href: "/finances/handover", label: t("financeHandover") },
     // Zahlungsaufträge mit pain.001-Export (Paket 9, 1.18): für beide Methoden (ausgehende Zahlungen
     // vom Geldkonto gibt es überall), nur Feature «finance».
+    // Lieferantenrechnungen (Kreditoren, 1.19 GP6): Features «finance» + «business_partners», beide Methoden
+    ...(includeSuppliers ? [{ href: "/finances/supplier-invoices", label: t("financeSupplierInvoices") }] : []),
     { href: "/finances/payment-orders", label: t("financePaymentOrders") },
     // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),

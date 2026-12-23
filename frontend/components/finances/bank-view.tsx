@@ -356,6 +356,7 @@ function ReconcileView({
                 <div className="bank-line-suggestion">
                   {reasonText(t, line)}
                   {line.suggestion?.invoice_number ? <strong> · {line.suggestion.invoice_number}</strong> : null}
+                  {line.suggestion?.supplier_invoice_number ? <strong> · {line.suggestion.supplier_invoice_number}</strong> : null}
                   {line.suggestion?.category_name ? <strong> · {line.suggestion.category_name}</strong> : null}
                 </div>
                 {canWrite ? (

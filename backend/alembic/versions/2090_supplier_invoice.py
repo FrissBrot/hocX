@@ -194,7 +194,16 @@ AS $$
 DECLARE
     v_status text;
 BEGIN
-    SELECT status INTO v_status FROM supplier_invoice WHERE id = COALESCE(NEW.invoice_id, OLD.invoice_id);
+    -- Eine Zeile wechselt nie die Rechnung (sonst liesse sie sich aus einer erfassten Rechnung «herausschieben»)
+    IF TG_OP = 'UPDATE' AND NEW.invoice_id IS DISTINCT FROM OLD.invoice_id THEN
+        RAISE EXCEPTION 'supplier_invoice_immutable' USING ERRCODE = 'HX006';
+    END IF;
+    -- Massgebend ist die Rechnung, zu der die Zeile gehört (INSERT: neue, UPDATE/DELETE: bisherige)
+    IF TG_OP = 'INSERT' THEN
+        SELECT status INTO v_status FROM supplier_invoice WHERE id = NEW.invoice_id;
+    ELSE
+        SELECT status INTO v_status FROM supplier_invoice WHERE id = OLD.invoice_id;
+    END IF;
     IF v_status IS NULL OR v_status = 'draft' THEN
         RETURN COALESCE(NEW, OLD);  -- Entwurf bzw. Kopf wird gelöscht (Kaskade)
     END IF;

@@ -185,6 +185,11 @@ def delete_category(db: Session, account: LedgerAccount) -> None:
         raise LedgerError("Systemkategorien lassen sich nicht löschen.", code="system_category")
     used = db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.category_id == account.id).limit(1))
     used = used or db.scalar(select(LedgerLine.id).where(LedgerLine.ledger_account_id == account.id).limit(1))
+    # Lieferantenrechnungen (1.19 GP6): Aufwandkonto einer Zeile bzw. Vorsteuerkonto (FKs sperren ebenso)
+    from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoiceLine
+
+    used = used or db.scalar(select(SupplierInvoiceLine.id).where(SupplierInvoiceLine.expense_account_id == account.id).limit(1))
+    used = used or db.scalar(select(SupplierInvoice.id).where(SupplierInvoice.input_vat_account_id == account.id).limit(1))
     if used is not None:
         raise LedgerError("Die Kategorie hat Buchungen; archivieren statt löschen.", code="category_in_use")
     db.delete(account)

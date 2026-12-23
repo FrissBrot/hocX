@@ -63,6 +63,7 @@ NO_STEP_UP = {
     "event_field_config.put_event_field_config": _SETTINGS,
     "finance_accounting.put_accounting_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
     "finance_bank.put_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
+    "finance_supplier_invoices.put_settings": "Vier-Augen-Schalter Lieferantenrechnungen; frische Bestätigung über finance_confirm (finance.supplier_four_eyes)",
     "finance_settings.update_finance_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
     "finance_settings.update_fines_switch": "Bussen ein/aus, umkehrbar, kein Datenzugang",
     "hitobito_sources.create_hitobito_connection": "legt nur die Verbindung an; Rechte/Felder übernehmen hat eigenen Step-up",

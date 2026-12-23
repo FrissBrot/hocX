@@ -14,7 +14,10 @@ Regeln (Konzept GP6):
   :func:`vat_included_rappen`. Zeilen ohne Satz tragen keine Vorsteuer.
 * Je Zeile wird die Vorsteuer ihres Satzes im Verhältnis der Brutto-Beträge verteilt (grösster Rest,
   ``invoice_math.allocate_rappen``); Netto der Zeile = Brutto − Vorsteuer-Anteil. Damit gilt exakt: Summe Netto + Summe
-  Vorsteuer = Rechnungsbetrag, je Satz Summe der Zeilen-Vorsteuer = Steuer des Satzes (auch als DB-Constraint).
+  Vorsteuer = Rechnungsbetrag (DB-Constraint je Zeile und für die Summen), je Satz Summe der Zeilen-Vorsteuer = Steuer des
+  Satzes (Tageslauf ``supplier_invoice_integrity``).
+* Hinweis (wie bei den Kundenrechnungen, MW3): wegen der Verteilung nach dem grössten Rest kann eine Teilzahlung auf einer
+  einzelnen Zeile ausnahmsweise 1 Rp in Gegenrichtung buchen; die Summe stimmt immer, voll bezahlt ist alles exakt.
 * Zahlungen im Kassenbuch werden **fortlaufend** aufgeteilt (wie die Kundenrechnungen seit 1.19 MW3): Sollwert für den
   beglichenen Betrag = ``invoice_math.settlement_at`` über das Netto je Zeile und die Vorsteuer; eine Zahlung bucht
   ``Sollwert(nachher) − bisher gebucht``. Voll bezahlt = genau Netto je Zeile und Vorsteuer der Rechnung.

@@ -172,6 +172,20 @@ class SupplierInvoiceSettings(BaseModel):
     four_eyes: bool
 
 
+class SupplierVatRate(BaseModel):
+    code: str
+    label: str
+    rate_bp: int
+
+
+class SupplierInvoiceSettingsRead(BaseModel):
+    """Einstellungen fürs Formular: Vier-Augen, MWST-Pflicht und heute gültige Sätze, Methode des Buchs."""
+    four_eyes: bool
+    vat_enabled: bool
+    vat_rates: list[SupplierVatRate]
+    method: str
+
+
 class SupplierInvoiceScanResult(BaseModel):
     available: bool = True
     vendor: str | None = None

@@ -401,3 +401,80 @@ def test_tenant_isolation_rls(db):
     with pytest.raises(svc.SupplierInvoiceError) as exc:
         _draft(db, _book_b, _admin_b, partner, [("X", 1_000, "material", None)])
     assert exc.value.code in ("partner_not_found", "expense_account_not_found")
+
+
+# --- Unabhängige Handrechnung: drei Zeilen auf drei Konten (Prüf-Agent, Qualitätsregel 3) ---------------------------
+
+
+def _by_key(db, book_id):
+    return {k: v for k, v in _ledger(db, book_id).items()}
+
+
+def test_cashbook_hand_computed_three_accounts(db):
+    """Handwerte (nicht aus dem Dienst): 100.00 Material + 50.00 Anlässe zu 8.1 %, 30.00 Verwaltung ohne Satz. Vorsteuer
+    150.00 × 810/10810 = 11.2396 -> 11.24, verteilt 7.49 / 3.75; Netto 92.51 / 46.25 / 30.00.
+    Zahlung 30.00: Steuer round(30 × 11.24/180) = 1.87, Rest 28.13 -> 15.42 / 7.71 / 5.00.
+    Bis 100.00: Steuer 6.24, Netto 51.40 / 25.69 / 16.67. Rückgängig der ersten (Rest 70.00): Steuer 4.37,
+    Netto 35.98 / 17.98 / 11.67. Rest 110.00: genau 92.51 / 46.25 / 30.00 / 11.24."""
+    tenant, bank, book, admin = setup_book(db, "GP6 Hand", method="cashbook")
+    invoice_vat_service.save_settings(
+        db, book, enabled=True, vat_number="CHE-116.281.710 MWST", vat_account_public_id=None, rounding_rappen=1,
+        rates=[{"code": "normal", "label": "Normalsatz", "rate_bp": 810, "valid_from": date(2024, 1, 1)}], actor_user_id=admin.user_id,
+    )
+    partner = _supplier(db, tenant.id)
+    inv = _draft(db, book, admin, partner, [("Material", 10_000, "material", "normal"), ("Anlass", 5_000, "events_expense", "normal"),
+                                            ("Verwaltung", 3_000, "admin_expense", None)])
+    svc.capture(db, inv, actor_user_id=admin.user_id)
+    _immediate(db)
+    lines = svc.lines_of(db, inv.id)
+    assert [(ln.net_rappen, ln.vat_rappen) for ln in lines] == [(9_251, 749), (4_625, 375), (3_000, 0)]
+    acc = _bank(db, bank)
+
+    def expense():
+        led = _by_key(db, book.id)
+        return [led.get("material", 0), led.get("events_expense", 0), led.get("admin_expense", 0), led.get("vat_input", 0)]
+
+    first, _ = svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=3_000, paid_on=TODAY, finance_account=acc)
+    _immediate(db)
+    assert expense() == [1_542, 771, 500, 187]
+    svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=7_000, paid_on=TODAY, finance_account=acc)
+    _immediate(db)
+    assert expense() == [5_140, 2_569, 1_667, 624]
+    svc.reverse_payment(db, first, actor_user_id=admin.user_id, today=TODAY, note="Storno")
+    _immediate(db)
+    assert expense() == [3_598, 1_798, 1_167, 437]
+    svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=11_000, paid_on=TODAY, finance_account=acc)
+    _immediate(db)
+    assert expense() == [9_251, 4_625, 3_000, 1_124] and inv.status == "paid"
+    assert _cash(db, bank.id) == -18_000 == _money_ledger(db, bank.id)
+    from app.services import supplier_invoice_integrity
+
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    # Manipulierte Buchung: der Tageslauf meldet sie (nie still korrigiert)
+    tx_id = svc.payments_of(db, inv.id)[-1].transaction_ids[0]
+    db.execute(text("UPDATE finance_transaction SET amount = amount - 0.01 WHERE id = :i"), {"i": tx_id})
+    db.expire_all()
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 1
+
+
+def test_payment_bookings_locked_in_cashbook_and_line_cannot_move(db):
+    """Prüf-Agent B1/S1: Buchungen einer Lieferantenzahlung sind im Kassenbuch gesperrt; eine Zeile wechselt nie die Rechnung."""
+    from app.repositories.finance_repository import FinanceConflictError, FinanceRepository
+
+    tenant, bank, book, admin = setup_book(db, "GP6 Sperre")
+    partner = _supplier(db, tenant.id)
+    inv = _draft(db, book, admin, partner, [("X", 1_000, "material", None)], ref="S-1")
+    svc.capture(db, inv, actor_user_id=admin.user_id)
+    _payment, tx_ids = svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=1_000, paid_on=TODAY, finance_account=_bank(db, bank))
+    repo = FinanceRepository()
+    tx = db.get(FinanceTransaction, tx_ids[0])
+    with pytest.raises(FinanceConflictError) as exc:
+        repo._ensure_editable(db, tx)
+    assert exc.value.code == "supplier_invoice_payment"
+    with pytest.raises(FinanceConflictError) as exc:
+        repo.reverse_transaction(db, tx.id, tenant.id, reason="x", today=TODAY)
+    assert exc.value.code == "supplier_invoice_payment"
+    draft = _draft(db, book, admin, partner, [("Y", 500, "material", None)], ref="S-2")
+    with _rejected(db, "immutable"):
+        db.execute(text("UPDATE supplier_invoice_line SET invoice_id = :d, position = 99 WHERE invoice_id = :i"),
+                   {"d": draft.id, "i": inv.id})

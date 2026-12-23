@@ -3203,6 +3203,11 @@ export type PaymentOrderLine = {
   reference_type: PaymentReferenceType;
   reference: string | null;
   message: string | null;
+  /** Zeile aus einer Lieferantenrechnung (1.19 GP6): gesperrt, nur löschbar */
+  supplier_invoice_id?: string | null;
+  supplier_invoice_number?: string | null;
+  /** Privatperson ohne Kontaktdaten-Recht: Adresse/IBAN ausgeblendet */
+  address_hidden?: boolean;
 };
 
 export type PaymentOrderLineWrite = {
@@ -5888,6 +5893,9 @@ export type BankLineSuggestion = {
   open_rappen: number | null;
   category_id: string | null;
   category_name: string | null;
+  /** Belastung gegen eine Lieferantenrechnung (1.19 GP6, type «supplier_payment») */
+  supplier_invoice_id?: string | null;
+  supplier_invoice_number?: string | null;
 };
 
 export type BankLine = {
@@ -5934,3 +5942,173 @@ export type InvoiceReminder = {
 };
 export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
 export type SendRemindersResult = { sent: number; skipped: number };
+
+
+// --- Lieferantenrechnungen (Kreditoren, 1.19 GP6) ---------------------------------------------
+
+export type SupplierInvoiceStatus = "draft" | "open" | "partially_paid" | "paid" | "cancelled";
+
+export type SupplierInvoiceLineWrite = {
+  description: string;
+  amount_rappen: number;
+  expense_account_id: string;
+  vat_code?: string | null;
+  event_id?: string | null;
+  project_id?: string | null;
+};
+
+export type SupplierInvoiceWrite = {
+  partner_id: string;
+  supplier_reference?: string | null;
+  invoice_date?: string | null;
+  due_date?: string | null;
+  iban?: string | null;
+  reference_type: PaymentReferenceType;
+  reference?: string | null;
+  message?: string | null;
+  note?: string | null;
+  lines: SupplierInvoiceLineWrite[];
+  lock_version?: number | null;
+};
+
+export type SupplierInvoiceLine = {
+  id: string;
+  position: number;
+  description: string;
+  amount_rappen: number;
+  net_rappen: number;
+  vat_rappen: number;
+  vat_code: string | null;
+  vat_rate_bp: number | null;
+  expense_account_id: string | null;
+  expense_account_label: string | null;
+  event_id: string | null;
+  project_id: string | null;
+};
+
+export type SupplierInvoicePayment = {
+  id: string;
+  amount_rappen: number;
+  paid_on: string;
+  source: "manual" | "bank";
+  reversed: boolean;
+  is_reversal: boolean;
+  note: string | null;
+  created_at: string;
+};
+
+export type SupplierInvoice = {
+  id: string;
+  book_id: string;
+  number: string | null;
+  status: SupplierInvoiceStatus;
+  partner_id: string;
+  partner_name: string | null;
+  supplier_reference: string | null;
+  invoice_date: string | null;
+  due_date: string | null;
+  currency: string;
+  total_rappen: number;
+  net_rappen: number;
+  vat_rappen: number;
+  paid_rappen: number;
+  open_rappen: number;
+  vat_breakdown: { rate_bp: number; gross_rappen: number; net_rappen: number; vat_rappen: number }[] | null;
+  address_hidden: boolean;
+  address_protected: boolean;
+  creditor_name: string | null;
+  creditor_street: string | null;
+  creditor_building: string | null;
+  creditor_postal_code: string | null;
+  creditor_town: string | null;
+  creditor_country: string | null;
+  creditor_iban: string | null;
+  partner_iban_differs: boolean;
+  reference_type: PaymentReferenceType;
+  reference: string | null;
+  message: string | null;
+  note: string | null;
+  approved: boolean;
+  needs_approval: boolean;
+  can_approve: boolean;
+  captured_at: string | null;
+  approved_at: string | null;
+  cancelled_on: string | null;
+  cancel_reason: string | null;
+  payment_order: { id: string; title: string; status: PaymentOrderStatus } | null;
+  receipt_count: number;
+  lock_version: number;
+  duplicate_of: { id: string; number: string | null } | null;
+  lines: SupplierInvoiceLine[];
+  payments: SupplierInvoicePayment[];
+};
+
+export type SupplierInvoiceListItem = {
+  id: string;
+  number: string | null;
+  status: SupplierInvoiceStatus;
+  partner_id: string;
+  partner_name: string | null;
+  supplier_reference: string | null;
+  invoice_date: string | null;
+  due_date: string | null;
+  total_rappen: number;
+  open_rappen: number;
+  approved: boolean;
+  in_payment_order: boolean;
+  receipt_count: number;
+};
+
+export type SupplierInvoiceSummary = {
+  open_count: number;
+  open_rappen: number;
+  due_week_count: number;
+  due_week_rappen: number;
+  overdue_count: number;
+  overdue_rappen: number;
+  paid_year_count: number;
+  paid_year_rappen: number;
+  to_approve_count: number;
+};
+
+export type SupplierInvoiceListResponse = {
+  items: SupplierInvoiceListItem[];
+  summary: SupplierInvoiceSummary;
+  four_eyes: boolean;
+  total: number;
+};
+
+export type SupplierInvoiceScanResult = {
+  available: boolean;
+  vendor: string | null;
+  partner_id: string | null;
+  partner_name: string | null;
+  supplier_reference: string | null;
+  invoice_date: string | null;
+  due_date: string | null;
+  amount_rappen: number | null;
+  iban: string | null;
+  reference_type: PaymentReferenceType | null;
+  reference: string | null;
+  message: string | null;
+  from_qr: boolean;
+  field_count: number;
+};
+
+export type PaymentTakeoverCheck = {
+  id: string;
+  number: string | null;
+  partner_name: string | null;
+  due_date: string | null;
+  open_rappen: number;
+  issues: string[];
+};
+
+export type PaymentTakeoverResult = { order_id: string; order_title: string; added: number; total_rappen: number };
+
+export type SupplierInvoiceSettingsRead = {
+  four_eyes: boolean;
+  vat_enabled: boolean;
+  vat_rates: { code: string; label: string; rate_bp: number }[];
+  method: string;
+};
