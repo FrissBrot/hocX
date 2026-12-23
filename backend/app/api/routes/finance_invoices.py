@@ -29,6 +29,7 @@ from app.core.db import get_db
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.core.swiss_date import swiss_today
 from app.documents import invoice_pdf
 from app.models.entities import (
     Event,
@@ -282,7 +283,7 @@ def list_invoices(
         # 500er-Fenster wirklich diese Rechnungen enthält (nicht die neuesten aller Status).
         query = query.where(Invoice.status.in_(("cancelled", "credited")))
     if overdue:
-        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
 
     channels = _last_delivery_channels(db, [inv.id for inv in invoices])
@@ -292,7 +293,7 @@ def list_invoices(
             recipient_name=inv.recipient_snapshot.get("name", ""), currency=inv.currency,
             total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
             issue_date=inv.issue_date, due_date=inv.due_date,
-            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < date.today()),
+            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < swiss_today()),
             delivery_channel=_delivery_channel(inv, channels.get(inv.id)),
         )
         for inv in invoices
@@ -335,7 +336,7 @@ def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
         base.where(Invoice.status.in_(("issued", "partially_paid")))
     ).one()
     overdue_count, overdue_sum = db.execute(
-        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     ).one()
     paid_count, paid_sum = db.execute(
         select(func.count(), func.coalesce(func.sum(Invoice.total_rappen), 0)).where(

@@ -32,6 +32,7 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
+from app.core.swiss_date import swiss_today
 from app.core.tenant_scope import tenant_scope
 from app.documents import invoice_pdf
 from app.models.entities import (
@@ -154,7 +155,7 @@ def _eligible(db: Session, tenant_id: int, user_ids: set[int]) -> set[int]:
     Spiegelt ``circle_source_service._eligible``."""
     if not user_ids:
         return set()
-    today = date.today()
+    today = swiss_today()
     rows = db.scalars(
         select(AppUser.id).where(
             AppUser.tenant_id == tenant_id,
@@ -340,7 +341,7 @@ def create_run(
     book = _book(db, tenant_id, book_id)
     fy = _fiscal_year(db, tenant_id, book_id, fiscal_year_public_id)
     types = _resolve_types(db, tenant_id, book_id, dues_type_public_ids)
-    issue = issue_date or date.today()
+    issue = issue_date or swiss_today()
     due = due_date or (issue + timedelta(days=int(book.payment_terms_days or 30)))
 
     run = DuesRun(
@@ -608,7 +609,7 @@ def member_status(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int,
     Überfällig = offene Rechnung mit Fälligkeit in der Vergangenheit. Reine Ableitung aus ``invoice``."""
     if not user_ids:
         return {}
-    today = date.today()
+    today = swiss_today()
     result: dict[int, str] = {}
     rows = db.execute(
         select(Invoice.recipient_user_id, Invoice.status, Invoice.due_date).where(
