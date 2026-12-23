@@ -39,7 +39,7 @@ test("Freie Terminliste einfügen, Wiederholung auflösen und übernehmen", asyn
     await shot(page, "preview");
 
     // Tastatur: eine Probe per Leertaste abwählen
-    const rows = dialog.getByRole("checkbox", { name: new RegExp(`E2E Probe ${suffix}`) });
+    const rows = dialog.getByRole("checkbox", { name: new RegExp(`^Zeile .*E2E Probe ${suffix}`) });
     await expect(rows).toHaveCount(tuesdays);
     await rows.nth(1).focus();
     await page.keyboard.press("Space");
