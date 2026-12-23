@@ -40,6 +40,7 @@ from app.models.entities import (
     Tenant,
     TenantOrganizationDetails,
 )
+from app.core.swiss_date import swiss_today
 from app.services import journal_service, public_id_service, qr_bill
 from app.services.journal_service import _ResolvedLine
 
@@ -361,7 +362,7 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
         raise InvoiceError("Die Rechnung hat keine Positionen.", code="no_lines")
     book = _book(db, invoice.tenant_id, invoice.book_id)
     # Rangfolge: ausdrücklich übergebenes Datum > im Entwurf geplantes Datum > heute.
-    issue = issue_date or invoice.draft_issue_date or date.today()
+    issue = issue_date or invoice.draft_issue_date or swiss_today()
     invoice.issue_date = issue
     invoice.due_date = issue + timedelta(days=int(book.payment_terms_days or 30))
     invoice.issued_at = _now()
@@ -563,7 +564,7 @@ def credit_invoice(
         raise InvoiceError("Die Gutschrift ist grösser als der offene Betrag.", code="credit_too_large")
     if not (reason or "").strip():
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
-    when = credit_date or date.today()
+    when = credit_date or swiss_today()
     book = _book(db, invoice.tenant_id, invoice.book_id)
     entry_id: int | None = None
     if book.method == "double":
@@ -624,7 +625,7 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
         raise InvoiceError("Mit Zahlung ist nur eine Gutschrift möglich, kein Storno.", code="has_payment")
     if not (reason or "").strip():
         raise InvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
-    when = cancel_date or date.today()
+    when = cancel_date or swiss_today()
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double" and invoice.ledger_entry_id is not None:
         _book_credit(db, invoice, amount_rappen=invoice.total_rappen, when=when, actor_user_id=actor_user_id)

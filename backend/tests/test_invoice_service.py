@@ -304,3 +304,33 @@ def test_my_invoices_foreign_pdf_404(db):
     with pytest.raises(HTTPException) as exc:
         routes.my_invoice_pdf(invoice.public_id, db=db, user=member_user)
     assert exc.value.status_code == 404
+
+
+def _freeze_nach_mitternacht(monkeypatch):
+    """22.12. 23:30 UTC = 23.12. 00:30 Schweizer Zeit: ``date.today()`` (UTC) wäre noch der Vortag."""
+    import app.core.swiss_date as swiss_mod
+    from datetime import UTC, datetime
+
+    instant = datetime(2026, 12, 22, 23, 30, tzinfo=UTC)
+
+    class FrozenDate(date):
+        @classmethod
+        def today(cls):
+            return date(2026, 12, 22)
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant.astimezone(tz) if tz else instant.replace(tzinfo=None)
+
+    monkeypatch.setattr(swiss_mod, "datetime", FrozenDatetime)
+    monkeypatch.setattr(invoice_service, "date", FrozenDate)
+
+
+def test_issue_ohne_datum_nach_mitternacht_nimmt_schweizer_datum(db, monkeypatch):
+    _, _, book, admin = _setup(db, "Pfadi Mitternacht")
+    invoice = _invoice(db, _draft(db, book, admin, amount_rappen=5000))
+    _freeze_nach_mitternacht(monkeypatch)
+    invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
+    assert invoice.issue_date == date(2026, 12, 23)
+    assert invoice.due_date == date(2026, 12, 23) + __import__("datetime").timedelta(days=int(book.payment_terms_days or 30))
