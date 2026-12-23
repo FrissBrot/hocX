@@ -209,7 +209,8 @@ def test_job_disappears_with_its_last_file_and_names_of_erased_files_are_cleared
     user = _user(db, tenant.id)
     result = _documents(db, user, [_file(PDF, "a.pdf"), _file(PDF + b"2", "b.pdf")])
     job_id = result.upload_job_id
-    files = list(db.scalars(select(StoredFile).where(StoredFile.upload_job_id == job_id)))
+    # Reihenfolge fest (a.pdf zuerst) - ohne ORDER BY lieferte Postgres sie gelegentlich umgekehrt (CI-Flake)
+    files = list(db.scalars(select(StoredFile).where(StoredFile.upload_job_id == job_id).order_by(StoredFile.original_name)))
     assert len(files) == 2
     _hard_delete(db, files[0].id)
     assert db.get(UploadJob, job_id) is not None
