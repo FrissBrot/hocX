@@ -7,7 +7,7 @@ import io
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select, text, update
+from sqlalchemy import and_, select, text, update
 
 from app.api.routes import search as route
 from app.core.config import settings
@@ -315,11 +315,12 @@ def test_part_of_word_search_gives_up_after_the_time_limit(db, document_storage,
     monkeypatch.setattr(document_text_search, "INFIX_TIMEOUT_MS", 1)
     original = document_text_search.text
 
-    def slow(sql, *args, **kwargs):
-        statement = original(sql, *args, **kwargs)
-        return original(str(sql).replace("SELECT sf.id AS stored_file_id", "SELECT pg_sleep(0.05), sf.id AS stored_file_id")) if "unnest(de.search_vector)" in str(sql) else statement
+    match = document_text_search._infix_match
 
-    monkeypatch.setattr(document_text_search, "text", slow)
+    def slow(group):
+        return and_(match(group), original("(SELECT true FROM pg_sleep(0.05))"))
+
+    monkeypatch.setattr(document_text_search, "_infix_match", slow)
     assert _search(db, make_current_user(tenant.id, role="admin"), "weekend") == []
     # Die Sitzung bleibt nutzbar (Savepoint statt abgebrochener Transaktion)
     assert db.execute(original("SELECT 1")).scalar() == 1
@@ -338,3 +339,60 @@ def test_hidden_prefix_hit_does_not_suppress_visible_part_of_word_hit(db, docume
     assert [hit.name for hit in _search(db, reader, "weekend")] == ["sichtbar.md"]
     # Wer «vertraulich» sieht, bekommt den Präfix-Treffer (kein Rückfall nötig)
     assert [hit.name for hit in _search(db, make_current_user(tenant.id, role="admin", max_classification=2), "weekend")] == ["geheim.md"]
+
+
+# ── Rechte vor dem Kürzen (EN-03, 1.19) ──────────────────────────────────────
+
+
+def _hidden_many(db, tenant_id: int, body: str, count: int, *, level: int = 2) -> None:
+    """``count`` neuere, für Stufe «intern» unsichtbare Treffer (vertraulich)."""
+    for number in range(count):
+        hidden = gallery_document(db, tenant_id, f"geheim-{number}.md", b"x")
+        _with_text(db, hidden, body)
+        hidden.classification = level
+    db.flush()
+
+
+def test_many_hidden_prefix_hits_do_not_crowd_out_visible_ones(db, document_storage):
+    """Mehr verborgene Treffer als eine Kandidaten-Portion, alle neuer als die sichtbaren: die sichtbaren
+    kommen vollständig (früher: Kürzen vor der Rechteprüfung, EN-03)."""
+    tenant, other = make_tenant(db), make_tenant(db)
+    visible = []
+    for number in range(3):
+        item = gallery_document(db, tenant.id, f"sichtbar-{number}.md", b"x")
+        _with_text(db, item, "Hüttenreglement Nachtruhe")
+        _age(db, item, days=10 + number)
+        visible.append(item.original_name)
+    _hidden_many(db, tenant.id, "Hüttenreglement Vorstand", document_text_search.CANDIDATES + 20)
+    # Fremder Mandant mit vielen Treffern zählt nie mit
+    for number in range(document_text_search.CANDIDATES + 5):
+        _with_text(db, gallery_document(db, other.id, f"fremd-{number}.md", b"x"), "Hüttenreglement fremd")
+    reader = make_current_user(tenant.id, role="admin", max_classification=1)
+    assert sorted(hit.name for hit in _search(db, reader, "hüttenregl")) == sorted(visible)
+    assert all(hit.name.startswith("sichtbar-") for hit in _search(db, reader, "huettenreglement"))
+    # Wer «vertraulich» sieht, bekommt die volle Seite (5) aus dem eigenen Mandanten
+    confidential = make_current_user(tenant.id, role="admin", max_classification=2)
+    hits = _search(db, confidential, "hüttenregl")
+    assert len(hits) == 5 and not any(hit.name.startswith("fremd-") for hit in hits)
+
+
+def test_many_hidden_part_of_word_hits_do_not_crowd_out_visible_ones(db, document_storage):
+    tenant = make_tenant(db)
+    item = gallery_document(db, tenant.id, "sichtbar.md", b"x")
+    _with_text(db, item, "Arbeitsweekend im Herbst")
+    _age(db, item, days=30)
+    _hidden_many(db, tenant.id, "Vorstandsweekend geheim", document_text_search.CANDIDATES + 10)
+    reader = make_current_user(tenant.id, role="admin", max_classification=1)
+    assert [hit.name for hit in _search(db, reader, "weekend")] == ["sichtbar.md"]
+
+
+def test_submission_files_need_submissions_read_before_the_cut(db, document_storage):
+    """Abgabe-Dateien ohne submissions.read fallen schon in der Abfrage weg (Stufe 3 im SQL)."""
+    tenant = make_tenant(db)
+    item = gallery_document(db, tenant.id, "plan.md", b"x")
+    _with_text(db, item, "Zeltplan Sommerlager")
+    _age(db, item, days=30)
+    for number in range(document_text_search.CANDIDATES + 5):
+        _with_text(db, submission_document(db, tenant.id, f"abgabe-{number}.md", b"x")[2], "Zeltplan Abgabe")
+    reader = make_current_user(tenant.id, permissions=frozenset({"files.read"}))
+    assert [hit.name for hit in _search(db, reader, "zeltplan")] == ["plan.md"]

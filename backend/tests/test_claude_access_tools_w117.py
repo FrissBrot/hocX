@@ -211,6 +211,33 @@ def test_file_text_search_uses_file_rules(db, areas):  # noqa: F811
     assert _payload(_run(db, _assistant(db, areas["anna"]), "file_text_search", {"query": "lager"}))["treffer"] == []
 
 
+def test_file_text_search_pages_visible_hits_past_many_hidden_ones(db, areas):  # noqa: F811
+    """EN-03 (1.19): die Rechte gelten in der Abfrage, erst danach offset/limit - viele nicht sichtbare
+    Treffer (vertraulich, fremder Mandant) verdrängen keine sichtbaren, die Seiten sind lückenlos."""
+    from tests.test_claude_access_areas import _document
+
+    tenant_id, other_id = areas["document"].tenant_id, areas["foreign_document"].tenant_id
+    visible = []
+    for number in range(5):
+        visible.append(str(_document(db, tenant_id, f"reglement-{number}.pdf", f"Hüttenreglement Teil {number}").public_id))
+        for hidden in range(15):
+            _document(db, tenant_id, f"geheim-{number}-{hidden}.pdf", "Hüttenreglement Vorstand").classification = CONFIDENTIAL
+            _document(db, other_id, f"fremd-{number}-{hidden}.pdf", "Hüttenreglement fremd")
+    db.flush()
+    token = _token(db, areas["anna"], {"files": {"mask_names": False}})
+    seen, cursor = [], None
+    for _page in range(5):
+        data = _payload(_call(db, token, "file_text_search", {"query": "Hüttenreglement", "limit": 2, **({"cursor": cursor} if cursor else {})}))
+        seen += [hit["datei"]["id"] for hit in data["treffer"]]
+        cursor = data["next_cursor"]
+        if not cursor:
+            break
+    assert sorted(seen) == sorted(visible) and len(seen) == len(set(seen))
+    # Teilwort (Trigramm-Index): «reglement» mitten im Wort
+    hits = _payload(_call(db, token, "file_text_search", {"query": "reglement", "limit": 10}))["treffer"]
+    assert sorted(hit["datei"]["id"] for hit in hits) == sorted(visible)
+
+
 def test_file_text_search_assistant_masks_excerpt(db, areas):  # noqa: F811
     hit = _payload(_run(db, _assistant(db, areas["anna"]), "file_text_search", {"query": "lager"}))["treffer"][0]
     assert "Anna" not in hit["auszug"] and "Anna" not in hit["datei"]["name"]

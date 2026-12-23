@@ -12,11 +12,21 @@ Rechte (nur Treffer, die die Person auch öffnen darf), dreistufig:
 1. Kandidaten nur aus dem eigenen Mandanten, nur Upload-Dokumente (keine Protokollexporte), nur
    Originale mit sauberem Virenscan, nicht im Papierkorb.
 2. Dieselbe Abfrage wie die Dateiliste bzw. die Dateien-Gruppe der globalen Suche
-   (``FileService.list_tenant_files`` mit Reichweite «nur zugewiesene» Abgaben und Protokollregel),
-   Dokumente nur mit ``files.read``, Bilder nur mit ``photos.read``.
+   (``StoredFileRepository.visible_file_ids`` = Filter von ``list_tenant_files`` mit Reichweite «nur
+   zugewiesene» Abgaben und Protokollregel samt Stufe), Dokumente nur mit ``files.read``, Bilder nur mit
+   ``photos.read``; dazu die Abgabebox-/Beleg-Regeln von Stufe 3, soweit sie sich in SQL fassen lassen.
 3. Je Treffer die Zugriffsregel des Dokuments (``document_read_service.get_document_for_user``:
    Klassifizierung, Abgabebox mit ``submissions.read`` und Prüfer-Zuweisung, Belege nie).
 Der Auszug kommt nur aus Dateien, die alle drei Stufen bestehen.
+
+Stufen 1 und 2 stehen in derselben SQL-Abfrage wie die Textsuche, erst danach wird gekürzt (EN-03,
+1.19): viele nicht sichtbare Treffer verdrängen keine sichtbaren mehr. Stufe 3 bleibt eine Prüfung je
+Treffer; hocX lädt in Portionen nach (``CANDIDATES``), bis die Seite voll ist oder ``RANK_POOL``
+Treffer geprüft sind. Die Treffer-IDs gehen dafür als Array in die Rechte-Abfrage (zwei Schritte,
+robuster Plan auch bei Fehlschätzung der Treffermenge).
+
+Teilwörter laufen über den Trigramm-Index auf dem gefalteten Text (Migration 2060,
+``hocx_search_fold_imm(plain_text)``), nicht mehr über alle Index-Wörter.
 """
 
 from __future__ import annotations
@@ -26,7 +36,8 @@ import uuid
 from dataclasses import dataclass
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, text
+from sqlalchemy import BigInteger, any_, func, literal, or_, select, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -37,10 +48,14 @@ from app.models.document_entities import DOCUMENT_SOURCE_UPLOAD, FILE_ROLE_ORIGI
 # Gleich wie Migration 1960 (_MAX_CHARS): so viele Zeichen je Text gehen in den Index
 MAX_INDEXED_CHARS = 300_000
 MAX_TERMS = 6
-# Kandidaten je Suche (danach Rechteprüfung) und Textlänge für den Auszug
+# Kandidaten je Portion (danach Einzelprüfung, Stufe 3) und Textlänge für den Auszug
 CANDIDATES = 40
-# Neueste Treffer, unter denen bewertet wird; Präfixe kürzer als MIN_PREFIX werden nicht gesucht
+# Neueste sichtbare Treffer, unter denen bewertet wird (zugleich Obergrenze der Einzelprüfungen je
+# Suche); Präfixe kürzer als MIN_PREFIX werden nicht gesucht
 RANK_POOL = 500
+# Höchstens so viele Text-Treffer (neueste) gehen in die Rechteprüfung im SQL - weit über dem Bestand
+# eines Vereins; erst darüber könnten ältere sichtbare Treffer fehlen
+MATCH_CAP = 50_000
 MIN_PREFIX = 3
 EXCERPT_SOURCE_CHARS = 100_000
 EXCERPT_WIDTH = 160
@@ -141,13 +156,12 @@ def tsquery_text(words: list[str]) -> str | None:
     return " & ".join(f"{word}:*" for word in words)
 
 
-def _candidates(db: Session, tenant_id: int, query_text: str, *, limit: int) -> list[tuple[int, uuid.UUID]]:
-    tsquery = func.to_tsquery("simple", query_text)
-    # Kurze Präfixe treffen viele Texte: erst die neuesten Treffer begrenzen, dann bewerten
-    # (ts_rank liest jeden Vektor) - Security-Review B, Last
-    matches = (
+def _hits(tenant_id: int, *conditions):
+    """Text-Treffer (Stufe 1): eigener Mandant, Upload-Dokument, aktuelles Original, sauberer Virenscan,
+    nicht im Papierkorb."""
+    return (
         select(StoredFile.id.label("stored_file_id"), StoredFile.public_id, StoredFile.created_at,
-               DocumentExtraction.search_vector)
+               DocumentExtraction.document_version_id)
         .select_from(DocumentExtraction)
         .join(DocumentFile, (DocumentFile.document_version_id == DocumentExtraction.document_version_id)
               & (DocumentFile.role == FILE_ROLE_ORIGINAL))
@@ -159,59 +173,132 @@ def _candidates(db: Session, tenant_id: int, query_text: str, *, limit: int) -> 
             Document.source_kind == DOCUMENT_SOURCE_UPLOAD,
             StoredFile.scan_status == "clean",
             StoredFile.deleted_at.is_(None),
-            DocumentExtraction.search_vector.op("@@")(tsquery),
+            *conditions,
         )
-        .order_by(StoredFile.created_at.desc(), StoredFile.id.desc())
-        .limit(RANK_POOL)
-        .subquery()
     )
+
+
+@dataclass(frozen=True)
+class _Scope:
+    """Stufe 2 als SQL (``visible`` liefert zu einer Treffer-Unterabfrage die sichtbaren stored_file.id)."""
+    tenant_id: int
+    documents: bool
+    images: bool
+    readable_assignment_ids: set[int] | None
+    protocol_scope: object
+    submissions: bool
+    reviewer_assignment_ids: set[int] | None
+
+    def visible(self, within: list[int]):
+        from app.models import FinanceReceipt, SubmissionUpload, SubmissionUploadFile
+        from app.repositories.file_repository import StoredFileRepository
+
+        ids = StoredFileRepository().visible_file_ids(
+            self.tenant_id, within=within, exclude_images=not self.images, only_images=not self.documents,
+            readable_assignment_ids=self.readable_assignment_ids, protocol_scope=self.protocol_scope,
+        ).subquery("visible_files")
+        statement = select(ids.c.id)
+        # Aus Stufe 3 (get_document_for_user / ensure_can_read_stored_file), damit sie nicht erst nach dem
+        # Kürzen ausfallen: Belege nie, Abgabebox-Dateien nur mit submissions.read und Prüfer-Zuweisung
+        statement = statement.where(
+            ~select(FinanceReceipt.id).where(FinanceReceipt.stored_file_id == ids.c.id).exists(),
+            ~select(StoredFile.id).where(StoredFile.id == ids.c.id, StoredFile.context_type == "finanzen").exists(),
+        )
+        submission_file = select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == ids.c.id)
+        if not self.submissions:
+            statement = statement.where(~submission_file.exists())
+        elif self.reviewer_assignment_ids is not None:
+            statement = statement.where(or_(
+                ~submission_file.exists(),
+                select(SubmissionUploadFile.id)
+                .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
+                .where(SubmissionUploadFile.stored_file_id == ids.c.id,
+                       SubmissionUpload.assignment_id.in_(list(self.reviewer_assignment_ids) or [-1]))
+                .exists(),
+            ))
+        return statement
+
+
+def _scope(db: Session, user: CurrentUser, tenant_id: int, *, documents: bool, images: bool) -> _Scope:
+    from app.services import context_visibility_service, submission_reviewer_service
+    from app.services.access_service import AccessService
+
+    submissions = user.can(P.SUBMISSIONS_READ)
+    return _Scope(
+        tenant_id=tenant_id, documents=documents, images=images,
+        readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
+        protocol_scope=AccessService().protocol_read_scope(db, user),
+        submissions=submissions,
+        reviewer_assignment_ids=submission_reviewer_service.visible_assignment_ids(db, user) if submissions else None,
+    )
+
+
+def _id_array(ids: list[int]):
+    """Liste interner IDs als ein gebundenes Array (``= ANY(...)``): Postgres kennt die Anzahl genau und
+    plant Hash-/Index-Zugriffe - die Treffer-Schätzung von Trigramm-Abfragen liegt oft weit daneben."""
+    return literal(list(ids), ARRAY(BigInteger))
+
+
+def _visible_ids(db: Session, scope: _Scope, *conditions) -> list[int]:
+    """Stufe 1 (Text-Treffer, neueste zuerst, höchstens MATCH_CAP) und danach Stufe 2 im SQL - in zwei
+    Schritten, damit eine Fehlschätzung der Treffermenge keinen quadratischen Plan ergibt. Ergebnis in
+    der Reihenfolge der Treffer (neueste zuerst)."""
+    ids = list(db.scalars(
+        _hits(scope.tenant_id, *conditions).with_only_columns(StoredFile.id)
+        .order_by(StoredFile.created_at.desc(), StoredFile.id.desc()).limit(MATCH_CAP)
+    ))
+    if not ids:
+        return []
+    visible = set(db.scalars(scope.visible(ids)))
+    return [stored_file_id for stored_file_id in ids if stored_file_id in visible]
+
+
+def _candidates(db: Session, scope: _Scope, query_text: str) -> list[tuple[int, uuid.UUID]]:
+    """Präfix-Treffer (GIN auf search_vector) -> sichtbar (Stufe 2) -> neueste RANK_POOL -> bewertet
+    (ts_rank liest jeden Vektor, darum erst begrenzen; Security-Review B, Last)."""
+    tsquery = func.to_tsquery("simple", query_text)
+    pool = _visible_ids(db, scope, DocumentExtraction.search_vector.op("@@")(tsquery))[:RANK_POOL]
+    if not pool:
+        return []
     rows = db.execute(
-        select(matches.c.stored_file_id, matches.c.public_id)
-        .order_by(func.ts_rank(matches.c.search_vector, tsquery).desc(), matches.c.created_at.desc(), matches.c.stored_file_id.desc())
-        .limit(limit)
+        _hits(scope.tenant_id, StoredFile.id == any_(_id_array(pool)))
+        .with_only_columns(StoredFile.id, StoredFile.public_id)
+        .order_by(func.ts_rank(DocumentExtraction.search_vector, tsquery).desc(), StoredFile.created_at.desc(), StoredFile.id.desc())
     ).all()
-    return [(row.stored_file_id, row.public_id) for row in rows]
+    return [(row.id, row.public_id) for row in rows]
 
 
-def _infix_candidates(db: Session, tenant_id: int, groups: list[list[str]], *, limit: int) -> list[tuple[int, uuid.UUID]]:
-    """Teilwörter («weekend» in «Arbeitsweekend»): jede Gruppe muss als Teil eines Index-Worts
-    vorkommen. Liest nur die Wörter des Index (``unnest(search_vector)``), nicht die Texte; neueste
-    zuerst, höchstens ``limit``. Läuft die Abfrage länger als INFIX_TIMEOUT_MS, gibt es keine
-    Teilwort-Treffer (die Suche bleibt bei «nichts gefunden»)."""
+def _infix_match(group: list[str]):
+    """Eine Gruppe (Schreibweisen) als Teil des gefalteten Texts - Muster nur aus Buchstaben/Ziffern
+    (term_groups), kein LIKE-Platzhalter aus der Eingabe. Gleicher Ausdruck wie der Trigramm-Index
+    ``idx_document_extraction_text_trgm`` (Migration 2060), sonst greift er nicht."""
+    folded = func.hocx_search_fold_imm(DocumentExtraction.plain_text)
+    return or_(*(folded.like(f"%{word}%") for word in group))
+
+
+def _infix_candidates(db: Session, scope: _Scope, groups: list[list[str]]) -> list[tuple[int, uuid.UUID]]:
+    """Teilwörter («weekend» in «Arbeitsweekend»): jede Gruppe muss als Teil des Texts vorkommen
+    (Trigramm-Index auf dem gefalteten Text, Migration 2060); nur sichtbare (Stufe 2), neueste zuerst,
+    höchstens RANK_POOL. Läuft die Suche länger als INFIX_TIMEOUT_MS, gibt es keine Teilwort-Treffer
+    (die Suche bleibt bei «nichts gefunden»)."""
     from sqlalchemy.exc import OperationalError
 
-    params: dict = {"tenant_id": tenant_id, "limit": limit, "source": DOCUMENT_SOURCE_UPLOAD, "role": FILE_ROLE_ORIGINAL}
-    conditions = []
-    for index, group in enumerate(groups):
-        # Muster nur aus Buchstaben/Ziffern (term_groups) - kein LIKE-Platzhalter aus der Eingabe
-        params[f"g{index}"] = [f"%{word}%" for word in group]
-        conditions.append(
-            f"EXISTS (SELECT 1 FROM unnest(de.search_vector) AS u WHERE u.lexeme LIKE ANY(CAST(:g{index} AS text[])))"  # sql-ok: nur Zähler aus dem Code
-        )
-    if not conditions:
+    if not groups:
         return []
-    sql = text(
-        "SELECT sf.id AS stored_file_id, sf.public_id FROM document_extraction de "
-        "JOIN document_file df ON df.document_version_id = de.document_version_id AND df.role = :role "
-        "JOIN document d ON d.current_version_id = df.document_version_id "
-        "JOIN stored_file sf ON sf.id = df.stored_file_id "
-        "WHERE d.tenant_id = :tenant_id AND sf.tenant_id = :tenant_id AND d.source_kind = :source "
-        "AND sf.scan_status = 'clean' AND sf.deleted_at IS NULL AND de.search_vector IS NOT NULL AND "
-        + " AND ".join(conditions)
-        + " ORDER BY sf.created_at DESC, sf.id DESC LIMIT :limit"
-    )  # sql-ok: nur feste Bausteine, alle Werte gebunden
     # Savepoint wie photo_search._expand_terms: ein Timeout bricht nur bis hierher zurück (samt SET LOCAL)
     db.execute(text("SAVEPOINT document_text_infix"))
     try:
         db.execute(text(f"SET LOCAL statement_timeout = {int(INFIX_TIMEOUT_MS)}"))  # sql-ok: feste Zahl aus dem Code
-        rows = db.execute(sql, params).all()
+        pool = _visible_ids(db, scope, DocumentExtraction.plain_text.is_not(None), *(_infix_match(group) for group in groups))[:RANK_POOL]
+        rows = db.execute(select(StoredFile.id, StoredFile.public_id).where(StoredFile.id == any_(_id_array(pool)))).all() if pool else []
     except OperationalError:
         db.execute(text("ROLLBACK TO SAVEPOINT document_text_infix"))
         db.execute(text("RELEASE SAVEPOINT document_text_infix"))
         return []
     db.execute(text("SET LOCAL statement_timeout = DEFAULT"))
     db.execute(text("RELEASE SAVEPOINT document_text_infix"))
-    return [(row.stored_file_id, row.public_id) for row in rows]
+    public_ids = {row.id: row.public_id for row in rows}
+    return [(stored_file_id, public_ids[stored_file_id]) for stored_file_id in pool if stored_file_id in public_ids]
 
 
 def _texts(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, str]:
@@ -235,21 +322,21 @@ def _document_ids(db: Session, tenant_id: int, stored_file_ids: list[int]) -> di
     ).all())
 
 
-def _allowed(db: Session, user: CurrentUser, tenant_id: int, candidates: list[tuple[int, uuid.UUID]], *, documents: bool,
-             images: bool, limit: int) -> tuple[list, dict[uuid.UUID, int]]:
-    """Stufen 2 und 3 der Rechte (Dateiliste, Zugriffsregel des Dokuments) in der Reihenfolge der Bewertung."""
-    from app.services import context_visibility_service, document_read_service
-    from app.services.access_service import AccessService
+def _allowed(db: Session, user: CurrentUser, scope: _Scope, candidates: list[tuple[int, uuid.UUID]], *,
+             limit: int) -> tuple[list, dict[uuid.UUID, int]]:
+    """Stufe 2 noch einmal über die Dateiliste (liefert die Anzeige) und Stufe 3 (Zugriffsregel des
+    Dokuments) in der Reihenfolge der Bewertung."""
+    from app.services import document_read_service
     from app.services.file_service import FileService
 
+    tenant_id = scope.tenant_id
     internal = {public_id: internal_id for internal_id, public_id in candidates}
     if not candidates:
         return [], internal
     items = FileService().list_tenant_files(
         db, tenant_id, limit=len(candidates), file_ids=list(internal),
-        exclude_images=not images, only_images=not documents,
-        readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
-        protocol_scope=AccessService().protocol_read_scope(db, user),
+        exclude_images=not scope.images, only_images=not scope.documents,
+        readable_assignment_ids=scope.readable_assignment_ids, protocol_scope=scope.protocol_scope,
     )
     by_id = {item.id: item for item in items}
     document_ids = _document_ids(db, tenant_id, [internal[item.id] for item in items])
@@ -271,6 +358,21 @@ def _allowed(db: Session, user: CurrentUser, tenant_id: int, candidates: list[tu
     return allowed, internal
 
 
+def _fill(db: Session, user: CurrentUser, scope: _Scope, candidates: list[tuple[int, uuid.UUID]], *,
+          limit: int) -> tuple[list, dict[uuid.UUID, int]]:
+    """Sichtbare Kandidaten (Stufe 2 schon im SQL) portionenweise durch Stufe 3, bis ``limit`` Treffer
+    stehen oder alle geprüft sind (höchstens RANK_POOL; EN-03: Nachladen statt Kürzen)."""
+    allowed: list = []
+    internal: dict[uuid.UUID, int] = {}
+    for start in range(0, len(candidates), CANDIDATES):
+        found, mapping = _allowed(db, user, scope, candidates[start:start + CANDIDATES], limit=limit - len(allowed))
+        allowed.extend(found)
+        internal.update(mapping)
+        if len(allowed) >= limit:
+            break
+    return allowed, internal
+
+
 def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> list[TextHit]:
     from app.claude_access.search_text import excerpt
     from app.core.rate_limit import within_limit
@@ -284,17 +386,16 @@ def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> lis
     query_text = tsquery_groups(groups)
     if query_text is None:
         return []
+    scope = _scope(db, user, tenant_id, documents=documents, images=images)
     # query_text enthält nur Buchstaben/Ziffern je Wort (term_groups) - to_tsquery kann daran nicht
     # scheitern (Security-Review B; Testfälle mit den Zeichen, die unaccent in Satzzeichen wandelt)
-    candidates = _candidates(db, tenant_id, query_text, limit=CANDIDATES)
-    allowed, internal = _allowed(db, user, tenant_id, candidates, documents=documents, images=images, limit=limit)
+    allowed, internal = _fill(db, user, scope, _candidates(db, scope, query_text), limit=limit)
     # Teilwörter erst, wenn die Person unter den Präfix-Treffern nichts sehen darf - nach der Rechteprüfung,
     # sonst verriete ein verborgener Präfix-Treffer (kein Rückfall) ein Wort aus einem nicht lesbaren Text
-    # (Security-Review 1.19). Eigenes Limit je Person: der Rückfall liest alle Index-Wörter des Mandanten.
+    # (Security-Review 1.19). Eigenes Limit je Person: der Rückfall durchsucht die Texte des Mandanten.
     if not allowed and any(len(word) >= MIN_INFIX for group in groups for word in group) and within_limit(
             f"document-text-infix:{user.user_id}", limit=INFIX_PER_MINUTE, period_seconds=60):
-        candidates = _infix_candidates(db, tenant_id, groups, limit=CANDIDATES)
-        allowed, internal = _allowed(db, user, tenant_id, candidates, documents=documents, images=images, limit=limit)
+        allowed, internal = _fill(db, user, scope, _infix_candidates(db, scope, groups), limit=limit)
     if not allowed:
         return []
     texts = _texts(db, tenant_id, [internal[item.id] for item in allowed])
