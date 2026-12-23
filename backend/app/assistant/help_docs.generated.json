@@ -394,11 +394,20 @@
    "anchor": "fragen",
    "page_title": "KI-Assistent",
    "heading": "Fragen stellen",
-   "text": "- Öffne den Assistenten mit Assistent oben in der Kopfzeile oder mit dem Tastenkürzel, das die\n Tastenhilfe («?») unter «Assistent öffnen oder schliessen» anzeigt.\n- In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag Assistent fragen: ….\n Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der\n Assistent wird nie von selbst gefragt.\n- Enter sendet die Frage, Umschalt+Enter macht eine neue Zeile. Mit Abbrechen brichst du eine\n laufende Frage ab.\n- Die Antwort nennt ihre Quellen (Seiten dieser Hilfe). Antworten können Fehler enthalten;\n prüfe im Zweifel die Quelle.\n- Unter jeder Antwort kannst du Hilfreich oder Nicht hilfreich wählen. Gespeichert wird nur\n die Bewertung (die Frage und die Antwort nur im Verlauf, falls eure Organisation ihn\n gewählt hat).\nOhne Verlauf (Standard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.\nJede Frage steht dann für sich.",
+   "text": "- Öffne den Assistenten mit Assistent oben in der Kopfzeile oder mit dem Tastenkürzel, das die\n Tastenhilfe («?») unter «Assistent öffnen oder schliessen» anzeigt.\n- In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag Assistent fragen: ….\n Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der\n Assistent wird nie von selbst gefragt.\n- Der Assistent öffnet sich als Dock rechts (auf dem Smartphone als Blatt von unten). Zum Start\n stehen Beispielfragen da; ein Klick stellt die Frage.\n- Tippe die Frage ins Feld unten und sende sie mit dem Pfeil (Fragen) oder mit Enter; Umschalt+Enter\n macht eine neue Zeile. Während der Antwort wird der Pfeil zu Abbrechen; damit oder mit\n Abbrechen unter den Lade-Schritten brichst du eine laufende Frage ab. Escape schliesst den Assistenten.\n- Die Antwort nennt ihre Quellen (Seiten dieser Hilfe). Antworten können Fehler enthalten;\n prüfe im Zweifel die Quelle.\n- Unter jeder Antwort kannst du Hilfreich (Daumen hoch) oder Nicht hilfreich (Daumen runter) wählen. Gespeichert wird nur\n die Bewertung (die Frage und die Antwort nur im Verlauf, falls eure Organisation ihn\n gewählt hat).\nOhne Verlauf (St",
    "part": 0
   },
   {
-   "id": "assistent#verlauf#2",
+   "id": "assistent#fragen#2",
+   "page": "benutzer/assistent/",
+   "anchor": "fragen",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen stellen",
+   "text": "andard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.\nJede Frage steht dann für sich.",
+   "part": 1
+  },
+  {
+   "id": "assistent#verlauf#3",
    "page": "benutzer/assistent/",
    "anchor": "verlauf",
    "page_title": "KI-Assistent",
@@ -407,7 +416,7 @@
    "part": 0
   },
   {
-   "id": "assistent#verlauf#3",
+   "id": "assistent#verlauf#4",
    "page": "benutzer/assistent/",
    "anchor": "verlauf",
    "page_title": "KI-Assistent",
@@ -416,7 +425,7 @@
    "part": 1
   },
   {
-   "id": "assistent#hierhin#4",
+   "id": "assistent#hierhin#5",
    "page": "benutzer/assistent/",
    "anchor": "hierhin",
    "page_title": "KI-Assistent",
@@ -425,7 +434,7 @@
    "part": 0
   },
   {
-   "id": "assistent#berechtigungen#5",
+   "id": "assistent#berechtigungen#6",
    "page": "benutzer/assistent/",
    "anchor": "berechtigungen",
    "page_title": "KI-Assistent",
@@ -434,7 +443,7 @@
    "part": 0
   },
   {
-   "id": "assistent#themen#6",
+   "id": "assistent#themen#7",
    "page": "benutzer/assistent/",
    "anchor": "themen",
    "page_title": "KI-Assistent",
@@ -443,7 +452,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#7",
+   "id": "assistent#daten#8",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -452,7 +461,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#8",
+   "id": "assistent#daten#9",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -461,7 +470,7 @@
    "part": 1
   },
   {
-   "id": "assistent#daten#9",
+   "id": "assistent#daten#10",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -470,7 +479,7 @@
    "part": 2
   },
   {
-   "id": "assistent#finanzzahlen#10",
+   "id": "assistent#finanzzahlen#11",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -479,7 +488,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#11",
+   "id": "assistent#vertraulich#12",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#12",
+   "id": "assistent#einschalten#13",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#13",
+   "id": "assistent#einschalten#14",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -506,7 +515,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#14",
+   "id": "assistent#kontingent#15",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -515,7 +524,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#15",
+   "id": "assistent#pakete#16",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#16",
+   "id": "assistent#pakete#17",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#17",
+   "id": "assistent#monatsgrenze#18",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#18",
+   "id": "assistent#datenschutz#19",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -551,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#19",
+   "id": "assistent#datenschutz#20",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -560,7 +569,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#20",
+   "id": "assistent#datenschutz#21",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
