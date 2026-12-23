@@ -368,7 +368,7 @@ def test_event_import_accepts_xlsx(db):
     created = asyncio.run(
         event_routes._import_events_csv_impl(file=_upload(data, "termine.xlsx"), column_map="", db=db, user=user)
     )
-    assert sorted(event.title for event in created) == ["Leiterrunde", "Sommerlager"]
+    assert sorted(event.title for event in created.events) == ["Leiterrunde", "Sommerlager"]
     camp = db.scalar(select(Event).where(Event.tenant_id == tenant.id, Event.title == "Sommerlager"))
     assert camp.event_date == date(2026, 7, 12) and camp.event_end_date == date(2026, 7, 18)
 

@@ -161,7 +161,8 @@
       "time": "Zeit",
       "location": "Standort",
       "people": "Personen",
-      "more": "Weitere Felder"
+      "more": "Weitere Felder",
+      "select": "Übernehmen"
     },
     "requiredFields": "Pflicht: Startdatum und Titel",
     "rowValid": "Gültig",
@@ -188,6 +189,29 @@
       "leadership_ids": "Personen im Leitungsteam.",
       "participant_ids": "Teilnehmende Personen.",
       "special": "Spezialfeld, in den Einstellungen benennbar."
+    },
+    "selectRow": "Zeile {row} übernehmen",
+    "selectionSummary": "{selected} von {total} gewählt · {skipped} werden ausgelassen",
+    "withDuplicates": "{count} gibt es schon",
+    "duplicateExisting": "Gibt es schon: {title}",
+    "duplicateInFile": "Wie Zeile {row}",
+    "tagNew": "Neuer Tag",
+    "locationSuggestion": "Vorschlag: {location}",
+    "decisions": {
+      "title": "Vor dem Übernehmen",
+      "newTag": "‹{tag}› gibt es noch nicht ({count, plural, one {# Zeile} other {# Zeilen}})",
+      "choose": "Bitte wählen",
+      "create": "Neu anlegen",
+      "clear": "Leer lassen",
+      "mapTo": "Zuordnen zu ‹{tag}›",
+      "locations": "Schreibweise bestehender Orte übernehmen ({count, plural, one {# Zeile} other {# Zeilen}})"
+    },
+    "confirm": {
+      "title": "Termine übernehmen?",
+      "create": "{count, plural, one {# Termin anlegen} other {# Termine anlegen}}",
+      "skip": "{count, plural, one {# Zeile wird ausgelassen} other {# Zeilen werden ausgelassen}}",
+      "newTags": "{count, plural, one {# neuer Tag} other {# neue Tags}}",
+      "action": "Anlegen"
     }
   },
   "list": {
@@ -260,7 +284,8 @@
     "loadMoreFailed": "Weitere Termine konnten nicht geladen werden",
     "pdfExportFailed": "PDF-Export fehlgeschlagen",
     "previewFailed": "Vorschau fehlgeschlagen",
-    "saveFailed": "Termin konnte nicht gespeichert werden"
+    "saveFailed": "Termin konnte nicht gespeichert werden",
+    "importedPartly": "{count} Termine importiert, {duplicates} gab es inzwischen schon"
   },
   "view": "Ansicht",
   "help": {
@@ -567,6 +592,51 @@
     "levelHelp": {
       "internal": "Intern: sehen alle, die Termine ansehen dürfen, auch im Kalender-Abo und in Mitteilungen.",
       "confidential": "Vertraulich: sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind. Im Kalender-Abo nur als Block «Vertraulich – in hocX öffnen» ohne Titel und Ort, in Mitteilungen ohne Inhalt, nie über Claude oder Abgabe-Links."
+    }
+  },
+  "importBatches": {
+    "open": "Frühere Importe",
+    "title": "Importe",
+    "description": "Importe der letzten Zeit. Innerhalb von 30 Tagen lässt sich ein Import rückgängig machen; Termine, die seither geändert oder verknüpft wurden, bleiben.",
+    "undo": "Rückgängig",
+    "loadFailed": "Der Import konnte nicht geladen werden.",
+    "undone": "{count, plural, one {# Termin gelöscht} other {# Termine gelöscht}}{kept, plural, =0 {} one {, # bleibt} other {, # bleiben}}",
+    "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
+    "alreadyUndone": "Dieser Import wurde schon rückgängig gemacht.",
+    "expired": "Die Frist von 30 Tagen ist abgelaufen. Termine dieses Imports lassen sich nur noch einzeln löschen.",
+    "empty": "Noch keine Importe.",
+    "countCell": "{count}{skipped, plural, =0 {} other { (# ausgelassen)}}",
+    "columns": {
+      "date": "Datum",
+      "person": "Person",
+      "source": "Herkunft",
+      "count": "Termine",
+      "status": "Status",
+      "action": "Aktion"
+    },
+    "source": {
+      "file": "Datei",
+      "text": "Eingefügter Text",
+      "assistant": "Assistent",
+      "image": "Bild"
+    },
+    "status": {
+      "active": "Rückgängig bis {date}",
+      "undone": "Rückgängig gemacht ({count} gelöscht)",
+      "expired": "Frist abgelaufen"
+    },
+    "reason": {
+      "changed": "seither geändert",
+      "linked": "verknüpft"
+    },
+    "confirm": {
+      "title": "Import rückgängig machen",
+      "question": "Import vom {date} rückgängig machen?",
+      "deletes": "{count, plural, =0 {Kein Termin kann gelöscht werden.} one {# Termin wird gelöscht.} other {# Termine werden gelöscht.}}",
+      "kept": "{count, plural, one {# Termin bleibt, weil er seither geändert oder verknüpft wurde:} other {# Termine bleiben, weil sie seither geändert oder verknüpft wurden:}}",
+      "keptHidden": "{count, plural, one {# weiterer Termin, den du nicht siehst} other {# weitere Termine, die du nicht siehst}}",
+      "back": "Abbrechen",
+      "action": "{count, plural, one {# Termin löschen} other {# Termine löschen}}"
     }
   }
 }

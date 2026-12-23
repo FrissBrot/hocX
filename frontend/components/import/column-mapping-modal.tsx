@@ -58,6 +58,10 @@ type Props<F extends string, P extends MappingPreview> = {
    * (Optionen, die das Ergebnis der Vorschau beeinflussen). */
   refreshKey?: string;
   accept?: string;
+  /** Neue Vorschau ist da (z. B. um eine Zeilenauswahl des Aufrufers zurückzusetzen). */
+  onPreview?: (preview: P) => void;
+  /** Zeile links neben den Aktionen (z. B. «19 von 23 gewählt · 4 werden ausgelassen»). */
+  footerNote?: (preview: P) => ReactNode;
 };
 
 export function ColumnMappingModal<F extends string, P extends MappingPreview>({
@@ -79,6 +83,8 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
   options,
   refreshKey,
   accept = TABULAR_IMPORT_ACCEPT,
+  onPreview,
+  footerNote,
 }: Props<F, P>) {
   const t = useTranslations("common.tabularImport");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -121,6 +127,7 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
       // Nur die Antwort der letzten Anfrage zählt (schnelles Umstellen mehrerer Felder).
       if (requestId !== requestRef.current) return;
       setPreview(result);
+      onPreview?.(result);
       if (map === null) {
         const suggested: ColumnMap<F> = {};
         for (const target of targets) {
@@ -249,6 +256,7 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
         ) : null}
 
         <div className="modal-actions">
+          {file && preview && footerNote ? <span className="muted tabular-import-footer-note" aria-live="polite">{footerNote(preview)}</span> : null}
           <button type="button" className="button-ghost" onClick={onClose}>
             {t("cancel")}
           </button>

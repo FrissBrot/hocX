@@ -355,7 +355,14 @@
     "tabular_too_many_sheets": "Die Excel-Datei hat zu viele Tabellenblätter (höchstens {max, number}).",
     "tabular_too_large": "Die Datei ist zu gross (höchstens {max_mb, number} MB).",
     "tabular_busy": "Der Server ist gerade ausgelastet. Bitte in einem Moment erneut versuchen.",
-    "column_map_invalid": "Die Spaltenzuordnung ist ungültig. Bitte die Datei neu wählen."
+    "column_map_invalid": "Die Spaltenzuordnung ist ungültig. Bitte die Datei neu wählen.",
+    "import_selected_row_invalid": "Zeile {row} hat einen Fehler und kann nicht übernommen werden.",
+    "import_tag_decision_missing": "Für den neuen Tag ‹{tag}› fehlt eine Entscheidung.",
+    "import_tag_decision_invalid": "Der Tag, dem ‹{tag}› zugeordnet werden soll, gibt es nicht.",
+    "import_options_invalid": "Die Auswahl für den Import ist ungültig. Bitte die Vorschau neu laden.",
+    "import_selection_required": "Bitte die Zeilen wählen, die übernommen werden sollen.",
+    "import_already_undone": "Dieser Import wurde schon rückgängig gemacht.",
+    "import_undo_expired": "Die Frist von 30 Tagen ist abgelaufen."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",

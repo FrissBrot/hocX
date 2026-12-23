@@ -2901,6 +2901,24 @@
         "attendance.manage"
       ]
     },
+    "GET /api/events/import-batches": {
+      "handler": "events.list_event_import_batches",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/events/import-batches/{batch_id}/undo": {
+      "handler": "events.undo_event_import",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/events/import-batches/{batch_id}/undo-preview": {
+      "handler": "events.preview_event_import_undo",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/events/import-csv": {
       "handler": "events.import_events_csv",
       "requires": [
@@ -2927,6 +2945,26 @@
         "meetings.edit"
       ],
       "branches": [
+        "participants.read"
+      ]
+    },
+    "POST /api/events/import-rows": {
+      "handler": "events.import_events_rows",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
+      ]
+    },
+    "POST /api/events/import-rows/preview": {
+      "handler": "events.preview_events_rows",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
         "participants.read"
       ]
     },

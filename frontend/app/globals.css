@@ -10875,6 +10875,42 @@ a.export-step-meta {
   background: color-mix(in srgb, var(--danger) 8%, transparent 92%);
 }
 
+/* Abgewählte Zeile eines Imports (1.19 I1): bleibt lesbar, tritt zurück */
+.table-row-skipped td {
+  color: var(--muted);
+}
+
+/* Zusammenfassung der Auswahl links im Fuss des Import-Dialogs */
+.tabular-import-footer-note {
+  margin-right: auto;
+  align-self: center;
+}
+
+/* Termin-Import: Entscheidungen vor dem Übernehmen (neue Tags, Orts-Schreibweise) und Vorschläge */
+.event-import-decision-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.event-import-suggestion {
+  display: block;
+}
+
+.event-import-kept {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .event-import-decision-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .csv-import-dropzone {
   display: flex;
   flex-direction: column;

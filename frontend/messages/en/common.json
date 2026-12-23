@@ -355,7 +355,14 @@
     "tabular_too_many_sheets": "The Excel file has too many sheets (at most {max, number}).",
     "tabular_too_large": "The file is too large (at most {max_mb, number} MB).",
     "tabular_busy": "The server is busy right now. Please try again in a moment.",
-    "column_map_invalid": "The column mapping is invalid. Please choose the file again."
+    "column_map_invalid": "The column mapping is invalid. Please choose the file again.",
+    "import_selected_row_invalid": "Row {row} has an error and cannot be imported.",
+    "import_tag_decision_missing": "A decision for the new tag ‹{tag}› is missing.",
+    "import_tag_decision_invalid": "The tag ‹{tag}› should be assigned to does not exist.",
+    "import_options_invalid": "The import selection is invalid. Please reload the preview.",
+    "import_selection_required": "Please choose the rows to import.",
+    "import_already_undone": "This import has already been undone.",
+    "import_undo_expired": "The 30-day period has expired."
   },
   "keyboard": {
     "skipToContent": "Skip to content",

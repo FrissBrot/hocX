@@ -722,6 +722,8 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
         Index("idx_event_group_id", "group_id"),
         UniqueConstraint("tenant_id", "id", name="uq_event_tenant_id"),
         ForeignKeyConstraint(["tenant_id", "invitation_circle_id"], ["circle.tenant_id", "circle.id"], name="fk_event_invitation_circle"),
+        # Import-Stapel (1.19 I1, Migration 2090): mandantengleich, beim Löschen des Stapels NULL
+        ForeignKeyConstraint(["tenant_id", "import_batch_id"], ["import_batch.tenant_id", "import_batch.id"], name="fk_event_import_batch"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -803,6 +805,8 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
         return event_sources.for_event(self)
     # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Import-Stapel (1.19 I1, Migration 2090): aus welchem Import der Termin stammt (Rückgängig 30 Tage)
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class EventAttendance(Base):

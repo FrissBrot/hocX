@@ -194,6 +194,54 @@
       }
     },
     {
+      "id": "events.import",
+      "kind": "action",
+      "route": "/events",
+      "title_key": "events.csvImport",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/termine/",
+        "anchor": "csv-import"
+      },
+      "hint": {
+        "de": "Termine aus einer CSV- oder Excel-Datei importieren: Zeilen wählen, Dubletten erkennen, neue Tags nur nach Rückfrage.",
+        "en": "Import events from a CSV or Excel file: choose rows, detect duplicates, new tags only after asking.",
+        "fr": "Importer des événements depuis un fichier CSV ou Excel : choisir les lignes, détecter les doublons, nouveaux tags seulement après confirmation.",
+        "it": "Importare eventi da un file CSV o Excel: scegliere le righe, riconoscere i doppioni, nuovi tag solo dopo conferma."
+      },
+      "keywords": {
+        "de": "termine importieren csv excel jahresprogramm dubletten teilimport",
+        "en": "import events csv excel annual programme duplicates partial import",
+        "fr": "importer événements csv excel programme annuel doublons import partiel",
+        "it": "importare eventi csv excel programma annuale doppioni importazione parziale"
+      }
+    },
+    {
+      "id": "events.import_batches",
+      "kind": "action",
+      "route": "/events",
+      "title_key": "events.importBatches.open",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/termine/",
+        "anchor": "import-rueckgaengig"
+      },
+      "hint": {
+        "de": "Frühere Termin-Importe ansehen und einen Import innerhalb von 30 Tagen rückgängig machen.",
+        "en": "See previous event imports and undo an import within 30 days.",
+        "fr": "Voir les imports d'événements précédents et annuler un import dans les 30 jours.",
+        "it": "Vedere le importazioni di eventi precedenti e annullarne una entro 30 giorni."
+      },
+      "keywords": {
+        "de": "import rückgängig stapel importe termine löschen",
+        "en": "undo import batch imports events delete",
+        "fr": "annuler import lot imports événements supprimer",
+        "it": "annullare importazione lotto importazioni eventi eliminare"
+      }
+    },
+    {
       "id": "events.attendance.rsvp",
       "kind": "action",
       "route": "/",

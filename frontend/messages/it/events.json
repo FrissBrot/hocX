@@ -161,7 +161,8 @@
       "time": "Ora",
       "location": "Luogo",
       "people": "Persone",
-      "more": "Altri campi"
+      "more": "Altri campi",
+      "select": "Importa"
     },
     "requiredFields": "Obbligatorio: data di inizio e titolo",
     "rowValid": "Valido",
@@ -188,6 +189,29 @@
       "leadership_ids": "Persone del team di direzione.",
       "participant_ids": "Persone partecipanti.",
       "special": "Campo speciale, rinominabile nelle impostazioni."
+    },
+    "selectRow": "Importa la riga {row}",
+    "selectionSummary": "{selected} di {total} selezionate · {skipped} saranno tralasciate",
+    "withDuplicates": "{count} esistono già",
+    "duplicateExisting": "Esiste già: {title}",
+    "duplicateInFile": "Come la riga {row}",
+    "tagNew": "Nuovo tag",
+    "locationSuggestion": "Suggerimento: {location}",
+    "decisions": {
+      "title": "Prima dell'importazione",
+      "newTag": "‹{tag}› non esiste ancora ({count, plural, one {# riga} other {# righe}})",
+      "choose": "Scegli",
+      "create": "Crea",
+      "clear": "Lascia vuoto",
+      "mapTo": "Assegna a ‹{tag}›",
+      "locations": "Usa la grafia dei luoghi esistenti ({count, plural, one {# riga} other {# righe}})"
+    },
+    "confirm": {
+      "title": "Importare gli eventi?",
+      "create": "{count, plural, one {Crea # evento} other {Crea # eventi}}",
+      "skip": "{count, plural, one {# riga sarà tralasciata} other {# righe saranno tralasciate}}",
+      "newTags": "{count, plural, one {# nuovo tag} other {# nuovi tag}}",
+      "action": "Crea"
     }
   },
   "list": {
@@ -260,7 +284,8 @@
     "loadMoreFailed": "Impossibile caricare altri eventi",
     "pdfExportFailed": "Esportazione PDF non riuscita",
     "previewFailed": "Anteprima non riuscita",
-    "saveFailed": "Impossibile salvare l'evento"
+    "saveFailed": "Impossibile salvare l'evento",
+    "importedPartly": "{count} eventi importati, {duplicates} esistevano già nel frattempo"
   },
   "view": "Vista",
   "help": {
@@ -567,6 +592,51 @@
     "levelHelp": {
       "internal": "Interno: visibile a chi può vedere gli eventi, anche nell'abbonamento al calendario e nelle notifiche.",
       "confidential": "Confidenziale: visibile solo a persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con il secondo fattore. Nell'abbonamento al calendario solo come blocco «Confidenziale – apri in hocX» senza titolo e luogo, nelle notifiche senza contenuto, mai tramite Claude o i link di consegna."
+    }
+  },
+  "importBatches": {
+    "open": "Importazioni precedenti",
+    "title": "Importazioni",
+    "description": "Importazioni recenti. Un'importazione può essere annullata entro 30 giorni; gli eventi modificati o collegati nel frattempo restano.",
+    "undo": "Annulla",
+    "loadFailed": "Non è stato possibile caricare l'importazione.",
+    "undone": "{count, plural, one {# evento eliminato} other {# eventi eliminati}}{kept, plural, =0 {} one {, # resta} other {, # restano}}",
+    "undoFailed": "Non è stato possibile annullare l'importazione.",
+    "alreadyUndone": "Questa importazione è già stata annullata.",
+    "expired": "Il termine di 30 giorni è scaduto. Gli eventi di questa importazione si possono ora eliminare solo singolarmente.",
+    "empty": "Nessuna importazione finora.",
+    "countCell": "{count}{skipped, plural, =0 {} other { (# tralasciate)}}",
+    "columns": {
+      "date": "Data",
+      "person": "Persona",
+      "source": "Origine",
+      "count": "Eventi",
+      "status": "Stato",
+      "action": "Azione"
+    },
+    "source": {
+      "file": "File",
+      "text": "Testo incollato",
+      "assistant": "Assistente",
+      "image": "Immagine"
+    },
+    "status": {
+      "active": "Annullabile fino al {date}",
+      "undone": "Annullata ({count} eliminati)",
+      "expired": "Termine scaduto"
+    },
+    "reason": {
+      "changed": "modificato nel frattempo",
+      "linked": "collegato"
+    },
+    "confirm": {
+      "title": "Annulla importazione",
+      "question": "Annullare l'importazione del {date}?",
+      "deletes": "{count, plural, =0 {Nessun evento può essere eliminato.} one {# evento sarà eliminato.} other {# eventi saranno eliminati.}}",
+      "kept": "{count, plural, one {# evento resta perché nel frattempo è stato modificato o collegato:} other {# eventi restano perché nel frattempo sono stati modificati o collegati:}}",
+      "keptHidden": "{count, plural, one {# altro evento che non vedi} other {# altri eventi che non vedi}}",
+      "back": "Annulla",
+      "action": "{count, plural, one {Elimina # evento} other {Elimina # eventi}}"
     }
   }
 }
