@@ -440,17 +440,28 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
         if fiscal_year_service.closed_year_for(db, tx.book_id, tx.transaction_date) is not None:
             raise BankStatementError("Das Geschäftsjahr der Buchung ist abgeschlossen; Rückgängig nicht möglich.", code="year_closed")
 
-    # Gegen-Zahlung (die Rechnung wird wieder offen) ...
+    # Storno ALLER beim Bestätigen erzeugten Buchungen (Zahlung, Kassenbuch-Splits, Rest), jede im offenen Jahr
+    # ihres eigenen Buchs ...
+    reversed_ids: dict[int, int] = {}
+    for tx in txs:
+        reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, tx.book_id, today)
+        new_id = _reverse_transaction(db, tx, reverse_on=reverse_on)
+        if new_id is not None:
+            reversed_ids[tx.id] = new_id
+
+    # ... und Gegen-Zahlung (die Rechnung wird wieder offen). Im Kassenbuch bucht der Dienst die Neuaufteilung der
+    # übrigen Zahlungen (1.19 MW3), damit Ertrag, Steuer und Rundung dem verbleibenden Zahlbetrag entsprechen.
     payment = db.get(InvoicePayment, line.invoice_payment_id) if line.invoice_payment_id else None
     if payment is not None:
         invoice = db.get(Invoice, payment.invoice_id)
-        _reverse_payment(db, payment, invoice, reverse_on=today, actor_user_id=actor_user_id)
-
-    # ... und Storno ALLER beim Bestätigen erzeugten Buchungen (Zahlung, Kassenbuch-Splits, Rest),
-    # jede im offenen Jahr ihres eigenen Buchs.
-    for tx in txs:
-        reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, tx.book_id, today)
-        _reverse_transaction(db, tx, reverse_on=reverse_on)
+        if invoice is not None:
+            own = set(payment.transaction_ids or [])
+            reversal_tx_ids = [reversed_ids[t] for t in reversed_ids if t in own]
+            reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, invoice.book_id, today)
+            invoice_service.reverse_payment(
+                db, payment, invoice, reverse_on=reverse_on, actor_user_id=actor_user_id,
+                reversal_tx_ids=reversal_tx_ids, note="Storno Bankabgleich",
+            )
 
     line.status = "suggested"
     line.invoice_payment_id = None
@@ -466,25 +477,11 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
     db.flush()
 
 
-def _reverse_payment(db: Session, payment: InvoicePayment, invoice: Invoice | None, *, reverse_on: date, actor_user_id: int) -> None:
-    """Storno einer Bank-Zahlung: Gegen-Zahlung (negativ), damit die Rechnung wieder offen wird. Die
-    zugehörigen Buchungen storniert ``undo_line`` über ``booked_transaction_ids`` (hier NICHT, sonst
-    doppelt)."""
-    reversal = InvoicePayment(
-        tenant_id=payment.tenant_id, invoice_id=payment.invoice_id, amount_rappen=-payment.amount_rappen,
-        paid_on=reverse_on, source=payment.source, auto=False, reversed_payment_id=payment.id,
-        note="Storno Bankabgleich", created_by=actor_user_id,
-    )
-    db.add(reversal)
-    db.flush()
-    if invoice is not None:
-        invoice_service._recompute_status(db, invoice)
-
-
-def _reverse_transaction(db: Session, tx: FinanceTransaction, *, reverse_on: date) -> None:
+def _reverse_transaction(db: Session, tx: FinanceTransaction, *, reverse_on: date) -> int | None:
+    """Storno einer Buchung (Gegenbuchung); gibt die ID der Gegenbuchung zurück (None: schon storniert)."""
     if _is_reversed(db, tx.id) or tx.reversal_of_id is not None:
-        return
-    db.add(
+        return None
+    reversal = (
         FinanceTransaction(
             account_id=tx.account_id, book_id=tx.book_id, amount=-tx.amount, description=tx.description,
             transaction_date=reverse_on, category_id=tx.category_id, event_id=tx.event_id,
@@ -493,7 +490,9 @@ def _reverse_transaction(db: Session, tx: FinanceTransaction, *, reverse_on: dat
             reversal_of_id=tx.id, reversal_reason="Storno Bankabgleich",
         )
     )
+    db.add(reversal)
     db.flush()
+    return reversal.id
 
 
 def _is_reversed(db: Session, tx_id: int) -> bool:

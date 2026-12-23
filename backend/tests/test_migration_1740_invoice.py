@@ -79,7 +79,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
             {"t": tenant, "b": book_id, "r": _SNAP, "c": _CRED}).scalar_one()
         conn.execute(text("INSERT INTO invoice_line (tenant_id, invoice_id, position, description, quantity, unit_rappen, amount_rappen) "
                           "VALUES (:t, :i, 1, 'Beitrag', 1, 5000, 5000)"), {"t": tenant, "i": inv})
-        conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = CURRENT_DATE WHERE id = :i"), {"i": inv})
+        conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = CURRENT_DATE, payable_rounding_rappen = 0 WHERE id = :i"), {"i": inv})
         number = conn.execute(text("SELECT number FROM invoice WHERE id = :i"), {"i": inv}).scalar_one()
         assert number and number.endswith("-0001"), number
 

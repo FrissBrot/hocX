@@ -76,7 +76,7 @@ def _db_error(exc: Exception) -> HTTPException:
         return HTTPException(status_code=409, detail={"code": "fiscal_year_closed", "message": "Geschäftsjahr geschlossen"})
     if "HX006" in text or "invoice_immutable" in text:
         return HTTPException(status_code=409, detail={"code": "immutable", "message": "Rechnung ist unveränderlich"})
-    if ("invoice_vat_" in text or "finance_book_vat_" in text or "invoice_rounding_" in text
+    if ("invoice_vat_" in text or "finance_book_vat_" in text or "invoice_rounding_" in text or "invoice_payment_split_" in text
             or "invoice_payment_vat_" in text):
         # MWST-Invariante verletzt (Trigger hocx_invoice_vat_check / hocx_finance_book_vat_check, 1.19 MW)
         return HTTPException(status_code=409, detail={"code": "vat_inconsistent", "message": "MWST-Angaben widersprüchlich"})
@@ -205,6 +205,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         due_date=invoice.due_date,
         draft_issue_date=invoice.draft_issue_date,
         service_date=invoice.service_date,
+        payable_rounding_rappen=int(invoice.payable_rounding_rappen or 0),
         reference=invoice.reference,
         reference_type=invoice.reference_type,
         message=invoice.message,
