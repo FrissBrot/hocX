@@ -428,6 +428,7 @@ class StoredFileRepository:
         time_marker_id: uuid.UUID | None = None,
         media_kind: str | None = None,
         connector_scope: "ConnectorPhotoScope | None" = None,
+        within=None,
     ):
         """Gefilterte Files-Overview (ohne Sortierung/Paging) - gemeinsam für die Liste und die
         Tageszählung der Zeitleiste, damit beide genau dieselben Fotos sehen.
@@ -456,6 +457,16 @@ class StoredFileRepository:
             )
         if file_ids is not None:
             query = query.where(union_query.c.public_id.in_(file_ids))
+        if within is not None:
+            # Vorauswahl (stored_file.id, z. B. Volltext-Treffer) als Liste - gebunden als ein Array, die
+            # Anzahl kennt der Planer genau - oder als Unterabfrage; die Rechte gelten nur für diese Dateien
+            if isinstance(within, (list, tuple, set)):
+                from sqlalchemy import any_
+                from sqlalchemy.dialects.postgresql import ARRAY
+
+                query = query.where(union_query.c.id == any_(literal(list(within), ARRAY(BigInteger))))
+            else:
+                query = query.where(union_query.c.id.in_(within))
         if viewer_tenant_id is not None:
             # Klassifizierung (K5): Fotos einer Partner-Organisation (geteiltes Album) höchstens
             # «intern» (Kanal share) - wie die Einzelprüfung file_classification.file_allows
@@ -635,6 +646,14 @@ class StoredFileRepository:
         if not search or not search.strip() or search_tenant_id is None:
             return None
         return build_search_plan(db, search_tenant_id, search)
+
+    def visible_file_ids(self, tenant_id: int, *, within, **filters):
+        """IDs (stored_file.id) aus ``within`` (Liste interner IDs oder Unterabfrage mit stored_file.id), die die Dateiliste dem
+        Aufrufer mit denselben Filtern zeigt (Mandant, Papierkorb, Virenscan, Reichweite «nur
+        zugewiesene», Protokollregel samt Stufe, Kanal-Grenzen des Connectors/Assistenten) - als
+        Unterabfrage, damit Suchen die Rechte im SQL prüfen, bevor sie kürzen (EN-03, 1.19)."""
+        query, union_query, _scores = self._overview_query(tenant_id, within=within, **filters)
+        return query.with_only_columns(union_query.c.id)
 
     def visible_image_ids(
         self, tenant_id: int, *, readable_assignment_ids: set[int] | None = None, protocol_scope: "ProtocolReadScope | None" = None,

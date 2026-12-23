@@ -131,6 +131,24 @@ def _verify_ocr_images(db: Session, filters: dict, principal: ToolContext, uniqu
     Bewusst ohne ``get_document_for_user``: der fragt Tabellen ab (Kasse, Kontext-Freigaben), die die
     nur lesenden Rollen des Connectors/Assistenten nicht lesen; Kontext-Freigaben gelten im Connector
     auch für Dokumente nicht."""
+    statement = _ocr_image_files(principal, StoredFile.public_id)
+    if statement is None:
+        return set()
+    candidates = list(dict.fromkeys(db.scalars(statement.where(StoredFile.public_id.in_(unique)))))
+    if not candidates:
+        return set()
+    return {item.id for item in _file_service().list_tenant_files(
+        db, principal.tenant_id, skip=0, limit=len(candidates), file_ids=candidates, **_image_filters(filters),
+    )}
+
+
+def _image_filters(filters: dict) -> dict:
+    return {**filters, "exclude_images": False, "only_images": True}
+
+
+def _ocr_image_files(principal: ToolContext, column):
+    """Stufen 1 und 3 von ``_verify_ocr_images`` als Abfrage (``column`` aus StoredFile), ``None`` ohne
+    Bildrecht."""
     from app.core.permissions import P
     from app.models import SubmissionUploadFile
     from app.services.document_sync_service import ocr_image_origin
@@ -139,14 +157,14 @@ def _verify_ocr_images(db: Session, filters: dict, principal: ToolContext, uniqu
     user = principal.user
     # Assistent: photos.read nur als Lesenachweis der vollen Rolle (assistant_context.IMAGE_TEXT_PROOFS)
     if not (user.can(P.PHOTOS_READ) or P.PHOTOS_READ.value in principal.read_proofs):
-        return set()
+        return None
     statement = (
-        select(StoredFile.public_id)
+        select(column)
         .select_from(StoredFile)
         .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
         .join(Document, Document.current_version_id == DocumentFile.document_version_id)
         .where(
-            StoredFile.public_id.in_(unique), StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id,
+            StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id,
             Document.source_kind == "upload", StoredFile.mime_type.in_(sorted(OCR_IMAGE_MIMES)),
             StoredFile.scan_status == "clean", StoredFile.deleted_at.is_(None), ocr_image_origin(),
         )
@@ -155,13 +173,29 @@ def _verify_ocr_images(db: Session, filters: dict, principal: ToolContext, uniqu
         statement = statement.where(
             ~select(SubmissionUploadFile.id).where(SubmissionUploadFile.stored_file_id == StoredFile.id).exists()
         )
-    candidates = list(dict.fromkeys(db.scalars(statement)))
-    if not candidates:
+    return statement
+
+
+def _visible_ids(db: Session, filters: dict, principal: ToolContext, within: list[int]) -> set[int]:
+    """Wie ``verify``, aber für interne IDs (``within``, z. B. Text-Treffer) direkt im SQL: so prüft die
+    Textsuche die Rechte, bevor sie kürzt (EN-03, 1.19). Dokumente über die Dateiliste mit den Filtern
+    der Verbindung, Bilder mit Texterkennung zusätzlich über ``_ocr_image_files``."""
+    from sqlalchemy import BigInteger, any_, literal
+    from sqlalchemy.dialects.postgresql import ARRAY
+
+    from app.repositories.file_repository import StoredFileRepository
+
+    if not within:
         return set()
-    image_filters = {**filters, "exclude_images": False, "only_images": True}
-    return {item.id for item in _file_service().list_tenant_files(
-        db, principal.tenant_id, skip=0, limit=len(candidates), file_ids=candidates, **image_filters,
-    )}
+    repository = StoredFileRepository()
+    found = set(db.scalars(repository.visible_file_ids(principal.tenant_id, within=within, **filters)))
+    images = _ocr_image_files(principal, StoredFile.id)
+    rest = [stored_file_id for stored_file_id in within if stored_file_id not in found]
+    if images is not None and rest:
+        ocr_ids = list(db.scalars(images.where(StoredFile.id == any_(literal(rest, ARRAY(BigInteger))))))
+        if ocr_ids:
+            found |= set(db.scalars(repository.visible_file_ids(principal.tenant_id, within=ocr_ids, **_image_filters(filters))))
+    return found
 
 
 def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
@@ -243,9 +277,11 @@ def ensure_text_allowed(stored_file: StoredFile) -> None:
         raise ToolDenied("not_found", NotFound.MESSAGE)
 
 
-# Volltext in Dateitexten (1.17, Paket W): so viele Kandidaten je Runde, höchstens so viele insgesamt
-_TEXT_SEARCH_BATCH = 50
-_TEXT_SEARCH_SCAN_MAX = 1000
+
+
+# Volltext in Dateitexten: höchstens so viele Text-Treffer (neueste) gehen in die Rechteprüfung im SQL
+# (EN-03, 1.19) - weit über dem Bestand eines Vereins
+_TEXT_MATCH_CAP = 50_000
 
 
 @dataclass(frozen=True)
@@ -261,40 +297,38 @@ class TextHit:
 def text_search(db: Session, principal: ToolContext, words: list[str], *, offset: int, limit: int) -> list[TextHit]:
     """Dateien mit extrahiertem Text, in dem alle ``words`` vorkommen (Gross/klein, Akzente egal).
 
-    Kandidaten kommen aus dem Text der aktuellen Dokumentversion (wie ``text_of``); jede Datei geht
-    danach durch ``verify`` - dieselbe Regel wie ``files_search`` (Quellen, Cloud-Importe, Abgaben,
-    Protokollregel, Stufe je Datei höchstens die des Kanals). Nur Dateien mit sauberem Virenscan."""
-    from sqlalchemy import func
+    Kandidaten kommen aus dem Text der aktuellen Dokumentversion (wie ``text_of``) und gehen im SQL
+    (zweiter Schritt, IDs als Array) durch die Regel von ``verify`` (``_visible_ids``: Quellen, Cloud-Importe, Abgaben,
+    Protokollregel, Stufe je Datei höchstens die des Kanals) - erst danach ``offset``/``limit``, damit
+    nicht sichtbare Treffer keine sichtbaren verdrängen und die Seiten lückenlos sind (EN-03, 1.19).
+    Die Seite geht zur Sicherheit noch einmal durch ``verify``. Teilstrings über den Trigramm-Index auf
+    dem gefalteten Text (``hocx_document_text_hits``, Migration 2070). Nur Dateien mit sauberem Virenscan."""
+    from app.core.sql_like import escape_like
 
-    from app.core.sql_like import LIKE_ESCAPE, escape_like
-
-    if not words or _filters(db, principal, SearchArgs()) is None:
+    filters = _filters(db, principal, SearchArgs())
+    if not words or filters is None:
         return []
-    statement = (
-        select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at, DocumentExtraction.plain_text,
+    from app.services.document_text_search import text_hit_ids
+
+    # Schritt 1: Text-Treffer (Trigramm-Index, hocx_document_text_hits), neueste zuerst, nur interne IDs
+    matching = text_hit_ids(db, principal.tenant_id, groups=[[escape_like(word)] for word in words], fold=True,
+                            limit=_TEXT_MATCH_CAP)
+    # Schritt 2: Rechte im SQL (wie verify), danach erst die Seite
+    visible = _visible_ids(db, filters, principal, matching)
+    page = [stored_file_id for stored_file_id in matching if stored_file_id in visible][offset: offset + limit]
+    if not page:
+        return []
+    rows = {row.id: row for row in db.execute(
+        select(StoredFile.id, StoredFile.public_id, StoredFile.original_name, StoredFile.created_at, DocumentExtraction.plain_text,
                DocumentExtraction.ocr_applied)
         .select_from(StoredFile)
         .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
         .join(Document, Document.current_version_id == DocumentFile.document_version_id)
         .join(DocumentExtraction, DocumentExtraction.document_version_id == DocumentFile.document_version_id)
-        .where(StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id,
-               Document.source_kind == "upload", StoredFile.scan_status == "clean", DocumentExtraction.plain_text.is_not(None))
-    )
-    for word in words:
-        pattern = func.concat("%", func.hocx_search_fold(escape_like(word)), "%")
-        statement = statement.where(func.hocx_search_fold(DocumentExtraction.plain_text).like(pattern, escape=LIKE_ESCAPE))
-    statement = statement.order_by(StoredFile.created_at.desc(), StoredFile.id.desc())
-    visible: list[TextHit] = []
-    scanned = 0
-    while len(visible) < offset + limit and scanned < _TEXT_SEARCH_SCAN_MAX:
-        rows = db.execute(statement.offset(scanned).limit(_TEXT_SEARCH_BATCH)).all()
-        if not rows:
-            break
-        scanned += len(rows)
-        allowed = verify(db, principal, [row.public_id for row in rows])
-        visible.extend(TextHit(file_id=row.public_id, name=row.original_name, created_at=row.created_at, text=row.plain_text,
-                               ocr_applied=bool(row.ocr_applied))
-                       for row in rows if row.public_id in allowed)
-        if len(rows) < _TEXT_SEARCH_BATCH:
-            break
-    return visible[offset: offset + limit]
+        .where(StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id, StoredFile.id.in_(page))
+    ).all()}
+    ordered = [rows[stored_file_id] for stored_file_id in page if stored_file_id in rows]
+    allowed = verify(db, principal, [row.public_id for row in ordered])
+    return [TextHit(file_id=row.public_id, name=row.original_name, created_at=row.created_at, text=row.plain_text,
+                    ocr_applied=bool(row.ocr_applied))
+            for row in ordered if row.public_id in allowed]

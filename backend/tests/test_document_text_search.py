@@ -315,11 +315,13 @@ def test_part_of_word_search_gives_up_after_the_time_limit(db, document_storage,
     monkeypatch.setattr(document_text_search, "INFIX_TIMEOUT_MS", 1)
     original = document_text_search.text
 
-    def slow(sql, *args, **kwargs):
-        statement = original(sql, *args, **kwargs)
-        return original(str(sql).replace("SELECT sf.id AS stored_file_id", "SELECT pg_sleep(0.05), sf.id AS stored_file_id")) if "unnest(de.search_vector)" in str(sql) else statement
+    build = document_text_search._text_hits_sql
 
-    monkeypatch.setattr(document_text_search, "text", slow)
+    def slow(tsquery, fold):
+        sql = build(tsquery, fold)
+        return sql if tsquery else sql + ", pg_sleep(0.05)"  # nur der Teilwort-Rückfall wird langsam
+
+    monkeypatch.setattr(document_text_search, "_text_hits_sql", slow)
     assert _search(db, make_current_user(tenant.id, role="admin"), "weekend") == []
     # Die Sitzung bleibt nutzbar (Savepoint statt abgebrochener Transaktion)
     assert db.execute(original("SELECT 1")).scalar() == 1
@@ -338,3 +340,88 @@ def test_hidden_prefix_hit_does_not_suppress_visible_part_of_word_hit(db, docume
     assert [hit.name for hit in _search(db, reader, "weekend")] == ["sichtbar.md"]
     # Wer «vertraulich» sieht, bekommt den Präfix-Treffer (kein Rückfall nötig)
     assert [hit.name for hit in _search(db, make_current_user(tenant.id, role="admin", max_classification=2), "weekend")] == ["geheim.md"]
+
+
+# ── Rechte vor dem Kürzen (EN-03, 1.19) ──────────────────────────────────────
+
+
+def _hidden_many(db, tenant_id: int, body: str, count: int, *, level: int = 2) -> None:
+    """``count`` neuere, für Stufe «intern» unsichtbare Treffer (vertraulich)."""
+    for number in range(count):
+        hidden = gallery_document(db, tenant_id, f"geheim-{number}.md", b"x")
+        _with_text(db, hidden, body)
+        hidden.classification = level
+    db.flush()
+
+
+def test_many_hidden_prefix_hits_do_not_crowd_out_visible_ones(db, document_storage):
+    """Mehr verborgene Treffer als eine Kandidaten-Portion, alle neuer als die sichtbaren: die sichtbaren
+    kommen vollständig (früher: Kürzen vor der Rechteprüfung, EN-03)."""
+    tenant, other = make_tenant(db), make_tenant(db)
+    visible = []
+    for number in range(3):
+        item = gallery_document(db, tenant.id, f"sichtbar-{number}.md", b"x")
+        _with_text(db, item, "Hüttenreglement Nachtruhe")
+        _age(db, item, days=10 + number)
+        visible.append(item.original_name)
+    _hidden_many(db, tenant.id, "Hüttenreglement Vorstand", document_text_search.CANDIDATES + 20)
+    # Fremder Mandant mit vielen Treffern zählt nie mit
+    for number in range(document_text_search.CANDIDATES + 5):
+        _with_text(db, gallery_document(db, other.id, f"fremd-{number}.md", b"x"), "Hüttenreglement fremd")
+    reader = make_current_user(tenant.id, role="admin", max_classification=1)
+    assert sorted(hit.name for hit in _search(db, reader, "hüttenregl")) == sorted(visible)
+    assert all(hit.name.startswith("sichtbar-") for hit in _search(db, reader, "huettenreglement"))
+    # Wer «vertraulich» sieht, bekommt die volle Seite (5) aus dem eigenen Mandanten
+    confidential = make_current_user(tenant.id, role="admin", max_classification=2)
+    hits = _search(db, confidential, "hüttenregl")
+    assert len(hits) == 5 and not any(hit.name.startswith("fremd-") for hit in hits)
+
+
+def test_many_hidden_part_of_word_hits_do_not_crowd_out_visible_ones(db, document_storage):
+    tenant = make_tenant(db)
+    item = gallery_document(db, tenant.id, "sichtbar.md", b"x")
+    _with_text(db, item, "Arbeitsweekend im Herbst")
+    _age(db, item, days=30)
+    _hidden_many(db, tenant.id, "Vorstandsweekend geheim", document_text_search.CANDIDATES + 10)
+    reader = make_current_user(tenant.id, role="admin", max_classification=1)
+    assert [hit.name for hit in _search(db, reader, "weekend")] == ["sichtbar.md"]
+
+
+def test_submission_files_need_submissions_read_before_the_cut(db, document_storage):
+    """Abgabe-Dateien ohne submissions.read fallen schon in der Abfrage weg (Stufe 3 im SQL)."""
+    tenant = make_tenant(db)
+    item = gallery_document(db, tenant.id, "plan.md", b"x")
+    _with_text(db, item, "Zeltplan Sommerlager")
+    _age(db, item, days=30)
+    for number in range(document_text_search.CANDIDATES + 5):
+        _with_text(db, submission_document(db, tenant.id, f"abgabe-{number}.md", b"x")[2], "Zeltplan Abgabe")
+    reader = make_current_user(tenant.id, permissions=frozenset({"files.read"}))
+    assert [hit.name for hit in _search(db, reader, "zeltplan")] == ["plan.md"]
+
+
+def test_text_hits_function_only_answers_for_the_bound_tenant(db, document_storage):
+    """hocx_document_text_hits (SECURITY DEFINER, Migration 2070) liefert nur IDs des Mandanten, an den
+    die Session gebunden ist - ein fremder Mandant als Argument ergibt nichts."""
+    own, other = make_tenant(db), make_tenant(db)
+    mine = gallery_document(db, own.id, "eigen.md", b"x")
+    _with_text(db, mine, "Zeltplatzreservation")
+    _with_text(db, gallery_document(db, other.id, "fremd.md", b"x"), "Zeltplatzreservation")
+    db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(own.id)})
+    assert document_text_search.text_hit_ids(db, own.id, groups=[["platzreserv"]]) == [mine.id]
+    assert document_text_search.text_hit_ids(db, own.id, tsquery_text="zeltplatz:*") == [mine.id]
+    assert document_text_search.text_hit_ids(db, other.id, groups=[["platzreserv"]]) == []
+    assert document_text_search.text_hit_ids(db, other.id, tsquery_text="zeltplatz:*") == []
+
+
+@pytest.mark.parametrize("role", ["hocx_app", "hocx_connector", "hocx_assistant"])
+def test_text_hits_function_runs_for_the_runtime_roles_under_rls(db, document_storage, role):
+    tenant = make_tenant(db)
+    mine = gallery_document(db, tenant.id, "eigen.md", b"x")
+    _with_text(db, mine, "Zeltplatzreservation")
+    db.execute(text("SAVEPOINT role_check"))
+    try:
+        db.execute(text(f"SET LOCAL ROLE {role}"))  # sql-ok: feste Rollennamen aus dem Test
+        db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant.id)})
+        assert document_text_search.text_hit_ids(db, tenant.id, groups=[["platzreserv"]]) == [mine.id]
+    finally:
+        db.execute(text("ROLLBACK TO SAVEPOINT role_check"))
