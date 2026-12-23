@@ -10898,6 +10898,58 @@ a.export-step-meta {
   display: block;
 }
 
+/* Freie Liste (1.19 I2, components/events/event-free-import-dialog.tsx) */
+.event-import-free-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Reiter «Text einfügen» / «Datei» gleich hoch (DESIGN.md 8): der Dialog springt beim Wechsel nicht */
+.event-free-import-input {
+  min-height: 18rem;
+  align-content: start;
+}
+
+.event-free-import-text {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.event-free-import-actions,
+.event-free-import-question-actions,
+.event-free-import-series-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.event-free-import-question,
+.event-free-import-series {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-free-import-series-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-free-import-series-row td {
+  background: var(--bg);
+}
+
+.event-free-import-year {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .event-import-kept {
   margin: 0;
   padding-left: var(--space-5);

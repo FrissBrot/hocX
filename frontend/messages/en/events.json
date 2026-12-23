@@ -638,5 +638,66 @@
       "back": "Cancel",
       "action": "{count, plural, one {Delete # event} other {Delete # events}}"
     }
+  },
+  "freeImport": {
+    "hint": "A list without the hocX template, e.g. an annual programme or text from a message?",
+    "open": "Interpret a free list",
+    "title": "Import events from a list",
+    "description": "Paste text or choose an Excel, CSV or text file. hocX recognises date, time, location and recurrences and shows a proposal.",
+    "localNote": "hocX reads the list here, without AI. Nothing is created until you confirm.",
+    "tabs": {
+      "text": "Paste text",
+      "file": "File"
+    },
+    "textLabel": "List of events",
+    "textPlaceholder": "Sat 14.3. Forest Christmas 2–5pm parish hall\nevery Tuesday 7–9pm rehearsal until 30.6.",
+    "textHelp": "One line per event. Month names, «Sat 14.3.», «2–5pm» and «every Tuesday until …» are recognised.",
+    "analyze": "Create proposal",
+    "analyzing": "Reading …",
+    "fileTitle": "Excel, CSV or text",
+    "fileHelp": "Also without matching column names, with title rows and month headings.",
+    "analyzeFailed": "The list could not be read.",
+    "pastedText": "Pasted text",
+    "recognized": "{count, plural, one {# event recognised} other {# events recognised}}",
+    "otherInput": "Other list",
+    "questions": {
+      "yearTitle": "Which year?",
+      "year": "Which year? {count, plural, one {One event has} other {# events have}} no year, and the next occurrence was only recently."
+    },
+    "series": {
+      "title": "Recurrence",
+      "badge": "Recurrence",
+      "count": "{count, plural, one {# event} other {# events}}",
+      "start": "From",
+      "end": "Until",
+      "apply": "Create events",
+      "selectAll": "Import all events of the recurrence «{label}»",
+      "problem": {
+        "missing_start": "When does the recurrence start? Please enter start and end.",
+        "missing_end": "Until when does the recurrence run? Please enter the end – hocX does not guess it.",
+        "end_before_start": "The end is before the start.",
+        "too_many": "That would be more than {max} events. Please choose an earlier end."
+      }
+    },
+    "year": {
+      "heading": "Year: {year} – from the heading",
+      "weekday": "Year: {year} – matches the weekdays",
+      "next": "Year: {year} – assumed (next occurrence)",
+      "answer": "Year: {year} – chosen",
+      "question": "Year: {year}",
+      "change": "Change year"
+    },
+    "empty": "No events recognised. Is there a date on every line?",
+    "selectRow": "Import row {row}: {title}",
+    "allDay": "all day",
+    "notes": {
+      "yearOpen": "Year open",
+      "weekdayMismatch": "Weekday does not match the date",
+      "weekdayAmbiguous": "Weekday ambiguous",
+      "dateOrTime": "Date or time?",
+      "dateFarAway": "Date far away – check the year",
+      "overnight": "Ends the next day",
+      "seriesException": "Check exceptions of the recurrence"
+    }
   }
 }

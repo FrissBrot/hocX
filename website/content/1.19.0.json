@@ -72,10 +72,10 @@
         "it": "Importazione di eventi con selezione e annullamento"
       },
       "text": {
-        "de": "Beim Import einer Terminliste wählt man die Zeilen selbst aus. hocX erkennt Termine, die es schon gibt, fragt vor neuen Tags nach und schlägt die Schreibweise bestehender Orte vor. Ein Import lässt sich 30 Tage lang rückgängig machen; geänderte oder verknüpfte Termine bleiben.",
-        "en": "When importing a list of events you choose the rows yourself. hocX detects events that already exist, asks before creating new tags and suggests the spelling of existing locations. An import can be undone for 30 days; changed or linked events are kept.",
-        "fr": "Lors de l'import d'une liste d'événements, on choisit soi-même les lignes. hocX reconnaît les événements qui existent déjà, demande avant de créer de nouveaux tags et propose l'orthographe des lieux existants. Un import peut être annulé pendant 30 jours ; les événements modifiés ou liés sont conservés.",
-        "it": "Importando un elenco di eventi si scelgono le righe. hocX riconosce gli eventi già esistenti, chiede prima di creare nuovi tag e propone la grafia dei luoghi esistenti. Un'importazione si può annullare per 30 giorni; gli eventi modificati o collegati restano."
+        "de": "Beim Import einer Terminliste wählt man die Zeilen selbst aus; hocX erkennt Termine, die es schon gibt, fragt vor neuen Tags nach und lässt einen Import 30 Tage lang rückgängig machen. Auch eine Liste ohne Vorlage oder eingefügter Text geht: hocX erkennt Datum, Uhrzeit, Ort und Wiederholungen selbst, ohne KI.",
+        "en": "When importing a list of events you choose the rows; hocX detects existing events, asks before new tags and lets you undo an import for 30 days. A list without the template or pasted text works too: hocX recognises date, time, location and recurrences itself, without AI.",
+        "fr": "À l'import d'une liste, on choisit les lignes ; hocX repère les doublons, demande avant de créer des tags et permet d'annuler un import pendant 30 jours. Une liste sans modèle ou un texte collé fonctionnent aussi : hocX reconnaît date, heure, lieu et répétitions, sans IA.",
+        "it": "Importando un elenco si scelgono le righe; hocX riconosce i doppioni, chiede prima di creare tag e permette di annullare un'importazione per 30 giorni. Funziona anche un elenco senza modello o un testo incollato: hocX riconosce data, ora, luogo e ripetizioni, senza IA."
       }
     }
   ]

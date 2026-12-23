@@ -4817,7 +4817,34 @@
    "part": 3
   },
   {
-   "id": "termine#import-rueckgaengig#13",
+   "id": "termine#freie-liste#13",
+   "page": "benutzer/termine/",
+   "anchor": "freie-liste",
+   "page_title": "Termine",
+   "heading": "Liste ohne Vorlage",
+   "text": "Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit\neigenen Spalten oder Text aus einer Nachricht –, wähle im Import-Dialog Liste frei deuten.\nUnter Text einfügen fügst du den Text ein (eine Zeile je Termin), unter Datei wählst du\neine Excel-, CSV- oder Textdatei. Vorschlag erstellen zeigt die erkannten Termine; hocX liest\ndie Liste dabei selbst, ohne KI, und legt noch nichts an.\n- Datum: Tag vor Monat, immer (14.3., 14.03.2027, Sa 14.3., 14. März, 14 mars,\n 14 marzo, March 14). Zeiträume wie 12.–18.7. oder 28.2.–2.3. werden mehrtägig.\n Amerikanische Schreibweisen wie 3/14 und unmögliche Daten wie 31.2. sind Fehler.\n- Monats-Überschriften: Steht «März» auf einer eigenen Zeile, gelten die Tage darunter\n («14. Waldweihnacht») für den März.\n- Uhrzeit: 14–17 Uhr, 19:30 – 22 h, ab 19 Uhr, dès 19h, dalle 14 alle 17, 2pm. Ohne\n Uhrzeit ist der Termin ganztägig. Endet ein Termin nach Mitternacht (20–02 Uhr), geht er bis\n zum Folgetag (Hinweis «Ende am Folgetag»).\n- Spalten: In einer Tabelle erkennt hocX die Kopfzeile auch unter Titelzeilen und ordnet\n Spalten nach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,\n ",
+   "part": 0
+  },
+  {
+   "id": "termine#freie-liste#14",
+   "page": "benutzer/termine/",
+   "anchor": "freie-liste",
+   "page_title": "Termine",
+   "heading": "Liste ohne Vorlage",
+   "text": "Leitung).\n- Jahr: Fehlt es, nimmt hocX in dieser Reihenfolge: das Jahr aus einer Überschrift oder dem\n Dateinamen («Jahresprogramm 2027», «2026/27»), das Jahr, zu dem alle Wochentage passen, sonst das\n nächste Vorkommen ab heute. Lag dieses erst vor Kurzem, fragt hocX nach («Welches Jahr?»). Fällt\n der Monat in der Liste (Dezember → Januar), zählt das Jahr hoch. Das Jahr steht über der\n Vorschau und lässt sich für alle Zeilen ändern.\n- Wiederholungen: «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten\n Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis\n zum Ende (höchstens 60). In der Vorschau stehen sie als Wiederholung beisammen; jeder Termin\n lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.\n- Unsicher markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag\n mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum\n oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.\n- Danach gilt alles wie beim Datei-Import: Gibt es schon, neue Tags nur nach Rückfrage, Orte\n mit Vorschlag, Rückfrage ",
+   "part": 1
+  },
+  {
+   "id": "termine#freie-liste#15",
+   "page": "benutzer/termine/",
+   "anchor": "freie-liste",
+   "page_title": "Termine",
+   "heading": "Liste ohne Vorlage",
+   "text": "vor dem Anlegen und Rückgängig 30 Tage lang.",
+   "part": 2
+  },
+  {
+   "id": "termine#import-rueckgaengig#16",
    "page": "benutzer/termine/",
    "anchor": "import-rueckgaengig",
    "page_title": "Termine",
@@ -4826,7 +4853,7 @@
    "part": 0
   },
   {
-   "id": "termine#ansicht#14",
+   "id": "termine#ansicht#17",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -4835,7 +4862,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#15",
+   "id": "termine#rollen-und-zusatzfelder#18",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -4844,7 +4871,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#16",
+   "id": "termine#anwesenheit#19",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4853,7 +4880,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#17",
+   "id": "termine#anwesenheit#20",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4862,7 +4889,7 @@
    "part": 1
   },
   {
-   "id": "termine#anwesenheit#18",
+   "id": "termine#anwesenheit#21",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4871,7 +4898,7 @@
    "part": 2
   },
   {
-   "id": "termine#anwesenheit#19",
+   "id": "termine#anwesenheit#22",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4880,7 +4907,7 @@
    "part": 3
   },
   {
-   "id": "termine#abmelden#20",
+   "id": "termine#abmelden#23",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4889,7 +4916,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#21",
+   "id": "termine#abmelden#24",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4898,7 +4925,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#22",
+   "id": "termine#ferien-feiertage#25",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -4907,7 +4934,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#23",
+   "id": "termine#mobil#26",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

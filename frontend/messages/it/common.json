@@ -362,7 +362,11 @@
     "import_options_invalid": "La selezione per l'importazione non è valida. Ricarica l'anteprima.",
     "import_selection_required": "Scegli le righe da importare.",
     "import_already_undone": "Questa importazione è già stata annullata.",
-    "import_undo_expired": "Il termine di 30 giorni è scaduto."
+    "import_undo_expired": "Il termine di 30 giorni è scaduto.",
+    "free_import_text_too_long": "Il testo è troppo lungo (al massimo 50 000 caratteri).",
+    "free_import_text_too_many_lines": "Il testo ha troppe righe (al massimo 2000).",
+    "free_import_too_many_rows": "Ne risulterebbero troppi eventi (al massimo 2000).",
+    "free_import_unreadable": "Non è stato possibile leggere l'elenco."
   },
   "keyboard": {
     "skipToContent": "Vai al contenuto",

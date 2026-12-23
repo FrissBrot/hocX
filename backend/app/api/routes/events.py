@@ -1,4 +1,5 @@
 import json
+from datetime import date
 import uuid
 from typing import Literal
 
@@ -16,11 +17,11 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import (
-    EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventImportResult, EventOriginRead, EventRead, EventUpdate,
+    EVENT_TAG_MAX_LENGTH, EventCreate, EventFreeImportAnalysis, EventImportPreview, EventImportResult, EventOriginRead, EventRead, EventUpdate,
     ImportBatchRead, ImportBatchUndoPreview, ImportBatchUndoResult,
 )
 from app.core.csv_limits import MAX_CSV_IMPORT_ROWS
-from app.services import event_import_batch_service
+from app.services import event_free_import, event_import_batch_service
 from app.services.event_import_review import EventImportOptions, ImportSelectionError
 from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
@@ -429,6 +430,108 @@ def import_events_rows(payload: EventImportRowsRequest, db: Session = Depends(ge
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Import failed") from exc
     _after_import(db, user, created)
     return _import_result(created)
+
+
+# ── Freie Listen deuten (1.19 I2): Excel/CSV ohne hocX-Format und eingefügter Text, nur lokal ──────
+
+
+class EventFreeImportSeriesAnswer(BaseModel):
+    start: date | None = None
+    end: date | None = None
+
+
+class EventFreeImportAnswers(BaseModel):
+    """Antworten auf Rückfragen der Deutung (Jahr, Beginn/Ende einer Wiederholung), zustandslos."""
+
+    year: int | None = Field(default=None, ge=1990, le=2100)
+    series: dict[str, EventFreeImportSeriesAnswer] = Field(default_factory=dict, max_length=200)
+
+    @field_validator("series")
+    @classmethod
+    def _series_keys(cls, value: dict) -> dict:
+        for key in value:
+            if len(key) > 20:
+                raise ValueError("series id too long")
+        return value
+
+    def as_answers(self):
+        from app.services.event_free_import import Answers
+
+        return Answers(year=self.year, series={key: (item.start, item.end) for key, item in self.series.items()})
+
+
+class EventFreeImportTextRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=event_free_import.MAX_TEXT_CHARS)
+    answers: EventFreeImportAnswers = Field(default_factory=EventFreeImportAnswers)
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, value: str) -> str:
+        reject_nul_characters(value)
+        return value
+
+
+def _parse_answers(raw: str) -> EventFreeImportAnswers:
+    if not raw:
+        return EventFreeImportAnswers()
+    if len(raw) > 50_000:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "answers ist zu lang"})
+    try:
+        return EventFreeImportAnswers.model_validate_json(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "answers ist ungültig"}) from exc
+
+
+def _free_analysis(db: Session, user: CurrentUser, grid: list[list[str]], *, source: str, filename: str | None, answers: EventFreeImportAnswers) -> dict:
+    try:
+        return event_free_import.analyze(
+            db, user, grid, source=source, filename=filename, answers=answers.as_answers(), **_import_scope(user, None),
+        )
+    except ValueError as exc:
+        code = str(exc) if str(exc) in event_free_import.ERROR_CODES else "free_import_unreadable"
+        raise HTTPException(status_code=400, detail={"code": code, "message": code}) from exc
+
+
+@router.post("/events/import-free/analyze-text", response_model=EventFreeImportAnalysis)
+def analyze_free_events_text(payload: EventFreeImportTextRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eingefügten Text (E13) zu einem Terminvorschlag deuten. Nichts wird gespeichert oder angelegt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    tabular_import.prepare_import(db, user)
+    try:
+        grid = event_free_import.grid_from_text(payload.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": f"free_import_{exc}", "message": str(exc)}) from exc
+    return _free_analysis(db, user, grid, source="text", filename=None, answers=payload.answers)
+
+
+@router.post("/events/import-free/analyze-file", response_model=EventFreeImportAnalysis)
+async def analyze_free_events_file(
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    return await run_coroutine_in_thread(_analyze_free_events_file_impl, file=file, answers=answers, db=db, user=user)
+
+
+async def _analyze_free_events_file_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Excel/CSV/Text-Datei ohne hocX-Format deuten: Excel nur im abgeschotteten Kindprozess
+    (tabular_import, Magic-Bytes, 5 MB, 2000 Zeilen, 50 Spalten). Die Datei wird nicht gespeichert."""
+    require_permission(user, P.MEETINGS_EDIT)
+    parsed_answers = _parse_answers(answers if isinstance(answers, str) else "")
+    try:
+        raw_bytes = await _read_event_import(db, user, file)
+        grid = tabular_import.parse_grid(raw_bytes, file.filename)
+    except CsvTooManyRows as exc:
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
+    except TabularImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    return _free_analysis(db, user, grid, source="file", filename=file.filename, answers=parsed_answers)
 
 
 # ── Import-Stapel: Übersicht und Rückgängig (1.19 I1, E7) ───────────────────────────────────

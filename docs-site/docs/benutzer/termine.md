@@ -183,6 +183,40 @@ Vorlage als **Excel** oder **CSV** (ohne Personennamen).
   wird der bestehende Ort eingetragen. Neue Orte legt der Import nicht an.
 - Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.
 
+### Liste ohne Vorlage {#freie-liste}
+
+Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit
+eigenen Spalten oder Text aus einer Nachricht –, wähle im Import-Dialog **Liste frei deuten**.
+Unter **Text einfügen** fügst du den Text ein (eine Zeile je Termin), unter **Datei** wählst du
+eine Excel-, CSV- oder Textdatei. **Vorschlag erstellen** zeigt die erkannten Termine; hocX liest
+die Liste dabei selbst, ohne KI, und legt noch nichts an.
+
+- **Datum:** Tag vor Monat, immer (`14.3.`, `14.03.2027`, `Sa 14.3.`, `14. März`, `14 mars`,
+  `14 marzo`, `March 14`). Zeiträume wie `12.–18.7.` oder `28.2.–2.3.` werden mehrtägig.
+  Amerikanische Schreibweisen wie `3/14` und unmögliche Daten wie `31.2.` sind Fehler.
+- **Monats-Überschriften:** Steht «März» auf einer eigenen Zeile, gelten die Tage darunter
+  («14. Waldweihnacht») für den März.
+- **Uhrzeit:** `14–17 Uhr`, `19:30 – 22 h`, `ab 19 Uhr`, `dès 19h`, `dalle 14 alle 17`, `2pm`. Ohne
+  Uhrzeit ist der Termin ganztägig. Endet ein Termin nach Mitternacht (`20–02 Uhr`), geht er bis
+  zum Folgetag (Hinweis «Ende am Folgetag»).
+- **Spalten:** In einer Tabelle erkennt hocX die Kopfzeile auch unter Titelzeilen und ordnet
+  Spalten nach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,
+  Leitung).
+- **Jahr:** Fehlt es, nimmt hocX in dieser Reihenfolge: das Jahr aus einer Überschrift oder dem
+  Dateinamen («Jahresprogramm 2027», «2026/27»), das Jahr, zu dem alle Wochentage passen, sonst das
+  nächste Vorkommen ab heute. Lag dieses erst vor Kurzem, fragt hocX nach («Welches Jahr?»). Fällt
+  der Monat in der Liste (Dezember → Januar), zählt das Jahr hoch. Das Jahr steht über der
+  Vorschau und lässt sich für alle Zeilen ändern.
+- **Wiederholungen:** «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten
+  Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis
+  zum Ende (höchstens 60). In der Vorschau stehen sie als **Wiederholung** beisammen; jeder Termin
+  lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.
+- **Unsicher** markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag
+  mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum
+  oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.
+- Danach gilt alles wie beim Datei-Import: **Gibt es schon**, neue Tags nur nach Rückfrage, Orte
+  mit Vorschlag, Rückfrage vor dem Anlegen und **Rückgängig** 30 Tage lang.
+
 ### Import rückgängig machen {#import-rueckgaengig}
 
 Jeder Import wird als Ganzes festgehalten (wer, wann, wie viele Termine, im Protokoll ohne

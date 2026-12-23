@@ -362,7 +362,11 @@
     "import_options_invalid": "Die Auswahl für den Import ist ungültig. Bitte die Vorschau neu laden.",
     "import_selection_required": "Bitte die Zeilen wählen, die übernommen werden sollen.",
     "import_already_undone": "Dieser Import wurde schon rückgängig gemacht.",
-    "import_undo_expired": "Die Frist von 30 Tagen ist abgelaufen."
+    "import_undo_expired": "Die Frist von 30 Tagen ist abgelaufen.",
+    "free_import_text_too_long": "Der Text ist zu lang (höchstens 50 000 Zeichen).",
+    "free_import_text_too_many_lines": "Der Text hat zu viele Zeilen (höchstens 2000).",
+    "free_import_too_many_rows": "Daraus würden zu viele Termine (höchstens 2000).",
+    "free_import_unreadable": "Die Liste konnte nicht gelesen werden."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",

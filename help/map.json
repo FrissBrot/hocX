@@ -242,6 +242,30 @@
       }
     },
     {
+      "id": "events.import_free",
+      "kind": "action",
+      "route": "/events",
+      "title_key": "events.freeImport.open",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/termine/",
+        "anchor": "freie-liste"
+      },
+      "hint": {
+        "de": "Termine aus einer beliebigen Liste übernehmen: Text einfügen oder Excel/CSV ohne hocX-Vorlage; Datum, Uhrzeit, Ort und Wiederholungen werden lokal erkannt.",
+        "en": "Import events from any list: paste text or use Excel/CSV without the hocX template; date, time, location and recurrences are recognised locally.",
+        "fr": "Reprendre des événements de n'importe quelle liste : coller du texte ou Excel/CSV sans modèle hocX ; date, heure, lieu et répétitions reconnus localement.",
+        "it": "Riprendere eventi da qualsiasi elenco: incollare testo o Excel/CSV senza modello hocX; data, ora, luogo e ripetizioni riconosciuti localmente."
+      },
+      "keywords": {
+        "de": "liste text einfügen jahresprogramm whatsapp termine erkennen wiederholung jeden dienstag",
+        "en": "list paste text annual programme events recognise recurrence every tuesday",
+        "fr": "liste coller texte programme annuel événements reconnaître répétition chaque mardi",
+        "it": "elenco incollare testo programma annuale eventi riconoscere ripetizione ogni martedì"
+      }
+    },
+    {
       "id": "events.attendance.rsvp",
       "kind": "action",
       "route": "/",

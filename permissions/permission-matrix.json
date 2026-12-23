@@ -1424,6 +1424,20 @@
         "writer"
       ]
     },
+    "POST /api/events/import-free/analyze-file": {
+      "handler": "events.analyze_free_events_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/import-free/analyze-text": {
+      "handler": "events.analyze_free_events_text",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/events/import-rows": {
       "handler": "events.import_events_rows",
       "allowed": [
