@@ -29,6 +29,18 @@ export const ORGANIZATION_DETAILS_HREF = `/tenant-settings#${ORGANIZATION_DETAIL
 
 type TextField = Exclude<keyof OrganizationDetails, "country">;
 
+/** Sprungmarken einzelner Felder für die Einstellungssuche (lib/search/setting-entries.ts) */
+const SEARCH_ANCHORS: Partial<Record<TextField, string>> = {
+  street: "org-address",
+  phone: "org-phone",
+  email: "org-email",
+  website: "org-website",
+  bank_name: "org-bank",
+  iban: "org-iban",
+  uid: "org-uid",
+  footer_note: "org-footer-note",
+};
+
 /** Felder in Gruppen: Adresse, Kontakt, Rechnung/Dokumente */
 const GROUPS: { key: "address" | "contact" | "billing"; rows: TextField[][] }[] = [
   { key: "address", rows: [["street", "house_number"], ["address_extra"], ["postal_code", "city"]] },
@@ -70,6 +82,7 @@ export function OrganizationDetailsFields({ value, onChange, disabled = false, e
         <span className="field-label">{t(`field.${name}`)}</span>
         <input
           id={id}
+          data-search-anchor={SEARCH_ANCHORS[name]}
           value={value[name]}
           maxLength={ORGANIZATION_DETAILS_MAX[name]}
           disabled={disabled}

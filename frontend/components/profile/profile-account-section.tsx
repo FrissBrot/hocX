@@ -71,7 +71,7 @@ export function ProfileAccountSection({ me, session, tenantName, roles, onSaved,
       {me ? <ProfileEmailChange me={me} mailOff={mailOff} /> : null}
 
       <ProfileCard width="wide" title={t("languageTitle")} description={t("languageDescription")}>
-        <div className="profile-row">
+        <div className="profile-row" data-search-anchor="profile-language">
           <span className="profile-row-mark" aria-hidden="true">{current.toUpperCase()}</span>
           <span className="profile-row-text">
             <strong>{localeConfig[current].nativeLabel}</strong>
@@ -84,7 +84,7 @@ export function ProfileAccountSection({ me, session, tenantName, roles, onSaved,
       </ProfileCard>
 
       <ProfileCard width="narrow" title={t("appearanceTitle")} description={t("appearanceDescription")}>
-        <div className="field-stack">
+        <div className="field-stack" data-search-anchor="profile-appearance">
           <SegmentedControl
             aria-label={t("appearanceTitle")}
             options={themeOptions}

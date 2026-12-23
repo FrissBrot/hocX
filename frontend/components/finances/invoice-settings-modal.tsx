@@ -174,17 +174,17 @@ export function InvoiceSettingsModal({
           <div className="field-stack-group">
             <label className="field-stack">
               <span className="field-label">{t("invoices.qrIban")}</span>
-              <input value={qrIban} onChange={(e) => setQrIban(e.target.value)} maxLength={34} disabled={!canWrite} />
+              <input value={qrIban} onChange={(e) => setQrIban(e.target.value)} maxLength={34} disabled={!canWrite} data-search-anchor="invoice-qr-iban" />
               <span className="field-help">{t("invoices.qrIbanHelp")}</span>
             </label>
             <label className="field-stack">
               <span className="field-label">{t("invoices.invoicePrefix")}</span>
-              <input value={prefix} onChange={(e) => setPrefix(e.target.value)} maxLength={16} disabled={!canWrite} />
+              <input value={prefix} onChange={(e) => setPrefix(e.target.value)} maxLength={16} disabled={!canWrite} data-search-anchor="invoice-prefix" />
               <span className="field-help">{t("invoices.invoicePrefixHelp")}</span>
             </label>
             <label className="field-stack">
               <span className="field-label">{t("invoices.paymentTerms")}</span>
-              <input inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value)} disabled={!canWrite} aria-invalid={termsInvalid || undefined} />
+              <input inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value)} disabled={!canWrite} aria-invalid={termsInvalid || undefined} data-search-anchor="invoice-payment-terms" />
               <span className="field-help">{t("invoices.paymentTermsHelp")}</span>
             </label>
           </div>
@@ -194,6 +194,7 @@ export function InvoiceSettingsModal({
               checked={vatEnabled}
               onChange={setVatEnabled}
               disabled={!canWrite}
+              searchAnchor="invoice-vat"
               label={t("invoices.vat.enabled")}
               help={t("invoices.vat.enabledHelp")}
             />

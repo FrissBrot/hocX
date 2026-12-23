@@ -65,7 +65,8 @@ describe("buildStaticEntries", () => {
     expect(reader.some((entry) => entry.href?.startsWith("/tenant-settings"))).toBe(false);
     expect(reader.some((entry) => entry.href === "/users")).toBe(false);
     // Profil und Darstellung gibt es für alle
-    expect(rankEntries(reader, "passwort")[0]).toMatchObject({ action: "profile" });
+    expect(rankEntries(reader, "passwort")[0]).toMatchObject({ id: "setting:profilePassword", href: "/profile/security#profile-password" });
+    expect(rankEntries(reader, "passwort").some((entry) => entry.action === "profile")).toBe(true);
     expect(rankEntries(reader, "dunkel")[0]).toMatchObject({ action: "theme-dark" });
   });
 

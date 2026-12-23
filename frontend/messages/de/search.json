@@ -82,53 +82,293 @@
   "blockIn": "Block in «{element}»",
   "roleLabel": "Rolle",
   "settingEntries": {
+    "tenantMasterData": {
+      "label": "Stammdaten",
+      "keywords": "Stammdaten Name Logo Sprache Organisation"
+    },
     "tenantName": {
       "label": "Name der Organisation",
       "keywords": "Name Organisation Verein umbenennen Stammdaten Vereinsname"
     },
     "tenantLogo": {
-      "label": "Profilbild der Organisation",
-      "keywords": "Logo Bild Wappen Avatar"
+      "label": "Profilbild ändern",
+      "keywords": "Logo Bild Wappen Avatar Profilbild der Organisation"
+    },
+    "tenantLanguage": {
+      "label": "Sprache der Organisation",
+      "keywords": "Sprache Standardsprache Deutsch Französisch Italienisch Englisch"
+    },
+    "tenantIdentity": {
+      "label": "Kennung & Echtheit",
+      "keywords": "Kennung ID Echtheit verifiziert Domain"
     },
     "organizationDetails": {
       "label": "Kontakt- und Rechnungsangaben",
       "keywords": "Adresse Strasse PLZ Ort Telefon E-Mail Website Bank IBAN UID Handelsregister Fusszeile"
     },
-    "eventFields": {
-      "label": "Felder für Termine",
-      "keywords": "Terminfelder Ort Treffpunkt Mitnehmen Kleidung Anlass"
+    "orgAddress": {
+      "label": "Adresse",
+      "keywords": "Adresse Strasse Hausnummer PLZ Ort Land Postadresse"
     },
-    "currencies": {
-      "label": "Währungen",
-      "keywords": "Währung CHF EUR Kasse Finanzen"
+    "orgPhone": {
+      "label": "Telefon",
+      "keywords": "Telefon Nummer Kontakt"
     },
-    "privacyStatistics": {
-      "label": "Datenschutz-Statistik",
-      "keywords": "DSGVO DSG Personendaten Übersicht"
+    "orgEmail": {
+      "label": "E-Mail",
+      "keywords": "E-Mail Mail Kontaktadresse"
+    },
+    "orgWebsite": {
+      "label": "Website",
+      "keywords": "Website Webseite Homepage Internet"
+    },
+    "orgBank": {
+      "label": "Bank",
+      "keywords": "Bank Bankname Konto"
+    },
+    "orgIban": {
+      "label": "IBAN",
+      "keywords": "IBAN Konto Kontonummer Bankkonto Einzahlung"
+    },
+    "orgUid": {
+      "label": "UID / Handelsregister",
+      "keywords": "UID Handelsregister Unternehmens-Identifikationsnummer CHE MWST-Nummer"
+    },
+    "orgFooterNote": {
+      "label": "Freier Text",
+      "keywords": "Fusszeile Freier Text Dokumente Briefkopf"
+    },
+    "mediaSettings": {
+      "label": "Videos",
+      "keywords": "Videos Wiedergabe Kopien Speicher Video"
+    },
+    "assistantPackages": {
+      "label": "Pakete",
+      "keywords": "Assistent Pakete Kontingent Fragen KI Abo"
+    },
+    "privacyDpa": {
+      "label": "Auftragsbearbeitungsvertrag (AVV)",
+      "keywords": "AVV Auftragsbearbeitungsvertrag Vertrag DSG DSGVO"
     },
     "privacyNotice": {
-      "label": "Datenschutzhinweis",
-      "keywords": "Datenschutzerklärung Hinweis DSGVO DSG"
+      "label": "Datenschutzhinweise",
+      "keywords": "Datenschutzerklärung Hinweis DSGVO DSG Datenschutzhinweis"
+    },
+    "privacyStatistics": {
+      "label": "Statistik",
+      "keywords": "DSGVO DSG Personendaten Übersicht Datenschutz-Statistik"
+    },
+    "privacyAttendance": {
+      "label": "Anwesenheit an Terminen",
+      "keywords": "Anwesenheit Zusagen Absagen sichtbar Teilnahme"
+    },
+    "fileVisibility": {
+      "label": "Sichtbarkeit von Dateien",
+      "keywords": "Dateien Sichtbarkeit Ablage Fotos sichtbar Rechte"
     },
     "retentionRules": {
-      "label": "Aufbewahrungsregeln",
-      "keywords": "Aufbewahrung Löschfristen löschen Fristen"
+      "label": "Fristen",
+      "keywords": "Aufbewahrung Löschfristen löschen Fristen Aufbewahrungsregeln"
     },
     "retentionProposals": {
-      "label": "Löschvorschläge",
-      "keywords": "Löschen Aufbewahrung Vorschläge alte Daten"
+      "label": "Vorschläge",
+      "keywords": "Löschen Aufbewahrung Vorschläge alte Daten Löschvorschläge"
+    },
+    "privacyExport": {
+      "label": "Neuen Export erstellen",
+      "keywords": "Export Gesamtexport alle Daten herunterladen Backup"
+    },
+    "caldavSettings": {
+      "label": "Kalender-Apps",
+      "keywords": "Kalender CalDAV Kalender-App abhaken Pendenzen"
+    },
+    "claudeEnable": {
+      "label": "Claude-Zugriff erlauben",
+      "keywords": "Claude KI MCP Connector erlauben einschalten"
+    },
+    "claudeAreas": {
+      "label": "Was Claude lesen darf",
+      "keywords": "Claude Bereiche lesen Zugriff Daten"
+    },
+    "assistantEnable": {
+      "label": "KI-Assistent",
+      "keywords": "Assistent KI einschalten aktivieren Hilfe"
+    },
+    "assistantData": {
+      "label": "Fragen zu euren Daten",
+      "keywords": "Assistent Daten Fragen KI Bereiche"
+    },
+    "assistantConfidential": {
+      "label": "Vertrauliche Inhalte",
+      "keywords": "Assistent vertraulich Finanzzahlen Finanzen KI"
+    },
+    "assistantHistory": {
+      "label": "Verlauf",
+      "keywords": "Verlauf Assistent Chatverlauf Tage speichern KI"
+    },
+    "searchSynonyms": {
+      "label": "Eigene Synonyme",
+      "keywords": "Synonyme Suchbegriffe Suche gleichbedeutend"
+    },
+    "functionList": {
+      "label": "Funktions-Liste",
+      "keywords": "Funktionen Ämter Vorstand Funktions-Liste"
+    },
+    "eventFields": {
+      "label": "Spezialfelder der Termine",
+      "keywords": "Terminfelder Ort Treffpunkt Mitnehmen Kleidung Anlass Felder für Termine"
+    },
+    "verificationPublic": {
+      "label": "Was die Prüfseite zeigt",
+      "keywords": "Echtheitsprüfung Prüfseite QR Logo Name anzeigen"
+    },
+    "verificationLevels": {
+      "label": "Vertrauensstufen",
+      "keywords": "Vertrauensstufen Echtheit Prüfung"
+    },
+    "currencies": {
+      "label": "Währung",
+      "keywords": "Währung CHF EUR Kasse Finanzen Währungen"
+    },
+    "financeBooks": {
+      "label": "Finanzbücher",
+      "keywords": "Bücher Kassen Finanzbuch mehrere Kassen"
+    },
+    "financeAccounting": {
+      "label": "Buchhaltung",
+      "keywords": "Buchhaltung doppelte Buchhaltung Kontenplan Journal einschalten"
+    },
+    "financeFines": {
+      "label": "Bussen",
+      "keywords": "Bussen einschalten ausschalten Bussen-System"
     },
     "fineTariff": {
-      "label": "Bussentarif (Verspätung & Absenz)",
-      "keywords": "Busse Verspätung Absenz Betrag Bussenkonto"
+      "label": "Verspätung & Absenz",
+      "keywords": "Busse Verspätung Absenz Betrag Bussenkonto Bussentarif (Verspätung & Absenz)"
     },
     "fineTariffGroups": {
-      "label": "Bussen-Tarife",
-      "keywords": "Tarif Lernende Vollverdiener Busse"
+      "label": "Tarife",
+      "keywords": "Tarif Lernende Vollverdiener Busse Bussen-Tarife"
     },
     "todoFineRules": {
-      "label": "Pendenzen-Bussen-Regeln",
-      "keywords": "Pendenzen Busse Regel zu spät Aufgaben"
+      "label": "Pendenzen-Regeln",
+      "keywords": "Pendenzen Busse Regel zu spät Aufgaben Pendenzen-Bussen-Regeln"
+    },
+    "invoiceQrIban": {
+      "label": "QR-IBAN / IBAN",
+      "keywords": "QR-IBAN IBAN QR-Rechnung Einzahlungsschein Konto"
+    },
+    "invoicePrefix": {
+      "label": "Präfix der Rechnungsnummer",
+      "keywords": "Rechnungsnummer Präfix Nummernkreis Nummer"
+    },
+    "invoicePaymentTerms": {
+      "label": "Zahlungsfrist (Tage)",
+      "keywords": "Zahlungsfrist Zahlungsziel Fälligkeit Tage"
+    },
+    "invoiceVat": {
+      "label": "Mehrwertsteuer",
+      "keywords": "MWST Mehrwertsteuer MWST-Nummer Steuersatz Steuer"
+    },
+    "bankAutoMatch": {
+      "label": "Zahlungen automatisch buchen",
+      "keywords": "Bankabgleich automatisch buchen Zahlungen camt"
+    },
+    "bankReminders": {
+      "label": "Erinnerungen automatisch senden",
+      "keywords": "Mahnung Mahnungen Erinnerung Zahlungserinnerung Mahnwesen überfällig"
+    },
+    "accessLogin": {
+      "label": "Anmeldung",
+      "keywords": "Anmeldung Login Sicherheit Zwei-Faktor 2FA MFA"
+    },
+    "accessRequireMfa": {
+      "label": "Zweiter Faktor für alle Logins",
+      "keywords": "Zwei-Faktor Pflicht 2FA MFA alle erzwingen"
+    },
+    "accessPasskey": {
+      "label": "Passkey-Pflicht",
+      "keywords": "Passkey Pflicht Passkeys erzwingen"
+    },
+    "accessProtocols": {
+      "label": "Protokolle",
+      "keywords": "Protokolle Vier-Augen-Prinzip Klassifizierung Freigabe"
+    },
+    "brandColors": {
+      "label": "Farben",
+      "keywords": "Farben Erscheinungsbild Design Farbe Marke"
+    },
+    "brandLogos": {
+      "label": "Logos",
+      "keywords": "Logo Logos Erscheinungsbild Wappen Bild"
+    },
+    "brandFonts": {
+      "label": "Schriften",
+      "keywords": "Schrift Schriften Schriftart Typografie"
+    },
+    "brandFooter": {
+      "label": "Fusszeile A4",
+      "keywords": "Fusszeile A4 Dokumente Briefkopf"
+    },
+    "brandStationery": {
+      "label": "Briefpapier",
+      "keywords": "Briefpapier Briefbogen Vorlage"
+    },
+    "brandLayout": {
+      "label": "Seitenaufbau",
+      "keywords": "Seitenaufbau Layout Ränder Seite"
+    },
+    "brandHeaderFooter": {
+      "label": "Kopf- und Fusszeile",
+      "keywords": "Kopfzeile Fusszeile Seitenzahl"
+    },
+    "profileContact": {
+      "label": "Meine Kontaktdaten",
+      "keywords": "Kontaktdaten Adresse Telefon Handy"
+    },
+    "profileLoginEmail": {
+      "label": "Login-E-Mail",
+      "keywords": "Login E-Mail ändern Anmeldeadresse"
+    },
+    "profileLanguage": {
+      "label": "Sprache",
+      "keywords": "Sprache Deutsch Französisch Italienisch Englisch Language"
+    },
+    "profileAppearance": {
+      "label": "Darstellung",
+      "keywords": "Darstellung Dunkel Hell Modus Theme"
+    },
+    "profileMfa": {
+      "label": "Zweiter Faktor",
+      "keywords": "Zwei-Faktor 2FA MFA Passkey Authenticator TOTP Sicherheit"
+    },
+    "profilePasskey": {
+      "label": "Passkey hinzufügen",
+      "keywords": "Passkey Fingerabdruck Face ID Sicherheitsschlüssel"
+    },
+    "profileTotp": {
+      "label": "TOTP einrichten",
+      "keywords": "Authenticator App Code TOTP Zwei-Faktor"
+    },
+    "profileMfaDefault": {
+      "label": "Standard beim Login",
+      "keywords": "Standard Login Methode zweiter Faktor"
+    },
+    "profilePassword": {
+      "label": "Passwort ändern",
+      "keywords": "Passwort ändern Kennwort"
+    },
+    "profileSessions": {
+      "label": "Angemeldete Geräte",
+      "keywords": "Geräte Sitzungen abmelden angemeldet"
+    },
+    "profileDataExport": {
+      "label": "Export herunterladen",
+      "keywords": "Export meine Daten herunterladen Datenauskunft"
     }
+  },
+  "settingSections": {
+    "invoiceSettings": "Rechnungs-Einstellungen",
+    "bankSettings": "Bankabgleich und Erinnerungen"
   }
 }

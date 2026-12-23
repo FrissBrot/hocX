@@ -36,7 +36,7 @@ test("Ctrl+K findet Einstellungen und Personen und öffnet sie", async ({ page, 
     await expect(dialog.getByRole("option", { name: /Datenschutz/ }).first()).toBeVisible();
     await page.keyboard.press("Enter");
     // Erster Aufruf der Seite: der Next-Server des E2E-Stacks kompiliert sie erst (dauert >5 s)
-    await expect(page).toHaveURL(/\/tenant-settings\/privacy(#[a-z-]+)?$/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/tenant-settings\/privacy(\?tab=[a-z]+)?(#[a-z-]+)?$/, { timeout: 30_000 });
 
     // Person aus der Datenbank, öffnet die Bearbeitung auf /participants
     await page.keyboard.press("Control+k");
@@ -67,7 +67,8 @@ test("Ctrl+K findet einzelne Einstellungen, Rollen und Elemente", async ({ page,
     // Einzelne Einstellung: Reiter der Bussen-Konfiguration
     await page.keyboard.press("Control+k");
     await page.keyboard.type("Bussen-Tarife");
-    await dialog.getByRole("option", { name: /Bussen-Tarife/ }).click();
+    // Titel wortgleich mit dem Reiter («Tarife»), der alte Name bleibt Suchbegriff
+    await dialog.getByRole("option", { name: /^Tarife/ }).click();
     await expect(page).toHaveURL(/\/fine-settings\?tab=tariffs$/, { timeout: 30_000 });
     await expect(page.getByRole("tab", { name: /Tarife/ })).toHaveAttribute("aria-selected", "true");
 
@@ -85,6 +86,36 @@ test("Ctrl+K findet einzelne Einstellungen, Rollen und Elemente", async ({ page,
   } finally {
     await request.delete(`/api/element-definitions/${element.id}`);
   }
+});
+
+test("Ctrl+K springt zu einem einzelnen Feld der Einstellungen und setzt den Fokus", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Suchen" });
+
+  // Nur Tastatur: Ctrl+K, «iban», Enter
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("iban");
+  const option = dialog.getByRole("option", { name: /^IBAN/ });
+  await expect(option).toBeVisible();
+  await expect(option).toContainText("Kontakt- und Rechnungsangaben");
+  await expect(dialog.getByRole("option").first()).toHaveAccessibleName(/^IBAN/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/tenant-settings#org-iban$/, { timeout: 30_000 });
+  const iban = page.getByRole("textbox", { name: "IBAN" });
+  await expect(iban).toBeFocused({ timeout: 15_000 });
+  await expect(iban.locator("xpath=ancestor::label[1]")).toHaveClass(/search-anchor-highlight/);
+  // Tippen geht direkt ins Feld
+  await page.keyboard.type("CH");
+  await expect(iban).toHaveValue(/CH/);
+
+  // Feld auf derselben Seite (nur die Sprungmarke ändert sich)
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("uid");
+  await expect(dialog.getByRole("option").first()).toHaveAccessibleName(/^UID/);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "UID / Handelsregister" })).toBeFocused({ timeout: 15_000 });
 });
 
 test("Ctrl+F springt auf Listenseiten ins Suchfeld der Liste", async ({ page }) => {

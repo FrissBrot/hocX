@@ -112,7 +112,7 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
 
   if (!current) {
     return (
-      <div className="privacy-stack settings-anchor" id="privacy-dpa">
+      <div className="privacy-stack settings-anchor" id="privacy-dpa" data-search-anchor="privacy-dpa">
         <PrivacyCallout tone="info" title={t("cardTitle")}>{t("notAvailable")}</PrivacyCallout>
         {subprocessors}
       </div>
@@ -120,7 +120,7 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
   }
 
   return (
-    <div className="privacy-stack settings-anchor" id="privacy-dpa">
+    <div className="privacy-stack settings-anchor" id="privacy-dpa" data-search-anchor="privacy-dpa">
       <PrivacyCard
         title={t("cardTitle")}
         actions={

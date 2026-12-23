@@ -43,7 +43,7 @@ export function CalDavTenantSettings() {
   }
 
   return (
-    <div className="tenant-caldav-settings" id="caldav-settings">
+    <div className="tenant-caldav-settings" id="caldav-settings" data-search-anchor="caldav-settings">
       <div className="eyebrow">{t("title")}</div>
       {failed ? (
         <p className="muted">{t("loadFailed")}</p>

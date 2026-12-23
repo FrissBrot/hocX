@@ -13,11 +13,13 @@ type Props = {
   /** Eigener zugänglicher Name, wenn das sichtbare Label nur den Zustand nennt (z. B. «Sichtbar»
    *  in einer Tabellenzeile: «Spezial 1 sichtbar»). */
   ariaLabel?: string;
+  /** Sprungmarke der Einstellungssuche (lib/search/setting-entries.ts) */
+  searchAnchor?: string;
 };
 
 /** Ein/Aus-Schalter mit Label und Hilfetext. Technisch eine Checkbox mit `role="switch"`, daher
  * Leertaste und Klick auf den ganzen Text wie gewohnt. */
-export function Switch({ checked, onChange, label, help, disabled, className, ariaLabel }: Props) {
+export function Switch({ checked, onChange, label, help, disabled, className, ariaLabel, searchAnchor }: Props) {
   const id = useId();
   const labelId = `${id}-label`;
   const helpId = `${id}-help`;
@@ -27,6 +29,7 @@ export function Switch({ checked, onChange, label, help, disabled, className, ar
         type="checkbox"
         role="switch"
         className="switch-input"
+        data-search-anchor={searchAnchor}
         checked={checked}
         disabled={disabled}
         // Name nur aus dem Label, der Hilfetext ist die Beschreibung (sonst läse sich beides als Name)

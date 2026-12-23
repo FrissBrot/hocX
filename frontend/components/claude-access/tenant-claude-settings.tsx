@@ -197,7 +197,7 @@ export function TenantClaudeSettings({
   else status = { key: "off", variant: "neutral" };
 
   const hero = (
-    <section className={on ? "claude-hero claude-hero-on" : "claude-hero"} aria-labelledby={heroTitleId}>
+    <section className={on ? "claude-hero claude-hero-on" : "claude-hero"} aria-labelledby={heroTitleId} data-search-anchor="claude-enable">
       <div className="claude-hero-main">
         <span className="claude-hero-icon" aria-hidden="true">
           <SparkleIcon />
@@ -269,7 +269,7 @@ export function TenantClaudeSettings({
 
   const settingsPanel = (
     <div className="claude-settings-grid">
-      <section className="section-card claude-card" aria-labelledby="claude-areas-title">
+      <section className="section-card claude-card" aria-labelledby="claude-areas-title" data-search-anchor="claude-areas">
         <div className="claude-card-head">
           <h2 id="claude-areas-title" className="claude-card-title">{t("areas.title")}</h2>
           <p className="muted">{t("areas.help")}</p>

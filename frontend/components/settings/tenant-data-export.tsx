@@ -119,7 +119,7 @@ export function TenantDataExportPanel({ initialExports, onExportsChange }: { ini
   }
 
   return (
-    <div className="privacy-stack settings-anchor" id="privacy-export">
+    <div className="privacy-stack settings-anchor" id="privacy-export" data-search-anchor="privacy-export">
       <div className="privacy-split privacy-split-export">
         <PrivacyCard title={t("contentsTitle")} className="privacy-split-side">
           <PrivacyFacts

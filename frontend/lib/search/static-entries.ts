@@ -120,7 +120,7 @@ export function buildStaticEntries(session: SessionInfo | null, tNav: TFunc, tSe
 
   // Einzelne Einstellungen (Abschnitte/Reiter) der sichtbaren Seiten
   const labels = new Map(entries.map((entry) => [entry.href, entry.label]));
-  entries.push(...buildSettingEntries(seen, tSearch, (href) => labels.get(href)));
+  entries.push(...buildSettingEntries(session, seen, tNav, tSearch, (href) => labels.get(href)));
 
   const account = tNav("myProfile");
   entries.push(

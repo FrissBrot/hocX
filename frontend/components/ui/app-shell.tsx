@@ -64,6 +64,7 @@ import { requestSpotlight, useSpotlightRequest } from "@/lib/assistant/spotlight
 import { SkipLink } from "@/components/ui/skip-link";
 import { INBOX_HREF, InboxBell } from "@/components/notifications/inbox-bell";
 import type { GlobalSearchAction } from "@/components/search/global-search";
+import { SearchAnchorTarget } from "@/components/search/search-anchor-target";
 
 // Globale Suche (Ctrl+K): erst beim ersten Öffnen laden.
 // Symbol einer Gruppe in der Schiene: erstes Symbol ihrer Einträge, ausser die Gruppe hat ein eigenes.
@@ -906,6 +907,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
         />
       ) : null}
       {spotlight ? <HelpSpotlight key={spotlight.id} request={spotlight} /> : null}
+      <SearchAnchorTarget />
     </div>
     </InvoicingProvider>
     </AccountingProvider>

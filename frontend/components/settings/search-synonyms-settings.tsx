@@ -65,7 +65,7 @@ export function SearchSynonymsSettings({ initial }: { initial: SearchSynonyms })
 
   return (
     <div className="section-stack search-synonyms">
-      <section className="section-stack">
+      <section className="section-stack" data-search-anchor="search-synonyms">
         <h2 className="search-synonyms-title">{t("ownTitle")}</h2>
         <p className="muted">{t("ownIntro")}</p>
         {rows.length === 0 ? <p className="muted">{t("empty")}</p> : null}
