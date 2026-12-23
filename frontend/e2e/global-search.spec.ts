@@ -32,7 +32,7 @@ test("Ctrl+K findet Einstellungen und Personen und öffnet sie", async ({ page, 
     await expect(input).toHaveValue("dsgvo");
 
     // Einstellung über einen Suchbegriff (nicht im Titel)
-    // Seite und einzelne Einstellungen (Datenschutz-Statistik, -hinweis) erscheinen; Enter öffnet den ersten Treffer
+    // Seite und einzelne Einstellungen (Statistik, Datenschutzhinweise, AVV) erscheinen; Enter öffnet den ersten Treffer
     await expect(dialog.getByRole("option", { name: /Datenschutz/ }).first()).toBeVisible();
     await page.keyboard.press("Enter");
     // Erster Aufruf der Seite: der Next-Server des E2E-Stacks kompiliert sie erst (dauert >5 s)
