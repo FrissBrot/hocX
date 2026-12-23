@@ -2163,6 +2163,78 @@
    }
   },
   {
+   "id": "finances.invoices.vat_report",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.read",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "MWST je Satz",
+    "en": "VAT by rate",
+    "fr": "TVA par taux",
+    "it": "IVA per aliquota"
+   },
+   "hint": {
+    "de": "Umsatz netto und MWST je Satz für ein Quartal, Semester oder einen freien Zeitraum (Reiter «MWST»).",
+    "en": "Net revenue and VAT by rate for a quarter, half-year or custom period (tab «VAT»).",
+    "fr": "Chiffre d’affaires net et TVA par taux pour un trimestre, un semestre ou une période libre (onglet « TVA »).",
+    "it": "Cifra d’affari netta e IVA per aliquota per trimestre, semestre o periodo libero (scheda «IVA»)."
+   },
+   "keywords": {
+    "de": "mwst mehrwertsteuer quartal semester satz umsatz auswertung",
+    "en": "vat quarter half-year rate revenue summary",
+    "fr": "tva trimestre semestre taux chiffre d'affaires",
+    "it": "iva trimestre semestre aliquota cifra d'affari"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "mwst",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.invoices.service_date",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Leistungsdatum",
+    "en": "Date of supply",
+    "fr": "Date de la prestation",
+    "it": "Data della prestazione"
+   },
+   "hint": {
+    "de": "Leistungsdatum einer Rechnung: bestimmt bei MWST den Satz, sonst gilt das Rechnungsdatum.",
+    "en": "Date of supply of an invoice: decides the VAT rate, otherwise the invoice date applies.",
+    "fr": "Date de la prestation d’une facture : détermine le taux de TVA, sinon la date de facture s’applique.",
+    "it": "Data della prestazione di una fattura: determina l’aliquota IVA, altrimenti vale la data della fattura."
+   },
+   "keywords": {
+    "de": "leistungsdatum leistung satzwechsel mwst",
+    "en": "date of supply rate change vat",
+    "fr": "date prestation changement taux tva",
+    "it": "data prestazione cambio aliquota iva"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "mwst",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.dues",
    "kind": "page",
    "route": "/finances/dues",

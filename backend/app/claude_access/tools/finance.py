@@ -19,9 +19,10 @@ Personennamen enthalten). Die Daten kommen aus zwei Sichten der Rolle ``hocx_ass
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from datetime import date, timedelta
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
@@ -146,4 +147,90 @@ def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Ou
         "buecher": buecher,
     }
     # Keine Einzelobjekte in der Ausgabe (reines Aggregat): keine Nachprüfung je Objekt nötig.
+    return Output(data=data, area="finance")
+
+
+# --- MWST je Satz und Zeitraum (1.19 MW2) ------------------------------------------------------------------------
+
+_MONTH_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
+
+
+class FinanceVatInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Zeitraum in ganzen Monaten (JJJJ-MM), z. B. Quartal 1 = 2027-01 bis 2027-03, Semester 2 = 2027-07 bis 2027-12.
+    # hocX zählt nach Rechnungsdatum (Gutschriften/Storno nach ihrem Datum). Ohne Buch: alle Bücher.
+    month_from: Annotated[str, StringConstraints(pattern=_MONTH_RE)]
+    month_to: Annotated[str, StringConstraints(pattern=_MONTH_RE)]
+    book: uuid.UUID | None = None
+
+
+def _rate_label(rate_bp: int | None) -> str:
+    if rate_bp is None:
+        return "ohne MWST"
+    whole, frac = divmod(rate_bp, 100)
+    return f"{whole}.{frac:02d}".rstrip("0").rstrip(".") + " %"
+
+
+@tool(
+    name="finance_vat", group="finance", channels=("assistant",), title="hocX: MWST je Satz",
+    area="finance", permission=P.FINANCES_READ, input_model=FinanceVatInput,
+    description=(
+        "Von hocX gerechnete Mehrwertsteuer der Kundenrechnungen je Satz im Zeitraum (ganze Monate): Umsatz netto, "
+        "Steuer und Total je Satz, nach Rechnungsdatum, abzüglich Gutschriften und Storno. Nur Summen, keine "
+        "Rechnungen oder Personen; keine MWST-Abrechnung. Beträge als Platzhalter [Betrag n]."
+    ),
+    assistant_description=(
+        "MWST je Satz (hocX rechnet): Umsatz netto, Steuer und Total je Satz für ganze Monate month_from..month_to "
+        "(JJJJ-MM; Quartal = drei Monate, Semester = sechs). Für «wie viel MWST im 1. Quartal», «Umsatz zum Normalsatz "
+        "im Semester». Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen. hocX "
+        "erstellt keine MWST-Abrechnung."
+    ),
+)
+def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
+    masker = principal.masker(db)
+    start = date.fromisoformat(f"{args.month_from}-01")
+    end = date.fromisoformat(f"{args.month_to}-01")
+    if end < start:
+        start, end = end, start
+    if (end.year - start.year) * 12 + end.month - start.month > 35:
+        end = date(start.year + (start.month + 34) // 12, (start.month + 34) % 12 + 1, 1)  # höchstens 36 Monate
+    rows = source.finance_vat(db, principal, book=args.book, month_from=start, month_to=end)
+
+    by_book: dict[uuid.UUID, dict[str, Any]] = {}
+    for row in rows:
+        entry = by_book.setdefault(row.book_public_id, {
+            "name": row.book_name, "currency": row.currency, "rates": {},
+        })
+        rate = entry["rates"].setdefault(row.rate_bp, [0, 0])
+        rate[0] += row.invoiced_net_rappen - row.credited_net_rappen
+        rate[1] += row.invoiced_vat_rappen - row.credited_vat_rappen
+
+    buecher = []
+    for entry in by_book.values():
+        currency = entry["currency"]
+        ordered = sorted(entry["rates"].items(), key=lambda item: (item[0] is None, -(item[0] or 0)))
+        net_total = sum(v[0] for _, v in ordered)
+        vat_total = sum(v[1] for _, v in ordered)
+        buecher.append({
+            "buch": masked(masker, entry["name"]), "waehrung": currency,
+            "saetze": [
+                {"satz": _rate_label(rate_bp), "umsatz_netto": _amount(masker, net, currency),
+                 "steuer": _amount(masker, vat, currency), "total": _amount(masker, net + vat, currency)}
+                for rate_bp, (net, vat) in ordered
+            ],
+            "umsatz_netto": _amount(masker, net_total, currency),
+            "steuer": _amount(masker, vat_total, currency),
+            "total": _amount(masker, net_total + vat_total, currency),
+            "zahlen": {"saetze": len(ordered)},
+        })
+    last_day = (date(end.year + end.month // 12, end.month % 12 + 1, 1) - timedelta(days=1))
+    data = {
+        "stand": swiss_today().isoformat(),
+        "zeitraum": {"von": start.isoformat(), "bis": last_day.isoformat()},
+        "grundlage": ("von hocX gerechnete MWST der Kundenrechnungen nach Rechnungsdatum, abzüglich Gutschriften und "
+                      "Storno (keine MWST-Abrechnung, keine Einzelrechnungen)"),
+        "zahlen": {"buecher": len(buecher)},
+        "buecher": buecher,
+    }
     return Output(data=data, area="finance")

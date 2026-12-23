@@ -44,10 +44,10 @@
         "it": "IVA sulle fatture"
       },
       "text": {
-        "de": "Organisationen, die mehrwertsteuerpflichtig sind, können auf ihren Rechnungen die MWST ausweisen: Satz je Position, Steuer je Satz, Total inklusive MWST und MWST-Nummer. Die Steuer wird automatisch auf ein Steuerkonto gebucht. Eine MWST-Abrechnung erstellt hocX nicht.",
-        "en": "Organisations registered for VAT can show VAT on their invoices: rate per line, tax per rate, total including VAT and the VAT number. The tax is booked automatically to a tax account. hocX does not prepare a VAT return.",
-        "fr": "Les organisations assujetties à la TVA peuvent indiquer la TVA sur leurs factures : taux par position, impôt par taux, total TVA incluse et numéro TVA. L’impôt est comptabilisé automatiquement sur un compte d’impôt. hocX n’établit pas de décompte TVA.",
-        "it": "Le organizzazioni assoggettate all’IVA possono indicare l’IVA sulle fatture: aliquota per posizione, imposta per aliquota, totale IVA inclusa e numero IVA. L’imposta viene registrata automaticamente su un conto d’imposta. hocX non allestisce il rendiconto IVA."
+        "de": "Mehrwertsteuerpflichtige Organisationen weisen die MWST auf Rechnungen aus: Satz je Position, Steuer je Satz, Total und MWST-Nummer, gebucht auf ein Steuerkonto. Der Satz richtet sich nach dem Leistungsdatum, der Zahlbetrag wird auf 5 Rappen gerundet, und eine Übersicht zeigt die MWST je Satz für Quartal, Semester oder einen freien Zeitraum. Eine MWST-Abrechnung erstellt hocX nicht.",
+        "en": "Organisations registered for VAT can show VAT on their invoices: rate per line, tax per rate, total including VAT and the VAT number. The tax is booked automatically to a tax account. The rate follows the date of supply, the amount payable is rounded to 5 centimes, and an overview shows revenue and VAT by rate for a quarter, half-year or custom period. hocX does not prepare a VAT return.",
+        "fr": "Les organisations assujetties à la TVA peuvent l’indiquer sur leurs factures : taux par position, impôt par taux, total et numéro TVA, avec écriture sur un compte d’impôt. Le taux suit la date de la prestation, le montant est arrondi à 5 centimes et un aperçu montre la TVA par taux par trimestre, semestre ou période libre. hocX n’établit pas de décompte TVA.",
+        "it": "Le organizzazioni assoggettate all’IVA possono indicarla sulle fatture: aliquota per posizione, imposta per aliquota, totale e numero IVA, con registrazione su un conto d’imposta. L’aliquota segue la data della prestazione, l’importo è arrotondato a 5 centesimi e una panoramica mostra l’IVA per trimestre, semestre o periodo libero. hocX non allestisce il rendiconto IVA."
       }
     }
   ]

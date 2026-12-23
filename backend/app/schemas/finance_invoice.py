@@ -21,6 +21,8 @@ ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 Country = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=2)]
 Message = Annotated[str, StringConstraints(max_length=140)]
 # Code eines Steuersatzes (1.19 MW), z. B. «normal»; Satz und Gültigkeit kommen aus den Buch-Einstellungen.
+# Leistungsdatum (1.19 MW2): ab 2000 (ck_invoice_service_date)
+ServiceDate = Annotated[date, Field(ge=date(2000, 1, 1))]
 VatCode = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[a-z0-9_]{1,32}$")]
 
 
@@ -61,6 +63,8 @@ class InvoiceCreate(BaseModel):
     project_id: uuid.UUID | None = None
     # Geplantes Rechnungsdatum (Entwurf); beim Ausstellen zu issue_date, Fallback heute.
     draft_issue_date: date | None = None
+    # Leistungsdatum (1.19 MW2, optional): bestimmt bei MWST den Satz (Art. 115 MWSTG); ohne Angabe Rechnungsdatum
+    service_date: ServiceDate | None = None
     lines: list[InvoiceLineWrite] = Field(min_length=1, max_length=200)
 
     @model_validator(mode="after")
@@ -88,6 +92,9 @@ class InvoiceUpdate(BaseModel):
     # Geplantes Rechnungsdatum (Entwurf). ``set_draft_issue_date`` true + None setzt es zurück.
     draft_issue_date: date | None = None
     set_draft_issue_date: bool = False
+    # Leistungsdatum (1.19 MW2). ``set_service_date`` true + None setzt es zurück.
+    service_date: ServiceDate | None = None
+    set_service_date: bool = False
     lines: list[InvoiceLineWrite] | None = None
 
     @model_validator(mode="after")
@@ -170,12 +177,15 @@ class InvoiceVatGroupRead(BaseModel):
 
 
 class InvoiceVatRead(BaseModel):
-    """MWST-Ausweis der Rechnung (1.19 MW): Total = Netto + Steuer, Aufstellung je Satz."""
+    """MWST-Ausweis der Rechnung (1.19 MW): Total = Netto + Steuer + Rundung des Zahlbetrags, Aufstellung je Satz."""
     vat_number: str
+    # Rundung der Steuer je Satz (1 | 5 Rappen)
     rounding_rappen: int
     net_rappen: int
     vat_rappen: int
     groups: list[InvoiceVatGroupRead]
+    # Rundungsdifferenz des Zahlbetrags auf 5 Rappen (1.19 MW2, −2…+2; 0 bei Rechnungen vor 2060)
+    payable_rounding_rappen: int = 0
 
 
 class InvoicePaymentRead(BaseModel):
@@ -231,6 +241,8 @@ class InvoiceRead(BaseModel):
     reminder_level: int
     # MWST-Ausweis (1.19 MW); None = Rechnung ohne MWST
     vat: InvoiceVatRead | None = None
+    # Leistungsdatum (1.19 MW2); None = Rechnungsdatum gilt
+    service_date: date | None = None
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]
@@ -264,6 +276,8 @@ class InvoiceSummary(BaseModel):
     # Anzahl je Reiter in der Liste (Tab-Zähler): Schlüssel «all» und je Status.
     all_count: int = 0
     status_counts: dict[str, int] = Field(default_factory=dict)
+    # MWST-Auswertung anbieten (1.19 MW2): Buch MWST-pflichtig oder mit ausgestellten MWST-Rechnungen
+    vat_report_available: bool = False
 
 
 class InvoiceRecipientOption(BaseModel):
@@ -357,6 +371,31 @@ class MyInvoiceRead(BaseModel):
     paid_on: date | None
     # Nur «betrifft mich»: Stand offen (issued) / bezahlt (paid), ohne Nummer, Betrag, PDF
     concerns_only: bool = False
+
+
+class VatReportRowRead(BaseModel):
+    rate_bp: int | None  # None = Positionen ohne MWST
+    invoiced_net_rappen: int
+    invoiced_vat_rappen: int
+    credited_net_rappen: int
+    credited_vat_rappen: int
+    net_rappen: int
+    vat_rappen: int
+
+
+class VatReportRead(BaseModel):
+    """MWST je Satz im Zeitraum (1.19 MW2): Rechnungen nach Rechnungsdatum, Gutschriften/Storno nach ihrem Datum.
+    Keine MWST-Abrechnung."""
+    book_id: uuid.UUID
+    currency: str
+    date_from: date
+    date_to: date
+    rows: list[VatReportRowRead]
+    net_rappen: int
+    vat_rappen: int
+    total_rappen: int
+    invoice_count: int
+    credit_count: int
 
 
 InvoiceSettingsRead.model_rebuild()

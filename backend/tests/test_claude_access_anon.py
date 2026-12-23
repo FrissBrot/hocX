@@ -413,3 +413,38 @@ def test_finance_numbers_sends_no_amount_or_iban(db):  # noqa: F811
     payload = _payload(result)
     assert payload["zahlen"]["offene_rechnungen_total"] >= 1
     assert payload["zahlen"]["ueberfaellig_total"] >= 1
+
+
+# ── MWST je Satz (1.19 MW2): Werkzeug finance_vat ──────────────────────────
+
+def test_finance_vat_sends_no_amount_and_reads_view(db):  # noqa: F811
+    """Das Werkzeug liest nur die Sicht v_assistant_finance_vat (Werkzeug-Rolle) und gibt jeden Betrag als
+    Platzhalter aus; die Rückersetzung zeigt die von hocX gerechneten Werte (Netto, Steuer, Total je Satz)."""
+    from datetime import date as _date
+
+    from app.assistant.data_service import offered_tools
+    from app.services import invoice_service
+    from tests.test_invoice_vat_service import _draft, _immediate, _line, _setup
+
+    tenant, _bank, book, admin = _setup(db, "MW2 Anon")
+    invoice = _draft(db, admin, [_line(db, book, 12_000, "normal"), _line(db, book, 4_990, "reduced", key="camp_income")])
+    invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id, issue_date=_date(2026, 2, 10))
+    _immediate(db)
+    principal = build_assistant_principal(admin, areas=frozenset({"finance"}), known=load_known_entities(db, tenant.id))
+    assert "finance_vat" in offered_tools(principal, None)
+    result = _run(db, principal, "finance_vat", {"month_from": "2026-01", "month_to": "2026-03"})
+    assert result.outcome == "ok", (result.reason, result.text)
+    text_without_ids = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", result.text)
+    for secret in ("120.00", "9.72", "49.90", "1.30", "180.90", "169.90", "11.02", "12000", "972"):
+        assert secret not in text_without_ids, secret
+    assert re.search(r"(?:CHF|EUR|Fr\.?|€)\s*\d", text_without_ids) is None, text_without_ids
+    payload = _payload(result)
+    assert payload["zeitraum"] == {"von": "2026-01-01", "bis": "2026-03-31"}
+    saetze = payload["buecher"][0]["saetze"]
+    assert [s["satz"] for s in saetze] == ["8.1 %", "2.6 %"]
+    shown = {s["satz"]: principal.unmask(f"{s['umsatz_netto']}|{s['steuer']}") for s in saetze}
+    assert "120.00" in shown["8.1 %"] and "9.72" in shown["8.1 %"]
+    assert "49.90" in shown["2.6 %"] and "1.30" in shown["2.6 %"]
+    # Anderer Zeitraum: nichts
+    empty = _payload(_run(db, principal, "finance_vat", {"month_from": "2026-04", "month_to": "2026-06"}))
+    assert empty["buecher"] == []

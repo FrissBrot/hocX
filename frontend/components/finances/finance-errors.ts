@@ -25,6 +25,8 @@ const INVALID_CODES = new Set([
   // 1.19 MW: MWST-Einstellungen und Sätze der Positionen
   "vat_number_invalid", "vat_number_required", "vat_rates_required", "vat_account_invalid", "vat_rate_not_found",
   "vat_rate_not_valid", "vat_not_enabled", "vat_rate_duplicate", "vat_rate_invalid", "vat_rate_label_invalid", "vat_rate_code_invalid",
+  // 1.19 MW2: Zeitraum der MWST-Auswertung
+  "vat_report_range",
 ]);
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */
 const FINE_CODES = new Set(["no_account", "protocol_closed", "no_open_protocol", "reason_required", "foreign_currency_account"]);
