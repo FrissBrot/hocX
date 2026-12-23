@@ -21,6 +21,7 @@ ergibt ``None`` bzw. einen Fehler - nie eine Vermutung.
 from __future__ import annotations
 
 import calendar
+import functools
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -35,14 +36,22 @@ MAX_SERIES_OCCURRENCES = 60
 _DASHES = str.maketrans({char: "-" for char in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"} | {"\u00a0": " ", "\u202f": " ", "\t": " "})
 
 
+@functools.lru_cache(maxsize=4096)
 def _fold_char(char: str) -> str:
     decomposed = unicodedata.normalize("NFKD", char)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold().translate(_DASHES)
 
 
-def fold(value: str) -> str:
-    """Kleinschreibung ohne Akzente, typografische Striche als «-», ein Leerzeichen."""
-    return " ".join("".join(_fold_char(char) for char in value).split())
+def fold(value: str, limit: int | None = None) -> str:
+    """Kleinschreibung ohne Akzente, typografische Striche als «-», ein Leerzeichen. ``limit``: vorher
+    kürzen (Rechenlast, Security-Review I2)."""
+    if limit is not None:
+        value = value[: limit * 2]
+    if value.isascii():
+        text = value.lower().replace("\t", " ")
+    else:
+        text = "".join(_fold_char(char) for char in value)
+    return " ".join(text.split())
 
 
 def fold_with_map(value: str) -> tuple[str, list[int]]:
@@ -269,7 +278,7 @@ def find_date(text: str, *, prefolded: bool = False) -> DateSpan | None:
     """Erstes Datum bzw. erster Zeitraum im (gefalteten) Text. ``DateError`` für ein unmögliches
     Datum in Datumsform (31.2., 14.13., 3/14), ``None`` wenn nichts wie ein Datum aussieht.
     ``prefolded``: Text ist schon gefaltet (Stellen bleiben gültig, ``split_line``)."""
-    folded = (text if prefolded else fold(text))[:MAX_EXPRESSION_CHARS]
+    folded = (text if prefolded else fold(text, MAX_EXPRESSION_CHARS))[:MAX_EXPRESSION_CHARS]
     candidates: list[tuple[int, int, str, re.Match[str]]] = []
     for priority, (kind, pattern) in enumerate(_PATTERNS):
         for match in pattern.finditer(folded):
@@ -318,7 +327,7 @@ def parse_date_cell(text: str) -> DateSpan | None:
 
 def parse_day_only(text: str) -> tuple[int, frozenset[int]] | None:
     """«14.», «Sa 14.», «14» unter einer Monats-Überschrift: (Tag, Wochentage) oder None."""
-    folded = fold(text)[:MAX_EXPRESSION_CHARS]
+    folded = fold(text, MAX_EXPRESSION_CHARS)[:MAX_EXPRESSION_CHARS]
     match = re.match(rf"^{_WD}(?P<d1>\d{{1,2}}){_ORD}(?=\s|$|,)", folded)
     if not match:
         return None
@@ -365,7 +374,7 @@ def narrow_weekdays(partial: PartialDate | None, language: str | None) -> Partia
 
 def parse_month_heading(text: str) -> tuple[int, int | None] | None:
     """Monats-Überschrift «März», «März 2027», «mars 2027», «03/2027»: (Monat, Jahr) oder None."""
-    folded = fold(text).strip(" :.-")
+    folded = fold(text, MAX_EXPRESSION_CHARS).strip(" :.-")
     match = re.fullmatch(rf"(?P<m>{_MONTH_ALT})\.?(?:\s+(?P<y>\d{{4}}))?", folded)
     if match:
         return MONTHS[match.group("m")], int(match.group("y")) if match.group("y") else None
@@ -382,7 +391,7 @@ def year_hints(text: str) -> list[int]:
     """Jahre in einer Überschrift, einem Titel oder dem Dateinamen («Jahresprogramm 2027»,
     «Programm 2026/27» → [2026, 2027])."""
     result: list[int] = []
-    for match in _YEAR_HINT.finditer(fold(text)[:MAX_EXPRESSION_CHARS]):
+    for match in _YEAR_HINT.finditer(fold(text, MAX_EXPRESSION_CHARS)[:MAX_EXPRESSION_CHARS]):
         first = int(match.group(1))
         result.append(first)
         if match.group(2):
@@ -442,7 +451,7 @@ def find_time(text: str, *, column: bool = False, prefolded: bool = False) -> Ti
     """Uhrzeit oder Zeitspanne im Text. Im freien Text braucht eine Zahl ein Zeichen, dass sie
     eine Uhrzeit ist («14 Uhr», «14:00», «14h», «ab 14», «2pm»); in einer Zeitspalte (``column``)
     genügt «14» bzw. «14-17»."""
-    folded = (text if prefolded else fold(text))[:MAX_EXPRESSION_CHARS]
+    folded = (text if prefolded else fold(text, MAX_EXPRESSION_CHARS))[:MAX_EXPRESSION_CHARS]
     if _ALL_DAY.search(folded):
         found = _ALL_DAY.search(folded)
         return TimeSpan(None, None, all_day=True, begin=found.start(), stop=found.end())
@@ -582,7 +591,7 @@ def _weekday_word(word: str | None, *, german: bool = False) -> int | None:
 def find_recurrence(text: str, *, prefolded: bool = False) -> Recurrence | None:
     """Wiederholungsregel im Text oder None. Start und Ende kommen aus «ab …» / «bis …» danach
     (bzw. davor); fehlt das Ende, ist ``end`` None - der Aufrufer fragt nach, er rät nie."""
-    folded = (text if prefolded else fold(text))[:MAX_EXPRESSION_CHARS]
+    folded = (text if prefolded else fold(text, MAX_EXPRESSION_CHARS))[:MAX_EXPRESSION_CHARS]
     for kind, pattern in _RULES:
         match = pattern.search(folded)
         if not match:

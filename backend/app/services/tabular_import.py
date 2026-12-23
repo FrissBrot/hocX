@@ -279,12 +279,20 @@ def parse_grid(data: bytes, filename: str | None = None) -> list[list[str]]:
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError as exc:
             raise TabularImportError("tabular_encoding", "Die Datei ist nicht UTF-8-kodiert. Bitte als «CSV UTF-8» speichern.") from exc
+        limit = MAX_CSV_IMPORT_ROWS + MAX_LEADING_EMPTY_ROWS
         if (filename or "").strip().lower().endswith(".txt"):
+            # Vor dem Aufteilen zählen: eine Datei voller Zeilenumbrüche ergäbe Millionen Zeilen (Speicher)
+            if text.count("\n") + text.count("\r") > 2 * (limit + 1):
+                raise CsvTooManyRows(MAX_CSV_IMPORT_ROWS)
             raw_rows = [[line] for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
         else:
             first_line = text.lstrip("\ufeff").split("\n", 1)[0]
+            raw_rows = []
             try:
-                raw_rows = list(csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter=_delimiter(first_line)))
+                for row in csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter=_delimiter(first_line)):
+                    raw_rows.append(row)
+                    if len(raw_rows) > limit + 1:
+                        break
             except csv.Error as exc:
                 raise TabularImportError("tabular_unreadable", "Die CSV-Datei konnte nicht gelesen werden.") from exc
     while raw_rows and not any(cell.strip() for cell in raw_rows[-1]):

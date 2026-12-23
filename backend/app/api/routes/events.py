@@ -439,6 +439,13 @@ class EventFreeImportSeriesAnswer(BaseModel):
     start: date | None = None
     end: date | None = None
 
+    @field_validator("start", "end")
+    @classmethod
+    def _range(cls, value: date | None) -> date | None:
+        if value is not None and not (date(1990, 1, 1) <= value <= date(2100, 12, 31)):
+            raise ValueError("date out of range")
+        return value
+
 
 class EventFreeImportAnswers(BaseModel):
     """Antworten auf Rückfragen der Deutung (Jahr, Beginn/Ende einer Wiederholung), zustandslos."""

@@ -31,6 +31,12 @@ from app.services import event_free_parse as fp
 MAX_TEXT_CHARS = 50_000
 MAX_TEXT_LINES = 2000
 MAX_RESULT_ROWS = 2000
+# Rechenlast (Security-Review I2): Zeichen im ganzen Raster, Stichprobe für die Spalten-Einordnung,
+# Spalten und Zellen wie der Tabellen-Import
+MAX_GRID_CHARS = 300_000
+CLASSIFY_SAMPLE_ROWS = 200
+MAX_GRID_COLUMNS = 50
+MAX_GRID_CELL_CHARS = 1000
 HEADER_SCAN_ROWS = 20
 RAW_PREVIEW_CHARS = 300
 # Rückfrage statt Annahme, wenn das nächste Vorkommen erst kürzlich war (Konzept 3.2, Regel 3)
@@ -185,7 +191,10 @@ def grid_from_text(text: str) -> list[list[str]]:
     if len(lines) > MAX_TEXT_LINES:
         raise ValueError("text_too_many_lines")
     tabbed = sum(1 for line in lines if "\t" in line) >= max(2, len([line for line in lines if line.strip()]) // 2)
-    return [line.split("\t") if tabbed else [line] for line in lines]
+    grid = [line.split("\t") if tabbed else [line] for line in lines]
+    if any(len(row) > MAX_GRID_COLUMNS for row in grid):
+        raise ValueError("too_many_columns")
+    return [[cell[:MAX_GRID_CELL_CHARS] for cell in row] for row in grid]
 
 
 # ── Deutung ───────────────────────────────────────────────────────────────────────────────────
@@ -235,8 +244,9 @@ def _share(values: list[str], test) -> float:
 def _classify(grid: list[list[str]], header_index: int | None, known_locations: set[str], known_tags: set[str]) -> _Columns:
     width = max((len(row) for row in grid), default=0)
     data = grid[header_index + 1:] if header_index is not None else grid
-    # Monats-/Titelzeilen (eine Zelle) zählen nicht zum Spalteninhalt
-    data = [row for row in data if sum(1 for cell in row if cell.strip()) > 1] or data
+    # Monats-/Titelzeilen (eine Zelle) zählen nicht zum Spalteninhalt; eingeordnet wird nach einer
+    # Stichprobe (Rechenlast)
+    data = ([row for row in data if sum(1 for cell in row if cell.strip()) > 1] or data)[:CLASSIFY_SAMPLE_ROWS]
     header = grid[header_index] if header_index is not None else []
     roles: dict[int, str] = {}
     for column in range(width):
@@ -295,6 +305,8 @@ def interpret(
     known_locations = known_locations or {}
     known_tags = known_tags or {}
     proposal = Proposal(source=source)
+    if sum(len(str(cell or "")) for row in grid for cell in row) > MAX_GRID_CHARS:
+        raise ValueError("too_large")
     grid = [[" ".join(str(cell or "").split()) for cell in row] for row in grid]
     header_index = _find_header(grid)
     columns = _classify(grid, header_index, set(known_locations), set(known_tags))
@@ -661,6 +673,8 @@ def _expand_series(proposal: Proposal, recurrences, rows: list[ProposalRow], tod
             proposal.questions.append({"kind": "series", "series_id": series_id, "problem": "too_many", "max": fp.MAX_SERIES_OCCURRENCES})
             continue
         series.count = len(occurrences)
+        if len(rows) + sum(item.count for item in proposal.series) > MAX_RESULT_ROWS:
+            raise ValueError("too_many_rows")
         for day in occurrences:
             proposal.rows.append(ProposalRow(
                 source_row=entry.source_row, raw=entry.raw, resolved_start=day,
@@ -698,7 +712,10 @@ def _check_row(entry: ProposalRow, today: date) -> None:
 # ── Mit Bestand und Termin-Import (Route) ─────────────────────────────────────────────────────
 
 # Fehlercodes der Deutung (Frontend common.csvImportErrors.<code>)
-ERROR_CODES = frozenset({"free_import_text_too_long", "free_import_text_too_many_lines", "free_import_too_many_rows", "free_import_unreadable"})
+ERROR_CODES = frozenset({
+    "free_import_text_too_long", "free_import_text_too_many_lines", "free_import_too_many_rows", "free_import_unreadable",
+    "free_import_too_large", "free_import_too_many_columns",
+})
 
 
 def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | None, answers: Answers,

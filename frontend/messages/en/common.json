@@ -366,7 +366,9 @@
     "free_import_text_too_long": "The text is too long (at most 50,000 characters).",
     "free_import_text_too_many_lines": "The text has too many lines (at most 2000).",
     "free_import_too_many_rows": "This would give too many events (at most 2000).",
-    "free_import_unreadable": "The list could not be read."
+    "free_import_unreadable": "The list could not be read.",
+    "free_import_too_large": "The list is too large to interpret. Please shorten or split it.",
+    "free_import_too_many_columns": "The text has too many columns (at most 50)."
   },
   "keyboard": {
     "skipToContent": "Skip to content",

@@ -366,7 +366,9 @@
     "free_import_text_too_long": "Der Text ist zu lang (höchstens 50 000 Zeichen).",
     "free_import_text_too_many_lines": "Der Text hat zu viele Zeilen (höchstens 2000).",
     "free_import_too_many_rows": "Daraus würden zu viele Termine (höchstens 2000).",
-    "free_import_unreadable": "Die Liste konnte nicht gelesen werden."
+    "free_import_unreadable": "Die Liste konnte nicht gelesen werden.",
+    "free_import_too_large": "Die Liste ist zu umfangreich zum Deuten. Bitte kürzen oder aufteilen.",
+    "free_import_too_many_columns": "Der Text hat zu viele Spalten (höchstens 50)."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",

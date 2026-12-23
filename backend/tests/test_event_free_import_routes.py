@@ -179,3 +179,37 @@ def test_known_locations_and_tags_only_from_own_tenant(db):
     analysis = _text(db, user, "Jahresprogramm 2027\n14.3. Waldtag, geheimort")
     assert analysis["preview"]["rows"][0]["location"] == "geheimort"
     assert analysis["preview"]["rows"][0]["location_suggestion"] is None
+
+
+def test_security_review_limits(db):
+    """Security-Review I2: Rechenlast und Speicher begrenzt, Datumsbereich der Antworten geprüft."""
+    import time as clock
+
+    _tenant, user = _setup(db)
+    # Raster über dem Zeichenbudget: abgelehnt statt minutenlang gedeutet
+    big = ("14.03.2027;" + "Waldtag mit vielen Worten " * 20 + "\n") * 1000
+    started = clock.monotonic()
+    with pytest.raises(HTTPException) as caught:
+        _file(db, user, big.encode(), "gross.csv")
+    assert caught.value.detail["code"] == "free_import_too_large" and clock.monotonic() - started < 10
+    # Textdatei nur aus Zeilenumbrüchen: vor dem Aufteilen abgelehnt
+    with pytest.raises(HTTPException) as caught:
+        _file(db, user, b"x\n" * 500_000, "lang.txt")
+    assert caught.value.detail["code"] == "csv_too_many_rows"
+    # Eingefügter Text mit zu vielen Spalten
+    with pytest.raises(HTTPException) as caught:
+        _text(db, user, "a\t" * 60 + "\n" + "b\t" * 60)
+    assert caught.value.detail["code"] == "free_import_too_many_columns"
+    with pytest.raises(ValidationError):
+        routes.EventFreeImportAnswers(series={"s1": {"start": "2027-01-05", "end": "9999-12-31"}})
+
+
+def test_large_but_allowed_grid_is_fast(db):
+    import time as clock
+
+    _tenant, user = _setup(db)
+    lines = "\n".join(f"{day % 28 + 1}.{day % 12 + 1}.2027 A{day} 14 Uhr" for day in range(2000))
+    assert len(lines) <= event_free_import.MAX_TEXT_CHARS
+    started = clock.monotonic()
+    analysis = _text(db, user, lines)
+    assert len(analysis["preview"]["rows"]) == 2000 and clock.monotonic() - started < 30
