@@ -23,6 +23,10 @@ test("Freie Terminliste einfügen, Wiederholung auflösen und übernehmen", asyn
   const tuesdays = Array.from({ length: 22 }, (_, index) => new Date(year, 5, index + 1)).filter((day) => day.getDay() === 2).length;
   const plural = (count: number) => (count === 1 ? "Termin" : "Termine");
   try {
+    // Mit mindestens einem Termin zeigt die Seite die Kopf-Aktionen (Import)
+    const anchor = await page.request.post("/api/events", { data: { title: `E2E Anker ${suffix}`, event_date: `${year}-02-01` } });
+    expect(anchor.ok(), await anchor.text()).toBeTruthy();
+    created.push((await anchor.json()).id);
     await page.goto("/events");
     await page.getByRole("button", { name: "Import (CSV/Excel)" }).click();
     await page.getByRole("dialog", { name: "Termine importieren (CSV/Excel)" }).getByRole("button", { name: "Liste frei deuten" }).click();
