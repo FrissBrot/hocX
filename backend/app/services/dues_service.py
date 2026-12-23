@@ -276,11 +276,17 @@ def _items(db: Session, run_id: int) -> list[DuesRunItem]:
 
 def compute_preview(db: Session, run: DuesRun) -> dict:
     """Vorschau-Kennzahlen aus den aktuellen Lauf-Zeilen (nur nicht ausgeschlossene werden Rechnungen).
-    Unabhängig nachrechenbar (Qualitätsregel 3): reine Summe über die Rohzeilen."""
+    Unabhängig nachrechenbar (Qualitätsregel 3): Summe der Zahlbeträge, je Zeile wie die Rechnung auf 5 Rappen
+    gerundet (1.19 MW3, ``invoice_math.payable_rounding_rappen``)."""
+    from app.services import invoice_math
+
     items = _items(db, run.id)
     contact = _payer_contact_info(db, run.tenant_id, {i.user_id for i in items}, {i.user_id: i.payer_partner_id for i in items})
     active = [i for i in items if not i.excluded]
-    sum_rappen = sum(int(i.amount_rappen) for i in active)
+    sum_rappen = sum(
+        int(i.amount_rappen) + (invoice_math.payable_rounding_rappen(int(i.amount_rappen)) if int(i.amount_rappen) >= 0 else 0)
+        for i in active
+    )
     email = sum(1 for i in active if i.delivery == "email")
     print_only = sum(1 for i in active if i.delivery == "print")
     without_address_email = sum(

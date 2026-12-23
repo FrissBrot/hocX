@@ -455,7 +455,8 @@ def test_payer_closed_after_request_fails_visibly_not_to_child(db):
 
 @settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow])
 @given(
-    amounts=st.lists(st.integers(min_value=1, max_value=500_000), min_size=1, max_size=6),
+    # Beträge auf 5 Rappen (1.19 MW3: Zahlbetrag wird gerundet; die Rundung prüfen eigene Tests)
+    amounts=st.lists(st.integers(min_value=1, max_value=100_000).map(lambda x: x * 5), min_size=1, max_size=6),
     payer_choice=st.lists(st.integers(min_value=-1, max_value=2), min_size=6, max_size=6),
     state=st.lists(st.sampled_from(["confirmed", "ended", "future", "suggested"]), min_size=6, max_size=6),
     excluded=st.lists(st.booleans(), min_size=6, max_size=6),

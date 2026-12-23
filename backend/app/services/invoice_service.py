@@ -629,8 +629,8 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     # Beträge mit dem Rechnungsdatum festlegen (1.19 MW: gültiger Steuersatz, Nummer/Konto/Rundung des Buchs als
     # Schnappschuss; ohne MWST unverändert Summe der Positionen). Danach eingefroren (HX006).
     _apply_amounts(db, invoice, lines, issue)
-    if invoice.vat_number is not None and invoice.payable_rounding_rappen:
-        # Rundungsdifferenz des Zahlbetrags (1.19 MW2): Konto «Rundungsdifferenzen» als Schnappschuss
+    if invoice.payable_rounding_rappen:
+        # Rundungsdifferenz des Zahlbetrags (1.19 MW2/MW3, alle Rechnungen): Konto «Rundungsdifferenzen» als Schnappschuss
         invoice.rounding_account_id = invoice_vat_service.ensure_rounding_account(db, book).id
     db.flush()
     invoice.issue_date = issue
@@ -795,7 +795,7 @@ def add_payment(
     if account is None or account.book_id != invoice.book_id:
         raise InvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
 
-    tx_ids, entry_id = _book_payment(
+    tx_ids, entry_id, split = _book_payment(
         db, invoice, account=account, amount_rappen=amount_rappen, paid_on=paid_on,
         double=(book.method == "double"), actor_user_id=actor_user_id,
     )
@@ -803,6 +803,9 @@ def add_payment(
         tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=amount_rappen, paid_on=paid_on,
         source=source, finance_transaction_id=(tx_ids[0] if tx_ids else None), ledger_entry_id=entry_id,
         auto=auto, note=note, created_by=actor_user_id,
+        # Kassenbuch (1.19 MW3): gebuchte Aufteilung und alle Buchungen der Zahlung (Prüflauf, Rückgängig)
+        booked_split=split_to_json(split) if split is not None else None,
+        transaction_ids=tx_ids if split is not None else None,
     )
     db.add(payment)
     db.flush()
@@ -815,10 +818,11 @@ def add_payment(
 def _book_payment(
     db: Session, invoice: Invoice, *, account: FinanceAccount, amount_rappen: int, paid_on: date,
     double: bool, actor_user_id: int,
-) -> tuple[list[int], int | None]:
+) -> tuple[list[int], int | None, dict | None]:
     """Zahlung buchen. double: «Bank an Debitoren» (eine einfache Buchung, Kategorie receivables).
-    cashbook: «Bank an Ertragskonto der Position(en)», über die Positionen aufgeteilt. Gibt die IDs
-    ALLER dabei erzeugten ``FinanceTransaction`` zurück (im Kassenbuch eine je Ertragskonto)."""
+    cashbook: «Bank an Ertragskonto der Position(en)» (+ Steuer- und Rundungskonto), fortlaufend aufgeteilt (1.19
+    MW3): gebucht wird ``Sollwert(beglichen nachher) − bisher gebucht``. Rückgabe: IDs ALLER erzeugten
+    ``FinanceTransaction`` (im Kassenbuch eine je Konto), Journal-ID, gebuchte Aufteilung (nur Kassenbuch)."""
     from app.models.entities import FinanceTransaction
     from app.services.invoice_math import allocate_rappen
 
@@ -831,55 +835,196 @@ def _book_payment(
         )
         db.add(tx)
         db.flush()
-        return [tx.id], None
+        return [tx.id], None, None
 
-    # cashbook: Ertragskonten der Positionen gewichten und den Zahlbetrag aufteilen. Mit MWST (1.19 MW) ist das
-    # Steuerkonto ein weiteres Gewicht (Steuer der Rechnung): «Bank an Ertrag» netto + «Bank an Steuerkonto» -
-    # die Steuer-Buchung ohne Termin/Projekt (kein Projektertrag).
+    if invoice.payable_rounding_rappen is not None:
+        # Fortlaufend (ab 1.19 MW2/MW3): Sollwert für den beglichenen Betrag nach der Zahlung minus das bisher
+        # Gebuchte - gleicht auch Abweichungen nach einem Rückgängig einer früheren Zahlung aus.
+        before = _settled_rappen(db, invoice.id, credits=False)
+        delta = split_minus(cashbook_target(db, invoice, before + amount_rappen), cashbook_booked(db, invoice))
+        tx_ids = _post_split(db, invoice, account_id=account.id, split=delta, when=paid_on, label="Zahlung")
+        return tx_ids, None, delta
+
+    # Altbestand (Rechnung vor 2060 ohne Rundung): wie bisher - mit MWST kumuliert (2050), sonst je Zahlung verteilt.
     lines = lines_of(db, invoice.id)
     order, by_income = invoice_vat_service.net_by_income(lines)
     weights = [by_income[a] for a in order]
     if invoice.vat_number is not None:
-        # kumuliert über die bisherigen Zahlungen (sonst summieren sich Rundungsreste der Teilzahlungen)
         before = _settled_rappen(db, invoice.id, credits=False)
-        parts, vat_part, rounding_part = invoice_math.split_settlement(
-            amount_rappen, weights, int(invoice.vat_rappen or 0), int(invoice.payable_rounding_rappen or 0),
-            settled_before_rappen=before,
+        parts, vat_part = invoice_math.split_with_vat(
+            amount_rappen, weights, int(invoice.vat_rappen or 0), settled_before_rappen=before
         )
     else:
-        parts, vat_part, rounding_part = allocate_rappen(amount_rappen, weights), 0, 0
+        parts, vat_part = allocate_rappen(amount_rappen, weights), 0
+    legacy = {"income": dict(zip(order, parts)), "vat_rappen": vat_part, "rounding_rappen": 0}
+    return _post_split(db, invoice, account_id=account.id, split=legacy, when=paid_on, label="Zahlung"), None, None
+
+
+# --- Fortlaufende Aufteilung im Kassenbuch (1.19 MW3) ----------------------------------------------
+#
+# Eine Aufteilung ist ``{"income": {Ertragskonto-ID: Rappen}, "vat_rappen": n, "rounding_rappen": n}``. Invariante
+# (Prüflauf finance_vat_consistency): Summe der gebuchten Aufteilungen aller Zahlungen = Sollwert des beglichenen
+# Betrags (``invoice_math.settlement_at``); voll beglichen = genau Netto je Konto, Steuer und Rundung der Rechnung.
+
+def _empty_split() -> dict:
+    return {"income": {}, "vat_rappen": 0, "rounding_rappen": 0}
+
+
+def split_minus(a: dict, b: dict) -> dict:
+    keys = list(dict.fromkeys([*a["income"], *b["income"]]))
+    return {
+        "income": {k: a["income"].get(k, 0) - b["income"].get(k, 0) for k in keys},
+        "vat_rappen": a["vat_rappen"] - b["vat_rappen"],
+        "rounding_rappen": a["rounding_rappen"] - b["rounding_rappen"],
+    }
+
+
+def split_plus(a: dict, b: dict) -> dict:
+    return split_minus(a, split_minus(_empty_split(), b))
+
+
+def split_total(split: dict) -> int:
+    return sum(split["income"].values()) + split["vat_rappen"] + split["rounding_rappen"]
+
+
+def split_is_zero(split: dict) -> bool:
+    return not any(split["income"].values()) and not split["vat_rappen"] and not split["rounding_rappen"]
+
+
+def split_to_json(split: dict) -> dict:
+    return {
+        "income": [{"account_id": int(k), "rappen": int(v)} for k, v in split["income"].items() if v],
+        "vat_rappen": int(split["vat_rappen"]), "rounding_rappen": int(split["rounding_rappen"]),
+    }
+
+
+def split_from_json(data: dict) -> dict:
+    income: dict[int, int] = {}
+    for item in data.get("income") or []:
+        income[int(item["account_id"])] = income.get(int(item["account_id"]), 0) + int(item["rappen"])
+    return {"income": income, "vat_rappen": int(data.get("vat_rappen") or 0),
+            "rounding_rappen": int(data.get("rounding_rappen") or 0)}
+
+
+def cashbook_target(db: Session, invoice: Invoice, settled_rappen: int) -> dict:
+    """Sollwert der Aufteilung für einen beglichenen Zahlungsbetrag (Ertrag je Konto in Positionsreihenfolge)."""
+    order, by_income = invoice_vat_service.net_by_income(lines_of(db, invoice.id))
+    parts, tax, rnd = invoice_math.settlement_at(
+        settled_rappen, [by_income[a] for a in order], int(invoice.vat_rappen or 0), int(invoice.payable_rounding_rappen or 0)
+    )
+    return {"income": dict(zip(order, parts)), "vat_rappen": tax, "rounding_rappen": rnd}
+
+
+def payment_splits(db: Session, invoice: Invoice) -> list[tuple[InvoicePayment, dict]]:
+    """Gebuchte Aufteilung jeder Kassenbuch-Zahlung (ohne Gutschriften) in Buchungsreihenfolge. Zahlungen ohne
+    gespeicherte Aufteilung (gebucht zwischen 2060 und 2080) werden so nachgerechnet, wie sie damals gebucht wurden:
+    kumuliert ab dem bisherigen Zahlungsstand; eine Rückbuchung ist das Spiegelbild der rückgebuchten Zahlung."""
+    order, by_income = invoice_vat_service.net_by_income(lines_of(db, invoice.id))
+    weights = [by_income[a] for a in order]
+    payments = list(db.scalars(
+        select(InvoicePayment).where(InvoicePayment.invoice_id == invoice.id, InvoicePayment.source != "credit")
+        .order_by(InvoicePayment.id)
+    ))
+    by_id: dict[int, dict] = {}
+    out: list[tuple[InvoicePayment, dict]] = []
+    running = 0
+    for payment in payments:
+        if payment.booked_split is not None:
+            split = split_from_json(payment.booked_split)
+        elif payment.reversed_payment_id is not None and payment.reversed_payment_id in by_id:
+            split = split_minus(_empty_split(), by_id[payment.reversed_payment_id])
+        else:
+            parts, tax, rnd = invoice_math.split_settlement(
+                int(payment.amount_rappen), weights, int(invoice.vat_rappen or 0),
+                int(invoice.payable_rounding_rappen or 0), settled_before_rappen=running,
+            )
+            split = {"income": dict(zip(order, parts)), "vat_rappen": tax, "rounding_rappen": rnd}
+        by_id[payment.id] = split
+        out.append((payment, split))
+        running += int(payment.amount_rappen)
+    return out
+
+
+def cashbook_booked(db: Session, invoice: Invoice) -> dict:
+    total = _empty_split()
+    for _payment, split in payment_splits(db, invoice):
+        total = split_plus(total, split)
+    return total
+
+
+def _post_split(db: Session, invoice: Invoice, *, account_id: int, split: dict, when: date, label: str) -> list[int]:
+    """Bucht eine Aufteilung als Kassenbuch-Buchungen auf das Geldkonto ``account_id``: je Ertragskonto (mit Termin/
+    Projekt der Rechnung), Steuer- und Rundungskonto (ohne Termin/Projekt). Nullbeträge entfallen."""
+    from app.models.entities import FinanceTransaction
+
     tx_ids: list[int] = []
-    for account_id, part in zip(order, parts):
-        if part == 0:
-            continue
+
+    def post(category_id: int, rappen: int, description: str, with_cost_center: bool) -> None:
         tx = FinanceTransaction(
-            account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(part),
-            description=f"Zahlung Rechnung {invoice.number}", transaction_date=paid_on,
-            category_id=account_id, event_id=invoice.event_id, project_id=invoice.project_id,
+            account_id=account_id, book_id=invoice.book_id, amount=_rappen_to_decimal(rappen),
+            description=description, transaction_date=when, category_id=category_id,
+            event_id=invoice.event_id if with_cost_center else None,
+            project_id=invoice.project_id if with_cost_center else None,
         )
         db.add(tx)
         db.flush()
         tx_ids.append(tx.id)
-    if vat_part:
-        tx = FinanceTransaction(
-            account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(vat_part),
-            description=f"MWST Rechnung {invoice.number}", transaction_date=paid_on,
-            category_id=_vat_account(db, invoice).id, event_id=None, project_id=None,
-        )
-        db.add(tx)
-        db.flush()
-        tx_ids.append(tx.id)
-    if rounding_part:
-        # Rundungsdifferenz des Zahlbetrags (1.19 MW2) anteilig auf «Rundungsdifferenzen», ohne Termin/Projekt
-        tx = FinanceTransaction(
-            account_id=account.id, book_id=invoice.book_id, amount=_rappen_to_decimal(rounding_part),
-            description=f"Rundung Rechnung {invoice.number}", transaction_date=paid_on,
-            category_id=_rounding_account(db, invoice).id, event_id=None, project_id=None,
-        )
-        db.add(tx)
-        db.flush()
-        tx_ids.append(tx.id)
-    return tx_ids, None
+
+    for category_id, rappen in split["income"].items():
+        if rappen:
+            post(category_id, rappen, f"{label} Rechnung {invoice.number}", True)
+    if split["vat_rappen"]:
+        post(_vat_account(db, invoice).id, split["vat_rappen"], f"MWST Rechnung {invoice.number}", False)
+    if split["rounding_rappen"]:
+        # Rundungsdifferenz des Zahlbetrags anteilig auf «Rundungsdifferenzen», ohne Termin/Projekt
+        post(_rounding_account(db, invoice).id, split["rounding_rappen"], f"Rundung Rechnung {invoice.number}", False)
+    return tx_ids
+
+
+def reverse_payment(
+    db: Session, payment: InvoicePayment, invoice: Invoice, *, reverse_on: date, actor_user_id: int,
+    reversal_tx_ids: list[int], note: str,
+) -> InvoicePayment:
+    """Gegen-Zahlung (negativ) zu einer Zahlung; die Rechnung wird wieder offen. Die Buchungen der Zahlung storniert
+    der Aufrufer spiegelbildlich (``reversal_tx_ids``). Im Kassenbuch (fortlaufende Aufteilung, 1.19 MW3) bucht hocX
+    zusätzlich die **Neuaufteilung** (Summe 0) zwischen Ertrags-, Steuer- und Rundungskonto, so dass danach gebucht =
+    Sollwert des verbleibenden Zahlungsbetrags gilt - auch wenn nicht die letzte Zahlung rückgängig gemacht wird."""
+    invoice = lock_row(db, invoice)
+    reversal = InvoicePayment(
+        tenant_id=payment.tenant_id, invoice_id=payment.invoice_id, amount_rappen=-int(payment.amount_rappen),
+        paid_on=reverse_on, source=payment.source, auto=False, reversed_payment_id=payment.id, note=note,
+        created_by=actor_user_id,
+    )
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    if book.method == "cashbook" and invoice.payable_rounding_rappen is not None and payment.source != "credit":
+        splits = dict((p.id, split) for p, split in payment_splits(db, invoice))
+        original = splits.get(payment.id)
+        if original is not None:
+            booked = _empty_split()
+            for split in splits.values():
+                booked = split_plus(booked, split)
+            remaining = _settled_rappen(db, invoice.id, credits=False) - int(payment.amount_rappen)
+            correction = split_minus(cashbook_target(db, invoice, remaining), split_minus(booked, original))
+            tx_ids = list(reversal_tx_ids)
+            if not split_is_zero(correction):
+                from app.models.entities import FinanceTransaction
+
+                first = db.get(FinanceTransaction, payment.finance_transaction_id) if payment.finance_transaction_id else None
+                money_account = first.account_id if first is not None else None
+                if money_account is None:
+                    raise InvoiceError("Geldkonto der Zahlung nicht gefunden.", code="finance_account_not_found")
+                tx_ids += _post_split(db, invoice, account_id=money_account, split=correction, when=reverse_on,
+                                      label="Neuaufteilung")
+            reversal.booked_split = split_to_json(split_plus(split_minus(_empty_split(), original), correction))
+            # Buchungsliste nur, wenn auch die Zahlung ihre Buchungen kennt (ab 2080); bei Altzahlungen (2060-2080) sind die
+            # Spiegelbuchungen nicht eindeutig zuzuordnen - dann prüft der Prüflauf nur den Sollwert, nicht die Liste.
+            reversal.transaction_ids = tx_ids if payment.transaction_ids else None
+    db.add(reversal)
+    db.flush()
+    _recompute_status(db, invoice)
+    invoice.updated_by = actor_user_id
+    db.flush()
+    return reversal
 
 
 def _settled_rappen(db: Session, invoice_id: int, *, credits: bool | None = None) -> int:
@@ -971,8 +1116,9 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
     weights = [by_income[a] for a in order]
     # MWST (1.19 MW): Gutschrift/Storno mindern Ertrag und Steuer im Verhältnis der Rechnung (voller Betrag =
     # exakt die Ausstellungs-Beträge, grösster Rest); Steuer-Zeile ohne Termin/Projekt.
-    if invoice.vat_number is not None:
-        # kumuliert über die bisherigen Gutschriften (Rundungsreste gleichen sich aus; voll = exakt die Ausstellung)
+    if invoice.vat_number is not None or invoice.payable_rounding_rappen is not None:
+        # kumuliert über die bisherigen Gutschriften (Rundungsreste gleichen sich aus; voll = exakt die Ausstellung);
+        # ab 1.19 MW3 auch ohne MWST, damit die Rundung des Zahlbetrags anteilig zurückgeht
         before = _settled_rappen(db, invoice.id, credits=True)
         parts, vat_part, rounding_part = invoice_math.split_settlement(
             amount_rappen, weights, int(invoice.vat_rappen or 0), int(invoice.payable_rounding_rappen or 0),

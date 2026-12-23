@@ -16,7 +16,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
-import { ratePercent } from "@/components/finances/vat-format";
+import { payableRounding, rateAt, ratePercent } from "@/components/finances/vat-format";
 import { useToast } from "@/contexts/toast-context";
 import type {
   FinanceEventOption,
@@ -213,6 +213,11 @@ export function InvoiceEditor({
   const vatEnabled = Boolean(settings?.vat?.enabled);
   const vatRates = settings?.vat?.current_rates ?? [];
   const defaultVatCode = vatRates[0]?.code ?? null;
+  // Satz zum massgebenden Datum sofort zeigen (1.19): Leistungsdatum, sonst geplantes Rechnungsdatum, sonst heute -
+  // dieselbe Regel wie der Server; die Beträge rechnet weiterhin der Server beim Speichern.
+  const rateDate = serviceDate || issueDate || todayIso();
+  const allRates = settings?.vat?.rates ?? [];
+  const rateAtDate = (code: string): number | null => rateAt(allRates, code, rateDate);
   const lineVatCode = (line: LineDraft): string | null => (!vatEnabled ? null : line.vat_code === undefined ? defaultVatCode : line.vat_code);
 
   function buildLines(): InvoiceLineInput[] {
@@ -556,7 +561,9 @@ export function InvoiceEditor({
                       >
                         {vatRates.map((rate) => (
                           <option key={rate.code} value={rate.code}>
-                            {t("invoices.vat.rateOption", { label: rate.label, rate: ratePercent(rate.rate_bp) })}
+                            {rateAtDate(rate.code) === null
+                              ? t("invoices.vat.rateOptionNone", { label: rate.label })
+                              : t("invoices.vat.rateOption", { label: rate.label, rate: ratePercent(rateAtDate(rate.code) ?? 0) })}
                           </option>
                         ))}
                         <option value="">{t("invoices.vat.withoutVat")}</option>
@@ -606,6 +613,23 @@ export function InvoiceEditor({
                   <p className="field-help">{t("invoices.vat.computedOnSave")}</p>
                 )}
                 <p className="field-help">{t("invoices.vat.netPricesHint")}</p>
+                <p className="field-help">{t("invoices.vat.rateDateHint", { date: formatDate(rateDate) })}</p>
+              </div>
+            ) : total > 0 ? (
+              // Ohne MWST (1.19): Zahlbetrag auf 5 Rappen, Rundungszeile nur wenn gerundet wird (gleiche Regel wie der Server)
+              <div className="invoice-field-spaced">
+                <dl className="invoice-vat-summary num">
+                  {payableRounding(total) ? (
+                    <>
+                      <dt>{t("invoices.linesTotal")}</dt>
+                      <dd className="num-end">{money(total)}</dd>
+                      <dt>{t("invoices.vat.payableRounding")}</dt>
+                      <dd className="num-end">{money(payableRounding(total))}</dd>
+                    </>
+                  ) : null}
+                  <dt className="invoice-vat-summary-total">{t("invoices.total")}</dt>
+                  <dd className="num-end invoice-vat-summary-total">{money(total + payableRounding(total))}</dd>
+                </dl>
               </div>
             ) : null}
           </fieldset>
@@ -662,7 +686,8 @@ export function InvoiceEditor({
             reference={current?.reference ?? t("invoices.a4.assignedOnIssue")}
             referencePlaceholder={!current?.reference}
             currency={currency}
-            totalRappen={vatEnabled ? (current?.vat && !dirtyVat ? current.total_rappen : null) : total}
+            totalRappen={vatEnabled ? (current?.vat && !dirtyVat ? current.total_rappen : null) : total + payableRounding(total)}
+            roundingRappen={vatEnabled ? (current?.vat && !dirtyVat ? (current.vat.payable_rounding_rappen ?? 0) : 0) : payableRounding(total)}
             lines={previewLines}
             hasIban={hasIban}
           />

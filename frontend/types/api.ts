@@ -3315,6 +3315,8 @@ export type InvoiceRead = {
   draft_issue_date: string | null;
   /** Leistungsdatum (1.19): bestimmt bei MWST den Satz; null = Rechnungsdatum. */
   service_date?: string | null;
+  /** Rundung des Zahlbetrags auf 5 Rappen (1.19, alle Rechnungen): Total = Positionen/Netto+MWST + Rundung. */
+  payable_rounding_rappen?: number;
   reference: string | null;
   reference_type: InvoiceReferenceType;
   message: string | null;

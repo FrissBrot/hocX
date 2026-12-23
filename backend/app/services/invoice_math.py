@@ -184,6 +184,20 @@ def _split_at(
     return allocate_rappen(settled_rappen - tax - rnd, list(net_by_account)), tax, rnd
 
 
+def settlement_at(
+    settled_rappen: int, net_by_account: Sequence[int], vat_rappen: int, rounding_rappen: int
+) -> tuple[list[int], int, int]:
+    """Sollwert der fortlaufenden Aufteilung (1.19 MW3) für einen beglichenen Gesamtbetrag ``settled_rappen``:
+    ``(Ertrag je Konto, Steuer, Rundung)`` mit Summe = ``settled_rappen``. Steuer = round(beglichen × Steuer / Total),
+    Rundung = round(beglichen × Rundung / Total) (kaufmännisch), der Rest über ``allocate_rappen``. Beim vollen Total
+    genau Netto je Konto, Steuer und Rundung der Rechnung. Eine Zahlung bucht ``Sollwert(nachher) − bisher gebucht``;
+    so gleichen spätere Zahlungen jede Abweichung (z. B. nach einem Rückgängig) aus."""
+    for value in (settled_rappen, vat_rappen, rounding_rappen):
+        if type(value) is not int:
+            raise TypeError("Beträge nur als Ganzzahl in Rappen")
+    return _split_at(settled_rappen, net_by_account, vat_rappen, rounding_rappen)
+
+
 def split_with_vat(
     amount_rappen: int, net_by_account: Sequence[int], vat_rappen: int, *, settled_before_rappen: int = 0
 ) -> tuple[list[int], int]:

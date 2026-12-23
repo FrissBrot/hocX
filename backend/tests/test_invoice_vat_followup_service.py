@@ -117,8 +117,8 @@ def test_service_date_on_invoice_without_vat_only_printed(db):
     invoice = _create(db, admin, [_line(db, book, 1_234, None)], service_date=date(2026, 3, 1))
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
     _immediate(db)
-    # Ohne MWST: Betrag auf den Rappen wie bisher, keine Rundung
-    assert invoice.total_rappen == 1_234 and invoice.payable_rounding_rappen is None
+    # Ohne MWST: seit 1.19 MW3 ebenfalls auf 5 Rappen gerundet (12.34 -> 12.35)
+    assert invoice.total_rappen == 1_235 and invoice.payable_rounding_rappen == 1
     from app.documents.invoice_pdf import _build_data
 
     data = _build_data(db, invoice)

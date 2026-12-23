@@ -243,6 +243,8 @@ class InvoiceRead(BaseModel):
     vat: InvoiceVatRead | None = None
     # Leistungsdatum (1.19 MW2); None = Rechnungsdatum gilt
     service_date: date | None = None
+    # Rundung des Zahlbetrags auf 5 Rappen (1.19 MW3, alle Rechnungen; 0 = keine bzw. Altbestand)
+    payable_rounding_rappen: int = 0
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]

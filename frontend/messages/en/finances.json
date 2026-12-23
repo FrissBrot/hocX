@@ -1484,7 +1484,7 @@
       "rounding": "Round tax to",
       "rounding1": "1 centime",
       "rounding5": "5 centimes",
-      "roundingHelp": "The tax per rate is rounded commercially. The amount payable is net plus tax, rounded to 5 centimes.",
+      "roundingHelp": "The tax per rate is rounded commercially. The amount payable of every invoice is net plus tax, rounded to 5 centimes.",
       "rates": "Tax rates",
       "ratesHelp": "A rate change is a new row with the same name and a new «Valid from». Issued invoices keep their rate.",
       "noRates": "No tax rates yet.",
@@ -1512,7 +1512,9 @@
       "colNetAmount": "Amount excl. VAT",
       "numberOnInvoice": "VAT number on the invoice: {number}",
       "numberPlaceholder": "CHE-123.456.789 MWST",
-      "payableRounding": "Rounding to 5 centimes"
+      "payableRounding": "Rounding to 5 centimes",
+      "rateOptionNone": "{label} – no rate on this date",
+      "rateDateHint": "Rate as of {date} (date of supply, otherwise invoice date)."
     },
     "serviceDate": "Date of supply",
     "serviceDateHint": "Optional. Shown on the invoice when set.",
@@ -1549,7 +1551,8 @@
       "rules": "Invoices count by invoice date, credit notes and cancellations by their date (deducted). Rounding to 5 centimes is not revenue.",
       "noFiling": "hocX shows VAT on invoices but does not prepare a return for the tax administration.",
       "loadFailed": "The VAT summary could not be loaded."
-    }
+    },
+    "linesTotal": "Total of items"
   },
   "myInvoices": {
     "title": "My invoices",

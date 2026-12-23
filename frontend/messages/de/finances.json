@@ -1484,7 +1484,7 @@
       "rounding": "Steuer runden auf",
       "rounding1": "1 Rappen",
       "rounding5": "5 Rappen",
-      "roundingHelp": "Die Steuer je Satz wird kaufmännisch gerundet. Der Zahlbetrag ist Netto plus Steuer, auf 5 Rappen gerundet.",
+      "roundingHelp": "Die Steuer je Satz wird kaufmännisch gerundet. Der Zahlbetrag jeder Rechnung ist Netto plus Steuer, auf 5 Rappen gerundet.",
       "rates": "Steuersätze",
       "ratesHelp": "Ein Satzwechsel ist eine neue Zeile mit gleicher Bezeichnung und neuem «Gültig ab». Ausgestellte Rechnungen behalten ihren Satz.",
       "noRates": "Noch keine Steuersätze erfasst.",
@@ -1512,7 +1512,9 @@
       "colNetAmount": "Betrag exkl. MWST",
       "numberOnInvoice": "MWST-Nummer auf der Rechnung: {number}",
       "numberPlaceholder": "CHE-123.456.789 MWST",
-      "payableRounding": "Rundung auf 5 Rappen"
+      "payableRounding": "Rundung auf 5 Rappen",
+      "rateOptionNone": "{label} – an diesem Datum kein Satz",
+      "rateDateHint": "Satz massgebend am {date} (Leistungsdatum, sonst Rechnungsdatum)."
     },
     "serviceDate": "Leistungsdatum",
     "serviceDateHint": "Optional. Erscheint auf der Rechnung, wenn gesetzt.",
@@ -1549,7 +1551,8 @@
       "rules": "Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum (abgezogen). Rundungen auf 5 Rappen sind kein Umsatz.",
       "noFiling": "hocX weist die MWST aus, erstellt aber keine Abrechnung für die Steuerverwaltung.",
       "loadFailed": "Die MWST-Auswertung konnte nicht geladen werden."
-    }
+    },
+    "linesTotal": "Total Positionen"
   },
   "myInvoices": {
     "title": "Meine Rechnungen",
