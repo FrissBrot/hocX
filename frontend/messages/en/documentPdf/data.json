@@ -237,7 +237,8 @@
       "partner_links": "Business partner – links",
       "projects": "Projects",
       "payer_links": "Payer assignments",
-      "time_entries": "Time entries"
+      "time_entries": "Time entries",
+      "supplier_invoices": "Supplier invoices"
     },
     "col": {
       "first_name": "First name",
@@ -385,7 +386,9 @@
       "activity": "Activity",
       "minutes": "Minutes",
       "rounded_minutes": "Minutes rounded",
-      "billable": "Billable"
+      "billable": "Billable",
+      "supplier_reference": "Supplier invoice number",
+      "invoice_date": "Invoice date"
     },
     "file": {
       "workbook": "Data report",
@@ -463,7 +466,10 @@
       "recipient": "Recipient",
       "total": "Total",
       "result": "Result for the year",
-      "readme": "Finance archive of {tenant}, created on {date}.\\n\\nThis archive contains the bookkeeping (journal), the annual accounts, all invoices (list and PDF) and the receipts of every book - for the statutory ten-year retention period. Please keep it safe."
+      "readme": "Finance archive of {tenant}, created on {date}.\\n\\nThis archive contains the bookkeeping (journal), the annual accounts, all invoices (list and PDF) and the receipts of every book - for the statutory ten-year retention period. Please keep it safe.",
+      "supplierInvoices": "Supplier invoices",
+      "folderSupplierInvoices": "Supplier invoices",
+      "supplier": "Supplier"
     },
     "partnerReadme": "Data disclosure for business partner no. {number} ({tenant}), created on {date}.\n\nThe workbook contains the stored master data, roles and links to external sources.\ndaten.json contains the same data in machine-readable form.\n\nPlease direct questions to the organisation."
   }

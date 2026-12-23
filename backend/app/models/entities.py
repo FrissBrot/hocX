@@ -2579,6 +2579,8 @@ class FinanceBook(Base):
     # ORM-Fremdschlüssel ergäbe einen Zyklus in der Flush-Reihenfolge).
     vat_account_id: Mapped[int | None] = mapped_column(BigInteger)
     vat_rounding_rappen: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
+    # Vier-Augen bei Lieferantenrechnungen (1.19 GP6, 2090): eine andere Person gibt frei, bevor bezahlt wird
+    supplier_four_eyes: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -2718,6 +2720,8 @@ class FinanceReceipt(Base, TimestampMixin):
     # beidem (CHECK ck_finance_receipt_target). Vor 1710 war transaction_id Pflicht.
     transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="CASCADE"))
     ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="CASCADE"))
+    # Beleg einer Lieferantenrechnung (1.19 GP6, 2090); genau ein Ziel je Beleg (ck_finance_receipt_target)
+    supplier_invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("supplier_invoice.id", ondelete="CASCADE"))
     stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), nullable=False)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
@@ -3639,6 +3643,8 @@ class PaymentOrderLine(Base):
     reference_type: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'NON'"), default="NON")
     reference: Mapped[str | None] = mapped_column(Text)
     message: Mapped[str | None] = mapped_column(Text)
+    # Zeile aus einer Lieferantenrechnung (1.19 GP6, 2090): Empfänger/Betrag gesperrt, eine Rechnung höchstens einmal
+    supplier_invoice_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class DuesType(Base):
@@ -3849,6 +3855,9 @@ class BankStatementLine(Base):
     # Alle beim Bestätigen erzeugten Buchungen (Zahlung inkl. Kassenbuch-Splits + Überzahlungs-Rest);
     # «Rückgängig» storniert genau diese (F6, 1770).
     booked_transaction_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    # 1.19 GP6 (2090): EndToEndId aus camt (Abgleich mit der Zahlungsauftrag-Zeile) und gebuchte Lieferantenzahlung
+    end_to_end_id: Mapped[str | None] = mapped_column(Text)
+    supplier_invoice_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("supplier_invoice_payment.id", ondelete="SET NULL"))
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)

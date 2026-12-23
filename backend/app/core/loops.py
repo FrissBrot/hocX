@@ -638,6 +638,16 @@ async def finance_vat_consistency_loop() -> None:
     )
 
 
+async def finance_payables_consistency_loop() -> None:
+    """Lieferantenrechnungen (1.19 GP6, services/supplier_invoice_integrity.py): tägliche Nachrechnung der Kreditoren je
+    Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
+    from app.services import supplier_invoice_integrity
+
+    await run_advisory_locked_loop(
+        name="finance_payables_consistency", interval_seconds=24 * 60 * 60, task=supplier_invoice_integrity.run_consistency_job
+    )
+
+
 async def finance_project_consistency_loop() -> None:
     """Projekt-Kostenstelle (1.19 P3, services/project_finance_service.py): tägliche Prüfung der Invarianten
     je Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
@@ -846,6 +856,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     publication_consistency_loop,
     finance_project_consistency_loop,
     finance_vat_consistency_loop,
+    finance_payables_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

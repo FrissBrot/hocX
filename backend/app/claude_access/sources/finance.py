@@ -154,3 +154,35 @@ def finance_vat(db: Session, ctx: ToolContext, *, book: uuid.UUID | None, month_
         )
         for row in rows
     ]
+
+
+# --- Lieferantenrechnungen (1.19 GP6, Sicht v_assistant_finance_payables aus Migration 2090) --------------------
+
+@dataclass(frozen=True)
+class PayablesRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    metric: str  # payables_open | payables_overdue | payables_due_week | payables_to_approve
+    item_count: int
+    sum_rappen: int
+
+
+_PAYABLES_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, metric, item_count, sum_rappen
+    FROM public.v_assistant_finance_payables
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+    ORDER BY book_name, metric
+    """
+)
+
+
+def finance_payables(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = None) -> list[PayablesRow]:
+    """Offene Posten Kreditoren je Buch (nur Anzahl und Summe). Die Sicht scopt selbst auf den gebundenen Mandanten."""
+    rows = db.execute(_PAYABLES_SQL, {"book": book}).mappings().all()
+    return [
+        PayablesRow(book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+                    metric=row["metric"], item_count=int(row["item_count"]), sum_rappen=int(row["sum_rappen"]))
+        for row in rows
+    ]

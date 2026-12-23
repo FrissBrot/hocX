@@ -299,7 +299,14 @@ def references(db: Session, partner: BusinessPartner) -> dict[str, int]:
         select(func.count()).select_from(DuesRunItem).where(
             DuesRunItem.tenant_id == partner.tenant_id, DuesRunItem.payer_partner_id == partner.id)
     ) or 0
-    return {"invoices": int(invoices), "projects": project_service.partner_project_count(db, partner.id),
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
+    supplier_invoices = db.scalar(
+        select(func.count()).select_from(SupplierInvoice).where(
+            SupplierInvoice.tenant_id == partner.tenant_id, SupplierInvoice.partner_id == partner.id)
+    ) or 0
+    return {"invoices": int(invoices), "supplier_invoices": int(supplier_invoices),
+            "projects": project_service.partner_project_count(db, partner.id),
             "payer_links": partner_payer_service.open_link_count(db, partner), "dues_run_items": int(dues_items)}
 
 
@@ -606,6 +613,20 @@ def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str
         ],
         # Zahler-Zuordnungen (GP4): für welche Mitglieder der Partner zahlt bzw. vorgeschlagen ist
         "payer_links": partner_payer_service.disclosure_rows_for_partner(db, partner),
+        # Lieferantenrechnungen des Partners (1.19 GP6) mit den gespeicherten Zahlungsangaben (Schnappschuss)
+        "supplier_invoices": [
+            {"number": r["number"], "supplier_reference": r["supplier_reference"], "invoice_date": r["invoice_date"],
+             "due_date": r["due_date"], "total": int(r["total_rappen"]) / 100, "paid": int(r["paid_rappen"]) / 100,
+             "currency": r["currency"], "status": r["status"], "iban": r["creditor_iban"]}
+            for r in db.execute(
+                text(
+                    "SELECT number, supplier_reference, invoice_date, due_date, total_rappen, paid_rappen, currency, status,"
+                    " creditor_iban FROM supplier_invoice WHERE tenant_id = :t AND partner_id = :p AND status <> 'draft'"
+                    " ORDER BY invoice_date NULLS LAST, id"
+                ),
+                {"t": partner.tenant_id, "p": partner.id},
+            ).mappings().all()
+        ],
     }
     return data
 
@@ -633,6 +654,13 @@ def due_for_retention(db: Session, tenant_id: int, *, years: int, today: date | 
                     WHERE i.tenant_id = p.tenant_id AND i.partner_id = p.id
                       AND (i.status IN ('draft', 'issued', 'partially_paid')
                            OR COALESCE(i.issue_date, CAST(i.created_at AS date)) >= CAST(:cutoff AS date))
+              )
+              -- Lieferantenrechnungen (1.19 GP6): offene/entworfene oder junge halten den Partner
+              AND NOT EXISTS (
+                    SELECT 1 FROM supplier_invoice si
+                    WHERE si.tenant_id = p.tenant_id AND si.partner_id = p.id
+                      AND (si.status IN ('draft', 'open', 'partially_paid')
+                           OR COALESCE(si.invoice_date, CAST(si.created_at AS date)) >= CAST(:cutoff AS date))
               )
             ORDER BY p.id LIMIT 2000
             """

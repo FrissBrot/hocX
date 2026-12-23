@@ -91,6 +91,30 @@ def _invoice_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
     )
 
 
+def _supplier_invoice_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
+    """Lieferantenrechnungen (1.19 GP6): erfasste Rechnungen samt Stornos (Aufbewahrung), ohne Entwürfe."""
+    rows = _rows(db, """
+        SELECT i.number, i.supplier_reference, i.invoice_date, i.due_date, i.creditor_name,
+               i.total_rappen, i.paid_rappen, i.currency, i.status, i.reference, b.name AS book
+        FROM supplier_invoice i JOIN finance_book b ON b.id = i.book_id AND b.tenant_id = i.tenant_id
+        WHERE i.tenant_id = :t AND i.status <> 'draft'
+        ORDER BY i.invoice_date NULLS LAST, i.id
+    """, {"t": tenant_id})
+    headers = [
+        _t(lang, "col.book"), _t(lang, "col.number"), _t(lang, "col.reference"), _t(lang, "col.issue_date"), _t(lang, "col.due_date"),
+        _t(lang, "finance.supplier"), _t(lang, "col.total"), _t(lang, "col.paid"), _t(lang, "col.currency"), _t(lang, "col.status"),
+    ]
+    return workbook.Sheet(
+        title=safe_name(_t(lang, "finance.supplierInvoices"), "Lieferantenrechnungen", max_length=31),
+        headers=headers,
+        rows=[
+            [r["book"], r["number"], r["supplier_reference"], _fmt_date(r["invoice_date"]), _fmt_date(r["due_date"]), r["creditor_name"],
+             _franken(r["total_rappen"]), _franken(r["paid_rappen"]), r["currency"], r["status"]]
+            for r in rows
+        ],
+    )
+
+
 def _write_contents(db: Session, archive: EncryptedZip, tenant_id: int, tenant_name: str, lang: str, work: Path) -> dict[str, int]:
     """Baut den Inhalt; gibt Zähler (Bücher, Jahre, Rechnungen, fehlende Dateien) zurück."""
     stats = {"books": 0, "years": 0, "invoices": 0, "receipts_missing": 0, "annual_failed": 0}
@@ -154,6 +178,23 @@ def _write_contents(db: Session, archive: EncryptedZip, tenant_id: int, tenant_n
     for row in ledger_receipts:
         member = (f"{receipts_folder}/{safe_name(row['book'], 'Buch')}/"
                   f"{safe_name(_fmt_date(row['entry_date']) + ' ' + (row['description'] or '')[:40] + ' - ' + (row['original_name'] or ''), 'Beleg', max_length=120)}")
+        if not _add_object(archive, MAIN, row["storage_path"], member, work):
+            stats["receipts_missing"] += 1
+
+    # Lieferantenrechnungen (1.19 GP6): Liste und ihre Belege (Original bleibt erhalten, Aufbewahrung).
+    supplier_folder = _t(lang, "finance.folderSupplierInvoices")
+    archive.add_bytes(f"{supplier_folder}/{_t(lang, 'finance.supplierInvoices')}.xlsx",
+                      workbook.build([_supplier_invoice_sheet(db, tenant_id, lang)]))
+    supplier_receipts = _rows(db, """
+        SELECT i.number, s.original_name, s.storage_path
+        FROM finance_receipt r
+        JOIN supplier_invoice i ON i.id = r.supplier_invoice_id AND i.tenant_id = r.tenant_id
+        JOIN stored_file s ON s.id = r.stored_file_id
+        WHERE r.tenant_id = :t AND i.status <> 'draft' AND s.scan_status = 'clean' AND s.deleted_at IS NULL
+        ORDER BY i.number, r.id
+    """, {"t": tenant_id})
+    for row in supplier_receipts:
+        member = f"{supplier_folder}/{safe_name((row['number'] or '') + ' - ' + (row['original_name'] or ''), 'Beleg', max_length=120)}"
         if not _add_object(archive, MAIN, row["storage_path"], member, work):
             stats["receipts_missing"] += 1
 

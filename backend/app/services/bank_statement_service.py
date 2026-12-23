@@ -147,6 +147,7 @@ def import_statement(
             remittance=(raw.get("remittance") or None),
             counterparty_name=(raw.get("counterparty_name") or None),
             counterparty_iban=(raw.get("counterparty_iban") or None),
+            end_to_end_id=((raw.get("end_to_end_id") or "")[:35] or None),
             status="new",
         )
         db.add(line)
@@ -292,6 +293,45 @@ def _book_overpayment_remainder(
     return tx
 
 
+def _book_supplier_payment(
+    db: Session, line: BankStatementLine, invoice, *, auto: bool, actor_user_id: int | None,
+) -> None:
+    """Bucht eine Belastung als Zahlung einer Lieferantenrechnung (1.19 GP6), nur im Buch des Geldkontos. Der Betrag
+    darf den offenen Betrag nicht übersteigen (eine höhere Belastung wird von Hand geklärt)."""
+    from app.services import supplier_invoice_service
+
+    if line.amount_rappen >= 0:
+        raise BankStatementError("Nur Belastungen lassen sich einer Lieferantenrechnung zuordnen.", code="not_a_debit")
+    if line.currency != invoice.currency:
+        raise BankStatementError("Währung der Zahlung passt nicht zur Rechnung.", code="currency_mismatch")
+    if invoice.book_id != line.book_id:
+        raise BankStatementError("Die Lieferantenrechnung gehört zu einem anderen Buch.", code="supplier_other_book")
+    account = db.get(FinanceAccount, line.finance_account_id)
+    if account is None:
+        raise BankStatementError("Geldkonto nicht gefunden.", code="finance_account_not_found")
+    try:
+        payment, tx_ids = supplier_invoice_service.add_payment(
+            db, invoice, actor_user_id=actor_user_id, amount_rappen=-int(line.amount_rappen),
+            paid_on=line.value_date or line.booking_date or swiss_today(), finance_account=account, source="bank",
+        )
+    except supplier_invoice_service.SupplierInvoiceError as exc:
+        raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
+    line.supplier_invoice_payment_id = payment.id
+    line.finance_transaction_id = tx_ids[0] if tx_ids else None
+    line.booked_transaction_ids = sorted(tx_ids)
+    _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
+    db.flush()
+
+
+def _supplier_invoice_or_error(db: Session, tenant_id: int, public_id: uuid.UUID):
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
+    invoice = public_id_service.get_by_public_id(db, SupplierInvoice, public_id, tenant_id=tenant_id)
+    if invoice is None:
+        raise BankStatementError("Lieferantenrechnung nicht gefunden.", code="supplier_invoice_not_found")
+    return invoice
+
+
 def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | None, actor_user_id: int | None) -> None:
     """Zeile als einfache Buchung auf dem Geldkonto buchen (keine Rechnung). Betrag vorzeichenbehaftet."""
     description = (line.remittance or line.counterparty_name or "Kontoauszug").strip()[:200]
@@ -317,11 +357,17 @@ def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | Non
 def confirm_line(
     db: Session, line: BankStatementLine, *, actor_user_id: int, has_invoicing: bool,
     override_invoice_public_id: uuid.UUID | None = None, category_public_id: uuid.UUID | None = None,
+    override_supplier_invoice_public_id: uuid.UUID | None = None,
 ) -> None:
-    """Bestätigt den Vorschlag einer Zeile (oder eine vom Nutzer gewählte Rechnung/Kategorie)."""
+    """Bestätigt den Vorschlag einer Zeile (oder eine vom Nutzer gewählte Rechnung/Lieferantenrechnung/Kategorie)."""
     line = lock_row(db, line)  # Doppelklick/zweiter Kassier: nicht zweimal buchen
     if line.status in ("booked", "ignored"):
         raise BankStatementError("Diese Zeile ist bereits entschieden.", code="already_decided")
+
+    if override_supplier_invoice_public_id is not None:
+        invoice = _supplier_invoice_or_error(db, line.tenant_id, override_supplier_invoice_public_id)
+        _book_supplier_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        return
 
     if override_invoice_public_id is not None:
         if not has_invoicing:
@@ -347,6 +393,13 @@ def confirm_line(
         if invoice is None:
             raise BankStatementError("Die vorgeschlagene Rechnung ist nicht mehr vorhanden.", code="invoice_not_found")
         _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        return
+    if kind == "supplier_payment":
+        sup_pub = suggestion.get("supplier_invoice_public_id")
+        if not sup_pub:
+            raise BankStatementError("Die vorgeschlagene Lieferantenrechnung fehlt.", code="supplier_invoice_not_found")
+        invoice = _supplier_invoice_or_error(db, line.tenant_id, uuid.UUID(sup_pub))
+        _book_supplier_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
         return
     if kind == "simple_booking":
         cat_pub = suggestion.get("category_public_id")
@@ -393,6 +446,21 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
     booked = 0
     for line in lines:
         suggestion = line.suggestion or {}
+        if suggestion.get("confidence") == "exact" and suggestion.get("type") == "supplier_payment":
+            # Lieferantenzahlung (1.19 GP6): nur der eindeutige Treffer, im Buch des Geldkontos, unter Zeilensperre neu geprüft
+            from app.models.supplier_invoice_entities import SupplierInvoice
+
+            sup_pub = suggestion.get("supplier_invoice_public_id")
+            invoice = public_id_service.get_by_public_id(db, SupplierInvoice, uuid.UUID(sup_pub), tenant_id=record.tenant_id) if sup_pub else None
+            if invoice is None or invoice.book_id != line.book_id:
+                continue
+            db.execute(select(SupplierInvoice.id).where(SupplierInvoice.id == invoice.id).with_for_update())
+            db.refresh(invoice)
+            if invoice.status not in ("open", "partially_paid") or -line.amount_rappen > invoice.total_rappen - invoice.paid_rappen:
+                continue
+            _book_supplier_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id)
+            booked += 1
+            continue
         if suggestion.get("confidence") != "exact" or suggestion.get("type") != "invoice_payment":
             continue
         if suggestion.get("cross_book"):
@@ -428,6 +496,30 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
     if line.status != "booked":
         raise BankStatementError("Nur gebuchte Zeilen lassen sich rückgängig machen.", code="not_booked")
     today = today or swiss_today()
+
+    if line.supplier_invoice_payment_id is not None:
+        # Lieferantenzahlung (1.19 GP6): der Dienst storniert genau die Buchungen der Zahlung und teilt neu auf
+        from app.models.supplier_invoice_entities import SupplierInvoicePayment
+        from app.services import supplier_invoice_service
+
+        payment = db.get(SupplierInvoicePayment, line.supplier_invoice_payment_id)
+        try:
+            supplier_invoice_service.reverse_payment(db, payment, actor_user_id=actor_user_id, today=today, note="Storno Bankabgleich")
+        except supplier_invoice_service.SupplierInvoiceError as exc:
+            raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
+        line.status = "suggested"
+        line.supplier_invoice_payment_id = None
+        line.finance_transaction_id = None
+        line.booked_transaction_ids = None
+        line.auto = False
+        line.undone_at = _now()
+        line.undone_by = actor_user_id
+        audit.log(
+            db, action="finance.bank_undo", tenant_id=line.tenant_id, actor_user_id=actor_user_id,
+            entity_type="bank_statement_line", entity_id=line.id, details={"supplier": True}, commit=False,
+        )
+        db.flush()
+        return
 
     tx_ids = list(line.booked_transaction_ids or [])
     if not tx_ids and line.finance_transaction_id:

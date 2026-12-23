@@ -456,6 +456,10 @@
       "finance_vat_consistency": {
         "title": "Controllo dell’indicazione IVA",
         "description": "Ricalcola ogni giorno, per organizzazione, l’IVA di ogni fattura emessa a partire dalle posizioni e la confronta con la registrazione di emissione (debitori, ricavi, conto d’imposta). Un riscontro fa fallire l’esecuzione; non viene corretto nulla."
+      },
+      "finance_payables_consistency": {
+        "title": "Verifica delle fatture fornitori",
+        "description": "Ricalcola ogni giorno, per ogni organizzazione, ogni fattura fornitore registrata dalle sue righe (imposta precedente, pagamenti, registrazioni su costi, imposta precedente e creditori). Un’anomalia fa fallire l’esecuzione; non viene corretto nulla."
       }
     },
     "kpis": {

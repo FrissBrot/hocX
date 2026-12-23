@@ -28,6 +28,9 @@ ACTIONS = frozenset({
     "finance.fine_refund",
     # Kassierte Busse wieder öffnen: entfernt die Einzugsbuchung samt Belegen
     "finance.fine_reopen",
+    # Lieferantenrechnungen (1.19 GP6): Zahlung rückgängig (bucht Geld zurück) und Storno einer erfassten Rechnung
+    "finance.supplier_payment_reverse",
+    "finance.supplier_invoice_cancel",
 })
 
 
