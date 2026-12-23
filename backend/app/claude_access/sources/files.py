@@ -302,7 +302,7 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
     Protokollregel, Stufe je Datei höchstens die des Kanals) - erst danach ``offset``/``limit``, damit
     nicht sichtbare Treffer keine sichtbaren verdrängen und die Seiten lückenlos sind (EN-03, 1.19).
     Die Seite geht zur Sicherheit noch einmal durch ``verify``. Teilstrings über den Trigramm-Index auf
-    dem gefalteten Text (``hocx_document_text_hits``, Migration 2060). Nur Dateien mit sauberem Virenscan."""
+    dem gefalteten Text (``hocx_document_text_hits``, Migration 2070). Nur Dateien mit sauberem Virenscan."""
     from app.core.sql_like import escape_like
 
     filters = _filters(db, principal, SearchArgs())

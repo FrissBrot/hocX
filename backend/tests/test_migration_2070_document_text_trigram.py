@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2060_document_text_trigram.
+"""Deploy-naher Migrationstest für 2070_document_text_trigram.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1660_connector_extraction_level),
 Extraktionen mit und ohne Text, dann ``alembic upgrade head`` in einer Transaktion; danach Rückbau und erneut Upgrade.
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.17.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1660_connector_extraction_level"
-REVISION = "2060_document_text_trigram"
+REVISION = "2070_document_text_trigram"
 INDEX = "idx_document_extraction_text_trgm"
 
 _SEED = SeedColumns()
@@ -28,7 +28,7 @@ def _seed(engine) -> dict:
         def q(sql: str, **params):
             return conn.execute(text(sql), params).scalar()
 
-        tenant = q("INSERT INTO tenant (name) VALUES ('Migration Org 2060') RETURNING id")
+        tenant = q("INSERT INTO tenant (name) VALUES ('Migration Org 2070') RETURNING id")
         ids = []
         for number, body in enumerate(["Protokoll Arbeitsweekend: Jürg Müller", None, "Ämtliplan Sommerlager"], start=1):
             doc = q("INSERT INTO document (tenant_id, source_kind, display_name) VALUES (:t, 'upload', :n) RETURNING id",
@@ -71,7 +71,7 @@ def _assert_upgraded(engine, seeded: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2060") as (url, engine):
+    with deploy_db("m2070") as (url, engine):
         head = version(engine)
         seeded = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, seeded)

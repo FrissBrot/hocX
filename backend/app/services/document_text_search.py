@@ -25,7 +25,7 @@ Treffer; hocX lädt in Portionen nach (``CANDIDATES``), bis die Seite voll ist o
 Treffer geprüft sind (die Stufe der Datei steht schon im SQL). Die Treffer-IDs gehen dafür als Array in die Rechte-Abfrage (zwei Schritte,
 robuster Plan auch bei Fehlschätzung der Treffermenge).
 
-Teilwörter laufen über den Trigramm-Index auf dem gefalteten Text (Migration 2060,
+Teilwörter laufen über den Trigramm-Index auf dem gefalteten Text (Migration 2070,
 ``hocx_search_fold_imm(plain_text)``), nicht mehr über alle Index-Wörter. Die Text-Treffer (nur IDs)
 liefert ``hocx_document_text_hits`` (SECURITY DEFINER, nur gebundener Mandant), sonst nutzte Postgres
 unter RLS keinen der Indizes.
@@ -249,7 +249,7 @@ def _id_array(ids: list[int]):
 
 
 def _text_hits_sql(tsquery: bool, fold: bool) -> str:
-    """Aufruf von ``hocx_document_text_hits`` (Migration 2060): ``fold`` faltet die Muster wie den Text
+    """Aufruf von ``hocx_document_text_hits`` (Migration 2070): ``fold`` faltet die Muster wie den Text
     (Connector: freie Wörter, schon mit ``escape_like`` maskiert)."""
     patterns = ("ARRAY(SELECT concat('%', public.hocx_search_fold(t.w), '%') "
                 "FROM unnest(CAST(:patterns AS text[])) WITH ORDINALITY AS t(w, pos) ORDER BY t.pos)"
@@ -263,7 +263,7 @@ def text_hit_ids(db: Session, tenant_id: int, *, tsquery_text: str | None = None
                  fold: bool = False, limit: int = MATCH_CAP) -> list[int]:
     """Stufe 1 (nur interne IDs, neueste zuerst): Präfix-Suche (``tsquery_text``) und/oder Teilstring-Gruppen
     (je Gruppe eine Schreibweise, alle Gruppen). Läuft als SECURITY DEFINER, weil Postgres unter RLS
-    weder den GIN- noch den Trigramm-Index nutzt (nicht-LEAKPROOF-Operatoren, Migration 2060); die
+    weder den GIN- noch den Trigramm-Index nutzt (nicht-LEAKPROOF-Operatoren, Migration 2070); die
     Funktion liefert nur IDs des gebundenen Mandanten, die Rechte prüft der Aufrufer danach."""
     patterns: list[str] = []
     group_ids: list[int] = []
@@ -306,7 +306,7 @@ def _candidates(db: Session, scope: _Scope, query_text: str) -> list[tuple[int, 
 
 def _infix_candidates(db: Session, scope: _Scope, groups: list[list[str]]) -> list[tuple[int, uuid.UUID]]:
     """Teilwörter («weekend» in «Arbeitsweekend»): jede Gruppe muss als Teil des Texts vorkommen
-    (Trigramm-Index auf dem gefalteten Text, Migration 2060); nur sichtbare (Stufe 2), neueste zuerst,
+    (Trigramm-Index auf dem gefalteten Text, Migration 2070); nur sichtbare (Stufe 2), neueste zuerst,
     höchstens RANK_POOL. Läuft die Suche länger als INFIX_TIMEOUT_MS, gibt es keine Teilwort-Treffer
     (die Suche bleibt bei «nichts gefunden»)."""
     from sqlalchemy.exc import OperationalError

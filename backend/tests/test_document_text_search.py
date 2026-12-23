@@ -400,7 +400,7 @@ def test_submission_files_need_submissions_read_before_the_cut(db, document_stor
 
 
 def test_text_hits_function_only_answers_for_the_bound_tenant(db, document_storage):
-    """hocx_document_text_hits (SECURITY DEFINER, Migration 2060) liefert nur IDs des Mandanten, an den
+    """hocx_document_text_hits (SECURITY DEFINER, Migration 2070) liefert nur IDs des Mandanten, an den
     die Session gebunden ist - ein fremder Mandant als Argument ergibt nichts."""
     own, other = make_tenant(db), make_tenant(db)
     mine = gallery_document(db, own.id, "eigen.md", b"x")

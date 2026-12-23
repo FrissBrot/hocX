@@ -29,15 +29,15 @@ einmal (Grössenordnung wie der Bestand an extrahiertem Text, bei Vereinen meist
 Baus warten Schreibzugriffe auf ``document_extraction`` (Dokument-Worker), Lesen geht weiter.
 Daten ändert die Migration nicht; Mandantentrennung/RLS unverändert (Index auf bestehender Tabelle).
 
-Revision ID: 2060_document_text_trigram
-Revises: 2050_invoice_vat
+Revision ID: 2070_document_text_trigram
+Revises: 2060_invoice_vat_followup
 Create Date: 2026-12-23
 """
 
 from alembic import op
 
-revision = "2060_document_text_trigram"
-down_revision = "2050_invoice_vat"
+revision = "2070_document_text_trigram"
+down_revision = "2060_invoice_vat_followup"
 branch_labels = None
 depends_on = None
 
