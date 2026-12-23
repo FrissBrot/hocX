@@ -517,7 +517,7 @@
   "currencyFromSettings": "Organisation currency {currency} (Organisation › Profile). Another currency makes a foreign currency account.",
   "kasse": {
     "title": "Cash",
-    "helpLink": "Finance help ↗",
+    "helpLink": "Finance help",
     "leadFines": "Lateness and absence from the minutes, plus tasks completed late. Ticking means: money received.",
     "leadAccounts": "Accounts, balance and transactions. Collected fines are booked to their account automatically.",
     "leadAccountsNoFines": "Accounts, balance and transactions.",
@@ -1426,6 +1426,8 @@
     "payInfoQrIbanHint": "Optional instead of the IBAN: QR-IBAN with QR reference, configurable in the finance settings.",
     "noIbanTitle": "IBAN missing in the organisation details",
     "noIbanHint": "Without an IBAN, hocX cannot create a QR payment part. The draft stays saved; you can issue once the IBAN is entered.",
+    "noIbanAction": "Enter IBAN",
+    "noIbanNoRight": "Only people with edit rights for finances can enter the IBAN. Please ask someone with this right or the organisation’s administrators.",
     "previewA4": "Preview · A4",
     "watermarkDraft": "DRAFT",
     "autosaving": "Saving …",

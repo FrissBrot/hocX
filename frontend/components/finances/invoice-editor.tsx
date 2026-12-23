@@ -4,6 +4,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
+import { IbanMissingBanner } from "@/components/finances/iban-missing-banner";
+import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-modal";
 import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/finances/invoice-a4-preview";
 import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
@@ -99,11 +101,13 @@ export function InvoiceEditor({
   bk,
   currency,
   invoice,
+  canWrite,
   onCancel,
   onSaved,
 }: {
   bk: (path: string) => string;
   currency: string;
+  canWrite: boolean;
   invoice: InvoiceRead | null;
   onCancel: () => void;
   onSaved: (invoice: InvoiceRead) => void;
@@ -116,6 +120,7 @@ export function InvoiceEditor({
   const [recipients, setRecipients] = useState<InvoiceRecipientOption[]>([]);
   const [incomeAccounts, setIncomeAccounts] = useState<LedgerAccountNode[]>([]);
   const [settings, setSettings] = useState<InvoiceSettings | null>(null);
+  const [ibanOpen, setIbanOpen] = useState(false);
 
   // Aktueller serverseitiger Stand (nach dem ersten Autosave gesetzt); liefert id, Nummer, Konto,
   // Referenz und den Empfänger-Snapshot (Adresse nur mit Kontaktdaten-Recht sichtbar).
@@ -383,13 +388,16 @@ export function InvoiceEditor({
   return (
     <div className="invoice-editor">
       {!hasIban ? (
-        <div className="invoice-editor-banner" role="status">
-          <div>
-            <strong>{t("invoices.noIbanTitle")}</strong>
-            <p className="muted">{t("invoices.noIbanHint")}</p>
-          </div>
-        </div>
+        <IbanMissingBanner canWrite={canWrite} onCapture={() => setIbanOpen(true)} />
       ) : null}
+      <InvoiceSettingsModal
+        bk={bk}
+        open={ibanOpen}
+        canWrite={canWrite}
+        focusIban
+        onClose={() => setIbanOpen(false)}
+        onSaved={(saved) => setSettings(saved)}
+      />
 
       <div className="invoice-editor-grid">
         <section className="panel invoice-editor-form" aria-label={t("invoices.editorFormAria")}>
