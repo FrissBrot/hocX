@@ -30,6 +30,13 @@
       "1": "Was wurde zum Budget beschlossen?"
     },
     "placeholderData": "Frage zu hocX oder zu euren Daten …",
+    "placeholderArea": {
+      "protocols": "Frag etwas zu euren Protokollen …",
+      "todos": "Frag etwas zu euren Pendenzen …",
+      "events": "Frag etwas zu euren Terminen …",
+      "files": "Frag etwas zu euren Dateien …",
+      "lists": "Frag etwas zu euren Listen …"
+    },
     "privacyHintData": "Namen, Kontaktangaben und Beträge ersetzt hocX vor dem Senden durch Platzhalter.",
     "footerData": "Sieht nur, was du sehen darfst · höchstens interne Inhalte · Antworten können Fehler enthalten",
     "footerDataConfidential": "Sieht nur, was du sehen darfst · höchstens interne Inhalte, vertrauliche nur nach Bestätigung je Frage · Antworten können Fehler enthalten",

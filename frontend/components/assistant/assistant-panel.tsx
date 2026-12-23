@@ -2,12 +2,12 @@
 
 import "@/app/styles/assistant-panel.css";
 
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ActionIcon } from "@/components/ui/action-icons";
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Modal } from "@/components/ui/modal";
@@ -47,24 +47,42 @@ const EXAMPLES = ["0", "1", "2", "3"] as const;
 const DATA_EXAMPLES = ["0", "1"] as const;
 const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none"] as const;
 const AREAS = ["protocols", "todos", "events", "files", "lists", "stats"] as const;
+/** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
+const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;
+const AREA_ICONS: Record<string, ActionIconKey> = { protocols: "protocol", todos: "task", events: "calendar", files: "folder", lists: "list", stats: "grid" };
 const NUMBER_KEYS = [
   "gesamt", "offen", "in_arbeit", "erledigt", "abgebrochen", "ueberfaellig", "ohne_faelligkeit", "erledigt_letzte_30_tage",
   "faellig_7_tage", "faellig_30_tage", "eingeladen", "zugesagt", "abgemeldet", "anwesend", "verspaetet", "entschuldigt",
   "abwesend", "termine", "total", "protokolle", "quote_zugesagt_prozent", "quote_anwesend_prozent",
 ] as const;
+/** Höhe des wachsenden Eingabefelds: höchstens so viele Pixel, danach scrollt es. */
+const INPUT_MAX_HEIGHT = 160;
+
+/** Symbole des Docks (Design 1.18 «Assistent im Dock»), nur hier verwendet. */
+function DockIcon({ name, size = 16 }: { name: "sparkle" | "send" | "stop" | "shield" | "book" | "thumbUp" | "thumbDown" | "info" | "arrow"; size?: number }) {
+  const paths: Record<typeof name, ReactNode> = {
+    sparkle: <><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>,
+    send: <><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></>,
+    stop: <rect x="7" y="7" width="10" height="10" rx="1.5" />,
+    shield: <path d="M12 3.5l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6.5z" />,
+    book: <><path d="M5 4.5h9.5a3 3 0 013 3V20H8a3 3 0 01-3-3z" /><path d="M5 17a3 3 0 013-3h9.5" /></>,
+    thumbUp: <><path d="M7.5 10.5v9h-3v-9z" /><path d="M7.5 10.5l3.6-6a2 2 0 013.6 1.5l-.7 3.5h4.6a2 2 0 012 2.3l-1.2 6.5a2 2 0 01-2 1.7H7.5" /></>,
+    thumbDown: <><path d="M7.5 13.5v-9h-3v9z" /><path d="M7.5 13.5l3.6 6a2 2 0 003.6-1.5l-.7-3.5h4.6a2 2 0 002-2.3l-1.2-6.5a2 2 0 00-2-1.7H7.5" /></>,
+    info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.8v.1" /></>,
+    arrow: <><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></>,
+  };
+  return (
+    <svg className="assistant-icon" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}
 
 /** Ruhige Hinweiszeile mit Symbol (Design 1.18 «Assistent im Dock»): nichts ist rot, nichts blockiert. */
 function Note({ children, marker, id }: { children: ReactNode; marker?: "inserted"; id?: string }) {
   return (
     <p className="assistant-note" id={id}>
-      {marker === "inserted" ? (
-        <i className="assistant-note-swatch" aria-hidden="true" />
-      ) : (
-        <svg className="assistant-note-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v5.5M12 7.8v.1" />
-        </svg>
-      )}
+      {marker === "inserted" ? <i className="assistant-note-swatch" aria-hidden="true" /> : <DockIcon name="info" size={14} />}
       <span>{children}</span>
     </p>
   );
@@ -95,8 +113,8 @@ function numberKey(key: string): string {
 }
 
 /**
- * KI-Assistent (A1 1.16, A2 1.17): Hilfe zur Bedienung von hocX und – wenn die Organisation es
- * eingeschaltet hat – Fragen zu ihren Daten, in einer Schublade rechts (auf dem Smartphone
+ * KI-Assistent (A1 1.16, A2 1.17, Dock-Design 1.19): Hilfe zur Bedienung von hocX und – wenn die
+ * Organisation es eingeschaltet hat – Fragen zu ihren Daten, in einem Dock rechts (auf dem Smartphone
  * bildschirmfüllend). Antworten werden nur als Text gezeigt (keine Links aus dem Modell); Quellen
  * sind Seiten der Benutzerdoku bzw. Objekte der App, Ziele Kennungen der Hilfe-Landkarte. Werte,
  * die hocX nach der Antwort statt eines Platzhalters eingesetzt hat, sind markiert.
@@ -124,6 +142,7 @@ export function AssistantPanel({
   onNavigate: (target: AssistantTarget) => void;
 }) {
   const t = useTranslations("assistant");
+  const tCommon = useTranslations("common");
   const tFeatures = useTranslations("common.features");
   const locale = useLocale();
   const [messages, setMessages] = useState<Message[]>(conversation);
@@ -142,7 +161,9 @@ export function AssistantPanel({
   const controllerRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const historyTitleRef = useRef<HTMLHeadingElement | null>(null);
   const hintId = useId();
+  const footnoteId = useId();
 
   useEffect(() => {
     conversation = messages;
@@ -154,6 +175,22 @@ export function AssistantPanel({
   }, [currentConversation]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  // Eingabe wächst mit dem Text (eine Zeile, höchstens INPUT_MAX_HEIGHT, danach scrollt sie)
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, INPUT_MAX_HEIGHT)}px`;
+  }, [draft]);
+
+  // Fokusführung: Verlauf -> Überschrift der Liste, zurück im Gespräch -> Eingabe
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) { firstView.current = false; return; }
+    if (view === "history") historyTitleRef.current?.focus();
+    else inputRef.current?.focus();
+  }, [view]);
 
   // Stand des Monatskontingents beim Öffnen (nur Zahlen der Organisation) für «noch x von y Fragen»
   const [quota, setQuota] = useState<AssistantQuota | null>(null);
@@ -196,6 +233,10 @@ export function AssistantPanel({
       setSteps([]);
       window.requestAnimationFrame(() => inputRef.current?.focus());
     }
+  }
+
+  function cancel() {
+    controllerRef.current?.abort();
   }
 
   function newConversation() {
@@ -271,6 +312,7 @@ export function AssistantPanel({
     void ask(draft);
   }
 
+  // Enter sendet, Umschalt+Enter macht eine neue Zeile (nicht während einer Eingabehilfe/IME)
   function onInputKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
@@ -309,7 +351,8 @@ export function AssistantPanel({
   function targetButton(target: AssistantTarget) {
     return (
       <button type="button" className="button-secondary assistant-goto" onClick={() => onNavigate(target)}>
-        {t("answer.goTo", { title: target.title })}
+        <DockIcon name="arrow" size={15} />
+        <span>{t("answer.goTo", { title: target.title })}</span>
       </button>
     );
   }
@@ -319,7 +362,10 @@ export function AssistantPanel({
     const featureLabel = access.feature ? tFeatures(access.feature) : "";
     return (
       <div className="assistant-access" role="note">
-        <strong>{t("access.title")}</strong>
+        <div className="assistant-card-head">
+          <ActionIcon name="lock" />
+          <strong>{t("access.title")}</strong>
+        </div>
         <p>
           {access.reason === "permission_missing"
             ? t("access.permission", { target: access.target.title, permission: permissionLabel })
@@ -334,8 +380,10 @@ export function AssistantPanel({
     const path = safeAppPath(card.path);
     return (
       <section className="assistant-numbers" aria-label={t(`numbers.title.${card.tool}`)}>
-        <strong>{t(`numbers.title.${card.tool}`)}</strong>
-        {card.stand ? <span className="muted assistant-small num">{t("numbers.stand", { date: formatDate(card.stand) })}</span> : null}
+        <div className="assistant-numbers-head">
+          <strong>{t(`numbers.title.${card.tool}`)}</strong>
+          {card.stand ? <span className="muted assistant-small num">{t("numbers.stand", { date: formatDate(card.stand) })}</span> : null}
+        </div>
         <dl className="assistant-numbers-list">
           {card.values.map((entry) => {
             const key = numberKey(entry.key);
@@ -344,7 +392,7 @@ export function AssistantPanel({
               ? t("numbers.percent", { value: formatPercentNumber(entry.value, locale) })
               : formatInteger(entry.value, locale);
             return (
-              <div key={entry.key} className="assistant-numbers-row">
+              <div key={entry.key} className={`assistant-numbers-row${key === "ueberfaellig" && entry.value > 0 ? " assistant-numbers-row-due" : ""}`}>
                 <dt>{known ? t(`numbers.${known}`) : entry.key}</dt>
                 <dd className="num">{value}</dd>
               </div>
@@ -352,8 +400,9 @@ export function AssistantPanel({
           })}
         </dl>
         {path ? (
-          <Link href={path as Route} className="button-secondary assistant-goto" onClick={onClose}>
-            {t("numbers.openList")}
+          <Link href={path as Route} className="button-ghost assistant-goto" onClick={onClose}>
+            <span>{t("numbers.openList")}</span>
+            <DockIcon name="arrow" size={15} />
           </Link>
         ) : null}
       </section>
@@ -365,7 +414,7 @@ export function AssistantPanel({
     // Objekte bleibt (Grundsatz Anonymisierung), eingeklappt unter der Zahl.
     return (
       <section className="assistant-offer" aria-label={t("offer.title")}>
-        <div className="assistant-offer-head">
+        <div className="assistant-card-head assistant-offer-head">
           <ActionIcon name="lock" />
           <strong>{t("offer.title")}</strong>
         </div>
@@ -384,13 +433,17 @@ export function AssistantPanel({
             </ul>
           </details>
         ) : null}
-        <p className="assistant-small assistant-offer-privacy">{t("offer.privacy")}</p>
+        <p className="assistant-note assistant-offer-privacy">
+          <DockIcon name="shield" size={14} />
+          <span>{t("offer.privacy")}</span>
+        </p>
         {message.offerUsed ? (
           <span className="muted assistant-small" role="status">{t("offer.used")}</span>
         ) : (
           <div className="assistant-offer-action">
             <button type="button" className="button-primary" disabled={pending} onClick={() => askConfidential(message.key, message.question, offer)}>
-              {t("offer.ask")}
+              <ActionIcon name="lock" />
+              <span>{t("offer.ask")}</span>
             </button>
           </div>
         )}
@@ -434,64 +487,88 @@ export function AssistantPanel({
                     : answer.kind === "data_unfinished" ? t("answer.dataUnfinished")
                       : answer.kind === "unavailable" ? t("answer.unavailable")
                         : null;
+    // Grenz-Antworten (nicht eingeschaltet, Recht fehlt, Kontingent, nicht mehr verfügbar) als ruhige Karte
+    const limit = answer.kind === "data_off" || answer.kind === "data_paused" || answer.kind === "data_later";
     const dataSources = (answer.data_sources ?? []).filter((source) => source.title);
     const hasFeedback = (answer.kind === "answer" || answer.kind === "data_answer") && answer.question_id;
     const hasInserted = answer.segments?.some((segment) => segment.inserted) ?? false;
     const insertedHintId = `assistant-inserted-hint-${message.key}`;
+    const hasSources = dataSources.length > 0 || answer.sources.length > 0;
+    const suggestions = answer.suggestions.length > 0 ? (
+      <div className="assistant-suggestions">
+        <span className="assistant-label">{t("answer.suggestions")}</span>
+        <ul className="assistant-chips">
+          {answer.suggestions.map((target) => (
+            <li key={target.id}>
+              <button type="button" className="assistant-chip" onClick={() => onNavigate(target)}>
+                <span>{t("answer.goTo", { title: target.title })}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
     return (
       <div className="assistant-message assistant-message-bot">
-        <span className="assistant-message-role">
-          {t("panel.assistant")}
-          {answer.confidential ? <> <ClassificationBadge level={2} /></> : null}
+        <span className={answer.confidential ? "assistant-message-role" : "visually-hidden"}>
+          <span className="visually-hidden">{t("panel.assistant")}</span>
+          {answer.confidential ? <ClassificationBadge level={2} /> : null}
         </span>
-        {fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
-        {hasInserted ? <Note marker="inserted" id={insertedHintId}>{t("answer.insertedHint")}</Note> : null}
-        {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
-        {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
-        {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}
+        {answer.kind === "unavailable" ? (
+          <p className="assistant-gone">{fixed}</p>
+        ) : limit ? (
+          <div className="assistant-limit">
+            <p className="assistant-message-text">{fixed}</p>
+            {suggestions}
+          </div>
+        ) : fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
         {answer.number_card ? numberCard(answer.number_card) : null}
         {answer.access ? accessCard(answer.access) : null}
-        {answer.target ? targetButton(answer.target) : null}
-        {answer.suggestions.length > 0 ? (
-          <div className="assistant-suggestions">
-            <span className="muted">{t("answer.suggestions")}</span>
-            {answer.suggestions.map((target) => <span key={target.id}>{targetButton(target)}</span>)}
-          </div>
-        ) : null}
-        {dataSources.length > 0 ? (
+        {answer.target ? <div className="assistant-actions">{targetButton(answer.target)}</div> : null}
+        {!limit ? suggestions : null}
+        {hasSources ? (
           <div className="assistant-sources">
-            <span className="muted">{t("answer.sources")}</span>
-            <ul className="assistant-data-sources">
+            <span className="assistant-label">{t("answer.sources")}</span>
+            <ul className="assistant-chips assistant-data-sources">
               {dataSources.map((source) => {
                 const path = safeAppPath(source.path);
                 const label = (
                   <>
-                    <span className="assistant-data-source-area">{areaLabel(source.area)}</span>
-                    <span>{source.title}</span>
-                    {source.date ? <span className="muted num">{formatDate(source.date)}</span> : null}
+                    <ActionIcon name={AREA_ICONS[source.area] ?? "link"} width={13} height={13} />
+                    <span className="visually-hidden">{areaLabel(source.area)}:</span>
+                    <span className="assistant-chip-title">{source.title}</span>
+                    {source.date ? <small className="num">{formatDate(source.date)}</small> : null}
                   </>
                 );
                 return (
                   <li key={`${source.area}-${source.id}`}>
-                    {path ? <Link href={path as Route} className="assistant-data-source" onClick={onClose}>{label}</Link> : <span className="assistant-data-source">{label}</span>}
+                    {path ? <Link href={path as Route} className="assistant-chip assistant-data-source" onClick={onClose}>{label}</Link> : <span className="assistant-chip assistant-data-source">{label}</span>}
+                  </li>
+                );
+              })}
+              {answer.sources.map((source) => {
+                const url = docsUrlForPath(source.page, source.anchor);
+                const label = source.heading && source.heading !== source.title ? `${source.title} › ${source.heading}` : source.title;
+                const content = (
+                  <>
+                    <DockIcon name="book" size={13} />
+                    <span className="assistant-chip-title">{label}</span>
+                    <small>{t("answer.helpSources")}</small>
+                  </>
+                );
+                return (
+                  <li key={`${source.page}#${source.anchor ?? ""}`}>
+                    {url ? <a className="assistant-chip" href={url} target="_blank" rel="noopener noreferrer">{content}</a> : <span className="assistant-chip">{content}</span>}
                   </li>
                 );
               })}
             </ul>
           </div>
         ) : null}
-        {answer.sources.length > 0 ? (
-          <div className="assistant-sources">
-            <span className="muted">{dataSources.length > 0 ? t("answer.helpSources") : t("answer.sources")}</span>
-            <ul>
-              {answer.sources.map((source) => {
-                const url = docsUrlForPath(source.page, source.anchor);
-                const label = source.heading && source.heading !== source.title ? `${source.title} › ${source.heading}` : source.title;
-                return <li key={`${source.page}#${source.anchor ?? ""}`}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : label}</li>;
-              })}
-            </ul>
-          </div>
-        ) : null}
+        {hasInserted ? <Note marker="inserted" id={insertedHintId}>{t("answer.insertedHint")}</Note> : null}
+        {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
+        {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
+        {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}
         {answer.confidential_offer && (answer.confidential_offer.count > 0 || (answer.confidential_offer.context ?? 0) > 0)
           ? confidentialOfferCard(message, answer.confidential_offer) : null}
         {hasFeedback ? (
@@ -500,8 +577,12 @@ export function AssistantPanel({
               <span className="muted" role="status">{t("answer.feedbackThanks")}</span>
             ) : (
               <>
-                <button type="button" className="button-ghost" onClick={() => void feedback(message.key, answer.question_id!, 1)}>{t("answer.feedbackUp")}</button>
-                <button type="button" className="button-ghost" onClick={() => void feedback(message.key, answer.question_id!, -1)}>{t("answer.feedbackDown")}</button>
+                <button type="button" className="button-ghost button-icon" aria-label={t("answer.feedbackUp")} title={t("answer.feedbackUp")} onClick={() => void feedback(message.key, answer.question_id!, 1)}>
+                  <DockIcon name="thumbUp" />
+                </button>
+                <button type="button" className="button-ghost button-icon" aria-label={t("answer.feedbackDown")} title={t("answer.feedbackDown")} onClick={() => void feedback(message.key, answer.question_id!, -1)}>
+                  <DockIcon name="thumbDown" />
+                </button>
               </>
             )}
           </div>
@@ -511,10 +592,14 @@ export function AssistantPanel({
   }
 
   const footer = !dataAvailable ? t("panel.footer") : dataConfidential ? t("panel.footerDataConfidential") : t("panel.footerData");
+  const privacyHint = dataAvailable ? t("panel.privacyHintData") : t("panel.privacyHint");
   const examples = [
     ...(dataAvailable ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
     ...EXAMPLES.map((key) => t(`panel.examples.${key}`)),
   ];
+  // Platzhalter nach Seite (Mockup «Frag etwas zu euren Protokollen …»), nur mit Fragen zu Daten
+  const placeholderArea = dataAvailable ? PLACEHOLDER_AREAS.find((key) => key === area) : undefined;
+  const placeholder = placeholderArea ? t(`panel.placeholderArea.${placeholderArea}`) : dataAvailable ? t("panel.placeholderData") : t("panel.placeholder");
 
   // Kontingent (Design 10.12.): Restanzeige ab 80 %, bei leerem Kontingent ein ruhiger Hinweis; Hilfe geht weiter.
   const hasQuota = quota !== null && quota.quota !== 0;
@@ -523,29 +608,36 @@ export function AssistantPanel({
   const quotaNearly = hasQuota && quotaShare >= 0.8 && quotaRemaining >= (quota?.help_tariff ?? 1);
   const quotaEmpty = quota !== null && (quota.limit_reached || (hasQuota && quotaRemaining < (quota?.help_tariff ?? 1)));
 
-  // Verlauf (x1): Knöpfe im Kopf nur mit Verlauf der Organisation
-  const headerActions = withHistory ? (
+  // Kopf (Mockup): dezente Symbolknöpfe; Verlauf und «Neue Unterhaltung» nur mit Verlauf der Organisation
+  const headerActions = (
     <div className="assistant-head-actions">
-      <button
-        type="button"
-        className="button-ghost button-icon"
-        aria-label={t("history.open")}
-        title={t("history.open")}
-        aria-pressed={view === "history"}
-        onClick={() => (view === "history" ? setView("chat") : void showHistory())}
-      >
-        <ActionIcon name="history" />
-      </button>
-      <button type="button" className="button-ghost button-icon" aria-label={t("history.new")} title={t("history.new")} onClick={newConversation} disabled={pending}>
-        <ActionIcon name="add" />
+      {withHistory ? (
+        <>
+          <button
+            type="button"
+            className="button-ghost button-icon"
+            aria-label={t("history.open")}
+            title={t("history.open")}
+            aria-pressed={view === "history"}
+            onClick={() => (view === "history" ? setView("chat") : void showHistory())}
+          >
+            <ActionIcon name="history" />
+          </button>
+          <button type="button" className="button-ghost button-icon" aria-label={t("history.new")} title={t("history.new")} onClick={newConversation} disabled={pending}>
+            <ActionIcon name="add" />
+          </button>
+        </>
+      ) : null}
+      <button type="button" className="button-ghost button-icon" aria-label={tCommon("close")} title={tCommon("close")} onClick={onClose}>
+        <ActionIcon name="close" />
       </button>
     </div>
-  ) : undefined;
+  );
 
   function historyView() {
     return (
       <section className="assistant-history" aria-labelledby="assistant-history-title">
-        <h3 id="assistant-history-title" className="assistant-history-title">{t("history.title")}</h3>
+        <h3 id="assistant-history-title" className="assistant-history-title" ref={historyTitleRef} tabIndex={-1}>{t("history.title")}</h3>
         <p className="muted assistant-small">{t("history.privacy", { days: historyDays })}</p>
         {historyError ? <p className="field-error" role="alert">{t("history.loadFailed")}</p> : null}
         {historyItems === null && !historyError ? <p className="muted" role="status">{t("history.loading")}</p> : null}
@@ -593,7 +685,9 @@ export function AssistantPanel({
       className="assistant-drawer"
       title={t("panel.title")}
       description={t("panel.context", { page: pageLabel })}
+      icon={<DockIcon name="sparkle" size={18} />}
       headerActions={headerActions}
+      hideCloseButton
       onClose={onClose}
     >
       <div className="assistant-body">
@@ -601,25 +695,27 @@ export function AssistantPanel({
         <div className="assistant-messages" ref={listRef} aria-live="polite" aria-label={t("panel.conversation")} hidden={view === "history"}>
           {messages.length === 0 ? (
             <div className="assistant-intro">
+              <span className="assistant-intro-icon" aria-hidden="true"><DockIcon name="sparkle" size={22} /></span>
               <p>{dataAvailable ? t("panel.greetingData") : t("panel.greeting")}</p>
-              <span className="muted">{t("panel.examplesLabel")}</span>
-              <div className="assistant-examples">
+              <span className="assistant-label" id={`${hintId}-examples`}>{t("panel.examplesLabel")}</span>
+              <ul className="assistant-examples" aria-labelledby={`${hintId}-examples`}>
                 {examples.map((example) => (
-                  <button key={example} type="button" className="button-secondary assistant-example" onClick={() => void ask(example)}>
-                    {example}
-                  </button>
+                  <li key={example}>
+                    <button type="button" className="assistant-example" onClick={() => void ask(example)}>
+                      <DockIcon name="sparkle" size={14} />
+                      <span>{example}</span>
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
               <p className="muted assistant-small">{withHistory ? t("panel.withHistory", { days: historyDays }) : t("panel.noHistory")}</p>
             </div>
           ) : null}
           {messages.map((message) =>
             message.role === "user" ? (
               <div key={message.key} className="assistant-message assistant-message-user">
-                <span className="assistant-message-role">
-                  {t("panel.you")}
-                  {message.confidential ? <> <Badge variant="warning" dot>{t("offer.withConfidential")}</Badge></> : null}
-                </span>
+                <span className="visually-hidden">{t("panel.you")}</span>
+                {message.confidential ? <Badge variant="violet" dot>{t("offer.withConfidential")}</Badge> : null}
                 <p className="assistant-message-text">{message.text}</p>
               </div>
             ) : message.role === "error" ? (
@@ -631,7 +727,7 @@ export function AssistantPanel({
             ),
           )}
           {quotaEmpty ? (
-            <section className="assistant-quota-empty" aria-label={t("usage.emptyTitle")}>
+            <section className="assistant-limit" aria-label={t("usage.emptyTitle")}>
               <strong>{t("usage.emptyTitle")}</strong>
               <p>{quota?.limit_reached ? t("errors.costCap") : t("usage.emptyText")}</p>
               {quota?.can_request_package ? (
@@ -642,43 +738,56 @@ export function AssistantPanel({
             </section>
           ) : null}
           {pending ? (
-            <div className="assistant-message assistant-message-bot" role="status">
-              {steps.length === 0 ? (
-                <span className="muted">{t("panel.sending")}</span>
-              ) : (
-                <ol className="assistant-steps" aria-label={t("steps.label")}>
-                  {steps.map((step, index) => (
-                    <li key={index} className={index === steps.length - 1 ? "assistant-step-current" : "muted"}>{stepLabel(step)}</li>
-                  ))}
-                </ol>
-              )}
-              <button type="button" className="button-ghost assistant-goto" onClick={() => controllerRef.current?.abort()}>{t("panel.cancel")}</button>
+            <div className="assistant-run" role="status">
+              <ol className="assistant-steps" aria-label={t("steps.label")}>
+                {steps.length === 0 ? (
+                  <li className="assistant-step-current"><span className="assistant-spinner" aria-hidden="true" />{t("panel.sending")}</li>
+                ) : steps.map((step, index) => (
+                  index === steps.length - 1 ? (
+                    <li key={index} className="assistant-step-current"><span className="assistant-spinner" aria-hidden="true" />{stepLabel(step)}</li>
+                  ) : (
+                    <li key={index} className="assistant-step-done"><ActionIcon name="check" width={14} height={14} />{stepLabel(step)}</li>
+                  )
+                ))}
+              </ol>
+              <button type="button" className="assistant-chip assistant-cancel" onClick={cancel}>{t("panel.cancel")}</button>
             </div>
           ) : null}
         </div>
         <form className="assistant-form" onSubmit={submit}>
-          <label className="field-stack">
-            <span className="field-label">{t("panel.inputLabel")}</span>
+          {quotaNearly && quota ? (
+            <Note>{t("usage.nearlyEmpty", { remaining: quota.remaining, quota: quota.quota })}</Note>
+          ) : null}
+          <div className="assistant-composer">
             <textarea
               ref={inputRef}
+              className="assistant-input"
               value={draft}
               maxLength={maxChars}
-              rows={3}
-              placeholder={dataAvailable ? t("panel.placeholderData") : t("panel.placeholder")}
-              aria-describedby={hintId}
+              rows={1}
+              aria-label={t("panel.inputLabel")}
+              title={t("panel.sendHint")}
+              placeholder={placeholder}
+              aria-describedby={`${hintId} ${footnoteId}`}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onInputKeyDown}
               autoFocus
             />
-            <span id={hintId} className="field-help">{t("panel.sendHint")} {dataAvailable ? t("panel.privacyHintData") : t("panel.privacyHint")}</span>
-          </label>
-          {quotaNearly && quota ? (
-            <Note>{t("usage.nearlyEmpty", { remaining: quota.remaining, quota: quota.quota })}</Note>
-          ) : null}
-          <div className="assistant-form-actions">
-            <span className="muted assistant-small">{footer}</span>
-            <button type="submit" className="button-primary" disabled={pending || !draft.trim()}>{t("panel.send")}</button>
+            {pending ? (
+              <button type="button" className="button-secondary button-icon assistant-send" aria-label={t("panel.cancel")} title={t("panel.cancel")} onClick={cancel}>
+                <DockIcon name="stop" />
+              </button>
+            ) : (
+              <button type="submit" className="button-primary button-icon assistant-send" aria-label={t("panel.send")} title={`${t("panel.send")} · ${t("panel.sendHint")}`} disabled={!draft.trim()}>
+                <DockIcon name="send" />
+              </button>
+            )}
           </div>
+          <span id={hintId} className="visually-hidden">{t("panel.sendHint")}</span>
+          <p className="assistant-footnote" id={footnoteId}>
+            <DockIcon name="shield" size={13} />
+            <span>{privacyHint} {footer}</span>
+          </p>
         </form>
       </div>
     </Modal>

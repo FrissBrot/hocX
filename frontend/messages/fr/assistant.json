@@ -30,6 +30,13 @@
       "1": "Qu'a-t-on décidé au sujet du budget ?"
     },
     "placeholderData": "Question sur hocX ou sur vos données …",
+    "placeholderArea": {
+      "protocols": "Une question sur vos procès-verbaux …",
+      "todos": "Une question sur vos tâches …",
+      "events": "Une question sur vos rendez-vous …",
+      "files": "Une question sur vos fichiers …",
+      "lists": "Une question sur vos listes …"
+    },
     "privacyHintData": "hocX remplace les noms, coordonnées et montants par des espaces réservés avant l'envoi.",
     "footerData": "Ne voit que ce que tu peux voir · au plus des contenus internes · Les réponses peuvent contenir des erreurs",
     "footerDataConfidential": "Ne voit que ce que tu peux voir · au plus des contenus internes, confidentiels seulement après confirmation par question · Les réponses peuvent contenir des erreurs",

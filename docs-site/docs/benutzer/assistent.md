@@ -19,11 +19,14 @@ eurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.
 - In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag **Assistent fragen: …**.
   Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der
   Assistent wird nie von selbst gefragt.
-- Enter sendet die Frage, Umschalt+Enter macht eine neue Zeile. Mit **Abbrechen** brichst du eine
-  laufende Frage ab.
+- Der Assistent öffnet sich als Dock rechts (auf dem Smartphone als Blatt von unten). Zum Start
+  stehen Beispielfragen da; ein Klick stellt die Frage.
+- Tippe die Frage ins Feld unten und sende sie mit dem Pfeil (**Fragen**) oder mit Enter; Umschalt+Enter
+  macht eine neue Zeile. Während der Antwort wird der Pfeil zu **Abbrechen**; damit oder mit
+  **Abbrechen** unter den Lade-Schritten brichst du eine laufende Frage ab. Escape schliesst den Assistenten.
 - Die Antwort nennt ihre **Quellen** (Seiten dieser Hilfe). Antworten können Fehler enthalten;
   prüfe im Zweifel die Quelle.
-- Unter jeder Antwort kannst du **Hilfreich** oder **Nicht hilfreich** wählen. Gespeichert wird nur
+- Unter jeder Antwort kannst du **Hilfreich** (Daumen hoch) oder **Nicht hilfreich** (Daumen runter) wählen. Gespeichert wird nur
   die Bewertung (die Frage und die Antwort nur im [Verlauf](#verlauf), falls eure Organisation ihn
   gewählt hat).
 
