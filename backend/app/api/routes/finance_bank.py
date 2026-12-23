@@ -411,6 +411,10 @@ def undo_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUs
     except bank_statement_service.BankStatementError as exc:
         db.rollback()
         raise _error(exc) from exc
+    except invoice_service.InvoiceError as exc:
+        # Neuaufteilung im Kassenbuch (1.19 MW3) ohne Geld-/Steuer-/Rundungskonto: fachlicher Fehler, kein 500
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise _db_error(exc) from exc

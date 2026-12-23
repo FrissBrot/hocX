@@ -2887,7 +2887,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "ltig ab». Ausgestellte Rechnungen behalten ihren Satz.\nRechnung mit MWST. Gib die Preise ohne MWST ein und wähle je Position den MWST-Satz oder «Ohne MWST» (z. B. für Leistungen, die von der Steuer ausgenommen sind). hocX rechnet die Steuer je Satz auf das Total aller Positionen dieses Satzes (nicht je Position) und zeigt im Editor beim Speichern des Entwurfs Total exkl. MWST, MWST … % auf …, wenn nötig Rundung auf 5 Rappen und Total inkl. MWST.\nLeistungsdatum. Im Abschnitt mit dem Rechnungsdatum kannst du ein Leistungsdatum eintragen (optional). Bei MWST richtet sich der Satz nach dem Leistungsdatum, weil steuerlich der Zeitpunkt der Leistung zählt; ohne Leistungsdatum gilt der Satz am Rechnungsdatum. Rechnest du also nach einem Satzwechsel eine Leistung von vorher ab, trägst du das Leistungsdatum ein und hocX nimmt den damals gültigen Satz aus deinen Steuersätzen. Das Leistungsdatum steht auf dem PDF, wenn es gesetzt ist. Beim Ausstellen friert hocX Leistungsdatum, Sätze, MWST-Nummer, Steuerkonto und Beträge ein.\nZahlbetrag auf 5 Rappen. Der Zahlbetrag einer MWST-Rechnung (Netto plus Steuer) wird kaufmännisch auf 5 Rappen gerundet, damit er bar bezahlt werden kann: 1 und 2 Rappen",
+   "text": "ltig ab». Ausgestellte Rechnungen behalten ihren Satz.\nRechnung mit MWST. Gib die Preise ohne MWST ein und wähle je Position den MWST-Satz (die Auswahl zeigt den Satz, der am Leistungsdatum bzw. Rechnungsdatum gilt) oder «Ohne MWST» (z. B. für Leistungen, die von der Steuer ausgenommen sind). hocX rechnet die Steuer je Satz auf das Total aller Positionen dieses Satzes (nicht je Position) und zeigt im Editor beim Speichern des Entwurfs Total exkl. MWST, MWST … % auf …, wenn nötig Rundung auf 5 Rappen und Total inkl. MWST.\nLeistungsdatum. Im Abschnitt mit dem Rechnungsdatum kannst du ein Leistungsdatum eintragen (optional). Bei MWST richtet sich der Satz nach dem Leistungsdatum, weil steuerlich der Zeitpunkt der Leistung zählt; ohne Leistungsdatum gilt der Satz am Rechnungsdatum. Rechnest du also nach einem Satzwechsel eine Leistung von vorher ab, trägst du das Leistungsdatum ein und hocX nimmt den damals gültigen Satz aus deinen Steuersätzen. Das Leistungsdatum steht auf dem PDF, wenn es gesetzt ist. Beim Ausstellen friert hocX Leistungsdatum, Sätze, MWST-Nummer, Steuerkonto und Beträge ein.\nZahlbetrag auf 5 Rappen. Der Zahlbetrag jeder Rechnung (mit MWST: Netto plus Steuer; ohne MW",
    "part": 1
   },
   {
@@ -2896,7 +2896,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": " werden abgerundet, 3 und 4 Rappen aufgerundet. Die Differenz steht als eigene Zeile Rundung auf 5 Rappen im Editor und auf dem PDF; die Steuer je Satz bleibt unverändert. Mit Buchhaltung bucht hocX die Differenz auf das Ertragskonto «Rundungsdifferenzen» (Nummer 480 oder die nächste freie), das beim ersten Mal angelegt wird; ohne Buchhaltung teilt hocX jede Zahlung anteilig auch auf dieses Konto auf.\nPDF und QR-Zahlteil. Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, die Rundung auf 5 Rappen, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das gerundete Total inkl. MWST.\nBuchungen. Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Teilzahlungen und Teilgutschriften rechnet hocX fortlaufend: Ist die Rechnung ganz beglichen, entspricht die gebuchte Steuer genau der Steuer der Rechnung. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur ",
+   "text": "ST: Summe der Positionen) wird kaufmännisch auf 5 Rappen gerundet, damit er bar bezahlt werden kann: 1 und 2 Rappen werden abgerundet, 3 und 4 Rappen aufgerundet. Die Differenz steht als eigene Zeile Rundung auf 5 Rappen im Editor und auf dem PDF (ohne MWST mit Total Positionen darüber); der QR-Zahlteil enthält den gerundeten Betrag, die Steuer je Satz bleibt unverändert. Mit Buchhaltung bucht hocX die Differenz auf das Ertragskonto «Rundungsdifferenzen» (Nummer 480 oder die nächste freie), das beim ersten Mal angelegt wird; ohne Buchhaltung teilt hocX jede Zahlung anteilig auch auf dieses Konto auf. Bereits ausgestellte Rechnungen bleiben, wie sie sind.\nZahlungen ohne Buchhaltung fortlaufend aufgeteilt. Ohne Buchhaltung teilt hocX jede Zahlung so auf Ertragskonten, Steuerkonto und «Rundungsdifferenzen» auf, dass die Summe aller Zahlungen immer im Verhältnis der Rechnung steht. Machst du im Bankabgleich eine Zahlung rückgängig, die nicht die letzte war, bucht hocX zusätzlich eine Neuaufteilung (Summe 0, das Geldkonto ändert sich nicht). Ist die Rechnung ganz bezahlt, entsprechen Ertrag, Steuer und Rundung genau der Rechnung. Der tägliche Prüflauf meldet Abweichungen.\nPDF und QR-Zah",
    "part": 2
   },
   {
@@ -2905,11 +2905,20 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "text": "lteil. Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, die Rundung auf 5 Rappen, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das gerundete Total inkl. MWST.\nBuchungen. Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Teilzahlungen und Teilgutschriften rechnet hocX fortlaufend: Ist die Rechnung ganz beglichen, entspricht die gebuchte Steuer genau der Steuer der Rechnung. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Di",
    "part": 3
   },
   {
-   "id": "finanzen#beitraege#50",
+   "id": "finanzen#mwst#50",
+   "page": "benutzer/finanzen/",
+   "anchor": "mwst",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Mehrwertsteuer",
+   "text": "e Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "part": 4
+  },
+  {
+   "id": "finanzen#beitraege#51",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2918,7 +2927,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#51",
+   "id": "finanzen#beitraege#52",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2927,7 +2936,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#52",
+   "id": "finanzen#beitraege#53",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -2936,7 +2945,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#53",
+   "id": "finanzen#bankabgleich#54",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -2945,7 +2954,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#54",
+   "id": "finanzen#erinnerungen#55",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -2954,7 +2963,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#55",
+   "id": "finanzen#kassenuebergabe#56",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -2963,7 +2972,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#56",
+   "id": "finanzen#zahlungsauftraege#57",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -2972,7 +2981,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#57",
+   "id": "finanzen#zahlungsauftraege#58",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

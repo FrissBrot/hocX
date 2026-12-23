@@ -237,8 +237,9 @@ def resolve_line_codes(db: Session, book: FinanceBook, codes: list[str | None]) 
 
 def apply_to_invoice(db: Session, invoice: Invoice, book: FinanceBook, lines: list[InvoiceLine], on_date: date) -> None:
     """Rechnet die Beträge einer Rechnung im Entwurf neu (beim Speichern mit dem geplanten Datum, beim Ausstellen
-    mit dem Rechnungsdatum). Buch ohne MWST: Total = Summe der Positionen, alle MWST-Felder leer (Verhalten wie
-    vor 1.19). Buch mit MWST: Satz je Position aus dem Code (am Datum gültig), Aufstellung je Satz, Total brutto."""
+    mit dem Rechnungsdatum). Buch ohne MWST: Total = Summe der Positionen + Rundung auf 5 Rappen, MWST-Felder leer.
+    Buch mit MWST: Satz je Position aus dem Code (am Leistungs- bzw. Rechnungsdatum gültig), Aufstellung je Satz,
+    Total = Netto + Steuer + Rundung auf 5 Rappen."""
     amounts = [int(line.amount_rappen) for line in lines]
     if not book.vat_enabled:
         # Buch inzwischen ohne MWST (Entwurf von früher): gewählte Sätze fallen weg, Preise bleiben (netto = total)
@@ -252,9 +253,13 @@ def apply_to_invoice(db: Session, invoice: Invoice, book: FinanceBook, lines: li
             invoice.net_rappen = None
             invoice.vat_rappen = None
             invoice.vat_breakdown = None
-        invoice.payable_rounding_rappen = None
-        invoice.rounding_account_id = None
-        invoice.total_rappen = invoice_math.invoice_total_rappen(amounts)
+        # Zahlbetrag auf 5 Rappen auch ohne MWST (Entscheid 23.12.2026, 1.19 MW3): Summe der Positionen + Rundung
+        lines_total = invoice_math.invoice_total_rappen(amounts)
+        rounding = invoice_math.payable_rounding_rappen(lines_total) if lines_total >= 0 else 0
+        invoice.payable_rounding_rappen = rounding
+        if rounding == 0:
+            invoice.rounding_account_id = None
+        invoice.total_rappen = lines_total + rounding
         return
     # Massgebend für den Satz ist der Zeitpunkt der Leistung (Art. 115 MWSTG, Entscheid 23.12.2026): das
     # Leistungsdatum der Rechnung, ohne Angabe das (geplante) Rechnungsdatum.
@@ -461,61 +466,112 @@ class VatIntegrityError(RuntimeError):
 
 
 def check_tenant(db: Session, tenant_id: int) -> int:
-    """Zählt Abweichungen der ausgestellten MWST-Rechnungen eines Mandanten (Soll 0), unabhängig vom Ausstellweg:
+    """Zählt Abweichungen der ausgestellten MWST- bzw. gerundeten Rechnungen eines Mandanten (Soll 0):
 
-    1. Aufstellung neu gerechnet aus den eingefrorenen Positionen (``invoice_math.vat_breakdown``) = gespeicherte
-       Aufstellung, Netto, Steuer und Total;
-    2. Zahlbetrag = Netto + Steuer + Rundung auf 5 Rappen (ab 2060), Aufteilung jeder Gutschrift auf die Sätze;
+    1. MWST: Aufstellung neu gerechnet aus den eingefrorenen Positionen (``invoice_math.vat_breakdown``) =
+       gespeicherte Aufstellung, Netto und Steuer; ohne MWST: Netto = Summe der Positionen;
+    2. Zahlbetrag = Netto + Steuer + Rundung auf 5 Rappen (Rundung neu gerechnet; NULL = Altbestand ohne Rundung),
+       Aufteilung jeder Gutschrift auf die Sätze;
     3. Ausstellungs-Buchung (doppelte Buchhaltung): Debitoren Soll = Total, Steuerkonto Haben = Steuer, Rundungskonto
-       = Rundung, Ertrag Haben = Netto, Steuer- und Rundungszeile ohne Projekt/Termin."""
-    from app.models.entities import LedgerLine
-
+       = Rundung, Ertrag Haben = Netto, Steuer- und Rundungszeile ohne Projekt/Termin;
+    4. Kassenbuch (1.19 MW3): Summe der gebuchten Aufteilungen aller Zahlungen = Sollwert des beglichenen Betrags
+       (fortlaufend; voll bezahlt = genau die Rechnung), jede Aufteilung = Summe ihrer Zahlung = ihre Buchungen."""
     failures = 0
     invoices = list(db.scalars(
-        select(Invoice).where(Invoice.tenant_id == tenant_id, Invoice.vat_number.is_not(None), Invoice.status != "draft")
+        select(Invoice).where(
+            Invoice.tenant_id == tenant_id, Invoice.status != "draft",
+            (Invoice.vat_number.is_not(None)) | (Invoice.payable_rounding_rappen.is_not(None)),
+        )
     ))
+    books: dict[int, FinanceBook] = {}
     for invoice in invoices:
-        lines = list(db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == invoice.id)))
+        if invoice.book_id not in books:
+            books[invoice.book_id] = db.get(FinanceBook, invoice.book_id)
         try:
-            summary = invoice_math.vat_breakdown(
-                [(int(line.amount_rappen), line.vat_rate_bp) for line in lines], int(invoice.vat_rounding_rappen or 0)
-            )
-        except (TypeError, ValueError):
+            ok = _invoice_consistent(db, invoice, books[invoice.book_id])
+        except (TypeError, ValueError, KeyError):
+            ok = False
+        if not ok:
             failures += 1
-            continue
-        # Zahlbetrag (2060): netto + steuer, auf 5 Rappen gerundet; Altbestand vor 2060 ohne Rundung (NULL)
-        rounding = invoice.payable_rounding_rappen
-        expected_total = summary["total_rappen"] + (rounding or 0)
+    return failures
+
+
+def _invoice_consistent(db: Session, invoice: Invoice, book: FinanceBook | None) -> bool:
+    from app.models.entities import LedgerLine
+
+    lines = list(db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == invoice.id)))
+    rounding = invoice.payable_rounding_rappen
+    if invoice.vat_number is not None:
+        summary = invoice_math.vat_breakdown(
+            [(int(line.amount_rappen), line.vat_rate_bp) for line in lines], int(invoice.vat_rounding_rappen or 0)
+        )
         if (summary["groups"] != invoice.vat_breakdown or summary["net_rappen"] != invoice.net_rappen
-                or summary["vat_rappen"] != invoice.vat_rappen or expected_total != invoice.total_rappen
-                or (rounding is not None and rounding != invoice_math.payable_rounding_rappen(summary["total_rappen"]))):
-            failures += 1
-            continue
+                or summary["vat_rappen"] != invoice.vat_rappen):
+            return False
+        net, vat = summary["net_rappen"], summary["vat_rappen"]
         if not _credits_consistent(db, invoice):
-            failures += 1
-            continue
-        if invoice.ledger_entry_id is None:
-            continue
+            return False
+    else:
+        net, vat = sum(int(line.amount_rappen) for line in lines), 0
+    if net + vat + (rounding or 0) != invoice.total_rappen:
+        return False
+    if rounding is not None and rounding != invoice_math.payable_rounding_rappen(net + vat):
+        return False
+    if invoice.ledger_entry_id is not None:
         rows = db.execute(
             select(LedgerLine.ledger_account_id, LedgerLine.debit_rappen, LedgerLine.credit_rappen, LedgerLine.project_id,
                    LedgerLine.event_id, LedgerAccount.template_key, LedgerAccount.kind)
             .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
-            .where(LedgerLine.entry_id == invoice.ledger_entry_id, LedgerLine.tenant_id == tenant_id)
+            .where(LedgerLine.entry_id == invoice.ledger_entry_id, LedgerLine.tenant_id == invoice.tenant_id)
         ).all()
+        special = {invoice.vat_account_id, invoice.rounding_account_id} - {None}
         receivables = sum(int(r.debit_rappen) - int(r.credit_rappen) for r in rows if r.template_key == "receivables")
-        tax_rows = [r for r in rows if r.ledger_account_id == invoice.vat_account_id]
+        tax_rows = [r for r in rows if invoice.vat_account_id is not None and r.ledger_account_id == invoice.vat_account_id]
         tax = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in tax_rows)
         rounding_rows = [r for r in rows if invoice.rounding_account_id is not None
                          and r.ledger_account_id == invoice.rounding_account_id]
         booked_rounding = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in rounding_rows)
         income = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in rows
-                     if r.ledger_account_id not in (invoice.vat_account_id, invoice.rounding_account_id)
-                     and r.template_key != "receivables")
-        if (receivables != invoice.total_rappen or tax != invoice.vat_rappen or income != invoice.net_rappen
+                     if r.ledger_account_id not in special and r.template_key != "receivables")
+        if (receivables != invoice.total_rappen or tax != vat or income != net
                 or booked_rounding != int(rounding or 0)
                 or any(r.project_id is not None or r.event_id is not None for r in tax_rows + rounding_rows)):
-            failures += 1
-    return failures
+            return False
+    if book is not None and book.method == "cashbook" and rounding is not None:
+        return _cashbook_consistent(db, invoice)
+    return True
+
+
+def _cashbook_consistent(db: Session, invoice: Invoice) -> bool:
+    """Fortlaufende Aufteilung im Kassenbuch: gebucht = Sollwert; jede gespeicherte Aufteilung = ihre Buchungen."""
+    from app.models.entities import FinanceTransaction
+    from app.services import invoice_service
+
+    splits = invoice_service.payment_splits(db, invoice)
+    booked = invoice_service._empty_split()
+    settled = 0
+    for payment, split in splits:
+        if invoice_service.split_total(split) != int(payment.amount_rappen):
+            return False
+        if payment.transaction_ids:
+            txs = list(db.scalars(select(FinanceTransaction).where(FinanceTransaction.id.in_(payment.transaction_ids))))
+            if len(txs) != len(set(payment.transaction_ids)):
+                return False
+            actual = invoice_service._empty_split()
+            for tx in txs:
+                rappen = int((tx.amount * 100).to_integral_value())
+                if tx.category_id == invoice.vat_account_id:
+                    actual["vat_rappen"] += rappen
+                elif tx.category_id == invoice.rounding_account_id:
+                    actual["rounding_rappen"] += rappen
+                else:
+                    actual["income"][tx.category_id] = actual["income"].get(tx.category_id, 0) + rappen
+            if not invoice_service.split_is_zero(invoice_service.split_minus(actual, split)):
+                return False
+        booked = invoice_service.split_plus(booked, split)
+        settled += int(payment.amount_rappen)
+    target = invoice_service.cashbook_target(db, invoice, settled)
+    return invoice_service.split_is_zero(invoice_service.split_minus(booked, target))
 
 
 def _credits_consistent(db: Session, invoice: Invoice) -> bool:
@@ -550,7 +606,9 @@ def run_consistency_job(db: Session) -> dict[str, int]:
     from app.core.tenant_scope import tenant_scope
 
     stats = {"tenants": 0, "invoices_failed": 0, "failed": 0}
-    tenant_ids = sorted(set(db.scalars(select(Invoice.tenant_id).where(Invoice.vat_number.is_not(None)).distinct())))
+    tenant_ids = sorted(set(db.scalars(select(Invoice.tenant_id).where(
+        (Invoice.vat_number.is_not(None)) | (Invoice.payable_rounding_rappen.is_not(None))
+    ).distinct())))
     db.rollback()
     affected = 0
     for tenant_id in tenant_ids:
@@ -569,7 +627,7 @@ def run_consistency_job(db: Session) -> dict[str, int]:
             affected += 1
     if stats["invoices_failed"] or stats["failed"]:
         raise VatIntegrityError(
-            f"MWST-Ausweis: {stats['invoices_failed']} Abweichungen in {affected} Organisation(en), "
+            f"MWST-Ausweis/Rundung: {stats['invoices_failed']} Abweichungen in {affected} Organisation(en), "
             f"{stats['failed']} Prüfung(en) fehlgeschlagen - nichts korrigiert"
         )
     return stats

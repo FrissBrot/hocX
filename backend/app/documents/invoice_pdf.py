@@ -51,16 +51,20 @@ _SLIP_LABELS = {
 _LETTER_TEXTS = {
     "de": {"title": "Rechnung", "description": "Beschreibung", "quantity": "Menge", "unit": "Einzelpreis",
            "amount": "Betrag", "total": "Total", "invoice_date": "Rechnungsdatum", "due": "Fällig bis",
-           "service_date": "Leistungsdatum"},
+           "service_date": "Leistungsdatum",
+           "lines_total": "Total Positionen", "rounding": "Rundung auf 5 Rappen"},
     "en": {"title": "Invoice", "description": "Description", "quantity": "Qty", "unit": "Unit price",
            "amount": "Amount", "total": "Total", "invoice_date": "Invoice date", "due": "Due by",
-           "service_date": "Date of supply"},
+           "service_date": "Date of supply",
+           "lines_total": "Total of items", "rounding": "Rounding to 5 centimes"},
     "fr": {"title": "Facture", "description": "Description", "quantity": "Qté", "unit": "Prix unitaire",
            "amount": "Montant", "total": "Total", "invoice_date": "Date de facture", "due": "Échéance",
-           "service_date": "Date de la prestation"},
+           "service_date": "Date de la prestation",
+           "lines_total": "Total des positions", "rounding": "Arrondi à 5 centimes"},
     "it": {"title": "Fattura", "description": "Descrizione", "quantity": "Qtà", "unit": "Prezzo unitario",
            "amount": "Importo", "total": "Totale", "invoice_date": "Data fattura", "due": "Scadenza",
-           "service_date": "Data della prestazione"},
+           "service_date": "Data della prestazione",
+           "lines_total": "Totale posizioni", "rounding": "Arrotondamento a 5 centesimi"},
 }
 
 
@@ -253,6 +257,12 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
             "total": _amount_display(invoice.total_rappen),
             "message": invoice.message or "",
             **({"vat": vat} if vat is not None else {}),
+            # Rundung auf 5 Rappen ohne MWST (1.19 MW3): Zwischentotal und Rundungszeile vor dem Total
+            **({"rounding": {
+                "lines_label": texts["lines_total"],
+                "lines_total": _amount_display(int(invoice.total_rappen) - int(invoice.payable_rounding_rappen)),
+                "label": texts["rounding"], "amount": _signed_amount_display(int(invoice.payable_rounding_rappen)),
+            }} if vat is None and invoice.payable_rounding_rappen else {}),
         },
     }
 

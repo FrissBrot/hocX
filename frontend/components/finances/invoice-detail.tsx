@@ -326,6 +326,12 @@ export function InvoiceDetail({
                 </tr>
               ) : null}
             </>
+          ) : invoice.payable_rounding_rappen ? (
+            // Ohne MWST (1.19): Rundung auf 5 Rappen
+            <tr>
+              <td colSpan={3}>{t("invoices.vat.payableRounding")}</td>
+              <td className="num num-end">{money(invoice.payable_rounding_rappen)}</td>
+            </tr>
           ) : null}
           <tr className="finance-report-total">
             <td colSpan={vat ? 4 : 3}>{vat ? t("invoices.vat.grossTotal") : t("invoices.total")}</td>

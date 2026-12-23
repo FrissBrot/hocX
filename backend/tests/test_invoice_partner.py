@@ -19,6 +19,7 @@ Nur erfundene Testdaten (SIX-Beispielnamen). Läuft in der äusseren Testtransak
 """
 from __future__ import annotations
 
+import uuid
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 
@@ -711,11 +712,14 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
     Adresse, Soll = Haben je Buchung, Debitoren = offener Betrag (doppelt), im Kassenbuch je Ertragskonto
     genau die unabhängig berechnete Grösster-Rest-Aufteilung jeder Zahlung; nie Überzahlung."""
     amounts = [(q * u + 50) // 100 for q, u, _ in lines]
-    expected_total = sum(amounts)
+    lines_total = sum(amounts)
+    # Zahlbetrag auf 5 Rappen (1.19 MW3, alle Rechnungen): unabhängig, Hälfte kann nicht vorkommen
+    expected_total = (lines_total + 2) // 5 * 5
+    expected_rounding = expected_total - lines_total
     if expected_total <= 0:
         return
     _counter["n"] += 1
-    tenant, bank, book, admin = _org(db, f"Prop {_counter['n']}", method=method)
+    tenant, bank, book, admin = _org(db, f"Prop {_counter['n']} {uuid.uuid4().hex[:8]}", method=method)
     line_writes = [sch.InvoiceLineWrite(description=f"P{i}", quantity=q / 100, unit_rappen=u, income_account_id=_income_pid(db, book.id, key))
                    for i, (q, u, key) in enumerate(lines)]
     recipient: dict = {}
@@ -724,7 +728,7 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
     elif way == "partner_org":
         recipient["recipient_partner_id"] = _org_partner(db, tenant.id).public_id
     elif way == "member":
-        recipient["recipient_user_id"] = make_app_user(db, email=f"prop-{_counter['n']}@example.com", tenant_id=tenant.id, role_code="reader").public_id
+        recipient["recipient_user_id"] = make_app_user(db, email=f"prop-{_counter['n']}-{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant.id, role_code="reader").public_id
     else:
         recipient["third_party"] = sch.ThirdPartyRecipient(name="Pia Muster", street="Grosse Marktgasse", building_number="28",
                                                            postal_code="9400", town="Rorschach")
@@ -749,10 +753,14 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
         invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=TODAY,
                                     finance_account_public_id=_bank_public(db, bank.id))
         paid += amount
-        if method == "cashbook":
-            keys = list(weights)
-            for key, share in zip(keys, _independent_split(amount, [weights[k] for k in keys])):
-                expected_per_account[key] += share
+    if method == "cashbook":
+        # Fortlaufende Aufteilung (1.19 MW3): Rundungsanteil = kaufmännisch(bezahlt × Rundung / Total), der Rest
+        # kumuliert über die Ertragskonten (unabhängige Grösster-Rest-Aufteilung des Gesamtbetrags)
+        magnitude = (2 * paid * abs(expected_rounding) + expected_total) // (2 * expected_total)
+        expected_rounding_share = magnitude if expected_rounding >= 0 else -magnitude
+        keys = list(weights)
+        for key, share in zip(keys, _independent_split(paid - expected_rounding_share, [weights[k] for k in keys])):
+            expected_per_account[key] += share
     _immediate(db)
     assert invoice.paid_rappen == paid
     assert invoice.status == ("paid" if paid == expected_total else "partially_paid" if paid else "issued")
@@ -766,4 +774,8 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
             booked = sum(int(round(a * 100)) for (a,) in db.execute(
                 select(FinanceTransaction.amount).where(FinanceTransaction.account_id == bank.id, FinanceTransaction.category_id == category)))
             assert booked == expected, key
+        if invoice.rounding_account_id is not None:
+            booked_rounding = sum(int(round(a * 100)) for (a,) in db.execute(
+                select(FinanceTransaction.amount).where(FinanceTransaction.category_id == invoice.rounding_account_id)))
+            assert booked_rounding == expected_rounding_share
     assert db.scalar(select(func.count()).select_from(Invoice).where(Invoice.tenant_id == tenant.id)) == 1

@@ -40,6 +40,7 @@ export function InvoiceA4Preview({
   referencePlaceholder,
   currency,
   totalRappen,
+  roundingRappen = 0,
   lines,
   hasIban,
 }: {
@@ -59,6 +60,8 @@ export function InvoiceA4Preview({
   currency: string;
   /** Total (bei MWST brutto vom Server); null = noch nicht berechnet (Anzeige «–»). */
   totalRappen: number | null;
+  /** Rundung des Zahlbetrags auf 5 Rappen (1.19); 0 = keine Zeile. */
+  roundingRappen?: number;
   lines: A4Line[];
   hasIban: boolean;
 }) {
@@ -167,6 +170,12 @@ export function InvoiceA4Preview({
             ))}
           </tbody>
           <tfoot>
+            {roundingRappen ? (
+              <tr>
+                <td colSpan={2}>{t("vat.payableRounding")}</td>
+                <td className="num num-end">{money(roundingRappen)}</td>
+              </tr>
+            ) : null}
             <tr>
               <td colSpan={2}>{t("total")}</td>
               <td className="num num-end">{money(totalRappen)}</td>
