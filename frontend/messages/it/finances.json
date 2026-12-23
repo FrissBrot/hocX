@@ -1481,7 +1481,7 @@
       "rounding": "Arrotondare l’imposta a",
       "rounding1": "1 centesimo",
       "rounding5": "5 centesimi",
-      "roundingHelp": "L’imposta per aliquota viene arrotondata commercialmente. L’importo da pagare è netto più imposta, arrotondato a 5 centesimi.",
+      "roundingHelp": "L’imposta per aliquota viene arrotondata commercialmente. L’importo da pagare di ogni fattura è netto più imposta, arrotondato a 5 centesimi.",
       "rates": "Aliquote d’imposta",
       "ratesHelp": "Un cambio d’aliquota è una nuova riga con la stessa designazione e una nuova data «Valida dal». Le fatture emesse mantengono la loro aliquota.",
       "noRates": "Nessuna aliquota registrata.",
@@ -1509,7 +1509,9 @@
       "colNetAmount": "Importo IVA esclusa",
       "numberOnInvoice": "Numero IVA sulla fattura: {number}",
       "numberPlaceholder": "CHE-123.456.789 IVA",
-      "payableRounding": "Arrotondamento a 5 centesimi"
+      "payableRounding": "Arrotondamento a 5 centesimi",
+      "rateOptionNone": "{label} – nessuna aliquota a questa data",
+      "rateDateHint": "Aliquota determinante al {date} (data della prestazione, altrimenti data della fattura)."
     },
     "serviceDate": "Data della prestazione",
     "serviceDateHint": "Facoltativo. Appare sulla fattura se indicato.",
@@ -1546,7 +1548,8 @@
       "rules": "Le fatture contano secondo la data della fattura, note di credito e annullamenti secondo la loro data (dedotti). Gli arrotondamenti a 5 centesimi non sono cifra d’affari.",
       "noFiling": "hocX indica l’IVA ma non allestisce un rendiconto per l’amministrazione fiscale.",
       "loadFailed": "Non è stato possibile caricare la valutazione IVA."
-    }
+    },
+    "linesTotal": "Totale posizioni"
   },
   "myInvoices": {
     "title": "Le mie fatture",

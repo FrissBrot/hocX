@@ -1481,7 +1481,7 @@
       "rounding": "Arrondir l’impôt à",
       "rounding1": "1 centime",
       "rounding5": "5 centimes",
-      "roundingHelp": "L’impôt par taux est arrondi commercialement. Le montant à payer correspond au net plus l’impôt, arrondi à 5 centimes.",
+      "roundingHelp": "L’impôt par taux est arrondi commercialement. Le montant à payer de chaque facture correspond au net plus l’impôt, arrondi à 5 centimes.",
       "rates": "Taux d’impôt",
       "ratesHelp": "Un changement de taux est une nouvelle ligne avec la même désignation et une nouvelle date « Valable dès ». Les factures émises gardent leur taux.",
       "noRates": "Aucun taux d’impôt saisi.",
@@ -1509,7 +1509,9 @@
       "colNetAmount": "Montant hors TVA",
       "numberOnInvoice": "Numéro TVA sur la facture : {number}",
       "numberPlaceholder": "CHE-123.456.789 TVA",
-      "payableRounding": "Arrondi à 5 centimes"
+      "payableRounding": "Arrondi à 5 centimes",
+      "rateOptionNone": "{label} – aucun taux à cette date",
+      "rateDateHint": "Taux déterminant au {date} (date de la prestation, sinon date de la facture)."
     },
     "serviceDate": "Date de la prestation",
     "serviceDateHint": "Facultatif. Figure sur la facture si renseigné.",
@@ -1546,7 +1548,8 @@
       "rules": "Les factures comptent selon la date de facture, les notes de crédit et annulations selon leur date (déduites). Les arrondis à 5 centimes ne sont pas du chiffre d’affaires.",
       "noFiling": "hocX indique la TVA mais n’établit pas de décompte pour l’administration fiscale.",
       "loadFailed": "L’évaluation TVA n’a pas pu être chargée."
-    }
+    },
+    "linesTotal": "Total des positions"
   },
   "myInvoices": {
     "title": "Mes factures",

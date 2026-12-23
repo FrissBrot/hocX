@@ -3527,6 +3527,11 @@ class InvoicePayment(Base):
     payable_rounding_rappen: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Kassenbuch (1.19 MW3, 2080): gebuchte Aufteilung {"income": [{"account_id", "rappen"}], "vat_rappen",
+    # "rounding_rappen"} (Summe = amount_rappen, Trigger hocx_invoice_payment_split_check) und alle Buchungen der Zahlung
+    # bzw. der Rückbuchung inkl. Neuaufteilung. Danach fest. NULL = doppelte Buchhaltung, Gutschrift oder Altbestand.
+    booked_split: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    transaction_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
 
 
 class InvoiceDelivery(Base):

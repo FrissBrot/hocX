@@ -177,6 +177,20 @@
       ..data.letter.lines.map(r => (r.description, r.quantity, r.unit, r.amount)).flatten(),
     )
     #v(2mm)
+    // Rundung auf 5 Rappen (1.19 MW3): Zwischentotal und Rundungszeile, nur wenn gerundet wurde
+    #let rounding = data.letter.at("rounding", default: none)
+    #if rounding != none [
+      #align(right)[
+        #table(
+          columns: (auto, auto),
+          align: (right, right),
+          stroke: none,
+          inset: (x: 3pt, y: 2pt),
+          rounding.lines_label, [#data.currency #rounding.lines_total],
+          rounding.label, [#data.currency #rounding.amount],
+        )
+      ]
+    ]
     #align(right)[
       #text(weight: "bold")[#data.letter.headings.total: #data.currency #data.letter.total]
     ]

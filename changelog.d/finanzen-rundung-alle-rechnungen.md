@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Rechnungen: Zahlbetrag immer auf 5 Rappen, Zahlungen fortlaufend aufgeteilt.** Neu wird der Zahlbetrag jeder Rechnung kaufmännisch auf 5 Rappen gerundet, auch ohne MWST: Zeile **Rundung auf 5 Rappen** im Editor, in der Rechnung und auf dem PDF, QR-Zahlteil mit dem gerundeten Betrag, Buchung auf «Rundungsdifferenzen» (auch bei Gutschrift und Storno). Bereits ausgestellte Rechnungen bleiben unverändert. Ohne Buchhaltung teilt hocX Zahlungen fortlaufend auf Ertrag, Steuer und Rundung auf; wird im Bankabgleich eine frühere Zahlung rückgängig gemacht, bucht hocX eine Neuaufteilung, so dass nach voller Zahlung alles genau der Rechnung entspricht. Der tägliche Prüflauf erkennt Abweichungen. Im Rechnungs-Editor zeigt die Auswahl des MWST-Satzes sofort den Satz zum gewählten Leistungsdatum.
