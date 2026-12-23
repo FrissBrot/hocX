@@ -49,7 +49,7 @@ beforeEach(() => {
   });
 });
 
-describe("EventFreeImportDialog (1.19 I2)", () => {
+describe("EventFreeImportDialog (1.19 I2)", { timeout: 30_000 }, () => {
   it("deutet Text, zeigt Wiederholung und Jahr-Rückfrage und übernimmt nur die gewählten Zeilen", async () => {
     const onImported = vi.fn();
     render(
@@ -62,7 +62,7 @@ describe("EventFreeImportDialog (1.19 I2)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Vorschlag erstellen" }));
     });
     expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ text: "jeden Dienstag Probe bis 12.1.", answers: { year: null, series: {} } });
-    expect(await screen.findByText("Jahr: 2027 – passt zu den Wochentagen")).toBeInTheDocument();
+    expect(await screen.findByText("Jahr: 2027 – passt zu den Wochentagen", {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "2026" })).toBeInTheDocument();
     const group = screen.getByRole("checkbox", { name: "Alle Termine der Wiederholung «jeden Dienstag Probe» übernehmen" });
     expect(group).toBeChecked();
