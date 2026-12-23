@@ -2948,6 +2948,26 @@
         "participants.read"
       ]
     },
+    "POST /api/events/import-free/analyze-file": {
+      "handler": "events.analyze_free_events_file",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
+      ]
+    },
+    "POST /api/events/import-free/analyze-text": {
+      "handler": "events.analyze_free_events_text",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
+      ]
+    },
     "POST /api/events/import-rows": {
       "handler": "events.import_events_rows",
       "requires": [

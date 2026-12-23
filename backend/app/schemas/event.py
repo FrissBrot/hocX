@@ -292,6 +292,11 @@ class EventImportPreviewRow(BaseModel):
     tag_new: bool = False
     # Schlüssel der Entscheidung (EventImportPreview.new_tags[].key)
     tag_key: str | None = None
+    # Freie Liste (1.19 I2, event_free_import.py): Zeile/Text der Quelle, Wiederholung, Gründe für «unsicher»
+    source_row: int | None = None
+    raw: str | None = None
+    series_id: str | None = None
+    notes: list[EventImportWarning] = []
 
 
 class EventImportNewTag(BaseModel):
@@ -310,6 +315,55 @@ class EventImportPreview(BaseModel):
     new_tags: list[EventImportNewTag] = []
     # Bestehende Tags (Auswahl «Zuordnen zu …»), nur aus Terminen, die die Person sieht
     known_tags: list[str] = []
+
+
+class EventFreeImportSeries(BaseModel):
+    id: str
+    label: str
+    source_row: int
+    weekday: int | None = None
+    interval_weeks: int
+    nth: int | None = None
+    start: date | None = None
+    end: date | None = None
+    count: int = 0
+    # missing_start | missing_end | end_before_start | too_many
+    problem: str | None = None
+    has_exception: bool = False
+
+
+class EventFreeImportQuestion(BaseModel):
+    # year (options) | series (series_id, problem)
+    kind: str
+    options: list[int] = []
+    rows: int | None = None
+    series_id: str | None = None
+    problem: str | None = None
+    max: int | None = None
+
+
+class EventFreeImportColumn(BaseModel):
+    index: int
+    header: str
+    role: str
+
+
+class EventFreeImportAnalysis(BaseModel):
+    """Vorschlag aus einer freien Liste (1.19 I2): Ergebnistabelle (für POST /events/import-rows), Vorschau
+    wie beim Datei-Import und die Annahmen und Rückfragen der Deutung. Nichts ist angelegt."""
+
+    headers: list[str]
+    rows: list[list[str]]
+    column_map: dict[str, str]
+    preview: EventImportPreview
+    year: int | None = None
+    # heading | weekday | next | answer | question
+    year_source: str | None = None
+    assumptions: list[EventImportWarning] = []
+    questions: list[EventFreeImportQuestion] = []
+    series: list[EventFreeImportSeries] = []
+    columns: list[EventFreeImportColumn] = []
+    ignored_rows: int = 0
 
 
 class EventImportResult(BaseModel):

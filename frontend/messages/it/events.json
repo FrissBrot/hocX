@@ -638,5 +638,66 @@
       "back": "Annulla",
       "action": "{count, plural, one {Elimina # evento} other {Elimina # eventi}}"
     }
+  },
+  "freeImport": {
+    "hint": "Un elenco senza il modello hocX, p. es. un programma annuale o il testo di un messaggio?",
+    "open": "Interpretare un elenco libero",
+    "title": "Riprendere eventi da un elenco",
+    "description": "Incolla un testo o scegli un file Excel, CSV o di testo. hocX riconosce data, ora, luogo e ripetizioni e mostra una proposta.",
+    "localNote": "hocX legge l'elenco qui, senza IA. Nulla viene creato prima della tua conferma.",
+    "tabs": {
+      "text": "Incolla testo",
+      "file": "File"
+    },
+    "textLabel": "Elenco di eventi",
+    "textPlaceholder": "sabato 14 marzo Natale nel bosco 14–17 sala parrocchiale\nogni martedì 19–21 prova fino al 30.6.",
+    "textHelp": "Una riga per evento. Nomi dei mesi, «sab 14.3.», «dalle 14 alle 17» e «ogni martedì fino al …» vengono riconosciuti.",
+    "analyze": "Crea proposta",
+    "analyzing": "Lettura …",
+    "fileTitle": "Excel, CSV o testo",
+    "fileHelp": "Anche senza nomi di colonna corrispondenti, con righe di titolo e intestazioni dei mesi.",
+    "analyzeFailed": "Non è stato possibile leggere l'elenco.",
+    "pastedText": "Testo incollato",
+    "recognized": "{count, plural, one {# evento riconosciuto} other {# eventi riconosciuti}}",
+    "otherInput": "Altro elenco",
+    "questions": {
+      "yearTitle": "Quale anno?",
+      "year": "Quale anno? {count, plural, one {Un evento non ha} other {# eventi non hanno}} l'anno, e la prossima occorrenza è stata poco fa."
+    },
+    "series": {
+      "title": "Ripetizione",
+      "badge": "Ripetizione",
+      "count": "{count, plural, one {# evento} other {# eventi}}",
+      "start": "Dal",
+      "end": "Fino al",
+      "apply": "Crea eventi",
+      "selectAll": "Riprendi tutti gli eventi della ripetizione «{label}»",
+      "problem": {
+        "missing_start": "Da quando vale la ripetizione? Indica inizio e fine.",
+        "missing_end": "Fino a quando vale la ripetizione? Indica la fine – hocX non la indovina.",
+        "end_before_start": "La fine è prima dell'inizio.",
+        "too_many": "Sarebbero più di {max} eventi. Scegli una fine anteriore."
+      }
+    },
+    "year": {
+      "heading": "Anno: {year} – dal titolo",
+      "weekday": "Anno: {year} – corrisponde ai giorni della settimana",
+      "next": "Anno: {year} – presunto (prossima occorrenza)",
+      "answer": "Anno: {year} – scelto",
+      "question": "Anno: {year}",
+      "change": "Cambia anno"
+    },
+    "empty": "Nessun evento riconosciuto. C'è una data in ogni riga?",
+    "selectRow": "Riprendi la riga {row}: {title}",
+    "allDay": "tutto il giorno",
+    "notes": {
+      "yearOpen": "Anno aperto",
+      "weekdayMismatch": "Il giorno della settimana non corrisponde alla data",
+      "weekdayAmbiguous": "Giorno della settimana ambiguo",
+      "dateOrTime": "Data o ora?",
+      "dateFarAway": "Data lontana – controlla l'anno",
+      "overnight": "Termina il giorno dopo",
+      "seriesException": "Controlla le eccezioni della ripetizione"
+    }
   }
 }

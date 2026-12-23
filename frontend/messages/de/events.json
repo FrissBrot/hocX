@@ -638,5 +638,66 @@
       "back": "Abbrechen",
       "action": "{count, plural, one {# Termin löschen} other {# Termine löschen}}"
     }
+  },
+  "freeImport": {
+    "hint": "Liste ohne hocX-Vorlage, z. B. ein Jahresprogramm oder Text aus einer Nachricht?",
+    "open": "Liste frei deuten",
+    "title": "Termine aus einer Liste übernehmen",
+    "description": "Text einfügen oder eine Excel-, CSV- oder Textdatei wählen. hocX erkennt Datum, Uhrzeit, Ort und Wiederholungen und zeigt einen Vorschlag.",
+    "localNote": "hocX liest die Liste hier, ohne KI. Angelegt wird erst nach deiner Bestätigung.",
+    "tabs": {
+      "text": "Text einfügen",
+      "file": "Datei"
+    },
+    "textLabel": "Terminliste",
+    "textPlaceholder": "Sa 14.3. Waldweihnacht 14–17 Uhr Pfarreiheim\njeden Dienstag 19–21 Uhr Probe bis 30.6.",
+    "textHelp": "Eine Zeile je Termin. Monatsnamen, «Sa 14.3.», «14–17 Uhr» und «jeden Dienstag bis …» werden erkannt.",
+    "analyze": "Vorschlag erstellen",
+    "analyzing": "Wird gelesen …",
+    "fileTitle": "Excel, CSV oder Text",
+    "fileHelp": "Auch ohne passende Spaltennamen, mit Titelzeilen und Monats-Überschriften.",
+    "analyzeFailed": "Die Liste konnte nicht gelesen werden.",
+    "pastedText": "Eingefügter Text",
+    "recognized": "{count, plural, one {# Termin erkannt} other {# Termine erkannt}}",
+    "otherInput": "Andere Liste",
+    "questions": {
+      "yearTitle": "Welches Jahr?",
+      "year": "Welches Jahr? {count, plural, one {Ein Termin hat} other {# Termine haben}} kein Jahr, und das nächste Vorkommen war erst vor Kurzem."
+    },
+    "series": {
+      "title": "Wiederholung",
+      "badge": "Wiederholung",
+      "count": "{count, plural, one {# Termin} other {# Termine}}",
+      "start": "Ab",
+      "end": "Bis",
+      "apply": "Termine erzeugen",
+      "selectAll": "Alle Termine der Wiederholung «{label}» übernehmen",
+      "problem": {
+        "missing_start": "Ab wann gilt die Wiederholung? Bitte Beginn und Ende angeben.",
+        "missing_end": "Bis wann gilt die Wiederholung? Bitte das Ende angeben – hocX rät es nicht.",
+        "end_before_start": "Das Ende liegt vor dem Beginn.",
+        "too_many": "Das wären mehr als {max} Termine. Bitte ein früheres Ende wählen."
+      }
+    },
+    "year": {
+      "heading": "Jahr: {year} – aus der Überschrift",
+      "weekday": "Jahr: {year} – passt zu den Wochentagen",
+      "next": "Jahr: {year} – angenommen (nächstes Vorkommen)",
+      "answer": "Jahr: {year} – gewählt",
+      "question": "Jahr: {year}",
+      "change": "Jahr ändern"
+    },
+    "empty": "Keine Termine erkannt. Steht in jeder Zeile ein Datum?",
+    "selectRow": "Zeile {row} übernehmen: {title}",
+    "allDay": "ganztägig",
+    "notes": {
+      "yearOpen": "Jahr offen",
+      "weekdayMismatch": "Wochentag passt nicht zum Datum",
+      "weekdayAmbiguous": "Wochentag mehrdeutig",
+      "dateOrTime": "Datum oder Uhrzeit?",
+      "dateFarAway": "Datum weit weg – Jahr prüfen",
+      "overnight": "Ende am Folgetag",
+      "seriesException": "Ausnahmen der Wiederholung prüfen"
+    }
   }
 }

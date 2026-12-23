@@ -2372,6 +2372,11 @@ export type EventImportPreviewRow = {
   tag_new?: boolean;
   /** Schlüssel der Entscheidung (new_tags[].key). */
   tag_key?: string | null;
+  /** Freie Liste (1.19 I2): Zeile der Quelle, Originaltext, Wiederholung, Gründe für «unsicher». */
+  source_row?: number | null;
+  raw?: string | null;
+  series_id?: string | null;
+  notes?: { code: string; params: Record<string, string | number> }[];
 };
 
 export type EventImportPreview = {
@@ -2385,6 +2390,41 @@ export type EventImportPreview = {
   new_tags?: { key: string; value: string; count: number }[];
   /** Bestehende Tags für «Zuordnen zu …». */
   known_tags?: string[];
+};
+
+/** Vorschlag aus einer freien Liste (POST /api/events/import-free/analyze-text|analyze-file, 1.19 I2). */
+export type EventFreeImportSeries = {
+  id: string;
+  label: string;
+  source_row: number;
+  weekday: number | null;
+  interval_weeks: number;
+  nth: number | null;
+  start: string | null;
+  end: string | null;
+  count: number;
+  problem: "missing_start" | "missing_end" | "end_before_start" | "too_many" | null;
+  has_exception: boolean;
+};
+
+export type EventFreeImportAnalysis = {
+  headers: string[];
+  rows: string[][];
+  column_map: Record<string, string>;
+  preview: EventImportPreview;
+  year: number | null;
+  year_source: "heading" | "weekday" | "next" | "answer" | "question" | null;
+  assumptions: { code: string; params: Record<string, string | number> }[];
+  questions: { kind: "year" | "series"; options?: number[]; rows?: number | null; series_id?: string | null; problem?: string | null; max?: number | null }[];
+  series: EventFreeImportSeries[];
+  columns: { index: number; header: string; role: string }[];
+  ignored_rows: number;
+};
+
+/** Antworten auf Rückfragen der Deutung (zustandslos, mit der nächsten Deutung gesendet). */
+export type EventFreeImportAnswers = {
+  year: number | null;
+  series: Record<string, { start: string | null; end: string | null }>;
 };
 
 /** Entscheidung zu einem neuen Tag beim Übernehmen (E10). */

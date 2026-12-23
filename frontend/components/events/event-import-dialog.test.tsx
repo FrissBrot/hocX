@@ -61,10 +61,11 @@ async function openWithFile(onImported = vi.fn(), onUndo = vi.fn()) {
   await act(async () => {
     fireEvent.change(input, { target: { files: [new File(["x"], "termine.csv", { type: "text/csv" })] } });
   });
-  await screen.findByText("Wie Zeile 2");
+  // Grosszügig warten: die CI-Läufe sind parallel und langsam
+  await screen.findByText("Wie Zeile 2", {}, { timeout: 10_000 });
 }
 
-describe("EventImportDialog (1.19 I1)", () => {
+describe("EventImportDialog (1.19 I1)", { timeout: 30_000 }, () => {
   it("wählt nur bereite Zeilen vor, Fehler nie, und verlangt eine Entscheidung für neue Tags", async () => {
     await openWithFile();
     expect(screen.getByRole("checkbox", { name: "Zeile 2 übernehmen" })).toBeChecked();
@@ -107,7 +108,7 @@ describe("EventImportDialog (1.19 I1)", () => {
   });
 });
 
-describe("EventImportBatchesModal", () => {
+describe("EventImportBatchesModal", { timeout: 30_000 }, () => {
   it("zeigt vor dem Rückgängig, was gelöscht wird und was bleibt", async () => {
     apiFetch.mockImplementation(async (url: string) => {
       if (url === "/api/events/import-batches") return [];

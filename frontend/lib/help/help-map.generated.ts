@@ -12,6 +12,7 @@ export const HELP_TARGETS = {
   "events": { kind: "page", route: "/events" },
   "events.import": { kind: "action", route: "/events" },
   "events.import_batches": { kind: "action", route: "/events" },
+  "events.import_free": { kind: "action", route: "/events" },
   "events.attendance.rsvp": { kind: "action", route: "/" },
   "agenda": { kind: "page", route: "/agenda" },
   "todos": { kind: "page", route: "/todos" },

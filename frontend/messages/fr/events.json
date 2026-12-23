@@ -638,5 +638,66 @@
       "back": "Annuler",
       "action": "{count, plural, one {Supprimer # événement} other {Supprimer # événements}}"
     }
+  },
+  "freeImport": {
+    "hint": "Une liste sans le modèle hocX, p. ex. un programme annuel ou le texte d'un message ?",
+    "open": "Interpréter une liste libre",
+    "title": "Reprendre des événements d'une liste",
+    "description": "Colle du texte ou choisis un fichier Excel, CSV ou texte. hocX reconnaît la date, l'heure, le lieu et les répétitions et affiche une proposition.",
+    "localNote": "hocX lit la liste ici, sans IA. Rien n'est créé avant ta confirmation.",
+    "tabs": {
+      "text": "Coller du texte",
+      "file": "Fichier"
+    },
+    "textLabel": "Liste d'événements",
+    "textPlaceholder": "sam. 14 mars Noël en forêt 14h–17h salle paroissiale\nchaque mardi 19h–21h répétition jusqu'au 30.6.",
+    "textHelp": "Une ligne par événement. Les noms de mois, «sam. 14.3.», «14h–17h» et «chaque mardi jusqu'au …» sont reconnus.",
+    "analyze": "Créer une proposition",
+    "analyzing": "Lecture …",
+    "fileTitle": "Excel, CSV ou texte",
+    "fileHelp": "Aussi sans noms de colonnes correspondants, avec lignes de titre et intertitres de mois.",
+    "analyzeFailed": "La liste n'a pas pu être lue.",
+    "pastedText": "Texte collé",
+    "recognized": "{count, plural, one {# événement reconnu} other {# événements reconnus}}",
+    "otherInput": "Autre liste",
+    "questions": {
+      "yearTitle": "Quelle année ?",
+      "year": "Quelle année ? {count, plural, one {Un événement n'a} other {# événements n'ont}} pas d'année, et la prochaine occurrence était il y a peu."
+    },
+    "series": {
+      "title": "Répétition",
+      "badge": "Répétition",
+      "count": "{count, plural, one {# événement} other {# événements}}",
+      "start": "Dès",
+      "end": "Jusqu'au",
+      "apply": "Créer les événements",
+      "selectAll": "Reprendre tous les événements de la répétition «{label}»",
+      "problem": {
+        "missing_start": "Depuis quand la répétition s'applique-t-elle ? Indique le début et la fin.",
+        "missing_end": "Jusqu'à quand la répétition s'applique-t-elle ? Indique la fin – hocX ne la devine pas.",
+        "end_before_start": "La fin est avant le début.",
+        "too_many": "Cela ferait plus de {max} événements. Choisis une fin plus tôt."
+      }
+    },
+    "year": {
+      "heading": "Année : {year} – d'après le titre",
+      "weekday": "Année : {year} – correspond aux jours de la semaine",
+      "next": "Année : {year} – supposée (prochaine occurrence)",
+      "answer": "Année : {year} – choisie",
+      "question": "Année : {year}",
+      "change": "Changer l'année"
+    },
+    "empty": "Aucun événement reconnu. Chaque ligne contient-elle une date ?",
+    "selectRow": "Reprendre la ligne {row} : {title}",
+    "allDay": "toute la journée",
+    "notes": {
+      "yearOpen": "Année ouverte",
+      "weekdayMismatch": "Le jour ne correspond pas à la date",
+      "weekdayAmbiguous": "Jour de la semaine ambigu",
+      "dateOrTime": "Date ou heure ?",
+      "dateFarAway": "Date lointaine – vérifier l'année",
+      "overnight": "Se termine le lendemain",
+      "seriesException": "Vérifier les exceptions de la répétition"
+    }
   }
 }
