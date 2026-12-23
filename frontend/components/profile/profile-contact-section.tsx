@@ -81,7 +81,7 @@ export function ProfileContactSection({ variant = "card", onSaved }: { variant?:
   }
 
   return (
-    <ProfileCard width="full" title={t("profile.title")} description={t("profile.description")} className="contact-profile-card">
+    <ProfileCard width="full" title={t("profile.title")} description={t("profile.description")} className="contact-profile-card" searchAnchor="profile-contact">
       <div className="contact-profile-body" data-testid="profile-contact-section">{body}</div>
       {dialogNodes}
     </ProfileCard>

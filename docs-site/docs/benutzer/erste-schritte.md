@@ -47,8 +47,13 @@ Mit **Ctrl+K** (Mac: **⌘K**) oder der Lupe in der Kopfleiste öffnet sich die 
 sofort lostippen. Sie findet:
 
 - Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,
-- einzelne Einstellungen, z. B. «Name der Organisation», «Löschfristen» oder «Tarif je Person».
-  Ein Klick springt direkt in den passenden Abschnitt,
+- einzelne Einstellungen, also Abschnitte, Felder und Schalter, z. B. «IBAN», «UID / Handelsregister»,
+  «Sprache», «Zweiter Faktor», «Passkey hinzufügen», «Verlauf» (KI-Assistent), «Präfix der Rechnungsnummer»,
+  «Zahlungsfrist (Tage)», «Mehrwertsteuer» oder «Erinnerungen automatisch senden». Die zweite Zeile zeigt, wo
+  die Einstellung liegt («Seite › Abschnitt»). Enter oder ein Klick öffnet die Seite, wählt den Reiter bzw.
+  öffnet den Dialog («Rechnungs-Einstellungen», «Bankabgleich und Erinnerungen»), springt zum Feld, hebt es
+  kurz hervor und setzt den Fokus hinein: man kann sofort tippen. Gesucht wird auch mit Begriffen in anderen
+  Sprachen und mit Stichwörtern wie «Mahnung» oder «MWST»,
 - Rollen, auch die Standardrollen über ihren Namen,
 - Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,
 - Personen und Dateien,

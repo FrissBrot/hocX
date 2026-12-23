@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  */
 export function ProfileSection({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="card settings-anchor tenant-section" id={id} aria-labelledby={`${id}-title`}>
+    <section className="card settings-anchor tenant-section" id={id} data-search-anchor={id} aria-labelledby={`${id}-title`}>
       <div className="tenant-section-head">
         <h2 className="tenant-section-title" id={`${id}-title`}>{title}</h2>
         {description ? <p className="muted tenant-section-description">{description}</p> : null}

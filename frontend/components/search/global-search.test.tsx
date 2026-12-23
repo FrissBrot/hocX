@@ -47,7 +47,7 @@ describe("GlobalSearch", () => {
     renderSearch();
     const input = screen.getByRole("combobox");
     fireEvent.change(input, { target: { value: "dsgvo" } });
-    expect(await screen.findByRole("option", { name: /Datenschutz-Statistik/ })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: /Statistik.*Datenschutz/ })).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "kassier" } });
     expect(await screen.findByRole("option", { name: /Kassier/ })).toBeInTheDocument();

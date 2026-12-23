@@ -52,6 +52,20 @@
     },
     {
       "title": {
+        "de": "Einstellungen direkt finden",
+        "en": "Find settings directly",
+        "fr": "Trouver directement les réglages",
+        "it": "Trovare direttamente le impostazioni"
+      },
+      "text": {
+        "de": "Die Suche (Ctrl+K) findet jetzt auch einzelne Felder und Schalter in den Einstellungen, zum Beispiel IBAN, Sprache, Passkey, Zahlungsfrist oder MWST. Ein Treffer öffnet die Seite, springt zum Feld und setzt den Cursor hinein – auch mit der Tastatur. Es erscheint nur, was man mit den eigenen Rechten öffnen darf.",
+        "en": "Search (Ctrl+K) now also finds individual fields and switches in the settings, for example IBAN, language, passkey, payment terms or VAT. A result opens the page, jumps to the field and puts the cursor in it – keyboard included. Only what your permissions allow you to open appears.",
+        "fr": "La recherche (Ctrl+K) trouve désormais aussi les champs et interrupteurs des réglages, par exemple IBAN, langue, passkey, délai de paiement ou TVA. Un résultat ouvre la page, va au champ et y place le curseur – aussi au clavier. Seul ce que vos droits permettent d’ouvrir apparaît.",
+        "it": "La ricerca (Ctrl+K) trova ora anche singoli campi e interruttori nelle impostazioni, ad esempio IBAN, lingua, passkey, termine di pagamento o IVA. Un risultato apre la pagina, salta al campo e vi posiziona il cursore – anche da tastiera. Appare solo ciò che i propri diritti consentono di aprire."
+      }
+    },
+    {
+      "title": {
         "de": "Termine importieren mit Auswahl und Rückgängig",
         "en": "Event import with selection and undo",
         "fr": "Import d'événements avec sélection et annulation",

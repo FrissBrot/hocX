@@ -93,7 +93,8 @@ test("Termin-Konfiguration am neuen Ort: Ctrl+K und Zahnrad im Kalender", async 
   const dialog = page.getByRole("dialog", { name: "Suchen" });
   // fill statt keyboard.type: Umlaute über die Tastaturemulation gehen verloren
   await dialog.getByRole("combobox").fill("Felder für Termine");
-  await expect(dialog.getByRole("option", { name: /Felder für Termine/ }).first()).toBeVisible();
+  // Titel wortgleich mit der Überschrift der Seite, der frühere Name bleibt Suchbegriff
+  await expect(dialog.getByRole("option", { name: /Spezialfelder der Termine/ }).first()).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tenant-settings\/events#event-fields$/, { timeout: 30_000 });
 

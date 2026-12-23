@@ -149,7 +149,7 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
   }
 
   return (
-    <ProfileCard width="full" title={t("title")} description={t("description")}>
+    <ProfileCard width="full" title={t("title")} description={t("description")} searchAnchor="profile-login-email">
       <div className="profile-row">
         <span className="profile-row-text">
           <strong>{account?.email ?? ""}</strong>

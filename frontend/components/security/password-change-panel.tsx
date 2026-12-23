@@ -57,7 +57,7 @@ export function PasswordChangePanel({ variant = "card", onDone, email = "", disp
   }
 
   return (
-    <form className={variant === "plain" ? "grid" : "profile-card profile-card-full profile-form"} onSubmit={(event) => void submit(event)}>
+    <form className={variant === "plain" ? "grid" : "profile-card profile-card-full profile-form"} onSubmit={(event) => void submit(event)} data-search-anchor={variant === "plain" ? undefined : "profile-password"}>
       {variant === "plain" ? (
         <p className="muted">{t("description")}</p>
       ) : (

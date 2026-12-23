@@ -9,7 +9,9 @@ import { CommandPalette, type PaletteEntry } from "@/components/search/command-p
 import { NavIcon } from "@/components/ui/nav-icons";
 import { browserApiFetch } from "@/lib/api/client";
 import { can, roleName } from "@/lib/permissions";
+import { requestSearchAnchor, splitAnchorHref } from "@/lib/search/anchor-request";
 import { storeSearchHandoff } from "@/lib/search/handoff";
+import { isAnchorKnown } from "@/lib/search/setting-entries";
 import { focusListSearch } from "@/lib/search/list-search";
 import { rankEntries } from "@/lib/search/match";
 import { crossLanguageKeywords, loadOtherLanguages, type LanguageBundle } from "@/lib/search/multilingual";
@@ -278,6 +280,11 @@ export function GlobalSearch({
     if (entry.group === "files") storeSearchHandoff({ id: entry.id.slice("file:".length), search: entry.label });
     if (entry.group === "fileTexts") storeSearchHandoff({ id: entry.id.slice("filetext:".length), search: entry.label });
     rememberRecent(userId, entry);
+    // Einzelne Einstellung: nach dem Seitenwechsel zum Feld/Abschnitt springen (SearchAnchorTarget),
+    // auch wenn die Seite schon offen ist (dann ändert sich nur die Sprungmarke)
+    const { path, anchor } = splitAnchorHref(entry.href);
+    const known = anchor ? isAnchorKnown(anchor) : null;
+    requestSearchAnchor(known && anchor ? { path, anchor, opener: known.opener } : null);
     router.push(entry.href as Route);
   }
 

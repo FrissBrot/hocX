@@ -83,7 +83,7 @@ export function MediaSettingsSection({ showStatus = false }: { showStatus?: bool
   }
 
   return (
-    <div className="tenant-media-settings" id="media-settings">
+    <div className="tenant-media-settings" id="media-settings" data-search-anchor="media-settings">
       <div className="eyebrow">{t("title")}</div>
       {loadFailed ? (
         <p className="muted">{t("loadFailed")}</p>

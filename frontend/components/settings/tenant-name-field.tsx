@@ -18,6 +18,8 @@ type Props = {
   verifiedAsText?: boolean;
   /** Aufbau Mobile: Feld ohne field-stack-Hülle des Desktop-Formulars */
   className?: string;
+  /** Sprungmarke der Einstellungssuche (lib/search/setting-entries.ts) */
+  searchAnchor?: string;
 };
 
 /**
@@ -25,14 +27,14 @@ type Props = {
  * verifiziert, ist das Feld gesperrt (LockedField: nicht fokussierbar, Name und Hinweis für
  * Screenreader über die Gruppe) und zeigt «Von hocX verifiziert» mit dem Weg zum Support.
  */
-export function TenantNameField({ value, onChange, verified, verifiedAsText, supportEmail, className }: Props) {
+export function TenantNameField({ value, onChange, verified, verifiedAsText, supportEmail, className, searchAnchor }: Props) {
   const t = useTranslations("tenantSettings");
   const inputId = useId();
   const hintId = `${inputId}-hint`;
   const email = supportEmail?.trim() || WEBSITE_CONTACT_FALLBACK;
   const mailto = `mailto:${email}?subject=${encodeURIComponent(t("profile.verifiedNameSupportSubject", { name: value }))}`;
   return (
-    <div className={className ? `field-stack ${className}` : "field-stack"}>
+    <div className={className ? `field-stack ${className}` : "field-stack"} data-search-anchor={searchAnchor}>
       {verified && verifiedAsText ? (
         <div className="tenant-name-text" role="group" aria-labelledby={`${inputId}-label`} aria-describedby={hintId} data-testid="tenant-name-text">
           <span className="field-label" id={`${inputId}-label`}>{t("tenantNameLabel")}</span>

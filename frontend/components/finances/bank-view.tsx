@@ -180,7 +180,7 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
         lead={lead}
         books={books}
         actions={canWrite ? (
-          <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)} data-help-id="finances.bank.settings">
+          <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)} data-help-id="finances.bank.settings" data-search-opener="bank-settings-dialog">
             {t("bank.settings")}
           </button>
         ) : undefined}
@@ -417,6 +417,7 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
           checked={draft.bank_match_mode === "auto"}
           onChange={(checked) => setDraft({ ...draft, bank_match_mode: checked ? "auto" : "suggest" })}
           disabled={!canWrite}
+          searchAnchor="bank-auto-match"
           label={t("bank.autoMatchLabel")}
           help={t("bank.autoMatchHelp")}
         />
@@ -424,6 +425,7 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
           checked={draft.reminder_mode === "auto"}
           onChange={(checked) => setDraft({ ...draft, reminder_mode: checked ? "auto" : "suggest" })}
           disabled={!canWrite}
+          searchAnchor="bank-reminders"
           label={t("bank.autoReminderLabel")}
           help={t("bank.autoReminderHelp")}
         />

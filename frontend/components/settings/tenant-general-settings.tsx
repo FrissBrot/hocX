@@ -332,7 +332,7 @@ function TenantProfile({ initialTenant, supportEmail }: { initialTenant: TenantS
     <>
       <ProfileSection id="stammdaten" title={t("masterDataEyebrow")} description={t("profile.masterDataDescription")}>
         <form className="tenant-profile-form tenant-profile-three" onSubmit={submitTenant}>
-          <div className="tenant-profile-image">
+          <div className="tenant-profile-image" data-search-anchor="org-logo">
             <button
               type="button"
               className={`tenant-logo-drop${dragging ? " tenant-logo-drop-active" : ""}`}
@@ -384,11 +384,13 @@ function TenantProfile({ initialTenant, supportEmail }: { initialTenant: TenantS
               verified={nameLocked}
               verifiedAsText
               supportEmail={supportEmail}
+              searchAnchor="org-name"
             />
             <TenantLanguageField
               language={tenantForm.defaultLanguage}
               onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
-            documentLanguage={initialTenant.document_language ?? null}
+              documentLanguage={initialTenant.document_language ?? null}
+              searchAnchor="org-language"
             />
           </div>
           <SetupPreview kind="sidebar" tenant={{ ...initialTenant, name: previewName, profile_image_url: logoUrl }} step="profil" />
