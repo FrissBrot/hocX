@@ -193,10 +193,10 @@ export function InvoiceEditor({
   const formValid = recipientValid && linesValid && total > 0;
 
   // Gläubiger/Konto: aus dem gespeicherten Stand (Snapshot), sonst aus den Buch-Einstellungen.
-  const creditorIbanRaw = current?.account || settings?.qr_iban || "";
+  const creditorIbanRaw = current?.account || settings?.effective_iban || "";
   const hasIban = creditorIbanRaw.trim() !== "";
   const creditorIban = hasIban ? groupIban(creditorIbanRaw) : "";
-  const ibanType = current?.account_type ?? settings?.qr_iban_type ?? "none";
+  const ibanType = current?.account_type ?? (settings?.effective_iban_type === "invalid" ? "none" : settings?.effective_iban_type) ?? settings?.qr_iban_type ?? "none";
   const referenceIsQrr = ibanType === "qr_iban";
   const termsDays = settings?.payment_terms_days ?? 30;
   const dueIso = issueDate ? addDaysIso(issueDate, termsDays) : current?.due_date ?? null;
@@ -388,7 +388,7 @@ export function InvoiceEditor({
   return (
     <div className="invoice-editor">
       {!hasIban ? (
-        <IbanMissingBanner canWrite={canWrite} onCapture={() => setIbanOpen(true)} />
+        <IbanMissingBanner canWrite={canWrite} error={current?.account ? null : settings?.effective_iban_error} onCapture={() => setIbanOpen(true)} />
       ) : null}
       <InvoiceSettingsModal
         bk={bk}

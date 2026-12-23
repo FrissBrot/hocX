@@ -28,4 +28,11 @@ describe("IbanMissingBanner", () => {
     expect(screen.queryByRole("button", { name: "IBAN erfassen" })).toBeNull();
     expect(screen.getByText(/nur Personen mit Bearbeitungsrecht/i)).toBeTruthy();
   });
+
+  it("zeigt bei ungültiger IBAN die Meldung statt «fehlt»", () => {
+    render(<IbanMissingBanner canWrite error="IBAN-Prüfziffer ist ungültig." onCapture={vi.fn()} />);
+    expect(screen.getByText("IBAN ungültig")).toBeTruthy();
+    expect(screen.getByText("IBAN-Prüfziffer ist ungültig.")).toBeTruthy();
+    expect(screen.queryByText(/IBAN fehlt/)).toBeNull();
+  });
 });

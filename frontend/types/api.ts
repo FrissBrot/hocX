@@ -3351,6 +3351,11 @@ export type InvoiceThirdParty = {
 export type InvoiceSettings = {
   qr_iban: string | null;
   qr_iban_type: "qr_iban" | "iban" | "none";
+  /** Wirksame IBAN beim Ausstellen: Buch-IBAN, sonst IBAN der Organisationsangaben. */
+  effective_iban?: string | null;
+  effective_iban_source?: "book" | "organization" | "none";
+  effective_iban_type?: "qr_iban" | "iban" | "invalid" | "none";
+  effective_iban_error?: string | null;
   invoice_prefix: string | null;
   payment_terms_days: number;
   reminder_after_days: number[];

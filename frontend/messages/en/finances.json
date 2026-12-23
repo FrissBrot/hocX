@@ -1427,6 +1427,7 @@
     "noIbanTitle": "IBAN missing in the organisation details",
     "noIbanHint": "Without an IBAN, hocX cannot create a QR payment part. The draft stays saved; you can issue once the IBAN is entered.",
     "noIbanAction": "Enter IBAN",
+    "invalidIbanTitle": "IBAN invalid",
     "noIbanNoRight": "Only people with edit rights for finances can enter the IBAN. Please ask someone with this right or the organisation’s administrators.",
     "previewA4": "Preview · A4",
     "watermarkDraft": "DRAFT",

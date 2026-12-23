@@ -1427,6 +1427,7 @@
     "noIbanTitle": "IBAN manquant dans les informations de l’organisation",
     "noIbanHint": "Sans IBAN, hocX ne peut pas créer de section paiement QR. Le brouillon reste enregistré ; l’émission est possible dès que l’IBAN est saisi.",
     "noIbanAction": "Saisir l’IBAN",
+    "invalidIbanTitle": "IBAN invalide",
     "noIbanNoRight": "Seules les personnes disposant du droit de modification des finances peuvent saisir l’IBAN. Veuillez en demander une ou l’administration de l’organisation.",
     "previewA4": "Aperçu · A4",
     "watermarkDraft": "BROUILLON",

@@ -1427,6 +1427,7 @@
     "noIbanTitle": "IBAN mancante nei dati dell’organizzazione",
     "noIbanHint": "Senza IBAN hocX non può creare la sezione pagamento QR. La bozza resta salvata; l’emissione è possibile appena l’IBAN è inserito.",
     "noIbanAction": "Inserire l’IBAN",
+    "invalidIbanTitle": "IBAN non valido",
     "noIbanNoRight": "Solo le persone con il diritto di modifica delle finanze possono inserire l’IBAN. Rivolgersi a una di esse o all’amministrazione dell’organizzazione.",
     "previewA4": "Anteprima · A4",
     "watermarkDraft": "BOZZA",

@@ -153,18 +153,36 @@ def has_open_invoices(db: Session, tenant_id: int, user_id: int) -> bool:
 
 # --- Snapshots ---------------------------------------------------------------------------------
 
+def effective_iban(db: Session, tenant_id: int, book: FinanceBook) -> dict:
+    """Wirksame Gläubiger-IBAN: QR-IBAN/IBAN des Buchs, sonst IBAN der Organisationsangaben.
+
+    Eine Quelle für Rechnungs-Snapshot und Einstellungs-Antwort (Editor-Hinweis «IBAN fehlt»).
+    Liefert iban (normalisiert, oder None), source (book|organization|none), type (qr_iban|iban|
+    invalid|none) und error (Meldung bei ungültiger IBAN, sonst None).
+    """
+    org_iban = db.scalar(select(TenantOrganizationDetails.iban).where(TenantOrganizationDetails.tenant_id == tenant_id))
+    book_raw = (book.qr_iban or "").replace(" ", "")
+    org_raw = (org_iban or "").replace(" ", "")
+    raw, source = (book_raw, "book") if book_raw else (org_raw, "organization")
+    if not raw:
+        return {"iban": None, "source": "none", "type": "none", "error": None}
+    try:
+        iban = qr_bill.normalize_iban(raw)
+    except qr_bill.QrBillError as exc:
+        return {"iban": None, "source": source, "type": "invalid", "error": str(exc)}
+    return {"iban": iban, "source": source, "type": "qr_iban" if qr_bill.is_qr_iban(iban) else "iban", "error": None}
+
+
 def _creditor_snapshot(db: Session, tenant_id: int, book: FinanceBook) -> dict:
     """Gläubiger (Organisation) aus den Organisationsangaben + QR-IBAN des Buchs."""
     org = db.scalar(select(TenantOrganizationDetails).where(TenantOrganizationDetails.tenant_id == tenant_id))
     tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == tenant_id)) or ""
-    iban = (book.qr_iban or (org.iban if org else "") or "").replace(" ", "")
-    if not iban:
+    eff = effective_iban(db, tenant_id, book)
+    if eff["type"] == "none":
         raise InvoiceError("Für dieses Buch ist keine QR-IBAN hinterlegt.", code="no_qr_iban")
-    try:
-        iban = qr_bill.normalize_iban(iban)
-        iban_type = "qr_iban" if qr_bill.is_qr_iban(iban) else "iban"
-    except qr_bill.QrBillError as exc:
-        raise InvoiceError(str(exc), code="iban_invalid") from exc
+    if eff["type"] == "invalid":
+        raise InvoiceError(eff["error"], code="iban_invalid")
+    iban, iban_type = eff["iban"], eff["type"]
     return {
         "name": qr_bill.sanitize_for_qr(tenant_name).strip(),
         "street": qr_bill.sanitize_for_qr(org.street if org else "").strip(),

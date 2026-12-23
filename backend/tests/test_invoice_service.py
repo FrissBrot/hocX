@@ -235,6 +235,41 @@ def test_tenant_isolation_foreign_invoice_404(db):
     assert exc.value.status_code == 404
 
 
+def test_settings_effective_iban_falls_back_to_organization(db):
+    """Org-IBAN gesetzt, Buch leer: wirksame IBAN aus der Organisation, qr_iban bleibt leer, Ausstellen geht."""
+    tenant, bank, book, admin = _setup(db, "Pfadi Org")
+    book.qr_iban = None
+    db.flush()
+    settings = routes.get_invoice_settings(book=None, db=db, user=admin)
+    assert settings.qr_iban is None
+    assert settings.effective_iban == QR_IBAN
+    assert settings.effective_iban_source == "organization"
+    assert settings.effective_iban_type == "qr_iban"
+    issued = routes.issue_invoice(_draft(db, book, admin, amount_rappen=5000).id, sch.IssueRequest(), db=db, user=admin)
+    _immediate(db)
+    assert issued.status == "issued"
+    assert issued.account.replace(" ", "") == QR_IBAN
+
+
+def test_settings_effective_iban_book_wins_none_and_invalid(db):
+    tenant, bank, book, admin = _setup(db, "Pfadi Eff")
+    assert routes.get_invoice_settings(book=None, db=db, user=admin).effective_iban_source == "book"
+    # weder Buch noch Organisation
+    book.qr_iban = None
+    org = db.scalar(select(TenantOrganizationDetails).where(TenantOrganizationDetails.tenant_id == tenant.id))
+    org.iban = ""
+    db.flush()
+    none = routes.get_invoice_settings(book=None, db=db, user=admin)
+    assert (none.effective_iban, none.effective_iban_source, none.effective_iban_type) == (None, "none", "none")
+    # ungültige Organisations-IBAN: klare Meldung statt «fehlt»
+    org.iban = "CH0000000000000000000"
+    db.flush()
+    bad = routes.get_invoice_settings(book=None, db=db, user=admin)
+    assert bad.effective_iban_type == "invalid"
+    assert bad.effective_iban_source == "organization"
+    assert bad.effective_iban_error
+
+
 def test_issue_via_route_renders_pdf_and_settings_and_send(db):
     tenant, bank, book, admin = _setup(db, "Pfadi I")
     # Einstellungen je Buch
