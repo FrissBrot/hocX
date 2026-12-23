@@ -59,6 +59,15 @@ describe("7-Tage-Raster", () => {
     expect(buildTimeline([], { ...settings, interval_hours: 3 }, now)[0].summary).toBe(false);
   });
 
+  it("zeigt nach der Zeitumstellung sieben aufeinanderfolgende Tage (kein Tag doppelt oder fehlend)", () => {
+    // 30.03.2026 00:30 Sommerzeit (der 29.03. hat nur 23 Stunden): «jetzt minus 24 h» würde den 29.03. überspringen.
+    const spring = buildTimeline([], settings, Date.parse("2026-03-29T22:30:00Z")).map((day) => day.day);
+    expect(spring).toEqual(["2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-28", "2026-03-29", "2026-03-30"]);
+    // 25.10.2026 23:30 Winterzeit (der 25.10. hat 25 Stunden): «jetzt minus 24 h» würde den 25.10. doppelt zeigen.
+    const autumn = buildTimeline([], settings, Date.parse("2026-10-25T22:30:00Z")).map((day) => day.day);
+    expect(autumn).toEqual(["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25"]);
+  });
+
   it("hat ohne Zeitplan keine Slots", () => {
     expect(buildTimeline([], { ...settings, schedule_enabled: false }, now).every((day) => day.slots.length === 0)).toBe(true);
   });

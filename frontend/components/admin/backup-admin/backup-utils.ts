@@ -106,8 +106,11 @@ export function buildTimeline(jobs: BackupJob[], settings: Pick<BackupSettings, 
     .map((job) => ({ job, at: new Date(job.created_at).getTime() }))
     .sort((a, b) => a.at - b.at);
   const result: TimelineDay[] = [];
+  // Kalendertage rückwärts zählen, nicht «jetzt minus n·24 h»: ein Tag der Zeitumstellung hat 23 bzw. 25 Stunden,
+  // sonst fehlt er (nach der Umstellung im Frühling) oder erscheint doppelt (im Herbst).
+  const [todayYear, todayMonth, todayDate] = zurichDay(now).split("-").map(Number);
   for (let index = days - 1; index >= 0; index -= 1) {
-    const day = zurichDay(now - index * DAY_MS);
+    const day = new Date(Date.UTC(todayYear, todayMonth - 1, todayDate - index)).toISOString().slice(0, 10);
     const slotTimes = settings.schedule_enabled ? scheduleSlotsForDay(day, settings.interval_hours, settings.schedule_offset_minutes) : [];
     const slots: TimelineSlot[] = slotTimes.map((at) => {
       // Der Auftrag eines Slots entsteht kurz nach dem Slot (Worker-Takt), spätestens vor dem nächsten.
