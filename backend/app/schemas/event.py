@@ -342,7 +342,7 @@ class ImportBatchKeptEvent(BaseModel):
     id: uuid.UUID
     title: str
     event_date: date
-    # changed | linked
+    # changed | linked (nicht lesbare Termine erscheinen nur als kept_hidden_count)
     reason: str
 
 

@@ -335,3 +335,60 @@ def test_tenant_export_import_drops_the_import_batch(db):
     rows = db.execute(select(Event.title, Event.import_batch_id).where(Event.tenant_id == new_tenant_id)).all()
     assert sorted(title for title, _ in rows) == ["A", "B", "C", "D", "E"]
     assert {batch for _, batch in rows} == {None}
+
+
+def test_undo_keeps_events_referenced_in_protocol_blocks_and_hidden_events(db, monkeypatch):
+    """Security-Review I1: Termin-Verweise in JSON (Formularzeilen eines Protokoll-Blocks, als Zahl
+    oder public_id) zählen als Verknüpfung; Termine, die die Person nicht sieht, löscht sie nie."""
+    from tests.factories import make_protocol, make_protocol_element, make_protocol_element_block, make_template
+
+    monkeypatch.setattr(db, "rollback", db.expire_all)
+    tenant, user = _setup(db)
+    batch_id, events = _imported(db, user)
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id)
+    element = make_protocol_element(db, protocol.id)
+    make_protocol_element_block(db, element.id, {"rows": [{"event_id": events["A"].id}, {"label": "x"}]})
+    make_protocol_element_block(db, element.id, {"columns": [{"row_values": {"r1": {"event_id": str(events["B"].public_id)}}}]}, sort_index=1)
+    events["C"].classification = 2
+    db.flush()
+    reader_scope_user = make_current_user(tenant.id, role="writer", user_id=user.user_id, max_classification=1)
+
+    preview = routes.preview_event_import_undo(batch_id=batch_id, db=db, user=reader_scope_user)
+    assert preview["delete_count"] == 2 and preview["kept_count"] == 3 and preview["kept_hidden_count"] == 1
+    assert sorted(item["title"] for item in preview["kept"]) == ["A", "B"]
+    result = routes.undo_event_import(batch_id=batch_id, db=db, user=reader_scope_user)
+    assert result["deleted_count"] == 2
+    remaining = db.scalars(select(Event.title).where(Event.tenant_id == tenant.id, Event.title.in_(list(events)))).all()
+    assert sorted(remaining) == ["A", "B", "C"]
+
+
+def test_duplicate_check_stays_fast_for_many_long_titles_on_one_day(db):
+    """Security-Review I1: 2000 verschiedene, lange Titel am selben Tag dürfen die Vorschau nicht
+    stundenlang beschäftigen (Ähnlichkeit nur mit gekürzten Titeln und Deckel je Datum)."""
+    import random
+    import string
+    import time as clock
+
+    rng = random.Random(7)
+    rows = [
+        {"row_number": index + 2, "error": None, "event_date": "2027-03-14", "tag": None, "location": None,
+         "title": "".join(rng.choice(string.ascii_lowercase + " ") for _ in range(1000))}
+        for index in range(2000)
+    ]
+    tenant, user = _setup(db)
+    from app.services.event_visibility import event_read_scope
+
+    started = clock.monotonic()
+    event_import_review.review_rows(db, rows, scope=event_read_scope(user))
+    assert clock.monotonic() - started < 20
+
+
+def test_tenant_clone_drops_the_import_batch(db):
+    from app.services.tenant_clone_service import TenantCloneService
+
+    tenant, user = _setup(db)
+    _imported(db, user)
+    cloned = TenantCloneService().clone_full(db, tenant.id, "Klon mit Import")
+    rows = db.execute(select(Event.title, Event.import_batch_id).where(Event.tenant_id == cloned.id)).all()
+    assert len(rows) == 5 and {batch for _, batch in rows} == {None}

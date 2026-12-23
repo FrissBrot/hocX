@@ -195,6 +195,8 @@ Import-Dialog unter **Frühere Importe** (Datum, Person, Herkunft, Anzahl, Statu
   Termin bleibt, wenn er bearbeitet wurde, ein Protokoll, eine Abgabe, Anmeldungen, ein Budget,
   eine Rechnung oder Buchung, einen Listeneintrag oder ein von Hand zugeordnetes Foto hat; die
   Rückfrage zählt diese Termine auf. Automatisch nach Datum zugeordnete Fotos lösen sich einfach.
+- Termine, die du nicht sehen darfst (z. B. inzwischen vertraulich), bleiben immer; die Rückfrage
+  nennt nur ihre Anzahl.
 - Rückgängig machen darf, wer Termine bearbeiten darf.
 
 ## Ansicht und Kalender {#ansicht}

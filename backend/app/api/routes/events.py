@@ -401,6 +401,8 @@ def _rows_table(payload: EventImportRowsRequest) -> tabular_import.TabularData:
 @router.post("/events/import-rows/preview", response_model=EventImportPreview)
 def preview_events_rows(payload: EventImportRowsRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_EDIT)
+    # Rate-Limit je Konto wie beim Datei-Import (Security-Review I1)
+    tabular_import.prepare_import(db, user)
     try:
         return service.preview_table(db, _rows_table(payload), scope=event_read_scope(user), **_import_scope(user, payload.column_map))
     except ValueError as exc:
@@ -413,6 +415,7 @@ def import_events_rows(payload: EventImportRowsRequest, db: Session = Depends(ge
     if payload.options is None or payload.options.selected_rows is None:
         # Zeilen als Daten nur mit ausdrücklicher Auswahl (E8): nichts wird still mitgenommen
         raise HTTPException(status_code=400, detail={"code": "import_selection_required", "message": "selected_rows fehlt"})
+    tabular_import.prepare_import(db, user)
     try:
         created = service.import_table(
             db, _rows_table(payload), user=user, options=payload.options, source=payload.source, file_format="rows",
@@ -446,7 +449,13 @@ def _batch_or_404(db: Session, user: CurrentUser, batch_id: uuid.UUID):
 @router.get("/events/import-batches/{batch_id}/undo-preview", response_model=ImportBatchUndoPreview)
 def preview_event_import_undo(batch_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_EDIT)
-    return event_import_batch_service.undo_preview(db, user, _batch_or_404(db, user, batch_id))
+    tabular_import.prepare_import(db, user)
+    batch = _batch_or_404(db, user, batch_id)
+    try:
+        return event_import_batch_service.undo_preview(db, user, batch)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Import could not be checked") from exc
 
 
 @router.post("/events/import-batches/{batch_id}/undo", response_model=ImportBatchUndoResult)

@@ -106,7 +106,9 @@ def get_batch(db: Session, user: CurrentUser, batch_public_id: uuid.UUID, *, for
         ImportBatch.public_id == batch_public_id, ImportBatch.tenant_id == user.current_tenant_id, ImportBatch.target == "event",
     )
     if for_update:
-        query = query.with_for_update()
+        # populate_existing: ein vorher ohne Sperre geladener Stapel steht sonst mit altem Stand in der
+        # Identity-Map (zweites, gleichzeitiges Rückgängig sähe undone_at = None)
+        query = query.with_for_update().execution_options(populate_existing=True)
     return db.scalar(query)
 
 
@@ -137,22 +139,36 @@ def linked_event_ids(db: Session, event_ids: list[int]) -> set[int]:
             {"ids": event_ids},
         ).all()
         linked.update(int(value) for value in found if value is not None)
-    as_text = [str(event_id) for event_id in event_ids]
-    linked.update(int(value) for value in db.scalars(text(
-        """
-        SELECT DISTINCT (v.value ->> 'event_id')
-        FROM list_entry e CROSS JOIN LATERAL jsonb_each(e.values_json) AS v(key, value)
-        WHERE jsonb_typeof(v.value) = 'object' AND (v.value ->> 'event_id') = ANY(:ids)
-        """
-    ), {"ids": as_text}).all())
-    linked.update(int(value) for value in db.scalars(text(
-        """
-        SELECT DISTINCT (b.configuration_snapshot_json ->> 'repeat_source_id')
-        FROM protocol_element_block b
-        WHERE (b.configuration_snapshot_json ->> 'repeat_source_id') = ANY(:ids)
-        """
-    ), {"ids": as_text}).all())
+    linked.update(_json_referenced(db, event_ids))
     return linked
+
+
+# Termin-Verweise in JSON (Security-Review I1): Listen-Zellen, Protokoll-Blöcke (Formular-/Matrixzeilen,
+# eingefrorene Listen, Wiederholungsquelle), Vorlagen-Blöcke und Tabellen-Schnappschüsse - an jeder Tiefe
+# unter den Schlüsseln event_id, template_event_id, repeat_source_id, als interne Zahl oder public_id.
+_JSON_REFERENCE_SOURCES = (
+    ("list_entry", "values_json"),
+    ("protocol_element_block", "configuration_snapshot_json"),
+    ("template_element_block", "configuration_override_json"),
+    ("table_snapshot", "snapshot_json"),
+)
+_JSON_REFERENCE_PATH = "strict $.** ? (@.type() == \"object\")"
+
+
+def _json_referenced(db: Session, event_ids: list[int]) -> set[int]:
+    rows = db.execute(select(Event.id, Event.public_id).where(Event.id.in_(event_ids))).all()
+    by_text = {str(event_id): event_id for event_id, _public in rows}
+    by_text.update({str(public_id).lower(): event_id for event_id, public_id in rows})
+    found: set[int] = set()
+    for table_name, column in _JSON_REFERENCE_SOURCES:
+        values = db.scalars(text(  # sql-ok: feste Tabellen-/Spaltennamen und fester Pfad aus diesem Modul, Werte gebunden
+            f"SELECT DISTINCT lower(o.value ->> k.key) FROM {table_name} t "  # sql-ok: feste Tabellen- und Spaltennamen aus _JSON_REFERENCE_SOURCES
+            f"CROSS JOIN LATERAL jsonb_path_query(t.{column}, '{_JSON_REFERENCE_PATH}') AS o(value) "  # sql-ok: feste Spalte und fester Pfad
+            "CROSS JOIN LATERAL unnest(ARRAY['event_id', 'template_event_id', 'repeat_source_id']) AS k(key) "
+            "WHERE (o.value ->> k.key) = ANY(:ids)"
+        ), {"ids": list(by_text)}).all()
+        found.update(by_text[value] for value in values if value in by_text)
+    return found
 
 
 @dataclass
@@ -161,7 +177,7 @@ class UndoPlan:
     kept: list[tuple[Event, str]]  # (Termin, Grund: changed|linked)
 
 
-def _plan(db: Session, batch: ImportBatch, *, for_update: bool) -> UndoPlan:
+def _plan(db: Session, batch: ImportBatch, *, for_update: bool, scope=None) -> UndoPlan:
     query = select(Event).where(Event.tenant_id == batch.tenant_id, Event.import_batch_id == batch.id).order_by(Event.event_date, Event.id)
     if for_update:
         query = query.with_for_update().execution_options(populate_existing=True)
@@ -170,7 +186,10 @@ def _plan(db: Session, batch: ImportBatch, *, for_update: bool) -> UndoPlan:
     deletable: list[Event] = []
     kept: list[tuple[Event, str]] = []
     for event in events:
-        if event.updated_at != event.created_at or (event.lock_version or 1) != 1:
+        if scope is not None and not scope.can_read(event):
+            # Nie löschen, was die Person nicht sieht (wie DELETE /events/{id})
+            kept.append((event, "hidden"))
+        elif event.updated_at != event.created_at or (event.lock_version or 1) != 1:
             kept.append((event, "changed"))
         elif event.id in linked:
             kept.append((event, "linked"))
@@ -190,7 +209,7 @@ def _kept_listing(user: CurrentUser, kept: list[tuple[Event, str]]) -> tuple[lis
 
 def undo_preview(db: Session, user: CurrentUser, batch: ImportBatch) -> dict:
     status = _status(batch, datetime.now(UTC))
-    plan = _plan(db, batch, for_update=False) if status == "active" else UndoPlan([], [])
+    plan = _plan(db, batch, for_update=False, scope=event_read_scope(user)) if status == "active" else UndoPlan([], [])
     kept, hidden = _kept_listing(user, plan.kept)
     return {
         "status": status, "created_at": batch.created_at, "delete_count": len(plan.deletable),
@@ -212,7 +231,16 @@ def undo(db: Session, user: CurrentUser, batch_public_id: uuid.UUID) -> dict:
         raise BatchUndoRefused("import_already_undone")
     if status == "expired":
         raise BatchUndoRefused("import_undo_expired")
-    plan = _plan(db, batch, for_update=True)
+    # Atomarer Wächter: nur ein Rückgängig je Stapel, auch bei gleichzeitigen Anfragen
+    claimed = db.execute(
+        text("UPDATE import_batch SET undone_at = now(), undone_by = :u, undone_count = 0, kept_count = 0 "
+             "WHERE id = :id AND tenant_id = :t AND undone_at IS NULL RETURNING id"),
+        {"u": user.user_id, "id": batch.id, "t": user.current_tenant_id},
+    ).scalar()
+    if claimed is None:
+        raise BatchUndoRefused("import_already_undone")
+    db.refresh(batch)
+    plan = _plan(db, batch, for_update=True, scope=event_read_scope(user))
     kept, hidden = _kept_listing(user, plan.kept)
     tenant_public_id = None
     for event in plan.deletable:
@@ -224,8 +252,6 @@ def undo(db: Session, user: CurrentUser, batch_public_id: uuid.UUID) -> dict:
         db.delete(event)
     tags = sorted({event.tag for event in plan.deletable if event.tag})
     deleted_ids = [event.public_id for event in plan.deletable]
-    batch.undone_at = datetime.now(UTC)
-    batch.undone_by = user.user_id
     batch.undone_count = len(plan.deletable)
     batch.kept_count = len(plan.kept)
     audit.log(

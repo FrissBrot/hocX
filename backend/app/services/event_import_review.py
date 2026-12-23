@@ -36,13 +36,17 @@ TITLE_SIMILARITY = 0.88
 # Obergrenzen der Bestandsabfragen (Tags/Orte als Vorschlag, nicht als vollständige Liste)
 MAX_KNOWN_VALUES = 2000
 MAX_DECISIONS = 200
+# Rechenlast begrenzen (Security-Review I1): Titel nur bis zu dieser Länge vergleichen, und je Datum
+# höchstens so viele Ähnlichkeitsvergleiche - darüber nur noch exakter Abgleich
+MAX_TITLE_COMPARE_CHARS = 160
+MAX_SIMILARITY_CHECKS_PER_DATE = 400
 
 
 def normalize_text(value: str | None) -> str:
-    """Vergleichsform: ohne Akzente (ä bleibt a), klein, nur Buchstaben/Ziffern, ein Leerzeichen."""
+    """Vergleichsform: ohne Akzente (ä wird a), klein, nur Buchstaben/Ziffern, ein Leerzeichen."""
     if not value:
         return ""
-    decomposed = unicodedata.normalize("NFKD", value)
+    decomposed = unicodedata.normalize("NFKD", value[: MAX_TITLE_COMPARE_CHARS * 2])
     stripped = "".join(char for char in decomposed if not unicodedata.combining(char))
     return " ".join(re.sub(r"[^\w]+", " ", stripped.casefold()).split())
 
@@ -52,7 +56,38 @@ def titles_similar(left: str, right: str) -> bool:
         return False
     if left == right:
         return True
-    return difflib.SequenceMatcher(None, left, right, autojunk=False).ratio() >= TITLE_SIMILARITY
+    left, right = left[:MAX_TITLE_COMPARE_CHARS], right[:MAX_TITLE_COMPARE_CHARS]
+    shorter, longer = sorted((len(left), len(right)))
+    # Obergrenze der Ähnlichkeit aus den Längen (2*kürzer/(beide)): billig vorab ausschliessen
+    if 2 * shorter / (shorter + longer) < TITLE_SIMILARITY:
+        return False
+    matcher = difflib.SequenceMatcher(None, left, right, autojunk=False)
+    return matcher.real_quick_ratio() >= TITLE_SIMILARITY and matcher.quick_ratio() >= TITLE_SIMILARITY and matcher.ratio() >= TITLE_SIMILARITY
+
+
+class _DateIndex:
+    """Titel je Datum: exakter Abgleich über ein Set, Ähnlichkeit nur bis zum Deckel je Datum."""
+
+    def __init__(self) -> None:
+        self._exact: dict[tuple[date, str], object] = {}
+        self._items: dict[date, list[tuple[str, object]]] = {}
+        self._checks: dict[date, int] = {}
+
+    def add(self, event_date: date, title: str, value: object) -> None:
+        self._exact.setdefault((event_date, title), value)
+        self._items.setdefault(event_date, []).append((title, value))
+
+    def find(self, event_date: date, title: str) -> object | None:
+        if (event_date, title) in self._exact:
+            return self._exact[(event_date, title)]
+        for other, value in self._items.get(event_date, []):
+            used = self._checks.get(event_date, 0)
+            if used >= MAX_SIMILARITY_CHECKS_PER_DATE:
+                return None
+            self._checks[event_date] = used + 1
+            if titles_similar(title, other):
+                return value
+        return None
 
 
 class TagDecision(BaseModel):
@@ -97,7 +132,7 @@ class ImportSelectionError(ValueError):
 class _Known:
     tags: dict[str, str] = field(default_factory=dict)  # Vergleichsform -> Schreibweise im Bestand
     locations: dict[str, str] = field(default_factory=dict)
-    by_date: dict[date, list[tuple[str, str, object]]] = field(default_factory=dict)  # Datum -> (norm. Titel, Titel, public_id)
+    existing: _DateIndex = field(default_factory=_DateIndex)  # Datum, norm. Titel -> (Titel, public_id)
 
 
 def _most_common(db: Session, scope: EventReadScope, column) -> dict[str, str]:
@@ -120,7 +155,7 @@ def _load_known(db: Session, scope: EventReadScope, dates: set[date]) -> _Known:
         for event_date, title, public_id in db.execute(
             select(Event.event_date, Event.title, Event.public_id).where(scope.clause(), Event.event_date.in_(sorted(dates)))
         ).all():
-            known.by_date.setdefault(event_date, []).append((normalize_text(title), title, public_id))
+            known.existing.add(event_date, normalize_text(title), (title, public_id))
     return known
 
 
@@ -135,11 +170,11 @@ def _existing_duplicate(known: _Known, row: dict) -> dict | None:
     event_date = _row_date(row)
     if event_date is None:
         return None
-    title = normalize_text(row.get("title"))
-    for existing_norm, existing_title, public_id in known.by_date.get(event_date, []):
-        if titles_similar(title, existing_norm):
-            return {"kind": "existing", "event_id": str(public_id), "title": existing_title[:200], "event_date": event_date.isoformat()}
-    return None
+    found = known.existing.find(event_date, normalize_text(row.get("title")))
+    if found is None:
+        return None
+    existing_title, public_id = found
+    return {"kind": "existing", "event_id": str(public_id), "title": existing_title[:200], "event_date": event_date.isoformat()}
 
 
 def review_rows(db: Session, rows: list[dict], *, scope: EventReadScope) -> dict:
@@ -147,7 +182,7 @@ def review_rows(db: Session, rows: list[dict], *, scope: EventReadScope) -> dict
     gibt die Zusatzangaben der Vorschau zurück (``new_tags``, ``known_tags``, ``duplicate_count``)."""
     dates = {d for d in (_row_date(row) for row in rows if not row.get("error")) if d is not None}
     known = _load_known(db, scope, dates)
-    seen: list[tuple[date, str, int]] = []
+    seen = _DateIndex()
     new_tags: dict[str, dict] = {}
     duplicate_count = 0
     for row in rows:
@@ -177,12 +212,11 @@ def review_rows(db: Session, rows: list[dict], *, scope: EventReadScope) -> dict
         event_date = _row_date(row)
         title = normalize_text(row.get("title"))
         if duplicate is None and event_date is not None:
-            for seen_date, seen_title, seen_row in seen:
-                if seen_date == event_date and titles_similar(title, seen_title):
-                    duplicate = {"kind": "file", "row_number": seen_row}
-                    break
+            seen_row = seen.find(event_date, title)
+            if seen_row is not None:
+                duplicate = {"kind": "file", "row_number": seen_row}
         if event_date is not None:
-            seen.append((event_date, title, row["row_number"]))
+            seen.add(event_date, title, row["row_number"])
         row["duplicate"] = duplicate
         row["status"] = "duplicate" if duplicate else "ready"
         duplicate_count += 1 if duplicate else 0
@@ -218,14 +252,14 @@ def apply_selection(db: Session, rows: list[dict], options: EventImportOptions |
             raise ImportSelectionError("import_selected_row_invalid", row=row["row_number"])
     chosen: list[dict] = []
     skipped_duplicates: list[int] = []
-    accepted: list[tuple[date, str]] = []
+    accepted = _DateIndex()
     for row in rows:
         if row["row_number"] not in selected:
             continue
         event_date = _row_date(row)
         title = normalize_text(row.get("title"))
-        is_duplicate = (row.get("duplicate") or {}).get("kind") == "existing" or any(
-            event_date == seen_date and titles_similar(title, seen_title) for seen_date, seen_title in accepted
+        is_duplicate = (row.get("duplicate") or {}).get("kind") == "existing" or (
+            event_date is not None and accepted.find(event_date, title) is not None
         )
         if is_duplicate and row["row_number"] not in allowed:
             # Gibt es (inzwischen) schon und wurde nicht ausdrücklich gewünscht: auslassen und melden
@@ -246,6 +280,6 @@ def apply_selection(db: Session, rows: list[dict], options: EventImportOptions |
         if options.apply_location_suggestions and row.get("location_suggestion"):
             row["location"] = row["location_suggestion"]
         if event_date is not None:
-            accepted.append((event_date, title))
+            accepted.add(event_date, title, True)
         chosen.append(row)
     return Selection(rows=chosen, skipped_rows=len(rows) - len(chosen), skipped_duplicate_rows=skipped_duplicates)
