@@ -7,7 +7,7 @@ import io
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import and_, select, text, update
+from sqlalchemy import select, text, update
 
 from app.api.routes import search as route
 from app.core.config import settings
@@ -315,12 +315,13 @@ def test_part_of_word_search_gives_up_after_the_time_limit(db, document_storage,
     monkeypatch.setattr(document_text_search, "INFIX_TIMEOUT_MS", 1)
     original = document_text_search.text
 
-    match = document_text_search._infix_match
+    build = document_text_search._text_hits_sql
 
-    def slow(group):
-        return and_(match(group), original("(SELECT true FROM pg_sleep(0.05))"))
+    def slow(tsquery, fold):
+        sql = build(tsquery, fold)
+        return sql if tsquery else sql + ", pg_sleep(0.05)"  # nur der Teilwort-Rückfall wird langsam
 
-    monkeypatch.setattr(document_text_search, "_infix_match", slow)
+    monkeypatch.setattr(document_text_search, "_text_hits_sql", slow)
     assert _search(db, make_current_user(tenant.id, role="admin"), "weekend") == []
     # Die Sitzung bleibt nutzbar (Savepoint statt abgebrochener Transaktion)
     assert db.execute(original("SELECT 1")).scalar() == 1
@@ -396,3 +397,31 @@ def test_submission_files_need_submissions_read_before_the_cut(db, document_stor
         _with_text(db, submission_document(db, tenant.id, f"abgabe-{number}.md", b"x")[2], "Zeltplan Abgabe")
     reader = make_current_user(tenant.id, permissions=frozenset({"files.read"}))
     assert [hit.name for hit in _search(db, reader, "zeltplan")] == ["plan.md"]
+
+
+def test_text_hits_function_only_answers_for_the_bound_tenant(db, document_storage):
+    """hocx_document_text_hits (SECURITY DEFINER, Migration 2060) liefert nur IDs des Mandanten, an den
+    die Session gebunden ist - ein fremder Mandant als Argument ergibt nichts."""
+    own, other = make_tenant(db), make_tenant(db)
+    mine = gallery_document(db, own.id, "eigen.md", b"x")
+    _with_text(db, mine, "Zeltplatzreservation")
+    _with_text(db, gallery_document(db, other.id, "fremd.md", b"x"), "Zeltplatzreservation")
+    db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(own.id)})
+    assert document_text_search.text_hit_ids(db, own.id, groups=[["platzreserv"]]) == [mine.id]
+    assert document_text_search.text_hit_ids(db, own.id, tsquery_text="zeltplatz:*") == [mine.id]
+    assert document_text_search.text_hit_ids(db, other.id, groups=[["platzreserv"]]) == []
+    assert document_text_search.text_hit_ids(db, other.id, tsquery_text="zeltplatz:*") == []
+
+
+@pytest.mark.parametrize("role", ["hocx_app", "hocx_connector", "hocx_assistant"])
+def test_text_hits_function_runs_for_the_runtime_roles_under_rls(db, document_storage, role):
+    tenant = make_tenant(db)
+    mine = gallery_document(db, tenant.id, "eigen.md", b"x")
+    _with_text(db, mine, "Zeltplatzreservation")
+    db.execute(text("SAVEPOINT role_check"))
+    try:
+        db.execute(text(f"SET LOCAL ROLE {role}"))  # sql-ok: feste Rollennamen aus dem Test
+        db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant.id)})
+        assert document_text_search.text_hit_ids(db, tenant.id, groups=[["platzreserv"]]) == [mine.id]
+    finally:
+        db.execute(text("ROLLBACK TO SAVEPOINT role_check"))

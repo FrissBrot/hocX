@@ -21,12 +21,14 @@ Der Auszug kommt nur aus Dateien, die alle drei Stufen bestehen.
 
 Stufen 1 und 2 stehen in derselben SQL-Abfrage wie die Textsuche, erst danach wird gekürzt (EN-03,
 1.19): viele nicht sichtbare Treffer verdrängen keine sichtbaren mehr. Stufe 3 bleibt eine Prüfung je
-Treffer; hocX lädt in Portionen nach (``CANDIDATES``), bis die Seite voll ist oder ``RANK_POOL``
-Treffer geprüft sind. Die Treffer-IDs gehen dafür als Array in die Rechte-Abfrage (zwei Schritte,
+Treffer; hocX lädt in Portionen nach (``CANDIDATES``), bis die Seite voll ist oder ``MAX_CHECKS``
+Treffer geprüft sind (die Stufe der Datei steht schon im SQL). Die Treffer-IDs gehen dafür als Array in die Rechte-Abfrage (zwei Schritte,
 robuster Plan auch bei Fehlschätzung der Treffermenge).
 
 Teilwörter laufen über den Trigramm-Index auf dem gefalteten Text (Migration 2060,
-``hocx_search_fold_imm(plain_text)``), nicht mehr über alle Index-Wörter.
+``hocx_search_fold_imm(plain_text)``), nicht mehr über alle Index-Wörter. Die Text-Treffer (nur IDs)
+liefert ``hocx_document_text_hits`` (SECURITY DEFINER, nur gebundener Mandant), sonst nutzte Postgres
+unter RLS keinen der Indizes.
 """
 
 from __future__ import annotations
@@ -53,9 +55,12 @@ CANDIDATES = 40
 # Neueste sichtbare Treffer, unter denen bewertet wird (zugleich Obergrenze der Einzelprüfungen je
 # Suche); Präfixe kürzer als MIN_PREFIX werden nicht gesucht
 RANK_POOL = 500
-# Höchstens so viele Text-Treffer (neueste) gehen in die Rechteprüfung im SQL - weit über dem Bestand
-# eines Vereins; erst darüber könnten ältere sichtbare Treffer fehlen
-MATCH_CAP = 50_000
+# Höchstens so viele Text-Treffer (neueste) gehen in die Rechteprüfung im SQL - über dem Bestand eines
+# Vereins; erst darüber könnten ältere sichtbare Treffer fehlen (Last, Security-Review 1.19)
+MATCH_CAP = 10_000
+# Höchstens so viele Einzelprüfungen (Stufe 3) je Suche: die Stufe steht schon im SQL, Stufe 3 lehnt
+# danach nur noch Sonderfälle ab (Security-Review 1.19, Last)
+MAX_CHECKS = 4 * CANDIDATES
 MIN_PREFIX = 3
 EXCERPT_SOURCE_CHARS = 100_000
 EXCERPT_WIDTH = 160
@@ -182,6 +187,7 @@ def _hits(tenant_id: int, *conditions):
 class _Scope:
     """Stufe 2 als SQL (``visible`` liefert zu einer Treffer-Unterabfrage die sichtbaren stored_file.id)."""
     tenant_id: int
+    max_level: int | None
     documents: bool
     images: bool
     readable_assignment_ids: set[int] | None
@@ -197,7 +203,10 @@ class _Scope:
             self.tenant_id, within=within, exclude_images=not self.images, only_images=not self.documents,
             readable_assignment_ids=self.readable_assignment_ids, protocol_scope=self.protocol_scope,
         ).subquery("visible_files")
-        statement = select(ids.c.id)
+        from app.services.content_access import stored_file_app_clause
+
+        # Stufe der Datei und ihres Abgabe-Auftrags wie file_classification.file_allows (Stufe 3)
+        statement = select(ids.c.id).where(stored_file_app_clause(ids.c.id, self.max_level))
         # Aus Stufe 3 (get_document_for_user / ensure_can_read_stored_file), damit sie nicht erst nach dem
         # Kürzen ausfallen: Belege nie, Abgabebox-Dateien nur mit submissions.read und Prüfer-Zuweisung
         statement = statement.where(
@@ -220,12 +229,12 @@ class _Scope:
 
 
 def _scope(db: Session, user: CurrentUser, tenant_id: int, *, documents: bool, images: bool) -> _Scope:
-    from app.services import context_visibility_service, submission_reviewer_service
+    from app.services import context_visibility_service, file_classification, submission_reviewer_service
     from app.services.access_service import AccessService
 
     submissions = user.can(P.SUBMISSIONS_READ)
     return _Scope(
-        tenant_id=tenant_id, documents=documents, images=images,
+        tenant_id=tenant_id, max_level=file_classification.app_cap(user), documents=documents, images=images,
         readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
         protocol_scope=AccessService().protocol_read_scope(db, user),
         submissions=submissions,
@@ -239,14 +248,41 @@ def _id_array(ids: list[int]):
     return literal(list(ids), ARRAY(BigInteger))
 
 
-def _visible_ids(db: Session, scope: _Scope, *conditions) -> list[int]:
-    """Stufe 1 (Text-Treffer, neueste zuerst, höchstens MATCH_CAP) und danach Stufe 2 im SQL - in zwei
-    Schritten, damit eine Fehlschätzung der Treffermenge keinen quadratischen Plan ergibt. Ergebnis in
-    der Reihenfolge der Treffer (neueste zuerst)."""
-    ids = list(db.scalars(
-        _hits(scope.tenant_id, *conditions).with_only_columns(StoredFile.id)
-        .order_by(StoredFile.created_at.desc(), StoredFile.id.desc()).limit(MATCH_CAP)
-    ))
+def _text_hits_sql(tsquery: bool, fold: bool) -> str:
+    """Aufruf von ``hocx_document_text_hits`` (Migration 2060): ``fold`` faltet die Muster wie den Text
+    (Connector: freie Wörter, schon mit ``escape_like`` maskiert)."""
+    patterns = ("ARRAY(SELECT concat('%', public.hocx_search_fold(t.w), '%') "
+                "FROM unnest(CAST(:patterns AS text[])) WITH ORDINALITY AS t(w, pos) ORDER BY t.pos)"
+                if fold else "CAST(:patterns AS text[])")
+    query = "to_tsquery('simple', :tsquery)" if tsquery else "CAST(NULL AS tsquery)"
+    return (f"SELECT public.hocx_document_text_hits(:tenant_id, {query}, {patterns}, "  # sql-ok: nur feste Bausteine
+            "CAST(:groups AS integer[]), :limit)")
+
+
+def text_hit_ids(db: Session, tenant_id: int, *, tsquery_text: str | None = None, groups: list[list[str]] | None = None,
+                 fold: bool = False, limit: int = MATCH_CAP) -> list[int]:
+    """Stufe 1 (nur interne IDs, neueste zuerst): Präfix-Suche (``tsquery_text``) und/oder Teilstring-Gruppen
+    (je Gruppe eine Schreibweise, alle Gruppen). Läuft als SECURITY DEFINER, weil Postgres unter RLS
+    weder den GIN- noch den Trigramm-Index nutzt (nicht-LEAKPROOF-Operatoren, Migration 2060); die
+    Funktion liefert nur IDs des gebundenen Mandanten, die Rechte prüft der Aufrufer danach."""
+    patterns: list[str] = []
+    group_ids: list[int] = []
+    for index, group in enumerate(groups or []):
+        for word in group:
+            patterns.append(word if fold else f"%{word}%")
+            group_ids.append(index)
+    if tsquery_text is None and not patterns:
+        return []
+    return list(db.scalars(text(_text_hits_sql(tsquery_text is not None, fold)), {
+        "tenant_id": tenant_id, "tsquery": tsquery_text, "patterns": patterns, "groups": group_ids, "limit": limit,
+    }))
+
+
+def _visible_ids(db: Session, scope: _Scope, *, tsquery_text: str | None = None, groups: list[list[str]] | None = None) -> list[int]:
+    """Stufe 1 (``text_hit_ids``, höchstens MATCH_CAP) und danach Stufe 2 im SQL - in zwei Schritten, mit
+    den IDs als Array: eine Fehlschätzung der Treffermenge ergibt so keinen quadratischen Plan.
+    Ergebnis in der Reihenfolge der Treffer (neueste zuerst)."""
+    ids = text_hit_ids(db, scope.tenant_id, tsquery_text=tsquery_text, groups=groups)
     if not ids:
         return []
     visible = set(db.scalars(scope.visible(ids)))
@@ -257,7 +293,7 @@ def _candidates(db: Session, scope: _Scope, query_text: str) -> list[tuple[int, 
     """Präfix-Treffer (GIN auf search_vector) -> sichtbar (Stufe 2) -> neueste RANK_POOL -> bewertet
     (ts_rank liest jeden Vektor, darum erst begrenzen; Security-Review B, Last)."""
     tsquery = func.to_tsquery("simple", query_text)
-    pool = _visible_ids(db, scope, DocumentExtraction.search_vector.op("@@")(tsquery))[:RANK_POOL]
+    pool = _visible_ids(db, scope, tsquery_text=query_text)[:RANK_POOL]
     if not pool:
         return []
     rows = db.execute(
@@ -266,14 +302,6 @@ def _candidates(db: Session, scope: _Scope, query_text: str) -> list[tuple[int, 
         .order_by(func.ts_rank(DocumentExtraction.search_vector, tsquery).desc(), StoredFile.created_at.desc(), StoredFile.id.desc())
     ).all()
     return [(row.id, row.public_id) for row in rows]
-
-
-def _infix_match(group: list[str]):
-    """Eine Gruppe (Schreibweisen) als Teil des gefalteten Texts - Muster nur aus Buchstaben/Ziffern
-    (term_groups), kein LIKE-Platzhalter aus der Eingabe. Gleicher Ausdruck wie der Trigramm-Index
-    ``idx_document_extraction_text_trgm`` (Migration 2060), sonst greift er nicht."""
-    folded = func.hocx_search_fold_imm(DocumentExtraction.plain_text)
-    return or_(*(folded.like(f"%{word}%") for word in group))
 
 
 def _infix_candidates(db: Session, scope: _Scope, groups: list[list[str]]) -> list[tuple[int, uuid.UUID]]:
@@ -289,7 +317,7 @@ def _infix_candidates(db: Session, scope: _Scope, groups: list[list[str]]) -> li
     db.execute(text("SAVEPOINT document_text_infix"))
     try:
         db.execute(text(f"SET LOCAL statement_timeout = {int(INFIX_TIMEOUT_MS)}"))  # sql-ok: feste Zahl aus dem Code
-        pool = _visible_ids(db, scope, DocumentExtraction.plain_text.is_not(None), *(_infix_match(group) for group in groups))[:RANK_POOL]
+        pool = _visible_ids(db, scope, groups=groups)[:RANK_POOL]
         rows = db.execute(select(StoredFile.id, StoredFile.public_id).where(StoredFile.id == any_(_id_array(pool)))).all() if pool else []
     except OperationalError:
         db.execute(text("ROLLBACK TO SAVEPOINT document_text_infix"))
@@ -361,10 +389,10 @@ def _allowed(db: Session, user: CurrentUser, scope: _Scope, candidates: list[tup
 def _fill(db: Session, user: CurrentUser, scope: _Scope, candidates: list[tuple[int, uuid.UUID]], *,
           limit: int) -> tuple[list, dict[uuid.UUID, int]]:
     """Sichtbare Kandidaten (Stufe 2 schon im SQL) portionenweise durch Stufe 3, bis ``limit`` Treffer
-    stehen oder alle geprüft sind (höchstens RANK_POOL; EN-03: Nachladen statt Kürzen)."""
+    stehen oder alle geprüft sind (höchstens MAX_CHECKS; EN-03: Nachladen statt Kürzen)."""
     allowed: list = []
     internal: dict[uuid.UUID, int] = {}
-    for start in range(0, len(candidates), CANDIDATES):
+    for start in range(0, min(len(candidates), MAX_CHECKS), CANDIDATES):
         found, mapping = _allowed(db, user, scope, candidates[start:start + CANDIDATES], limit=limit - len(allowed))
         allowed.extend(found)
         internal.update(mapping)

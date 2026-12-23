@@ -302,28 +302,17 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
     Protokollregel, Stufe je Datei höchstens die des Kanals) - erst danach ``offset``/``limit``, damit
     nicht sichtbare Treffer keine sichtbaren verdrängen und die Seiten lückenlos sind (EN-03, 1.19).
     Die Seite geht zur Sicherheit noch einmal durch ``verify``. Teilstrings über den Trigramm-Index auf
-    dem gefalteten Text (``hocx_search_fold_imm``, Migration 2060). Nur Dateien mit sauberem Virenscan."""
-    from sqlalchemy import func
-
-    from app.core.sql_like import LIKE_ESCAPE, escape_like
+    dem gefalteten Text (``hocx_document_text_hits``, Migration 2060). Nur Dateien mit sauberem Virenscan."""
+    from app.core.sql_like import escape_like
 
     filters = _filters(db, principal, SearchArgs())
     if not words or filters is None:
         return []
-    folded = func.hocx_search_fold_imm(DocumentExtraction.plain_text)
-    # Schritt 1: Text-Treffer (Trigramm-Index), neueste zuerst, nur interne IDs
-    matching = list(db.scalars(
-        select(StoredFile.id)
-        .select_from(StoredFile)
-        .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
-        .join(Document, Document.current_version_id == DocumentFile.document_version_id)
-        .join(DocumentExtraction, DocumentExtraction.document_version_id == DocumentFile.document_version_id)
-        .where(StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id,
-               Document.source_kind == "upload", StoredFile.scan_status == "clean", DocumentExtraction.plain_text.is_not(None),
-               *(folded.like(func.concat("%", func.hocx_search_fold(escape_like(word)), "%"), escape=LIKE_ESCAPE) for word in words))
-        .order_by(StoredFile.created_at.desc(), StoredFile.id.desc())
-        .limit(_TEXT_MATCH_CAP)
-    ))
+    from app.services.document_text_search import text_hit_ids
+
+    # Schritt 1: Text-Treffer (Trigramm-Index, hocx_document_text_hits), neueste zuerst, nur interne IDs
+    matching = text_hit_ids(db, principal.tenant_id, groups=[[escape_like(word)] for word in words], fold=True,
+                            limit=_TEXT_MATCH_CAP)
     # Schritt 2: Rechte im SQL (wie verify), danach erst die Seite
     visible = _visible_ids(db, filters, principal, matching)
     page = [stored_file_id for stored_file_id in matching if stored_file_id in visible][offset: offset + limit]

@@ -2,7 +2,7 @@
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1660_connector_extraction_level),
 Extraktionen mit und ohne Text, dann ``alembic upgrade head`` in einer Transaktion; danach Rückbau und erneut Upgrade.
-Geprüft: Index und IMMUTABLE-Faltung vorhanden, Faltung gleich ``hocx_search_fold``, Daten unverändert, der Index
+Geprüft: Index, IMMUTABLE-Faltung und DEFINER-Funktion (Rechte) vorhanden, Faltung gleich ``hocx_search_fold``, Daten unverändert, der Index
 trägt die Teilwortsuche (EXPLAIN), Rückbau entfernt beides.
 """
 from __future__ import annotations
@@ -54,6 +54,15 @@ def _assert_upgraded(engine, seeded: dict) -> None:
             "AND public.hocx_search_fold_imm(plain_text) LIKE '%weekend%' AND id = ANY(CAST(:ids AS bigint[]))"),
             {"ids": seeded["ids"]}).scalar()
         assert found == 1
+        # Stufe 1 der Suche als SECURITY DEFINER: nur für die Laufzeitrollen, nie PUBLIC
+        signature = "public.hocx_document_text_hits(bigint, tsquery, text[], integer[], integer)"
+        assert conn.execute(text("SELECT prosecdef FROM pg_proc WHERE proname = 'hocx_document_text_hits'")).scalar() is True
+        for role in ("hocx_app", "hocx_connector", "hocx_assistant"):
+            if conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": role}).scalar():
+                assert conn.execute(text("SELECT has_function_privilege(:r, :f, 'EXECUTE')"), {"r": role, "f": signature}).scalar()
+        public_grant = conn.execute(text(
+            "SELECT count(*) FROM pg_proc p, aclexplode(p.proacl) a WHERE p.proname = 'hocx_document_text_hits' AND a.grantee = 0")).scalar()
+        assert public_grant == 0
         conn.execute(text("SET LOCAL enable_seqscan = off"))
         plan = "\n".join(conn.execute(text(
             "EXPLAIN SELECT id FROM document_extraction WHERE plain_text IS NOT NULL "
@@ -71,6 +80,7 @@ def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
         assert version(engine) == BASE_REVISION
         with engine.connect() as conn:
             assert conn.execute(text("SELECT to_regclass(:i)"), {"i": f"public.{INDEX}"}).scalar() is None
+            assert conn.execute(text("SELECT count(*) FROM pg_proc WHERE proname IN ('hocx_document_text_hits', 'hocx_search_fold_imm')")).scalar() == 0
         ok(alembic(url, "upgrade", "head"))
         assert version(engine) == head
         _assert_upgraded(engine, seeded)
