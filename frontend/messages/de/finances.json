@@ -517,7 +517,7 @@
   "currencyFromSettings": "Organisationswährung {currency} (Organisation › Profil). Eine andere Währung macht ein Fremdwährungskonto.",
   "kasse": {
     "title": "Kasse",
-    "helpLink": "Hilfe zu Finanzen ↗",
+    "helpLink": "Hilfe zu Finanzen",
     "leadFines": "Verspätung und Absenz aus den Protokollen sowie zu spät erledigte Pendenzen. Haken setzen heisst: Geld erhalten.",
     "leadAccounts": "Konten, Saldo und Buchungen. Kassierte Bussen werden automatisch auf ihr Konto gebucht.",
     "leadAccountsNoFines": "Konten, Saldo und Buchungen.",
@@ -1426,6 +1426,9 @@
     "payInfoQrIbanHint": "Optional statt der IBAN: QR-IBAN mit QR-Referenz, einstellbar in den Finanz-Einstellungen.",
     "noIbanTitle": "IBAN fehlt in den Organisationsangaben",
     "noIbanHint": "Ohne IBAN kann hocX keinen QR-Zahlteil erstellen. Der Entwurf bleibt gespeichert; ausstellen geht, sobald die IBAN erfasst ist.",
+    "noIbanAction": "IBAN erfassen",
+    "invalidIbanTitle": "IBAN ungültig",
+    "noIbanNoRight": "Die IBAN können nur Personen mit Bearbeitungsrecht für die Finanzen erfassen. Bitte eine Person mit diesem Recht oder die Verwaltung der Organisation fragen.",
     "previewA4": "Vorschau · A4",
     "watermarkDraft": "ENTWURF",
     "autosaving": "Wird gespeichert …",

@@ -299,6 +299,12 @@ class InvoiceListRead(BaseModel):
 class InvoiceSettingsRead(BaseModel):
     qr_iban: str | None
     qr_iban_type: Literal["qr_iban", "iban", "none"]
+    # Wirksame IBAN beim Ausstellen: Buch-IBAN, sonst IBAN der Organisationsangaben (qr_iban oben
+    # bleibt nur der Wert des Buchs und wird nie mit dem Organisationswert gefüllt).
+    effective_iban: str | None = None
+    effective_iban_source: Literal["book", "organization", "none"] = "none"
+    effective_iban_type: Literal["qr_iban", "iban", "invalid", "none"] = "none"
+    effective_iban_error: str | None = None
     invoice_prefix: str | None
     payment_terms_days: int
     # Erinnerungs-Abstände (Tage nach Fälligkeit) des Buchs, damit der Editor die echten statt

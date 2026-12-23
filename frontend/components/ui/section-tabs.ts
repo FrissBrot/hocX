@@ -1,4 +1,6 @@
 import type { RouteTab } from "@/components/ui/route-tabs";
+import { finesEnabled, type FeatureSession } from "@/lib/fines-access";
+import { featureAccess } from "@/lib/permissions";
 
 // Tab sets for the sidebar sections that span several routes. Keep the routes in sync with the
 // `match` lists in app-shell-nav.ts so the sidebar entry stays highlighted on every tab.
@@ -52,6 +54,17 @@ export function financeTabs(
     // Aufgabenpaket-Budget je Aufgabenpaket mit Ist-Abgleich (Paket 3b, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/task-package-budget", label: t("financeTaskPackageBudget") }] : []),
   ];
+}
+
+/**
+ * Kasse-Reiter, soweit sich die Features aus der Session ableiten lassen (Suche Strg+K, 1.19): Bussen,
+ * Rechnungen, Buchhaltung. Die Buchmethode (doppelt) steht nicht in der Session; Kontenplan, Journal
+ * usw. gelten daher als sichtbar, sobald die Buchhaltung läuft (die Seite selbst weist ein
+ * Kassenbuch darauf hin). Der Seitenkopf (kasse-header.tsx) filtert zusätzlich nach dem aktiven Buch.
+ */
+export function financeTabsForSession(t: TFunc, session: FeatureSession): RouteTab[] {
+  const accounting = featureAccess(session, "accounting") !== "none";
+  return financeTabs(t, finesEnabled(session), accounting, featureAccess(session, "invoicing") !== "none", accounting);
 }
 
 // Konfiguration ist in drei Bereiche geteilt, je mit eigenem Eintrag in der Seitenleiste

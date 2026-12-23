@@ -69,6 +69,21 @@ describe("buildStaticEntries", () => {
     expect(rankEntries(reader, "dunkel")[0]).toMatchObject({ action: "theme-dark" });
   });
 
+  it("findet die Kasse-Reiter Rechnungen, Beiträge, Journal und Bankabgleich nach Feature", () => {
+    const base = sessionFor("admin");
+    const withFeatures = (features: string[]) =>
+      ({ ...base, current_tenant: { ...base.current_tenant!, enabled_features: ["finance", "fines", ...features] } }) as SessionInfo;
+    const full = buildStaticEntries(withFeatures(["invoicing", "accounting"]), tNav, tSearch);
+    expect(rankEntries(full, "rechnung")[0]).toMatchObject({ href: "/finances/invoices", sublabel: "Konten" });
+    expect(rankEntries(full, "mitgliederbeitrag")[0]).toMatchObject({ href: "/finances/dues" });
+    expect(rankEntries(full, "journal")[0]).toMatchObject({ href: "/finances/journal" });
+    expect(rankEntries(full, "camt")[0]).toMatchObject({ href: "/finances/bank" });
+    expect(rankEntries(full, "bilanz")[0]).toMatchObject({ href: "/finances/reports" });
+    // Ohne Feature «invoicing»/«accounting» keine Treffer auf diese Seiten
+    const plain = buildStaticEntries(withFeatures([]), tNav, tSearch);
+    expect(plain.some((entry) => entry.href === "/finances/invoices" || entry.href === "/finances/journal")).toBe(false);
+  });
+
   it("führt jede Seite nur einmal", () => {
     // Einzelne Einstellungen dürfen in denselben Abschnitt springen (z. B. Name, Bild und Adresse)
     const entries = buildStaticEntries(sessionFor("admin"), tNav, tSearch);
