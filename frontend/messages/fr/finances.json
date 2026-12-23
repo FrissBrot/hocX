@@ -519,7 +519,7 @@
   "currencyFromSettings": "Devise de l’organisation {currency} (Organisation › Profil). Une autre devise crée un compte en devise étrangère.",
   "kasse": {
     "title": "Caisse",
-    "helpLink": "Aide sur les finances ↗",
+    "helpLink": "Aide sur les finances",
     "leadFines": "Retards et absences tirés des procès-verbaux ainsi que tâches terminées en retard. Cocher signifie : argent reçu.",
     "leadAccounts": "Comptes, solde et écritures. Les amendes encaissées sont comptabilisées automatiquement sur leur compte.",
     "leadAccountsNoFines": "Comptes, solde et écritures.",
@@ -1429,6 +1429,9 @@
     "payInfoQrIbanHint": "En option à la place de l’IBAN : QR-IBAN avec référence QR, configurable dans les réglages financiers.",
     "noIbanTitle": "IBAN manquant dans les informations de l’organisation",
     "noIbanHint": "Sans IBAN, hocX ne peut pas créer de section paiement QR. Le brouillon reste enregistré ; l’émission est possible dès que l’IBAN est saisi.",
+    "noIbanAction": "Saisir l’IBAN",
+    "invalidIbanTitle": "IBAN invalide",
+    "noIbanNoRight": "Seules les personnes disposant du droit de modification des finances peuvent saisir l’IBAN. Veuillez en demander une ou l’administration de l’organisation.",
     "previewA4": "Aperçu · A4",
     "watermarkDraft": "BROUILLON",
     "autosaving": "Enregistrement …",

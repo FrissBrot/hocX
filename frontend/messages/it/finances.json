@@ -519,7 +519,7 @@
   "currencyFromSettings": "Valuta dell’organizzazione {currency} (Organizzazione › Profilo). Un’altra valuta crea un conto in valuta estera.",
   "kasse": {
     "title": "Cassa",
-    "helpLink": "Aiuto sulle finanze ↗",
+    "helpLink": "Aiuto sulle finanze",
     "leadFines": "Ritardi e assenze dai verbali e compiti completati in ritardo. Spuntare significa: denaro ricevuto.",
     "leadAccounts": "Conti, saldo e registrazioni. Le multe incassate vengono registrate automaticamente sul loro conto.",
     "leadAccountsNoFines": "Conti, saldo e registrazioni.",
@@ -1429,6 +1429,9 @@
     "payInfoQrIbanHint": "In alternativa all’IBAN: QR-IBAN con riferimento QR, configurabile nelle impostazioni finanziarie.",
     "noIbanTitle": "IBAN mancante nei dati dell’organizzazione",
     "noIbanHint": "Senza IBAN hocX non può creare la sezione pagamento QR. La bozza resta salvata; l’emissione è possibile appena l’IBAN è inserito.",
+    "noIbanAction": "Inserire l’IBAN",
+    "invalidIbanTitle": "IBAN non valido",
+    "noIbanNoRight": "Solo le persone con il diritto di modifica delle finanze possono inserire l’IBAN. Rivolgersi a una di esse o all’amministrazione dell’organizzazione.",
     "previewA4": "Anteprima · A4",
     "watermarkDraft": "BOZZA",
     "autosaving": "Salvataggio …",
