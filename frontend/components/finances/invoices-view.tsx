@@ -12,6 +12,7 @@ import { InvoiceDetail } from "@/components/finances/invoice-detail";
 import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-modal";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
 import { RemindersPanel } from "@/components/finances/reminders-panel";
+import { VatReportPanel } from "@/components/finances/vat-report-panel";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
@@ -65,7 +66,7 @@ export function InvoicesView({
   const [view, setView] = useState<View>({ kind: "list" });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<"invoices" | "reminders">("invoices");
+  const [mode, setMode] = useState<"invoices" | "reminders" | "vat">("invoices");
 
   async function reload(next: Filter = filter) {
     setLoading(true);
@@ -189,10 +190,12 @@ export function InvoicesView({
         }
       />
 
-      <FilterTabs<"invoices" | "reminders">
+      <FilterTabs<"invoices" | "reminders" | "vat">
         options={[
           { value: "invoices", label: t("invoices.title") },
           { value: "reminders", label: t("reminders.tab") },
+          // MWST-Auswertung (1.19) nur für Bücher mit MWST - sonst bleibt alles unsichtbar
+          ...(list.summary.vat_report_available ? [{ value: "vat" as const, label: t("invoices.vatReport.tab") }] : []),
         ]}
         value={mode}
         onChange={setMode}
@@ -200,7 +203,9 @@ export function InvoicesView({
         ariaLabel={t("reminders.tabsAria")}
       />
 
-      {mode === "reminders" ? (
+      {mode === "vat" ? (
+        <VatReportPanel bk={bk} currency={currency} />
+      ) : mode === "reminders" ? (
         <RemindersPanel bk={bk} money={money} canWrite={canWrite} />
       ) : (
       <>

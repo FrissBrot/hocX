@@ -76,7 +76,8 @@ def _db_error(exc: Exception) -> HTTPException:
         return HTTPException(status_code=409, detail={"code": "fiscal_year_closed", "message": "Geschäftsjahr geschlossen"})
     if "HX006" in text or "invoice_immutable" in text:
         return HTTPException(status_code=409, detail={"code": "immutable", "message": "Rechnung ist unveränderlich"})
-    if "invoice_vat_" in text or "finance_book_vat_" in text:
+    if ("invoice_vat_" in text or "finance_book_vat_" in text or "invoice_rounding_" in text
+            or "invoice_payment_vat_" in text):
         # MWST-Invariante verletzt (Trigger hocx_invoice_vat_check / hocx_finance_book_vat_check, 1.19 MW)
         return HTTPException(status_code=409, detail={"code": "vat_inconsistent", "message": "MWST-Angaben widersprüchlich"})
     if "uq_invoice_reference" in text:
@@ -203,6 +204,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         issue_date=invoice.issue_date,
         due_date=invoice.due_date,
         draft_issue_date=invoice.draft_issue_date,
+        service_date=invoice.service_date,
         reference=invoice.reference,
         reference_type=invoice.reference_type,
         message=invoice.message,
@@ -248,6 +250,7 @@ def _vat_read(invoice: Invoice) -> sch.InvoiceVatRead | None:
         vat_number=invoice.vat_number, rounding_rappen=int(invoice.vat_rounding_rappen or 1),
         net_rappen=int(invoice.net_rappen or 0), vat_rappen=int(invoice.vat_rappen or 0),
         groups=[sch.InvoiceVatGroupRead(**group) for group in (invoice.vat_breakdown or [])],
+        payable_rounding_rappen=int(invoice.payable_rounding_rappen or 0),
     )
 
 
@@ -418,7 +421,45 @@ def list_invoices(
         for inv in invoices
     ]
     summary = _summary(db, tenant_id, book_id)
+    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
+    if book_row is not None:
+        summary.vat_report_available = invoice_vat_service.book_has_vat(db, book_row)
     return sch.InvoiceListRead(invoices=items, summary=summary)
+
+
+# --- MWST-Auswertung (1.19 MW2) ----------------------------------------------------------------
+
+@router.get("/finance/invoices/vat-report", response_model=sch.VatReportRead)
+def get_vat_report(
+    date_from: Annotated[date, Query(alias="from")],
+    date_to: Annotated[date, Query(alias="to")],
+    book: Annotated[uuid.UUID | None, Query()] = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """MWST je Satz im Zeitraum (Quartal, Semester oder frei) für das aktive Buch - Lesen wie die Finanzberichte
+    (``finances.read``), Feature Rechnungen. Nur Summen; keine MWST-Abrechnung."""
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    tenant_id = user.current_tenant_id
+    book_id = _resolve_book_id(db, tenant_id, book)
+    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
+    if book_row is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    try:
+        report = invoice_vat_service.vat_report(db, book_row, date_from, date_to)
+    except invoice_vat_service.VatError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+    return sch.VatReportRead(
+        book_id=book_row.public_id, currency=report.currency, date_from=report.date_from, date_to=report.date_to,
+        rows=[sch.VatReportRowRead(
+            rate_bp=r.rate_bp, invoiced_net_rappen=r.invoiced_net_rappen, invoiced_vat_rappen=r.invoiced_vat_rappen,
+            credited_net_rappen=r.credited_net_rappen, credited_vat_rappen=r.credited_vat_rappen,
+            net_rappen=r.net_rappen, vat_rappen=r.vat_rappen,
+        ) for r in report.rows],
+        net_rappen=report.net_rappen, vat_rappen=report.vat_rappen, total_rappen=report.total_rappen,
+        invoice_count=report.invoice_count, credit_count=report.credit_count,
+    )
 
 
 def _last_delivery_channels(db: Session, invoice_ids: list[int]) -> dict[int, str]:
@@ -545,7 +586,7 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             currency=payload.currency, message=payload.message, event_public_id=payload.event_id,
             line_inputs=_line_inputs(payload.lines), draft_issue_date=payload.draft_issue_date,
-            project_id=project_internal_id,
+            project_id=project_internal_id, service_date=payload.service_date,
         )
         audit.log(db, action="finance_invoice.created", actor=user, entity_type="invoice",
                   entity_id=invoice.id, details={"book_id": str(book)}, commit=False)
@@ -586,6 +627,7 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
             third_party=payload.third_party.model_dump() if payload.third_party else None,
             draft_issue_date=payload.draft_issue_date, set_draft_issue_date=payload.set_draft_issue_date,
             project_id=project_internal_id, set_project=project_set,
+            service_date=payload.service_date, set_service_date=payload.set_service_date,
         )
         audit.log(db, action="finance_invoice.updated", actor=user, entity_type="invoice",
                   entity_id=invoice.id, commit=False,

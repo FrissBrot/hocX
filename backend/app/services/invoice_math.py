@@ -93,8 +93,9 @@ def status_for(total_rappen: int, settled_rappen: int, *, has_credit: bool) -> s
 # Rundung - EINE zentrale Stelle: ``vat_amount_rappen``. Schritt je Buch (``finance_book.vat_rounding_rappen``):
 # 1 = kaufmännisch auf den Rappen (Standard), 5 = kaufmännisch auf 5 Rappen. Beides ist laut ESTV zulässig
 # («Rundung nach den kaufmännischen Regeln»; einzelne Posten auf Rappen- oder 5-Rappen-Beträge), solange stets
-# gleich gerundet wird. Der Zahlbetrag (QR) bleibt Netto + Steuer und wird NICHT zusätzlich gerundet (wie bisher:
-# hocX-Rechnungen und QR-Zahlteil rechnen auf den Rappen genau). Siehe docs-site finanzen.md «Mehrwertsteuer».
+# gleich gerundet wird. Der Zahlbetrag (QR) einer MWST-Rechnung = Netto + Steuer, danach kaufmännisch auf 5 Rappen
+# gerundet (Entscheid 23.12.2026, ``payable_rounding_rappen``; die Differenz steht als eigene Zeile auf der Rechnung und
+# geht auf das Konto «Rundungsdifferenzen»). Siehe docs-site finanzen.md «Mehrwertsteuer».
 
 VAT_ROUNDING_STEPS = (1, 5)
 DEFAULT_VAT_ROUNDING_RAPPEN = 1
@@ -146,20 +147,41 @@ def vat_breakdown(lines: Sequence[tuple[int, int | None]], step_rappen: int = DE
     return {"groups": groups, "net_rappen": net_total, "vat_rappen": vat_total, "total_rappen": net_total + vat_total}
 
 
+PAYABLE_ROUNDING_STEP = 5
+
+
+def payable_rounding_rappen(gross_rappen: int) -> int:
+    """Rundungsdifferenz des Zahlbetrags (Netto + Steuer) auf 5 Rappen, kaufmännisch: Rest 1/2 ab-, 3/4 aufrunden
+    (eine Hälfte kann bei ganzen Rappen nicht vorkommen). Ergebnis −2…+2; Zahlbetrag = ``gross + Ergebnis``."""
+    if type(gross_rappen) is not int:
+        raise TypeError("Betrag nur als Ganzzahl in Rappen")
+    if gross_rappen < 0:
+        raise ValueError("Betrag darf nicht negativ sein")
+    rest = gross_rappen % PAYABLE_ROUNDING_STEP
+    return -rest if rest <= 2 else PAYABLE_ROUNDING_STEP - rest
+
+
 def _vat_share_rappen(settled_rappen: int, gross_rappen: int, vat_rappen: int) -> int:
-    """Steuer-Anteil eines kumulierten Betrags: round(settled × Steuer / Brutto), kaufmännisch. Monoton in
-    ``settled``, 0 bei 0 und genau ``vat_rappen`` beim vollen Betrag."""
-    if settled_rappen < 0 or vat_rappen < 0 or settled_rappen > gross_rappen:
-        raise ValueError("Beglichener Betrag zwischen 0 und Brutto, Steuer nicht negativ")
+    """Anteil eines kumulierten Betrags: round(settled × Teil / Total), kaufmännisch (Hälfte weg von null). Monoton in
+    ``settled``, 0 bei 0 und genau ``vat_rappen`` beim vollen Betrag. ``vat_rappen`` darf negativ sein (Abrundung des
+    Zahlbetrags); dann spiegelbildlich."""
+    if settled_rappen < 0 or settled_rappen > gross_rappen:
+        raise ValueError("Beglichener Betrag zwischen 0 und Total")
     if gross_rappen == 0:
         return 0
-    return (2 * settled_rappen * vat_rappen + gross_rappen) // (2 * gross_rappen)
+    magnitude = (2 * settled_rappen * abs(vat_rappen) + gross_rappen) // (2 * gross_rappen)
+    return magnitude if vat_rappen >= 0 else -magnitude
 
 
-def _split_at(settled_rappen: int, net_by_account: Sequence[int], vat_rappen: int) -> tuple[list[int], int]:
-    gross = sum(net_by_account) + vat_rappen
-    tax = _vat_share_rappen(settled_rappen, gross, vat_rappen)
-    return allocate_rappen(settled_rappen - tax, list(net_by_account)), tax
+def _split_at(
+    settled_rappen: int, net_by_account: Sequence[int], vat_rappen: int, rounding_rappen: int = 0
+) -> tuple[list[int], int, int]:
+    if vat_rappen < 0:
+        raise ValueError("Steuer nicht negativ")
+    total = sum(net_by_account) + vat_rappen + rounding_rappen
+    tax = _vat_share_rappen(settled_rappen, total, vat_rappen)
+    rnd = _vat_share_rappen(settled_rappen, total, rounding_rappen)
+    return allocate_rappen(settled_rappen - tax - rnd, list(net_by_account)), tax, rnd
 
 
 def split_with_vat(
@@ -171,12 +193,66 @@ def split_with_vat(
     Steuer und Ertrag genau die Ausstellungs-Beträge, die gebuchte Steuer liegt jederzeit innerhalb eines halben
     Rappens am exakten Verhältnis und übersteigt die Rechnungssteuer nie. Steuer zuerst (kaufmännisch), der Rest
     über ``allocate_rappen`` (grösster Rest) auf die Ertragskonten. Summe = ``amount_rappen`` exakt."""
-    for value in (amount_rappen, vat_rappen, settled_before_rappen):
+    parts, tax, _rnd = split_settlement(
+        amount_rappen, net_by_account, vat_rappen, 0, settled_before_rappen=settled_before_rappen
+    )
+    return parts, tax
+
+
+def split_settlement(
+    amount_rappen: int, net_by_account: Sequence[int], vat_rappen: int, rounding_rappen: int, *,
+    settled_before_rappen: int = 0,
+) -> tuple[list[int], int, int]:
+    """Wie ``split_with_vat``, zusätzlich mit der Rundungsdifferenz des Zahlbetrags (1.19 MW2, −2…+2): Total =
+    Netto + Steuer + Rundung. Kumuliert: Steuer = round(beglichen × Steuer / Total), Rundung = round(beglichen ×
+    Rundung / Total), der Rest über die Ertragskonten (grösster Rest). Rückgabe ``(Ertrag je Konto, Steuer, Rundung)``,
+    Summe = ``amount_rappen`` exakt; voll beglichen = genau Netto je Konto, Steuer und Rundung der Rechnung."""
+    for value in (amount_rappen, vat_rappen, rounding_rappen, settled_before_rappen):
         if type(value) is not int:
             raise TypeError("Beträge nur als Ganzzahl in Rappen")
-    before_parts, before_tax = _split_at(settled_before_rappen, net_by_account, vat_rappen)
-    after_parts, after_tax = _split_at(settled_before_rappen + amount_rappen, net_by_account, vat_rappen)
-    return [a - b for a, b in zip(after_parts, before_parts)], after_tax - before_tax
+    before_parts, before_tax, before_rnd = _split_at(settled_before_rappen, net_by_account, vat_rappen, rounding_rappen)
+    after_parts, after_tax, after_rnd = _split_at(
+        settled_before_rappen + amount_rappen, net_by_account, vat_rappen, rounding_rappen
+    )
+    return [a - b for a, b in zip(after_parts, before_parts)], after_tax - before_tax, after_rnd - before_rnd
+
+
+def _credit_by_rate_at(settled_rappen: int, groups: Sequence[dict], rounding_rappen: int) -> list[tuple[int, int]]:
+    nets = [int(g["net_rappen"]) for g in groups]
+    vats = [int(g["vat_rappen"]) for g in groups]
+    vat_total = sum(vats)
+    total = sum(nets) + vat_total + rounding_rappen
+    tax = _vat_share_rappen(settled_rappen, total, vat_total)
+    rnd = _vat_share_rappen(settled_rappen, total, rounding_rappen)
+    net_parts = allocate_rappen(settled_rappen - tax - rnd, nets)
+    vat_parts = allocate_rappen(tax, vats)
+    return list(zip(net_parts, vat_parts))
+
+
+def split_credit_by_rate(
+    amount_rappen: int, groups: Sequence[dict], rounding_rappen: int, *, credited_before_rappen: int = 0
+) -> tuple[list[dict], int]:
+    """Aufteilung einer Gutschrift auf die Sätze der Rechnung (für die MWST-Auswertung), kumuliert wie
+    ``split_settlement``: Steuer und Rundung gesamt identisch mit der Buchung (gleiche Formel), Netto je Satz und
+    Steuer je Satz über ``allocate_rappen``. Voll gutgeschrieben = genau die Aufstellung der Rechnung.
+    Rückgabe ``([{rate_bp, net_rappen, vat_rappen}] in Reihenfolge der Aufstellung, Rundungsanteil)``;
+    Summe aller Netto + Steuer + Rundungsanteil = ``amount_rappen``."""
+    for value in (amount_rappen, rounding_rappen, credited_before_rappen):
+        if type(value) is not int:
+            raise TypeError("Beträge nur als Ganzzahl in Rappen")
+    if not groups:
+        raise ValueError("Aufstellung leer")
+    vat_total = sum(int(g["vat_rappen"]) for g in groups)
+    total = sum(int(g["net_rappen"]) for g in groups) + vat_total + rounding_rappen
+    before = _credit_by_rate_at(credited_before_rappen, groups, rounding_rappen)
+    after = _credit_by_rate_at(credited_before_rappen + amount_rappen, groups, rounding_rappen)
+    rnd_before = _vat_share_rappen(credited_before_rappen, total, rounding_rappen)
+    rnd_after = _vat_share_rappen(credited_before_rappen + amount_rappen, total, rounding_rappen)
+    out = [
+        {"rate_bp": g["rate_bp"], "net_rappen": a[0] - b[0], "vat_rappen": a[1] - b[1]}
+        for g, a, b in zip(groups, after, before)
+    ]
+    return out, rnd_after - rnd_before
 
 
 _UID_WEIGHTS = (5, 4, 3, 2, 7, 6, 5, 4)

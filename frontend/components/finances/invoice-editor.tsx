@@ -135,6 +135,8 @@ export function InvoiceEditor({
   });
   const [message, setMessage] = useState(invoice?.message ?? "");
   const [issueDate, setIssueDate] = useState(invoice?.draft_issue_date ?? "");
+  // Leistungsdatum (1.19): optional, bestimmt bei MWST den Satz; leer = Rechnungsdatum
+  const [serviceDate, setServiceDate] = useState(invoice?.service_date ?? "");
   const [invoiceEventId, setInvoiceEventId] = useState<string | null>(invoice?.event_id ?? null);
   const [lines, setLines] = useState<LineDraft[]>(invoice && invoice.lines.length > 0 ? invoice.lines.map(lineFrom) : [emptyLine()]);
 
@@ -149,7 +151,7 @@ export function InvoiceEditor({
       .then((data) => setRecipients(data ?? []))
       .catch(() => setRecipients([]));
     browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
-      .then((chart) => setIncomeAccounts((chart?.accounts ?? []).filter((a) => a.kind === "income" && !a.is_group && !a.is_archived)))
+      .then((chart) => setIncomeAccounts((chart?.accounts ?? []).filter((a) => a.kind === "income" && !a.is_group && !a.is_archived && a.template_key !== "rounding_difference")))
       .catch(() => setIncomeAccounts([]));
     browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"))
       .then((data) => setSettings(data ?? null))
@@ -226,7 +228,11 @@ export function InvoiceEditor({
   const draftLinesKey = JSON.stringify(
     buildLines().map((l) => [l.description, l.quantity, l.unit_rappen, l.income_account_id, l.vat_code ?? null])
   );
-  const dirtyVat = savedLinesKey !== draftLinesKey;
+  // Leistungs- und Rechnungsdatum bestimmen den Satz: auch deren Änderung macht die Aufstellung ungültig
+  const dirtyVat =
+    savedLinesKey !== draftLinesKey ||
+    (current?.service_date ?? "") !== serviceDate ||
+    (current?.draft_issue_date ?? "") !== issueDate;
 
   // --- Autosave ------------------------------------------------------------------------------
   const dirtyRef = useRef(false);
@@ -256,6 +262,8 @@ export function InvoiceEditor({
           event_id: invoiceEventId,
           draft_issue_date: issueDate || null,
           set_draft_issue_date: true,
+          service_date: serviceDate || null,
+          ...(idRef.current ? { set_service_date: true } : {}),
           lines: buildLines(),
         };
         let saved: InvoiceRead;
@@ -288,10 +296,10 @@ export function InvoiceEditor({
       if (pendingRef.current === run) pendingRef.current = null;
     });
     return run;
-  }, [bk, invoiceEventId, issueDate, message, mode, recipientUserId, tp, lines, showToast, t]);
+  }, [bk, invoiceEventId, issueDate, serviceDate, message, mode, recipientUserId, tp, lines, showToast, t]);
 
   // Nur ein gültiger Entwurf wird automatisch gespeichert (ein unvollständiger Entwurf bleibt lokal).
-  const snapshot = JSON.stringify({ recipientPayload: recipientPayload(), message, invoiceEventId, issueDate, lines: buildLines() });
+  const snapshot = JSON.stringify({ recipientPayload: recipientPayload(), message, invoiceEventId, issueDate, serviceDate, lines: buildLines() });
   useEffect(() => {
     if (!formValid) return;
     if (!dirtyRef.current) {
@@ -469,6 +477,11 @@ export function InvoiceEditor({
                 <output className="invoice-due-output num">{dueIso ? formatDate(dueIso) : "–"}</output>
                 <span className="field-help">{t("invoices.dueDateHint", { days: termsDays })}</span>
               </div>
+              <label className="field-stack" data-help-id="finances.invoices.service_date">
+                <span className="field-label">{t("invoices.serviceDate")}</span>
+                <DateInput value={serviceDate} onChange={setServiceDate} />
+                <span className="field-help">{vatEnabled ? t("invoices.serviceDateVatHint") : t("invoices.serviceDateHint")}</span>
+              </label>
             </div>
           </fieldset>
 
@@ -572,6 +585,12 @@ export function InvoiceEditor({
                         </Fragment>
                       )
                     )}
+                    {current.vat.payable_rounding_rappen ? (
+                      <>
+                        <dt>{t("invoices.vat.payableRounding")}</dt>
+                        <dd className="num-end">{money(current.vat.payable_rounding_rappen)}</dd>
+                      </>
+                    ) : null}
                     <dt className="invoice-vat-summary-total">{t("invoices.vat.grossTotal")}</dt>
                     <dd className="num-end invoice-vat-summary-total">{money(current.total_rappen)}</dd>
                   </dl>

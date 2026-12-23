@@ -20,7 +20,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceBook, FinanceVatRate, Invoice, InvoiceLine, LedgerAccount
@@ -252,16 +252,21 @@ def apply_to_invoice(db: Session, invoice: Invoice, book: FinanceBook, lines: li
             invoice.net_rappen = None
             invoice.vat_rappen = None
             invoice.vat_breakdown = None
+        invoice.payable_rounding_rappen = None
+        invoice.rounding_account_id = None
         invoice.total_rappen = invoice_math.invoice_total_rappen(amounts)
         return
+    # Massgebend für den Satz ist der Zeitpunkt der Leistung (Art. 115 MWSTG, Entscheid 23.12.2026): das
+    # Leistungsdatum der Rechnung, ohne Angabe das (geplante) Rechnungsdatum.
+    rate_date = tax_rate_date(invoice, on_date)
     pairs: list[tuple[int, int | None]] = []
     for line in lines:
         rate_bp: int | None = None
         if line.vat_code is not None:
-            rate = rate_for(db, book.id, line.vat_code, on_date)
+            rate = rate_for(db, book.id, line.vat_code, rate_date)
             if rate is None:
                 raise InvoiceVatError(
-                    "Für diesen Steuersatz gilt am Rechnungsdatum noch kein Satz.", code="vat_rate_not_valid"
+                    "Für diesen Steuersatz gilt am Leistungs- bzw. Rechnungsdatum noch kein Satz.", code="vat_rate_not_valid"
                 )
             rate_bp = int(rate.rate_bp)
         line.vat_rate_bp = rate_bp
@@ -275,7 +280,53 @@ def apply_to_invoice(db: Session, invoice: Invoice, book: FinanceBook, lines: li
     invoice.net_rappen = summary["net_rappen"]
     invoice.vat_rappen = summary["vat_rappen"]
     invoice.vat_breakdown = summary["groups"]
-    invoice.total_rappen = summary["total_rappen"]
+    # Zahlbetrag auf 5 Rappen (Entscheid 23.12.2026); die Steuer je Satz bleibt unverändert
+    rounding = invoice_math.payable_rounding_rappen(summary["total_rappen"])
+    invoice.payable_rounding_rappen = rounding
+    if rounding == 0:
+        invoice.rounding_account_id = None
+    invoice.total_rappen = summary["total_rappen"] + rounding
+
+
+def tax_rate_date(invoice: Invoice, on_date: date) -> date:
+    """Datum, nach dem der Steuersatz gewählt wird: Leistungsdatum, sonst ``on_date`` (Rechnungsdatum)."""
+    return invoice.service_date or on_date
+
+
+ROUNDING_ACCOUNT_TEMPLATE_KEY = "rounding_difference"
+_ROUNDING_ACCOUNT_NUMBERS = ("480", "481", "482", "483", "484", "485", "486", "487", "488", "489", "4800")
+
+
+def ensure_rounding_account(db: Session, book: FinanceBook) -> LedgerAccount:
+    """Ertragskonto «Rundungsdifferenzen» des Buchs (Vorlagen-Schlüssel ``rounding_difference``): wird beim ersten
+    Ausstellen einer gerundeten MWST-Rechnung angelegt (Nummer 480 bzw. die nächste freie, unter «Ertrag», falls das
+    Buch einen Kontenrahmen hat) und danach wiederverwendet. Systemkonto (nicht lösch-/archivierbar)."""
+    from app.services import ledger_service
+
+    existing = db.scalar(
+        select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == ROUNDING_ACCOUNT_TEMPLATE_KEY)
+    )
+    if existing is not None:
+        if existing.is_archived:
+            existing.is_archived = False
+        return existing
+    used = set(db.scalars(
+        select(LedgerAccount.number).where(
+            LedgerAccount.book_id == book.id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
+        )
+    ))
+    number = next((n for n in _ROUNDING_ACCOUNT_NUMBERS if n not in used), None)
+    max_sort = db.scalar(
+        select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.book_id == book.id, LedgerAccount.kind == "income")
+    ) or 0
+    account = LedgerAccount(
+        tenant_id=book.tenant_id, book_id=book.id, kind="income", name=None, number=number,
+        template_key=ROUNDING_ACCOUNT_TEMPLATE_KEY, sort_index=int(max_sort) + 1, is_system=True,
+        parent_id=ledger_service.template_group_id(db, book.id, "income"),
+    )
+    db.add(account)
+    db.flush()
+    return account
 
 
 def net_by_income(lines: list[InvoiceLine]) -> tuple[list[int], dict[int, int]]:
@@ -287,6 +338,119 @@ def net_by_income(lines: list[InvoiceLine]) -> tuple[list[int], dict[int, int]]:
             order.append(line.income_account_id)
         sums[line.income_account_id] = sums.get(line.income_account_id, 0) + int(line.amount_rappen)
     return order, sums
+
+
+# --- Auswertung je Satz und Zeitraum (1.19 MW2) --------------------------------------------------
+
+@dataclass
+class VatReportRow:
+    rate_bp: int | None  # None = Positionen ohne MWST
+    invoiced_net_rappen: int = 0
+    invoiced_vat_rappen: int = 0
+    credited_net_rappen: int = 0
+    credited_vat_rappen: int = 0
+
+    @property
+    def net_rappen(self) -> int:
+        return self.invoiced_net_rappen - self.credited_net_rappen
+
+    @property
+    def vat_rappen(self) -> int:
+        return self.invoiced_vat_rappen - self.credited_vat_rappen
+
+
+@dataclass
+class VatReport:
+    date_from: date
+    date_to: date
+    currency: str
+    rows: list[VatReportRow]
+    invoice_count: int
+    credit_count: int
+
+    @property
+    def net_rappen(self) -> int:
+        return sum(r.net_rappen for r in self.rows)
+
+    @property
+    def vat_rappen(self) -> int:
+        return sum(r.vat_rappen for r in self.rows)
+
+    @property
+    def total_rappen(self) -> int:
+        return self.net_rappen + self.vat_rappen
+
+
+MAX_REPORT_DAYS = 3 * 366
+
+
+def vat_report(db: Session, book: FinanceBook, date_from: date, date_to: date) -> VatReport:
+    """MWST je Satz im Zeitraum (keine MWST-Abrechnung): ausgestellte MWST-Rechnungen nach **Rechnungsdatum**
+    (Entstehung der Steuerforderung bei vereinbartem Entgelt, Art. 40 MWSTG; auch später stornierte), abzüglich
+    Gutschriften nach Gutschriftsdatum (gespeicherte Aufteilung je Satz) und Stornos nach Stornodatum (volle
+    Aufstellung). Beträge aus den eingefrorenen Aufstellungen, keine Neuberechnung. Rundungsdifferenzen des
+    Zahlbetrags sind kein Umsatz und fehlen hier. Gleiche Regeln wie die Sicht ``v_assistant_finance_vat``."""
+    from app.models.entities import InvoicePayment
+
+    if date_to < date_from:
+        raise VatError("Das Ende liegt vor dem Beginn.", code="vat_report_range")
+    if (date_to - date_from).days > MAX_REPORT_DAYS:
+        raise VatError("Höchstens drei Jahre auf einmal.", code="vat_report_range")
+    rows: dict[int | None, VatReportRow] = {}
+
+    def row(rate):
+        rate = None if rate is None else int(rate)
+        if rate not in rows:
+            rows[rate] = VatReportRow(rate_bp=rate)
+        return rows[rate]
+
+    base = (Invoice.tenant_id == book.tenant_id, Invoice.book_id == book.id, Invoice.vat_number.is_not(None),
+            Invoice.currency == book.currency)
+    invoiced = list(db.scalars(select(Invoice).where(
+        *base, Invoice.status != "draft", Invoice.issue_date >= date_from, Invoice.issue_date <= date_to,
+    )))
+    for invoice in invoiced:
+        for group in invoice.vat_breakdown or []:
+            r = row(group.get("rate_bp"))
+            r.invoiced_net_rappen += int(group["net_rappen"])
+            r.invoiced_vat_rappen += int(group["vat_rappen"])
+    credit_count = 0
+    credits = db.execute(
+        select(InvoicePayment.vat_breakdown).join(Invoice, Invoice.id == InvoicePayment.invoice_id)
+        .where(*base, InvoicePayment.tenant_id == book.tenant_id, InvoicePayment.source == "credit",
+               InvoicePayment.vat_breakdown.is_not(None),
+               InvoicePayment.paid_on >= date_from, InvoicePayment.paid_on <= date_to)
+    ).scalars().all()
+    for breakdown in credits:
+        credit_count += 1
+        for group in breakdown:
+            r = row(group.get("rate_bp"))
+            r.credited_net_rappen += int(group["net_rappen"])
+            r.credited_vat_rappen += int(group["vat_rappen"])
+    # Storno nach Stornodatum (Altbestand vor 2060 ohne Datum: Änderungsdatum wie die Sicht)
+    cancel_day = func.coalesce(Invoice.cancelled_on, func.cast(Invoice.updated_at, Date))
+    cancelled = list(db.scalars(select(Invoice).where(
+        *base, Invoice.status == "cancelled", cancel_day >= date_from, cancel_day <= date_to,
+    )))
+    for invoice in cancelled:
+        credit_count += 1
+        for group in invoice.vat_breakdown or []:
+            r = row(group.get("rate_bp"))
+            r.credited_net_rappen += int(group["net_rappen"])
+            r.credited_vat_rappen += int(group["vat_rappen"])
+    ordered = sorted(rows.values(), key=lambda r: (r.rate_bp is None, -(r.rate_bp or 0)))
+    return VatReport(date_from=date_from, date_to=date_to, currency=book.currency, rows=ordered,
+                     invoice_count=len(invoiced), credit_count=credit_count)
+
+
+def book_has_vat(db: Session, book: FinanceBook) -> bool:
+    """MWST-Auswertung anbieten: Buch MWST-pflichtig oder mit ausgestellten MWST-Rechnungen (auch nach dem Abschalten)."""
+    if book.vat_enabled:
+        return True
+    return db.scalar(
+        select(Invoice.id).where(Invoice.book_id == book.id, Invoice.tenant_id == book.tenant_id,
+                                 Invoice.vat_number.is_not(None), Invoice.status != "draft").limit(1)
+    ) is not None
 
 
 # --- Tageslauf: Invarianten prüfen, nie still korrigieren (Qualitätsregel Finanzen 8) ---------
@@ -301,8 +465,9 @@ def check_tenant(db: Session, tenant_id: int) -> int:
 
     1. Aufstellung neu gerechnet aus den eingefrorenen Positionen (``invoice_math.vat_breakdown``) = gespeicherte
        Aufstellung, Netto, Steuer und Total;
-    2. Ausstellungs-Buchung (doppelte Buchhaltung): Debitoren Soll = Total, Steuerkonto Haben = Steuer, Ertrag
-       Haben = Netto, Steuerzeile ohne Projekt/Termin."""
+    2. Zahlbetrag = Netto + Steuer + Rundung auf 5 Rappen (ab 2060), Aufteilung jeder Gutschrift auf die Sätze;
+    3. Ausstellungs-Buchung (doppelte Buchhaltung): Debitoren Soll = Total, Steuerkonto Haben = Steuer, Rundungskonto
+       = Rundung, Ertrag Haben = Netto, Steuer- und Rundungszeile ohne Projekt/Termin."""
     from app.models.entities import LedgerLine
 
     failures = 0
@@ -318,8 +483,15 @@ def check_tenant(db: Session, tenant_id: int) -> int:
         except (TypeError, ValueError):
             failures += 1
             continue
+        # Zahlbetrag (2060): netto + steuer, auf 5 Rappen gerundet; Altbestand vor 2060 ohne Rundung (NULL)
+        rounding = invoice.payable_rounding_rappen
+        expected_total = summary["total_rappen"] + (rounding or 0)
         if (summary["groups"] != invoice.vat_breakdown or summary["net_rappen"] != invoice.net_rappen
-                or summary["vat_rappen"] != invoice.vat_rappen or summary["total_rappen"] != invoice.total_rappen):
+                or summary["vat_rappen"] != invoice.vat_rappen or expected_total != invoice.total_rappen
+                or (rounding is not None and rounding != invoice_math.payable_rounding_rappen(summary["total_rappen"]))):
+            failures += 1
+            continue
+        if not _credits_consistent(db, invoice):
             failures += 1
             continue
         if invoice.ledger_entry_id is None:
@@ -333,12 +505,42 @@ def check_tenant(db: Session, tenant_id: int) -> int:
         receivables = sum(int(r.debit_rappen) - int(r.credit_rappen) for r in rows if r.template_key == "receivables")
         tax_rows = [r for r in rows if r.ledger_account_id == invoice.vat_account_id]
         tax = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in tax_rows)
+        rounding_rows = [r for r in rows if invoice.rounding_account_id is not None
+                         and r.ledger_account_id == invoice.rounding_account_id]
+        booked_rounding = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in rounding_rows)
         income = sum(int(r.credit_rappen) - int(r.debit_rappen) for r in rows
-                     if r.ledger_account_id != invoice.vat_account_id and r.template_key != "receivables")
+                     if r.ledger_account_id not in (invoice.vat_account_id, invoice.rounding_account_id)
+                     and r.template_key != "receivables")
         if (receivables != invoice.total_rappen or tax != invoice.vat_rappen or income != invoice.net_rappen
-                or any(r.project_id is not None or r.event_id is not None for r in tax_rows)):
+                or booked_rounding != int(rounding or 0)
+                or any(r.project_id is not None or r.event_id is not None for r in tax_rows + rounding_rows)):
             failures += 1
     return failures
+
+
+def _credits_consistent(db: Session, invoice: Invoice) -> bool:
+    """Aufteilung jeder Gutschrift auf die Sätze (2060) kumuliert neu gerechnet = gespeichert. Gutschriften vor 2060
+    (ohne Aufteilung) zählen nur als bisheriger Betrag."""
+    from app.models.entities import InvoicePayment
+
+    credits = list(db.scalars(
+        select(InvoicePayment).where(InvoicePayment.invoice_id == invoice.id, InvoicePayment.source == "credit")
+        .order_by(InvoicePayment.created_at, InvoicePayment.id)
+    ))
+    before = 0
+    for credit in credits:
+        if credit.vat_breakdown is not None:
+            try:
+                groups, rounding = invoice_math.split_credit_by_rate(
+                    int(credit.amount_rappen), list(invoice.vat_breakdown or []), int(invoice.payable_rounding_rappen or 0),
+                    credited_before_rappen=before,
+                )
+            except (TypeError, ValueError):
+                return False
+            if groups != credit.vat_breakdown or rounding != credit.payable_rounding_rappen:
+                return False
+        before += int(credit.amount_rappen)
+    return True
 
 
 def run_consistency_job(db: Session) -> dict[str, int]:

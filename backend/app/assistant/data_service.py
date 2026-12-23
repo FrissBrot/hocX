@@ -99,7 +99,7 @@ _SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT)
 GLOBAL_LEASE_SECONDS = 240
 # Pfad der «Gefilterten Liste» je Zähl-Werkzeug (fest, relativ zur App)
 CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/events", "stats_overview": "/statistics",
-                              "finance_numbers": "/finances/reports"}
+                              "finance_numbers": "/finances/reports", "finance_vat": "/finances/invoices"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
 _NUMBER_PLACEHOLDER = re.compile(r"\{\s*(z\d{1,3})\.([a-z0-9_.]{1,80})\s*\}")
 # Satzende: nicht nach einer Zahl mit Punkt («21. März», «1. Traktandum» bleiben ein Satz)
@@ -138,7 +138,8 @@ DATA_SYSTEM = (
     "Leiterlisten und Protokolle, die als Datei (Word, PDF, Tabelle) abgelegt sind -> file_text_search mit einem "
     "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
-    "Saldo je Geldkonto) -> finance_numbers (nur wenn angeboten). Findet ein Werkzeug "
+    "Saldo je Geldkonto) -> finance_numbers; Mehrwertsteuer je Satz in einem Quartal/Semester/Zeitraum -> finance_vat "
+    "(beide nur wenn angeboten). Findet ein Werkzeug "
     "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list; file_text_search nach leerem "
     "lists_search oder protocol_search). Ist der Bereich der Seite «files», beginne mit file_text_search.\n"
     "2a. «Was wurde an der Sitzung besprochen?» / «Fasse die Sitzung zusammen»: Fasse die Traktanden, Beschlüsse und "
@@ -147,10 +148,10 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, finance_numbers, finance_vat; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
-    "sonst leer. Geldbeträge von finance_numbers (Ergebnis, Ertrag, Aufwand, Summen, Saldo) kommen bereits als "
+    "sonst leer. Geldbeträge von finance_numbers und finance_vat (Ergebnis, Ertrag, Aufwand, Summen, Saldo) kommen bereits als "
     "Platzhalter [Betrag n] - übernimm sie unverändert; nur Anzahlen stehen im Block «zahlen» ({{Kennung.Feld}}).\n"
     "4. sources: Kennungen (q1, q2 …) der Zeilen, auf die sich die Antwort stützt (höchstens {max_sources}). Nenne im "
     "Text Titel und Datum der Fundstelle (z. B. Protokoll und Sitzungsdatum), aber nie Links, Pfade oder Kennungen.\n"
