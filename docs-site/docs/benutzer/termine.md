@@ -188,7 +188,8 @@ Vorlage als **Excel** oder **CSV** (ohne Personennamen).
 Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit
 eigenen Spalten oder Text aus einer Nachricht –, wähle im Import-Dialog **Liste frei deuten**.
 Unter **Text einfügen** fügst du den Text ein (eine Zeile je Termin), unter **Datei** wählst du
-eine Excel-, CSV- oder Textdatei. **Vorschlag erstellen** zeigt die erkannten Termine; hocX liest
+eine Excel-, CSV- oder Textdatei – oder ein **Foto** (JPG, PNG, WebP, HEIC) bzw. ein **PDF** (bis
+3 Seiten) einer Terminliste. **Vorschlag erstellen** zeigt die erkannten Termine; hocX liest
 die Liste dabei selbst, ohne KI, und legt noch nichts an.
 
 - **Datum:** Tag vor Monat, immer (`14.3.`, `14.03.2027`, `Sa 14.3.`, `14. März`, `14 mars`,
@@ -214,6 +215,13 @@ die Liste dabei selbst, ohne KI, und legt noch nichts an.
 - **Unsicher** markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag
   mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum
   oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.
+- **Foto und PDF:** hocX liest den Text selbst (Texterkennung auf dem Server, ohne KI, nichts wird
+  gespeichert). Ein schräg fotografiertes Blatt wird vorher am Rand erkannt, entzerrt und
+  zugeschnitten. Aus der Lage der Wörter entstehen Zeilen und Spalten. Zeilen, die hocX nur
+  unsicher lesen konnte, sind als **unsicher gelesen** markiert und abgewählt; Daten und Uhrzeiten
+  aus einem Bild bitte immer prüfen. Konnte hocX nur wenig lesen, sagt es das und schlägt vor, neu
+  zu fotografieren oder die Liste als Text einzufügen. Handschrift liest die Texterkennung
+  unzuverlässig. Höchstens 15 MB und 10 Bilder je Stunde.
 - Danach gilt alles wie beim Datei-Import: **Gibt es schon**, neue Tags nur nach Rückfrage, Orte
   mit Vorschlag, Rückfrage vor dem Anlegen und **Rückgängig** 30 Tage lang.
 

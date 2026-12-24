@@ -21,7 +21,7 @@ from app.schemas.event import (
     ImportBatchRead, ImportBatchUndoPreview, ImportBatchUndoResult,
 )
 from app.core.csv_limits import MAX_CSV_IMPORT_ROWS
-from app.services import event_free_import, event_import_batch_service
+from app.services import event_free_import, event_image_import, event_import_batch_service
 from app.services.event_import_review import EventImportOptions, ImportSelectionError
 from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
@@ -367,7 +367,7 @@ class EventImportRowsRequest(BaseModel):
     rows: list[list[str]] = Field(max_length=MAX_CSV_IMPORT_ROWS)
     column_map: dict[str, str] | None = Field(default=None, max_length=tabular_import.MAX_COLUMNS)
     options: EventImportOptions | None = None
-    source: Literal["text", "file"] = "text"
+    source: Literal["text", "file", "image"] = "text"
 
     @field_validator("headers")
     @classmethod
@@ -539,6 +539,55 @@ async def _analyze_free_events_file_impl(  # loop-ok: nur über run_coroutine_in
     except TabularImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
     return _free_analysis(db, user, grid, source="file", filename=file.filename, answers=parsed_answers)
+
+
+# Bild/PDF (1.19 I3): Texterkennung ist teuer - eigene Grenze je Person zusätzlich zum Tabellen-Limit
+IMAGE_RATE_LIMIT = 10
+IMAGE_RATE_PERIOD_SECONDS = 3600
+
+
+@router.post("/events/import-free/analyze-image", response_model=EventFreeImportAnalysis)
+async def analyze_free_events_image(
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    return await run_coroutine_in_thread(_analyze_free_events_image_impl, file=file, answers=answers, db=db, user=user)
+
+
+async def _analyze_free_events_image_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Foto oder PDF einer Terminliste lokal lesen (Tesseract mit Wortpositionen, abgeschottete Kindprozesse,
+    Landlock fail-closed), daraus Zeilen/Spalten und die freie Deutung (I2). Höchstens 15 MB, PDF bis 3 Seiten,
+    10 Bilder je Stunde und Person. Nichts wird gespeichert, keine KI."""
+    from app.core.rate_limit import enforce_rate_limit
+
+    require_permission(user, P.MEETINGS_EDIT)
+    parsed_answers = _parse_answers(answers if isinstance(answers, str) else "")
+    tabular_import.prepare_import(db, user)
+    raw_bytes = await tabular_import.read_upload_limited(file, event_image_import.MAX_IMAGE_BYTES)
+    if raw_bytes is None:
+        max_mb = event_image_import.MAX_IMAGE_BYTES // 1024 // 1024
+        raise HTTPException(status_code=413, detail={"code": "free_import_image_too_large", "message": "too large", "params": {"max_mb": max_mb}})
+    enforce_rate_limit(f"event-image-import:{user.user_id}", limit=IMAGE_RATE_LIMIT, period_seconds=IMAGE_RATE_PERIOD_SECONDS, fail_open=True)
+    try:
+        reading = event_image_import.read(raw_bytes, file.filename)
+    except event_image_import.ImageImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    uncertain = {index + 1 for index in reading.layout.low_confidence_rows()}
+    try:
+        return event_free_import.analyze(
+            db, user, reading.layout.grid, source="image", filename=file.filename, answers=parsed_answers.as_answers(),
+            uncertain_source_rows=uncertain, reading=reading.summary(), **_import_scope(user, None),
+        )
+    except ValueError as exc:
+        code = str(exc) if str(exc) in event_free_import.ERROR_CODES else "free_import_unreadable"
+        raise HTTPException(status_code=400, detail={"code": code, "message": code}) from exc
 
 
 # ── Import-Stapel: Übersicht und Rückgängig (1.19 I1, E7) ───────────────────────────────────
