@@ -48,7 +48,7 @@ from app.schemas.list_import import (
     ListImportToken,
 )
 from app.schemas.participant import ParticipantCreate
-from app.services import field_values, import_matching, list_columns, public_id_service, role_service, tabular_import
+from app.services import field_values, import_matching, list_columns, list_profile_service, public_id_service, role_service, tabular_import
 from app.services.tabular_import import TabularData, TabularImportError
 from app.services.tenant_locale import default_language_for
 
@@ -357,6 +357,9 @@ class ListImportService:
             return
         existing: dict[object, list[ListEntry]] = {}
         for entry in db.scalars(select(ListEntry).where(ListEntry.list_definition_id == definition.id)):
+            # Fremdverwaltete Einträge (hitobito, P6) sind in hocX gesperrt: nie als Ziel einer Aktualisierung
+            if list_profile_service.entry_is_managed(entry):
+                continue
             stored = self._stored_key(key_column.value_type, list_columns.get_value(entry, key_column))
             if stored is not None:
                 existing.setdefault(stored, []).append(entry)
