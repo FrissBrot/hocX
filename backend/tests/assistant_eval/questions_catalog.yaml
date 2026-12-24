@@ -1,0 +1,186 @@
+# Fragenkatalog der Analyse 1.19 (assistent-faehigkeiten-ANALYSE.md, Abschnitt 2) als bekannte Lücken (QW7).
+# Erzeugt aus der Tabelle; alle Fragen known_gap (nicht im CI-Gate). Gemessen wird beim Lauf mit echtem Modell,
+# wie viele die Art «beantwortet» erreichen (Quote je Bereich im Bericht). Personen/Organisationen: Testdaten des Seeds.
+# expected: Einschätzung der Analyse (ja/teilweise/nein); cause: Ursache-Codes; measure: Kürzel der Massnahme.
+questions:
+- {"id": "cat-001", "q": "wann isch s nächste höck?", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-002", "q": "wo findet das sommerlager statt", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-003", "q": "wer hat den letzten Scharanlass organisiert?", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: F,FI", "expected": "nein", "measure": "N1"}
+- {"id": "cat-004", "q": "wer leitet das pfila dieses jahr", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N1"}
+- {"id": "cat-005", "q": "wann war der letzte elternabend?", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "N1,F1"}
+- {"id": "cat-006", "q": "welche anlässe haben wir im januar", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-007", "q": "zeig mir alle abgesagten termine von diesem jahr", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F1,U3"}
+- {"id": "cat-008", "q": "wie viele termine hatten wir 2026", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F2"}
+- {"id": "cat-009", "q": "wer hat sich fürs sola noch nicht angemeldet?", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: F,G", "expected": "nein", "measure": "N2"}
+- {"id": "cat-010", "q": "wie viele haben fürs skiweekend zugesagt", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "N1"}
+- {"id": "cat-011", "q": "bis wann kann man sich für den scharanlass abmelden", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N1"}
+- {"id": "cat-012", "q": "was steht im programm vom chlausabend", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "N1"}
+- {"id": "cat-013", "q": "an welchen terminen muss ich dabei sein", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "N1"}
+- {"id": "cat-014", "q": "was läuft die nächsten 2 wochen", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-015", "q": "hatten wir dieses jahr mehr anlässe als letztes?", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F1,F2"}
+- {"id": "cat-016", "q": "welche termine haben noch keine leitung eingetragen", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: F,FI", "expected": "nein", "measure": "N1"}
+- {"id": "cat-017", "q": "kollidiert das lager mit den schulferien", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N1"}
+- {"id": "cat-018", "q": "welche termine gehören zum projekt jubiläum", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
+- {"id": "cat-019", "q": "wie lege ich einen wiederkehrenden termin an?", "kind": "help", "group": "katalog-termine", "area": "events", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-020", "q": "wie kann ich den kalender in mein handy abonnieren", "kind": "help", "group": "katalog-termine", "area": "events", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-021", "q": "erstell mir einen termin höck am 14.1. um 19 uhr", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1,IA5"}
+- {"id": "cat-022", "q": "verschieb den elternabend auf den 20.", "kind": "data", "group": "katalog-termine", "area": "events", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-023", "q": "wie viele waren am letzten höck anwesend", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F1"}
+- {"id": "cat-024", "q": "wer hat am meisten gefehlt dieses jahr?", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog teilweise: F", "expected": "teilweise", "measure": "N2"}
+- {"id": "cat-025", "q": "wer war am lagerweekend dabei", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog nein: F,G", "expected": "nein", "measure": "N2"}
+- {"id": "cat-026", "q": "wie oft war ich dieses jahr an den sitzungen", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-027", "q": "wie oft habe ich an gruppenstunden gefehlt", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N2"}
+- {"id": "cat-028", "q": "ist die anwesenheit besser als letztes jahr?", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F1"}
+- {"id": "cat-029", "q": "wie hoch ist die anwesenheitsquote bei den wölfen", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F2,IA1"}
+- {"id": "cat-030", "q": "wer hat sich für morgen entschuldigt und wieso", "kind": "data", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog nein: G", "expected": "nein", "measure": "N2"}
+- {"id": "cat-031", "q": "wie trage ich die anwesenheit nachträglich ein", "kind": "help", "group": "katalog-anwesenheit", "area": "statistics", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-032", "q": "wann ist Ueli Gfeller ausgetreten?", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-033", "q": "seit wann ist Ueli Gfeller dabei", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-034", "q": "wie viele aktive mitglieder haben wir", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-035", "q": "wer ist alles in der gruppe pios", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-036", "q": "wie ist die telefonnummer von Ueli Gfeller", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "H2"}
+- {"id": "cat-037", "q": "wann hat Ueli Gfeller geburtstag", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "H2"}
+- {"id": "cat-038", "q": "wer ist dieses jahr neu eingetreten", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-039", "q": "haben wir mehr mitglieder als vor einem jahr", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1,F1"}
+- {"id": "cat-040", "q": "welche leiter haben noch keinen j+s kurs", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "F3"}
+- {"id": "cat-041", "q": "welche allergien hat Ueli Gfeller", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "-"}
+- {"id": "cat-042", "q": "wer hat noch kein login", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-043", "q": "wie importiere ich mitglieder aus der jubladb", "kind": "help", "group": "katalog-personen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-044", "q": "füg Ueli Gfeller zur gruppe wölfe hinzu", "kind": "data", "group": "katalog-personen", "area": "other", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-045", "q": "kann Ueli Gfeller die finanzen sehen?", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog nein: W,R", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-046", "q": "warum sehe ich die finanzen nicht?", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-047", "q": "was darf ich alles in hocx", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog teilweise: W", "expected": "teilweise", "measure": "N8"}
+- {"id": "cat-048", "q": "wer ist alles admin bei uns", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-049", "q": "wer hat zugriff auf vertrauliche protokolle", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-050", "q": "welche rolle hat Ueli Gfeller", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-051", "q": "wieso kann ich das protokoll vom 3.12. nicht öffnen", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "S2,N8"}
+- {"id": "cat-052", "q": "wie gebe ich dem kassier nur leserechte", "kind": "help", "group": "katalog-rechte", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-053", "q": "gib Ueli Gfeller die rolle schreiber", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog nein: S,G", "expected": "nein", "measure": "H2"}
+- {"id": "cat-054", "q": "frag den admin ob er mir die fotos freischaltet", "kind": "data", "group": "katalog-rechte", "area": "other", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-055", "q": "welche pendenzen sind überfällig", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-056", "q": "gib mir alle pendenzen bis zur nächsten sitzung", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "IA4"}
+- {"id": "cat-057", "q": "was muss ich noch machen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-058", "q": "was hat Ueli Gfeller noch offen?", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-059", "q": "wie viele pendenzen sind offen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-060", "q": "wer hat am meisten offene pendenzen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F2"}
+- {"id": "cat-061", "q": "welche pendenzen haben keinen zuständigen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F2"}
+- {"id": "cat-062", "q": "welche pendenzen sind seit der letzten sitzung dazugekommen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F1"}
+- {"id": "cat-063", "q": "wurde die hütte schon reserviert?", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-064", "q": "zeig alle pendenzen vom lager", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F2,N5"}
+- {"id": "cat-065", "q": "wann wurde die pendenz versicherung erledigt und von wem", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog teilweise: F", "expected": "teilweise", "measure": "N9"}
+- {"id": "cat-066", "q": "erledigen wir pendenzen schneller als früher?", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: FI", "expected": "nein", "measure": "F1"}
+- {"id": "cat-067", "q": "liste mir alle 40 offenen pendenzen auf", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog teilweise: K", "expected": "teilweise", "measure": "U3,H2"}
+- {"id": "cat-068", "q": "erstell eine pendenz: Ueli Gfeller soll bis freitag den car buchen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-069", "q": "hak meine pendenz jahresbericht ab", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-070", "q": "erinnere alle mit überfälligen pendenzen", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-071", "q": "wie mache ich eine sammelpendenz", "kind": "help", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-072", "q": "welche pendenzen haben eine busse", "kind": "data", "group": "katalog-pendenzen", "area": "todos", "known_gap": "katalog nein: G", "expected": "nein", "measure": "-"}
+- {"id": "cat-073", "q": "was wurde zum jahresbeitrag beschlossen", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-074", "q": "fass mir die letzte sitzung zusammen", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-075", "q": "wer wurde als kassier gewählt", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-076", "q": "wann ist die nächste sitzung", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: F", "expected": "teilweise", "measure": "N10"}
+- {"id": "cat-077", "q": "was ist für die nächste sitzung traktandiert", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog nein: W,G", "expected": "nein", "measure": "N10"}
+- {"id": "cat-078", "q": "wann haben wir zuletzt über die homepage geredet", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F1"}
+- {"id": "cat-079", "q": "welche beschlüsse haben wir 2026 gefasst", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "S1"}
+- {"id": "cat-080", "q": "was hat sich zwischen den letzten zwei sitzungen geändert", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog nein: K", "expected": "nein", "measure": "U3"}
+- {"id": "cat-081", "q": "was hat Ueli Gfeller an der letzten sitzung gesagt", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "IA3"}
+- {"id": "cat-082", "q": "wer hat das protokoll vom november geschrieben", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N9"}
+- {"id": "cat-083", "q": "wie viele sitzungen hatten wir dieses jahr", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-084", "q": "steht im protokoll was zum budget vom sola", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "S1"}
+- {"id": "cat-085", "q": "was steht in diesem protokoll zum lager", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "S3"}
+- {"id": "cat-086", "q": "und wer ist dafür zuständig?", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: K", "expected": "teilweise", "measure": "S4"}
+- {"id": "cat-087", "q": "wie schliesse ich ein protokoll ab", "kind": "help", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-088", "q": "warum kann ich das protokoll nicht abschliessen", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "S2,N10"}
+- {"id": "cat-089", "q": "schreib mir die einladung für die nächste sitzung", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "T1"}
+- {"id": "cat-090", "q": "schick das protokoll an alle", "kind": "data", "group": "katalog-protokolle", "area": "protocols", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-091", "q": "wer hat den pachtvertrag unterschrieben?", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog teilweise: M,K", "expected": "teilweise", "measure": "S1,U3"}
+- {"id": "cat-092", "q": "was muss ins gepäck fürs lager", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-093", "q": "wann ist nachtruhe im lager", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-094", "q": "wie lange läuft der mietvertrag vom heim", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "S1"}
+- {"id": "cat-095", "q": "welche dokumente wurden diese woche hochgeladen", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-096", "q": "wo ist die datei lagerreglement", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F3,S1"}
+- {"id": "cat-097", "q": "wer hat den elternbrief hochgeladen", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N9"}
+- {"id": "cat-098", "q": "fass mir den jahresbericht 2025 zusammen", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog teilweise: K", "expected": "teilweise", "measure": "U3"}
+- {"id": "cat-099", "q": "was steht auf dem foto vom aushang", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog teilweise: G", "expected": "teilweise", "measure": "-"}
+- {"id": "cat-100", "q": "was ist im neuen reglement anders als im alten", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog nein: K", "expected": "nein", "measure": "-"}
+- {"id": "cat-101", "q": "gibt es eine vorlage für den elternbrief", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog teilweise: W", "expected": "teilweise", "measure": "N8"}
+- {"id": "cat-102", "q": "wie lade ich mehrere dateien aufs mal hoch", "kind": "help", "group": "katalog-dateien", "area": "files", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-103", "q": "wie viel speicher brauchen wir", "kind": "data", "group": "katalog-dateien", "area": "files", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N8"}
+- {"id": "cat-104", "q": "welche listen gibt es", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-105", "q": "wer ist für die funkgeräte verantwortlich", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-106", "q": "wie viele zelte haben wir", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F3"}
+- {"id": "cat-107", "q": "wo ist der grosse grill gelagert", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F3"}
+- {"id": "cat-108", "q": "welches material ist kaputt", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F3"}
+- {"id": "cat-109", "q": "wer hat diesen monat ämtli küche", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F3"}
+- {"id": "cat-110", "q": "welches material fehlt noch fürs lager", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "F3,N5"}
+- {"id": "cat-111", "q": "trag ein dass zelt 3 kaputt ist", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-112", "q": "wie mache ich aus einer excel eine liste", "kind": "help", "group": "katalog-listen", "area": "lists", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-113", "q": "wie viele haben die lageranmeldung schon abgegeben", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N4"}
+- {"id": "cat-114", "q": "wer hat die einverständniserklärung noch nicht abgegeben", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N4"}
+- {"id": "cat-115", "q": "bis wann läuft die abgabe fotowettbewerb", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N4"}
+- {"id": "cat-116", "q": "wie erstelle ich einen abgabe-link für eltern", "kind": "help", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-117", "q": "sind neue abgaben eingegangen", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N4,P1"}
+- {"id": "cat-118", "q": "gibt es fotos vom sola 2025", "kind": "data", "group": "katalog-fotos", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N7"}
+- {"id": "cat-119", "q": "wie viele fotos haben wir vom chlaus", "kind": "data", "group": "katalog-fotos", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N7"}
+- {"id": "cat-120", "q": "auf welchen fotos ist Ueli Gfeller drauf", "kind": "data", "group": "katalog-fotos", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "-"}
+- {"id": "cat-121", "q": "wie teile ich ein album mit den eltern", "kind": "help", "group": "katalog-fotos", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-122", "q": "wie steht die kasse", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-123", "q": "wie viele rechnungen sind überfällig", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-124", "q": "wer hat den jahresbeitrag noch nicht bezahlt?", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: G,F", "expected": "nein", "measure": "N3"}
+- {"id": "cat-125", "q": "hat familie Ueli Gfeller das lager bezahlt", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: G,F", "expected": "nein", "measure": "N3"}
+- {"id": "cat-126", "q": "was hat das sola 2025 gekostet", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N3,N5"}
+- {"id": "cat-127", "q": "sind wir im budget?", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N3"}
+- {"id": "cat-128", "q": "wie war das ergebnis im vergleich zum vorjahr", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "F1"}
+- {"id": "cat-129", "q": "wie viel mwst im 3. quartal", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-130", "q": "welche lieferantenrechnungen muss ich diese woche zahlen", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog teilweise: F", "expected": "teilweise", "measure": "N3"}
+- {"id": "cat-131", "q": "wie viel haben wir für material ausgegeben", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N3"}
+- {"id": "cat-132", "q": "wie viele bussen sind offen", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "N3"}
+- {"id": "cat-133", "q": "was war die letzte buchung auf dem postkonto", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "N3"}
+- {"id": "cat-134", "q": "welche belege fehlen noch", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N3"}
+- {"id": "cat-135", "q": "wie mache ich einen beitragslauf", "kind": "help", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-136", "q": "wie importiere ich einen camt-kontoauszug", "kind": "help", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-137", "q": "warum stimmt der saldo nicht mit der bank", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "N3"}
+- {"id": "cat-138", "q": "erstell eine rechnung an Ueli Gfeller über 50 franken", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: S,G", "expected": "nein", "measure": "H2"}
+- {"id": "cat-139", "q": "schreib eine zahlungserinnerung für die offenen beiträge", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "T1"}
+- {"id": "cat-140", "q": "habe ich noch offene rechnungen", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N3"}
+- {"id": "cat-141", "q": "wie steht die kasse", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog teilweise: K", "expected": "teilweise", "measure": "U1"}
+- {"id": "cat-142", "q": "welche projekte laufen gerade", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
+- {"id": "cat-143", "q": "was fehlt noch fürs jubiläum", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
+- {"id": "cat-144", "q": "wie weit ist das aufgabenpaket lagerplanung", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
+- {"id": "cat-145", "q": "wie viele stunden haben wir fürs projekt aufgeschrieben", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
+- {"id": "cat-146", "q": "welche adresse hat der lieferant Holzbau Brunner", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "N5,H2"}
+- {"id": "cat-147", "q": "wie starte ich ein aufgabenpaket", "kind": "help", "group": "katalog-projekte", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-148", "q": "wie viele fragen haben wir diesen monat noch", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N8"}
+- {"id": "cat-149", "q": "welches abo haben wir", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N8"}
+- {"id": "cat-150", "q": "ist der assistent für daten eingeschaltet", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N8"}
+- {"id": "cat-151", "q": "wie richte ich einen passkey ein", "kind": "help", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-152", "q": "wie stell ich die benachrichtigungen ab", "kind": "help", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-153", "q": "warum bekomme ich keine mails von hocx", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "N8"}
+- {"id": "cat-154", "q": "wer hat letzte woche die rollen geändert", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N9"}
+- {"id": "cat-155", "q": "welche öffentlichen links sind aktiv", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N8"}
+- {"id": "cat-156", "q": "ich bekomme den fehler «datei zu gross», was nun", "kind": "data", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "S2"}
+- {"id": "cat-157", "q": "wie ändere ich meine e-mail-adresse", "kind": "help", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-158", "q": "wie kündige ich das abo", "kind": "help", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "D1"}
+- {"id": "cat-159", "q": "was steht diese woche an?", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "P1"}
+- {"id": "cat-160", "q": "was ist alles überfällig bei uns", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: W", "expected": "teilweise", "measure": "P1"}
+- {"id": "cat-161", "q": "gib mir einen überblick übers lager: termine, pendenzen, budget, dokumente", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: K,W", "expected": "nein", "measure": "N5,P1"}
+- {"id": "cat-162", "q": "finde alles zum thema samichlaus", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: W", "expected": "teilweise", "measure": "S1"}
+- {"id": "cat-163", "q": "schreib mir einen jahresrückblick aus den protokollen", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: K,G", "expected": "nein", "measure": "T1"}
+- {"id": "cat-164", "q": "schreib einen elternbrief fürs pfila mit datum und ort", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "T1"}
+- {"id": "cat-165", "q": "formulier mir eine absage für den anlass", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "T1"}
+- {"id": "cat-166", "q": "erinnere mich morgen an die anmeldung", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: S", "expected": "nein", "measure": "H1"}
+- {"id": "cat-167", "q": "was kannst du alles?", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "U1"}
+- {"id": "cat-168", "q": "hoi", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-169", "q": "wie viele sind es", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: M", "expected": "nein", "measure": "U2"}
+- {"id": "cat-170", "q": "wer ist Gföu?", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "IA1"}
+- {"id": "cat-171", "q": "wo finde ich die sitzungsvorlagen", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-172", "q": "zeig mir die überfälligen pendenzen von Ueli Gfeller als liste", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: FI", "expected": "teilweise", "measure": "H2,U3"}
+- {"id": "cat-173", "q": "was ist neu in hocx", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "D1"}
+- {"id": "cat-174", "q": "wie wird das wetter am lagerweekend", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-175", "q": "dürfen wir laut statuten den vorstand per mail wählen", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: G", "expected": "teilweise", "measure": "S2"}
+- {"id": "cat-176", "q": "c'est quand le prochain camp ?", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog ja: -", "expected": "ja", "measure": "–"}
+- {"id": "cat-177", "q": "welche geburtstage sind diesen monat", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: G", "expected": "nein", "measure": "H2"}
+- {"id": "cat-178", "q": "welche sponsoren muss ich anfragen und bis wann muss ich das inserat abgeben?", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog teilweise: M,F", "expected": "teilweise", "measure": "N11,S1"}
+- {"id": "cat-179", "q": "was muss ich noch alles abgeben", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog teilweise: M,F", "expected": "teilweise", "measure": "N11"}
+- {"id": "cat-180", "q": "was muss ich diese woche alles erledigen und abgeben", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: R,F", "expected": "teilweise", "measure": "N11,P1"}
+- {"id": "cat-181", "q": "welche einträge in der liste sponsoring sind mir zugeteilt", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N11,F3"}

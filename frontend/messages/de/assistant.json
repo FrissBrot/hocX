@@ -40,7 +40,30 @@
     "privacyHintData": "Namen, Kontaktangaben und Beträge ersetzt hocX vor dem Senden durch Platzhalter.",
     "footerData": "Sieht nur, was du sehen darfst · höchstens interne Inhalte · Antworten können Fehler enthalten",
     "footerDataConfidential": "Sieht nur, was du sehen darfst · höchstens interne Inhalte, vertrauliche nur nach Bestätigung je Frage · Antworten können Fehler enthalten",
-    "withHistory": "Die Unterhaltung wird {days} Tage im Verlauf gespeichert – nur für dich sichtbar. Folgefragen beziehen sich auf die bisherigen Antworten."
+    "withHistory": "Die Unterhaltung wird {days} Tage im Verlauf gespeichert – nur für dich sichtbar. Folgefragen beziehen sich auf die bisherigen Antworten.",
+    "examplesCapabilities": "Was kannst du?",
+    "areaExamples": {
+      "protocols": {
+        "0": "Fasse die letzte Sitzung zusammen.",
+        "1": "Was wurde zum Jahresbeitrag beschlossen?"
+      },
+      "todos": {
+        "0": "Was muss ich bis wann erledigen?",
+        "1": "Welche Pendenzen sind überfällig?"
+      },
+      "events": {
+        "0": "Wann ist der nächste Anlass und wer leitet ihn?",
+        "1": "Wer hat den letzten Anlass organisiert?"
+      },
+      "files": {
+        "0": "Was steht im Reglement zur Nachtruhe?",
+        "1": "Welche Dokumente wurden diese Woche hochgeladen?"
+      },
+      "lists": {
+        "0": "Welche Listen gibt es?",
+        "1": "Wer ist für das Material verantwortlich?"
+      }
+    }
   },
   "answer": {
     "greeting": "Gern geschehen! Frag mich jederzeit zur Bedienung von hocX.",
@@ -76,7 +99,38 @@
     "deepOffer": "Die Antwort stützt sich auf das, was die Standardstufe gefunden hat. Gründlicher liest der Assistent längere Listen und mehr Stellen.",
     "deepOfferButton": "Gründlicher versuchen (zählt wie {tariff, plural, one {# Frage} other {# Fragen}})",
     "sourcePdf": "Öffnet das PDF in einem neuen Tab und sucht die Stelle",
-    "sourceMarked": "Öffnet die Seite und markiert die Stelle"
+    "sourceMarked": "Öffnet die Seite und markiert die Stelle",
+    "capabilities": "Das kann ich: Fragen zur Bedienung von hocX beantworten und in diesen Bereichen eurer Organisation nachlesen – immer mit deinen Rechten.",
+    "capabilitiesHelpOnly": "Ich beantworte Fragen zur Bedienung von hocX. Fragen zu euren Daten sind für dich nicht eingeschaltet.",
+    "capabilitiesAvailable": "Ich lese nach in",
+    "explainSearched": "Gesucht in",
+    "explainUnavailable": "{count, plural, one {# Bereich nicht durchsucht} other {# Bereiche nicht durchsucht}}",
+    "topicWithReason": "{topic}: {reason}",
+    "fallbackHelp": "In euren Daten habe ich nichts gefunden – das steht in der hocX-Hilfe.",
+    "fallbackData": "In der Hilfe stand nichts dazu – das habe ich in euren Daten gefunden.",
+    "topic": {
+      "todos": "Pendenzen",
+      "protocols": "Protokolle",
+      "events": "Termine",
+      "files": "Dateien",
+      "lists": "Listen",
+      "stats": "Statistik",
+      "people": "Personen",
+      "finance": "Finanzzahlen",
+      "access": "Zugriffe anderer Personen",
+      "photos": "Fotos",
+      "submissions": "Abgaben",
+      "projects": "Projekte und Aufgabenpakete",
+      "finance_items": "Einzelne Rechnungen und Buchungen",
+      "settings": "Einstellungen und Abo"
+    },
+    "topicReason": {
+      "not_yet": "kann ich noch nicht",
+      "org_off": "für eure Organisation nicht freigegeben",
+      "no_permission": "dir fehlt das Recht dafür",
+      "admin_only": "nur für Admins mit «Benutzer & Rollen verwalten»",
+      "data_off": "Fragen zu Daten sind aus"
+    }
   },
   "access": {
     "title": "Darum siehst du das nicht",

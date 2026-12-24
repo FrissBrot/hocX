@@ -29,6 +29,8 @@ vi.mock("@/lib/assistant/api", () => ({
   loadAssistantHistory: historyMock,
   safeAppPath: (path: string) => path,
   sendAssistantFeedback: vi.fn(async () => undefined),
+  ASSISTANT_TOPICS: ["todos", "protocols", "events", "files", "lists", "stats", "people", "finance", "access", "photos", "submissions", "projects", "finance_items", "settings"],
+  ASSISTANT_TOPIC_REASONS: ["not_yet", "org_off", "no_permission", "admin_only", "data_off"],
 }));
 
 import { AssistantPanel } from "./assistant-panel";
@@ -71,7 +73,9 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
 
   it("Startzustand: Beispielfragen als Listenzeilen, kontextabhängiger Platzhalter, Datenschutz sichtbar", () => {
     renderPanel({ dataAvailable: true });
-    expect(screen.getByRole("button", { name: "Welche Pendenzen sind überfällig?" }).className).toBe("assistant-example");
+    // 1.19 (QW9): Beispielfragen der Seite (hier Protokolle) vor den allgemeinen, dazu «Was kannst du?»
+    expect(screen.getByRole("button", { name: "Fasse die letzte Sitzung zusammen." }).className).toBe("assistant-example");
+    expect(screen.getByRole("button", { name: "Was kannst du?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Wie lege ich eine Pendenz an?" })).toBeTruthy();
     const input = screen.getByRole("textbox", { name: "Deine Frage" });
     expect(input.getAttribute("placeholder")).toBe("Frag etwas zu euren Protokollen …");
@@ -104,6 +108,20 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(screen.getByRole("link", { name: /Pendenzen/ }).getAttribute("target")).toBe("_blank");
     expect(screen.getByText(/Markierte Stellen hat hocX nach der Antwort eingesetzt/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hilfreich" })).toBeTruthy();
+  });
+
+  it("«nichts gefunden» erklärt, wo gesucht wurde, und nennt Nicht-Durchsuchtes mit Grund", async () => {
+    askMock.mockResolvedValue({
+      ...answer, kind: "data_no_source", segments: [], data_sources: [], sources: [], text: "",
+      explain: { searched: ["events"], unavailable: [{ topic: "photos", reason: "not_yet" }] },
+    });
+    renderPanel({ dataAvailable: true });
+    const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
+    fireEvent.change(input, { target: { value: "Wann ist das Skilager?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    await waitFor(() => expect(screen.getAllByText("Gesucht in").length).toBeGreaterThan(0));
+    expect(screen.getAllByRole("link", { name: "Termine" }).at(-1)!.getAttribute("href")).toBe("/events");
+    expect(screen.getAllByText("Fotos: kann ich noch nicht").length).toBeGreaterThan(0);
   });
 
   it("während der Antwort wird Senden zu Abbrechen", async () => {

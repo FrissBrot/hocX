@@ -27,6 +27,9 @@ import {
   loadAssistantConversation,
   loadAssistantHistory,
   safeAppPath,
+  ASSISTANT_TOPIC_REASONS,
+  ASSISTANT_TOPICS,
+  type AssistantUnavailableTopic,
   sendAssistantFeedback,
   type AssistantAccess,
   type AssistantAnswer,
@@ -56,6 +59,10 @@ let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
 const DATA_EXAMPLES = ["0", "1"] as const;
+/** 1.19 (QW9): Beispielfragen je Seite (Datenfragen), vor den allgemeinen. */
+const AREA_EXAMPLES = { protocols: ["0", "1"], todos: ["0", "1"], events: ["0", "1"], files: ["0", "1"], lists: ["0", "1"] } as const;
+/** 1.19 (QW1): Seiten der durchsuchten Bereiche bei «nichts gefunden». */
+const TOPIC_PATHS: Record<string, string> = { todos: "/todos", protocols: "/protocols", events: "/events", files: "/files", lists: "/lists" };
 const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none", "access_admin_only"] as const;
 const AREAS = ["protocols", "todos", "events", "files", "lists", "stats"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
@@ -588,11 +595,76 @@ export function AssistantPanel({
     return <p className="assistant-message-text">{answer.text}</p>;
   }
 
+  function topicLabel(topic: string): string {
+    const known = ASSISTANT_TOPICS.find((key) => key === topic);
+    return known ? t(`answer.topic.${known}`) : topic;
+  }
+
+  function reasonLabel(reason: string): string {
+    const known = ASSISTANT_TOPIC_REASONS.find((key) => key === reason);
+    return known ? t(`answer.topicReason.${known}`) : reason;
+  }
+
+  function unavailableList(items: AssistantUnavailableTopic[]) {
+    if (items.length === 0) return null;
+    return (
+      <details className="assistant-explain-more">
+        <summary>{t("answer.explainUnavailable", { count: items.length })}</summary>
+        <ul className="assistant-explain-list">
+          {items.map((item) => (
+            <li key={item.topic}>{t("answer.topicWithReason", { topic: topicLabel(item.topic), reason: reasonLabel(item.reason) })}</li>
+          ))}
+        </ul>
+      </details>
+    );
+  }
+
+  // 1.19 (QW1): «nichts gefunden» erklärt - wo gesucht wurde (mit Link auf die Seite) und was nicht durchsucht wurde
+  function explainCard(searched: string[], unavailable: AssistantUnavailableTopic[]) {
+    return (
+      <div className="assistant-explain">
+        {searched.length > 0 ? (
+          <div className="assistant-suggestions">
+            <span className="assistant-label">{t("answer.explainSearched")}</span>
+            <ul className="assistant-chips">
+              {searched.map((topic) => (
+                <li key={topic}>
+                  {TOPIC_PATHS[topic] ? (
+                    <Link href={TOPIC_PATHS[topic] as Route} className="assistant-chip" onClick={onClose}>{topicLabel(topic)}</Link>
+                  ) : <span className="assistant-chip">{topicLabel(topic)}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {unavailableList(unavailable)}
+      </div>
+    );
+  }
+
+  // 1.19 (QW1): «Das kann ich»
+  function capabilitiesCard(available: string[], unavailable: AssistantUnavailableTopic[]) {
+    return (
+      <div className="assistant-explain">
+        {available.length > 0 ? (
+          <div className="assistant-suggestions">
+            <span className="assistant-label">{t("answer.capabilitiesAvailable")}</span>
+            <ul className="assistant-chips">
+              {available.map((topic) => <li key={topic}><span className="assistant-chip">{topicLabel(topic)}</span></li>)}
+            </ul>
+          </div>
+        ) : null}
+        {unavailableList(unavailable)}
+      </div>
+    );
+  }
+
   function renderAnswer(message: Extract<Message, { role: "assistant" }>) {
     const { answer } = message;
     const dataReason = DATA_REASONS.find((key) => key === answer.data_reason) ?? "platform_off";
     const fixed =
       answer.kind === "greeting" ? t("answer.greeting")
+        : answer.kind === "capabilities" ? t(answer.capabilities?.data ? "answer.capabilities" : "answer.capabilitiesHelpOnly")
         : answer.kind === "refused" ? t(answer.notice === "advice" ? "answer.refusedAdvice" : "answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
             : answer.kind === "data_paused" ? t("answer.dataPaused")
@@ -637,6 +709,9 @@ export function AssistantPanel({
             {suggestions}
           </div>
         ) : fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
+        {answer.capabilities ? capabilitiesCard(answer.capabilities.available, answer.capabilities.unavailable) : null}
+        {answer.explain ? explainCard(answer.explain.searched, answer.explain.unavailable) : null}
+        {answer.fallback ? <Note>{t(answer.fallback === "help" ? "answer.fallbackHelp" : "answer.fallbackData")}</Note> : null}
         {answer.number_card ? numberCard(answer.number_card) : null}
         {answer.access ? accessCard(answer.access) : null}
         {answer.target ? <div className="assistant-actions">{targetButton(answer.target)}</div> : null}
@@ -736,9 +811,14 @@ export function AssistantPanel({
 
   const footer = !dataAvailable ? t("panel.footer") : dataConfidential ? t("panel.footerDataConfidential") : t("panel.footerData");
   const privacyHint = dataAvailable ? t("panel.privacyHintData") : t("panel.privacyHint");
+  const areaExamples = dataAvailable && area in AREA_EXAMPLES
+    ? AREA_EXAMPLES[area as keyof typeof AREA_EXAMPLES].map((key) => t(`panel.areaExamples.${area as keyof typeof AREA_EXAMPLES}.${key}`))
+    : [];
   const examples = [
-    ...(dataAvailable ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
+    ...areaExamples,
+    ...(dataAvailable && areaExamples.length === 0 ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
     ...EXAMPLES.map((key) => t(`panel.examples.${key}`)),
+    t("panel.examplesCapabilities"),
   ];
   // Platzhalter nach Seite (Mockup «Frag etwas zu euren Protokollen …»), nur mit Fragen zu Daten
   const placeholderArea = dataAvailable ? PLACEHOLDER_AREAS.find((key) => key === area) : undefined;

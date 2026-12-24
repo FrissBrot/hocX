@@ -305,3 +305,22 @@ def test_next_session_filters_are_computed_by_hocx(db, offline):
     assert none["naechste_sitzung"]["datum"] is None and "keine nächste Sitzung" in none["hinweis"]
     assert {item["aufgabe"] for item in none["pendenzen"]} == markers
     assert all(item["faellig"] is None and item["faellig_text"] == "nächste Sitzung" for item in none["pendenzen"])
+
+
+
+def test_catalog_questions_are_known_gaps_with_unique_ids():
+    """1.19 (QW7): der Fragenkatalog der Analyse liegt als bekannte Lücken vor (nie im CI-Gate)."""
+    catalog = harness.load_questions(harness.CATALOG_PATH)
+    assert len(catalog) >= 150
+    assert all(question.known_gap and question.group.startswith("katalog-") and not question.ci for question in catalog)
+    ids = [question.id for question in catalog] + [question.id for question in harness.load_questions()]
+    assert len(ids) == len(set(ids))
+
+
+def test_catalog_sample_offline_has_no_leaks(db, offline):
+    """Offline mit dem Testmodell: Stichprobe des Katalogs ohne ANON- oder Zugriffs-Lecks, Bericht mit Katalog-Teil."""
+    world, users = offline
+    sample = harness.load_questions(harness.CATALOG_PATH)[:: 12]
+    outcomes, _recorder = _run(db, world, users, sample)
+    assert not [outcome.question.id for outcome in outcomes if outcome.anon_leaks or outcome.access_leaks]
+    assert "## Katalog (Analyse 1.19)" in harness.report(outcomes, mode="offline")
