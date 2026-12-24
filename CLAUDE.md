@@ -80,8 +80,9 @@ Migration 1630): nur wenn die Organisation 7 oder 30 Tage gewählt hat (Standard
 Plattform), nur der gezeigte Stand (nie pseudonymisierte Fassungen, rohe Werkzeugergebnisse,
 Suchbegriffe oder Bestätigungs-Token), nur für die Person selbst (jede Abfrage auf Mandant UND Person),
 beim Öffnen Quellen erneut geprüft, Löschlauf im Job `assistant_cleanup`, nur in der Selbstauskunft.
-Kontext für Folgefragen kommt nur serverseitig aus diesem Verlauf, läuft durch ANON, vertrauliche Paare
-nur mit neuer Bestätigung. Neue Speicherorte für Fragen/Antworten gehören in dieses Modul.
+Kontext für Folgefragen kommt nur serverseitig aus diesem Verlauf oder - ohne Verlauf - aus dem flüchtigen
+Kurzgedächtnis (1.19, `history.memory_context`: Redis verschlüsselt, 30 Minuten, nie DB/Log/Export), läuft durch
+ANON, vertrauliche Paare nur mit neuer Bestätigung. Neue Speicherorte für Fragen/Antworten gehören in dieses Modul.
 
 ## Produktgrundsätze: Anonymisierung gegenüber externer KI (verbindlich, seit 1.17)
 

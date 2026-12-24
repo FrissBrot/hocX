@@ -103,7 +103,7 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(askMock).not.toHaveBeenCalled();
     await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
     expect(askMock).toHaveBeenCalledTimes(1);
-    expect(askMock.mock.calls[0][0]).toMatchObject({ question: "Was ist offen?", area: "protocols" });
+    expect(askMock.mock.calls[0][0]).toMatchObject({ question: "Was ist offen?", area: "protocols", follow_up: false });
     await waitFor(() => expect(screen.getByText("Anna Bucher").tagName).toBe("MARK"));
     // Quellen als Chips (Objekt und Hilfe-Seite), Erklärung der Markierung als Fusszeile
     expect(screen.getByRole("link", { name: /Vorstandssitzung/ }).className).toContain("assistant-chip");

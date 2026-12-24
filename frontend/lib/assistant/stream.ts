@@ -120,6 +120,8 @@ export type AssistantStreamRequest = {
   deep?: boolean;
   /** Verlauf (1.17): Unterhaltung für Folgefragen (nur mit Verlauf der Organisation wirksam). */
   conversation_id?: string | null;
+  // 1.19 (A6): im Fenster stehen schon Fragen (ohne Verlauf: Kontext aus dem Kurzgedächtnis des Servers)
+  follow_up?: boolean;
 };
 
 /**

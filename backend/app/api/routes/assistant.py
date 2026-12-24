@@ -70,6 +70,8 @@ class AskRequest(BaseModel):
     deep: bool = False
     # Verlauf (1630): Unterhaltung, zu der die Frage gehört (nur mit Verlauf der Organisation wirksam)
     conversation_id: uuid.UUID | None = None
+    # 1.19 (A6): im offenen Fenster stehen schon Fragen - ohne Verlauf nutzt hocX dann das Kurzgedächtnis
+    follow_up: bool = False
 
 
 class TenantHistoryUpdate(BaseModel):
@@ -177,7 +179,8 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
     try:
         result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
                              confidential_token=payload.confidential_token, conversation_id=payload.conversation_id,
-                             deep=payload.deep)
+                             deep=payload.deep,
+                             follow_up=payload.follow_up)
     except data_service.ConfidentialInvalid as exc:
         raise _ask_error(exc) from None
     except service.AssistantUnavailable as exc:
@@ -217,7 +220,7 @@ def _ask_worker(tenant_id: int, user: CurrentUser, payload: AskRequest, events: 
         try:
             result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
                                  confidential_token=payload.confidential_token, deep=payload.deep, progress=progress, cancel=cancel,
-                                 conversation_id=payload.conversation_id)
+                                 conversation_id=payload.conversation_id, follow_up=payload.follow_up)
             db.commit()
             events.put(("result", result.payload()))
         except Exception as exc:  # noqa: BLE001 - kuratiert an die Person, Unerwartetes ins Fehlerprotokoll

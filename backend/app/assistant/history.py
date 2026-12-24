@@ -29,9 +29,34 @@ gewählt hat (Standard 0 = kein Verlauf, die Unterhaltung lebt nur im offenen Fe
   Antworten mit bestätigten vertraulichen Inhalten gehen nur mit einer neuen Bestätigung für die neue
   Frage wieder hinaus, sonst werden sie ausgeschlossen (serverseitig erzwungen, die Paare liest nur der
   Server aus der Datenbank).
+- **Kurzgedächtnis ohne Verlauf** (1.19, Entscheid A6; ``memory_context``/``memory_remember``, Abschnitt am
+  Ende): damit eine Nachfrage («und wer ist dafür zuständig?») auch ohne Verlauf verstanden wird, merkt sich
+  hocX die letzten Paare **flüchtig** - keine Speicherung im Sinn des Grundsatzes «Fragen nie speichern»:
+  - **Nur flüchtig, mit Ablauf:** höchstens ``MEMORY_PAIRS`` Paare je Person und Organisation, 30 Minuten nach
+    der letzten Frage gelöscht (``MEMORY_TTL_SECONDS``, Ablauf im Speicher selbst). Nie in der Datenbank, nie im
+    Verlauf, nie im Export oder in der Selbstauskunft, nie in Logs (Fehler werden ohne Inhalt verworfen).
+  - **Wo:** Das Backend läuft mit mehreren Prozessen (uvicorn-Worker); ein reiner Prozessspeicher verlöre die
+    Nachfrage, sobald sie bei einem anderen Prozess landet. Darum liegt der Eintrag im internen Redis, das hocX
+    schon für Anmeldeschutz und Rate-Limits nutzt: nur im Arbeitsspeicher (Abzüge im RAM, kein Datenträger,
+    eigenes internes Netz, Passwort), mit Ablauf je Schlüssel, und zusätzlich **verschlüsselt**
+    (``secret_crypto``, Schlüssel ``DATA_ENCRYPTION_KEY``, den Redis nie sieht). Ohne Redis (Ausfall) gibt es
+    einfach keinen Kontext - die Frage läuft wie bisher für sich.
+  - **Was:** die gezeigte Frage (gekürzt) und der gezeigte Antworttext, in dem von hocX eingesetzte Werte
+    durch «[Angabe]» ersetzt sind (wie ``_answer_for_context``) - nie Werkzeugergebnisse,
+    pseudonymisierte Fassungen, Suchbegriffe oder Bestätigungs-Token. Beim Wiederverwenden geht alles durch
+    ANON (``context_parts``).
+  - **Wer:** Schlüssel je Mandant UND Person; nur die Person selbst bekommt ihren Kontext zurück. Nur wenn der
+    Browser sagt, dass im offenen Fenster schon Fragen stehen (``follow_up``) - nach dem Neuladen beginnt
+    die Unterhaltung leer.
+  - **Vertraulich:** Paare aus Antworten mit bestätigten vertraulichen Inhalten gehen nur mit einer neuen
+    Bestätigung für die neue Frage wieder hinaus (Bindung ``bind`` wie im Verlauf), sonst ausgeschlossen.
 """
 from __future__ import annotations
 
+import json
+import logging
+import secrets
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -41,6 +66,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AssistantConversation, AssistantMessage, AssistantPlatform, AssistantTenant
+
+_logger = logging.getLogger(__name__)
 
 HISTORY_DAYS = (0, 7, 30)
 # Folgefragen: höchstens so viele frühere Paare, gekürzt
@@ -417,3 +444,98 @@ def export_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any
     return [{"at": at, "conversation": str(conversation), "question": question, "answer_kind": (answer or {}).get("kind"),
              "answer": (answer or {}).get("text") or "", "confidential": confidential}
             for at, question, answer, confidential, conversation in rows]
+
+
+# ── Kurzgedächtnis ohne Verlauf (1.19, Entscheid A6, siehe Modul) ─────────────
+
+MEMORY_TTL_SECONDS = 30 * 60
+MEMORY_PAIRS = CONTEXT_PAIRS
+_MEMORY_PREFIX = "assistant:shortmem"
+
+
+def _memory_key(tenant_id: int, user_id: int) -> str:
+    return f"{_MEMORY_PREFIX}:{int(tenant_id)}:{int(user_id)}"
+
+
+def _memory_client():
+    from app.core.redis_client import get_redis_sync
+
+    return get_redis_sync()
+
+
+# Obergrenze eines Eintrags im Redis (Bytes, verschlüsselt): Redis teilt den Speicher mit Anmeldeschutz und
+# MFA-Flows (noeviction) - ein Gedächtnis darf nie viel Platz nehmen
+MEMORY_MAX_BYTES = 24_000
+
+
+def _memory_load(tenant_id: int, user_id: int) -> list[dict[str, Any]]:
+    from app.core.secret_crypto import decrypt_secret, looks_encrypted
+
+    try:
+        raw = _memory_client().get(_memory_key(tenant_id, user_id))
+        # Nur verschlüsselte Einträge (Klartext im Redis wird verworfen)
+        if not raw or not looks_encrypted(raw):
+            return []
+        entries = json.loads(decrypt_secret(raw))
+    except Exception:  # noqa: BLE001 - flüchtiger Kontext: ohne ihn läuft die Frage für sich (nie mit Inhalt loggen)
+        _logger.warning("assistant: Kurzgedächtnis nicht lesbar (ohne Kontext weiter)")
+        return []
+    now = time.time()
+    # Eintrag gehört genau dieser Person in genau diesem Mandanten (kein umkopierter Eintrag)
+    return [entry for entry in entries if isinstance(entry, dict) and entry.get("t") == int(tenant_id) and entry.get("u") == int(user_id)
+            and now - float(entry.get("at", 0)) <= MEMORY_TTL_SECONDS][-MEMORY_PAIRS:]
+
+
+def memory_context(tenant_id: int, user_id: int, *, include_confidential: bool, areas: frozenset[str] | None = None) -> Context:
+    """Kontext einer Folgefrage aus dem Kurzgedächtnis (gleiche Form wie ``history.context_pairs``). ``areas``:
+    Bereiche, die die Person jetzt für Datenfragen hat - ein Paar mit Inhalten aus einem inzwischen entzogenen
+    Bereich geht nicht mehr mit (wie die erneute Prüfung im Verlauf)."""
+    result = Context()
+    entries = _memory_load(tenant_id, user_id)
+    for entry in entries:
+        if entry.get("c") and not include_confidential:
+            result.withheld += 1
+            continue
+        used = set(entry.get("r") or [])
+        if areas is not None and not used <= set(areas):
+            continue
+        question, answer = str(entry.get("q") or ""), str(entry.get("a") or "")
+        if answer:
+            result.pairs.append((question, answer))
+    confidential = [str(entry.get("id")) for entry in entries if entry.get("c")]
+    if confidential:
+        result.bind = "mem:" + ",".join(confidential)
+    return result
+
+
+def memory_remember(tenant_id: int, user_id: int, *, question: str, payload: dict[str, Any], confidential: bool,
+                    areas: list[str] | None = None) -> None:
+    """Paar merken (gezeigter Stand, eingesetzte Werte als «[Angabe]», Bereiche der Quellen), Ablauf 30 Minuten
+    ab jetzt."""
+    from app.core.secret_crypto import encrypt_secret
+
+    answer = _answer_for_context(payload)
+    if not answer:
+        return
+    entries = _memory_load(tenant_id, user_id)
+    entries.append({"id": secrets.token_hex(8), "t": int(tenant_id), "u": int(user_id), "q": question[: CONTEXT_QUESTION_CHARS],
+                    "a": answer[: CONTEXT_ANSWER_CHARS], "c": bool(confidential), "r": sorted(set(areas or [])), "at": time.time()})
+    entries = entries[-MEMORY_PAIRS:]
+    try:
+        value = encrypt_secret(json.dumps(entries, ensure_ascii=False))
+        while len(value) > MEMORY_MAX_BYTES and len(entries) > 1:
+            entries = entries[1:]
+            value = encrypt_secret(json.dumps(entries, ensure_ascii=False))
+        if len(value) > MEMORY_MAX_BYTES:
+            return
+        _memory_client().set(_memory_key(tenant_id, user_id), value, ex=MEMORY_TTL_SECONDS)
+    except Exception:  # noqa: BLE001 - flüchtig: ohne Speicher keine Folgefrage, nie mit Inhalt loggen
+        _logger.warning("assistant: Kurzgedächtnis nicht geschrieben")
+
+
+def memory_forget(tenant_id: int, user_id: int) -> None:
+    """Sofort löschen: neue Unterhaltung (``follow_up`` aus) - sonst läuft der Eintrag nach 30 Minuten ab."""
+    try:
+        _memory_client().delete(_memory_key(tenant_id, user_id))
+    except Exception:  # noqa: BLE001 - läuft ohnehin nach 30 Minuten ab
+        _logger.warning("assistant: Kurzgedächtnis nicht gelöscht")
