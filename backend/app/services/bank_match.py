@@ -138,12 +138,15 @@ def _suggestion(
     return data
 
 
-def _supplier_suggestion(*, confidence: str, reason: str, invoice: SupplierInvoice) -> dict:
-    return {
+def _supplier_suggestion(*, confidence: str, reason: str, invoice: SupplierInvoice, discount: int = 0) -> dict:
+    data = {
         "type": "supplier_payment", "confidence": confidence, "reason": reason, "cross_book": False,
         "supplier_invoice_public_id": str(invoice.public_id), "supplier_invoice_number": invoice.number,
         "open_rappen": int(invoice.total_rappen) - int(invoice.paid_rappen),
     }
+    if discount:
+        data["discount_rappen"] = int(discount)  # Skonto, das beim Bestätigen mitgebucht wird (1.19 GP6b)
+    return data
 
 
 def _supplier_match(db: Session, line: BankStatementLine) -> dict | None:
@@ -163,8 +166,10 @@ def _supplier_match(db: Session, line: BankStatementLine) -> dict | None:
             po_line, invoice = row
             open_rappen = int(invoice.total_rappen) - int(invoice.paid_rappen)
             if invoice.status in _SUPPLIER_OPEN:
-                if debit == int(po_line.amount_rappen) and debit <= open_rappen:
-                    return _supplier_suggestion(confidence="exact", reason="supplier_order_line", invoice=invoice)
+                discount = int(po_line.supplier_discount_rappen or 0)
+                if debit == int(po_line.amount_rappen) and debit + discount <= open_rappen:
+                    return _supplier_suggestion(confidence="exact", reason="supplier_order_line", invoice=invoice,
+                                                discount=discount if debit + discount == open_rappen else 0)
                 return _supplier_suggestion(confidence="unclear", reason="supplier_amount_differs", invoice=invoice)
             if invoice.status == "paid":
                 return _supplier_suggestion(confidence="unclear", reason="supplier_double", invoice=invoice)
@@ -172,20 +177,36 @@ def _supplier_match(db: Session, line: BankStatementLine) -> dict | None:
         SupplierInvoice.tenant_id == line.tenant_id, SupplierInvoice.book_id == line.book_id,
         SupplierInvoice.status.in_(_SUPPLIER_OPEN),
     )))
+    from app.services.supplier_invoice_service import skonto_for
+
+    on = line.value_date or line.booking_date
+
+    def matched_discount(inv: SupplierInvoice) -> int | None:
+        """0 = Belastung = offener Betrag; > 0 = Belastung = offen − gültiges Skonto; None = passt nicht."""
+        rest = int(inv.total_rappen) - int(inv.paid_rappen)
+        if debit == rest:
+            return 0
+        skonto = skonto_for(inv, on)
+        if skonto and debit == rest - skonto:
+            return skonto
+        return None
+
     reference = (line.reference or "").replace(" ", "").upper()
     if reference:
         by_ref = [inv for inv in candidates if inv.reference and inv.reference.upper() == reference
                   and (not cp_iban or (inv.creditor_iban or "") == cp_iban)]
         if len(by_ref) == 1:
             invoice = by_ref[0]
-            if debit == int(invoice.total_rappen) - int(invoice.paid_rappen):
-                return _supplier_suggestion(confidence="exact", reason="supplier_reference", invoice=invoice)
+            discount = matched_discount(invoice)
+            if discount is not None:
+                return _supplier_suggestion(confidence="exact", reason="supplier_reference", invoice=invoice, discount=discount)
             return _supplier_suggestion(confidence="unclear", reason="supplier_amount_differs", invoice=invoice)
     if cp_iban:
-        by_iban = [inv for inv in candidates if (inv.creditor_iban or "") == cp_iban
-                   and int(inv.total_rappen) - int(inv.paid_rappen) == debit]
+        by_iban = [(inv, d) for inv in candidates if (inv.creditor_iban or "") == cp_iban
+                   for d in [matched_discount(inv)] if d is not None]
         if len(by_iban) == 1:
-            return _supplier_suggestion(confidence="probable", reason="supplier_iban_amount", invoice=by_iban[0])
+            return _supplier_suggestion(confidence="probable", reason="supplier_iban_amount", invoice=by_iban[0][0],
+                                        discount=by_iban[0][1])
     return None
 
 

@@ -3274,6 +3274,42 @@
    }
   },
   {
+   "id": "finances.supplier_invoices.vat_report",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.read",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Vorsteuer",
+    "en": "Input tax",
+    "fr": "Impôt préalable",
+    "it": "Imposta precedente"
+   },
+   "hint": {
+    "de": "Vorsteuer je Satz und Zeitraum aus den Lieferantenrechnungen, abzüglich Skonto, Abschreibungen und Stornos.",
+    "en": "Input tax by rate and period from supplier invoices, less discounts, write-offs and cancellations.",
+    "fr": "Impôt préalable par taux et période des factures fournisseurs, moins escomptes, amortissements et annulations.",
+    "it": "Imposta precedente per aliquota e periodo dalle fatture fornitori, meno sconti, ammortamenti e storni."
+   },
+   "keywords": {
+    "de": "vorsteuer mwst auswertung satz quartal",
+    "en": "input tax vat report rate quarter",
+    "fr": "impôt préalable tva évaluation taux trimestre",
+    "it": "imposta precedente iva valutazione aliquota trimestre"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.supplier_invoices.settings",
    "kind": "action",
    "route": "/finances/supplier-invoices",

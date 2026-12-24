@@ -68,6 +68,7 @@ def _line_read(line, supplier: dict | None = None, *, can_see_private: bool = Tr
         supplier_invoice_id=supplier["public_id"] if supplier else None,
         supplier_invoice_number=supplier["number"] if supplier else None,
         address_hidden=hidden,
+        supplier_discount_rappen=getattr(line, "supplier_discount_rappen", None),
         amount_rappen=line.amount_rappen,
         reference_type=line.reference_type,
         reference=line.reference,

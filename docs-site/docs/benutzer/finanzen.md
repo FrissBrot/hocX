@@ -537,6 +537,21 @@ Die Kacheln zeigen **Offen**, **Diese Woche fällig**, **Überfällig** und **Be
 - hocX überweist nichts selbst. **Bezahlt** ist eine Rechnung erst, wenn der Kontoauszug im [Bankabgleich](#bankabgleich) die Belastung zeigt (hocX erkennt sie an der Zahlungsauftrag-Zeile, der Referenz oder an IBAN und Betrag) oder wenn ihr **Zahlung von Hand erfassen** wählt.
 - Eine von Hand erfasste Zahlung macht ihr in der Rechnung mit **Rückgängig** rückgängig; Zahlungen aus dem Kontoauszug über den Bankabgleich. Die Buchungen einer Lieferantenzahlung lassen sich im Kassenbuch nicht direkt ändern.
 
+**Vorsteuer laut Beleg**
+
+hocX rechnet die Vorsteuer je Satz aus dem Brutto-Betrag. Steht auf dem Beleg ein leicht anderer Betrag (weil der Lieferant je Zeile oder auf 5 Rappen rundet), tragt ihr ihn unter **Vorsteuer laut Beleg** ein. Erlaubt sind wenige Rappen Abweichung: höchstens 5 Rappen oder 1 Rappen je Zeile dieses Satzes, wenn das mehr ist. Gebucht wird dann der Betrag laut Beleg.
+
+**Skonto und Abschreibung**
+
+- Unter **Skonto (%)** und **Skonto bis** haltet ihr die Skonto-Bedingung des Lieferanten fest (z. B. 2 % bis zehn Tage nach Rechnungsdatum). Übernehmt ihr die Rechnung bis zu diesem Tag in einen Zahlungsauftrag, zieht hocX das Skonto vom Zahlbetrag ab; der Bankabgleich bucht dann Zahlung und Skonto zusammen.
+- Bei **Zahlung von Hand erfassen** könnt ihr ein **Skonto** angeben – nur zur Restzahlung (Zahlung + Skonto = offener Betrag).
+- Mit **Rest abschreiben** (mit Grund) bucht ihr einen verbleibenden Restbetrag ohne Zahlung aus, etwa wenn der Lieferant auf einen Rest verzichtet.
+- Skonto und Abschreibung mindern **Aufwand und Vorsteuer anteilig** (Vorsteuerkorrektur). Mit Buchhaltung bucht hocX «Kreditoren an Aufwand und Vorsteuer», ohne Buchhaltung wird die Aufteilung der Zahlungen angepasst. Beides lässt sich in der Rechnung mit **Rückgängig** zurücknehmen.
+
+**Vorsteuer je Satz**
+
+Unter **Vorsteuer** seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.
+
 **Vier-Augen-Prinzip**
 
 Unter **Einstellungen** schaltet ihr das **Vier-Augen-Prinzip** je Buch ein (Standard aus; nur mit dem Recht «Einstellungen verwalten»). Dann gibt eine **andere** Person jede erfasste Rechnung mit **Freigeben** frei, bevor sie in einen Zahlungsauftrag darf.

@@ -157,7 +157,8 @@ def _read(db: Session, user: CurrentUser, invoice: SupplierInvoice, *, with_deta
         reversed_ids = {p.reversed_payment_id for p in all_payments if p.reversed_payment_id}
         payments = [
             sch.SupplierInvoicePaymentRead(
-                id=p.public_id, amount_rappen=p.amount_rappen, paid_on=p.paid_on, source=p.source,
+                id=p.public_id, kind=p.kind, vat_rappen=sum(int(g["vat_rappen"]) for g in (p.vat_breakdown or [])),
+                amount_rappen=p.amount_rappen, paid_on=p.paid_on, source=p.source,
                 reversed=p.id in reversed_ids, is_reversal=p.reversed_payment_id is not None, note=p.note, created_at=p.created_at,
             )
             for p in all_payments
@@ -183,6 +184,9 @@ def _read(db: Session, user: CurrentUser, invoice: SupplierInvoice, *, with_deta
         creditor_iban=invoice.creditor_iban if visible else None,
         partner_iban_differs=differs,
         reference_type=invoice.reference_type, reference=invoice.reference, message=invoice.message, note=invoice.note,
+        vat_declared=invoice.vat_declared, discount_bp=invoice.discount_bp, discount_until=invoice.discount_until,
+        skonto_today_rappen=svc.skonto_for(invoice, _swiss_today()),
+        discount_total_rappen=_kind_sum(db, invoice.id, "discount"), write_off_rappen=_kind_sum(db, invoice.id, "write_off"),
         approved=invoice.approved_at is not None, needs_approval=needs_approval,
         can_approve=needs_approval and invoice.captured_by != user.user_id and user.can(P.FINANCES_MANAGE),
         captured_at=invoice.captured_at, approved_at=invoice.approved_at, cancelled_on=invoice.cancelled_on,
@@ -194,6 +198,10 @@ def _read(db: Session, user: CurrentUser, invoice: SupplierInvoice, *, with_deta
         if invoice.status == "draft" else None,
         lines=lines, payments=payments,
     )
+
+
+def _kind_sum(db: Session, invoice_id: int, kind: str) -> int:
+    return sum(int(p.amount_rappen) for p in svc.payments_of(db, invoice_id) if p.kind == kind)
 
 
 def _audit_address_view(db: Session, user: CurrentUser, invoice: SupplierInvoice) -> None:
@@ -376,6 +384,7 @@ def payment_check(payload: sch.PaymentTakeoverWrite, db: Session = Depends(get_d
         result.append(sch.PaymentTakeoverCheck(
             id=invoice.public_id, number=invoice.number, partner_name=invoice.creditor_name, due_date=invoice.due_date,
             open_rappen=svc.open_rappen(invoice) if invoice.status != "draft" else 0, issues=issues,
+            discount_rappen=svc.skonto_for(invoice, payload.execution_date or _swiss_today()),
         ))
     return result
 
@@ -440,6 +449,8 @@ def _draft_input(payload: sch.SupplierInvoiceWrite, user: CurrentUser) -> svc.Dr
         partner_public_id=payload.partner_id, supplier_reference=payload.supplier_reference, invoice_date=payload.invoice_date,
         due_date=payload.due_date, iban=payload.iban, reference_type=payload.reference_type, reference=payload.reference,
         message=payload.message, note=payload.note, lines=[line.model_dump() for line in payload.lines],
+        vat_declared=[d.model_dump() for d in payload.vat_declared], discount_bp=payload.discount_bp,
+        discount_until=payload.discount_until,
     )
 
 
@@ -564,12 +575,23 @@ def add_supplier_payment(
     """Zahlung von Hand erfassen (z. B. im E-Banking direkt bezahlt): bucht die Ausgabe auf das Geldkonto."""
     _require_write(user)
     invoice = _invoice_or_404(db, user, invoice_id)
+    if payload.discount_rappen and payload.amount_rappen + payload.discount_rappen != svc.open_rappen(invoice):
+        # Skonto gibt es nur zur Restzahlung: Zahlung + Skonto = offener Betrag (Vorprüfung, nichts geschrieben)
+        raise _error(svc.SupplierInvoiceError("Zahlung und Skonto müssen den offenen Betrag ergeben.", code="discount_not_rest"), 422)
+    if payload.discount_rappen and payload.discount_rappen != svc.skonto_for(invoice, payload.paid_on):
+        # Skonto abweichend von der Bedingung (Höhe, Frist, schon bezahlt): wirkt wie eine Abschreibung -> gleiche Bestätigung
+        finance_confirm.require_confirmation(user, "finance.supplier_invoice_write_off")
     try:
         account = svc._money_account(db, invoice, payload.finance_account_id)
         payment, _tx = svc.add_payment(db, invoice, actor_user_id=user.user_id, amount_rappen=payload.amount_rappen,
                                        paid_on=payload.paid_on, finance_account=account, source="manual", note=payload.note)
         invoice = db.get(SupplierInvoice, invoice.id)
         _audit(db, user, "payment_added", invoice, {"amount_rappen": payload.amount_rappen, "payment_id": payment.id})
+        if payload.discount_rappen:
+            discount = svc.add_reduction(db, invoice, kind="discount", actor_user_id=user.user_id,
+                                         amount_rappen=payload.discount_rappen, on=payload.paid_on, note=payload.note)
+            invoice = db.get(SupplierInvoice, invoice.id)
+            _audit(db, user, "discount_added", invoice, {"amount_rappen": payload.discount_rappen, "payment_id": discount.id})
         db.commit()
     except svc.SupplierInvoiceError as exc:
         db.rollback()
@@ -633,6 +655,46 @@ def cancel_supplier_invoice(
         raise _db_error(exc) from exc
     db.refresh(invoice)
     return _read(db, user, invoice)
+
+
+@router.post("/finance/supplier-invoices/{invoice_id}/write-off", response_model=sch.SupplierInvoiceRead)
+def write_off_supplier_invoice(
+    invoice_id: uuid.UUID, payload: sch.SupplierInvoiceWriteOff, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Restbetrag abschreiben (mit Grund): mindert Aufwand und Vorsteuer anteilig, die Rechnung ist danach beglichen."""
+    _require_write(user)
+    finance_confirm.require_confirmation(user, "finance.supplier_invoice_write_off")
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        row = svc.add_reduction(db, invoice, kind="write_off", actor_user_id=user.user_id, amount_rappen=svc.open_rappen(invoice),
+                                on=payload.on or _swiss_today(), note=payload.reason)
+        invoice = db.get(SupplierInvoice, invoice.id)
+        _audit(db, user, "written_off", invoice, {"amount_rappen": int(row.amount_rappen), "payment_id": row.id})
+        db.commit()
+    except svc.SupplierInvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.get("/finance/supplier-invoices-vat-report", response_model=sch.InputVatReport)
+def input_vat_report(
+    date_from: date = Query(...), date_to: date = Query(...), book: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Vorsteuer je Satz im Zeitraum (nur Summen, keine MWST-Abrechnung)."""
+    _require_read(user)
+    if date_to < date_from or (date_to - date_from).days > 3 * 366:
+        raise HTTPException(status_code=422, detail={"code": "vat_report_range", "message": "Zeitraum ungültig"})
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    data = svc.input_vat_report(db, db.get(FinanceBook, book_id), date_from, date_to)
+    rows = [sch.InputVatRow(rate_bp=rate, captured_vat_rappen=v["captured"], reduced_vat_rappen=v["reduced"],
+                            vat_rappen=v["captured"] - v["reduced"]) for rate, v in data.items()]
+    return sch.InputVatReport(date_from=date_from, date_to=date_to, rows=rows, vat_rappen=sum(r.vat_rappen for r in rows))
 
 
 # ── Belege ───────────────────────────────────────────────────────────────────────────────────

@@ -33,6 +33,8 @@ ACTIONS = frozenset({
     "finance.supplier_invoice_cancel",
     # Vier-Augen bei Lieferantenrechnungen ein-/ausschalten: ändert eine Kontrolle über Zahlungen
     "finance.supplier_four_eyes",
+    # Restbetrag einer Lieferantenrechnung abschreiben (1.19 GP6b): mindert Aufwand und Vorsteuer ohne Geldfluss
+    "finance.supplier_invoice_write_off",
 })
 
 

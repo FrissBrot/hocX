@@ -32,6 +32,7 @@ import { parseAmountToRappen } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
   FinanceAccount,
+  InputVatReport,
   FinanceBook,
   FinanceReceipt,
   LedgerAccountChart,
@@ -64,6 +65,9 @@ const SUPPLIER_CODES = new Set([
   "issue_not_open", "issue_in_order", "issue_not_approved", "issue_iban_missing", "issue_address_incomplete",
   "issue_contact_details_required", "book_mismatch", "already_reversed", "year_closed", "bank_payment", "order_fields_required",
   "fiscal_year_closed", "finance_account_not_found",
+  // 1.19 GP6b: Vorsteuer laut Beleg, Skonto, Abschreibung
+  "vat_declared_invalid", "vat_declared_out_of_range", "discount_terms_incomplete", "discount_invalid", "discount_not_rest",
+  "write_off_not_rest", "reason_required", "date_in_future", "date_before_invoice",
 ]);
 
 export function supplierErrorMessage(error: unknown, t: TFunc, fallbackKey: string): string {
@@ -139,6 +143,7 @@ export function SupplierInvoicesView({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [takeover, setTakeover] = useState<string[] | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [vatOpen, setVatOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function reload(nextFilter: Filter = filter, q: string = search) {
@@ -254,6 +259,10 @@ export function SupplierInvoicesView({
               />
               <SearchInput value={search} onChange={setSearch} placeholder={t("supplierInvoices.searchPlaceholder")}
                            clearLabel={t("supplierInvoices.searchClear")} className="si-search" />
+              <button type="button" className="button-secondary button-ghost" onClick={() => setVatOpen(true)}
+                      data-help-id="finances.supplier_invoices.vat_report">
+                {t("supplierInvoices.vatReport")}
+              </button>
               {canSettings ? (
                 <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)}
                         data-help-id="finances.supplier_invoices.settings">
@@ -328,6 +337,7 @@ export function SupplierInvoicesView({
             void reload();
           }} />
       ) : null}
+      {vatOpen ? <InputVatModal bk={bk} money={money} onClose={() => setVatOpen(false)} /> : null}
       {settingsOpen ? <SettingsModal bk={bk} onClose={() => { setSettingsOpen(false); void reload(); }} /> : null}
     </div>
   );
@@ -358,6 +368,56 @@ function SettingsModal({ bk, onClose }: { bk: (path: string) => string; onClose:
     <Modal open title={t("supplierInvoices.settingsTitle")} onClose={onClose}>
       <Switch checked={!!fourEyes} disabled={fourEyes === null} onChange={(value) => void save(value)}
               label={t("supplierInvoices.fourEyesLabel")} help={t("supplierInvoices.fourEyesHelp")} />
+    </Modal>
+  );
+}
+
+// --- Vorsteuer je Satz (Auswertung, keine MWST-Abrechnung) ---------------------------------------------------
+
+function InputVatModal({ bk, money, onClose }: { bk: (path: string) => string; money: (rp: number) => string; onClose: () => void }) {
+  const t = useTranslations("finances");
+  const year = new Date().getFullYear();
+  const [from, setFrom] = useState(`${year}-01-01`);
+  const [to, setTo] = useState(`${year}-12-31`);
+  const [report, setReport] = useState<InputVatReport | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!from || !to) return;
+    const params = new URLSearchParams({ date_from: from, date_to: to });
+    browserApiFetch<InputVatReport>(bk(`/api/finance/supplier-invoices-vat-report?${params.toString()}`))
+      .then((data) => { setReport(data); setFailed(false); })
+      .catch(() => setFailed(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from, to]);
+  return (
+    <Modal open title={t("supplierInvoices.vatReportTitle")} onClose={onClose}>
+      <p className="muted">{t("supplierInvoices.vatReportHint")}</p>
+      <div className="si-form-grid">
+        <label className="field-stack">
+          <span className="field-label">{t("supplierInvoices.vatReportFrom")}</span>
+          <DateInput value={from} onChange={setFrom} />
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("supplierInvoices.vatReportTo")}</span>
+          <DateInput value={to} onChange={setTo} />
+        </label>
+      </div>
+      {failed ? <StatusBanner tone="error" message={t("supplierInvoices.loadFailed")} /> : null}
+      <DataTable
+        columns={[t("supplierInvoices.vatReportRate"), { key: "captured", label: t("supplierInvoices.vatReportCaptured"), numeric: true },
+          { key: "reduced", label: t("supplierInvoices.vatReportReduced"), numeric: true }, { key: "vat", label: t("supplierInvoices.inputVat"), numeric: true }]}
+        emptyMessage={t("supplierInvoices.vatReportEmpty")}
+      >
+        {(report?.rows ?? []).map((row) => (
+          <tr key={row.rate_bp}>
+            <td className="num">{(row.rate_bp / 100).toFixed(1)} %</td>
+            <td className="num num-end">{money(row.captured_vat_rappen)}</td>
+            <td className="num num-end">{money(row.reduced_vat_rappen)}</td>
+            <td className="num num-end">{money(row.vat_rappen)}</td>
+          </tr>
+        ))}
+      </DataTable>
+      {report && report.rows.length > 0 ? <p className="si-sum-row num">{t("supplierInvoices.vatReportTotal")}: {money(report.vat_rappen)}</p> : null}
     </Modal>
   );
 }
@@ -406,6 +466,12 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
   const [payRef, setPayRef] = useState(invoice?.reference ?? "");
   const [message, setMessage] = useState(invoice?.message ?? "");
   const [note, setNote] = useState(invoice?.note ?? "");
+  // Skonto-Bedingung (Prozent als Text, z. B. «2») und «Vorsteuer laut Beleg» je Satz-Code (CHF als Text; leer = berechnet)
+  const [discountPct, setDiscountPct] = useState(invoice?.discount_bp ? (invoice.discount_bp / 100).toString() : "");
+  const [discountUntil, setDiscountUntil] = useState(invoice?.discount_until ?? "");
+  const [declared, setDeclared] = useState<Record<string, string>>(
+    Object.fromEntries((invoice?.vat_declared ?? []).map((d) => [d.code, (d.vat_rappen / 100).toFixed(2)])),
+  );
   const [lines, setLines] = useState<LineDraft[]>(invoice && invoice.lines.length
     ? invoice.lines.map((l) => newLine({ description: l.description, amount: (l.amount_rappen / 100).toFixed(2), account: l.expense_account_id ?? "",
       vat: l.vat_code ?? "", event: l.event_id, project: l.project_id }))
@@ -496,6 +562,16 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
     setScanState("idle");
   }
 
+  const discountBp = discountPct.trim() ? Math.round(Number(discountPct.replace(",", ".")) * 100) || null : null;
+  // Berechnete Vorsteuer je Satz-Code wie der Server (Brutto × Satz / (100 % + Satz), kaufmännisch auf den Rappen)
+  const vatCodes = [...new Set(lines.map((line) => line.vat).filter(Boolean))];
+  const computedVat = (code: string): number | null => {
+    const rate = vatRates.find((r) => r.code === code);
+    if (!rate) return null;
+    const gross = lines.filter((line) => line.vat === code).reduce((sum, line) => sum + (parseAmountToRappen(line.amount) ?? 0), 0);
+    return Math.floor((2 * gross * rate.rate_bp + (10_000 + rate.rate_bp)) / (2 * (10_000 + rate.rate_bp)));
+  };
+
   function payload(): SupplierInvoiceWrite {
     return {
       partner_id: partner,
@@ -515,6 +591,11 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
         event_id: line.event,
         project_id: line.project,
       })),
+      vat_declared: Object.entries(declared)
+        .filter(([code, value]) => value.trim() && lines.some((line) => line.vat === code))
+        .map(([code, value]) => ({ vat_code: code, vat_rappen: parseAmountToRappen(value) ?? -1 })),
+      discount_bp: discountBp,
+      discount_until: discountBp ? discountUntil || null : null,
       lock_version: current?.lock_version ?? null,
     };
   }
@@ -547,7 +628,8 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
     }
   }
 
-  const canSave = !!partner && lines.every((line) => line.description.trim() && line.account && (parseAmountToRappen(line.amount) ?? 0) > 0);
+  const canSave = !!partner && lines.every((line) => line.description.trim() && line.account && (parseAmountToRappen(line.amount) ?? 0) > 0)
+    && (!discountBp || !!discountUntil);
   const mark = (key: keyof Suggested) => (suggested[key] ? <Badge variant="info">{t("supplierInvoices.suggestion")}</Badge> : null);
   const updateLine = (key: string, patch: Partial<LineDraft>) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -717,6 +799,41 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
                 : t("supplierInvoices.controlDiff", { sum: money(lineSum), total: money(total), diff: money(Math.abs(total - lineSum)) })}
           </p>
 
+          {vatCodes.length > 0 ? (
+            <div className="si-declared">
+              <h2 className="si-section-title">{t("supplierInvoices.vatDeclaredTitle")}</h2>
+              <p className="muted">{t("supplierInvoices.vatDeclaredHelp")}</p>
+              {vatCodes.map((code) => {
+                const computed = computedVat(code);
+                const value = declared[code] ?? "";
+                const diff = value.trim() && computed !== null ? (parseAmountToRappen(value) ?? 0) - computed : 0;
+                const rate = vatRates.find((r) => r.code === code);
+                return (
+                  <label className="field-stack" key={code}>
+                    <span className="field-label">
+                      {t("supplierInvoices.vatDeclaredLabel", { rate: rate ? rate.label : code, computed: computed !== null ? money(computed) : "–" })}
+                    </span>
+                    <input value={value} inputMode="decimal" className="num" placeholder={computed !== null ? (computed / 100).toFixed(2) : ""}
+                           onChange={(e) => setDeclared((cur) => ({ ...cur, [code]: e.target.value }))} />
+                    {diff ? <span className="field-help">{t("supplierInvoices.vatDeclaredDiff", { diff: money(diff) })}</span> : null}
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <div className="si-form-grid">
+            <label className="field-stack">
+              <span className="field-label">{t("supplierInvoices.discountLabel")}</span>
+              <input value={discountPct} inputMode="decimal" className="num" placeholder="2" onChange={(e) => setDiscountPct(e.target.value)} />
+              <span className="field-help">{t("supplierInvoices.discountHelp")}</span>
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("supplierInvoices.discountUntilLabel")}</span>
+              <DateInput value={discountUntil} onChange={setDiscountUntil} />
+            </label>
+          </div>
+
           <label className="field-stack">
             <span className="field-label">{t("supplierInvoices.noteLabel")}</span>
             <textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
@@ -780,6 +897,13 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
     if (reason) await act("/cancel", { reason }, "supplierInvoices.cancelled");
   }
 
+  async function writeOff() {
+    const reason = await requestReason({ title: t("supplierInvoices.writeOffTitle"),
+      description: t("supplierInvoices.writeOffDescription", { open: money(invoice.open_rappen) }),
+      confirmLabel: t("supplierInvoices.writeOffConfirm"), tone: "danger" });
+    if (reason) await act("/write-off", { reason }, "supplierInvoices.writtenOff");
+  }
+
   async function reversePayment(paymentId: string) {
     const reason = await requestReason({ title: t("supplierInvoices.reverseTitle"), description: t("supplierInvoices.reverseDescription"),
       confirmLabel: t("supplierInvoices.reverseConfirm"), tone: "danger" });
@@ -801,6 +925,9 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
   const actions: ActionMenuItem[] = [];
   if (canWrite && invoice.status === "draft") actions.push({ label: t("supplierInvoices.edit"), onClick: onEdit });
   if (canWrite && open) actions.push({ label: t("supplierInvoices.addPayment"), onClick: () => setPaymentOpen(true) });
+  if (canWrite && open && !invoice.payment_order) {
+    actions.push({ label: t("supplierInvoices.writeOffAction"), onClick: () => void writeOff() });
+  }
   if (canWrite && invoice.status === "open" && !invoice.payment_order) {
     actions.push({ label: t("supplierInvoices.cancelAction"), onClick: () => void cancelInvoice(), danger: true, separatorBefore: true });
   }
@@ -838,7 +965,23 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
           <div><dt>{t("supplierInvoices.dueDateLabel")}</dt><dd className="num"><DueCell due={invoice.due_date} status={invoice.status} t={t} /></dd></div>
           <div><dt>{t("supplierInvoices.amountLabel")}</dt><dd className="num">{money(invoice.total_rappen)}</dd></div>
           <div><dt>{t("supplierInvoices.colOpen")}</dt><dd className="num">{money(invoice.open_rappen)}</dd></div>
-          {invoice.vat_rappen > 0 ? <div><dt>{t("supplierInvoices.inputVat")}</dt><dd className="num">{money(invoice.vat_rappen)}</dd></div> : null}
+          {invoice.vat_rappen > 0 ? (
+            <div>
+              <dt>{t("supplierInvoices.inputVat")}</dt>
+              <dd className="num">
+                {money(invoice.vat_rappen)}
+                {invoice.vat_declared?.length ? <span className="si-due">{t("supplierInvoices.vatDeclaredBadge")}</span> : null}
+              </dd>
+            </div>
+          ) : null}
+          {invoice.discount_bp ? (
+            <div>
+              <dt>{t("supplierInvoices.discountLabel")}</dt>
+              <dd className="num">{t("supplierInvoices.discountTerms", { pct: (invoice.discount_bp / 100).toString(), date: invoice.discount_until ? formatDate(invoice.discount_until) : "" })}</dd>
+            </div>
+          ) : null}
+          {invoice.discount_total_rappen ? <div><dt>{t("supplierInvoices.discountTaken")}</dt><dd className="num">{money(invoice.discount_total_rappen)}</dd></div> : null}
+          {invoice.write_off_rappen ? <div><dt>{t("supplierInvoices.writtenOffLabel")}</dt><dd className="num">{money(invoice.write_off_rappen)}</dd></div> : null}
           <div>
             <dt>{t("supplierInvoices.ibanLabel")}</dt>
             <dd>{invoice.address_hidden ? t("supplierInvoices.protectedValue") : invoice.creditor_iban ?? "–"}</dd>
@@ -894,11 +1037,14 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
             <tr key={payment.id}>
               <td className="num">{formatDate(payment.paid_on)}</td>
               <td>
-                {t(`supplierInvoices.paySource_${payment.source}`)}
+                {payment.kind === "payment" ? t(`supplierInvoices.paySource_${payment.source}`) : t(`supplierInvoices.kind_${payment.kind}`)}
                 {payment.is_reversal ? <Badge variant="neutral"> {t("supplierInvoices.reversal")}</Badge> : null}
                 {payment.reversed ? <Badge variant="neutral"> {t("supplierInvoices.reversedBadge")}</Badge> : null}
               </td>
-              <td className="num num-end">{money(payment.amount_rappen)}</td>
+              <td className="num num-end">
+                {money(payment.amount_rappen)}
+                {payment.vat_rappen ? <span className="si-due">{t("supplierInvoices.reductionVat", { vat: money(payment.vat_rappen) })}</span> : null}
+              </td>
               <td>
                 {canWrite && payment.source === "manual" && !payment.reversed && !payment.is_reversal ? (
                   <button type="button" className="button-secondary button-ghost" onClick={() => void reversePayment(payment.id)}>{t("supplierInvoices.reverse")}</button>
@@ -940,25 +1086,39 @@ function PaymentModal({ invoice, accounts, money, onClose, onSubmit }: {
   accounts: FinanceAccount[];
   money: (rp: number) => string;
   onClose: () => void;
-  onSubmit: (body: { amount_rappen: number; paid_on: string; finance_account_id: string; note: string | null }) => Promise<void>;
+  onSubmit: (body: { amount_rappen: number; paid_on: string; finance_account_id: string; note: string | null; discount_rappen: number | null }) => Promise<void>;
 }) {
   const t = useTranslations("finances");
-  const [amount, setAmount] = useState((invoice.open_rappen / 100).toFixed(2));
+  // Mit gültiger Skonto-Bedingung schlägt hocX Zahlung = offen − Skonto vor (Skonto nur zur Restzahlung)
+  const skonto = invoice.skonto_today_rappen;
+  const [amount, setAmount] = useState(((invoice.open_rappen - skonto) / 100).toFixed(2));
+  const [discount, setDiscount] = useState(skonto ? (skonto / 100).toFixed(2) : "");
   const [paidOn, setPaidOn] = useState(todayIso());
   const [account, setAccount] = useState(accounts[0]?.id ?? "");
   const [note, setNote] = useState("");
   const rappen = parseAmountToRappen(amount);
-  const valid = rappen !== null && rappen > 0 && rappen <= invoice.open_rappen && !!account && !!paidOn; // i18n-ok: Vergleich, kein Text
+  const discountRappen = discount.trim() ? parseAmountToRappen(discount) : 0;
+  const discountOk = discountRappen === 0 || (discountRappen !== null && rappen !== null && rappen + discountRappen === invoice.open_rappen);
+  const valid = rappen !== null && rappen >= 1 && rappen <= invoice.open_rappen && !!account && !!paidOn && discountOk; // i18n-ok: Vergleich, kein Text
   return (
     <Modal open title={t("supplierInvoices.addPayment")} onClose={onClose}>
       <ModalSaveForm onSubmit={async (e) => {
         e.preventDefault();
-        if (valid) await onSubmit({ amount_rappen: rappen as number, paid_on: paidOn, finance_account_id: account, note: note.trim() || null });
+        if (valid) await onSubmit({ amount_rappen: rappen as number, paid_on: paidOn, finance_account_id: account, note: note.trim() || null,
+                                    discount_rappen: discountRappen || null });
       }}>
         <p className="muted">{t("supplierInvoices.paymentHint", { open: money(invoice.open_rappen) })}</p>
         <label className="field-stack">
           <span className="field-label">{t("supplierInvoices.payAmount")}</span>
           <input value={amount} inputMode="decimal" className="num" onChange={(e) => setAmount(e.target.value)} />
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("supplierInvoices.payDiscount")}</span>
+          <input value={discount} inputMode="decimal" className="num" onChange={(e) => setDiscount(e.target.value)}
+                 aria-invalid={!discountOk} aria-describedby="si-discount-help" />
+          <span className="field-help" id="si-discount-help">
+            {discountOk ? t("supplierInvoices.payDiscountHelp") : t("supplierInvoices.payDiscountMismatch", { open: money(invoice.open_rappen) })}
+          </span>
         </label>
         <label className="field-stack">
           <span className="field-label">{t("supplierInvoices.payDate")}</span>
@@ -1023,7 +1183,7 @@ function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
 
   const blocking = (check: PaymentTakeoverCheck) => check.issues.some((issue) => issue !== "due_before_execution");
   const selectedChecks = (checks ?? []).filter((check) => chosen.has(check.id));
-  const sum = selectedChecks.reduce((total, check) => total + check.open_rappen, 0);
+  const sum = selectedChecks.reduce((total, check) => total + check.open_rappen - check.discount_rappen, 0);
   const headerOk = mode === "existing" ? !!orderId : !!(title.trim() && debtorName.trim() && debtorIban.trim());
   const canSubmit = !busy && selectedChecks.length > 0 && selectedChecks.every((check) => !blocking(check)) && headerOk;
 
@@ -1061,7 +1221,10 @@ function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
                 <span>{check.partner_name ?? "–"} · {check.number ?? ""}</span>
               </label>
               <span className="num">{check.due_date ? formatDate(check.due_date) : "–"}</span>
-              <span className="num num-end">{money(check.open_rappen)}</span>
+              <span className="num num-end">
+                {money(check.open_rappen - check.discount_rappen)}
+                {check.discount_rappen ? <span className="si-due">{t("supplierInvoices.takeoverDiscount", { amount: money(check.discount_rappen) })}</span> : null}
+              </span>
               {check.issues.length ? (
                 <span className="si-takeover-issues">
                   {check.issues.map((issue) => (

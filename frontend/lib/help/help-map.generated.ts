@@ -94,6 +94,7 @@ export const HELP_TARGETS = {
   "finances.supplier_invoices.capture": { kind: "action", route: "/finances/supplier-invoices" },
   "finances.supplier_invoices.pay": { kind: "action", route: "/finances/supplier-invoices" },
   "finances.supplier_invoices.approve": { kind: "action", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.vat_report": { kind: "action", route: "/finances/supplier-invoices" },
   "finances.supplier_invoices.settings": { kind: "action", route: "/finances/supplier-invoices" },
   "finances.payment_orders": { kind: "page", route: "/finances/payment-orders" },
   "finances.payment_orders.download": { kind: "action", route: "/finances/payment-orders" },

@@ -150,3 +150,60 @@ def test_private_supplier_payment_fields_untouched_without_right(db):
     assert routes.get_supplier_invoice(invoice_id=other.id, db=db, user=private).creditor_iban is None
     assert routes._supplier_by_iban(db, kassier, IBAN) is None
     assert routes._supplier_by_iban(db, private, IBAN).id == person.id
+
+
+def test_routes_discount_write_off_and_input_vat_report(db):
+    """1.19 GP6b über die Routen: Zahlung mit Skonto (nur zur Restzahlung), Abschreibung, Vorsteuer-Auswertung."""
+    tenant, bank, book, _admin = setup_book(db, "GP6b Routen")
+    kassier, reader, _private = _users(db, tenant)
+    company = business_partner_service.create(db, tenant_id=tenant.id, kind="organization", values={
+        "name": "Skonto AG", "postal_code": "8000", "town": "Zürich", "iban": IBAN}, roles={"supplier"}, actor=None)
+    payload = _payload(db, book, company, amount=10_000).model_copy(update={"discount_bp": 200, "discount_until": TODAY + timedelta(days=10)})
+    created = routes.create_supplier_invoice(payload=payload, book=None, db=db, user=kassier)
+    captured = routes.capture_supplier_invoice(invoice_id=created.id, db=db, user=kassier)
+    assert captured.skonto_today_rappen == 200 and captured.discount_bp == 200
+    account_id = db.scalar(select(LedgerAccount.public_id).where(LedgerAccount.finance_account_id == bank.id))
+    from app.models.entities import FinanceAccount
+
+    money_account = db.get(FinanceAccount, bank.id).public_id
+    assert account_id is not None
+    with pytest.raises(HTTPException) as exc:
+        routes.add_supplier_payment(invoice_id=created.id, payload=sch.SupplierInvoicePaymentWrite(
+            amount_rappen=5_000, paid_on=TODAY, finance_account_id=money_account, discount_rappen=200), db=db, user=kassier)
+    assert exc.value.detail["code"] == "discount_not_rest"
+    paid = routes.add_supplier_payment(invoice_id=created.id, payload=sch.SupplierInvoicePaymentWrite(
+        amount_rappen=9_800, paid_on=TODAY, finance_account_id=money_account, discount_rappen=200), db=db, user=kassier)
+    assert paid.status == "paid" and paid.discount_total_rappen == 200 and {p.kind for p in paid.payments} == {"payment", "discount"}
+    # zweite Rechnung: teilbezahlt, Rest abschreiben
+    other = routes.create_supplier_invoice(payload=_payload(db, book, company, amount=5_000, ref="R-2"), book=None, db=db, user=kassier)
+    routes.capture_supplier_invoice(invoice_id=other.id, db=db, user=kassier)
+    routes.add_supplier_payment(invoice_id=other.id, payload=sch.SupplierInvoicePaymentWrite(
+        amount_rappen=4_000, paid_on=TODAY, finance_account_id=money_account), db=db, user=kassier)
+    with pytest.raises(HTTPException):
+        routes.write_off_supplier_invoice(invoice_id=other.id, payload=sch.SupplierInvoiceWriteOff(reason="x"), db=db, user=reader)
+    written = routes.write_off_supplier_invoice(invoice_id=other.id, payload=sch.SupplierInvoiceWriteOff(reason="Lieferant verzichtet"),
+                                                db=db, user=kassier)
+    assert written.status == "paid" and written.write_off_rappen == 1_000
+    report = routes.input_vat_report(date_from=TODAY.replace(month=1, day=1), date_to=TODAY.replace(month=12, day=31), book=None,
+                                     db=db, user=reader)
+    assert report.rows == [] and report.vat_rappen == 0  # Buch ohne MWST
+
+
+def test_manual_discount_off_terms_needs_step_up(db):
+    """Security-Review GP6b: Skonto abweichend von der Bedingung wirkt wie eine Abschreibung und verlangt frische Bestätigung."""
+    from datetime import UTC, datetime
+
+    from app.models.entities import FinanceAccount
+
+    tenant, bank, book, _admin = setup_book(db, "GP6b StepUp")
+    kassier, _reader, _private = _users(db, tenant)
+    stale = dataclasses.replace(kassier, auth_time=datetime(2020, 1, 1, tzinfo=UTC))
+    company = business_partner_service.create(db, tenant_id=tenant.id, kind="organization", values={
+        "name": "Ohne Skonto AG", "postal_code": "8000", "town": "Zürich", "iban": IBAN}, roles={"supplier"}, actor=None)
+    created = routes.create_supplier_invoice(payload=_payload(db, book, company, amount=10_000), book=None, db=db, user=kassier)
+    routes.capture_supplier_invoice(invoice_id=created.id, db=db, user=kassier)
+    money_account = db.get(FinanceAccount, bank.id).public_id
+    with pytest.raises(HTTPException) as exc:
+        routes.add_supplier_payment(invoice_id=created.id, payload=sch.SupplierInvoicePaymentWrite(
+            amount_rappen=8_000, paid_on=TODAY, finance_account_id=money_account, discount_rappen=2_000), db=db, user=stale)
+    assert exc.value.status_code == 403

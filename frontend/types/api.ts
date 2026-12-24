@@ -3321,6 +3321,8 @@ export type PaymentOrderLine = {
   supplier_invoice_number?: string | null;
   /** Privatperson ohne Kontaktdaten-Recht: Adresse/IBAN ausgeblendet */
   address_hidden?: boolean;
+  /** beim Übernehmen abgezogenes Skonto (1.19 GP6b) */
+  supplier_discount_rappen?: number | null;
 };
 
 export type PaymentOrderLineWrite = {
@@ -6086,6 +6088,11 @@ export type SupplierInvoiceWrite = {
   message?: string | null;
   note?: string | null;
   lines: SupplierInvoiceLineWrite[];
+  /** «Vorsteuer laut Beleg» je Satz-Code (1.19 GP6b); leer = berechnet */
+  vat_declared?: { vat_code: string; vat_rappen: number }[];
+  /** Skonto-Bedingung: Satz in Basispunkten und letzter Tag */
+  discount_bp?: number | null;
+  discount_until?: string | null;
   lock_version?: number | null;
 };
 
@@ -6106,6 +6113,8 @@ export type SupplierInvoiceLine = {
 
 export type SupplierInvoicePayment = {
   id: string;
+  kind: "payment" | "discount" | "write_off";
+  vat_rappen: number;
   amount_rappen: number;
   paid_on: string;
   source: "manual" | "bank";
@@ -6131,7 +6140,13 @@ export type SupplierInvoice = {
   vat_rappen: number;
   paid_rappen: number;
   open_rappen: number;
-  vat_breakdown: { rate_bp: number; gross_rappen: number; net_rappen: number; vat_rappen: number }[] | null;
+  vat_breakdown: { rate_bp: number; gross_rappen: number; net_rappen: number; vat_rappen: number; vat_computed_rappen?: number }[] | null;
+  vat_declared: { code: string; rate_bp: number | null; vat_rappen: number }[] | null;
+  discount_bp: number | null;
+  discount_until: string | null;
+  skonto_today_rappen: number;
+  discount_total_rappen: number;
+  write_off_rappen: number;
   address_hidden: boolean;
   address_protected: boolean;
   creditor_name: string | null;
@@ -6215,6 +6230,7 @@ export type SupplierInvoiceScanResult = {
 
 export type PaymentTakeoverCheck = {
   id: string;
+  discount_rappen: number;
   number: string | null;
   partner_name: string | null;
   due_date: string | null;
@@ -6229,4 +6245,11 @@ export type SupplierInvoiceSettingsRead = {
   vat_enabled: boolean;
   vat_rates: { code: string; label: string; rate_bp: number }[];
   method: string;
+};
+
+export type InputVatReport = {
+  date_from: string;
+  date_to: string;
+  rows: { rate_bp: number; captured_vat_rappen: number; reduced_vat_rappen: number; vat_rappen: number }[];
+  vat_rappen: number;
 };
