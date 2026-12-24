@@ -27,7 +27,7 @@ function decisionOf(choice: TagChoice | undefined): EventImportTagDecision | nul
 }
 
 export function useEventImportSelection() {
-  const t = useTranslations("events");
+  const t = useTranslations("eventImport");
   const [toggled, setToggled] = useState<Set<number>>(new Set());
   const [tagChoices, setTagChoices] = useState<Record<string, TagChoice>>({});
   const [applyLocations, setApplyLocations] = useState(true);

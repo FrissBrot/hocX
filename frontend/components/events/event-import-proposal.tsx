@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { useEventImportSelection } from "@/components/events/use-event-import-selection";
@@ -21,10 +21,26 @@ import type { EventFreeImportAnalysis, EventFreeImportAnswers } from "@/types/ap
  * Zahlen und Status kommen vom Server; hier wird nur gezeigt und gewählt.
  */
 type Selection = ReturnType<typeof useEventImportSelection>;
+
+const NARROW_QUERY = "(max-width: 640px)";
+
+/** Schmale Ansicht (Smartphone): Karten statt Tabelle. Nur eine der beiden wird gerendert (Screenreader, Tests). */
+export function useNarrowView(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return narrow;
+}
 type Row = EventFreeImportAnalysis["preview"]["rows"][number];
 
 function useRowError() {
-  const t = useTranslations("events");
+  const t = useTranslations("eventImport");
   return (row: Row): string => {
     if (row.error_code && t.has(`csvErrors.${row.error_code}`)) {
       // Zeile der Quelle (Text/Datei/Bild), nicht der Ergebnistabelle
@@ -36,8 +52,8 @@ function useRowError() {
 }
 
 export function RowStatusBadges({ row }: { row: Row }) {
-  const t = useTranslations("events");
-  const tFree = useTranslations("events.freeImport");
+  const t = useTranslations("eventImport");
+  const tFree = useTranslations("eventImport.freeImport");
   const rowError = useRowError();
   return (
     <div className="event-import-status">
@@ -67,8 +83,8 @@ export function ProposalNotices({
   loading: boolean;
   onAnswer: (next: EventFreeImportAnswers) => void;
 }) {
-  const t = useTranslations("events");
-  const tFree = useTranslations("events.freeImport");
+  const t = useTranslations("eventImport");
+  const tFree = useTranslations("eventImport.freeImport");
   const tCommon = useTranslations("common");
   const [drafts, setDrafts] = useState<Record<string, { start: string; end: string }>>({});
   const preview = analysis.preview;
@@ -161,8 +177,8 @@ function rowTime(row: Row): string {
 }
 
 export function EventImportPreviewTable({ analysis, selection, className }: { analysis: EventFreeImportAnalysis; selection: Selection; className?: string }) {
-  const t = useTranslations("events");
-  const tFree = useTranslations("events.freeImport");
+  const t = useTranslations("eventImport");
+  const tFree = useTranslations("eventImport.freeImport");
   const { byId, rows: bySeries } = seriesGroups(analysis);
   const rows = analysis.preview.rows;
   return (
@@ -224,8 +240,8 @@ export function EventImportPreviewTable({ analysis, selection, className }: { an
 
 /** Karten statt Tabelle (Brief 108): Datum gross, Zeit, Titel, Ort, Status, Kästchen; Wiederholungen beisammen. */
 export function EventImportCards({ analysis, selection, className }: { analysis: EventFreeImportAnalysis; selection: Selection; className?: string }) {
-  const t = useTranslations("events");
-  const tFree = useTranslations("events.freeImport");
+  const t = useTranslations("eventImport");
+  const tFree = useTranslations("eventImport.freeImport");
   const { byId, rows: bySeries } = seriesGroups(analysis);
   const rows = analysis.preview.rows;
   if (rows.length === 0) return <p className={`muted ${className ?? ""}`}>{tFree("empty")}</p>;

@@ -10953,29 +10953,12 @@ a.export-step-meta {
 }
 
 /* Vorschau als Karten (Brief 108): auf dem Smartphone statt der Tabelle, im Dock immer */
-.event-import-narrow {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .event-import-wide {
-    display: none;
-  }
-
-  .event-import-narrow {
-    display: grid;
-  }
-}
-
 .event-import-cards {
+  display: grid;
   list-style: none;
   margin: 0;
   padding: 0;
   gap: var(--space-2);
-}
-
-.event-import-cards:not(.event-import-narrow) {
-  display: grid;
 }
 
 .event-import-card {

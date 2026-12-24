@@ -146,74 +146,6 @@
     "title": "Titolo",
     "noCyclesAskAdmin": "Ancora nessun ciclo annuale. Lo crea una persona con l'autorizzazione «Gestire i modelli»."
   },
-  "importModal": {
-    "description": "Associa le colonne del tuo file ai campi dell'evento e controlla l'anteprima prima di importare.",
-    "formatHelp": "Le colonne corrispondono all'esportazione CSV/Excel degli eventi: esportare, modificare in Excel e reimportare funziona senza rinominare nulla. Vengono riconosciuti anche i nomi delle colonne in tedesco, inglese e francese e i file meno recenti (p. es. «Data», «Partecipanti»). Salva prima senza password un file protetto da password.",
-    "importRows": "Importa {count} eventi",
-    "previewColumns": {
-      "endDate": "Data di fine",
-      "number": "#",
-      "participants": "Partecipanti",
-      "startDate": "Data di inizio",
-      "status": "Stato",
-      "tag": "Tag",
-      "title": "Titolo",
-      "time": "Ora",
-      "location": "Luogo",
-      "people": "Persone",
-      "more": "Altri campi",
-      "select": "Importa"
-    },
-    "requiredFields": "Obbligatorio: data di inizio e titolo",
-    "rowValid": "Valido",
-    "showFormat": "Mostra formato",
-    "title": "Importa appuntamenti (CSV/Excel)",
-    "totalRows": "{count} riga/he totali",
-    "valid": "{count} validi",
-    "withErrors": "{count} con errori",
-    "peopleCount": "{count, plural, one {# persona} other {# persone}}",
-    "withWarnings": "{count, plural, one {# avviso} other {# avvisi}}",
-    "fieldHelp": {
-      "title": "Titolo dell'evento.",
-      "event_date": "Primo giorno dell'evento.",
-      "event_end_date": "Ultimo giorno di un evento di più giorni, altrimenti vuoto.",
-      "start_time": "Inizio dell'evento.",
-      "end_time": "Fine dell'evento.",
-      "tag": "Tipo di evento, p. es. riunione o campo.",
-      "location": "Luogo dell'evento.",
-      "description": "Descrizione dell'evento.",
-      "program": "Svolgimento, orari, punti d'incontro.",
-      "participant_count": "Numero di partecipanti previsto o effettivo.",
-      "is_cancelled": "L'evento è annullato.",
-      "organizer_ids": "Persone che organizzano l'evento.",
-      "leadership_ids": "Persone del team di direzione.",
-      "participant_ids": "Persone partecipanti.",
-      "special": "Campo speciale, rinominabile nelle impostazioni."
-    },
-    "selectRow": "Importa la riga {row}",
-    "selectionSummary": "{selected} di {total} selezionate · {skipped} saranno tralasciate",
-    "withDuplicates": "{count} esistono già",
-    "duplicateExisting": "Esiste già: {title}",
-    "duplicateInFile": "Come la riga {row}",
-    "tagNew": "Nuovo tag",
-    "locationSuggestion": "Suggerimento: {location}",
-    "decisions": {
-      "title": "Prima dell'importazione",
-      "newTag": "‹{tag}› non esiste ancora ({count, plural, one {# riga} other {# righe}})",
-      "choose": "Scegli",
-      "create": "Crea",
-      "clear": "Lascia vuoto",
-      "mapTo": "Assegna a ‹{tag}›",
-      "locations": "Usa la grafia dei luoghi esistenti ({count, plural, one {# riga} other {# righe}})"
-    },
-    "confirm": {
-      "title": "Importare gli eventi?",
-      "create": "{count, plural, one {Crea # evento} other {Crea # eventi}}",
-      "skip": "{count, plural, one {# riga sarà tralasciata} other {# righe saranno tralasciate}}",
-      "newTags": "{count, plural, one {# nuovo tag} other {# nuovi tag}}",
-      "action": "Crea"
-    }
-  },
   "list": {
     "emptyTitle": "Nessun evento trovato",
     "monthCount": "{count, plural, one {# evento} other {# eventi}}",
@@ -305,21 +237,6 @@
     "submissionsUnknown": "Eventuali consegne per questo appuntamento verranno eliminate in modo irreversibile insieme ai loro file.",
     "cancelInstead": "Se l'appuntamento semplicemente non ha luogo, segnalo piuttosto come annullato."
   },
-  "csvErrors": {
-    "startDateMissing": "Riga {row}: manca la data d'inizio",
-    "titleMissing": "Riga {row}: manca il titolo",
-    "startDateFormat": "Riga {row}: la data d'inizio «{value}» ha un formato sconosciuto",
-    "endDateFormat": "Riga {row}: la data di fine «{value}» ha un formato sconosciuto",
-    "endBeforeStart": "Riga {row}: la data di fine precede la data d'inizio",
-    "participantCountInvalid": "Riga {row}: il numero di partecipanti non è un numero intero",
-    "participantCountTooLarge": "Riga {row}: il numero di partecipanti è troppo grande (al massimo {max, number})",
-    "tagTooLong": "Riga {row}: il tag supera {max} caratteri",
-    "dateOutOfRange": "Riga {row}: la data «{value}» è fuori dall'intervallo 1900–2999",
-    "timeFormat": "Riga {row}: l'ora «{value}» in «{column}» ha un formato sconosciuto",
-    "numberInvalid": "Riga {row}: «{column}» non è un numero intero",
-    "cancelledInvalid": "Riga {row}: «Annullato» deve essere «sì» o vuoto, non «{value}»",
-    "endTimeBeforeStart": "Riga {row}: la fine è prima dell'inizio"
-  },
   "dialog": {
     "moreActions": "Altro: segna come annullato, cambia livello, elimina",
     "createHint": "Inserisci titolo e data, poi crea",
@@ -401,12 +318,6 @@
     "photosLabel": "Vedi {count, plural, one {# foto} other {# foto}} di «{title}»",
     "summary": "{days, plural, one {# giorno} other {# giorni}} · {count, plural, one {# attività} other {# attività}}",
     "photosTotal": "{count, plural, =0 {Ancora nessuna foto assegnata} one {{formatted} foto nell'evento} other {{formatted} foto nell'evento}}"
-  },
-  "csvWarnings": {
-    "personNotFound": "Riga {row}: «{value}» ({column}) non trovato – non verrà inserito",
-    "personAmbiguous": "Riga {row}: «{value}» ({column}) non è univoco – non verrà inserito",
-    "peopleNoPermission": "Riga {row}: le persone in «{column}» non vengono inserite (manca il permesso «Vedere i membri»)",
-    "textTruncated": "Riga {row}: il testo in «{column}» è stato accorciato a {max} caratteri"
   },
   "attendance": {
     "tab": "Presenze",
@@ -593,120 +504,5 @@
       "internal": "Interno: visibile a chi può vedere gli eventi, anche nell'abbonamento al calendario e nelle notifiche.",
       "confidential": "Confidenziale: visibile solo a persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con il secondo fattore. Nell'abbonamento al calendario solo come blocco «Confidenziale – apri in hocX» senza titolo e luogo, nelle notifiche senza contenuto, mai tramite Claude o i link di consegna."
     }
-  },
-  "importBatches": {
-    "open": "Importazioni precedenti",
-    "title": "Importazioni",
-    "description": "Importazioni recenti. Un'importazione può essere annullata entro 30 giorni; gli eventi modificati o collegati nel frattempo restano.",
-    "undo": "Annulla",
-    "loadFailed": "Non è stato possibile caricare l'importazione.",
-    "undone": "{count, plural, one {# evento eliminato} other {# eventi eliminati}}{kept, plural, =0 {} one {, # resta} other {, # restano}}",
-    "undoFailed": "Non è stato possibile annullare l'importazione.",
-    "alreadyUndone": "Questa importazione è già stata annullata.",
-    "expired": "Il termine di 30 giorni è scaduto. Gli eventi di questa importazione si possono ora eliminare solo singolarmente.",
-    "empty": "Nessuna importazione finora.",
-    "countCell": "{count}{skipped, plural, =0 {} other { (# tralasciate)}}",
-    "columns": {
-      "date": "Data",
-      "person": "Persona",
-      "source": "Origine",
-      "count": "Eventi",
-      "status": "Stato",
-      "action": "Azione"
-    },
-    "source": {
-      "file": "File",
-      "text": "Testo incollato",
-      "assistant": "Assistente",
-      "image": "Immagine"
-    },
-    "status": {
-      "active": "Annullabile fino al {date}",
-      "undone": "Annullata ({count} eliminati)",
-      "expired": "Termine scaduto"
-    },
-    "reason": {
-      "changed": "modificato nel frattempo",
-      "linked": "collegato"
-    },
-    "confirm": {
-      "title": "Annulla importazione",
-      "question": "Annullare l'importazione del {date}?",
-      "deletes": "{count, plural, =0 {Nessun evento può essere eliminato.} one {# evento sarà eliminato.} other {# eventi saranno eliminati.}}",
-      "kept": "{count, plural, one {# evento resta perché nel frattempo è stato modificato o collegato:} other {# eventi restano perché nel frattempo sono stati modificati o collegati:}}",
-      "keptHidden": "{count, plural, one {# altro evento che non vedi} other {# altri eventi che non vedi}}",
-      "back": "Annulla",
-      "action": "{count, plural, one {Elimina # evento} other {Elimina # eventi}}"
-    }
-  },
-  "freeImport": {
-    "hint": "Un elenco senza il modello hocX, p. es. un programma annuale o il testo di un messaggio?",
-    "open": "Interpretare un elenco libero",
-    "title": "Riprendere eventi da un elenco",
-    "description": "Incolla un testo o scegli un file Excel, CSV o di testo. hocX riconosce data, ora, luogo e ripetizioni e mostra una proposta.",
-    "localNote": "hocX legge l'elenco qui, senza IA. Nulla viene creato prima della tua conferma.",
-    "tabs": {
-      "text": "Incolla testo",
-      "file": "File"
-    },
-    "textLabel": "Elenco di eventi",
-    "textPlaceholder": "sabato 14 marzo Natale nel bosco 14–17 sala parrocchiale\nogni martedì 19–21 prova fino al 30.6.",
-    "textHelp": "Una riga per evento. Nomi dei mesi, «sab 14.3.», «dalle 14 alle 17» e «ogni martedì fino al …» vengono riconosciuti.",
-    "analyze": "Crea proposta",
-    "analyzing": "Lettura …",
-    "fileTitle": "Excel, CSV, testo, foto o PDF",
-    "fileHelp": "Anche senza nomi di colonna corrispondenti, con righe di titolo e intestazioni dei mesi. hocX legge da sé foto e PDF (fino a 3 pagine), senza IA.",
-    "analyzeFailed": "Non è stato possibile leggere l'elenco.",
-    "pastedText": "Testo incollato",
-    "recognized": "{count, plural, one {# evento riconosciuto} other {# eventi riconosciuti}}",
-    "otherInput": "Altro elenco",
-    "questions": {
-      "yearTitle": "Quale anno?",
-      "year": "Quale anno? {count, plural, one {Un evento non ha} other {# eventi non hanno}} l'anno, e la prossima occorrenza è stata poco fa."
-    },
-    "series": {
-      "title": "Ripetizione",
-      "badge": "Ripetizione",
-      "count": "{count, plural, one {# evento} other {# eventi}}",
-      "start": "Dal",
-      "end": "Fino al",
-      "apply": "Crea eventi",
-      "selectAll": "Riprendi tutti gli eventi della ripetizione «{label}»",
-      "problem": {
-        "missing_start": "Da quando vale la ripetizione? Indica inizio e fine.",
-        "missing_end": "Fino a quando vale la ripetizione? Indica la fine – hocX non la indovina.",
-        "end_before_start": "La fine è prima dell'inizio.",
-        "too_many": "Sarebbero più di {max} eventi. Scegli una fine anteriore."
-      }
-    },
-    "year": {
-      "heading": "Anno: {year} – dal titolo",
-      "weekday": "Anno: {year} – corrisponde ai giorni della settimana",
-      "next": "Anno: {year} – presunto (prossima occorrenza)",
-      "answer": "Anno: {year} – scelto",
-      "question": "Anno: {year}",
-      "change": "Cambia anno"
-    },
-    "empty": "Nessun evento riconosciuto. C'è una data in ogni riga?",
-    "selectRow": "Riprendi la riga {row}: {title}",
-    "allDay": "tutto il giorno",
-    "notes": {
-      "yearOpen": "Anno aperto",
-      "weekdayMismatch": "Il giorno della settimana non corrisponde alla data",
-      "weekdayAmbiguous": "Giorno della settimana ambiguo",
-      "dateOrTime": "Data o ora?",
-      "dateFarAway": "Data lontana – controlla l'anno",
-      "overnight": "Termina il giorno dopo",
-      "seriesException": "Controlla le eccezioni della ripetizione",
-      "ocrLowConfidence": "letto con incertezza"
-    },
-    "reading": {
-      "words": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}",
-      "wordsCropped": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}, bordo ritagliato",
-      "fewWords": "Sono riuscito a leggere poco ({count, plural, one {# parola} other {# parole}}). Suggerimento: fotografa il foglio dritto, ben illuminato e intero, o incolla l'elenco come testo.",
-      "checkHint": "Letto da un'immagine: controlla date e orari. Le righe lette con incertezza sono deselezionate."
-    },
-    "cardsLabel": "Eventi riconosciuti",
-    "noDate": "senza data"
   }
 }

@@ -72,6 +72,7 @@ def test_admin_switches_import_on_and_off_with_audit(db):
     tenant, writer = _ready(db, import_on=False)
     admin_person = make_app_user(db, f"admin-{tenant.id}@example.com", tenant_id=tenant.id, role_code="admin")
     admin = build_current_user(db, admin_person)
+    admin.auth_time = datetime.now(UTC)
     assert routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=True), db=db, user=admin)["import"]["enabled"] is True
     status = routes.get_assistant_status(db=db, user=writer)
     assert status["import_available"] is True and status["import_targets"] == ["events"]
@@ -154,3 +155,15 @@ def test_image_goes_through_local_ocr(db, monkeypatch):
     assert seen and analysis["reading"]["cropped"] is True
     [row] = analysis["preview"]["rows"]
     assert row["title"] == "Waldtag" and [note["code"] for note in row["notes"]] == ["ocrLowConfidence"]
+
+
+def test_enabling_needs_recent_auth(db):
+    tenant, _writer = _ready(db, import_on=False)
+    admin_person = make_app_user(db, f"stale-{tenant.id}@example.com", tenant_id=tenant.id, role_code="admin")
+    admin = build_current_user(db, admin_person)
+    admin.auth_time = None
+    with pytest.raises(HTTPException) as caught:
+        routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=True), db=db, user=admin)
+    assert caught.value.status_code in (401, 403)
+    # Ausschalten geht immer
+    assert routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=False), db=db, user=admin)["import"]["enabled"] is False

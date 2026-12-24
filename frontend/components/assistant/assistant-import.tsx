@@ -138,7 +138,7 @@ function counts(analysis: EventFreeImportAnalysis) {
 /** Vorschlagskarte (Brief 104): Kennzahlen von hocX, Annahmen, Herkunft «Ohne KI gedeutet», drei Beispielzeilen. */
 export function ImportProposalCard({ item, onOpen, onDiscard }: { item: Extract<ImportItem, { kind: "proposal" }>; onOpen: () => void; onDiscard: () => void }) {
   const t = useTranslations("assistant.import");
-  const tFree = useTranslations("events.freeImport");
+  const tFree = useTranslations("eventImport.freeImport");
   const numbers = counts(item.analysis);
   const name = item.input.kind === "file" ? item.input.file.name : t("textModeChip");
   const mapped = item.analysis.columns.filter((column) => column.header && ["date", "time", "end_time", "title", "location", "tag", "description"].includes(column.role));
@@ -217,7 +217,7 @@ export function ImportPreviewView({
   onBack: () => void;
   onImport: (selectionOptions: ReturnType<ReturnType<typeof useEventImportSelection>["options"]>, confirmParts: string[] | null) => void;
 }) {
-  const t = useTranslations("events");
+  const t = useTranslations("eventImport");
   const tImport = useTranslations("assistant.import");
   const selection = useEventImportSelection();
   const titleRef = useRef<HTMLHeadingElement | null>(null);
@@ -292,7 +292,7 @@ export function ImportResultCard({ item, onUndo, onClose }: { item: Extract<Impo
 
 /** Rückgängig aus dem Dock: zeigt vorher, was gelöscht wird und was bleibt (useConfirm, danger). */
 export function useImportUndo() {
-  const t = useTranslations("events.importBatches");
+  const t = useTranslations("eventImport.importBatches");
   const confirm = useConfirm();
   return async (batchId: string): Promise<EventImportUndoResult | null> => {
     const plan = await browserApiFetch<EventImportUndoPreview>(`/api/events/import-batches/${encodeURIComponent(batchId)}/undo-preview`);

@@ -371,7 +371,7 @@ def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(g
 @router.put("/assistant/tenant/import")
 def put_assistant_tenant_import(payload: TenantImportUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Importe über den Assistenten (1.19 I4, E4): Ausschalten geht immer, Einschalten nur mit gebuchter
-    Funktion und angebotenem Assistenten. Ohne Bestätigung und frische Anmeldung: nichts geht an den
+    Funktion, angebotenem Assistenten und frischer Anmeldung. Ohne eigene Bestätigung: nichts geht an den
     Anbieter, die Deutung ist lokal, angelegt wird nur über den Import mit dem Recht der Person."""
     require_permission(user, P.SETTINGS_MANAGE)
     if payload.enabled:
@@ -379,6 +379,8 @@ def put_assistant_tenant_import(payload: TenantImportUpdate, db: Session = Depen
         reason = settings_service.offer_reason(db, user)
         if reason is not None:
             raise _unavailable(reason)
+        # Neue Möglichkeit für alle Personen der Organisation: frische Anmeldung wie bei den anderen Schaltern
+        require_recent_auth(user, kind=ADMIN, action="assistant.tenant_import_enable")
     previous = settings_service.tenant_row(db, user.current_tenant_id)
     settings_service.set_tenant_import(db, user.current_tenant_id, payload.enabled, actor_user_id=user.user_id)
     audit.log(db, action="assistant.tenant_import_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",

@@ -1,0 +1,206 @@
+{
+  "importModal": {
+    "description": "Map your file's columns to the event fields and check the preview before importing.",
+    "formatHelp": "The columns match the CSV/Excel export of events: export, edit in Excel and import again without renaming anything. Column names in German, French and Italian and older files (e.g. “Date”, “Participants”) are recognised too. Save a password-protected file without a password first.",
+    "importRows": "Import {count} events",
+    "previewColumns": {
+      "endDate": "End date",
+      "number": "#",
+      "participants": "Participants",
+      "startDate": "Start date",
+      "status": "Status",
+      "tag": "Tag",
+      "title": "Title",
+      "time": "Time",
+      "location": "Location",
+      "people": "People",
+      "more": "More fields",
+      "select": "Import"
+    },
+    "requiredFields": "Required: start date and title",
+    "rowValid": "Valid",
+    "showFormat": "Show format",
+    "title": "Import events (CSV/Excel)",
+    "totalRows": "{count} row(s) total",
+    "valid": "{count} valid",
+    "withErrors": "{count} with errors",
+    "peopleCount": "{count, plural, one {# person} other {# people}}",
+    "withWarnings": "{count, plural, one {# note} other {# notes}}",
+    "fieldHelp": {
+      "title": "Title of the event.",
+      "event_date": "First day of the event.",
+      "event_end_date": "Last day of a multi-day event, otherwise empty.",
+      "start_time": "Start of the event.",
+      "end_time": "End of the event.",
+      "tag": "Kind of event, e.g. meeting or camp.",
+      "location": "Place of the event.",
+      "description": "Description of the event.",
+      "program": "Schedule, times, meeting points.",
+      "participant_count": "Expected or actual number of participants.",
+      "is_cancelled": "The event is cancelled.",
+      "organizer_ids": "People organising the event.",
+      "leadership_ids": "People in the leadership team.",
+      "participant_ids": "Participating people.",
+      "special": "Special field, can be renamed in the settings."
+    },
+    "selectRow": "Import row {row}",
+    "selectionSummary": "{selected} of {total} selected · {skipped} will be skipped",
+    "withDuplicates": "{count} already exist",
+    "duplicateExisting": "Already exists: {title}",
+    "duplicateInFile": "Same as row {row}",
+    "tagNew": "New tag",
+    "locationSuggestion": "Suggestion: {location}",
+    "decisions": {
+      "title": "Before importing",
+      "newTag": "‹{tag}› does not exist yet ({count, plural, one {# row} other {# rows}})",
+      "choose": "Please choose",
+      "create": "Create",
+      "clear": "Leave empty",
+      "mapTo": "Assign to ‹{tag}›",
+      "locations": "Use the spelling of existing locations ({count, plural, one {# row} other {# rows}})"
+    },
+    "confirm": {
+      "title": "Import events?",
+      "create": "{count, plural, one {Create # event} other {Create # events}}",
+      "skip": "{count, plural, one {# row will be skipped} other {# rows will be skipped}}",
+      "newTags": "{count, plural, one {# new tag} other {# new tags}}",
+      "action": "Create"
+    }
+  },
+  "csvErrors": {
+    "startDateMissing": "Row {row}: start date missing",
+    "titleMissing": "Row {row}: title missing",
+    "startDateFormat": "Row {row}: start date «{value}» has an unknown format",
+    "endDateFormat": "Row {row}: end date «{value}» has an unknown format",
+    "endBeforeStart": "Row {row}: end date is before the start date",
+    "participantCountInvalid": "Row {row}: participant count is not a whole number",
+    "participantCountTooLarge": "Row {row}: participant count is too large (at most {max, number})",
+    "tagTooLong": "Row {row}: tag is longer than {max} characters",
+    "dateOutOfRange": "Row {row}: date «{value}» is outside 1900–2999",
+    "timeFormat": "Row {row}: time “{value}” in “{column}” has an unknown format",
+    "numberInvalid": "Row {row}: “{column}” is not a whole number",
+    "cancelledInvalid": "Row {row}: “Cancelled” must be “yes” or empty, not “{value}”",
+    "endTimeBeforeStart": "Row {row}: end time is before the start time"
+  },
+  "csvWarnings": {
+    "personNotFound": "Row {row}: “{value}” ({column}) not found – will not be added",
+    "personAmbiguous": "Row {row}: “{value}” ({column}) is ambiguous – will not be added",
+    "peopleNoPermission": "Row {row}: people in “{column}” are not added (“View members” permission missing)",
+    "textTruncated": "Row {row}: text in “{column}” was shortened to {max} characters"
+  },
+  "freeImport": {
+    "hint": "A list without the hocX template, e.g. an annual programme or text from a message?",
+    "open": "Interpret a free list",
+    "title": "Import events from a list",
+    "description": "Paste text or choose an Excel, CSV or text file. hocX recognises date, time, location and recurrences and shows a proposal.",
+    "localNote": "hocX reads the list here, without AI. Nothing is created until you confirm.",
+    "tabs": {
+      "text": "Paste text",
+      "file": "File"
+    },
+    "textLabel": "List of events",
+    "textPlaceholder": "Sat 14.3. Forest Christmas 2–5pm parish hall\nevery Tuesday 7–9pm rehearsal until 30.6.",
+    "textHelp": "One line per event. Month names, «Sat 14.3.», «2–5pm» and «every Tuesday until …» are recognised.",
+    "analyze": "Create proposal",
+    "analyzing": "Reading …",
+    "fileTitle": "Excel, CSV, text, photo or PDF",
+    "fileHelp": "Also without matching column names, with title rows and month headings. hocX reads photos and PDFs (up to 3 pages) itself, without AI.",
+    "analyzeFailed": "The list could not be read.",
+    "pastedText": "Pasted text",
+    "recognized": "{count, plural, one {# event recognised} other {# events recognised}}",
+    "otherInput": "Other list",
+    "questions": {
+      "yearTitle": "Which year?",
+      "year": "Which year? {count, plural, one {One event has} other {# events have}} no year, and the next occurrence was only recently."
+    },
+    "series": {
+      "title": "Recurrence",
+      "badge": "Recurrence",
+      "count": "{count, plural, one {# event} other {# events}}",
+      "start": "From",
+      "end": "Until",
+      "apply": "Create events",
+      "selectAll": "Import all events of the recurrence «{label}»",
+      "problem": {
+        "missing_start": "When does the recurrence start? Please enter start and end.",
+        "missing_end": "Until when does the recurrence run? Please enter the end – hocX does not guess it.",
+        "end_before_start": "The end is before the start.",
+        "too_many": "That would be more than {max} events. Please choose an earlier end."
+      }
+    },
+    "year": {
+      "heading": "Year: {year} – from the heading",
+      "weekday": "Year: {year} – matches the weekdays",
+      "next": "Year: {year} – assumed (next occurrence)",
+      "answer": "Year: {year} – chosen",
+      "question": "Year: {year}",
+      "change": "Change year"
+    },
+    "empty": "No events recognised. Is there a date on every line?",
+    "selectRow": "Import row {row}: {title}",
+    "allDay": "all day",
+    "notes": {
+      "yearOpen": "Year open",
+      "weekdayMismatch": "Weekday does not match the date",
+      "weekdayAmbiguous": "Weekday ambiguous",
+      "dateOrTime": "Date or time?",
+      "dateFarAway": "Date far away – check the year",
+      "overnight": "Ends the next day",
+      "seriesException": "Check exceptions of the recurrence",
+      "ocrLowConfidence": "read with low certainty"
+    },
+    "reading": {
+      "words": "{count, plural, one {# word recognised} other {# words recognised}}",
+      "wordsCropped": "{count, plural, one {# word recognised} other {# words recognised}}, edge cropped",
+      "fewWords": "I could read only little ({count, plural, one {# word} other {# words}}). Tip: photograph the sheet straight, bright and whole, or paste the list as text.",
+      "checkHint": "Read from an image: please check dates and times. Rows read with low certainty are deselected."
+    },
+    "cardsLabel": "Recognised events",
+    "noDate": "no date"
+  },
+  "importBatches": {
+    "open": "Previous imports",
+    "title": "Imports",
+    "description": "Recent imports. An import can be undone within 30 days; events that have since been changed or linked are kept.",
+    "undo": "Undo",
+    "loadFailed": "The import could not be loaded.",
+    "undone": "{count, plural, one {# event deleted} other {# events deleted}}{kept, plural, =0 {} one {, # kept} other {, # kept}}",
+    "undoFailed": "The import could not be undone.",
+    "alreadyUndone": "This import has already been undone.",
+    "expired": "The 30-day period has expired. Events of this import can only be deleted one by one.",
+    "empty": "No imports yet.",
+    "countCell": "{count}{skipped, plural, =0 {} other { (# skipped)}}",
+    "columns": {
+      "date": "Date",
+      "person": "Person",
+      "source": "Source",
+      "count": "Events",
+      "status": "Status",
+      "action": "Action"
+    },
+    "source": {
+      "file": "File",
+      "text": "Pasted text",
+      "assistant": "Assistant",
+      "image": "Image"
+    },
+    "status": {
+      "active": "Undo until {date}",
+      "undone": "Undone ({count} deleted)",
+      "expired": "Period expired"
+    },
+    "reason": {
+      "changed": "changed since",
+      "linked": "linked"
+    },
+    "confirm": {
+      "title": "Undo import",
+      "question": "Undo the import of {date}?",
+      "deletes": "{count, plural, =0 {No event can be deleted.} one {# event will be deleted.} other {# events will be deleted.}}",
+      "kept": "{count, plural, one {# event is kept because it has since been changed or linked:} other {# events are kept because they have since been changed or linked:}}",
+      "keptHidden": "{count, plural, one {# more event you cannot see} other {# more events you cannot see}}",
+      "back": "Cancel",
+      "action": "{count, plural, one {Delete # event} other {Delete # events}}"
+    }
+  }
+}

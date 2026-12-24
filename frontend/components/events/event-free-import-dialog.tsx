@@ -3,7 +3,7 @@
 import { ChangeEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { EventImportCards, EventImportPreviewTable, ProposalNotices } from "@/components/events/event-import-proposal";
+import { EventImportCards, EventImportPreviewTable, ProposalNotices, useNarrowView } from "@/components/events/event-import-proposal";
 import { useEventImportSelection } from "@/components/events/use-event-import-selection";
 import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -46,7 +46,8 @@ export function EventFreeImportDialog({
   onUndo?: (batchId: string) => void;
 }) {
   const t = useTranslations("events");
-  const tFree = useTranslations("events.freeImport");
+  const tImp = useTranslations("eventImport");
+  const tFree = useTranslations("eventImport.freeImport");
   const tCommon = useTranslations("common");
   const showToast = useToast();
   const confirm = useConfirm();
@@ -60,6 +61,7 @@ export function EventFreeImportDialog({
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selection = useEventImportSelection();
+  const narrow = useNarrowView();
 
   async function analyze(next: Input, nextAnswers: EventFreeImportAnswers) {
     setLoading(true);
@@ -101,7 +103,7 @@ export function EventFreeImportDialog({
     const preview = analysis.preview;
     const parts = selection.confirmParts(preview);
     if (parts) {
-      const ok = await confirm({ title: t("importModal.confirm.title"), message: parts.join(" · "), confirmLabel: t("importModal.confirm.action") });
+      const ok = await confirm({ title: tImp("importModal.confirm.title"), message: parts.join(" · "), confirmLabel: tImp("importModal.confirm.action") });
       if (!ok) return;
     }
     setCommitting(true);
@@ -122,7 +124,7 @@ export function EventFreeImportDialog({
       const message = result.skipped_duplicate_rows.length > 0
         ? t("toasts.importedPartly", { count: result.created_count, duplicates: result.skipped_duplicate_rows.length })
         : t("toasts.importedCount", { count: result.created_count });
-      showToast(message, result.created_count > 0 ? "success" : "info", batchId && onUndo ? { action: { label: t("importBatches.undo"), onClick: () => onUndo(batchId) } } : undefined);
+      showToast(message, result.created_count > 0 ? "success" : "info", batchId && onUndo ? { action: { label: tImp("importBatches.undo"), onClick: () => onUndo(batchId) } } : undefined);
       onImported(result);
     } catch (caught) {
       showToast(apiErrorMessage(caught, tCommon, "csvImportErrors", t("toasts.csvImportFailed")), "error");
@@ -204,15 +206,18 @@ export function EventFreeImportDialog({
 
             {selection.decisionsPanel(preview)}
 
-            <EventImportPreviewTable analysis={analysis} selection={selection} className="event-import-wide" />
-            <EventImportCards analysis={analysis} selection={selection} className="event-import-narrow" />
+            {narrow ? (
+              <EventImportCards analysis={analysis} selection={selection} />
+            ) : (
+              <EventImportPreviewTable analysis={analysis} selection={selection} />
+            )}
           </>
         ) : null}
 
         <div className="modal-actions">
           {preview && counts ? (
             <span className="muted tabular-import-footer-note" aria-live="polite">
-              {t("importModal.selectionSummary", { selected: counts.selected.length, total: preview.rows.length, skipped: counts.skipped })}
+              {tImp("importModal.selectionSummary", { selected: counts.selected.length, total: preview.rows.length, skipped: counts.skipped })}
             </span>
           ) : null}
           <button type="button" className="button-ghost" onClick={onClose}>
@@ -225,7 +230,7 @@ export function EventFreeImportDialog({
               disabled={committing || loading || counts.selected.length === 0 || counts.missingDecision}
               onClick={() => void runImport()}
             >
-              {committing ? tCommon("tabularImport.importing") : t("importModal.importRows", { count: counts.selected.length })}
+              {committing ? tCommon("tabularImport.importing") : tImp("importModal.importRows", { count: counts.selected.length })}
             </button>
           ) : null}
         </div>
