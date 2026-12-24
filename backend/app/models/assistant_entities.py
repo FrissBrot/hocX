@@ -91,6 +91,8 @@ class AssistantTenant(Base):
     # Finanzzahlen (1.18): Org-Schalter für Fragen zu Finanzzahlen (nur Summen und Anzahlen). Teil von
     # Schritt 3 «vertraulich»; das eigentliche Datenwerkzeug kommt separat (Paket KI-Finanzzahlen).
     data_finance: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Importe über den Assistenten (1.19 I4, Migration 2110): Datei/Text → lokaler Vorschlag, Standard aus
+    import_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Verlauf (1630): 0 = kein Verlauf (Standard), 7 oder 30 Tage; wirksam höchstens die Obergrenze der Plattform
     history_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))

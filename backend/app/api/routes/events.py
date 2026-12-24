@@ -367,7 +367,8 @@ class EventImportRowsRequest(BaseModel):
     rows: list[list[str]] = Field(max_length=MAX_CSV_IMPORT_ROWS)
     column_map: dict[str, str] | None = Field(default=None, max_length=tabular_import.MAX_COLUMNS)
     options: EventImportOptions | None = None
-    source: Literal["text", "file", "image"] = "text"
+    # «assistant»: Vorschlag aus dem Assistent-Dock (I4); dasselbe Recht, nur die Herkunft im Stapel
+    source: Literal["text", "file", "image", "assistant"] = "text"
 
     @field_validator("headers")
     @classmethod

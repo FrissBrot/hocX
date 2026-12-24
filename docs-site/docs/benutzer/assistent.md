@@ -147,6 +147,37 @@ anzeigen** auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sicht
 mit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer
 Organisation festgehalten (ohne Inhalt) und zählt als neue Frage.
 
+## Termine importieren {#import}
+
+Hat die Organisation **Dateien über den Assistenten importieren** eingeschaltet und darfst du Termine
+bearbeiten, gibt es im Eingabefeld des Assistenten eine Büroklammer:
+
+- **Datei oder Foto anhängen:** eine Excel-, CSV- oder Textdatei, ein Foto (JPG, PNG, WebP, HEIC) oder
+  ein PDF einer Terminliste. Du kannst die Datei auch auf den Assistenten ziehen oder ein
+  Bildschirmfoto einfügen.
+- **Text als Terminliste deuten:** danach fügst du den Text (z. B. aus einer Nachricht) ins
+  Eingabefeld ein, eine Zeile je Termin. Enter macht hier eine neue Zeile; Strg+Enter (Mac: ⌘+Enter)
+  oder der Senden-Knopf erstellt den Vorschlag. Im Importmodus geht nichts an den KI-Anbieter.
+
+Mit **Vorschlag erstellen** liest hocX die Liste selbst – auf dem eigenen Server, **ohne KI** und
+ohne dein Kontingent; nichts geht an den Anbieter. Datum, Uhrzeit, Ort und Wiederholungen werden wie
+bei [Liste ohne Vorlage](termine.md#freie-liste) erkannt. Die Karte **Importvorschlag: Termine**
+zeigt, wie viele Termine erkannt, bereit, unsicher oder schon vorhanden sind, und welche Annahmen
+hocX getroffen hat (z. B. das Jahr). **Noch nichts angelegt.**
+
+**Vorschau öffnen** zeigt jeden Termin als Karte. Wähle ab, was nicht übernommen werden soll,
+beantworte Rückfragen (Jahr, Ende einer Wiederholung) und entscheide bei neuen Tags. Erst
+**… Termine importieren** legt die Termine an – über den normalen Termin-Import, mit deinem Recht
+«Termine bearbeiten». Der Assistent selbst kann nichts anlegen oder ändern. Danach zeigt die Karte
+die angelegten Termine, **Alle anzeigen** und **Rückgängig** (30 Tage, siehe
+[Import rückgängig machen](termine.md#import-rueckgaengig)).
+
+- Höchstens 10 Dateien je Stunde und Person; Fotos und PDFs wie im Termin-Import (15 MB, PDF bis
+  3 Seiten).
+- Datei, Text und Vorschlag werden nicht gespeichert, auch nicht im Verlauf.
+- Einschalten: Einstellungen › Assistent › **Importe über den Assistenten** (Standard aus). Ziele
+  sind heute nur Termine; Listen und Mitglieder kommen später.
+
 ## Einschalten für die Organisation {#einschalten}
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für
