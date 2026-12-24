@@ -2195,10 +2195,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen, Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
-        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations, contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
-        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations, les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
-        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni, recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
+        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen (auch Firmen und Sponsoren aus Listen, für die eine Abgabe läuft), Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
+        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations (including companies and sponsors from lists with a running submission), contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
+        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations (y compris les entreprises et sponsors des listes faisant l’objet d’un dépôt), les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
+        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni (anche aziende e sponsor da liste con una consegna in corso), recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
       },
       "evidence": [
         {
@@ -2235,6 +2235,11 @@
           "type": "test",
           "path": "backend/tests/test_assistant_events_people.py",
           "test": "test_events_list_sends_organisation_and_leadership_as_placeholders"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_my_submissions.py",
+          "test": "test_my_submissions_with_fields_and_sponsors_as_placeholders"
         }
       ]
     },
@@ -2318,6 +2323,50 @@
           "type": "test",
           "path": "backend/tests/test_assistant_tool_role.py",
           "test": "test_tool_role_reads_only_finance_views_not_base_tables"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-ASSISTANT-ACCESS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Was eine andere Person in hocX sehen oder bearbeiten darf, beantwortet der KI-Assistent nur Personen, die Logins und Rollen verwalten und mit zweitem Faktor angemeldet sind – und nur für Konten, deren Rechte sie selbst haben, wie in der Vorschau «Ansehen als». Jede solche Abfrage steht im Verlauf der Organisation; Namen gehen auch hier nur als Platzhalter an den Anbieter, Kontaktdaten und Geburtsdaten nie",
+        "en": "The AI assistant tells what another person may see or edit in hocX only to people who manage logins and roles and are signed in with a second factor – and only for accounts whose permissions they hold themselves, as in the “View as” preview. Every such lookup is recorded in the organisation's activity log; names reach the provider only as placeholders, contact details and dates of birth never",
+        "fr": "L’assistant IA n’indique ce qu’une autre personne peut voir ou modifier dans hocX qu’aux personnes qui gèrent les connexions et les rôles et sont connectées avec un second facteur – et seulement pour les comptes dont elles détiennent elles-mêmes les droits, comme dans l’aperçu « Voir en tant que ». Chaque consultation figure dans l’historique de l’organisation ; les noms ne parviennent au fournisseur que sous forme d’espaces réservés, jamais les coordonnées ni les dates de naissance",
+        "it": "L’assistente IA indica cosa un’altra persona può vedere o modificare in hocX solo a chi gestisce accessi e ruoli ed è connesso con un secondo fattore – e solo per account i cui diritti possiede lui stesso, come nell’anteprima «Visualizza come». Ogni consultazione è registrata nella cronologia dell’organizzazione; i nomi arrivano al fornitore solo come segnaposto, mai dati di contatto o date di nascita"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/tools/people.py",
+          "symbol": "def person_access"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/sources/people.py",
+          "symbol": "def manageable"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/assistant/data_service.py",
+          "symbol": "def _audit_access_lookups"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_person_access.py",
+          "test": "test_without_access_manage_or_mfa_no_tool_and_fixed_refusal"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_person_access.py",
+          "test": "test_unknown_foreign_or_more_powerful_person_is_not_found"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_person_access.py",
+          "test": "test_audit_of_access_lookups"
         }
       ]
     },
@@ -3132,17 +3181,61 @@
         "it": "La registrazione del tempo sui progetti è separata per organizzazione con autorizzazioni proprie. Il proprio tempo è sempre visibile; quello altrui solo come direzione del progetto o con l’autorizzazione «Vedere tutti i tempi» (con secondo fattore), e solo per i progetti già visibili. Chi registra non vede tariffe né importi. Il tempo approvato e fatturato e i mesi bloccati sono protetti da modifiche anche nella banca dati; il proprio tempo non si approva da sé. L’esportazione è sempre cifrata. Connessione Claude, assistente IA, casella di consegna e servizio foto non vi accedono"
       },
       "evidence": [
-        {"type": "code", "path": "backend/app/services/time_service.py", "symbol": "class EntryAccess"},
-        {"type": "code", "path": "backend/alembic/versions/2010_time_tracking.py", "symbol": "hocx_time_entry_guard"},
-        {"type": "code", "path": "backend/alembic/versions/2010_time_tracking.py", "symbol": "REVOKE ALL"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_visibility_and_amounts"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_db_guard_freezes_approved_and_billed"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_month_lock_blocks_changes_but_allows_billing"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_leader_cannot_approve_own_time"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_export_is_encrypted_and_audited_without_content"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_foreign_tenant_ids_give_404"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_rls_hides_other_tenants_and_blocks_cross_tenant_rows"},
-        {"type": "test", "path": "backend/tests/test_time_tracking.py", "test": "test_service_roles_cannot_read_time_tables"}
+        {
+          "type": "code",
+          "path": "backend/app/services/time_service.py",
+          "symbol": "class EntryAccess"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/2010_time_tracking.py",
+          "symbol": "hocx_time_entry_guard"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/2010_time_tracking.py",
+          "symbol": "REVOKE ALL"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_visibility_and_amounts"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_db_guard_freezes_approved_and_billed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_month_lock_blocks_changes_but_allows_billing"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_leader_cannot_approve_own_time"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_export_is_encrypted_and_audited_without_content"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_foreign_tenant_ids_give_404"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_rls_hides_other_tenants_and_blocks_cross_tenant_rows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_time_tracking.py",
+          "test": "test_service_roles_cannot_read_time_tables"
+        }
       ]
     },
     {

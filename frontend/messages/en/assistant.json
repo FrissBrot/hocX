@@ -40,7 +40,30 @@
     "privacyHintData": "hocX replaces names, contact details and amounts with placeholders before sending.",
     "footerData": "Sees only what you may see · internal content at most · Answers may contain mistakes",
     "footerDataConfidential": "Sees only what you may see · internal content at most, confidential only after confirmation per question · Answers may contain mistakes",
-    "withHistory": "This conversation is kept in your history for {days} days – visible only to you. Follow-up questions refer to the previous answers."
+    "withHistory": "This conversation is kept in your history for {days} days – visible only to you. Follow-up questions refer to the previous answers.",
+    "examplesCapabilities": "What can you do?",
+    "areaExamples": {
+      "protocols": {
+        "0": "Summarise the last meeting.",
+        "1": "What was decided about the annual fee?"
+      },
+      "todos": {
+        "0": "What do I have to do and by when?",
+        "1": "Which tasks are overdue?"
+      },
+      "events": {
+        "0": "When is the next event and who leads it?",
+        "1": "Who organised the last event?"
+      },
+      "files": {
+        "0": "What do the rules say about quiet hours?",
+        "1": "Which documents were uploaded this week?"
+      },
+      "lists": {
+        "0": "Which lists are there?",
+        "1": "Who is responsible for the equipment?"
+      }
+    }
   },
   "answer": {
     "greeting": "You're welcome! Ask me anything about using hocX.",
@@ -75,12 +98,46 @@
       "not_in_pilot": "Questions about data are currently not available. You can find the content here:",
       "tenant_disabled": "Questions about data are not switched on for your organisation. You can find the content here:",
       "permission_missing": "You lack the permission “Assistant: questions about data”. You can find the content here:",
-      "area_none": "No area is enabled for this question. You can find the content here:"
+      "area_none": "No area is enabled for this question. You can find the content here:",
+      "access_admin_only": "Only people who manage logins and roles (usually your organisation's admins) can see which roles and permissions other people have. They find it under “Access”."
     },
     "unavailable": "This answer is no longer available: at least one source is no longer visible to you (e.g. classified higher, permissions changed or deleted).",
     "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}",
+    "deepOffer": "This answer is based on what the standard level found. A more thorough check reads longer lists and more passages.",
+    "deepOfferButton": "Try more thoroughly (counts as {tariff, plural, one {# question} other {# questions}})",
     "sourcePdf": "Opens the PDF in a new tab and searches for the passage",
-    "sourceMarked": "Opens the page and highlights the passage"
+    "sourceMarked": "Opens the page and highlights the passage",
+    "capabilities": "Here's what I can do: answer questions about using hocX and look things up in these areas of your organisation – always with your permissions.",
+    "capabilitiesHelpOnly": "I answer questions about using hocX. Questions about your data are not enabled for you.",
+    "capabilitiesAvailable": "I look things up in",
+    "explainSearched": "Searched in",
+    "explainUnavailable": "{count, plural, one {# area not searched} other {# areas not searched}}",
+    "topicWithReason": "{topic}: {reason}",
+    "fallbackHelp": "I found nothing in your data – this is in the hocX help.",
+    "fallbackData": "The help had nothing on this – I found this in your data.",
+    "topic": {
+      "todos": "Tasks",
+      "protocols": "Minutes",
+      "events": "Events",
+      "files": "Files",
+      "lists": "Lists",
+      "stats": "Statistics",
+      "people": "People",
+      "finance": "Financial figures",
+      "access": "Other people's access",
+      "photos": "Photos",
+      "submissions": "Submissions",
+      "projects": "Projects and task packages",
+      "finance_items": "Individual invoices and bookings",
+      "settings": "Settings and subscription"
+    },
+    "topicReason": {
+      "not_yet": "not possible yet",
+      "org_off": "not enabled for your organisation",
+      "no_permission": "you lack the permission",
+      "admin_only": "only for admins with «Manage users & roles»",
+      "data_off": "questions about data are off"
+    }
   },
   "access": {
     "title": "Why you can't see this",

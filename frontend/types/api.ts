@@ -2982,6 +2982,8 @@ export type TodoCollectiveMember = {
   due?: string | null;
   /** Termin-/Listen-Abgabe (1.15): Termin bzw. Listeneintrag des Abgabefelds */
   occasion_title?: string | null;
+  /** Einzelabgabe mit mehreren Elementen: Bezeichnung des Abgabefelds (sonst null) */
+  element_label?: string | null;
   /** Termin-/Listen-Abgabe: Datum des Termins (ISO), bei Listeneinträgen null */
   occasion_date?: string | null;
   /** Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (ISO), sonst null */

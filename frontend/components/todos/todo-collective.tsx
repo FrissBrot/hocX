@@ -287,7 +287,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
     } finally { setBusy(false); }
   }
 
-  return <Modal open title={todo.task} className="todo-edit-modal todo-collective-modal" hideCloseButton onEscape={() => { if (!busy) onClose(); }} onClose={() => { if (!busy) onClose(); }}>
+  return <Modal open title={todo.task} size="wide" className="todo-edit-modal todo-collective-modal" hideCloseButton onEscape={() => { if (!busy) onClose(); }} onClose={() => { if (!busy) onClose(); }}>
     <header className="todo-edit-heading">
       <div className="todo-edit-eyebrow">{tc("modalEyebrow")}{todo.protocol_number && <><span>·</span><span className="todo-edit-number">{todo.protocol_number}</span></>}</div>
       <input aria-label={t("colTask")} className="todo-edit-title" value={task} disabled={!fieldsEditable} onChange={(event) => setTask(event.target.value)} />

@@ -51,7 +51,7 @@ const parent = todo({
   collective_total: 2, collective_done: 1, collective_next_due: iso(-5), collective_overdue: 1,
   collective_members: [
     { todo_id: "c1", participant_id: "n", name: "Nico Bär", todo_status_code: "open", completed_at: null, due: iso(-5) },
-    { todo_id: "c2", participant_id: "l", name: "Lea Huber", todo_status_code: "done", completed_at: "2026-09-20T10:00:00Z", due: iso(-40) },
+    { todo_id: "c2", participant_id: "l", name: "Lea Huber", todo_status_code: "done", completed_at: "2026-09-20T10:00:00Z", due: iso(-40), element_label: "Inserattext" },
   ],
 });
 const digest = todo({ id: "c1", task: "Anlassbericht · Herbstwanderung", parent_id: "p", submission_assignment_id: "s1", resolved_due_date: iso(-5), assigned_participant_id: "n", assigned_participant_name: "Nico Bär" });
@@ -86,6 +86,15 @@ describe("TodoListView (Liste nach Design s1/s2)", () => {
     const lea = screen.getByText("Lea Huber").closest("tr") as HTMLElement;
     expect(within(lea).getByText("Erledigt")).toHaveClass("badge");
     expect(lea).toHaveTextContent("eingereicht 20.09.");
+  });
+
+  it("aufgeklappte Personen nennen das Abgabefeld bzw. den Anlass, sonst keine Zeile", () => {
+    render(<TodoListView allTodos={[parent, digest, plain]} myTodos={[]} session={session} />);
+    fireEvent.click(screen.getByRole("button", { name: "Personen von «Anlassberichte» zeigen" }));
+    const lea = screen.getByText("Lea Huber").closest("tr") as HTMLElement;
+    expect(within(lea).getByText("Inserattext")).toHaveClass("todo-collective-member-label");
+    const nico = screen.getAllByText("Nico Bär").map((node) => node.closest("tr") as HTMLElement).find((tr) => tr.classList.contains("todo-collective-member-row")) as HTMLElement;
+    expect(nico.querySelector(".todo-collective-member-label")).toBeNull();
   });
 
   it("Status nicht gespeichert: springt zurück, Toast mit «Erneut versuchen» wiederholt", async () => {

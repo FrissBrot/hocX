@@ -147,3 +147,69 @@ def test_foreign_tenant_data_never_flows_in(db, org):
     member = _members(db, org, parent)["Lea"]
     assert (member.occasion_title, member.occasion_date, member.opens_on) == (None, None, None)
     assert "Fremd" not in {m.name for m in _list_item(db, org, parent.id).collective_members}
+
+
+def _manual_collected(db, org, layout):
+    """Von Hand eingesammelte Sammelpendenz (Lea, Nico); ``layout(elements, org)`` formt die Elemente um."""
+    from app.models import SubmissionAssignment
+    from app.schemas.protocol import TodoCollectiveCreate
+    from app.schemas.submission import SubmissionManualElementWrite
+    from app.services.submission_service import SubmissionService
+    from app.services.task_package_service import set_todo_assignees
+    from tests.test_todo_collective_due_fines import _status_id
+
+    todo = ProtocolTodo(tenant_id=org["tenant"].id, protocol_element_block_id=None, sort_index=0, task="Inserat", todo_status_id=_status_id(db, "open"), due_date=local_today() + timedelta(days=5))
+    db.add(todo)
+    db.flush()
+    set_todo_assignees(db, todo, [org["Lea"].id, org["Nico"].id])
+    todo_routes.convert_todo_to_collective(todo.public_id, TodoCollectiveCreate(), db=db, user=org["admin"])
+    db.expire_all()
+    parent = db.get(ProtocolTodo, todo.id)
+    result = todo_routes.create_submission_from_todo(parent.public_id, db=db, user=org["admin"])
+    assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == result.assignment_id))
+    service = SubmissionService()
+    current = service.manual_elements_read(db, assignment)
+    writes = layout([
+        SubmissionManualElementWrite(
+            id=e.id, name=e.name, window_start=e.window_start, window_end=e.window_end, responsible_participant_ids=e.responsible_participant_ids,
+        ) for e in current
+    ], org)
+    service._sync_manual_elements(db, assignment, writes)
+    db.commit()
+    service.sync_todos_if_tracked(db, assignment)
+    db.expire_all()
+    return db.get(ProtocolTodo, todo.id)
+
+
+def test_manual_submission_with_several_fields_gives_element_label(db, org):
+    def layout(elements, org):
+        lea, nico = elements
+        lea.name = "Text"
+        return [lea, nico]
+
+    parent = _manual_collected(db, org, layout)
+    rows = [(m.name, m.element_label, m.occasion_title) for m in _list_item(db, org, parent.id).collective_members]
+    # Nico: Feld heisst wie die Person -> keine Bezeichnung
+    assert sorted(rows) == [("Lea", "Text", None), ("Nico", None, None)]
+
+
+def test_element_label_hidden_with_single_element(db, org):
+    parent = _manual_collected(db, org, lambda elements, org: elements)
+    assert {m.element_label for m in _list_item(db, org, parent.id).collective_members} == {None}
+
+
+def test_event_submission_has_no_element_label(db, org):
+    _event(db, org, org["Lea"], 5)
+    parent = _parent(db, _event_submission(db, org))
+    [lea] = _list_item(db, org, parent.id).collective_members
+    assert (lea.element_label, lea.occasion_title) == (None, "Anlass Lea")
+
+
+def test_person_with_two_event_fields_stays_grouped(db, org):
+    _event(db, org, org["Lea"], 5)
+    _event(db, org, org["Nico"], 6)
+    _event(db, org, org["Lea"], 7)
+    parent = _parent(db, _event_submission(db, org))
+    rows = [(m.name, m.occasion_title) for m in _list_item(db, org, parent.id).collective_members]
+    assert [name for name, _ in rows] == ["Lea", "Lea", "Nico"]
+    assert {title for name, title in rows if name == "Lea"} == {"Anlass Lea"}

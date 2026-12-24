@@ -46,7 +46,7 @@ class ToolSpec:
 
 
 # Gruppen (Plan A2 1.2/1.3); «overview» = Beschreibung der eigenen Freigabe
-TOOL_GROUPS: tuple[str, ...] = ("overview", "todos", "protocols", "events", "files", "photos", "submissions", "lists", "stats", "search", "finance")
+TOOL_GROUPS: tuple[str, ...] = ("overview", "todos", "protocols", "events", "files", "photos", "submissions", "lists", "stats", "search", "finance", "people", "access")
 
 TOOLS: dict[str, ToolSpec] = {}
 
@@ -87,7 +87,7 @@ def tool(*, name: str, title: str, description: str, input_model: type[BaseModel
 def load_all() -> dict[str, ToolSpec]:
     """Importiert alle Werkzeugmodule (registriert sie) und liefert die Registry (alle Kanäle)."""
     from app.claude_access.tools import (  # noqa: F401
-        events, finance, files, lists, overview, photos, protocols, stats, submissions, todos,
+        events, finance, files, lists, overview, people, photos, protocols, stats, submissions, todos,
     )
 
     return TOOLS

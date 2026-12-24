@@ -78,14 +78,36 @@ oder Escape schliesst den Hinweis. Der Assistent klickt nie selbst und ändert n
 Fehlt dir für eine Seite ein Recht oder ist eine Funktion nicht im Abo, zeigt der Assistent die
 Karte **Darum siehst du das nicht**: welches Recht bzw. welche Funktion fehlt und **wer helfen
 kann** (Admins eurer Organisation). Rechte vergibt ein Admin unter *Einstellungen › Zugriff*
-(siehe [Rollen und Rechte](rollen.md)).
+(siehe [Rollen und Rechte](rollen.md)). Die Karte erscheint nur, wenn du nach deinem **eigenen**
+Zugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über andere Personen.
 
 ## Was der Assistent beantwortet {#themen}
 
 - Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).
 - Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche
   Fragen lehnt er mit einem festen Hinweis ab.
-- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten.
+- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten
+  stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (und umgekehrt: findet er in den
+  Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am
+  Schluss mit Quelle gibt.
+
+### Das kann ich {#das-kann-ich}
+
+Fragst du **«Was kannst du?»** (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne
+KI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,
+Termine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»
+(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht
+freigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».
+
+### Beispielfragen {#beispiele}
+
+Im Startbildschirm stehen Beispielfragen zur Seite, auf der du bist, zum Beispiel:
+
+- **Protokolle:** «Fasse die letzte Sitzung zusammen.», «Was wurde zum Jahresbeitrag beschlossen?»
+- **Pendenzen:** «Was muss ich bis wann erledigen?», «Welche Pendenzen sind überfällig?»
+- **Termine:** «Wann ist der nächste Anlass und wer leitet ihn?», «Wer hat den letzten Anlass organisiert?»
+- **Dateien:** «Was steht im Reglement zur Nachtruhe?», «Welche Dokumente wurden diese Woche hochgeladen?»
+- **Listen:** «Welche Listen gibt es?», «Wer ist für das Material verantwortlich?»
 
 ## Fragen zu euren Daten {#daten}
 
@@ -103,7 +125,9 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
 - **Quellen:** Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie
   sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der
   Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten
-  Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» Er sucht dabei nur in
+  Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter **Gesucht in**
+  (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie die nicht durchsuchten Bereiche mit Grund
+  (siehe [Das kann ich](#das-kann-ich)). Er sucht dabei nur in
   dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als
   Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –
   im Bereich **Dateien** zuerst dort.
@@ -120,10 +144,12 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
   wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).
-- **Gründlicher:** Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,
-  prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der
-  Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts
-  abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
+- **Gründlicher versuchen:** Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,
+  antwortet er mit dem, was er gefunden hat, und bietet den Knopf **Gründlicher versuchen** an (mit der
+  Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,
+  bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch
+  stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,
+  bleibt es bei der Standardstufe.
 - **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
 - **Fundstelle markieren:** Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf
@@ -143,6 +169,22 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
     Browsers.
   - **Hilfe-Seiten:** öffnen die Hilfe beim passenden Abschnitt.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
+
+### Personen und Zugriffe {#personen}
+
+Fragen wie «Wann ist [Name] ausgetreten?», «Ist [Name] noch Mitglied?» oder «In welcher Gruppe ist
+[Name]?» beantwortet der Assistent aus den Angaben der Person (Mitglied ja/nein, Eintritt, Austritt,
+Funktionen und Gruppen aus den Listen) – wenn du das Recht «Mitglieder ansehen» hast. Kontaktdaten,
+E-Mail und Geburtsdatum liest er dabei nie; Rollen nennt er nur, wenn du Mitglieder oder Logins verwaltest.
+
+Fragen wie «Kann [Name] die Finanzen sehen?», «Was darf [Name]?» oder «Wer kann Protokolle
+bearbeiten?» beantwortet er nur für Personen, die unter **Zugriff** Logins und Rollen verwalten
+(Recht «Benutzer & Rollen verwalten», mit zweitem Faktor angemeldet). Die Antwort nennt die Rollen der Person und je
+Bereich, ob sie ihn sehen bzw. bearbeiten darf, mit Grund: Recht aus einer Rolle, Funktion nicht im Abo,
+Konto ohne Login, deaktiviert oder ausgetreten. Finanzrechte gelten für alle Bücher der Organisation.
+Konten mit Rechten, die du selbst nicht hast, erscheinen nicht (wie bei **Ansehen als …**). Jede solche
+Abfrage steht im Verlauf der Organisation. Allen anderen antwortet der Assistent mit einem festen
+Hinweis, dass nur die Admins das sehen.
 
 ### Finanzzahlen {#finanzzahlen}
 
@@ -169,6 +211,15 @@ Zu einem einzelnen Termin nennt er auch die Zahlen zur Anwesenheit (eingeladen, 
 anwesend). Wer zugesagt oder sich abgemeldet hat, sagt er nur, wenn du das Recht «Anwesenheit führen»
 hast; Abmeldegründe liest er nie. Namen gehen dabei wie überall nur als Platzhalter an den KI-Anbieter
 (siehe Datenschutz).
+
+### Meine Aufgaben und Abgaben {#meine-aufgaben}
+
+Fragen wie «Was muss ich bis wann erledigen?», «Was muss ich noch abgeben?» oder «Welche Sponsoren muss ich
+anfragen und bis wann muss ich das Inserat abgeben?» beantwortet der Assistent aus **deinen offenen Pendenzen**.
+Abgabefelder erscheinen dort wie in der Pendenzenliste als eigene Pendenz je Anlass (Termin oder Listeneintrag);
+der Assistent kennt dazu den Titel der Abgabe, den Anlass und die Frist. Namen von Firmen und Sponsoren aus
+Listen, für die eine Abgabe läuft, gehen wie Personennamen nur als Platzhalter an den KI-Anbieter (siehe
+Datenschutz).
 
 ### Vertrauliche Inhalte {#vertraulich}
 
@@ -301,7 +352,8 @@ Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht be
   Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer
   pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.
 - **Pseudonymisierung (immer an):** Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen
-  (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, E-Mail-Adressen,
+  (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, die Einträge von
+  Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), E-Mail-Adressen,
   Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und
   AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten
   Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der

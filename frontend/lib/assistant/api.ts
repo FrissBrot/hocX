@@ -80,11 +80,11 @@ export type AssistantConfidentialOffer = {
   objects: { area: string; title: string; date: string | null }[];
 };
 
-export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none";
+export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none" | "access_admin_only";
 
 export type AssistantAnswer = {
   kind:
-    | "answer" | "no_source" | "refused" | "greeting" | "data_later" | "data_paused"
+    | "answer" | "no_source" | "refused" | "greeting" | "capabilities" | "data_later" | "data_paused"
     | "data_answer" | "data_off" | "data_no_source" | "data_unfinished"
     /** Verlauf: Quelle beim erneuten Öffnen nicht mehr sichtbar (Stufe, Rechte, gelöscht). */
     | "unavailable";
@@ -96,7 +96,9 @@ export type AssistantAnswer = {
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
   /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
-  notice?: "deep_quota" | "deep_used" | "advice" | null;
+  notice?: "deep_quota" | "deep_used" | "deep_offer" | "advice" | null;
+  /** 1.19: Tarif von «Gründlicher versuchen» (Stufe L), nur mit notice «deep_offer». */
+  deep_tariff?: number | null;
   segments?: AssistantSegment[];
   data_sources?: AssistantDataSource[];
   number_card?: AssistantNumberCard | null;
@@ -110,7 +112,21 @@ export type AssistantAnswer = {
   conversation_id?: string | null;
   /** Frühere vertrauliche Antworten, die nicht als Kontext mitgingen. */
   context_withheld?: number;
+  /** 1.19 (QW1): «nichts gefunden» erklärt - nur feste Codes. */
+  explain?: { searched: string[]; unavailable: AssistantUnavailableTopic[] } | null;
+  /** 1.19 (QW1): «Das kann ich» (Frage «Was kannst du?»). */
+  capabilities?: { data: boolean; data_reason: AssistantDataReason | null; available: string[]; unavailable: AssistantUnavailableTopic[] } | null;
+  /** 1.19 (QW5): Antwort aus dem anderen Pfad nach «nichts gefunden». */
+  fallback?: "help" | "data" | null;
 };
+
+/** 1.19: Thema, das der Assistent nicht durchsucht, mit festem Grund. */
+export type AssistantUnavailableTopic = { topic: string; reason: string };
+export const ASSISTANT_TOPICS = [
+  "todos", "protocols", "events", "files", "lists", "stats", "people", "finance", "access", "photos", "submissions", "projects",
+  "finance_items", "settings",
+] as const;
+export const ASSISTANT_TOPIC_REASONS = ["not_yet", "org_off", "no_permission", "admin_only", "data_off"] as const;
 
 /** Verlauf (1.17): eigene Unterhaltungen, nur für die Person selbst. */
 export type AssistantConversationSummary = { id: string; title: string; started_at: string; last_at: string; messages: number };

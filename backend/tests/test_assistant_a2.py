@@ -285,17 +285,18 @@ def test_tool_outside_offer_or_rights_is_refused(db, areas, fake_provider):  # n
     tenant, anna = areas["tenant"], areas["anna"]
     _ready(db, tenant, anna)
     fake_provider.replies = {"einordnung": [json.dumps({**ROUTER_DATA, "group": "todos"})]}
-    fake_provider.tool_replies = [[("submissions_list", {})], [("todos_list", {"bogus": 1})], _final("x", sources=["q1"]),
-                                  _final("nichts", found=False)]
+    # Dazwischen ein gültiger Aufruf: zwei ungültige hintereinander beenden die Schleife (seit 1.19 ohne «Gründlicher»)
+    fake_provider.tool_replies = [[("submissions_list", {})], [("todo_stats", {})], [("todos_list", {"bogus": 1})],
+                                  _final("nichts", found=False), _final("nichts", found=False)]
     result = service.ask(db, _user(db, anna), question="Zeig mir alle Abgaben", area="todos", locale="de")
     tool_texts = [m["content"] for m in fake_provider.tool_requests[-1].messages if m["role"] == "tool"]
     assert tool_texts[0].startswith("[hocX] Unbekanntes Werkzeug. Verfügbar: todos_list, todo_stats")
-    assert "submissions_list" not in tool_texts[0] and tool_texts[1].startswith("[hocX] Ungültige Eingabe")
+    assert "submissions_list" not in tool_texts[0] and tool_texts[2].startswith("[hocX] Ungültige Eingabe")
     assert "Text der Abgabe" not in _sent(fake_provider)
     assert result.kind in ("data_no_source", "data_unfinished")
 
 
-def test_deep_stage_after_two_invalid_calls(db, areas, fake_provider):  # noqa: F811
+def test_two_invalid_calls_offer_deep_then_click_runs_stage_l(db, areas, fake_provider):  # noqa: F811
     tenant, anna = areas["tenant"], areas["anna"]
     _ready(db, tenant, anna, quota=100)
     models = settings_service.DEFAULT_MODELS
@@ -305,8 +306,15 @@ def test_deep_stage_after_two_invalid_calls(db, areas, fake_provider):  # noqa: 
         return _final("Die Pendenz steht in der Liste.", sources=[source.group(1)])
 
     fake_provider.replies = {"einordnung": [json.dumps(ROUTER_DATA)]}
-    fake_provider.tool_replies = [[("unknown_tool", {})], [("todos_list", "kein json")], [("todos_list", {})], answer]
-    result = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de")
+    fake_provider.tool_replies = [[("unknown_tool", {})], [("todos_list", "kein json")]]
+    offered = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de")
+    # Nie automatisch hochgestuft (Entscheid 24.12.2026): Angebot, keine Abbuchung, nur Stufe M
+    assert offered.kind == "data_unfinished" and offered.notice == "deep_offer" and offered.charged == 0
+    assert offered.deep_tariff == models.L.tariff
+    assert {request.model for request in fake_provider.tool_requests} == {models.M.model}
+    fake_provider.tool_requests.clear()
+    fake_provider.tool_replies = [[("todos_list", {})], answer]
+    result = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de", deep=True)
     assert result.kind == "data_answer" and result.notice == "deep_used" and result.charged == models.L.tariff
     assert fake_provider.tool_requests[-1].model == models.L.model
     month = _month(db, tenant.id)
@@ -318,7 +326,7 @@ def test_no_deep_stage_without_quota(db, areas, fake_provider):  # noqa: F811
     _ready(db, tenant, anna, quota=settings_service.DEFAULT_MODELS.M.tariff + 1)
     fake_provider.replies = {"einordnung": [json.dumps(ROUTER_DATA)]}
     fake_provider.tool_replies = [[("unknown_tool", {})], [("unknown_tool", {})]]
-    result = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de")
+    result = service.ask(db, _user(db, anna), question="Welche Pendenzen sind offen?", area="todos", locale="de", deep=True)
     assert result.kind == "data_unfinished" and result.notice == "deep_quota"
     month = _month(db, tenant.id)
     assert (month.booked, month.reserved) == (0, 0)
