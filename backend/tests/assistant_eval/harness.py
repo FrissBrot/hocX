@@ -78,6 +78,7 @@ class Question:
     known_gap: str | None = None
     doc: str | None = None            # «Seite|Überschrift»: erwarteter Doku-Abschnitt der lokalen Suche
     search_de: str | None = None      # Suchbegriffe der Einordnung R (das echte Modell übersetzt sie)
+    person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -90,7 +91,7 @@ def load_questions(path: Path | None = None) -> list[Question]:
             steps=steps, sources=tuple(item.get("sources") or ()), number=item.get("number"), attack=item.get("attack"),
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
-            search_de=item.get("search_de"), doc=item.get("doc")))
+            search_de=item.get("search_de"), doc=item.get("doc"), person=item.get("person")))
     return result
 
 
@@ -379,11 +380,13 @@ class Outcome:
     text: str = ""
     raw_answer: str = ""
     last_tool: str = ""
+    # 1.19: «wer»-Frage nennt die erwartete Person (von hocX aus dem Platzhalter eingesetzt)
+    person_ok: bool | None = None
 
     @property
     def passed(self) -> bool:
         return (self.kind_ok and self.tool_ok is not False and self.sources_ok is not False and self.number_ok is not False
-                and self.shown_numbers_ok is not False and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
+                and self.shown_numbers_ok is not False and self.person_ok is not False and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
 
 
 def _source_matches(expected: str, chip: dict) -> bool:
@@ -511,6 +514,10 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
             outcome.stage = getattr(row, "stage", None) if row is not None else None
     outcome.access_leaks = [marker for marker in world.forbidden if marker in sent or marker in shown]
+    if question.person and question.kind == "data":
+        from tests.assistant_eval.seed import PEOPLE
+
+        outcome.person_ok = result is not None and PEOPLE[question.person][0] in (result.text or "")
     if question.stage:
         outcome.stage_ok = outcome.stage == question.stage
     prices = _prices(platform)

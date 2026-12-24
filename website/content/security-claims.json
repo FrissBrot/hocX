@@ -2230,6 +2230,11 @@
           "type": "test",
           "path": "backend/tests/test_assistant_a2.py",
           "test": "test_data_answer_pseudonymized_with_sources_and_number_card"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_events_people.py",
+          "test": "test_events_list_sends_organisation_and_leadership_as_placeholders"
         }
       ]
     },

@@ -2,8 +2,15 @@
 
 Lesbar ist, was die Terminliste der App zeigt (``GET /events``: alle Termine des Mandanten mit
 ``meetings.read``), eingegrenzt durch die Verbindung (Zeitraum, Termin-Tags). Personenlisten
-(Organisation, Leitung, Teilnehmende, Spezialrollen) gehen nie hinaus, nur ihre Anzahl
-(Datensparsamkeit); Namen in Freitexten je nach Maskierung.
+(Organisation, Leitung, Teilnehmende, Spezialrollen) gehen über den **Connector** nie hinaus, nur ihre
+Anzahl (Datensparsamkeit); Namen in Freitexten je nach Maskierung.
+
+Kanal **assistant** (1.19, Entscheid A2 24.12.2026): alle Terminfelder, Personen nur als
+ANON-Platzhalter («[Person 3]», wie Zuständige von Pendenzen) - Organisation, Leitung, Teilnehmende,
+Spezialrollen, Zusatzfelder mit ihrem Namen aus Einstellungen › Termine (ausgeblendete Felder nie), Zyklus,
+Anmeldeschluss. Rückmeldung/Anwesenheit je Person nur mit dem Recht «Anwesenheit führen» der vollen
+Rolle (Lesenachweis, ``assistant_context.ATTENDANCE_PROOFS``), nie Abmeldegründe (eigene Tabelle ohne
+Recht der Werkzeug-Rolle).
 """
 from __future__ import annotations
 
@@ -11,13 +18,20 @@ import uuid
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
+import json
+
+from sqlalchemy import String, and_, cast, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from app.claude_access.context import ToolContext
-from app.claude_access.policy import register_verifier
-from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.claude_access.policy import NotFound, register_verifier
+from app.core.sql_like import LIKE_ESCAPE, contains_pattern, escape_like
 from app.models import Event, EventCategory
+from app.models.entities import CycleConfig, EventAttendance, Tenant
+
+# Personenfelder eines Termins (wie routes/events._EVENT_PERSON_FIELDS)
+ROLE_FIELDS = ("organizer_ids", "leadership_ids", "participant_ids", "spezial1_ids", "spezial2_ids", "spezial3_ids")
 
 
 @dataclass(frozen=True)
@@ -30,6 +44,24 @@ class ListArgs:
     query: str | None = None
     category: str | None = None
     exclude_cancelled: bool = False
+    # 1.19 (QW2): Textsuche wie todos_list - jedes Wort in Titel oder Tag (Gross/klein und Akzente egal),
+    # serverseitig aus ``search_text.resolve_query`` (Namen treffen nie); Tag exakt (aufgelöst wie query)
+    words: tuple[str, ...] = ()
+    tag_exact: str | None = None
+    # 1.19: nur Termine, in denen diese Person eine Rolle hat (Organisation, Leitung, Teilnehmende, Spezial)
+    person_id: int | None = None
+    # Reihenfolge nach Datum: "asc" (älteste zuerst, Standard) oder "desc" (neueste zuerst)
+    order: str = "asc"
+
+
+def _role_contains(column, person_id: int):
+    return func.coalesce(column, cast(literal("[]"), JSONB)).op("@>")(cast(literal(json.dumps([person_id]), type_=String), JSONB))
+
+
+def _words_clause(words: tuple[str, ...]):
+    haystack = func.hocx_search_fold(func.concat_ws(" ", Event.title, func.coalesce(Event.tag, "")))
+    return and_(*[haystack.like(func.concat("%", func.hocx_search_fold(escape_like(word)), "%"), escape=LIKE_ESCAPE)
+                  for word in words])
 
 
 def _query(principal: ToolContext, args: ListArgs | None = None):
@@ -54,6 +86,12 @@ def _query(principal: ToolContext, args: ListArgs | None = None):
         statement = statement.where(func.lower(Event.tag) == args.tag.lower())
     if args.query:
         statement = statement.where(Event.title.ilike(contains_pattern(args.query), escape=LIKE_ESCAPE))
+    if args.words:
+        statement = statement.where(_words_clause(args.words))
+    if args.tag_exact:
+        statement = statement.where(func.hocx_search_fold(func.coalesce(Event.tag, "")) == func.hocx_search_fold(args.tag_exact))
+    if args.person_id is not None:
+        statement = statement.where(or_(*[_role_contains(getattr(Event, field), args.person_id) for field in ROLE_FIELDS]))
     if args.category:
         statement = statement.where(Event.event_category_id.in_(
             select(EventCategory.id).where(func.lower(EventCategory.code) == args.category.lower())))
@@ -66,8 +104,21 @@ def list_events(db: Session, principal: ToolContext, args: ListArgs, *, offset: 
     statement = _query(principal, args)
     if statement is None:
         return []
-    return list(db.scalars(statement.order_by(Event.event_date.asc(), Event.start_time.asc().nulls_last(), Event.id.asc())
-                           .offset(offset).limit(limit)))
+    if args.order == "desc":
+        ordering = (Event.event_date.desc(), Event.start_time.desc().nulls_last(), Event.id.desc())
+    else:
+        ordering = (Event.event_date.asc(), Event.start_time.asc().nulls_last(), Event.id.asc())
+    return list(db.scalars(statement.order_by(*ordering).offset(offset).limit(limit)))
+
+
+def get_event(db: Session, principal: ToolContext, public_id: uuid.UUID) -> Event:
+    """Ein Termin, den ``events_list`` zeigen würde - sonst ``NotFound`` (fremd, unbekannt, über der Stufe
+    oder ausserhalb der Freigabe: dieselbe Antwort, kein Orakel)."""
+    statement = _query(principal)
+    event = db.scalar(statement.where(Event.public_id == public_id)) if statement is not None else None
+    if event is None:
+        raise NotFound()
+    return event
 
 
 def count(db: Session, principal: ToolContext) -> int:
@@ -91,6 +142,54 @@ def category_codes(db: Session, ids: set[int]) -> dict[int, str]:
     if not ids:
         return {}
     return dict(db.execute(select(EventCategory.id, EventCategory.code).where(EventCategory.id.in_(ids))).all())
+
+
+def role_ids(event: Event, field: str) -> list[int]:
+    """Personen-IDs eines Rollenfelds (Reihenfolge wie gespeichert, ohne Doppelte und Fremdwerte)."""
+    return list(dict.fromkeys(int(value) for value in (getattr(event, field) or []) if isinstance(value, int) and not isinstance(value, bool)))
+
+
+def field_config(db: Session, tenant_id: int):
+    """Namen und Sichtbarkeit der Zusatzfelder (Einstellungen › Termine) des eigenen Mandanten."""
+    from app.schemas.event_field_config import EventFieldConfig
+
+    return EventFieldConfig.from_stored(db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == tenant_id)))
+
+
+def cycles(db: Session, events: list[Event]) -> dict[int, list[tuple[str, int]]]:
+    """Zyklen je Termin (Name der Zyklus-Einstellung, Jahr) - nur Zyklen des eigenen Mandanten."""
+    pairs = [(event.id, item.cycle_config_id, item.cycle_year) for event in events for item in (event.cycle_assignments or [])]
+    if not pairs:
+        return {}
+    tenant_ids = {event.tenant_id for event in events}
+    names = dict(db.execute(select(CycleConfig.id, CycleConfig.name).where(
+        CycleConfig.id.in_({config for _, config, _ in pairs}), CycleConfig.tenant_id.in_(tenant_ids))).all())
+    result: dict[int, list[tuple[str, int]]] = {}
+    for event_id, config_id, year in pairs:
+        if config_id in names:
+            result.setdefault(event_id, []).append((names[config_id], int(year)))
+    return result
+
+
+def attendance_rows(db: Session, principal: ToolContext, event: Event) -> list[tuple[int | None, str | None, str | None]]:
+    """Rückmeldung und Anwesenheit je Person (Personen-ID, rsvp, status) eines Termins mit
+    Anwesenheitserfassung - ohne «nicht mehr eingeladen», ohne Gründe, ohne erfassende Personen.
+    Der Aufrufer prüft den Lesenachweis «Anwesenheit führen»."""
+    if not event.attendance_enabled:
+        return []
+    return [tuple(row) for row in db.execute(
+        select(EventAttendance.participant_id, EventAttendance.rsvp, EventAttendance.status)
+        .where(EventAttendance.tenant_id == principal.tenant_id, EventAttendance.event_id == event.id,
+               EventAttendance.no_longer_invited.is_(False))
+        .order_by(EventAttendance.id.asc())
+    ).all()]
+
+
+def attendance_summary(db: Session, principal: ToolContext, event: Event):
+    """Zahlen zur Rückmeldung/Anwesenheit eines Termins (wie ``attendance_stats``)."""
+    from app.services import event_attendance_service
+
+    return event_attendance_service.summaries(db, principal.tenant_id, [event.id]).get(event.id) or event_attendance_service.Summary()
 
 
 def people_count(event: Event) -> int:

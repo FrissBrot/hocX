@@ -140,11 +140,12 @@ def test_events_filters_query_category_cancelled(db, areas):
     assert _call(db, plain, "events_list", {"category": "x y"}).reason == "invalid_arguments"
 
 
-def test_events_query_ignored_with_masking(db, areas):
+def test_events_query_with_masking_rejects_names_and_allows_topics(db, areas):
     _row, masked, _ = _connection(db, areas["anna"], {"events": {}})
-    data = _payload(_call(db, masked, "events_list", {"date_from": "2020-01-01", "query": "Anna"}))
-    # Suche im unmaskierten Titel verriete Namen: ignoriert, alle passenden Termine, Hinweis
-    assert "hinweis" in data and len(data["termine"]) >= 2
+    # 1.19 (QW2): Titelsuche über resolve_query wie todos_list - ein Name im Suchtext wird abgelehnt (kein Orakel)
+    assert _call(db, masked, "events_list", {"date_from": "2020-01-01", "query": "Anna"}).reason == "query_names"
+    data = _payload(_call(db, masked, "events_list", {"date_from": "2020-01-01", "query": "Sommerlager"}))
+    assert len(data["termine"]) == 1
     assert all("Anna" not in (item["titel"] or "") for item in data["termine"])
 
 

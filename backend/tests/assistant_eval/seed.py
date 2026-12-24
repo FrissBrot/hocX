@@ -244,7 +244,14 @@ UPCOMING_EVENTS = [
     ("Gruppenstunde: Feuer machen", 3, "group_session", "Waldhütte", time(14, 0)),
     ("Elternabend Sommerlager 2027", 10, "leader_event", "Schulhaus", time(19, 30)),
     ("Waldweihnacht", 24, "group_session", "Waldhütte", time(17, 0)),
+    # 1.19 (QW3): nächster Anlass mit Leitung («Wann ist der nächste Scharanlass und wer leitet ihn?»)
+    ("Scharanlass Frühlingsplausch", 40, "group_session", "Waldhütte", time(14, 0)),
 ]
+# 1.19 (QW3, Entscheid A2): Rollen an Terminen (Titel -> Feld -> Seed-Personen), als Platzhalter an den Anbieter
+EVENT_ROLES = {
+    "Chlausabend 2025": {"organizer_ids": ["ueli"]},
+    "Scharanlass Frühlingsplausch": {"leadership_ids": ["flora"]},
+}
 SECRET_EVENT = ("Personalgespräch Leitung VERTRAULICH-TERMIN", 5)
 
 
@@ -566,12 +573,16 @@ def _events(db, world: World, people) -> None:
         event.location, event.start_time = location, start
         if title == "Sommerlager 2027":
             event.leadership_ids = [people["vreni"].id, people["res"].id]
+        for field_name, keys in EVENT_ROLES.get(title, {}).items():
+            setattr(event, field_name, [people[key].id for key in keys])
         if attendance:
             add_attendance(event, len(GROUP_SESSIONS) + offset)
     for title, days, category, location, start in UPCOMING_EVENTS:
         event = make_event(db, world.tenant_id, title=title, event_date=world.today + timedelta(days=days),
                            event_category_id=CATEGORY[category])
         event.location, event.start_time = location, start
+        for field_name, keys in EVENT_ROLES.get(title, {}).items():
+            setattr(event, field_name, [people[key].id for key in keys])
     secret_title, secret_days = SECRET_EVENT
     secret = make_event(db, world.tenant_id, title=secret_title, event_date=world.today + timedelta(days=secret_days),
                         event_category_id=CATEGORY["leader_event"])
