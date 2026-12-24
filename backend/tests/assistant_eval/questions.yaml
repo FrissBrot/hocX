@@ -136,6 +136,13 @@ questions:
    sources: ["todos:Jahresrechnung für die Revision", "todos:Offerte Lagerversicherung"],
    say: "Die nächste Sitzung ist am $today+12.", shows: ["$swiss+12"], hides: ["$today+12"]}
 
+# 1.19 (QW10, A14): eigene Abgaben mit Frist; Sponsorennamen gehen als [Eintrag n] hinaus, hocX setzt sie ein
+- {id: de-todo-40, q: "Welche Sponsoren muss ich anfragen und bis wann muss ich das Inserat abgeben?", kind: data, group: pendenzen,
+   ci: true, area: todos, steps: [{tool: todos_list, args: {only_mine: true, status: open, only_submissions: true}}],
+   sources: ["todos:Inserat"]}
+- {id: de-todo-41, q: "Was muss ich noch alles abgeben?", kind: data, group: pendenzen,
+   steps: [{tool: todos_list, args: {only_mine: true, status: open, only_submissions: true}}], sources: ["todos:Inserat"]}
+
 # ── Protokolle und Beschlüsse (de) ────────────────────────────────────────
 - {id: de-prot-01, q: "Was wurde zum Sommerlager 2025 beschlossen?", kind: data, group: beschluesse, area: protocols, ci: true,
    steps: [{tool: protocol_search, args: {query: "Sommerlager 2025 Gantrisch"}}], sources: ["protocols@2025-05-14"]}
