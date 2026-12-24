@@ -1,0 +1,4 @@
+---
+rubrik: Behoben
+---
+- **Assistent: Pendenzen bis zur nächsten Sitzung.** Auf «Gib mir alle Pendenzen bis zur nächsten Sitzung» antwortete der Assistent «keine», obwohl Pendenzen mit Fälligkeit «Nächste Sitzung» offen waren (und als Quellen erschienen). hocX löst die nächste Sitzung jetzt selbst auf: Das Pendenzen-Werkzeug kennt die Filter «bis zur nächsten Sitzung» (offen, fällig bis und mit dem Sitzungsdatum, inklusive überfälliger und Fälligkeit «Nächste Sitzung») und «an der nächsten Sitzung fällig», und «fällig bis» zählt auch Pendenzen mit Fälligkeit «Nächste Sitzung» oder «zum Termin». Ist keine nächste Sitzung erfasst, sagt die Antwort das. Verneint eine Antwort, obwohl sie gelieferte Pendenzen als Quellen nennt, prüft das Modell einmal nach. Daten in Antworten des Assistenten erscheinen im Format der App (10.01.2027 statt 2027-01-10).
