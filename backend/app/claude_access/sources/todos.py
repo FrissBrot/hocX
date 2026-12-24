@@ -60,6 +60,8 @@ class ListArgs:
     until_next_session: bool = False
     at_next_session: bool = False
     next_session: date | None = None
+    # 1.19 (QW10): nur Pendenzen aus Abgaben (ein Abgabefeld je Termin/Listeneintrag und Person)
+    only_submissions: bool = False
 
     @property
     def by_due(self) -> bool:
@@ -121,6 +123,8 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
     )
     if filters.only_mine or args.only_mine:
         query = query.where(_mine(principal))
+    if args.only_submissions:
+        query = query.where(ProtocolTodo.submission_assignment_id.is_not(None))
     if filters.only_open and args.status == "done":
         # Verbindung zeigt nur offene: «erledigte» ergibt eine leere Liste, nicht die offenen
         return query.where(literal(False))
@@ -292,3 +296,25 @@ def assignee_names(row) -> list[str]:
     if names:
         return [str(name) for name in names if name]
     return [row.assigned_participant_name] if row.assigned_participant_name else []
+
+
+_SUBMISSION_KIND = {"list": "Listeneintrag", "events": "Termin", "manual": "Abgabe"}
+
+
+def submission_infos(db: Session, rows) -> dict[int, tuple[str, str]]:
+    """(Titel der Abgabe, Art des Anlasses) je Abgabe der gelieferten Pendenzen (1.19, QW10) - nur Abgaben des
+    Mandanten der Pendenz (die Pendenz ist schon sichtbar; der Titel steht ohnehin in ihrer Aufgabe)."""
+    from app.models.entities import SubmissionAssignment
+
+    keys = {(row.ProtocolTodo.tenant_id, row.ProtocolTodo.submission_assignment_id) for row in rows
+            if getattr(row.ProtocolTodo, "submission_assignment_id", None) is not None}
+    if not keys:
+        return {}
+    result: dict[int, tuple[str, str]] = {}
+    for tenant_id in {tenant for tenant, _ in keys}:
+        ids = [assignment_id for tenant, assignment_id in keys if tenant == tenant_id]
+        for row in db.execute(select(SubmissionAssignment.id, SubmissionAssignment.title, SubmissionAssignment.source_type)
+                              .where(SubmissionAssignment.tenant_id == tenant_id, SubmissionAssignment.id.in_(ids))):
+            result[row.id] = (row.title or "", _SUBMISSION_KIND.get(row.source_type, "Abgabe"))
+    return result
+

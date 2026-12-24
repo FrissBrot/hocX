@@ -554,6 +554,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                 <TodoAvatar person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} size="sm" />
                 {member.name ?? "?"}
               </span>
+              {member.element_label || member.occasion_title ? <span className="todo-v2-due-sub todo-collective-member-label">{member.element_label ?? member.occasion_title}</span> : null}
               {personal ? badges : null}
             </td>
             {personal ? null : <td>{badges}</td>}

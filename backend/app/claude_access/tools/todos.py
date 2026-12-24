@@ -34,6 +34,8 @@ class TodosListInput(BaseModel):
     # Nächste Sitzung (1.19): hocX löst die nächste Sitzung auf, das Modell rechnet kein Datum
     until_next_session: bool = False
     at_next_session: bool = False
+    # 1.19 (QW10): nur Pendenzen aus Abgaben («was muss ich abgeben»)
+    only_submissions: bool = False
     tag: TagText | None = None
     query: SearchText | None = None
     assignee: TagText | None = None
@@ -68,13 +70,28 @@ def _created_on(todo) -> date | None:
     return created.date() if created else None
 
 
-def _item(row, masker, words: list[str] | None = None, principal=None) -> dict:
+def _submission(todo, infos: dict[int, tuple[str, str]], due, text) -> dict | None:
+    """Abgabe als eigene Felder (1.19, QW10): Titel der Abgabe, Anlass (Listeneintrag oder Termin - Firmen- und
+    Sponsorennamen gehen als [Eintrag n] hinaus, Entscheid A14), Art und Frist. Die Aufgabe heisst
+    «<Abgabe>: <Anlass>» (``submission_service.sync_submission_todos``)."""
+    assignment_id = getattr(todo, "submission_assignment_id", None)
+    if assignment_id is None or assignment_id not in infos:
+        return None
+    title, kind = infos[assignment_id]
+    task = todo.task or ""
+    occasion = task[len(title) + 2:] if title and task.startswith(f"{title}: ") else None
+    return {"titel": text(title), "anlass": text(occasion), "art": kind, "frist": due.isoformat() if due else None}
+
+
+def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tuple[str, str]] | None = None,
+          principal=None) -> dict:
     todo = row.ProtocolTodo
     due = row.resolved_due_date or todo.due_date
 
     def text(value: str | None) -> str | None:
         return masker.mask(value) if masker is not None and value else value
 
+    submission = _submission(todo, submissions or {}, due, text)
     return {
         "id": str(todo.public_id),
         "aufgabe": text(todo.task),
@@ -87,6 +104,7 @@ def _item(row, masker, words: list[str] | None = None, principal=None) -> dict:
         "protokoll": {"nummer": row.protocol_number, "datum": row.protocol_date.isoformat() if row.protocol_date else None}
         if row.protocol_number else None,
         "abschnitt": text(row.block_title),
+        **({"abgabe": submission} if submission else {}),
         # Mit Textsuche: Auszug aus der Beschreibung, falls vorhanden (maskiert, dann gekürzt)
         **({"beschreibung": excerpt(todo.notes, words, masker=masker)} if words and todo.notes else {}),
         # Strukturierte Namen: mit Maskierung über die Personen-IDs als stabile Platzhalter («Person 1»,
@@ -118,7 +136,7 @@ def _item(row, masker, words: list[str] | None = None, principal=None) -> dict:
         "completed_within_days (erledigt in den letzten n Tagen) - hocX rechnet diese Zeiträume ab heute. "
         "until_next_session (offen und fällig bis und mit der nächsten Sitzung, inklusive überfälliger und Fälligkeit "
         "«nächste Sitzung»), at_next_session (offen mit Fälligkeit «nächste Sitzung»); naechste_sitzung nennt das Datum. "
-        "due_before gilt inklusive. "
+        "due_before gilt inklusive. only_submissions: nur Pendenzen aus Abgaben (Feld abgabe: Titel, Anlass, Frist). "
         "zahlen.insgesamt: Anzahl aller passenden Pendenzen (von hocX gezählt, auch über diese Seite hinaus). "
         "Mit cursor aus next_cursor weiterblättern."
     ),
@@ -131,7 +149,9 @@ def _item(row, masker, words: list[str] | None = None, principal=None) -> dict:
         "nächsten Sitzung» -> until_next_session=true; «an der nächsten Sitzung fällig» -> at_next_session=true (hocX kennt "
         "das Datum der Sitzung, nie zuerst events_list); «bis» ist immer inklusive; «meine» -> "
         "only_mine=true; erledigte -> status=done. Nach einer zuständigen Person (nur Platzhalter «[Person 3]»): assignee. "
-        "Für Anzahlen todo_stats nehmen."
+        "Eigene Aufgaben, Abgaben und Fristen («was muss ich bis wann erledigen/abgeben/anfragen», «welche Sponsoren muss "
+        "ich anfragen») -> only_mine=true, status=open, ohne query: Abgaben erscheinen hier als Pendenzen mit Feld abgabe "
+        "(titel, anlass, frist); nur Abgaben -> only_submissions=true. Für Anzahlen todo_stats nehmen."
     ),
 )
 def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
@@ -154,12 +174,13 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
                                 words=words, assignee_id=assignee_id, overdue=args.overdue,
                                 due_within_days=args.due_within_days, completed_within_days=args.completed_within_days,
                                 today=today, until_next_session=args.until_next_session, at_next_session=args.at_next_session,
-                                next_session=next_session)
+                                next_session=next_session, only_submissions=args.only_submissions)
     rows = source.list_todos(db, principal, list_args, offset=offset, limit=args.limit)
     masker = principal.masker(db) if masked else None
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort maskiert)
     locate = terms(args.query) + list(words) if args.query else None
-    items = [_item(row, masker, locate, principal) for row in rows]
+    submissions = source.submission_infos(db, rows)
+    items = [_item(row, masker, locate, submissions, principal) for row in rows]
     # Zähler zuerst (die Ausgabe wird am Ende gekürzt), gezählt von hocX mit denselben Filtern
     total = source.count(db, principal, list_args) if (offset or len(items) >= args.limit) else offset + len(items)
     data = {"zahlen": {"insgesamt": total}, "pendenzen": items, "namen_maskiert": masked,
