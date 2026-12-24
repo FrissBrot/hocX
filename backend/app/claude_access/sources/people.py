@@ -29,6 +29,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.claude_access.context import ToolContext
+from app.claude_access.policy import register_verifier
 from app.core.permissions import CATALOG, SCOPE_ALL, SCOPED_PERMISSIONS, P
 from app.core.swiss_date import swiss_today
 from app.models import AppUser, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
@@ -299,3 +300,24 @@ def accounts(db: Session, tenant_id: int) -> list[AppUser]:
     """Konten mit Login des Mandanten (Personen ohne Login haben keine Rechte in der App)."""
     return list(db.scalars(select(AppUser).where(AppUser.tenant_id == tenant_id, AppUser.login_enabled.is_(True))
                            .order_by(AppUser.id)))
+
+
+def verify_access(db: Session, ctx: ToolContext, ids) -> set:
+    """Nachprüfung der Personen, deren Zugriffe ``person_access``/``access_who`` ausgaben (Bereich «access»):
+    nur Konten des eigenen Mandanten, deren Rechte und Stufe die fragende Person heute selbst hat (Schutzregel 1).
+    Läuft bei der Ausgabe (``policy.emit``) und beim Öffnen eines Verlaufseintrags (``history.still_visible``):
+    hat die fragende Person seither Rechte verloren oder die Zielperson welche dazubekommen, gilt der Eintrag als
+    nicht mehr verfügbar."""
+    unique = list(dict.fromkeys(ids))
+    if not unique or viewer(ctx) is None:
+        return set()
+    people = dict(db.execute(select(AppUser.id, AppUser.public_id).where(
+        AppUser.tenant_id == ctx.tenant_id, AppUser.public_id.in_(unique))).all())
+    if not people:
+        return set()
+    rights = rights_of(db, list(people))
+    empty = Rights(permissions=frozenset(), assigned_only=frozenset(), max_classification=0, roles=[])
+    return {public_id for user_id, public_id in people.items() if manageable_rights(ctx, rights.get(user_id, empty))}
+
+
+register_verifier("access", verify_access)

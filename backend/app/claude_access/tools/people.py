@@ -116,7 +116,8 @@ def person_access(db, principal: ToolContext, args: PersonAccessInput) -> Output
     }
     if not args.area:
         data["hinweis"] = "Aufgeführt sind nur Bereiche, die die Person sehen darf."
-    return Output(data=data, area="access")
+    # Zielperson als Objekt (1.19, Review #671): Nachprüfung der Schutzregel 1 bei der Ausgabe und beim Öffnen im Verlauf
+    return Output(data=data, area="access", items=[("access", person.public_id)])
 
 
 class AccessWhoInput(BaseModel):
@@ -146,11 +147,14 @@ def access_who(db, principal: ToolContext, args: AccessWhoInput) -> Output:
     hidden = len(every) - len(rows)
     rights = all_rights
     people = []
+    shown_ids: list[int] = []
     for person in rows:
         konto = source.account(person)
         decision = source.decide(principal, rights[person.id], konto["kann_sich_anmelden"], rule, permission,
                                  write=args.action == "edit")
         if decision["erlaubt"]:
+            if len(people) < source.WHO_LIMIT:
+                shown_ids.append(person.id)
             people.append({"person": source.label(db, principal, person.id),
                            "rollen": [name for _id, name, perms in rights[person.id].roles if permission.value in perms],
                            **({"reichweite": decision["reichweite"]} if "reichweite" in decision else {})})
@@ -167,4 +171,6 @@ def access_who(db, principal: ToolContext, args: AccessWhoInput) -> Output:
     }
     if rule.note:
         data["bereich_hinweis"] = rule.note
-    return Output(data=data, area="access")
+    # Aufgeführte Personen als Objekte (Schutzregel 1 beim Öffnen im Verlauf erneut geprüft)
+    listed = [person for person in rows if any(person.id == shown for shown in shown_ids)]
+    return Output(data=data, area="access", items=[("access", person.public_id) for person in listed])
