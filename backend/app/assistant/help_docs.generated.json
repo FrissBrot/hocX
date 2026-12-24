@@ -439,7 +439,7 @@
    "anchor": "berechtigungen",
    "page_title": "KI-Assistent",
    "heading": "Warum sehe ich etwas nicht?",
-   "text": "Fehlt dir für eine Seite ein Recht oder ist eine Funktion nicht im Abo, zeigt der Assistent die\nKarte Darum siehst du das nicht: welches Recht bzw. welche Funktion fehlt und wer helfen\nkann (Admins eurer Organisation). Rechte vergibt ein Admin unter Einstellungen › Zugriff\n(siehe Rollen und Rechte).",
+   "text": "Fehlt dir für eine Seite ein Recht oder ist eine Funktion nicht im Abo, zeigt der Assistent die\nKarte Darum siehst du das nicht: welches Recht bzw. welche Funktion fehlt und wer helfen\nkann (Admins eurer Organisation). Rechte vergibt ein Admin unter Einstellungen › Zugriff\n(siehe Rollen und Rechte). Die Karte erscheint nur, wenn du nach deinem eigenen\nZugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über andere Personen.",
    "part": 0
   },
   {
@@ -448,11 +448,29 @@
    "anchor": "themen",
    "page_title": "KI-Assistent",
    "heading": "Was der Assistent beantwortet",
-   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten.",
+   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten\n stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (und umgekehrt: findet er in den\n Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am\n Schluss mit Quelle gibt.",
    "part": 0
   },
   {
-   "id": "assistent#daten#8",
+   "id": "assistent#das-kann-ich#8",
+   "page": "benutzer/assistent/",
+   "anchor": "das-kann-ich",
+   "page_title": "KI-Assistent",
+   "heading": "Das kann ich",
+   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
+   "part": 0
+  },
+  {
+   "id": "assistent#beispiele#9",
+   "page": "benutzer/assistent/",
+   "anchor": "beispiele",
+   "page_title": "KI-Assistent",
+   "heading": "Beispielfragen",
+   "text": "Im Startbildschirm stehen Beispielfragen zur Seite, auf der du bist, zum Beispiel:\n- Protokolle: «Fasse die letzte Sitzung zusammen.», «Was wurde zum Jahresbeitrag beschlossen?»\n- Pendenzen: «Was muss ich bis wann erledigen?», «Welche Pendenzen sind überfällig?»\n- Termine: «Wann ist der nächste Anlass und wer leitet ihn?», «Wer hat den letzten Anlass organisiert?»\n- Dateien: «Was steht im Reglement zur Nachtruhe?», «Welche Dokumente wurden diese Woche hochgeladen?»\n- Listen: «Welche Listen gibt es?», «Wer ist für das Material verantwortlich?»",
+   "part": 0
+  },
+  {
+   "id": "assistent#daten#10",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -461,34 +479,52 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#9",
-   "page": "benutzer/assistent/",
-   "anchor": "daten",
-   "page_title": "KI-Assistent",
-   "heading": "Fragen zu euren Daten",
-   "text": "llen der letzten\n Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» Er sucht dabei nur in\n dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als\n Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –\n im Bereich Dateien zuerst dort.\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Ähnliche Wörter: In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch\n nach dem Wortstamm und nach Synonymen – aus dem Grundstock der hocX-Suche und aus eurer eigenen Liste unter\n Einstellungen › Suche & Synonyme. So findet «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen\n «Pachtvertrag».\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assisten",
-   "part": 1
-  },
-  {
-   "id": "assistent#daten#10",
-   "page": "benutzer/assistent/",
-   "anchor": "daten",
-   "page_title": "KI-Assistent",
-   "heading": "Fragen zu euren Daten",
-   "text": "t sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher: Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seit",
-   "part": 2
-  },
-  {
    "id": "assistent#daten#11",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "e.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape entfernt die Markierung. Findet hocX den Satz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "llen der letzten\n Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter Gesucht in\n (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie die nicht durchsuchten Bereiche mit Grund\n (siehe Das kann ich). Er sucht dabei nur in\n dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als\n Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –\n im Bereich Dateien zuerst dort.\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Ähnliche Wörter: In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch\n nach dem Wortstamm und nach Synonymen – aus dem Grundstock der hocX-Suche und aus eurer eigenen Liste unter\n Einstellungen › Suche & Synonyme. So finde",
+   "part": 1
+  },
+  {
+   "id": "assistent#daten#12",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "t «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen\n «Pachtvertrag».\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher versuchen: Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle ",
+   "part": 2
+  },
+  {
+   "id": "assistent#daten#13",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seite.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape entfernt die Markierung. Findet hocX den Satz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen n",
    "part": 3
   },
   {
-   "id": "assistent#finanzzahlen#12",
+   "id": "assistent#daten#14",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "icht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "part": 4
+  },
+  {
+   "id": "assistent#personen#15",
+   "page": "benutzer/assistent/",
+   "anchor": "personen",
+   "page_title": "KI-Assistent",
+   "heading": "Personen und Zugriffe",
+   "text": "Fragen wie «Wann ist [Name] ausgetreten?», «Ist [Name] noch Mitglied?» oder «In welcher Gruppe ist\n[Name]?» beantwortet der Assistent aus den Angaben der Person (Mitglied ja/nein, Eintritt, Austritt,\nFunktionen und Gruppen aus den Listen) – wenn du das Recht «Mitglieder ansehen» hast. Kontaktdaten,\nE-Mail und Geburtsdatum liest er dabei nie; Rollen nennt er nur, wenn du Mitglieder oder Logins verwaltest.\nFragen wie «Kann [Name] die Finanzen sehen?», «Was darf [Name]?» oder «Wer kann Protokolle\nbearbeiten?» beantwortet er nur für Personen, die unter Zugriff Logins und Rollen verwalten\n(Recht «Benutzer & Rollen verwalten», mit zweitem Faktor angemeldet). Die Antwort nennt die Rollen der Person und je\nBereich, ob sie ihn sehen bzw. bearbeiten darf, mit Grund: Recht aus einer Rolle, Funktion nicht im Abo,\nKonto ohne Login, deaktiviert oder ausgetreten. Finanzrechte gelten für alle Bücher der Organisation.\nKonten mit Rechten, die du selbst nicht hast, erscheinen nicht (wie bei Ansehen als …). Jede solche\nAbfrage steht im Verlauf der Organisation. Allen anderen antwortet der Assistent mit einem festen\nHinweis, dass nur die Admins das sehen.",
+   "part": 0
+  },
+  {
+   "id": "assistent#finanzzahlen#16",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -497,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#termine-daten#13",
+   "id": "assistent#termine-daten#17",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -506,7 +542,16 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#14",
+   "id": "assistent#meine-aufgaben#18",
+   "page": "benutzer/assistent/",
+   "anchor": "meine-aufgaben",
+   "page_title": "KI-Assistent",
+   "heading": "Meine Aufgaben und Abgaben",
+   "text": "Fragen wie «Was muss ich bis wann erledigen?», «Was muss ich noch abgeben?» oder «Welche Sponsoren muss ich\nanfragen und bis wann muss ich das Inserat abgeben?» beantwortet der Assistent aus deinen offenen Pendenzen.\nAbgabefelder erscheinen dort wie in der Pendenzenliste als eigene Pendenz je Anlass (Termin oder Listeneintrag);\nder Assistent kennt dazu den Titel der Abgabe, den Anlass und die Frist. Namen von Firmen und Sponsoren aus\nListen, für die eine Abgabe läuft, gehen wie Personennamen nur als Platzhalter an den KI-Anbieter (siehe\nDatenschutz).",
+   "part": 0
+  },
+  {
+   "id": "assistent#vertraulich#19",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -515,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#15",
+   "id": "assistent#import#20",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -524,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#16",
+   "id": "assistent#import#21",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -533,7 +578,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#17",
+   "id": "assistent#einschalten#22",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -542,7 +587,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#18",
+   "id": "assistent#einschalten#23",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -551,7 +596,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#19",
+   "id": "assistent#kontingent#24",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -560,7 +605,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#20",
+   "id": "assistent#pakete#25",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -569,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#21",
+   "id": "assistent#pakete#26",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -578,7 +623,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#22",
+   "id": "assistent#monatsgrenze#27",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -587,30 +632,30 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#23",
+   "id": "assistent#datenschutz#28",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "- Nur Hilfe (Fragen zu euren Daten aus): An den Anbieter gehen nur die Frage (pseudonymisiert,\n siehe unten), der Bereich der Seite (z. B. «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe.\n Keine Namen, keine Inhalte eurer Organisation, keine Kennung von Person oder Organisation.\n- Mit Fragen zu euren Daten: Zusätzlich gehen Auszüge aus den Inhalten, die der Assistent für die\n Frage nachliest (Titel, Datum, Status, Textauszüge, Zahlen), an den Anbieter – nur was die fragende\n Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer\n pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.\n- Pseudonymisierung (immer an): Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen\n (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, E-Mail-Adressen,\n Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und\n AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, ",
+   "text": "- Nur Hilfe (Fragen zu euren Daten aus): An den Anbieter gehen nur die Frage (pseudonymisiert,\n siehe unten), der Bereich der Seite (z. B. «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe.\n Keine Namen, keine Inhalte eurer Organisation, keine Kennung von Person oder Organisation.\n- Mit Fragen zu euren Daten: Zusätzlich gehen Auszüge aus den Inhalten, die der Assistent für die\n Frage nachliest (Titel, Datum, Status, Textauszüge, Zahlen), an den Anbieter – nur was die fragende\n Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer\n pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.\n- Pseudonymisierung (immer an): Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen\n (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, die Einträge von\n Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), E-Mail-Adressen,\n Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und\n AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie ",
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#24",
+   "id": "assistent#datenschutz#29",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich",
+   "text": "nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verla",
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#25",
+   "id": "assistent#datenschutz#30",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "text": "uf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
    "part": 2
   },
   {
@@ -5119,7 +5164,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz ablesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abg",
+   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz ablesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pende",
    "part": 0
   },
   {
@@ -5128,7 +5173,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "aben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der\nSammelpendenz über das Aktionen-Menü einer Person mit Erinnern oder alle auf einmal mit Alle\nOffenen erinnern, bei einer gewöhnli",
+   "text": "nz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Perso",
    "part": 1
   },
   {
@@ -5137,7 +5182,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "chen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "text": "nen von Hand: in der\nSammelpendenz über das Aktionen-Menü einer Person mit Erinnern oder alle auf einmal mit Alle\nOffenen erinnern, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
    "part": 2
   },
   {
