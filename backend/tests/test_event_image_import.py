@@ -199,3 +199,27 @@ def test_route_rate_limit_per_person(db, monkeypatch):
     with pytest.raises(HTTPException) as caught:
         asyncio.run(routes._analyze_free_events_image_impl(file=_upload(fx.png(Image.new("L", (10, 10), 255)), "a.png"), answers="", db=db, user=user))
     assert caught.value.status_code == 429 and any(key.startswith("event-image-import:") for key in calls)
+
+
+def test_security_review_hardening():
+    # Dateiname ohne Namen ist kein Serverfehler (Typ kommt aus dem Inhalt)
+    assert ei.image_mime(b"%PDF-1.4\n%\xe2\xe3\n", "/") in (None, "application/pdf")
+    assert ei.image_mime(b"%PDF-1.4\n", ".") in (None, "application/pdf")
+    # Überlappung zweier Zeilen über sortierte Intervalle
+    row = lambda *spans: ocr_layout.Row(page=1, words=[ocr_layout.Word(1, 1, 1, 1, left, 0, right - left, 10, 90, "x") for left, right in spans])  # noqa: E731
+    assert ocr_layout._overlap_horizontally(row((0, 10), (50, 60)), row((20, 40))) is False
+    assert ocr_layout._overlap_horizontally(row((0, 10), (50, 60)), row((55, 70))) is True
+    assert ocr_layout._overlap_horizontally(row((0, 100)), row((20, 40))) is True
+    assert ocr_layout.MAX_WORDS <= 5000
+
+
+@needs_ocr
+def test_huge_pdf_page_is_rendered_with_capped_size():
+    """Seite von rund 5 m Kantenlänge: gerastert wird höchstens PDF_MAX_EDGE Pixel, schnell und ohne Fehler."""
+    import time as clock
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (400, 400), "white").save(buffer, format="PDF", resolution=2)
+    started = clock.monotonic()
+    reading = ei.read(buffer.getvalue(), "riesig.pdf")
+    assert reading.layout.grid == [] and clock.monotonic() - started < 20

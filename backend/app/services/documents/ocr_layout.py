@@ -25,7 +25,8 @@ LOW_ROW_CONFIDENCE = 70
 LOW_WORD_CONFIDENCE = 45
 # Ab diesem Anteil Zeilen mit mehreren Zellen gilt das Bild als Tabelle
 TABLE_ROW_SHARE = 0.4
-MAX_WORDS = 20_000
+# Genug für 150 Zeilen einer Liste; begrenzt die Rechnung im Webprozess (Security-Review I3)
+MAX_WORDS = 5000
 MAX_COLUMNS = 12
 
 
@@ -119,23 +120,36 @@ def _rows(words: list[Word]) -> list[Row]:
         return []
     typical = statistics.median(row.height for row in rows) or 1
     merged: list[Row] = []
+    # Mittelpunkt der zuletzt gebildeten Zeile laufend nachgeführt (Summe, Anzahl) statt neu berechnet
+    center_sum, center_count = 0.0, 0
     for row in rows:
         target = merged[-1] if merged else None
+        row_center = row.center_y
         if (
             target is not None and target.page == row.page
-            and abs(target.center_y - row.center_y) < 0.55 * typical
+            and abs(center_sum / center_count - row_center) < 0.55 * typical
             and not _overlap_horizontally(target, row)
         ):
             target.words.extend(row.words)
+            center_sum += sum(word.center_y for word in row.words)
+            center_count += len(row.words)
         else:
             merged.append(Row(page=row.page, words=list(row.words)))
+            center_sum, center_count = sum(word.center_y for word in row.words), len(row.words)
     for row in merged:
         row.words.sort(key=lambda word: word.left)
     return merged
 
 
 def _overlap_horizontally(first: Row, second: Row) -> bool:
-    return any(a.left < b.right and b.left < a.right for a in first.words for b in second.words)
+    """Überlappen sich die Wörter zweier Zeilen waagrecht? Über sortierte Intervalle (n log n)."""
+    intervals = sorted([(word.left, word.right, 0) for word in first.words] + [(word.left, word.right, 1) for word in second.words])
+    reach = {0: -1, 1: -1}
+    for left, right, side in intervals:
+        if left < reach[1 - side]:
+            return True
+        reach[side] = max(reach[side], right)
+    return False
 
 
 def _cells(row: Row, gap: float) -> list[tuple[int, list[Word]]]:

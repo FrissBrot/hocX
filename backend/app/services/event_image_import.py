@@ -18,11 +18,13 @@ Wie die Beleg-OCR (``finance_receipt_ocr``): dieser Weg läuft inline im Webproz
 from __future__ import annotations
 
 import json
+import logging
 import re
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from app.services.documents import landlock, ocr, ocr_layout, sandbox
 
@@ -33,11 +35,19 @@ MAX_IMAGE_ROWS = 150
 # Weniger Wörter: «Ich konnte nur wenig lesen»
 FEW_WORDS = 12
 TIMEOUT_SECONDS = 25.0
+# Gesamtbudget je Anfrage über alle Kindprozesse (Security-Review I3): belegt einen Slot höchstens so lange
+TOTAL_BUDGET_SECONDS = 40.0
 MEMORY_BYTES = 768 * 1024 * 1024
+# Zwischendateien (gerasterte Seiten, aufbereitete Bilder) je Kindprozess
+FILE_SIZE_BYTES = 64 * 1024 * 1024
+# Längste Kante gerasterter PDF-Seiten (wie die Bildaufbereitung)
+PDF_MAX_EDGE = 4000
+MAX_META_BYTES = 64 * 1024
 MAX_CONCURRENT = 2
 _SLOT_WAIT_SECONDS = 2.0
 _TSV_CAPTURE = sandbox.CaptureLimits(stdout_bytes=4 * 1024 * 1024, stderr_bytes=8 * 1024)
 _slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+_logger = logging.getLogger(__name__)
 _IMAGE_SUFFIX = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/heic": ".heic", "image/heif": ".heif"}
 
 
@@ -72,7 +82,8 @@ def image_mime(content: bytes, filename: str | None) -> str | None:
     from app.services.upload_pipeline import _sniff_document_mime, _sniff_image_mime
 
     if content.startswith(b"%PDF-"):
-        mime = _sniff_document_mime(content, PurePosixPath(filename or "liste.pdf").with_suffix(".pdf").name)
+        # Der Typ kommt aus dem Inhalt; der Dateiname der Person spielt keine Rolle (Security-Review I3)
+        mime = _sniff_document_mime(content, "liste.pdf")
         return mime if mime == "application/pdf" else None
     mime = _sniff_image_mime(content)
     return mime if mime in _IMAGE_SUFFIX else None
@@ -86,58 +97,84 @@ def available() -> bool:
     return ocr.ocr_available() and landlock.available()
 
 
-def _limits() -> sandbox.Limits:
-    return sandbox.Limits(timeout_seconds=TIMEOUT_SECONDS, memory_bytes=MEMORY_BYTES)
+class _Budget:
+    """Restzeit der Anfrage: jeder Kindprozess bekommt höchstens die Restzeit als Zeitlimit."""
+
+    def __init__(self) -> None:
+        self.deadline = time.monotonic() + TOTAL_BUDGET_SECONDS
+
+    def limits(self) -> sandbox.Limits:
+        remaining = self.deadline - time.monotonic()
+        if remaining < 1:
+            raise sandbox.SandboxTimeout("budget")
+        return sandbox.Limits(timeout_seconds=min(TIMEOUT_SECONDS, remaining), memory_bytes=MEMORY_BYTES, file_size_bytes=FILE_SIZE_BYTES)
 
 
-def _tsv(image: Path, *, work_dir: Path, languages: str) -> str:
+def _tsv(image: Path, *, work_dir: Path, languages: str, budget: _Budget) -> str:
     result = sandbox.run(
         ["tesseract", str(image), "stdout", "-l", languages, "--psm", "6", "tsv"],
-        work_dir=work_dir, limits=_limits(), capture=_TSV_CAPTURE, confine=sandbox.TOOL_CONFINEMENT,
+        work_dir=work_dir, limits=budget.limits(), capture=_TSV_CAPTURE, confine=sandbox.TOOL_CONFINEMENT,
     )
     return result.stdout.decode("utf-8", "replace")
 
 
-def _read_image(data: bytes, mime: str, *, work_dir: Path, languages: str) -> tuple[list[ocr_layout.Word], bool]:
+def _read_image(data: bytes, mime: str, *, work_dir: Path, languages: str, budget: _Budget) -> tuple[list[ocr_layout.Word], bool]:
     source = work_dir / f"input{_IMAGE_SUFFIX[mime]}"
     source.write_bytes(data)
     mode_file = work_dir / "crop-mode.json"
     mode_file.write_text(json.dumps("auto"), encoding="utf-8")
     sandbox.run(
         sandbox.python_entry_args("prepare-image", str(source), str(work_dir), str(mode_file)),
-        work_dir=work_dir, limits=_limits(), capture=sandbox.CaptureLimits(stdout_bytes=1024, stderr_bytes=8 * 1024),
+        work_dir=work_dir, limits=budget.limits(), capture=sandbox.CaptureLimits(stdout_bytes=1024, stderr_bytes=8 * 1024),
         confine=sandbox.PARSER_CONFINEMENT,
     )
     source.unlink(missing_ok=True)
-    meta = json.loads((work_dir / "crop.json").read_text(encoding="utf-8"))
+    meta_file = work_dir / "crop.json"
+    # Ausgabe des Kindprozesses nur begrenzt und geprüft übernehmen (Verteidigung in der Tiefe)
+    meta = json.loads(meta_file.read_text(encoding="utf-8")) if meta_file.stat().st_size <= MAX_META_BYTES else {}
+    if not isinstance(meta, dict):
+        meta = {}
     cropped = work_dir / "cropped.png"
     target = cropped if cropped.exists() else work_dir / "prepared.png"
-    words = ocr_layout.parse_tsv(_tsv(target, work_dir=work_dir, languages=languages))
+    words = ocr_layout.parse_tsv(_tsv(target, work_dir=work_dir, languages=languages, budget=budget))
     if cropped.exists() and len(words) < FEW_WORDS:
         # Zuschnitt hat vermutlich den falschen Rand gefunden: ganzes Bild versuchen
-        whole = ocr_layout.parse_tsv(_tsv(work_dir / "prepared.png", work_dir=work_dir, languages=languages))
+        whole = ocr_layout.parse_tsv(_tsv(work_dir / "prepared.png", work_dir=work_dir, languages=languages, budget=budget))
         if len(whole) > len(words):
             return whole, False
     return words, bool(meta.get("applied"))
 
 
-def _read_pdf(data: bytes, *, work_dir: Path, languages: str) -> tuple[list[ocr_layout.Word], int]:
+def _read_pdf(data: bytes, *, work_dir: Path, languages: str, budget: _Budget) -> tuple[list[ocr_layout.Word], int]:
     source = work_dir / "input.pdf"
     source.write_bytes(data)
     pages_dir = work_dir / "pages"
     pages_dir.mkdir(exist_ok=True)
-    # Eine Seite mehr rendern als erlaubt: so ist «zu viele Seiten» erkennbar, ohne alle zu rastern
+    # Seitenzahl und -grösse zuerst (pdfinfo, ohne zu rastern): zu viele Seiten ablehnen, die Auflösung so
+    # wählen, dass die längste Kante höchstens PDF_MAX_EDGE Pixel hat (riesige Seiten, Security-Review I3)
+    info = sandbox.run(
+        ["pdfinfo", "-f", "1", "-l", str(MAX_PDF_PAGES), str(source)],
+        work_dir=work_dir, limits=budget.limits(), capture=sandbox.CaptureLimits(stdout_bytes=64 * 1024, stderr_bytes=8 * 1024),
+        confine=sandbox.TOOL_CONFINEMENT,
+    ).stdout.decode("utf-8", "replace")
+    page_count = re.search(r"^Pages:\s+(\d+)", info, re.MULTILINE)
+    if page_count is not None and int(page_count.group(1)) > MAX_PDF_PAGES:
+        raise ImageImportError("free_import_pdf_too_many_pages", max=MAX_PDF_PAGES)
+    sizes = [max(float(width), float(height)) for width, height in re.findall(r"size:\s+([\d.]+) x ([\d.]+) pts", info)]
+    longest = max(sizes, default=842.0)
+    dpi = max(30, min(ocr.RENDER_DPI, int(PDF_MAX_EDGE * 72 / longest))) if longest > 0 else ocr.RENDER_DPI
     sandbox.run(
-        ["pdftoppm", "-r", str(ocr.RENDER_DPI), "-gray", "-f", "1", "-l", str(MAX_PDF_PAGES + 1), str(source), str(pages_dir / "page")],
-        work_dir=work_dir, limits=_limits(), capture=sandbox.CaptureLimits(stdout_bytes=1024, stderr_bytes=8 * 1024),
+        ["pdftoppm", "-r", str(dpi), "-gray", "-f", "1", "-l", str(MAX_PDF_PAGES + 1), str(source), str(pages_dir / "page")],
+        work_dir=work_dir, limits=budget.limits(), capture=sandbox.CaptureLimits(stdout_bytes=1024, stderr_bytes=8 * 1024),
         confine=sandbox.TOOL_CONFINEMENT,
     )
-    pages = sorted(pages_dir.glob("page-*.pgm"), key=lambda path: int(re.search(r"-(\d+)\.pgm$", path.name).group(1)))
+    numbered = [(match, path) for path in pages_dir.iterdir() if (match := re.fullmatch(r"page-(\d+)\.pgm", path.name))]
+    pages = [path for _match, path in sorted(numbered, key=lambda item: int(item[0].group(1)))]
     if len(pages) > MAX_PDF_PAGES:
         raise ImageImportError("free_import_pdf_too_many_pages", max=MAX_PDF_PAGES)
     words: list[ocr_layout.Word] = []
     for index, page in enumerate(pages):
-        words += ocr_layout.parse_tsv(_tsv(page, work_dir=work_dir, languages=languages), page_offset=index * 1000)
+        words += ocr_layout.parse_tsv(_tsv(page, work_dir=work_dir, languages=languages, budget=budget), page_offset=index * 1000)
         page.unlink(missing_ok=True)
     return words, len(pages)
 
@@ -160,23 +197,27 @@ def read(data: bytes, filename: str | None) -> ImageReading:
         raise ImageImportError("free_import_ocr_busy", status_code=503)
     try:
         languages = ocr._languages()
+        budget = _Budget()
         with tempfile.TemporaryDirectory(prefix="hocx-event-image-") as tmp:
             work_dir = Path(tmp)
             try:
                 if mime == "application/pdf":
-                    words, pages = _read_pdf(data, work_dir=work_dir, languages=languages)
+                    words, pages = _read_pdf(data, work_dir=work_dir, languages=languages, budget=budget)
                     cropped = False
                 else:
-                    words, cropped = _read_image(data, mime, work_dir=work_dir, languages=languages)
+                    words, cropped = _read_image(data, mime, work_dir=work_dir, languages=languages, budget=budget)
                     pages = 1
-            except (sandbox.SandboxError, OSError, ValueError) as exc:
-                if isinstance(exc, ImageImportError):
-                    raise
-                # Unlesbar, Pixelbombe (Speicher-rlimit), Zeitlimit: nichts erkannt, kein Serverfehler
+            except ImageImportError:
+                raise
+            except (sandbox.SandboxError, OSError, ValueError, RecursionError, AttributeError, TypeError) as exc:
+                # Unlesbar, Pixelbombe (Speicher-rlimit), Zeitlimit: nichts erkannt, kein Serverfehler. Nur die
+                # Art des Fehlers protokollieren, nie Inhalte (dauerhafte Ausfälle bleiben so sichtbar).
+                _logger.warning("Bild-Import: Texterkennung ohne Ergebnis (%s)", type(exc).__name__)
                 words, pages, cropped = [], 1, False
+        # Zeilen/Spalten noch im Slot bilden (begrenzte Nebenläufigkeit auch für diese Rechnung)
+        layout = ocr_layout.build_layout(words)
     finally:
         _slots.release()
-    layout = ocr_layout.build_layout(words)
     if len(layout.grid) > MAX_IMAGE_ROWS:
         raise ImageImportError("free_import_image_too_many_rows", max=MAX_IMAGE_ROWS)
     return ImageReading(layout=layout, pages=pages, cropped=cropped)
