@@ -21,7 +21,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import {
-  ASSISTANT_API, ASSISTANT_STAGES, type AdminAssistantOverview, type AdminAssistantTenantPackage, type AssistantCheckState, type AssistantCreditPackage,
+  ASSISTANT_API, ASSISTANT_FEEDBACK_REASONS, ASSISTANT_STAGES, type AdminAssistantOverview, type AdminAssistantTenantPackage, type AssistantCheckState, type AssistantCreditPackage,
   type AssistantStage,
 } from "@/lib/assistant/api";
 import { CHART_COLORS } from "@/lib/constants/chart-colors";
@@ -544,6 +544,33 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           <tr key={outcome}>
             <td>{t(`stats.outcome.${outcome}`)}</td>
             <td className="num num-end">{n(overview.outcomes_30d[outcome] ?? 0)}</td>
+          </tr>
+        ))}
+      </DataTable>
+      {/* 1.19 (QW6): Rückmeldungen je Pfad, Ergebnis und Stufe mit festen Gründen (nur Zahlen) */}
+      <DataToolbar title={t("stats.feedbackBy")} description={t("stats.feedbackByHint")} />
+      <DataTable
+        density="compact"
+        columns={[
+          t("stats.feedbackPath"), t("stats.outcomes"), t("stats.feedbackStage"),
+          { key: "q", label: t("stats.questions"), numeric: true }, { key: "up", label: t("stats.feedbackUp"), numeric: true },
+          { key: "down", label: t("stats.feedbackDown"), numeric: true }, t("stats.feedbackReasons"),
+        ]}
+        emptyMessage={t("stats.empty")}
+      >
+        {(overview.feedback_by_30d ?? []).map((row) => (
+          <tr key={`${row.path}-${row.outcome}-${row.stage}`}>
+            <td><code>{row.path}</code></td>
+            <td>{OUTCOMES.some((outcome) => outcome === row.outcome) ? t(`stats.outcome.${row.outcome}`) : <code>{row.outcome}</code>}</td>
+            <td>{row.stage === "none" ? "–" : row.stage}</td>
+            <td className="num num-end">{n(row.questions)}</td>
+            <td className="num num-end">{n(row.up)}</td>
+            <td className="num num-end">{n(row.down)}</td>
+            <td>
+              {ASSISTANT_FEEDBACK_REASONS.filter((reason) => row.reasons[reason] > 0)
+                .map((reason) => t("stats.feedbackReasonCount", { reason: t(`stats.feedbackReason.${reason}`), count: row.reasons[reason] }))
+                .join(" · ") || "–"}
+            </td>
           </tr>
         ))}
       </DataTable>

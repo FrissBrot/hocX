@@ -160,6 +160,8 @@ class AssistantQuestion(Base):
     credits: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     feedback: Mapped[int | None] = mapped_column(SmallInteger)
+    # 1.19 (QW6): fester Grund-Code zu Daumen runter (``service.FEEDBACK_REASONS``), nie Freitext
+    feedback_reason: Mapped[str | None] = mapped_column(Text)
     error_code: Mapped[str | None] = mapped_column(Text)
     # A2 (1620): Stufe, Werkzeugaufrufe, vertraulich bestätigt, gesendete Platzhalter je Typ (nur Zahlen)
     stage: Mapped[str | None] = mapped_column(Text)
