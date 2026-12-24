@@ -203,7 +203,8 @@ export function markScope(doc: Document, mark: Pick<SourceMark, "block" | "eleme
  * Markiert die Stelle in `scope`. `allowSection`: ohne gefundenen Ausschnitt den Abschnitt selbst markieren
  * (nur wenn der Abschnitt eine echte Stelle ist - Block/Traktandum, nicht die ganze Seite).
  */
-export function applySourceMark(scope: HTMLElement, quote: string | null, { allowSection }: { allowSection: boolean }): MarkResult {
+export function applySourceMark(scope: HTMLElement, quote: string | null,
+  { allowSection, preciseScope = false }: { allowSection: boolean; preciseScope?: boolean }): MarkResult {
   const cleanups: (() => void)[] = [];
   const clear = () => {
     while (cleanups.length) cleanups.pop()?.();
@@ -220,7 +221,8 @@ export function applySourceMark(scope: HTMLElement, quote: string | null, { allo
       cleanups.push(() => registry.delete(HIGHLIGHT));
     }
     const start = range.startContainer.parentElement;
-    target = allowSection ? scope : start?.closest<HTMLElement>("li, tr, p, td, dd, h1, h2, h3, h4, label, article, section, [role='row'], div") ?? start;
+    // Block/Traktandum bekannt: der ganze Abschnitt ist die Stelle (Rahmen, Fokus), der Satz ist hervorgehoben
+    target = allowSection || preciseScope ? scope : start?.closest<HTMLElement>("li, tr, p, td, dd, h1, h2, h3, h4, label, article, section, [role='row'], div") ?? start;
   } else if (quote) {
     const field = inputWithQuote(scope.ownerDocument.body, quote);
     if (field) {

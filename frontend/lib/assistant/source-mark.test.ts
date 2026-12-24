@@ -37,7 +37,7 @@ describe("Fundstelle auf hocX-Seiten (1.19)", () => {
   it("markiert den Block, setzt den Fokus und Escape entfernt die Markierung", () => {
     document.body.innerHTML = `<main><section data-block-id="${BLOCK}"><p>Kassierin ist Lea.</p></section></main>`;
     const scope = markScope(document, { block: BLOCK, element: null })!;
-    const result = applySourceMark(scope, "Kassierin ist Lea", { allowSection: true });
+    const result = applySourceMark(scope, "Kassierin ist Lea", { allowSection: false, preciseScope: true });
     expect(result.found).toBe("quote");
     expect(scope.classList.contains("source-mark-target")).toBe(true);
     expect(document.activeElement).toBe(scope);

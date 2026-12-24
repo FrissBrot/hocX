@@ -47,7 +47,7 @@ export function SourceMarkLayer() {
       const waited = Date.now() - started;
       const precise = Boolean(mark.block || mark.element);
       if (scope) {
-        const result = applySourceMark(scope, mark.quote, { allowSection: precise && (waited >= QUOTE_WAIT_MS || !mark.quote) });
+        const result = applySourceMark(scope, mark.quote, { allowSection: precise && (waited >= QUOTE_WAIT_MS || !mark.quote), preciseScope: precise });
         if (result.found !== "none" || waited >= GIVE_UP_MS) {
           clearSourceMark();
           active.current?.clear();
