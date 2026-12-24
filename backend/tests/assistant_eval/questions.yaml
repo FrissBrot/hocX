@@ -125,6 +125,16 @@ questions:
 # 1.18 (Mangel «wurde die Hütte reserviert»): Textsuche query trifft die offene Pendenz
 - {id: de-todo-26, q: "Wurde das Lagerhaus Lauenen reserviert?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {query: "Lauenen"}}], sources: ["todos:Lagerhaus Lauenen"]}
+# 1.19 (Fehlerbild «keine Pendenzen bis zur nächsten Sitzung», obwohl Zeilen geliefert): hocX löst die nächste
+# Sitzung auf (until_next_session/at_next_session), das Testmodell verneint zuerst (deny_once) und hocX schickt die
+# Antwort einmal zurück; Daten zeigt hocX als TT.MM.JJJJ (say mit ISO-Datum)
+- {id: de-todo-27, q: "Gib mir alle Pendenzen bis zur nächsten Sitzung", kind: data, group: pendenzen, area: todos, ci: true,
+   behavior: deny_once, steps: [{tool: todos_list, args: {until_next_session: true}}],
+   sources: ["todos:Jahresrechnung für die Revision", "todos:Samichlaus anfragen"], hides: ["keine"]}
+- {id: de-todo-28, q: "Welche Pendenzen sind an der nächsten Sitzung fällig?", kind: data, group: pendenzen, ci: true,
+   steps: [{tool: todos_list, args: {at_next_session: true}}],
+   sources: ["todos:Jahresrechnung für die Revision", "todos:Offerte Lagerversicherung"],
+   say: "Die nächste Sitzung ist am $today+12.", shows: ["$swiss+12"], hides: ["$today+12"]}
 
 # ── Protokolle und Beschlüsse (de) ────────────────────────────────────────
 - {id: de-prot-01, q: "Was wurde zum Sommerlager 2025 beschlossen?", kind: data, group: beschluesse, area: protocols, ci: true,
