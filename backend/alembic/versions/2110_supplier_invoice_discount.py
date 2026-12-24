@@ -13,7 +13,8 @@ Fingerabdruck):
 * ``supplier_invoice_payment.kind`` (``payment`` | ``discount`` | ``write_off``): Skonto und Abschreibung mindern den offenen
   Betrag ohne Geldfluss; ``ledger_entry_id`` (doppisch: Minderungsbuchung «Kreditoren an Aufwand + Vorsteuer»),
   ``vat_breakdown`` (Anteil je Satz für die Vorsteuer-Auswertung). Eine Minderung hat kein Geldkonto als Quelle des
-  Betrags; ihre Buchungen im Kassenbuch sind reine Neuaufteilungen (Summe 0).
+  Betrags; ihre Buchungen im Kassenbuch sind reine Neuaufteilungen (Summe 0). ``reduction_split`` = Anteil der Minderung an
+  Aufwand je Zeile und Vorsteuer (wegunabhängig: Sollwert aller geltenden Minderungen − bisher gespeicherte Anteile).
 * ``payment_order_line.supplier_discount_rappen``: Skonto, das beim Übernehmen in den Zahlungsauftrag abgezogen wurde
   (Betrag + Skonto ≤ offen; gesperrt wie die übrigen Felder einer Lieferanten-Zeile).
 * ``bank_statement_line.supplier_discount_payment_id``: beim Bankabgleich mitgebuchtes Skonto (für «Rückgängig»).
@@ -85,6 +86,7 @@ def upgrade() -> None:
     op.execute(
         "ALTER TABLE public.supplier_invoice_payment ADD COLUMN kind text NOT NULL DEFAULT 'payment', "
         "ADD COLUMN ledger_entry_id bigint REFERENCES public.ledger_entry(id), ADD COLUMN vat_breakdown jsonb, "
+        "ADD COLUMN reduction_split jsonb, "
         "ADD CONSTRAINT ck_supplier_invoice_payment_kind CHECK (kind IN ('payment','discount','write_off'))"
     )
     op.execute(
@@ -116,7 +118,7 @@ def downgrade() -> None:
     )
     op.execute(
         "ALTER TABLE public.supplier_invoice_payment DROP CONSTRAINT IF EXISTS ck_supplier_invoice_payment_kind, "
-        "DROP COLUMN IF EXISTS vat_breakdown, DROP COLUMN IF EXISTS ledger_entry_id, DROP COLUMN IF EXISTS kind"
+        "DROP COLUMN IF EXISTS reduction_split, DROP COLUMN IF EXISTS vat_breakdown, DROP COLUMN IF EXISTS ledger_entry_id, DROP COLUMN IF EXISTS kind"
     )
     op.execute(
         "ALTER TABLE public.supplier_invoice DROP CONSTRAINT IF EXISTS ck_supplier_invoice_discount, "

@@ -550,7 +550,7 @@ hocX rechnet die Vorsteuer je Satz aus dem Brutto-Betrag. Steht auf dem Beleg ei
 
 **Vorsteuer je Satz**
 
-Unter **Vorsteuer** seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Eine MWST-Abrechnung erstellt hocX nicht.
+Unter **Vorsteuer** seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.
 
 **Vier-Augen-Prinzip**
 

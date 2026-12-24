@@ -113,6 +113,8 @@ class SupplierInvoicePayment(Base):
     kind: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'payment'"), default="payment")
     ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id"))
     vat_breakdown: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    # Anteil einer Minderung an Aufwand je Zeile und Vorsteuer {"lines": [{position, rappen}], "vat_rappen"} (beide Methoden)
+    reduction_split: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
