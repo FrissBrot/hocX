@@ -211,3 +211,43 @@ def test_personal_export_includes_own_invoices(db):
     assert [r["number"] for r in data["invoices"]] == ["R-ME-1"]
     assert data["invoices"][0]["total"] == 120.0
     assert [p["amount"] for p in data["invoice_payments"]] == [120.0]
+
+
+def test_finance_retention_deletes_old_supplier_invoices(db):
+    """1.19 GP6: erfasste Lieferantenrechnungen (mit Zahlung und Auftragszeile) des fälligen Jahres fallen mit weg,
+    jüngere bleiben; ohne Aufbewahrungs-Freigabe bleibt die Rechnung unveränderlich."""
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
+    tenant, book_id, account, year, _receipt, _stored = _setup_tenant_with_old_year(db, "Kreditoren alt")
+    partner = db.execute(text(
+        "INSERT INTO business_partner (tenant_id, kind, name) VALUES (:t, 'organization', 'Alt AG') RETURNING id"), {"t": tenant.id}).scalar_one()
+    expense = db.execute(text("SELECT id FROM ledger_account WHERE book_id = :b AND kind = 'expense' AND NOT is_group LIMIT 1"),
+                         {"b": book_id}).scalar_one()
+    ids = {}
+    for label, yr in (("old", OLD), ("recent", RECENT)):
+        inv = db.execute(text(
+            "INSERT INTO supplier_invoice (tenant_id, book_id, partner_id, status, total_rappen, net_rappen, creditor_name, "
+            "invoice_date, due_date, captured_at, creditor_iban) VALUES (:t, :b, :p, 'draft', 1000, 1000, 'Alt AG', :d, :d, now(), "
+            "'CH9300762011623852957') RETURNING id"), {"t": tenant.id, "b": book_id, "p": partner, "d": date(yr, 3, 1)}).scalar_one()
+        db.execute(text(
+            "INSERT INTO supplier_invoice_line (tenant_id, invoice_id, position, description, amount_rappen, net_rappen, expense_account_id) "
+            "VALUES (:t, :i, 1, 'Material', 1000, 1000, :e)"), {"t": tenant.id, "i": inv, "e": expense})
+        db.execute(text("UPDATE supplier_invoice SET status = 'open' WHERE id = :i"), {"i": inv})
+        db.execute(text(
+            "INSERT INTO supplier_invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source) VALUES (:t, :i, 400, :d, 'manual')"),
+            {"t": tenant.id, "i": inv, "d": date(yr, 3, 5)})
+        db.execute(text("UPDATE supplier_invoice SET status = 'partially_paid', paid_rappen = 400 WHERE id = :i"), {"i": inv})
+        ids[label] = inv
+    db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+    db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
+    db.execute(text("SAVEPOINT guard"))
+    with pytest.raises(Exception, match="immutable"):
+        db.execute(text("DELETE FROM supplier_invoice WHERE id = :i"), {"i": ids["old"]})
+    db.execute(text("ROLLBACK TO SAVEPOINT guard"))
+    retention.save_policy(db, tenant.id, {"finance_years": 10})
+    db.commit()
+    result = fr.delete_fiscal_year_data(db, tenant.id, year.id)
+    assert result["supplier_invoices"] == 1
+    assert db.get(SupplierInvoice, ids["old"]) is None
+    assert db.get(SupplierInvoice, ids["recent"]) is not None
+    assert db.execute(text("SELECT count(*) FROM supplier_invoice_payment WHERE invoice_id = :i"), {"i": ids["old"]}).scalar_one() == 0

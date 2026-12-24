@@ -36,6 +36,8 @@ SECTIONS: dict[str, list[str]] = {
     "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
     # Zahler-Zuordnungen (1.19 GP4): für welche Mitglieder der Partner zahlt
     "payer_links": ["direction", "other", "status", "source", "valid_from", "valid_to"],
+    # Lieferantenrechnungen des Partners (1.19 GP6)
+    "supplier_invoices": ["number", "supplier_reference", "invoice_date", "due_date", "total", "paid", "currency", "status", "iban"],
 }
 
 

@@ -111,10 +111,10 @@ def _ocr_pdf(data: bytes, *, work_dir: Path, languages: str) -> str:
     return "\n".join(texts)
 
 
-def scan_receipt(data: bytes, filename: str) -> ReceiptScanOutcome:
-    """Beleg (Bild oder PDF) lokal auslesen und Felder vorschlagen. Blockiert (Sandbox-Kindprozess);
-    der Aufrufer ruft im Worker-Thread. Unbekanntes Format -> ``ReceiptOcrError``; unlesbar, zu gross
-    oder Timeout -> leere Vorschläge (nichts erfunden)."""
+def scan_text(data: bytes, filename: str) -> tuple[bool, str]:
+    """Beleg (Bild oder PDF) lokal auslesen und den erkannten Text liefern: ``(verfügbar, Text)``. Blockiert
+    (Sandbox-Kindprozess); der Aufrufer ruft im Worker-Thread. Unbekanntes Format -> ``ReceiptOcrError``; unlesbar, zu
+    gross oder Timeout -> leerer Text (nichts erfunden). Genutzt von der Beleg-OCR und den Lieferantenrechnungen (1.19 GP6)."""
     from app.services import finance_receipt_service as receipts
 
     if not data:
@@ -128,7 +128,7 @@ def scan_receipt(data: bytes, filename: str) -> ReceiptScanOutcome:
     # Landlock keine Belegerkennung (Feature «nicht verfügbar»), damit ein möglicher RCE im Dekoder
     # nie unbeschränkt an /run/secrets käme. Security-Review PR #577 (Audit-Kontrolle C-06).
     if not ocr.ocr_available() or not landlock.available():
-        return ReceiptScanOutcome(available=False, suggestion=ReceiptSuggestion())
+        return False, ""
 
     # HEIC -> JPEG und Standortdaten entfernen (gleiche Vorbereitung wie der Beleg-Upload).
     name, prepared = receipts._prepare(filename, data)
@@ -151,7 +151,15 @@ def scan_receipt(data: bytes, filename: str) -> ReceiptScanOutcome:
             except (sandbox.SandboxError, OSError) as exc:
                 # Unlesbarer/zu grosser Beleg, Timeout, SIGKILL durch rlimit: kein Vorschlag, kein Fehler.
                 _logger.info("Beleg-OCR: nicht lesbar (%s)", type(exc).__name__)
-                return ReceiptScanOutcome(available=True, suggestion=ReceiptSuggestion())
+                return True, ""
     finally:
         _slots.release()
+    return True, text
+
+
+def scan_receipt(data: bytes, filename: str) -> ReceiptScanOutcome:
+    """Beleg (Bild oder PDF) lokal auslesen und Felder vorschlagen (Betrag, Datum, Lieferant)."""
+    available, text = scan_text(data, filename)
+    if not available:
+        return ReceiptScanOutcome(available=False, suggestion=ReceiptSuggestion())
     return ReceiptScanOutcome(available=True, suggestion=extract_fields(text))

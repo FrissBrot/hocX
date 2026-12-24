@@ -2128,6 +2128,13 @@
         "kassier"
       ]
     },
+    "POST /api/finance/bank/lines/{line_id}/assign-supplier-invoice": {
+      "handler": "finance_bank.assign_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "POST /api/finance/bank/lines/{line_id}/book": {
       "handler": "finance_bank.book_simple",
       "allowed": [
@@ -3055,6 +3062,132 @@
         "admin",
         "president",
         "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/supplier-invoices": {
+      "handler": "finance_supplier_invoices.list_supplier_invoices",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices": {
+      "handler": "finance_supplier_invoices.create_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/payment-check": {
+      "handler": "finance_supplier_invoices.payment_check",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/payment-order": {
+      "handler": "finance_supplier_invoices.take_into_payment_order",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/scan": {
+      "handler": "finance_supplier_invoices.scan_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/supplier-invoices/settings": {
+      "handler": "finance_supplier_invoices.get_settings",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/supplier-invoices/settings": {
+      "handler": "finance_supplier_invoices.put_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/finance/supplier-invoices/{invoice_id}": {
+      "handler": "finance_supplier_invoices.delete_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/supplier-invoices/{invoice_id}": {
+      "handler": "finance_supplier_invoices.get_supplier_invoice",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/supplier-invoices/{invoice_id}": {
+      "handler": "finance_supplier_invoices.update_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/approve": {
+      "handler": "finance_supplier_invoices.approve_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/cancel": {
+      "handler": "finance_supplier_invoices.cancel_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/capture": {
+      "handler": "finance_supplier_invoices.capture_supplier_invoice",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/payments": {
+      "handler": "finance_supplier_invoices.add_supplier_payment",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/payments/{payment_id}/reverse": {
+      "handler": "finance_supplier_invoices.reverse_supplier_payment",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/supplier-invoices/{invoice_id}/receipts": {
+      "handler": "finance_supplier_invoices.list_supplier_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/receipts": {
+      "handler": "finance_supplier_invoices.upload_supplier_receipts",
+      "allowed": [
+        "admin",
         "kassier"
       ]
     },

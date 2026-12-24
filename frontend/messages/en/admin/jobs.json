@@ -456,6 +456,10 @@
       "finance_vat_consistency": {
         "title": "VAT statement check",
         "description": "Recalculates the VAT of every issued invoice per organisation each day from its lines and compares it with the issue booking (receivables, income, tax account). A finding makes the run fail; nothing is corrected."
+      },
+      "finance_payables_consistency": {
+        "title": "Supplier invoice check",
+        "description": "Recalculates every recorded supplier invoice of each organisation daily from its lines (input tax, payments, postings to expense, input tax and payables). A finding makes the run fail; nothing is corrected."
       }
     },
     "kpis": {

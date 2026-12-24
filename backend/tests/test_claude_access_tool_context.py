@@ -48,7 +48,7 @@ CONNECTOR_TOOLS = {
 }
 ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats", "events_list", "files_search", "file_get_text",
                    "protocol_search", "file_text_search", "attendance_stats", "stats_overview", "lists_search", "list_get",
-                   "finance_numbers", "finance_vat"}
+                   "finance_numbers", "finance_vat", "finance_payables"}
 # Attribute, die nur der Connector-Principal hat - Werkzeuge und Quellen nutzen den ToolContext
 FORBIDDEN_ATTRIBUTES = {"connection", "config", "caps", "owner", "mask_names"}
 

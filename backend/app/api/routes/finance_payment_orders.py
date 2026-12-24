@@ -16,6 +16,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -24,7 +25,7 @@ from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.schemas import payment_order as sch
-from app.services import finance_book_service, payment_order_service, public_id_service
+from app.services import business_partner_service, finance_book_service, payment_order_service, public_id_service
 from app.services.audit_service import AuditService
 from app.models.entities import FinanceAccount, FinanceBook, PaymentOrder
 
@@ -50,17 +51,23 @@ def _order_or_404(db: Session, user: CurrentUser, order_id: uuid.UUID) -> Paymen
     return order
 
 
-def _line_read(line) -> sch.PaymentOrderLineRead:
+def _line_read(line, supplier: dict | None = None, *, can_see_private: bool = True) -> sch.PaymentOrderLineRead:
+    # Zeile aus einer Lieferantenrechnung (1.19 GP6): gesperrt, Verweis auf die Rechnung; Adresse/IBAN einer
+    # Privatperson nur mit Kontaktdaten-Recht + zweitem Faktor (Entscheid E2 b)
+    hidden = bool(supplier and supplier["protected"] and not can_see_private)
     return sch.PaymentOrderLineRead(
         id=line.public_id,
         position=line.position,
         creditor_name=line.creditor_name,
-        creditor_street=line.creditor_street,
-        creditor_building=line.creditor_building,
-        creditor_postal_code=line.creditor_postal_code,
-        creditor_town=line.creditor_town,
+        creditor_street=None if hidden else line.creditor_street,
+        creditor_building=None if hidden else line.creditor_building,
+        creditor_postal_code="" if hidden else line.creditor_postal_code,
+        creditor_town="" if hidden else line.creditor_town,
         creditor_country=line.creditor_country,
-        creditor_iban=line.creditor_iban,
+        creditor_iban="" if hidden else line.creditor_iban,
+        supplier_invoice_id=supplier["public_id"] if supplier else None,
+        supplier_invoice_number=supplier["number"] if supplier else None,
+        address_hidden=hidden,
         amount_rappen=line.amount_rappen,
         reference_type=line.reference_type,
         reference=line.reference,
@@ -68,8 +75,25 @@ def _line_read(line) -> sch.PaymentOrderLineRead:
     )
 
 
-def _read(db: Session, order: PaymentOrder) -> sch.PaymentOrderRead:
+def _supplier_refs(db: Session, lines) -> dict[int, dict]:
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
+    ids = [line.supplier_invoice_id for line in lines if line.supplier_invoice_id is not None]
+    if not ids:
+        return {}
+    rows = db.execute(select(SupplierInvoice.id, SupplierInvoice.public_id, SupplierInvoice.number, SupplierInvoice.address_protected)
+                      .where(SupplierInvoice.id.in_(ids))).all()
+    return {r.id: {"public_id": r.public_id, "number": r.number, "protected": bool(r.address_protected)} for r in rows}
+
+
+def _has_protected_lines(db: Session, order: PaymentOrder) -> bool:
+    return any(ref["protected"] for ref in _supplier_refs(db, payment_order_service.get_lines(db, order)).values())
+
+
+def _read(db: Session, order: PaymentOrder, user: CurrentUser | None = None) -> sch.PaymentOrderRead:
     lines = payment_order_service.get_lines(db, order)
+    refs = _supplier_refs(db, lines)
+    can_private = business_partner_service.can_see_private(user) if user is not None else False
     total = sum(line.amount_rappen for line in lines)
     account_public = (
         public_id_service.resolve_public_id(db, FinanceAccount, order.account_id)
@@ -88,7 +112,7 @@ def _read(db: Session, order: PaymentOrder) -> sch.PaymentOrderRead:
         exported_at=order.exported_at,
         total_rappen=total,
         line_count=len(lines),
-        lines=[_line_read(line) for line in lines],
+        lines=[_line_read(line, refs.get(line.supplier_invoice_id), can_see_private=can_private) for line in lines],
     )
 
 
@@ -118,7 +142,7 @@ def get_payment_order(order_id: uuid.UUID, db: Session = Depends(get_db), user: 
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.FINANCE, write=False)
     order = _order_or_404(db, user, order_id)
-    return _read(db, order)
+    return _read(db, order, user)
 
 
 @router.post("/finance/payment-orders", response_model=sch.PaymentOrderRead, status_code=201)
@@ -143,7 +167,7 @@ def create_payment_order(
         db.rollback()
         raise HTTPException(status_code=500, detail={"code": "db_error", "message": "Speichern fehlgeschlagen"}) from exc
     db.refresh(order)
-    return _read(db, order)
+    return _read(db, order, user)
 
 
 @router.put("/finance/payment-orders/{order_id}", response_model=sch.PaymentOrderRead)
@@ -164,14 +188,25 @@ def update_payment_order(
         db.rollback()
         raise HTTPException(status_code=500, detail={"code": "db_error", "message": "Speichern fehlgeschlagen"}) from exc
     db.refresh(order)
-    return _read(db, order)
+    return _read(db, order, user)
+
+
+def _require_not_executed(db: Session, order: PaymentOrder, confirmed: bool) -> None:
+    """Heruntergeladener Auftrag mit Lieferantenrechnungen (1.19 GP6): Löschen gibt die Rechnungen wieder frei - nur
+    mit ausdrücklicher Bestätigung, dass die Datei nicht ausgeführt wurde (sonst Gefahr einer Doppelzahlung)."""
+    if order.status == "exported" and not confirmed and payment_order_service.has_supplier_lines(db, order):
+        raise HTTPException(status_code=409, detail={"code": "confirm_not_executed", "message": "Bestätigung nötig"})
 
 
 @router.delete("/finance/payment-orders/{order_id}", status_code=204)
-def delete_payment_order(order_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def delete_payment_order(
+    order_id: uuid.UUID, confirm_not_executed: bool = Query(default=False),
+    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.FINANCE)
     order = _order_or_404(db, user, order_id)
+    _require_not_executed(db, order, confirm_not_executed)
     try:
         audit.log(db, action="finance.payment_order.deleted", actor=user, entity_type="payment_order",
                   entity_id=order.id, commit=False)
@@ -201,7 +236,7 @@ def add_payment_order_line(
         db.rollback()
         raise HTTPException(status_code=500, detail={"code": "db_error", "message": "Speichern fehlgeschlagen"}) from exc
     db.refresh(order)
-    return _read(db, order)
+    return _read(db, order, user)
 
 
 @router.put("/finance/payment-orders/{order_id}/lines/{line_id}", response_model=sch.PaymentOrderRead)
@@ -222,17 +257,18 @@ def update_payment_order_line(
         db.rollback()
         raise HTTPException(status_code=500, detail={"code": "db_error", "message": "Speichern fehlgeschlagen"}) from exc
     db.refresh(order)
-    return _read(db, order)
+    return _read(db, order, user)
 
 
 @router.delete("/finance/payment-orders/{order_id}/lines/{line_id}", response_model=sch.PaymentOrderRead)
 def delete_payment_order_line(
-    order_id: uuid.UUID, line_id: uuid.UUID,
+    order_id: uuid.UUID, line_id: uuid.UUID, confirm_not_executed: bool = Query(default=False),
     db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.FINANCE)
     order = _order_or_404(db, user, order_id)
+    _require_not_executed(db, order, confirm_not_executed)
     try:
         payment_order_service.delete_line(db, order, line_id)
         db.commit()
@@ -243,7 +279,7 @@ def delete_payment_order_line(
         db.rollback()
         raise HTTPException(status_code=500, detail={"code": "db_error", "message": "Löschen fehlgeschlagen"}) from exc
     db.refresh(order)
-    return _read(db, order)
+    return _read(db, order, user)
 
 
 @router.post("/finance/payment-orders/{order_id}/pain001")
@@ -255,6 +291,11 @@ def export_pain001(order_id: uuid.UUID, db: Session = Depends(get_db), user: Cur
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.FINANCE)
     order = _order_or_404(db, user, order_id)
+    if _has_protected_lines(db, order):
+        # Datei enthält Adresse/IBAN einer Privatperson als Lieferant (1.19 GP6, Entscheid E2 b)
+        require_permission(user, P.PARTICIPANTS_CONTACT_DETAILS)
+        if not user.mfa_verified:
+            raise HTTPException(status_code=403, detail={"code": "contact_details_mfa_required", "message": "Kontaktdaten nur mit zweitem Faktor"})
     try:
         filename, xml = payment_order_service.build_export(db, order)
         total, count = payment_order_service.order_totals(db, order)

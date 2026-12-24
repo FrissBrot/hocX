@@ -73,6 +73,9 @@ class BankLineSuggestion(BaseModel):
     open_rappen: int | None = None
     category_id: uuid.UUID | None = None
     category_name: str | None = None
+    # Belastung gegen eine Lieferantenrechnung (1.19 GP6, Vorschlagstyp supplier_payment)
+    supplier_invoice_id: uuid.UUID | None = None
+    supplier_invoice_number: str | None = None
 
 
 class BankLineRead(BaseModel):

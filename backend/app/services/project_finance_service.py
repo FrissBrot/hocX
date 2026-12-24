@@ -305,7 +305,10 @@ def project_reference_count(db: Session, project: Project) -> int:
         .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
         .where(FinanceAccount.tenant_id == project.tenant_id, FinanceTransaction.project_id == project.id)
     ) or 0)
-    for model in (LedgerLine, Invoice, InvoiceLine):
+    from app.models.supplier_invoice_entities import SupplierInvoiceLine
+
+    # Zeilen von Lieferantenrechnungen (1.19 GP6, FK fk_supplier_invoice_line_project sperrt ebenso)
+    for model in (LedgerLine, Invoice, InvoiceLine, SupplierInvoiceLine):
         total += int(db.scalar(
             select(func.count()).select_from(model).where(model.tenant_id == project.tenant_id, model.project_id == project.id)
         ) or 0)

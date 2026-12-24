@@ -349,13 +349,23 @@ function OrderEditor({
         >
           {order.lines.map((line) => (
             <tr key={line.id}>
-              <td>{line.creditor_name}</td>
-              <td className="po-iban">{line.creditor_iban}</td>
+              <td>
+                {line.creditor_name}
+                {line.supplier_invoice_id ? (
+                  <span className="po-supplier-mark">
+                    <Badge variant="info">{t("paymentOrders.fromSupplierInvoice", { number: line.supplier_invoice_number ?? "" })}</Badge>
+                  </span>
+                ) : null}
+              </td>
+              <td className="po-iban">{line.address_hidden ? t("paymentOrders.protectedValue") : line.creditor_iban}</td>
               <td>{line.reference_type === "NON" ? (line.message || "–") : `${line.reference_type} ${line.reference ?? ""}`}</td>
               <td className="num num-end">{money(line.amount_rappen)}</td>
               {canWrite && !exported ? (
                 <td className="po-row-actions">
-                  <button type="button" className="button-secondary button-ghost" onClick={() => setLineEditor({ line })}>{t("paymentOrders.editLine")}</button>
+                  {/* Zeilen aus Lieferantenrechnungen sind gesperrt (1.19 GP6): nur entfernen, nie ändern */}
+                  {line.supplier_invoice_id ? null : (
+                    <button type="button" className="button-secondary button-ghost" onClick={() => setLineEditor({ line })}>{t("paymentOrders.editLine")}</button>
+                  )}
                   <button type="button" className="button-secondary button-ghost" onClick={() => void removeLine(line.id)}>{t("paymentOrders.deleteLabel")}</button>
                 </td>
               ) : null}

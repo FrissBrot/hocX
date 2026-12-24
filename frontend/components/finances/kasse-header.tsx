@@ -11,13 +11,13 @@ import { DocsLink } from "@/components/ui/help-popover";
 import { resolveActiveBook } from "@/lib/finances/book";
 import { useAccountingEnabled } from "@/lib/accounting";
 import { useFinesEnabled } from "@/lib/fines";
-import { useInvoicingEnabled } from "@/lib/invoicing";
+import { useInvoicingEnabled, useSupplierInvoicesEnabled } from "@/lib/invoicing";
 import type { FinanceBook } from "@/types/api";
 
 type Props = {
   /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13),
    * /finances/reports = «Berichte» (F3, 1.18), /finances/invoices = «Rechnungen» (F4, 1.18). */
-  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports" | "/finances/budget" | "/finances/project-budget" | "/finances/task-package-budget" | "/finances/invoices" | "/finances/dues" | "/finances/bank" | "/finances/accounts" | "/finances/journal" | "/finances/assets" | "/finances/handover" | "/finances/payment-orders";
+  active: "/finances" | "/fines" | "/finances/years" | "/finances/reports" | "/finances/budget" | "/finances/project-budget" | "/finances/task-package-budget" | "/finances/invoices" | "/finances/dues" | "/finances/bank" | "/finances/accounts" | "/finances/journal" | "/finances/assets" | "/finances/handover" | "/finances/payment-orders" | "/finances/supplier-invoices";
   /** Reiter «Konten» nur mit finances.read (die Route /finances prüft es selbst). */
   showAccountsTab: boolean;
   /** Zähler am Reiter «Bussen»: Anzahl offener Bussen (null = unbekannt, kein Abzeichen). */
@@ -53,7 +53,7 @@ export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExt
   const showDouble = accountingEnabled && (activeBook ? activeBook.method === "double" : true);
   // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15); «Rechnungen» nur mit Feature
   // «invoicing» (F4); Bankabgleich (F6) mit Buchhaltung.
-  const tabs = financeTabs(tNav, useFinesEnabled(), showDouble, useInvoicingEnabled(), accountingEnabled)
+  const tabs = financeTabs(tNav, useFinesEnabled(), showDouble, useInvoicingEnabled(), accountingEnabled, useSupplierInvoicesEnabled())
     // Alle Reiter ausser «Bussen» brauchen finances.read (die Routen prüfen es selbst)
     .filter((tab) => showAccountsTab || tab.href === "/fines")
     .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));

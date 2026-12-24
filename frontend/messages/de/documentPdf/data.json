@@ -237,7 +237,8 @@
       "partner_links": "Geschäftspartner – Verknüpfungen",
       "projects": "Projekte",
       "payer_links": "Zahler-Zuordnungen",
-      "time_entries": "Zeiteinträge"
+      "time_entries": "Zeiteinträge",
+      "supplier_invoices": "Lieferantenrechnungen"
     },
     "col": {
       "first_name": "Vorname",
@@ -385,7 +386,9 @@
       "activity": "Tätigkeit",
       "minutes": "Minuten",
       "rounded_minutes": "Minuten gerundet",
-      "billable": "Verrechenbar"
+      "billable": "Verrechenbar",
+      "supplier_reference": "Rechnungsnummer des Lieferanten",
+      "invoice_date": "Rechnungsdatum"
     },
     "file": {
       "workbook": "Auskunft",
@@ -463,7 +466,10 @@
       "recipient": "Empfänger",
       "total": "Total",
       "result": "Jahresergebnis",
-      "readme": "Finanzarchiv der Organisation {tenant}, erstellt am {date}.\\n\\nDieses Archiv enthält die Buchhaltung (Journal), die Jahresrechnungen, alle Rechnungen (Liste und PDF) und die Belege aller Bücher - zur gesetzlichen Aufbewahrung von zehn Jahren. Bitte sicher aufbewahren."
+      "readme": "Finanzarchiv der Organisation {tenant}, erstellt am {date}.\\n\\nDieses Archiv enthält die Buchhaltung (Journal), die Jahresrechnungen, alle Rechnungen (Liste und PDF) und die Belege aller Bücher - zur gesetzlichen Aufbewahrung von zehn Jahren. Bitte sicher aufbewahren.",
+      "supplierInvoices": "Lieferantenrechnungen",
+      "folderSupplierInvoices": "Lieferantenrechnungen",
+      "supplier": "Lieferant"
     },
     "partnerReadme": "Datenauskunft für Geschäftspartner Nr. {number} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält die gespeicherten Stammdaten, Rollen und Verknüpfungen zu externen Quellen.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nFragen dazu richten Sie an die Organisation."
   }

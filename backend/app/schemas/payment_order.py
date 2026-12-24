@@ -77,6 +77,10 @@ class PaymentOrderLineRead(BaseModel):
     reference_type: ReferenceType
     reference: str | None
     message: str | None
+    # Zeile aus einer Lieferantenrechnung (1.19 GP6): gesperrt, Verweis; address_hidden = Privatperson ohne Recht
+    supplier_invoice_id: uuid.UUID | None = None
+    supplier_invoice_number: str | None = None
+    address_hidden: bool = False
 
 
 class PaymentOrderRead(BaseModel):

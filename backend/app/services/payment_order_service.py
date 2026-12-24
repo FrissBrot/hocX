@@ -213,6 +213,9 @@ def _line_or_error(db: Session, order: PaymentOrder, line_public: uuid.UUID) -> 
 
 def update_line(db: Session, order: PaymentOrder, line_public: uuid.UUID, payload) -> PaymentOrderLine:
     line = _line_or_error(db, order, line_public)
+    if line.supplier_invoice_id is not None:
+        # Zeile aus einer Lieferantenrechnung (1.19 GP6): Empfänger, IBAN, Betrag gesperrt - nur löschen
+        raise PaymentOrderError("Die Zeile stammt aus einer Lieferantenrechnung und ist gesperrt.", code="supplier_line_locked")
     _apply_line(line, payload, order.tenant_id, order.id, line.position)
     db.flush()
     return line
@@ -240,6 +243,12 @@ def build_export(db: Session, order: PaymentOrder, *, mark_exported: bool = True
     lines = get_lines(db, order)
     if not lines:
         raise PaymentOrderError("Zahlungsauftrag ohne Zeilen.", code="empty")
+    from app.services import supplier_invoice_service
+
+    stale = supplier_invoice_service.stale_order_lines(db, order)
+    if stale:
+        # Lieferantenrechnung inzwischen (teil)bezahlt oder storniert: nie mehr als offen überweisen (1.19 GP6)
+        raise PaymentOrderError("Eine Lieferantenrechnung im Auftrag ist nicht mehr offen.", code="supplier_line_stale")
     pain_lines = tuple(
         pain001.Pain001Line(
             end_to_end_id=f"PO{order.id}L{line.position}"[:35],
@@ -279,3 +288,11 @@ def build_export(db: Session, order: PaymentOrder, *, mark_exported: bool = True
         db.flush()
     filename = f"pain001-{order.public_id}.xml"
     return filename, xml
+
+
+def has_supplier_lines(db: Session, order: PaymentOrder) -> bool:
+    """Enthält der Auftrag Zeilen aus Lieferantenrechnungen (1.19 GP6)?"""
+    return db.scalar(
+        select(func.count()).select_from(PaymentOrderLine).where(
+            PaymentOrderLine.order_id == order.id, PaymentOrderLine.supplier_invoice_id.is_not(None))
+    ) > 0

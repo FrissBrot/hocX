@@ -448,3 +448,44 @@ def test_finance_vat_sends_no_amount_and_reads_view(db):  # noqa: F811
     # Anderer Zeitraum: nichts
     empty = _payload(_run(db, principal, "finance_vat", {"month_from": "2026-04", "month_to": "2026-06"}))
     assert empty["buecher"] == []
+
+
+# ── Lieferantenrechnungen (1.19 GP6): Werkzeug finance_payables ────────────
+
+def test_finance_payables_sends_no_amount_name_or_iban(db):  # noqa: F811
+    """Nur Aggregate aus der Sicht v_assistant_finance_payables: Beträge als Platzhalter, nie Lieferant, Nummer, IBAN."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from app.assistant.data_service import offered_tools
+    from app.models.entities import LedgerAccount
+    from app.services import business_partner_service, supplier_invoice_service as svc
+    from tests.test_invoice_service import _immediate, _setup
+
+    tenant, _bank, book, admin = _setup(db, "GP6 Anon")
+    partner = business_partner_service.create(db, tenant_id=tenant.id, kind="organization",
+                                              values={"name": "Geheim Druck AG", "postal_code": "8000", "town": "Zürich",
+                                                      "iban": "CH9300762011623852957"}, roles={"supplier"}, actor=None)
+    account = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == "material"))
+    today = date.today()
+    inv = svc.create_draft(db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, data=svc.DraftInput(
+        partner_public_id=partner.public_id, supplier_reference="GEHEIM-77", invoice_date=today - timedelta(days=40),
+        due_date=today - timedelta(days=10), iban="CH9300762011623852957",
+        lines=[{"description": "Druck", "amount_rappen": 48_015, "expense_account_id": account.public_id}]))
+    svc.capture(db, inv, actor_user_id=admin.user_id)
+    _immediate(db)
+    import dataclasses
+
+    admin = dataclasses.replace(admin, current_tenant_features=frozenset(admin.current_tenant_features | {"business_partners"}))
+    principal = build_assistant_principal(admin, areas=frozenset({"finance"}), known=load_known_entities(db, tenant.id))
+    assert "finance_payables" in offered_tools(principal, None)
+    result = _run(db, principal, "finance_payables", {})
+    assert result.outcome == "ok", (result.reason, result.text)
+    text_without_ids = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", result.text)
+    for secret in ("480.15", "48015", "Geheim", "GEHEIM-77", "CH93", "LR"):
+        assert secret not in text_without_ids, secret
+    payload = _payload(result)
+    book_row = payload["buecher"][0]
+    assert book_row["zahlen"]["offen"] == 1 and book_row["zahlen"]["ueberfaellig"] == 1
+    assert "480.15" in principal.unmask(book_row["ueberfaellig_summe"])

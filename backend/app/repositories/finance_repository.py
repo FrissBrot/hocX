@@ -67,6 +67,10 @@ LOCK_JOURNAL = "journal_entry"
 # Paket 5 (1910): ein Bein einer buchübergreifenden Umbuchung (transfer_group). Einzeln nicht
 # änder-/lösch-/stornierbar - sonst liefe das Paar auseinander; Storno nur über die Umbuchung (beide Beine).
 LOCK_TRANSFER = "transfer_leg"
+# 1.19 GP6 (2100): Buchung einer Zahlung an eine Lieferantenrechnung (inkl. Rückbuchung und Neuaufteilung). Einzeln nicht
+# änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kreditoren/Aufwand auseinander; nur über die Rechnung
+# («Zahlung rückgängig») bzw. den Bankabgleich.
+LOCK_SUPPLIER_PAYMENT = "supplier_invoice_payment"
 
 
 def to_rappen(amount: Decimal | float | int | None) -> int:
@@ -471,6 +475,8 @@ class FinanceRepository:
         for tx in transactions:
             if tx.transfer_group is not None:
                 locks.setdefault(tx.id, (LOCK_TRANSFER, str(tx.transfer_group)))
+        for tx_id in self._supplier_payment_tx_ids(db, ids):
+            locks.setdefault(tx_id, (LOCK_SUPPLIER_PAYMENT, None))
         for tx in transactions:
             if tx.reversal_of_id is not None:
                 locks.setdefault(tx.id, (LOCK_REVERSAL, None))
@@ -488,6 +494,19 @@ class FinanceRepository:
                 number = numbers.get(entry_id)
                 locks.setdefault(tx_id, (LOCK_JOURNAL, str(number) if number is not None else None))
         return locks
+
+    @staticmethod
+    def _supplier_payment_tx_ids(db: Session, ids: list[int]) -> set[int]:
+        """IDs aus ``ids``, die zu einer Zahlung einer Lieferantenrechnung gehören (1.19 GP6)."""
+        from app.models.supplier_invoice_entities import SupplierInvoicePayment
+
+        if not ids:
+            return set()
+        wanted = set(ids)
+        found: set[int] = set()
+        for tx_ids in db.scalars(select(SupplierInvoicePayment.transaction_ids).where(SupplierInvoicePayment.transaction_ids.overlap(list(wanted)))):
+            found |= wanted & set(tx_ids or [])
+        return found
 
     def _links(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, dict[str, uuid.UUID | None]]:
         """public_ids von Kategorie, Storno-Original und Storno-Gegenbuchung je Buchung (gesammelt)."""
@@ -653,6 +672,12 @@ class FinanceRepository:
                 "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren.",
                 code=LOCK_TRANSFER,
             )
+        if self._supplier_payment_tx_ids(db, [tx.id]):
+            # 1.19 GP6: Zahlung einer Lieferantenrechnung nur über die Rechnung bzw. den Bankabgleich rückgängig machen
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen.",
+                code=LOCK_SUPPLIER_PAYMENT,
+            )
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
         # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
@@ -745,6 +770,8 @@ class FinanceRepository:
             message = "Diese Buchung gehört zu einer Journalbuchung und wird nur über das Journal geändert (per Storno)."
         elif reason == LOCK_TRANSFER:
             message = "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren (beide Beine)."
+        elif reason == LOCK_SUPPLIER_PAYMENT:
+            message = "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen."
         elif reason == LOCK_PROTOCOL:
             message = "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden."
         elif reason == LOCK_TODO_FINE:

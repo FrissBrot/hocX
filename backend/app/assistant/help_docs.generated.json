@@ -2990,7 +2990,43 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#57",
+   "id": "finanzen#lieferantenrechnungen#57",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "Unter Kasse › Lieferantenrechnungen erfasst ihr Rechnungen, die eure Organisation von Lieferanten erhält, und führt sie als offene Posten, bis sie bezahlt sind. Der Reiter erscheint, wenn eure Organisation die Funktionen Finanzen und Geschäftspartner hat. Lesen dürfen alle mit «Finanzen ansehen», erfassen und bezahlen alle mit «Finanzen verwalten» (dazu «Geschäftspartner sehen», um den Lieferanten zu wählen).\nLieferantenrechnung erfassen\n1. Lieferantenrechnung erfassen wählen. Links den Beleg mit Beleg wählen hochladen oder fotografieren (PDF oder Bild).\n2. hocX liest den Beleg lokal (ohne externe KI) und schlägt Felder vor: Rechnungsnummer, Rechnungsdatum, Fälligkeit, Betrag sowie IBAN und Referenz aus dem QR-Zahlteil. Vorgeschlagene Felder tragen die Markierung Vorschlag; mit Vorschläge verwerfen setzt ihr sie zurück. Passt die IBAN zu einem Lieferanten im Stammsatz, steht «Erkannt über IBAN».\n3. Lieferant wählen: ein Geschäftspartner mit der Rolle Lieferant oder Kreditor.\n4. Unter Aufteilung die Zeilen erfassen (Text, Betrag, Aufwandkonto, optional Termin und Projekt; ist das Buch MWST-pflichtig, auch den MWST-Satz). Die Kontrollzeile zeigt, ob die Summe der Zeilen dem Rechnungs",
+   "part": 0
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#58",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "betrag entspricht.\n5. Als Entwurf speichern oder direkt Erfassen.\nBeträge erfasst ihr brutto, so wie sie auf der Rechnung stehen. Bei einem MWST-pflichtigen Buch rechnet hocX die Vorsteuer je Satz aus dem Brutto-Betrag (Betrag × Satz / (100 % + Satz), auf den Rappen gerundet) und bucht sie auf das Konto «Vorsteuer». hocX erstellt keine MWST-Abrechnung.\nEine erfasste Rechnung ist unveränderlich. Ist etwas falsch, wählt ihr Stornieren (mit Grund) und erfasst die Rechnung neu. Dieselbe Rechnungsnummer desselben Lieferanten lässt sich nur einmal erfassen (Dubletten-Schutz); nach einem Storno ist sie wieder frei. Die Zahlungsangaben (Name, Adresse, IBAN) werden beim Erfassen in die Rechnung kopiert – eine spätere Änderung am Lieferanten ändert erfasste Rechnungen nicht.\nBuchung\n- Mit Buchhaltung (doppisch): beim Erfassen «Aufwand und Vorsteuer an Kreditoren», bei der Zahlung «Kreditoren an Bank».\n- Ohne Buchhaltung (Kassenbuch): gebucht wird erst die Zahlung, aufgeteilt auf die Aufwandkonten der Zeilen (und die Vorsteuer). Teilzahlungen werden fortlaufend aufgeteilt; bei voller Zahlung stimmt jede Zeile auf den Rappen.\nOffene Posten\nDie Kacheln zeigen Offen, Diese Woche fällig, Überfäll",
+   "part": 1
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#59",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "ig und Bezahlt (Jahr). Mit den Filtern seht ihr offene, im Zahlungsauftrag stehende, bezahlte, entworfene und stornierte Rechnungen.\nBezahlen\n- Rechnungen in der Liste anhaken und Zur Zahlung übernehmen wählen: hocX übernimmt sie in einen neuen oder bestehenden Zahlungsauftrag. Auffälligkeiten (z. B. «IBAN fehlt», «Adresse unvollständig») zeigt der Dialog je Rechnung. Zeilen aus Lieferantenrechnungen sind im Zahlungsauftrag gesperrt; entfernen könnt ihr sie.\n- hocX überweist nichts selbst. Bezahlt ist eine Rechnung erst, wenn der Kontoauszug im Bankabgleich die Belastung zeigt (hocX erkennt sie an der Zahlungsauftrag-Zeile, der Referenz oder an IBAN und Betrag) oder wenn ihr Zahlung von Hand erfassen wählt.\n- Eine von Hand erfasste Zahlung macht ihr in der Rechnung mit Rückgängig rückgängig; Zahlungen aus dem Kontoauszug über den Bankabgleich. Die Buchungen einer Lieferantenzahlung lassen sich im Kassenbuch nicht direkt ändern.\nVier-Augen-Prinzip\nUnter Einstellungen schaltet ihr das Vier-Augen-Prinzip je Buch ein (Standard aus; nur mit dem Recht «Einstellungen verwalten»). Dann gibt eine andere Person jede erfasste Rechnung mit Freigeben frei, bevor sie in einen Zahlungsauftrag dar",
+   "part": 2
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#60",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "f.\nPrivatpersonen als Lieferant\nAdresse und IBAN einer Privatperson sind Kontaktdaten: ihr seht sie nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Ohne dieses Recht lässt sich eine solche Rechnung nicht in einen Zahlungsauftrag übernehmen.",
+   "part": 3
+  },
+  {
+   "id": "finanzen#zahlungsauftraege#61",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -2999,7 +3035,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#58",
+   "id": "finanzen#zahlungsauftraege#62",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

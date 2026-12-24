@@ -62,6 +62,8 @@ PARTNER_NUMBER_LOCK_NAMESPACE = 909101960
 # Projektnummer je Mandant (1.19 P1): der Trigger hocx_project_number (Migration 2000_project_core) nimmt sie je
 # Mandant, damit zwei gleichzeitige Anlagen keine Doppelung erzeugen; der Wert steht dort als Literal.
 PROJECT_NUMBER_LOCK_NAMESPACE = 909102000
+# Nummernkreis der Lieferantenrechnungen je Mandant (Migration 2100, Trigger hocx_supplier_invoice_number, 1.19 GP6)
+SUPPLIER_INVOICE_NUMBER_LOCK_NAMESPACE = 909102090
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -85,6 +87,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "finance_archive": FINANCE_ARCHIVE_LOCK_NAMESPACE,
     "partner_number": PARTNER_NUMBER_LOCK_NAMESPACE,
     "project_number": PROJECT_NUMBER_LOCK_NAMESPACE,
+    "supplier_invoice_number": SUPPLIER_INVOICE_NUMBER_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---
@@ -252,6 +255,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # MWST-Ausweis (1.19 MW, Migration 2050, services/invoice_vat_service.py): täglich die MWST-Invarianten der
     # ausgestellten Rechnungen je Mandant prüfen und melden, nie korrigieren. 202602050 nach der Migrationsnummer.
     "finance_vat_consistency": 202602050,
+    # Lieferantenrechnungen (1.19 GP6, Migration 2100, services/supplier_invoice_service.py): täglich die Invarianten der
+    # Kreditoren (Zeilen, Vorsteuer, Zahlungen, Buchungen) je Mandant prüfen und melden, nie korrigieren.
+    "finance_payables_consistency": 202602090,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

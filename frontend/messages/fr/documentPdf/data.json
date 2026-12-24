@@ -237,7 +237,8 @@
       "partner_links": "Partenaire commercial – liens",
       "projects": "Projets",
       "payer_links": "Attributions de payeur",
-      "time_entries": "Saisies de temps"
+      "time_entries": "Saisies de temps",
+      "supplier_invoices": "Factures fournisseurs"
     },
     "col": {
       "first_name": "Prénom",
@@ -385,7 +386,9 @@
       "activity": "Activité",
       "minutes": "Minutes",
       "rounded_minutes": "Minutes arrondies",
-      "billable": "Facturable"
+      "billable": "Facturable",
+      "supplier_reference": "Numéro de facture du fournisseur",
+      "invoice_date": "Date de facture"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -463,7 +466,10 @@
       "recipient": "Destinataire",
       "total": "Total",
       "result": "Résultat de l'exercice",
-      "readme": "Archive financière de l'organisation {tenant}, créée le {date}.\\n\\nCette archive contient la comptabilité (journal), les comptes annuels, toutes les factures (liste et PDF) et les justificatifs de tous les livres - pour la conservation légale de dix ans. À conserver en lieu sûr."
+      "readme": "Archive financière de l'organisation {tenant}, créée le {date}.\\n\\nCette archive contient la comptabilité (journal), les comptes annuels, toutes les factures (liste et PDF) et les justificatifs de tous les livres - pour la conservation légale de dix ans. À conserver en lieu sûr.",
+      "supplierInvoices": "Factures fournisseurs",
+      "folderSupplierInvoices": "Factures fournisseurs",
+      "supplier": "Fournisseur"
     },
     "partnerReadme": "Renseignements pour le partenaire commercial n° {number} ({tenant}), établis le {date}.\n\nLe classeur contient les données de base enregistrées, les rôles et les liens vers des sources externes.\ndaten.json contient les mêmes données sous forme lisible par machine.\n\nVeuillez adresser vos questions à l’organisation."
   }

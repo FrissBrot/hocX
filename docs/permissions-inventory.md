@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1313 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 895
+- Routen gesamt: 1331 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 913
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 52
@@ -64,7 +64,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/invoices/print` | finance_invoices.print_invoices | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
-| `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · Feature finance |
+| `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · je nach Fall: participants.contact_details · Feature finance |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
@@ -584,6 +584,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/bank/invoice-candidates` | finances.read · Feature invoicing (lesen) |
 | `POST /api/finance/bank/lines/confirm` | finances.manage · Feature accounting |
 | `POST /api/finance/bank/lines/{line_id}/assign-invoice` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/lines/{line_id}/assign-supplier-invoice` | finances.manage · Feature accounting, business_partners |
 | `POST /api/finance/bank/lines/{line_id}/book` | finances.manage · Feature accounting |
 | `POST /api/finance/bank/lines/{line_id}/ignore` | finances.manage · Feature accounting |
 | `POST /api/finance/bank/lines/{line_id}/undo` | finances.manage · Feature accounting |
@@ -683,7 +684,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/payment-orders/{order_id}/lines` | finances.manage · Feature finance |
 | `DELETE /api/finance/payment-orders/{order_id}/lines/{line_id}` | finances.manage · Feature finance |
 | `PUT /api/finance/payment-orders/{order_id}/lines/{line_id}` | finances.manage · Feature finance |
-| `POST /api/finance/payment-orders/{order_id}/pain001` | finances.manage · Feature finance |
+| `POST /api/finance/payment-orders/{order_id}/pain001` | finances.manage · je nach Fall: participants.contact_details · Feature finance |
 | `GET /api/finance/project-budget` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/project-budget/events/{event}` | finances.read · Feature accounting (lesen) |
 | `DELETE /api/finance/project-budget/events/{event}/accounts/{account}` | finances.manage · Feature accounting |
@@ -704,6 +705,23 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/reports/income-statement` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/kpis` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/reports/liquidity` | finances.read · Feature accounting (lesen) |
+| `GET /api/finance/supplier-invoices` | finances.read · Feature business_partners (lesen), finance (lesen) |
+| `POST /api/finance/supplier-invoices` | finances.manage, partners.read · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/payment-check` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/payment-order` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/scan` | finances.manage · Feature business_partners, finance |
+| `GET /api/finance/supplier-invoices/settings` | finances.read · Feature business_partners (lesen), finance (lesen) |
+| `PUT /api/finance/supplier-invoices/settings` | finances.manage, settings.manage · Feature business_partners, finance |
+| `DELETE /api/finance/supplier-invoices/{invoice_id}` | finances.manage · Feature business_partners, finance |
+| `GET /api/finance/supplier-invoices/{invoice_id}` | finances.read · Feature business_partners (lesen), finance (lesen) |
+| `PUT /api/finance/supplier-invoices/{invoice_id}` | finances.manage, partners.read · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/{invoice_id}/approve` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/{invoice_id}/cancel` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/{invoice_id}/capture` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/{invoice_id}/payments` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/{invoice_id}/payments/{payment_id}/reverse` | finances.manage · Feature business_partners, finance |
+| `GET /api/finance/supplier-invoices/{invoice_id}/receipts` | finances.read · Feature business_partners (lesen), finance (lesen) |
+| `POST /api/finance/supplier-invoices/{invoice_id}/receipts` | finances.manage · Feature business_partners, finance |
 | `GET /api/finance/task-package-budget` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/task-package-budget/packages/{package}` | finances.read · Feature accounting (lesen) |
 | `DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}` | finances.manage · Feature accounting |
