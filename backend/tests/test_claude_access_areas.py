@@ -529,8 +529,12 @@ def test_masking_ignores_tag_filters_for_todos_and_events(db, areas):
     _row, masked, _ = _connection(db, areas["anna"], {"todos": {"only_open": False}, "events": {}})
     data = _payload(_call(db, masked, "todos_list", {"tag": "gibt-es-nicht", "limit": 50}))
     assert "hinweis" in data and "Kasse prüfen" in [item["aufgabe"] for item in data["pendenzen"]]
+    # Termine (1.19, QW2): der Tag läuft wie die Titelsuche über resolve_query - Namen werden abgelehnt, Themen filtern
     data = _payload(_call(db, masked, "events_list", {"date_from": "2026-01-01", "tag": "gibt-es-nicht"}))
-    assert "hinweis" in data and data["termine"]
+    assert data["termine"] == []
+    data = _payload(_call(db, masked, "events_list", {"date_from": "2026-01-01", "tag": "Lager"}))
+    assert [item["tag"] for item in data["termine"]] == ["lager"]
+    assert _call(db, masked, "events_list", {"date_from": "2026-01-01", "tag": "Anna"}).reason == "query_names"
     # Ohne Maskierung filtert der Tag wie bisher
     _r2, plain, _ = _connection(db, areas["admin"], {"todos": {"only_open": False, "mask_names": False}, "events": {"mask_names": False}})
     data = _payload(_call(db, plain, "todos_list", {"tag": "gibt-es-nicht"}))

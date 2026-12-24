@@ -13,6 +13,7 @@ from app.claude_access.policy import Output
 from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms, variant_groups
 from app.claude_access.sources import protocol_search as search_source
 from app.claude_access.sources import protocols as source
+from app.claude_access import source_anchor
 from app.claude_access.tools.common import (
     SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref,
 )
@@ -103,7 +104,13 @@ def protocol_get(db, principal: ToolContext, args: ProtocolGetInput) -> Output:
     return Output(
         data={"id": str(protocol.public_id), "nummer": protocol.protocol_number, "datum": protocol.protocol_date.isoformat(),
               "vorlage": template, "namen_maskiert": principal.mask_names_for("protocols"),
-              "quelle": _source(protocol, principal.masker(db) if principal.mask_names_for("protocols") else None)},
+              "quelle": source_anchor.attach(
+                  _source(protocol, principal.masker(db) if principal.mask_names_for("protocols") else None), principal,
+                  # Fundstelle (1.19): die Blöcke des Protokolls; welche passt, wählt hocX nach der Antwort
+                  [source_anchor.candidate(body, element=element_id, block=block_id)
+                   for element_id, block_id, body in (search_source.blocks_of(db, principal, protocol)
+                                                      if getattr(principal, "channel", None) == "assistant" else [])],
+                  kind="protocol")},
         area="protocols",
         items=[("protocols", protocol.public_id)] + [("photos", photo_id) for photo_id in rendered.photo_ids],
         content_markdown=rendered.markdown,
@@ -159,7 +166,10 @@ def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Ou
          "traktandum": {"id": str(hit.element_public_id), "titel": masked(masker, hit.element_title)},
          "block": {"id": str(hit.block_public_id), "titel": masked(masker, hit.block_title)},
          "auszug": excerpt(hit.body, locate, masker=masker),
-         "quelle": _source(hit.protocol, masker)}
+         "quelle": source_anchor.attach(
+             _source(hit.protocol, masker), principal,
+             [source_anchor.candidate(hit.body, element=hit.element_public_id, block=hit.block_public_id)],
+             focus=words, kind="protocol")}
         for hit in hits
     ]
     data = {"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))}

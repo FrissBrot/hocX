@@ -21,6 +21,7 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.search_text import resolve_query, terms, variant_groups
 from app.claude_access.sources import lists as source
+from app.claude_access import source_anchor
 from app.claude_access.tools.common import Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -141,8 +142,13 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
     name = masked(masker, content.definition.name)
     # Quelle (Quellen-Chip des Assistenten, sonst gälte jede Antwort aus einer Liste als «ohne Quelle») und
     # Zahlenblock (Anzahl Einträge von hocX gezählt, Platzhalter ``{z1.eintraege}``)
+    # Fundstelle (1.19): Textzellen der gelieferten Einträge im Rohtext (Personen, Beträge nie)
+    text_columns = [column for column in content.columns if column.value_type == "text"]
+    cells = [source_anchor.candidate(str(((entry.values_json or {}).get(column.key) or {}).get("text_value") or ""), entry=entry.public_id)
+             for entry in content.entries for column in text_columns]
     data = {"liste": {"id": str(content.definition.public_id), "name": name,
-                      "quelle": source_ref(name, None, f"/lists?open={content.definition.public_id}")},
+                      "quelle": source_anchor.attach(source_ref(name, None, f"/lists?open={content.definition.public_id}"),
+                                                     principal, cells, kind="list")},
             # Zahlen vor den Einträgen: ``emit`` kürzt lange Listen am Ende, die Anzahl darf nicht wegfallen
             "spalten": columns, "spalten_ausgelassen": content.hidden_columns,
             "eintraege_gesamt": content.entry_count, "zahlen": {"eintraege": content.entry_count},

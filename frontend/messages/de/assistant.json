@@ -71,7 +71,9 @@
       "area_none": "Für diese Frage ist kein Bereich freigegeben. Die Inhalte findest du hier:"
     },
     "unavailable": "Diese Antwort ist nicht mehr verfügbar: Mindestens eine Quelle ist für dich nicht mehr sichtbar (z. B. höher eingestuft, Rechte geändert oder gelöscht).",
-    "contextWithheld": "{count, plural, one {Eine frühere Antwort mit vertraulichen Inhalten ging nicht als Kontext mit.} other {# frühere Antworten mit vertraulichen Inhalten gingen nicht als Kontext mit.}}"
+    "contextWithheld": "{count, plural, one {Eine frühere Antwort mit vertraulichen Inhalten ging nicht als Kontext mit.} other {# frühere Antworten mit vertraulichen Inhalten gingen nicht als Kontext mit.}}",
+    "sourcePdf": "Öffnet das PDF in einem neuen Tab und sucht die Stelle",
+    "sourceMarked": "Öffnet die Seite und markiert die Stelle"
   },
   "access": {
     "title": "Darum siehst du das nicht",
@@ -417,5 +419,10 @@
       "failed": "Die Liste konnte nicht gelesen werden."
     },
     "takePhoto": "Foto aufnehmen"
+  },
+  "sourceMark": {
+    "found": "Fundstelle markiert. Escape entfernt die Markierung.",
+    "section": "Abschnitt der Fundstelle markiert. Escape entfernt die Markierung.",
+    "missing": "Die Fundstelle ist auf dieser Seite nicht sichtbar."
   }
 }

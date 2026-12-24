@@ -6,15 +6,15 @@ Synonyme - aus dem Grundstock (im Code) und der eigenen Liste der Organisation (
 lesen dafür diese Tabelle (nur SELECT). Die Policy ``tenant_isolation`` (ohne Rollenliste) gilt
 unverändert: nur Gruppen des gebundenen Mandanten. Keine Datenänderung.
 
-Revision ID: 2120_assistant_search_synonyms
-Revises: 2110_assistant_import_switch
+Revision ID: 2130_assistant_search_synonyms
+Revises: 2120_assistant_event_people
 Create Date: 2026-12-24
 """
 
 from alembic import op
 
-revision = "2120_assistant_search_synonyms"
-down_revision = "2110_assistant_import_switch"
+revision = "2130_assistant_search_synonyms"
+down_revision = "2120_assistant_event_people"
 branch_labels = None
 depends_on = None
 
