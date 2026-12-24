@@ -232,3 +232,57 @@ def test_relative_periods_are_computed_by_hocx(db, offline):
     # Ausweichsuche: «Jahresbeitrag Zeltverleih» steht in keinem Protokoll zusammen, «Jahresbeitrag» allein schon
     hits = rows("protocol_search", {"query": "Jahresbeitrag Zeltverleih"})
     assert hits["treffer"] and "hinweis" in hits
+
+
+def test_next_session_filters_are_computed_by_hocx(db, offline):
+    """1.19: «bis zur nächsten Sitzung» / «an der nächsten Sitzung» löst hocX auf (wie die Fälligkeit «nächste
+    Sitzung» der App); «bis» inklusive; ohne nächste Sitzung eine klare Meldung statt einer leeren Liste."""
+    world, users = offline
+    from sqlalchemy import select
+
+    from app.claude_access.anon import load_known_entities
+    from app.claude_access.assistant_context import ASSISTANT_AREAS, build_assistant_principal
+    from app.models import ProtocolTodo, Template
+    from tests.assistant_eval.seed import NEXT_SESSION_DAYS, NEXT_SESSION_TODOS
+    from tests.test_claude_access_tool_context import _run as run_tool
+
+    principal = build_assistant_principal(users["vreni"], areas=ASSISTANT_AREAS, known=load_known_entities(db, world.tenant_id))
+    principal.deep = True
+    session_day = (world.today + timedelta(days=NEXT_SESSION_DAYS)).isoformat()
+
+    def rows(args):
+        return harness.tool_json(run_tool(db, principal, "todos_list", args).text)
+
+    markers = {task for _number, task, _status, _assignee in NEXT_SESSION_TODOS}
+    at = rows({"at_next_session": True})
+    assert at["naechste_sitzung"]["datum"] == session_day and "hinweis" not in at
+    assert {item["aufgabe"] for item in at["pendenzen"]} == markers
+    assert all(item["faellig"] == session_day and item["faellig_text"] == "nächste Sitzung" for item in at["pendenzen"])
+
+    until = rows({"until_next_session": True})
+    items = until["pendenzen"]
+    assert len(items) == until["zahlen"]["insgesamt"] == world.truth["todos.bis_naechste_sitzung"]
+    assert markers <= {item["aufgabe"] for item in items}
+    assert all(item["status"] in ("offen", "in Arbeit") and item["faellig"] <= session_day for item in items)
+    assert items[0]["aufgabe"].startswith("Unterkunft im Eriz")  # überfällige gehören dazu, älteste zuerst
+
+    # Grenze inklusive: fällig am Tag der Sitzung ja, am Tag danach nein
+    statuses = {"Statuten überarbeiten": NEXT_SESSION_DAYS, "Sponsoren für das Sommerlager 2027 anfragen": NEXT_SESSION_DAYS + 1}
+    for task, days in statuses.items():
+        todo = db.scalar(select(ProtocolTodo).where(ProtocolTodo.tenant_id == world.tenant_id, ProtocolTodo.task == task))
+        todo.due_date = world.today + timedelta(days=days)
+    db.flush()
+    names = {item["aufgabe"] for item in rows({"until_next_session": True})["pendenzen"]}
+    assert "Statuten überarbeiten" in names and "Sponsoren für das Sommerlager 2027 anfragen" not in names
+    # due_before inklusive und auf dem aufgelösten Datum (Fälligkeit «nächste Sitzung» zählt mit)
+    before = {item["aufgabe"] for item in rows({"due_before": session_day, "status": "open"})["pendenzen"]}
+    assert markers <= before and "Statuten überarbeiten" in before
+
+    # Keine nächste Sitzung erfasst: Meldung, nur die Pendenzen mit Fälligkeit «nächste Sitzung»
+    for template in db.scalars(select(Template).where(Template.tenant_id == world.tenant_id)):
+        template.next_event_id = None
+    db.flush()
+    none = rows({"until_next_session": True})
+    assert none["naechste_sitzung"]["datum"] is None and "keine nächste Sitzung" in none["hinweis"]
+    assert {item["aufgabe"] for item in none["pendenzen"]} == markers
+    assert all(item["faellig"] is None and item["faellig_text"] == "nächste Sitzung" for item in none["pendenzen"])

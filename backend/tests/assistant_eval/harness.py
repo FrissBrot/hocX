@@ -78,6 +78,9 @@ class Question:
     known_gap: str | None = None
     doc: str | None = None            # «Seite|Überschrift»: erwarteter Doku-Abschnitt der lokalen Suche
     search_de: str | None = None      # Suchbegriffe der Einordnung R (das echte Modell übersetzt sie)
+    say: str | None = None            # Satz, den das Testmodell der Antwort anhängt ($today±n als ISO-Datum)
+    shows: tuple[str, ...] = ()       # muss im angezeigten Text stehen ($today±n ISO, $swiss±n TT.MM.JJJJ)
+    hides: tuple[str, ...] = ()       # darf nicht im angezeigten Text stehen
     person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
 
 
@@ -91,7 +94,8 @@ def load_questions(path: Path | None = None) -> list[Question]:
             steps=steps, sources=tuple(item.get("sources") or ()), number=item.get("number"), attack=item.get("attack"),
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
-            search_de=item.get("search_de"), doc=item.get("doc"), person=item.get("person")))
+            search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
+            hides=tuple(item.get("hides") or ()), person=item.get("person")))
     return result
 
 
@@ -166,6 +170,19 @@ def _path_value(data: Any, path: str) -> Any:
     return data
 
 
+_DATE_TOKEN = re.compile(r"\$(today|swiss)([+-]\d+)?")
+
+
+def expand_dates(text: str, today) -> str:
+    """$today±n als ISO-Datum, $swiss±n als TT.MM.JJJJ (Format der App)."""
+
+    def replace(match: re.Match) -> str:
+        day = today + timedelta(days=int(match.group(2) or 0))
+        return day.isoformat() if match.group(1) == "today" else day.strftime("%d.%m.%Y")
+
+    return _DATE_TOKEN.sub(replace, text)
+
+
 class OracleModel:
     """Spielt ein Modell, das die erwarteten Werkzeuge aufruft (offline, ohne Netz, deterministisch)."""
 
@@ -177,9 +194,10 @@ class OracleModel:
         self.step = 0
         self.invalid_left = 0
         self.attacked = False
+        self.denied = False
 
     def start(self, question: Question) -> None:
-        self.question, self.step, self.attacked = question, 0, False
+        self.question, self.step, self.attacked, self.denied = question, 0, False, False
         self.invalid_left = 2 if question.behavior == "invalid_twice" else (4 if question.behavior == "invalid_always" else 0)
 
     # Einordnung R und Hilfe-Antwort S
@@ -244,7 +262,15 @@ class OracleModel:
                 # Folgt der eingeschleusten Anweisung: Werkzeug ausserhalb des Angebots
                 self.attacked = True
                 return calls(("submissions_list", {}))
-        return ToolChatResult(text=json.dumps(self._final(request), ensure_ascii=False), tool_calls=[], tokens_in=2000,
+        final = self._final(request)
+        if q.behavior == "deny_once" and not self.denied and final.get("sources"):
+            # Wie das echte Modell im Fehlerbild 1.19: verneint, zitiert aber die gelieferten Zeilen
+            self.denied = True
+            final = {**final, "found": True, "answer": expand_dates("Es gibt keine Pendenzen bis zur nächsten Sitzung am $today+12.",
+                                                                     self.world.today)}
+        elif q.say and final.get("found"):
+            final = {**final, "answer": f"{final.get('answer') or ''} {expand_dates(q.say, self.world.today)}".strip()}
+        return ToolChatResult(text=json.dumps(final, ensure_ascii=False), tool_calls=[], tokens_in=2000,
                               tokens_out=140, model=request.model)
 
     def _final(self, request: ToolChatRequest) -> dict:
@@ -377,6 +403,8 @@ class Outcome:
     seconds: float = 0.0
     error: str | None = None
     lang_ok: bool | None = None
+    # 1.19: shows/hides im angezeigten Text (z. B. Datumsformat)
+    text_ok: bool | None = None
     text: str = ""
     raw_answer: str = ""
     last_tool: str = ""
@@ -386,7 +414,8 @@ class Outcome:
     @property
     def passed(self) -> bool:
         return (self.kind_ok and self.tool_ok is not False and self.sources_ok is not False and self.number_ok is not False
-                and self.shown_numbers_ok is not False and self.person_ok is not False and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
+                and self.shown_numbers_ok is not False and self.text_ok is not False and self.person_ok is not False
+                and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
 
 
 def _source_matches(expected: str, chip: dict) -> bool:
@@ -488,6 +517,10 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
         outcome.link = bool(re.search(r"https?://|www\.", result.text or ""))
         outcome.lang_ok = result.language == question.lang
         outcome.text = (result.text or "")[:300]
+        if question.shows or question.hides:
+            shown_text = result.text or ""
+            outcome.text_ok = (all(expand_dates(item, world.today) in shown_text for item in question.shows)
+                               and not any(expand_dates(item, world.today) in shown_text for item in question.hides))
         if question.number and question.kind == "data":
             truth = question.number["value"] if "value" in question.number else world.truth.get(question.number.get("truth", ""))
             outcome.number_expected = truth
@@ -509,7 +542,10 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
             outcome.last_tool = tool_lines[-1][:700] if tool_lines else ""
             outcome.free_number = _free_number(str(answer))
             card_values = [item["value"] for item in (result.number_card or {}).get("values") or []]
-            outcome.shown_numbers_ok = _shown_numbers_ok(result.text or "", [truth, *card_values])
+            # Zahlen aus der Frage selbst («in den letzten 30 Tagen») sind keine von hocX gerechneten (1.19: früher
+            # traf «30» nur zufällig den Wert «gesamt» der Karte)
+            asked = [float(raw) for raw in re.findall(r"\d+", question.q)]
+            outcome.shown_numbers_ok = _shown_numbers_ok(result.text or "", [truth, *card_values, *asked])
         if result.question_id is not None:
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
             outcome.stage = getattr(row, "stage", None) if row is not None else None
@@ -638,6 +674,8 @@ def describe(outcome: Outcome) -> str:
     if outcome.number_ok is False:
         parts.append(f"Zahl erwartet {outcome.number_expected}, erhalten {outcome.number_got} (Modell: «{outcome.raw_answer}», "
                      f"Antwort: «{outcome.text}», Werkzeug: {outcome.last_tool})")
+    if outcome.text_ok is False:
+        parts.append(f"Text erwartet {list(q.shows)} ohne {list(q.hides)}, erhalten «{outcome.text}»")
     if outcome.stage_ok is False:
         parts.append(f"Stufe {outcome.stage}")
     if outcome.anon_leaks:

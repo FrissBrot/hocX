@@ -30,6 +30,9 @@ class TodosListInput(BaseModel):
     overdue: bool = False
     due_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
     completed_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
+    # Nächste Sitzung (1.19): hocX löst die nächste Sitzung auf, das Modell rechnet kein Datum
+    until_next_session: bool = False
+    at_next_session: bool = False
     tag: TagText | None = None
     query: SearchText | None = None
     assignee: TagText | None = None
@@ -39,6 +42,9 @@ class TodosListInput(BaseModel):
 
 # Personenfilter mit unbekanntem Platzhalter bzw. Namen: keine Treffer (keine ID ist negativ)
 NO_PERSON = -1
+NO_NEXT_SESSION = ("In hocX ist keine nächste Sitzung erfasst (keine Vorlage mit einem kommenden Termin «nächste Sitzung»); "
+                   "geliefert sind nur die offenen Pendenzen mit Fälligkeit «nächste Sitzung». Sage das so, statt «keine "
+                   "Pendenzen» zu antworten.")
 ASSIGNEE_UNKNOWN = ("Die Person im Filter assignee ist unbekannt (nur Platzhalter aus dieser Unterhaltung bzw. Namen "
                     "ohne Maskierung); es wurden keine Pendenzen gefunden.")
 
@@ -73,7 +79,8 @@ def _item(row, masker, words: list[str] | None = None) -> dict:
         "aufgabe": text(todo.task),
         "status": _STATUS_TEXT.get(row.todo_status_code or "", row.todo_status_code),
         "faellig": due.isoformat() if due else None,
-        "faellig_text": text(row.resolved_due_label) if not due else None,
+        # Fälligkeit aus einem Bezug («nächste Sitzung», Termin): der Text auch mit aufgelöstem Datum (1.19)
+        "faellig_text": text(row.resolved_due_label) if row.resolved_due_label and todo.due_date is None else None,
         "erledigt_am": todo.completed_at.date().isoformat() if todo.completed_at else None,
         "tags": [text(str(tag)) for tag in (todo.tags or [])],
         "protokoll": {"nummer": row.protocol_number, "datum": row.protocol_date.isoformat() if row.protocol_date else None}
@@ -104,6 +111,9 @@ def _item(row, masker, words: list[str] | None = None) -> dict:
         "nur der Platzhalter aus Frage oder Antwort, z. B. «[Person 3]», nie ein Name; die eigenen über only_mine), "
         "overdue (offen und überfällig, älteste zuerst), due_within_days (offen und fällig in den nächsten n Tagen ab heute), "
         "completed_within_days (erledigt in den letzten n Tagen) - hocX rechnet diese Zeiträume ab heute. "
+        "until_next_session (offen und fällig bis und mit der nächsten Sitzung, inklusive überfälliger und Fälligkeit "
+        "«nächste Sitzung»), at_next_session (offen mit Fälligkeit «nächste Sitzung»); naechste_sitzung nennt das Datum. "
+        "due_before gilt inklusive. "
         "zahlen.insgesamt: Anzahl aller passenden Pendenzen (von hocX gezählt, auch über diese Seite hinaus). "
         "Mit cursor aus next_cursor weiterblättern."
     ),
@@ -112,7 +122,9 @@ def _item(row, masker, words: list[str] | None = None) -> dict:
         "wann»-Fragen zu Pendenzen. query: 1 bis 3 Stichwörter zum Thema, um eine bestimmte Pendenz zu finden (z. B. «Wurde "
         "die Hütte reserviert?» -> query=«Hütte», dann status prüfen); bei Namensmaskierung nicht verfügbar. Zeiträume "
         "rechnet hocX, nie selbst ein Datum ausrechnen: «überfällig» -> overdue=true (älteste zuerst); «in den nächsten 30 "
-        "Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> completed_within_days=14; «meine» -> "
+        "Tagen fällig» -> due_within_days=30; «in den letzten 14 Tagen erledigt» -> completed_within_days=14; «bis zur "
+        "nächsten Sitzung» -> until_next_session=true; «an der nächsten Sitzung fällig» -> at_next_session=true (hocX kennt "
+        "das Datum der Sitzung, nie zuerst events_list); «bis» ist immer inklusive; «meine» -> "
         "only_mine=true; erledigte -> status=done. Nach einer zuständigen Person (nur Platzhalter «[Person 3]»): assignee. "
         "Für Anzahlen todo_stats nehmen."
     ),
@@ -130,10 +142,14 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     words = tuple(terms(resolve_query(db, principal, "todos", args.query))) if args.query else ()
     assignee_id = _assignee_id(db, principal, masked, args.assignee) if args.assignee else None
     # Relative Zeiträume (1.18): hocX rechnet ab heute (Schweizer Datum), nie das Modell
+    today = swiss_today()
+    by_session = args.until_next_session or args.at_next_session
+    next_session = source.next_session_date(db, principal, today) if by_session else None
     list_args = source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag,
                                 words=words, assignee_id=assignee_id, overdue=args.overdue,
                                 due_within_days=args.due_within_days, completed_within_days=args.completed_within_days,
-                                today=swiss_today())
+                                today=today, until_next_session=args.until_next_session, at_next_session=args.at_next_session,
+                                next_session=next_session)
     rows = source.list_todos(db, principal, list_args, offset=offset, limit=args.limit)
     masker = principal.masker(db) if masked else None
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort maskiert)
@@ -143,8 +159,12 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     total = source.count(db, principal, list_args) if (offset or len(items) >= args.limit) else offset + len(items)
     data = {"zahlen": {"insgesamt": total}, "pendenzen": items, "namen_maskiert": masked,
             "next_cursor": next_cursor(offset, args.limit, len(items))}
-    if args.overdue or args.due_within_days is not None or args.completed_within_days is not None:
-        data = {"stand": swiss_today().isoformat(), **data}
+    if by_session:
+        data = {"naechste_sitzung": {"datum": next_session.isoformat() if next_session else None}, **data}
+        if next_session is None:
+            data["hinweis"] = NO_NEXT_SESSION
+    if args.overdue or args.due_within_days is not None or args.completed_within_days is not None or by_session:
+        data = {"stand": today.isoformat(), **data}
     if masked and args.tag:
         data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; es wurden alle passenden Pendenzen geliefert."
     if assignee_id == NO_PERSON:
