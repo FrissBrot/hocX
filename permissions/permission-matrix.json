@@ -1431,6 +1431,13 @@
         "writer"
       ]
     },
+    "POST /api/events/import-free/analyze-image": {
+      "handler": "events.analyze_free_events_image",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/events/import-free/analyze-text": {
       "handler": "events.analyze_free_events_text",
       "allowed": [

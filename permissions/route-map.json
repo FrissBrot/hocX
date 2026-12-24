@@ -2958,6 +2958,16 @@
         "participants.read"
       ]
     },
+    "POST /api/events/import-free/analyze-image": {
+      "handler": "events.analyze_free_events_image",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
+      ]
+    },
     "POST /api/events/import-free/analyze-text": {
       "handler": "events.analyze_free_events_text",
       "requires": [
