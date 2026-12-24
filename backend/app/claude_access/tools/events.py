@@ -222,14 +222,21 @@ def events_list(db, principal: ToolContext, args: EventsListInput) -> Output:
         else:
             date_from = today
     masked_names = principal.mask_names_for("events")
-    # Titel-/Tag-Suche wie todos_list (1.19, QW2): Platzhalter werden aufgelöst, Klarnamen abgelehnt (Connector)
-    # bzw. treffen nie (Assistent, kein Orakel); Themenwörter bleiben erlaubt. Die Tags der Verbindung gelten weiter.
+    # Titel-/Tag-Suche wie todos_list/protocol_search (1.19, QW2): Platzhalter werden aufgelöst, Klarnamen abgelehnt
+    # (Connector: «query_names», dasselbe bewusst akzeptierte Muster wie protocol_search) bzw. treffen nie
+    # (Assistent, kein Orakel gegenüber dem Anbieter); Themenwörter bleiben erlaubt. Die Tags der Verbindung gelten weiter.
     words = tuple(terms(resolve_query(db, principal, "events", args.query))) if args.query else ()
     tag = resolve_query(db, principal, "events", args.tag) if args.tag else None
     person_id = principal.user.user_id if args.only_mine else None
+    # «meine Termine» zählt nur sichtbare Rollenfelder (ausgeblendete Spezialrollen nie, wie meine_rollen)
+    person_fields: tuple[str, ...] = ()
+    if args.only_mine:
+        config = source.field_config(db, principal.tenant_id)
+        person_fields = tuple(field for field, _ in _FIXED_ROLES) + tuple(
+            field for field, default in _SPECIAL_ROLES if _label(config, field, default) is not None)
     events = source.list_events(
         db, principal, source.ListArgs(date_from=date_from, date_to=date_to, words=words, tag_exact=tag, category=args.category,
-                                       exclude_cancelled=args.exclude_cancelled, person_id=person_id,
+                                       exclude_cancelled=args.exclude_cancelled, person_id=person_id, person_fields=person_fields,
                                        order="desc" if newest else "asc"),
         offset=offset, limit=args.limit,
     )

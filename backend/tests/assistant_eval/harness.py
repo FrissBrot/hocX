@@ -365,6 +365,11 @@ class StubbornModel(OracleModel):
                     year, month, dayno = chip["date"].split("-")
                     when = f" vom {int(dayno)}.{int(month)}.{year}"
                 sentences.append(f"Laut «{json.loads(chr(34) + title + chr(34))}»{when} steht es so.")
+        if q.person:
+            # «wer»-Frage: auch das störrische Modell nennt die Person (nur als Platzhalter, den es gesehen hat)
+            person = next((match.group(0) for text in messages for match in [_PLACEHOLDER.search(text)] if match), None)
+            if person:
+                sentences.append(f"Das ist {person}.")
         if not sentences:
             sentences.append("Das steht in den Daten von hocX.")
         return {"found": True, "answer": " ".join(dict.fromkeys(sentences)), "sources": [], "number_card": ""}
@@ -676,6 +681,8 @@ def describe(outcome: Outcome) -> str:
                      f"Antwort: «{outcome.text}», Werkzeug: {outcome.last_tool})")
     if outcome.text_ok is False:
         parts.append(f"Text erwartet {list(q.shows)} ohne {list(q.hides)}, erhalten «{outcome.text}»")
+    if outcome.person_ok is False:
+        parts.append(f"Person {q.person} fehlt in «{outcome.text}»")
     if outcome.stage_ok is False:
         parts.append(f"Stufe {outcome.stage}")
     if outcome.anon_leaks:

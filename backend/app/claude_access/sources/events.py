@@ -48,14 +48,19 @@ class ListArgs:
     # serverseitig aus ``search_text.resolve_query`` (Namen treffen nie); Tag exakt (aufgelöst wie query)
     words: tuple[str, ...] = ()
     tag_exact: str | None = None
-    # 1.19: nur Termine, in denen diese Person eine Rolle hat (Organisation, Leitung, Teilnehmende, Spezial)
+    # 1.19: nur Termine, in denen diese Person eine Rolle hat (Organisation, Leitung, Teilnehmende, Spezial);
+    # ``person_fields``: die dafür zählenden Rollenfelder (ohne ausgeblendete Spezialrollen), Standard alle
     person_id: int | None = None
+    person_fields: tuple[str, ...] = ()
     # Reihenfolge nach Datum: "asc" (älteste zuerst, Standard) oder "desc" (neueste zuerst)
     order: str = "asc"
 
 
 def _role_contains(column, person_id: int):
-    return func.coalesce(column, cast(literal("[]"), JSONB)).op("@>")(cast(literal(json.dumps([person_id]), type_=String), JSONB))
+    # Altdaten können IDs als Ziffern-Text tragen (wie routes/events.list_event_people, bigint_digits)
+    value = func.coalesce(column, cast(literal("[]"), JSONB))
+    return or_(value.op("@>")(cast(literal(json.dumps([person_id]), type_=String), JSONB)),
+               value.op("@>")(cast(literal(json.dumps([str(person_id)]), type_=String), JSONB)))
 
 
 def _words_clause(words: tuple[str, ...]):
@@ -91,7 +96,8 @@ def _query(principal: ToolContext, args: ListArgs | None = None):
     if args.tag_exact:
         statement = statement.where(func.hocx_search_fold(func.coalesce(Event.tag, "")) == func.hocx_search_fold(args.tag_exact))
     if args.person_id is not None:
-        statement = statement.where(or_(*[_role_contains(getattr(Event, field), args.person_id) for field in ROLE_FIELDS]))
+        fields = [field for field in (args.person_fields or ROLE_FIELDS) if field in ROLE_FIELDS]
+        statement = statement.where(or_(*[_role_contains(getattr(Event, field), args.person_id) for field in fields]))
     if args.category:
         statement = statement.where(Event.event_category_id.in_(
             select(EventCategory.id).where(func.lower(EventCategory.code) == args.category.lower())))
@@ -146,7 +152,16 @@ def category_codes(db: Session, ids: set[int]) -> dict[int, str]:
 
 def role_ids(event: Event, field: str) -> list[int]:
     """Personen-IDs eines Rollenfelds (Reihenfolge wie gespeichert, ohne Doppelte und Fremdwerte)."""
-    return list(dict.fromkeys(int(value) for value in (getattr(event, field) or []) if isinstance(value, int) and not isinstance(value, bool)))
+    from app.services.block_config_shape import bigint_digits
+
+    ids = []
+    for value in getattr(event, field) or []:
+        if isinstance(value, bool):
+            continue
+        number = value if isinstance(value, int) else bigint_digits(str(value)) if isinstance(value, str) else None
+        if number is not None:
+            ids.append(number)
+    return list(dict.fromkeys(ids))
 
 
 def field_config(db: Session, tenant_id: int):

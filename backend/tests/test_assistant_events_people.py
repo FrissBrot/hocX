@@ -198,3 +198,20 @@ def test_event_tools_run_under_the_real_tool_role(db, areas):  # noqa: F811
     listed = _run(db, principal, "events_list", {"order": "newest", "date_from": "2020-01-01", "query": "Scharanlass"})
     assert listed.outcome == "ok", (listed.reason, listed.text)
     assert [item["titel"] for item in _data(listed.text)["termine"]] == ["Scharanlass Frühling"]
+
+
+def test_only_mine_ignores_hidden_special_roles_and_reads_text_ids(db, areas):  # noqa: F811
+    from tests.test_claude_access_tool_context import _assistant, _run
+
+    event = _event_with_attendance(db, areas)  # anna: Teilnehmende + Spezialrolle 1 «Küche»
+    hidden = make_event(db, areas["tenant"].id, title="Nur Geheimrolle", event_date=date(2027, 5, 1))
+    hidden.spezial2_ids = [areas["anna"].id]  # Spezialrolle 2 ist ausgeblendet
+    legacy = make_event(db, areas["tenant"].id, title="Alte Leitung", event_date=date(2027, 6, 1))
+    legacy.leadership_ids = [str(areas["anna"].id)]  # Altdaten: ID als Text
+    db.flush()
+    principal = _assistant(db, areas)
+    result = _run(db, principal, "events_list", {"only_mine": True, "date_from": "2027-01-01"})
+    titles = [item["titel"] for item in _data(result.text)["termine"]]
+    assert event.title in titles and "Alte Leitung" in titles and "Nur Geheimrolle" not in titles
+    legacy_item = next(item for item in _data(result.text)["termine"] if item["titel"] == "Alte Leitung")
+    assert legacy_item["meine_rollen"] == ["leitung"] and len(legacy_item["leitung"]) == 1
