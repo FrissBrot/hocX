@@ -95,3 +95,13 @@ def test_help_without_source_falls_back_to_data_once(db, areas, fake_provider): 
     assert len(rows) == 1  # eine Frage, eine Zählzeile
     month = _month(db, tenant.id)
     assert month.booked == settings_service.DEFAULT_MODELS.M.tariff  # nur der Datentarif, nicht zusätzlich die Hilfe
+
+
+def test_no_fallback_to_data_without_quota(db, areas, fake_provider):  # noqa: F811
+    """Review: leeres Kontingent (Gratis-Hilfe) - die Hilfe ohne Treffer bleibt bei «nichts gefunden»."""
+    tenant, anna = areas["tenant"], areas["anna"]
+    _ready(db, tenant, anna, quota=0)
+    fake_provider.replies = {"einordnung": [json.dumps({"path": "help", "language": "de", "confidence": "high", "search_de": "xyzzy"})],
+                             "antwort": [json.dumps({"found": False, "answer": "", "sources": [], "target": ""})]}
+    result = service.ask(db, _user(db, anna), question="Wer bestellt das Zelt?", area="todos", locale="de")
+    assert result.kind == "no_source" and fake_provider.tool_requests == []

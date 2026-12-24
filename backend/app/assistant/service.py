@@ -639,22 +639,37 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
                  progress=progress, cancel=cancel)
 
 
-def _data_fallback_allowed(db: Session, user: CurrentUser, platform: settings_service.Platform) -> bool:
-    """Rückfall Hilfe -> Daten (1.19, QW5) nur, wenn die Person Datenfragen überhaupt stellen kann."""
-    return settings_service.data_access(db, user, platform).reason is None
+# Rückfälle (zweiter Pfad ohne zusätzliche Abbuchung) je Person und Minute - begrenzt die Anbieter-Kosten von
+# Fragen, die in beiden Pfaden nichts finden (Security-Review)
+FALLBACKS_PER_MINUTE = 3
+
+
+def _fallback_budget(user: CurrentUser) -> bool:
+    return within_limit(f"assistant_fallback:{user.user_id}", limit=FALLBACKS_PER_MINUTE, period_seconds=60)
+
+
+def _data_fallback_allowed(db: Session, user: CurrentUser, platform: settings_service.Platform, account: _Account) -> bool:
+    """Rückfall Hilfe -> Daten (1.19, QW5) nur, wenn die Person Datenfragen stellen kann und das Kontingent sie
+    trägt (bei leerem Kontingent bzw. Gratis-Hilfe bleibt es bei «nichts gefunden» statt «pausiert»)."""
+    if account.free or settings_service.data_access(db, user, platform).reason is not None:
+        return False
+    extra = platform.models.M.tariff - (account.tariff if account.hold is not None else 0)
+    if extra > 0 and credits.available(db, account.tenant_id, account.quota) < extra:
+        return False
+    return _fallback_budget(user)
 
 
 def _help(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform, *,
           question: str, sent_question: str, search_de: str, area: str, lang: str, started: float, anon: Pseudonymizer,
           located, path: str, about_others: bool, context: list[str], fallback: bool, context_withheld: int = 0,
-          context_bind: str = "", progress=None, cancel=None) -> AskResult:
+          context_bind: str = "", progress=None, cancel=None, record: dict | None = None) -> AskResult:
     """Hilfe-Pfad (Schicht 2): Quellen aus hocX, Antwort nur daraus. ``fallback`` (1.19, QW5): findet die Hilfe
     nichts, versucht hocX einmal den Datenpfad (ohne erneute Einordnung; abgebucht wird nur, was am Schluss eine
     Antwort mit Quelle liefert - nie beide Tarife). Kein Rückfall für Navigation und eigene Zugriffe."""
     models = platform.models
 
     def data_instead() -> AskResult | None:
-        if not fallback or not _data_fallback_allowed(db, user, platform):
+        if not fallback or not _data_fallback_allowed(db, user, platform, account):
             return None
         result = _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
                        lang=lang, group=None, started=started, anon=anon, located=located, confirmed=None, progress=progress,
@@ -670,8 +685,9 @@ def _help(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         other = data_instead()
         if other is not None:
             return other
+        usage.credits = 0
         account.close(db, usage, kind="help", charge=False)
-        question_id = _record(db, user, area=area, path=path, outcome="no_source", usage=usage, started=started)
+        question_id = _record(db, user, area=area, path=path, outcome="no_source", usage=usage, started=started, **(record or {}))
         return AskResult(kind="no_source", question_id=question_id, language=lang)
     parts = ["HILFE-AUSZÜGE:"]
     parts += [f"[{hit.id}] {hit.page_title} › {hit.heading}\n{hit.text}" for hit in hits]
@@ -720,13 +736,13 @@ def _help(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         # Quellenpflicht: ohne Beleg keine Modellantwort; nichts gefunden zählt nicht zum Kontingent
         usage.credits = 0
         account.close(db, usage, kind="help", charge=False)
-        question_id = _record(db, user, area=area, path=path, outcome="no_source", usage=usage, started=started)
+        question_id = _record(db, user, area=area, path=path, outcome="no_source", usage=usage, started=started, **(record or {}))
         return AskResult(kind="no_source", question_id=question_id, language=lang, access=access,
                          suggestions=[knowledge.target(entry, lang) for entry in located.allowed[:3]])
     # Abgerechnet wird der Tarif der Hilfe (auch nach einem Rückfall aus dem Datenpfad)
     account.tariff, account.kind = models.S.tariff, "help"
     account.close(db, usage, kind="help", charge=True)
-    question_id = _record(db, user, area=area, path=path, outcome="answered", usage=usage, started=started)
+    question_id = _record(db, user, area=area, path=path, outcome="answered", usage=usage, started=started, **(record or {}))
     return AskResult(kind="answer", question_id=question_id, language=lang, text=text, sources=sources, target=target,
                      access=access)
 
@@ -802,20 +818,23 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
     # Rückfall nur für Fragen ohne Person (eine Frage über eine Person beantwortet die Hilfe nie)
     if (result.kind == "data_no_source" and fallback and located is not None and not deep and confirmed is None
             and not result.confidential_offer and group not in ("people", "access")
-            and not knowledge.PERSON_PLACEHOLDER.search(sent_question or "")):
+            and not knowledge.PERSON_PLACEHOLDER.search(sent_question or "") and _fallback_budget(user)):
+        explain_codes = capabilities.explain(db, user, platform, access, result.tools)
         # Rückfall in die Hilfe (QW5): gleiche Reservierung, keine zweite Einordnung
         helped = _help(db, user, account, usage, platform, question=question, sent_question=sent_question,
                        search_de=search_de, area=area, lang=lang, started=started, anon=anon, located=located, path="help",
-                       about_others=False, context=context, fallback=False)
+                       about_others=False, context=context, fallback=False, record=common)
         if helped.kind == "answer":
             helped.fallback = "help"
             return helped
         helped.kind = "data_no_source"
-        helped.explain = capabilities.explain(db, user, platform, access, result.tools)
+        helped.explain = explain_codes
         helped.suggestions = []
         helped.objects, helped.tools = trail["objects"], trail["tools"]
         return helped
     if result.kind != "data_answer":
+        # Erklärung vor dem Abschluss (ein Fehler darin darf die Reservierung nicht doppelt abschliessen)
+        explain = capabilities.explain(db, user, platform, access, result.tools) if result.kind == "data_no_source" else None
         # Quellenpflicht / nicht fertig: keine Abbuchung
         usage.credits = 0
         account.close(db, usage, kind="data", charge=False)
@@ -823,7 +842,6 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         question_id = _record(db, user, area=area, path="data", outcome=outcome, usage=usage, started=started, **common)
         # «Gründlicher beantwortet – zählt wie N Fragen» nur, wenn etwas abgebucht wird
         notice = None if result.notice == "deep_used" else result.notice
-        explain = capabilities.explain(db, user, platform, access, result.tools) if result.kind == "data_no_source" else None
         # 1.19 (QW1): bei «nichts gefunden» keine Seiten aus dem Wortvergleich der Frage mit der Hilfe-Landkarte mehr
         # (wirkten wie eine falsche Antwort) - die Erklärung nennt, wo gesucht wurde
         if explain is not None:
