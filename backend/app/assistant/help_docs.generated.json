@@ -394,7 +394,7 @@
    "anchor": "fragen",
    "page_title": "KI-Assistent",
    "heading": "Fragen stellen",
-   "text": "- Öffne den Assistenten mit Assistent oben in der Kopfzeile oder mit dem Tastenkürzel, das die\n Tastenhilfe («?») unter «Assistent öffnen oder schliessen» anzeigt.\n- In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag Assistent fragen: ….\n Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der\n Assistent wird nie von selbst gefragt.\n- Der Assistent öffnet sich als Dock rechts (auf dem Smartphone als Blatt von unten). Zum Start\n stehen Beispielfragen da; ein Klick stellt die Frage.\n- Tippe die Frage ins Feld unten und sende sie mit dem Pfeil (Fragen) oder mit Enter; Umschalt+Enter\n macht eine neue Zeile. Während der Antwort wird der Pfeil zu Abbrechen; damit oder mit\n Abbrechen unter den Lade-Schritten brichst du eine laufende Frage ab. Escape schliesst den Assistenten.\n- Die Antwort nennt ihre Quellen (Seiten dieser Hilfe). Antworten können Fehler enthalten;\n prüfe im Zweifel die Quelle.\n- Unter jeder Antwort kannst du Hilfreich (Daumen hoch) oder Nicht hilfreich (Daumen runter) wählen. Gespeichert wird nur\n die Bewertung (die Frage und die Antwort nur im Verlauf, falls eure Organisation ihn\n gewählt hat).\nOhne Verlauf (St",
+   "text": "- Öffne den Assistenten mit Assistent oben in der Kopfzeile oder mit dem Tastenkürzel, das die\n Tastenhilfe («?») unter «Assistent öffnen oder schliessen» anzeigt.\n- In der Suche (Strg+K, Mac ⌘K) steht nach dem Tippen zuunterst der Eintrag Assistent fragen: ….\n Er übergibt den getippten Text an den Assistenten. Die normale Suche bleibt unverändert; der\n Assistent wird nie von selbst gefragt.\n- Der Assistent öffnet sich als Dock rechts (auf dem Smartphone als Blatt von unten). Zum Start\n stehen Beispielfragen da; ein Klick stellt die Frage.\n- Tippe die Frage ins Feld unten und sende sie mit dem Pfeil (Fragen) oder mit Enter; Umschalt+Enter\n macht eine neue Zeile. Während der Antwort wird der Pfeil zu Abbrechen; damit oder mit\n Abbrechen unter den Lade-Schritten brichst du eine laufende Frage ab. Escape schliesst den Assistenten.\n- Die Antwort nennt ihre Quellen (Seiten dieser Hilfe). Antworten können Fehler enthalten;\n prüfe im Zweifel die Quelle.\n- Unter jeder Antwort kannst du Hilfreich (Daumen hoch) oder Nicht hilfreich (Daumen runter) wählen. Gespeichert wird nur\n die Bewertung (die Frage und die Antwort nur im Verlauf, falls eure Organisation ihn\n gewählt hat). Nach Nicht hilfr",
    "part": 0
   },
   {
@@ -403,7 +403,7 @@
    "anchor": "fragen",
    "page_title": "KI-Assistent",
    "heading": "Fragen stellen",
-   "text": "andard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.\nJede Frage steht dann für sich.",
+   "text": "eich fragt der Assistent «Was hat nicht gepasst?» – du kannst einen festen\n Grund wählen (Falsch, Unvollständig, Nichts gefunden, Zu langsam) oder es lassen. Einen eigenen\n Text gibt es bewusst nicht. hocX wertet nur Zahlen aus (je Art der Frage), nie Fragen oder Antworten.\nOhne Verlauf (Standard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.\nJede Frage steht dann für sich.",
    "part": 1
   },
   {

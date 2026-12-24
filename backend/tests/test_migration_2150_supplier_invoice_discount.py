@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2140_supplier_invoice_discount (Vorsteuer laut Beleg, Skonto, Abschreibung, 1.19 GP6b).
+"""Deploy-naher Migrationstest für 2150_supplier_invoice_discount (Vorsteuer laut Beleg, Skonto, Abschreibung, 1.19 GP6b).
 
 Schritt direkt vor dieser Migration (``2130_assistant_search_synonyms``) mit einer erfassten, teilbezahlten Lieferantenrechnung
 (Zeile, Zahlung) und einer Zahlungsauftrag-Zeile daraus; dann ``upgrade head`` in EINER Transaktion, Rückbau und erneut
@@ -16,7 +16,7 @@ from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgra
 
 pytestmark = pytest.mark.serial
 
-BEFORE = "2130_assistant_search_synonyms"
+BEFORE = "2140_assistant_feedback_reason"
 IBAN = "CH9300762011623852957"
 _SEED = SeedColumns()
 
@@ -88,7 +88,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_with_supplier_data_downgrade_and_upgrade_again():
-    with deploy_db("m2140") as (url, engine):
+    with deploy_db("m2150") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BEFORE, _seed)
         _assert_upgraded(engine, ids)
