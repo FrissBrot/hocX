@@ -55,7 +55,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assistant import settings_service
+from app.assistant import answer_checks, settings_service
 from app.assistant.provider import ProviderError, ToolChatRequest, ToolChatResult, parse_json_object
 from app.claude_access import executor
 from app.claude_access.anon import Pseudonymizer
@@ -126,7 +126,10 @@ DATA_SYSTEM = (
     "Du beantwortest Fragen zu den Daten einer Organisation in der Vereinssoftware hocX.\n"
     "Heute ist {weekday}, {today} (JJJJ-MM-TT). Rechne nie selbst mit Daten: für «überfällig», «in den nächsten n "
     "Tagen», «in den letzten n Tagen» haben die Werkzeuge eigene Filter (overdue, due_within_days, completed_within_days, "
-    "upcoming_days, past_days, window_days), die hocX ab heute rechnet. Ein Jahr ist date_from=JJJJ-01-01, date_to=JJJJ-12-31.\n"
+    "upcoming_days, past_days, window_days), die hocX ab heute rechnet. Ein Jahr ist date_from=JJJJ-01-01, date_to=JJJJ-12-31. "
+    "«bis» ist immer inklusive. Pendenzen «bis zur nächsten Sitzung» -> todos_list until_next_session=true, «an der nächsten "
+    "Sitzung fällig» -> at_next_session=true (hocX kennt die nächste Sitzung). Liefert ein Werkzeug mit passenden Filtern "
+    "Zeilen, sind das die Treffer: behaupte dann nie, es gebe keine.\n"
     "Regeln:\n"
     "1. Rufe zuerst mindestens ein Werkzeug auf und antworte nur aus den Ergebnissen. Steht die Antwort nicht darin: "
     "found=false, answer leer.\n"
@@ -967,6 +970,11 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                 state.messages.append({"role": "user", "content": FINAL_NUDGE})
                 final = final_answer()
             break
+        if answer_checks.contradicts(final, delivered_sources):
+            # Antwort verneint, nennt aber gelieferte Zeilen als Quellen (1.19): einmal mit Hinweis zurück
+            state.messages.append({"role": "assistant", "content": json.dumps(final, ensure_ascii=False)[:4000]})
+            state.messages.append({"role": "user", "content": answer_checks.DENIAL_NUDGE})
+            final = final_answer() or final
     if notice is None and state.stage == "L":
         notice = "deep_used"
     progress("answer")
@@ -996,7 +1004,8 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
         # Zahlen rechnet hocX: freie Zahlen ersetzen (passender Wert) oder den Satz entfernen
         raw = enforce_numbers(raw, numbers, card_id=card_id, question=question)
     used_fields = [match.group(2) for match in _NUMBER_PLACEHOLDER.finditer(raw) if match.group(1) == card_id]
-    text = drop_broken_placeholders(fill_numbers(raw, numbers))
+    # Daten im Format der App (TT.MM.JJJJ), vor dem Wiedereinsetzen der Platzhalter (1.19)
+    text = answer_checks.local_dates(drop_broken_placeholders(fill_numbers(raw, numbers)))
     card = _number_card(principal, card_id, used_fields)
     if not text and card is not None and bool(final.get("found")):
         text = NUMBERS_IN_CARD.get(lang, NUMBERS_IN_CARD["de"])

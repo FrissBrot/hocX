@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import NotFound, register_verifier
 from app.core.swiss_date import swiss_today
-from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
+from app.models import Event, Participant, Protocol, ProtocolTodo, Template, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
 from app.services.access_service import AccessService
 from app.services.content_access import INTERNAL as INTERNAL_LEVEL
@@ -54,10 +54,16 @@ class ListArgs:
     due_within_days: int | None = None
     completed_within_days: int | None = None
     today: date | None = None
+    # Nächste Sitzung (1.19): offen und fällig bis und mit ``next_session`` (inkl. überfälliger) oder
+    # Fälligkeit «nächste Sitzung»; ``at_next_session`` nur die mit Fälligkeit «nächste Sitzung»
+    # (= Gruppe «Bis nächste Sitzung» der App, todo-overview-utils.ts ``dueInfo``)
+    until_next_session: bool = False
+    at_next_session: bool = False
+    next_session: date | None = None
 
     @property
     def by_due(self) -> bool:
-        return self.overdue or self.due_within_days is not None
+        return self.overdue or self.due_within_days is not None or self.until_next_session or self.at_next_session
 
 
 def _mine(principal: ToolContext):
@@ -127,7 +133,9 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
     if args.tag:
         query = query.where(_tag_clause(args.tag))
     if args.due_before is not None:
-        query = query.where(ProtocolTodo.due_date <= args.due_before)
+        # «bis» inklusive, auf dem aufgelösten Datum (1.19: vorher nur das eigene Datum - Pendenzen mit
+        # Fälligkeit «nächste Sitzung» oder «zum Termin» fielen heraus)
+        query = query.where(cast(query.selected_columns.resolved_due_date, Date) <= args.due_before)
     if args.words:
         query = query.where(_words_clause(args.words))
     if args.assignee_id is not None:
@@ -144,7 +152,28 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
         if args.completed_within_days is not None:
             query = query.where(TodoStatus.code == "done", ProtocolTodo.completed_at.is_not(None),
                                 cast(ProtocolTodo.completed_at, Date) >= today - timedelta(days=args.completed_within_days))
+    if args.until_next_session or args.at_next_session:
+        marker = ProtocolTodo.due_marker == "next_session"
+        if args.at_next_session:
+            query = query.where(TodoStatus.code.in_(OPEN_STATUS_CODES), marker)
+        if args.until_next_session:
+            due = cast(query.selected_columns.resolved_due_date, Date)
+            within = or_(marker, due <= args.next_session) if args.next_session is not None else marker
+            query = query.where(TodoStatus.code.in_(OPEN_STATUS_CODES), within)
     return query
+
+
+def next_session_date(db: Session, principal: ToolContext, today: date) -> date | None:
+    """Datum der nächsten Sitzung: frühester Termin «nächste Sitzung» einer Vorlage (``template.next_event_id``,
+    dieselbe Quelle wie die Fälligkeit «nächste Sitzung» der App) ab heute, nur Termine bis zur Stufe der
+    Verbindung. None = keine nächste Sitzung erfasst."""
+    return db.scalar(
+        select(func.min(Event.event_date))
+        .select_from(Template)
+        .join(Event, Event.id == Template.next_event_id)
+        .where(Template.tenant_id == principal.tenant_id, Event.tenant_id == principal.tenant_id,
+               Event.event_date >= today, principal.clearance.allows(Event))
+    )
 
 
 def list_todos(db: Session, principal: ToolContext, args: ListArgs, *, offset: int, limit: int) -> list:
