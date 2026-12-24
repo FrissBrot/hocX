@@ -132,7 +132,9 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   - **Datei:** PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in
     ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und
     Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit
-    Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX.
+    Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter
+    dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines
+    Browsers.
   - **Hilfe-Seiten:** öffnen die Hilfe beim passenden Abschnitt.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
 

@@ -125,3 +125,46 @@ def test_file_source_opens_pdf_with_quote(db, areas, fake_provider):  # noqa: F8
     # PDF-Original: relativer API-Pfad der Ablage, nie eine Domain
     assert chip["pdf"].startswith("/api/documents/") and chip["pdf"].endswith("/files/original")
     assert "Anna Muster" not in _sent(fake_provider)
+
+
+# ── Security-Review 1.19 ─────────────────────────────────────────────────────
+
+
+def test_sentence_split_is_linear_and_keeps_lines_without_punctuation():
+    import time
+
+    text = "wort " * 800 + "\nfoo"
+    started = time.monotonic()
+    for _ in range(80):
+        choose({"kind": "protocol", "candidates": [{"text": text, "block": "b"}]}, "nichts passt")
+    assert time.monotonic() - started < 1.0
+    # Überschrift/Listenpunkt ohne Satzzeichen wird ein Ausschnitt
+    mark = choose(_anchor("Traktanden\nSchlafsack mitnehmen\nEnde"), "Bitte den Schlafsack mitnehmen.")
+    assert mark["quote"] == "Schlafsack mitnehmen"
+
+
+def test_history_stores_no_quote():
+    from app.assistant.history import stored_payload
+
+    payload = {"kind": "data_answer", "confidential_offer": {"token": "x"}, "data_sources": [
+        {"id": "q1", "path": "/protocols/x", "anchor": {"block": "b", "quote": "Anna Muster bestellt"}},
+        {"id": "q2", "path": "/todos", "anchor": {"quote": "nur Text"}},
+        {"id": "q3", "path": "/events"},
+    ]}
+    stored = stored_payload(payload)
+    assert "confidential_offer" not in stored and "Anna" not in json.dumps(stored) and "nur Text" not in json.dumps(stored)
+    assert stored["data_sources"][0]["anchor"] == {"block": "b"} and "anchor" not in stored["data_sources"][1]
+
+
+def test_file_target_only_own_tenant_and_no_images(db, areas):  # noqa: F811
+    from app.assistant.source_anchors import _file_target
+
+    user = _user(db, areas["anna"])
+    own = _file_target(db, user, str(areas["document"].public_id), "Lager")
+    assert own["pdf"].startswith("/api/documents/")
+    # Datei eines fremden Mandanten: nichts (wie nicht vorhanden)
+    assert _file_target(db, user, str(areas["foreign_document"].public_id), "FREMD") == {}
+    assert _file_target(db, user, "kein-uuid", None) == {}
+    areas["document"].mime_type = "image/png"
+    db.flush()
+    assert _file_target(db, user, str(areas["document"].public_id), None) == {}

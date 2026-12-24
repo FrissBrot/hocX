@@ -25,9 +25,17 @@ from sqlalchemy.orm import Session
 
 QUOTE_MAX = 160
 _TOKEN = re.compile(r"\w+", re.UNICODE)
-_SENTENCE = re.compile(r"[^.!?;\n]+(?:[.!?;]+|$)")
-# Platzhalter der Pseudonymisierung (sichtbar oder intern) haben in einem Anker nichts zu suchen
-_PLACEHOLDER = re.compile(r"\[\s*[^\[\]\d]{2,30}\s+\d{1,6}\s*\]|[-]")
+# Linear (Security-Review 1.19: kein Rückverfolgen); Zeilen ohne Satzzeichen (Überschrift, Listenpunkt) zählen als Satz
+_SENTENCE = re.compile(r"[^.!?;\n]+[.!?;]*")
+# Platzhalter der Pseudonymisierung (sichtbar oder intern) haben in einem Anker nichts zu suchen - die
+# Muster kommen aus ANON (neue Platzhalter-Arten gelten damit automatisch); dazu jede eckige Klammer mit Nummer
+_GENERIC_PLACEHOLDER = re.compile(r"\[\s*[^\[\]\d]{2,30}\s+\d{1,6}\s*\]|[\ue000-\uf8ff]")
+
+
+def _has_placeholder(text: str) -> bool:
+    from app.claude_access.anon import _SENTINELS, _VISIBLE
+
+    return bool(_VISIBLE.search(text) or _SENTINELS.search(text) or _GENERIC_PLACEHOLDER.search(text))
 _STOP = frozenset({"aber", "alle", "auch", "beim", "dann", "dass", "denn", "dies", "diese", "einem", "einen", "einer", "eine",
                    "haben", "nach", "noch", "oder", "sein", "sich", "sind", "über", "uber", "und", "vom", "von", "wird", "wurde",
                    "wurden", "with", "that", "this", "from", "have", "pour", "dans", "avec", "sont", "nella", "della", "sono"})
@@ -96,7 +104,7 @@ def choose(anchor: Any, answer: str) -> dict[str, Any] | None:
     needles = [token for token in _TOKEN.findall(_fold(sentence)) if token in wanted] + focus
     quote = _trim(sentence, needles)
     mark: dict[str, Any] = {key: item[key] for key in locators if isinstance(item.get(key), str)}
-    if quote and not _PLACEHOLDER.search(quote) and quote in item["text"]:
+    if quote and not _has_placeholder(quote) and quote in item["text"]:
         mark["quote"] = quote
     if isinstance(item.get("file"), str):
         mark["file"] = item["file"]
@@ -156,7 +164,8 @@ def _file_target(db: Session, user, file_id: str, quote: str | None) -> dict[str
         select(Document, DocumentFile.document_version_id)
         .join(DocumentFile, DocumentFile.document_version_id == Document.current_version_id)
         .where(DocumentFile.stored_file_id == stored.id, DocumentFile.role == FILE_ROLE_ORIGINAL,
-               Document.tenant_id == user.current_tenant_id)
+               Document.tenant_id == user.current_tenant_id, Document.source_kind == "upload")
+        .order_by(Document.id)
         .limit(1)
     ).first()
     pdf = summary.pdf_url

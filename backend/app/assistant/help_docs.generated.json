@@ -484,7 +484,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
    "part": 3
   },
   {

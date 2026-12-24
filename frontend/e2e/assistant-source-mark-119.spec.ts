@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test, expect, request as playwrightRequest, type APIRequestContext, type Page } from "@playwright/test";
 import { authFiles } from "./auth";
 
 // 1.19 «Quellen markieren»: ein Klick auf eine Protokoll-Quelle unter einer Assistenten-Antwort öffnet
@@ -76,7 +76,34 @@ async function highlighted(page: Page): Promise<string | null> {
   });
 }
 
+test.describe.configure({ mode: "serial" });
+
 test.describe("Assistent: Quelle öffnet die Fundstelle (1.19)", () => {
+  // Der Knopf «Fragen» braucht das Feature «assistant» (Recht assistant.use); Status und Antwort sind abgefangen
+  let platform: APIRequestContext;
+  let tenantId = "";
+  let featuresBefore: string[] = [];
+
+  test.beforeAll(async () => {
+    platform = await playwrightRequest.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL, storageState: authFiles.platformAdmin });
+    const tenant = await playwrightRequest.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL, storageState: authFiles.admin });
+    const session = (await (await tenant.get("/api/auth/session")).json()) as { current_tenant: { id: string; enabled_features: string[] } };
+    await tenant.dispose();
+    tenantId = session.current_tenant.id;
+    featuresBefore = session.current_tenant.enabled_features;
+    if (!featuresBefore.includes("assistant")) {
+      const response = await platform.put(`/api/admin/tenants/${tenantId}/features`, { data: { enabled_codes: [...featuresBefore, "assistant"] } });
+      expect(response.ok(), await response.text()).toBeTruthy();
+    }
+  });
+
+  test.afterAll(async () => {
+    if (!featuresBefore.includes("assistant")) {
+      await platform.put(`/api/admin/tenants/${tenantId}/features`, { data: { enabled_codes: featuresBefore } }).catch(() => undefined);
+    }
+    await platform.dispose();
+  });
+
   test("Protokoll-Quelle: Block fokussiert, Ausschnitt hervorgehoben, Escape entfernt die Markierung", async ({ browser }) => {
     test.setTimeout(150_000);
     const context = await browser.newContext({ storageState: authFiles.admin, viewport: { width: 1440, height: 900 } });

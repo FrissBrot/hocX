@@ -179,7 +179,20 @@ def lock_conversation(db: Session, user, conversation: AssistantConversation | N
 
 
 def stored_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in payload.items() if key not in _DROP_KEYS}
+    """Gezeigter Stand. Der wörtliche Ausschnitt einer Fundstelle (1.19, ``anchor.quote``) wird nicht
+    angezeigt (er dient nur dem Markieren auf der Zielseite) und bleibt darum nicht im Verlauf; Block,
+    Feld und Seite bleiben (Kennungen, kein Inhalt)."""
+    stored = {key: value for key, value in payload.items() if key not in _DROP_KEYS}
+    if isinstance(stored.get("data_sources"), list):
+        stored["data_sources"] = [_without_quote(source) for source in stored["data_sources"]]
+    return stored
+
+
+def _without_quote(source: Any) -> Any:
+    if not isinstance(source, dict) or not isinstance(source.get("anchor"), dict):
+        return source
+    anchor = {key: value for key, value in source["anchor"].items() if key != "quote"}
+    return {**source, "anchor": anchor} if anchor else {key: value for key, value in source.items() if key != "anchor"}
 
 
 def record(db: Session, user, conversation: AssistantConversation | None, *, question: str, payload: dict[str, Any],

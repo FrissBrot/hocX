@@ -56,8 +56,20 @@ export function peekSourceMark(pathname: string): SourceMark | null {
   try {
     const raw = JSON.parse(window.sessionStorage.getItem(KEY) ?? "null") as SourceMark | null;
     if (!raw || typeof raw.path !== "string" || typeof raw.at !== "number") return null;
-    if (Date.now() - raw.at > MAX_AGE_MS || pathnameOf(raw.path) !== pathname) return null;
-    return raw;
+    if (Date.now() - raw.at > MAX_AGE_MS) {
+      // Abgelaufen (Seite nie geöffnet): der Ausschnitt bleibt nicht im Tab liegen
+      clearSourceMark();
+      return null;
+    }
+    if (pathnameOf(raw.path) !== pathname) return null;
+    // Beim Lesen erneut prüfen (Verteidigung in der Tiefe, die Werte landen in Selektoren)
+    return {
+      path: raw.path,
+      quote: typeof raw.quote === "string" ? raw.quote.slice(0, 300) : null,
+      block: typeof raw.block === "string" && ID.test(raw.block) ? raw.block : null,
+      element: typeof raw.element === "string" && ID.test(raw.element) ? raw.element : null,
+      at: raw.at,
+    };
   } catch {
     return null;
   }
