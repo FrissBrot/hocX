@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { askMock, statusMock, historyMock } = vi.hoisted(() => ({
+const { askMock, statusMock, historyMock, feedbackMock } = vi.hoisted(() => ({
   askMock: vi.fn(),
   statusMock: vi.fn(),
   historyMock: vi.fn(),
+  feedbackMock: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/api/client", () => ({
@@ -28,7 +29,8 @@ vi.mock("@/lib/assistant/api", () => ({
   loadAssistantConversation: vi.fn(),
   loadAssistantHistory: historyMock,
   safeAppPath: (path: string) => path,
-  sendAssistantFeedback: vi.fn(async () => undefined),
+  sendAssistantFeedback: feedbackMock,
+  ASSISTANT_FEEDBACK_REASONS: ["wrong", "incomplete", "nothing_found", "slow"],
 }));
 
 import { AssistantPanel } from "./assistant-panel";
@@ -104,6 +106,24 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(screen.getByRole("link", { name: /Pendenzen/ }).getAttribute("target")).toBe("_blank");
     expect(screen.getByText(/Markierte Stellen hat hocX nach der Antwort eingesetzt/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hilfreich" })).toBeTruthy();
+  });
+
+  it("Daumen runter bietet feste Gründe an (kein Freitext), ein Klick sendet den Code", async () => {
+    askMock.mockResolvedValue(answer);
+    feedbackMock.mockClear();
+    renderPanel({ dataAvailable: true });
+    // Frühere Tests lassen ihr Dock stehen (kein automatisches cleanup): immer das zuletzt gerenderte nehmen
+    const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
+    fireEvent.change(input, { target: { value: "Was ist offen?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Nicht hilfreich" }).length).toBeGreaterThan(0));
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Nicht hilfreich" }).at(-1)!); });
+    expect(feedbackMock).toHaveBeenLastCalledWith("q1", -1, undefined);
+    expect(screen.getAllByText("Was hat nicht gepasst?").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("textbox", { name: /Grund/ })).toBeNull();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Unvollständig" }).at(-1)!); });
+    expect(feedbackMock).toHaveBeenLastCalledWith("q1", -1, "incomplete");
+    expect(screen.getAllByText("Danke für die Rückmeldung.").length).toBeGreaterThan(0);
   });
 
   it("während der Antwort wird Senden zu Abbrechen", async () => {
