@@ -151,6 +151,19 @@ hocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahle
 gefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne
 diesen Schalter.
 
+### Termine {#termine-daten}
+
+Zu Terminen liest der Assistent seit 1.19 alle Felder, die du in der Terminansicht siehst: Datum und
+Zeiten, Ort, Beschreibung, Programm, Tag, Kategorie, Zyklus, Anmeldeschluss, die Zusatzfelder mit ihrem
+Namen aus *Einstellungen › Termine* (ausgeblendete Felder nie) und die Personen in **Organisation**,
+**Leitung**, **Teilnehmende** und den Spezialrollen. So beantwortet er Fragen wie «Wer hat den letzten
+Scharanlass organisiert?», «Wann ist der nächste Elternabend und wer leitet ihn?» oder «An welchen
+Terminen bin ich eingeteilt?». «Der letzte …» sucht er rückwärts ab heute, «der nächste …» vorwärts.
+Zu einem einzelnen Termin nennt er auch die Zahlen zur Anwesenheit (eingeladen, zugesagt, abgemeldet,
+anwesend). Wer zugesagt oder sich abgemeldet hat, sagt er nur, wenn du das Recht «Anwesenheit führen»
+hast; Abmeldegründe liest er nie. Namen gehen dabei wie überall nur als Platzhalter an den KI-Anbieter
+(siehe Datenschutz).
+
 ### Vertrauliche Inhalte {#vertraulich}
 
 Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
