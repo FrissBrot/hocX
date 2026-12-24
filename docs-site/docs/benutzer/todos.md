@@ -139,7 +139,8 @@ Weist du eine Pendenz mehreren Personen zu, wählst du:
   Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.
 
 In der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den
-Personen zum Aufklappen. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:
+Personen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag
+oder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:
 
 - **Person hinzufügen** (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,
 - **Offene abbrechen und abschliessen**, um die Sammelpendenz zu beenden; offene Einzelpendenzen

@@ -442,9 +442,14 @@ def _occasions(db: Session, assignments: dict[int, int]) -> dict[int, dict[str, 
             continue
         with_occasion = assignment.source_type in ("events", "list")
         by_ref: dict[str, dict] = {}
-        for raw in service._resolve_raw_elements(db, assignment):
+        raws = service._resolve_raw_elements(db, assignment)
+        # Von Hand: Elementbezeichnung («Text», «Foto») nur, wenn es mehrere Elemente gibt (sonst nichts zu
+        # unterscheiden); gleich dem Personennamen blendet members_for aus
+        with_element = assignment.source_type == "manual" and len(raws) > 1
+        for raw in raws:
             start = raw.get("window_start")
             by_ref[raw_element_ref(raw)] = {
+                "element_label": (raw.get("label") or "").strip() or None if with_element else None,
                 "occasion_title": raw.get("label") if with_occasion else None,
                 "occasion_date": raw.get("sort_date") if assignment.source_type == "events" else None,
                 "opens_on": start if start is not None and start > today else None,
@@ -525,6 +530,9 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
         last_reminded = reminded.get(child_id)
         occasion = occasions.get(assignment_id, {}).get(element_ref or "", {}) if assignment_id is not None else {}
         amount = running.get(child_id)
+        element_label = occasion.get("element_label")
+        if element_label and name and element_label.casefold() == name.strip().casefold():
+            element_label = None
         result[parent_id].append({
             "todo_id": todo_public_id, "participant_id": participant_public_id, "name": name,
             "todo_status_code": code, "completed_at": completed_at,
@@ -532,6 +540,7 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
             "_submission": assignment_id is not None,
             "occasion_title": occasion.get("occasion_title"),
             "occasion_date": occasion.get("occasion_date"),
+            "element_label": element_label,
             "opens_on": occasion.get("opens_on"),
             # Schalter aus: keine Bussen-Spur (None statt False)
             "fine_running": (amount is not None) if tenant_id in fines_on else None,
@@ -541,6 +550,9 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
             "last_reminded_at": last_reminded[0] if last_reminded else None,
             "last_reminded_by": last_reminded[1] if last_reminded else None,
         })
+    # Eine Person mit mehreren Abgabefeldern steht beieinander (Person, dann Feld in der Reihenfolge der Kinder)
+    for members in result.values():
+        members.sort(key=lambda member: (member["name"] or "").casefold())
     return result
 
 

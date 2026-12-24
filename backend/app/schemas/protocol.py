@@ -661,6 +661,9 @@ class TodoCollectiveMember(BaseModel):
     # 1.15 Paket B (Termin-/Listen-Abgaben): Anlass des Abgabefelds - Termin bzw. Listeneintrag und Termindatum
     occasion_title: str | None = None
     occasion_date: date | None = None
+    # Von Hand eingesammelte Abgabe mit mehreren Elementen: Bezeichnung des Abgabefelds («Text», «Foto»);
+    # None bei einem Element oder wenn sie nur der Personenname ist
+    element_label: str | None = None
     # Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (sonst None)
     opens_on: date | None = None
     # Laufende Busse der Person. None = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur);
