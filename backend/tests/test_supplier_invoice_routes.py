@@ -187,3 +187,23 @@ def test_routes_discount_write_off_and_input_vat_report(db):
     report = routes.input_vat_report(date_from=TODAY.replace(month=1, day=1), date_to=TODAY.replace(month=12, day=31), book=None,
                                      db=db, user=reader)
     assert report.rows == [] and report.vat_rappen == 0  # Buch ohne MWST
+
+
+def test_manual_discount_off_terms_needs_step_up(db):
+    """Security-Review GP6b: Skonto abweichend von der Bedingung wirkt wie eine Abschreibung und verlangt frische Bestätigung."""
+    from datetime import UTC, datetime
+
+    from app.models.entities import FinanceAccount
+
+    tenant, bank, book, _admin = setup_book(db, "GP6b StepUp")
+    kassier, _reader, _private = _users(db, tenant)
+    stale = dataclasses.replace(kassier, auth_time=datetime(2020, 1, 1, tzinfo=UTC))
+    company = business_partner_service.create(db, tenant_id=tenant.id, kind="organization", values={
+        "name": "Ohne Skonto AG", "postal_code": "8000", "town": "Zürich", "iban": IBAN}, roles={"supplier"}, actor=None)
+    created = routes.create_supplier_invoice(payload=_payload(db, book, company, amount=10_000), book=None, db=db, user=kassier)
+    routes.capture_supplier_invoice(invoice_id=created.id, db=db, user=kassier)
+    money_account = db.get(FinanceAccount, bank.id).public_id
+    with pytest.raises(HTTPException) as exc:
+        routes.add_supplier_payment(invoice_id=created.id, payload=sch.SupplierInvoicePaymentWrite(
+            amount_rappen=8_000, paid_on=TODAY, finance_account_id=money_account, discount_rappen=2_000), db=db, user=stale)
+    assert exc.value.status_code == 403

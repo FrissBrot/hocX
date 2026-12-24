@@ -715,3 +715,6 @@ def test_skonto_line_stale_after_execution_date_moves(db):
     with pytest.raises(svc.SupplierInvoiceError) as exc:
         svc.add_reduction(db, inv, kind="discount", actor_user_id=admin.user_id, amount_rappen=100, on=TODAY - timedelta(days=1))
     assert exc.value.code == "date_before_invoice"
+    with pytest.raises(svc.SupplierInvoiceError) as exc:
+        svc.add_reduction(db, inv, kind="discount", actor_user_id=admin.user_id, amount_rappen=100, on=TODAY + timedelta(days=1))
+    assert exc.value.code == "date_in_future"

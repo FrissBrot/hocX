@@ -2480,7 +2480,9 @@
       "discount_invalid": "Cash discount at most 20 %.",
       "discount_not_rest": "Payment and discount must equal the open amount.",
       "write_off_not_rest": "The whole remaining amount is written off.",
-      "reason_required": "Please give a reason."
+      "reason_required": "Please give a reason.",
+      "date_in_future": "The date is in the future.",
+      "date_before_invoice": "The date is before the invoice date."
     },
     "vatDeclaredTitle": "Input tax as on the receipt",
     "vatDeclaredHelp": "Leave empty to let hocX calculate. If the receipt shows a different amount, enter it here – a few centimes of difference are allowed (at most 5 ct. or 1 ct. per line).",

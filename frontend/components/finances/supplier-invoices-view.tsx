@@ -67,7 +67,7 @@ const SUPPLIER_CODES = new Set([
   "fiscal_year_closed", "finance_account_not_found",
   // 1.19 GP6b: Vorsteuer laut Beleg, Skonto, Abschreibung
   "vat_declared_invalid", "vat_declared_out_of_range", "discount_terms_incomplete", "discount_invalid", "discount_not_rest",
-  "write_off_not_rest", "reason_required",
+  "write_off_not_rest", "reason_required", "date_in_future", "date_before_invoice",
 ]);
 
 export function supplierErrorMessage(error: unknown, t: TFunc, fallbackKey: string): string {

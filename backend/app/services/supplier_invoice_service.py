@@ -879,6 +879,10 @@ def add_reduction(
     _require_open_year(db, invoice, on)
     if invoice.invoice_date is not None and on < invoice.invoice_date:
         raise SupplierInvoiceError("Das Datum liegt vor dem Rechnungsdatum.", code="date_before_invoice")
+    from app.core.swiss_date import swiss_today
+
+    if on > swiss_today():
+        raise SupplierInvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
     money, reduced = amounts_by_kind(db, invoice.id)
     parts, vat, groups = reduction_shares(db, invoice, reduced + amount_rappen)
     entry_id = None

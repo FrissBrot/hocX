@@ -72,6 +72,10 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert conn.execute(text("SELECT array_agg(DISTINCT kind) FROM supplier_invoice_payment WHERE tenant_id = :t"), p).scalar_one() == ["payment"]
         assert conn.execute(text(
             "SELECT count(*) FROM supplier_invoice WHERE tenant_id = :t AND (vat_declared IS NOT NULL OR discount_bp IS NOT NULL)"), p).scalar_one() == 0
+        # ersetzte Funktionen bleiben für PUBLIC gesperrt (CREATE OR REPLACE behält die Rechte)
+        for fn in ("hocx_supplier_invoice_guard", "hocx_payment_order_line_supplier"):
+            assert conn.execute(text(
+                "SELECT has_function_privilege('public', p.oid, 'EXECUTE') FROM pg_proc p WHERE p.proname = :f"), {"f": fn}).scalar_one() is False
     for sql in ("UPDATE supplier_invoice SET discount_bp = 200 WHERE id = :i",  # ohne Datum
                 "UPDATE supplier_invoice SET discount_bp = 200, discount_until = current_date WHERE id = :i"):  # erfasst: eingefroren
         with pytest.raises(Exception):

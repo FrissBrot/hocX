@@ -578,6 +578,9 @@ def add_supplier_payment(
     if payload.discount_rappen and payload.amount_rappen + payload.discount_rappen != svc.open_rappen(invoice):
         # Skonto gibt es nur zur Restzahlung: Zahlung + Skonto = offener Betrag (Vorprüfung, nichts geschrieben)
         raise _error(svc.SupplierInvoiceError("Zahlung und Skonto müssen den offenen Betrag ergeben.", code="discount_not_rest"), 422)
+    if payload.discount_rappen and payload.discount_rappen != svc.skonto_for(invoice, payload.paid_on):
+        # Skonto abweichend von der Bedingung (Höhe, Frist, schon bezahlt): wirkt wie eine Abschreibung -> gleiche Bestätigung
+        finance_confirm.require_confirmation(user, "finance.supplier_invoice_write_off")
     try:
         account = svc._money_account(db, invoice, payload.finance_account_id)
         payment, _tx = svc.add_payment(db, invoice, actor_user_id=user.user_id, amount_rappen=payload.amount_rappen,

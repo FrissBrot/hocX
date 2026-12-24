@@ -2480,7 +2480,9 @@
       "discount_invalid": "Escompte au plus 20 %.",
       "discount_not_rest": "Paiement et escompte doivent égaler le montant ouvert.",
       "write_off_not_rest": "Le solde entier est amorti.",
-      "reason_required": "Veuillez indiquer un motif."
+      "reason_required": "Veuillez indiquer un motif.",
+      "date_in_future": "La date est dans le futur.",
+      "date_before_invoice": "La date est antérieure à la date de facture."
     },
     "vatDeclaredTitle": "Impôt préalable selon justificatif",
     "vatDeclaredHelp": "Laisser vide pour que hocX calcule. Si le justificatif indique un autre montant, saisissez-le ici – quelques centimes d’écart sont admis (au plus 5 ct. ou 1 ct. par ligne).",

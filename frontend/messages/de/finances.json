@@ -2480,7 +2480,9 @@
       "discount_invalid": "Skonto höchstens 20 %.",
       "discount_not_rest": "Zahlung und Skonto müssen den offenen Betrag ergeben.",
       "write_off_not_rest": "Abgeschrieben wird der ganze Restbetrag.",
-      "reason_required": "Bitte einen Grund angeben."
+      "reason_required": "Bitte einen Grund angeben.",
+      "date_in_future": "Das Datum liegt in der Zukunft.",
+      "date_before_invoice": "Das Datum liegt vor dem Rechnungsdatum."
     },
     "vatDeclaredTitle": "Vorsteuer laut Beleg",
     "vatDeclaredHelp": "Leer lassen, damit hocX rechnet. Steht auf dem Beleg ein anderer Betrag, hier eintragen – erlaubt sind wenige Rappen Abweichung (höchstens 5 Rp. bzw. 1 Rp. je Zeile).",
