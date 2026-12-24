@@ -206,3 +206,26 @@ def test_line_tenant_guard_blocks_mismatch(db):
                      "VALUES (:t, :o, 1, 'X', '3000', 'Bern', :iban, 100, 'NON')"),
                 {"t": b, "o": order_a_id, "iban": _IBAN},  # fremder tenant_id am Kind
             )
+
+
+def test_export_ohne_ausfuehrungsdatum_nimmt_schweizer_datum(db, monkeypatch):
+    """22.12. 23:30 UTC = 23.12. 00:30 Schweizer Zeit: ohne Ausführungsdatum gehört das Schweizer
+    «heute» in die pain.001 (``date.today()`` liefert im Container UTC, also den Vortag - die Bank
+    lehnt ein Datum in der Vergangenheit ab)."""
+    import app.core.swiss_date as swiss_mod
+    from datetime import UTC, datetime
+
+    t = make_tenant(db, name="PO Mitternacht").id
+    order = _create(db, t, (_line(),))
+    order.execution_date = None
+    db.flush()
+    instant = datetime(2026, 12, 22, 23, 30, tzinfo=UTC)
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant.astimezone(tz) if tz else instant.replace(tzinfo=None)
+
+    monkeypatch.setattr(swiss_mod, "datetime", FrozenDatetime)
+    _, xml = svc.build_export(db, order, mark_exported=False)
+    assert b"<Dt>2026-12-23</Dt>" in xml
