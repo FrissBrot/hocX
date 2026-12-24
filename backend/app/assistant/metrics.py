@@ -79,6 +79,40 @@ def feedback(db: Session, *, since: datetime) -> dict[str, int]:
     return {"up": _int(row[0]), "down": _int(row[1])}
 
 
+# Kleinste Zelle der Aufschlüsselung (darunter: Zeile «andere»)
+MIN_CELL = 5
+
+
+def feedback_breakdown(db: Session, *, since: datetime) -> list[dict[str, Any]]:
+    """1.19 (QW6, Analyse Q2): Rückmeldungen je Pfad, Ergebnis und Stufe über alle Organisationen - Fragen,
+    Daumen hoch/runter und die festen Gründe zu Daumen runter. Nur Zahlen aus der Zählzeile (keine Inhalte)."""
+    from app.assistant.service import FEEDBACK_REASONS
+
+    columns = [func.count(), func.count().filter(Q.feedback == 1), func.count().filter(Q.feedback == -1)]
+    columns += [func.count().filter(Q.feedback == -1, Q.feedback_reason == reason) for reason in FEEDBACK_REASONS]
+    rows = db.execute(
+        select(Q.path, Q.outcome, Q.stage, *columns).where(Q.at >= since)
+        .group_by(Q.path, Q.outcome, Q.stage).order_by(func.count().desc(), Q.path, Q.outcome).limit(100)
+    ).all()
+    result: list[dict[str, Any]] = []
+    other = {"path": "other", "outcome": "other", "stage": "none", "questions": 0, "up": 0, "down": 0,
+             "reasons": {reason: 0 for reason in FEEDBACK_REASONS}}
+    for path, outcome, stage, total, up, down, *rest in rows:
+        row = {"path": path, "outcome": outcome, "stage": stage or "none", "questions": _int(total), "up": _int(up), "down": _int(down),
+               "reasons": {reason: _int(value) for reason, value in zip(FEEDBACK_REASONS, rest, strict=True)}}
+        if row["questions"] < MIN_CELL:
+            # Kleine Zellen zusammengefasst (Security-Review): keine Zuordnung einzelner Fragen zu einer Organisation
+            for key in ("questions", "up", "down"):
+                other[key] += row[key]
+            for reason in FEEDBACK_REASONS:
+                other["reasons"][reason] += row["reasons"][reason]
+        else:
+            result.append(row)
+    if other["questions"]:
+        result.append(other)
+    return result
+
+
 def errors(db: Session, *, since: datetime) -> list[dict[str, Any]]:
     rows = db.execute(
         select(Q.error_code, func.count()).where(Q.at >= since, Q.outcome == "error").group_by(Q.error_code).order_by(func.count().desc())
