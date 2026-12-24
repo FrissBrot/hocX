@@ -443,6 +443,9 @@ def classification_allowed(db: Session, principal: ToolContext, area: str, ids: 
         assignments = set(db.scalars(select(SubmissionAssignment.public_id).where(
             SubmissionAssignment.public_id.in_(unique), clearance.allows(SubmissionAssignment))))
         return assignments | files()
+    if area == "access":
+        # Personen (Zugriffe anderer, 1.19) haben keine Einstufung; die Nachprüfung (Schutzregel 1) entscheidet
+        return set(unique)
     return set()
 
 

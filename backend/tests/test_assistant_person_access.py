@@ -203,3 +203,42 @@ def test_number_card_only_when_the_answer_uses_the_block():
                                     count_question=False) is None
     assert data_service.choose_card(numbers, "z1", "Offen sind {z1.offen}.", delivered_blocks=[], count_question=False) == "z1"
     assert data_service.choose_card(numbers, "z1", "", delivered_blocks=[], count_question=True) == "z1"
+
+
+def test_history_rechecks_rule_one_for_shown_persons(db, org, monkeypatch):
+    """Review #671: ein Verlaufseintrag mit person_access/access_who prüft beim Öffnen die Schutzregel 1 für die
+    gezeigten Personen erneut - verliert die fragende Person Rechte, ist der Eintrag nicht mehr verfügbar."""
+    from contextlib import contextmanager
+
+    from app.assistant import data_service, history, settings_service
+    from app.claude_access.sources import people as people_source
+    from app.core.tenant_scope import bind_tenant_scope
+
+    @contextmanager
+    def test_session(tenant_id: int, *, level: int = 1):
+        # Werkzeug-Phase in der Test-Session (die Rolle selbst: test_assistant_tool_role.py)
+        bind_tenant_scope(db, tenant_id)
+        try:
+            yield db
+        finally:
+            bind_tenant_scope(db, None)
+
+    monkeypatch.setattr(data_service, "tool_session", test_session)
+
+    principal = _principal(db, org["admin"])
+    _ask(db, principal, "person_access", {"area": "finanzen"}, who="Kurt Kassenwart")
+    assert ("access", org["kassier"].public_id) in principal.emitted
+    who_principal = _principal(db, org["admin"])
+    _ask(db, who_principal, "access_who", {"area": "finanzen"})
+    assert ("access", org["kassier"].public_id) in who_principal.emitted
+    objects = [["access", str(org["kassier"].public_id)]]
+    monkeypatch.setattr(settings_service, "data_access",
+                        lambda db_, user, platform=None: settings_service.DataAccess(reason=None, areas=frozenset(ASSISTANT_AREAS)))
+    assert history.still_visible(db, _user(db, org["admin"]), confidential=False, objects=objects, tools=["person_access"])
+    # Die Zielperson bekommt ein Recht, das die fragende Person nicht hat -> nicht mehr verfügbar
+    monkeypatch.setattr(people_source, "manageable_rights", lambda ctx, rights: False)
+    assert not history.still_visible(db, _user(db, org["admin"]), confidential=False, objects=objects, tools=["access_who"])
+    # Fremde Person (anderer Mandant) nie
+    monkeypatch.setattr(people_source, "manageable_rights", lambda ctx, rights: True)
+    assert not history.still_visible(db, _user(db, org["admin"]), confidential=False,
+                                     objects=[["access", str(org["stranger"].public_id)]], tools=["person_access"])
