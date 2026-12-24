@@ -706,8 +706,10 @@ export function AssistantPanel({
               <>
                 {/* 1.19 (QW6): optional ein fester Grund, nie Freitext */}
                 <span className="muted" role="status">{t("answer.feedbackReasonLabel")}</span>
-                {ASSISTANT_FEEDBACK_REASONS.map((reason) => (
-                  <button key={reason} type="button" className="button-ghost" onClick={() => void feedback(message.key, answer.question_id!, -1, reason)}>
+                {ASSISTANT_FEEDBACK_REASONS.map((reason, index) => (
+                  // Fokus auf den ersten Grund (der geklickte Daumen-Knopf verschwindet), Tastaturbedienung
+                  <button key={reason} type="button" className="button-ghost" autoFocus={index === 0}
+                    onClick={() => void feedback(message.key, answer.question_id!, -1, reason)}>
                     {t(`answer.feedbackReason.${reason}`)}
                   </button>
                 ))}

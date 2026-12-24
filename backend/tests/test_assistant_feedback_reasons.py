@@ -41,7 +41,18 @@ def test_breakdown_by_path_outcome_and_stage(db, fake_provider):  # noqa: F811
     service.record_feedback(db, _user(db, person), first.question_id, -1, "wrong")
     service.record_feedback(db, _user(db, person), second.question_id, 1)
     db.flush()
+    for _ in range(metrics.MIN_CELL):
+        service.ask(db, _user(db, person), question="Danke", area="todos", locale="de")
     rows = metrics.feedback_breakdown(db, since=since)
     greeting = next(row for row in rows if row["path"] == "rule" and row["outcome"] == "greeting")
     assert greeting["questions"] >= 2 and greeting["up"] >= 1 and greeting["down"] >= 1 and greeting["reasons"]["wrong"] >= 1
     assert set(greeting) == {"path", "outcome", "stage", "questions", "up", "down", "reasons"}
+
+
+def test_small_cells_are_merged(db, fake_provider):  # noqa: F811
+    tenant, person = _ready(db)
+    since = datetime.now(UTC) - timedelta(seconds=1)
+    service.ask(db, _user(db, person), question="Danke", area="todos", locale="de")
+    db.flush()
+    rows = metrics.feedback_breakdown(db, since=since)
+    assert all(row["questions"] >= metrics.MIN_CELL or row["path"] == "other" for row in rows)
