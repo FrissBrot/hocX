@@ -2423,6 +2423,40 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-SHORT-MEMORY",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Ohne Verlauf merkt sich der KI-Assistent für Nachfragen im offenen Fenster höchstens die letzten drei Fragen und Antworten einer Person, nur flüchtig im Arbeitsspeicher, verschlüsselt und höchstens 30 Minuten lang – nie in der Datenbank, im Verlauf, im Export oder in Protokollen. Was davon als Kontext an den Anbieter geht, ist pseudonymisiert; vertrauliche Antworten nur mit neuer Bestätigung",
+        "en": "Without history, the AI assistant keeps at most the last three questions and answers of a person for follow-up questions in the open window, only in volatile memory, encrypted and for at most 30 minutes – never in the database, the history, exports or logs. Whatever goes to the provider as context is pseudonymised; confidential answers only with a new confirmation",
+        "fr": "Sans historique, l’assistant IA ne garde pour les questions de suivi dans la fenêtre ouverte que les trois dernières questions et réponses d’une personne, uniquement en mémoire volatile, chiffrées et au plus 30 minutes – jamais dans la base de données, l’historique, les exports ou les journaux. Ce qui part comme contexte chez le prestataire est pseudonymisé ; les réponses confidentielles seulement avec une nouvelle confirmation",
+        "it": "Senza cronologia, l’assistente IA conserva per le domande successive nella finestra aperta al massimo le ultime tre domande e risposte di una persona, solo in memoria volatile, cifrate e per al massimo 30 minuti – mai nella banca dati, nella cronologia, negli export o nei log. Ciò che va al fornitore come contesto è pseudonimizzato; le risposte confidenziali solo con una nuova conferma"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/assistant/history.py",
+          "label": "def memory_remember"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_short_memory.py",
+          "label": "test_follow_up_without_history_uses_short_memory"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_short_memory.py",
+          "label": "test_confidential_pairs_need_a_new_confirmation"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_short_memory.py",
+          "label": "test_only_the_same_person_and_tenant"
+        }
+      ]
+    },
+    {
       "id": "MT-D-ASSISTANT-HISTORY",
       "section": "mandanten",
       "slot": "detail",

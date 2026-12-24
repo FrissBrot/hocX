@@ -137,6 +137,8 @@ services:
     # maxmemory unter dem Containerlimit (256m), noeviction: bei Speicherdruck scheitern Schreibbefehle
     # (Auth-Pfade fail-closed) statt dass der OOM-Killer Redis beendet - eine Verdrängungs-Policy
     # könnte Login-Sperrzähler und MFA-Flows verdrängen (Security-Review Paket 6).
+    # Keine Abzüge (save "", appendonly no, 1.19): Redis hält nur kurzlebige Zustände - darunter das
+    # verschlüsselte Kurzgedächtnis des Assistenten (history.memory_*), das nie auf einen Datenträger soll.
     # Passwort aus dem Secret (MAIN-OPS-005), nicht als Argument (sonst in der Prozessliste
     # sichtbar): Konfigurationsdatei schreiben, dann wie gewohnt über das Entrypoint-Skript
     # starten, das auf den Benutzer redis wechselt.
@@ -147,7 +149,7 @@ services:
       - -c
       - >-
         umask 027 &&
-        printf 'requirepass %s\nmaxmemory 200mb\nmaxmemory-policy noeviction\n' "$$(cat /run/secrets/redis_password)" > /tmp/redis.conf &&
+        printf 'requirepass %s\nmaxmemory 200mb\nmaxmemory-policy noeviction\nsave ""\nappendonly no\n' "$$(cat /run/secrets/redis_password)" > /tmp/redis.conf &&
         chown root:redis /tmp/redis.conf &&
         exec docker-entrypoint.sh redis-server /tmp/redis.conf
     healthcheck:

@@ -425,7 +425,16 @@
    "part": 1
   },
   {
-   "id": "assistent#hierhin#5",
+   "id": "assistent#kurzgedaechtnis#5",
+   "page": "benutzer/assistent/",
+   "anchor": "kurzgedaechtnis",
+   "page_title": "KI-Assistent",
+   "heading": "Folgefragen ohne Verlauf",
+   "text": "Hat eure Organisation keinen Verlauf gewählt (Standard), versteht der Assistent seit 1.19 trotzdem\nNachfragen im offenen Fenster («Und wer leitet es?»): Er merkt sich die letzten drei Fragen und Antworten\nhöchstens 30 Minuten und nur im Arbeitsspeicher des Servers (verschlüsselt) – nie in der Datenbank,\nnicht im Verlauf, nicht in Exporten oder in der Datenauskunft. Der Zusammenhang geht wie beim Verlauf nur\nmit Platzhaltern statt Namen an den KI-Anbieter; Antworten mit vertraulichen Inhalten nur mit neuer\nBestätigung. Lädst du die Seite neu oder schliesst du das Fenster, beginnt die nächste Frage ohne\nZusammenhang.",
+   "part": 0
+  },
+  {
+   "id": "assistent#hierhin#6",
    "page": "benutzer/assistent/",
    "anchor": "hierhin",
    "page_title": "KI-Assistent",
@@ -434,7 +443,7 @@
    "part": 0
   },
   {
-   "id": "assistent#berechtigungen#6",
+   "id": "assistent#berechtigungen#7",
    "page": "benutzer/assistent/",
    "anchor": "berechtigungen",
    "page_title": "KI-Assistent",
@@ -443,7 +452,7 @@
    "part": 0
   },
   {
-   "id": "assistent#themen#7",
+   "id": "assistent#themen#8",
    "page": "benutzer/assistent/",
    "anchor": "themen",
    "page_title": "KI-Assistent",
@@ -452,7 +461,7 @@
    "part": 0
   },
   {
-   "id": "assistent#das-kann-ich#8",
+   "id": "assistent#das-kann-ich#9",
    "page": "benutzer/assistent/",
    "anchor": "das-kann-ich",
    "page_title": "KI-Assistent",
@@ -461,7 +470,7 @@
    "part": 0
   },
   {
-   "id": "assistent#beispiele#9",
+   "id": "assistent#beispiele#10",
    "page": "benutzer/assistent/",
    "anchor": "beispiele",
    "page_title": "KI-Assistent",
@@ -470,7 +479,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#10",
+   "id": "assistent#daten#11",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -479,7 +488,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#11",
+   "id": "assistent#daten#12",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 1
   },
   {
-   "id": "assistent#daten#12",
+   "id": "assistent#daten#13",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 2
   },
   {
-   "id": "assistent#daten#13",
+   "id": "assistent#daten#14",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -506,16 +515,16 @@
    "part": 3
   },
   {
-   "id": "assistent#daten#14",
+   "id": "assistent#daten#15",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "icht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "icht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Nachfragen: Der Assistent kennt die letzten drei Fragen im offenen Fenster – mit Verlauf aus dem\n Verlauf, sonst aus dem Kurzgedächtnis von 30 Minuten.",
    "part": 4
   },
   {
-   "id": "assistent#personen#15",
+   "id": "assistent#personen#16",
    "page": "benutzer/assistent/",
    "anchor": "personen",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#16",
+   "id": "assistent#finanzzahlen#17",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#termine-daten#17",
+   "id": "assistent#termine-daten#18",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#18",
+   "id": "assistent#meine-aufgaben#19",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -551,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#19",
+   "id": "assistent#vertraulich#20",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -560,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#20",
+   "id": "assistent#import#21",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -569,7 +578,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#21",
+   "id": "assistent#import#22",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -578,7 +587,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#22",
+   "id": "assistent#einschalten#23",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -587,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#23",
+   "id": "assistent#einschalten#24",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -596,7 +605,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#24",
+   "id": "assistent#kontingent#25",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -605,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#25",
+   "id": "assistent#pakete#26",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -614,7 +623,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#26",
+   "id": "assistent#pakete#27",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -623,7 +632,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#27",
+   "id": "assistent#monatsgrenze#28",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -632,7 +641,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#28",
+   "id": "assistent#datenschutz#29",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -641,7 +650,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#29",
+   "id": "assistent#datenschutz#30",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -650,7 +659,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#30",
+   "id": "assistent#datenschutz#31",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
