@@ -466,7 +466,10 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
     # Fragen stehen; sonst beginnt die Unterhaltung neu (und das Gedächtnis wird verworfen)
     memory = days <= 0
     if memory and follow_up:
-        context = history.memory_context(user.current_tenant_id, user.user_id, include_confidential=bool(confidential_token))
+        # Nur Paare aus Bereichen, die die Person jetzt noch für Datenfragen hat
+        current = settings_service.data_access(db, user, platform)
+        context = history.memory_context(user.current_tenant_id, user.user_id, include_confidential=bool(confidential_token),
+                                         areas=frozenset(current.areas) | frozenset({"help"}))
     elif memory and not confidential_token:
         history.memory_forget(user.current_tenant_id, user.user_id)
     confirmed = 0
@@ -485,8 +488,10 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
             result.objects = [*result.objects, *context.objects]
             result.tools = [*result.tools, *context.tools]
         if memory and result.kind in history.CONTEXT_KINDS:
+            # Wie der Verlauf: alles aus einer bestätigten Frage gilt als vertraulich (der Kontext war es womöglich)
             history.memory_remember(user.current_tenant_id, user.user_id, question=question, payload=result.payload(),
-                                  confidential=bool(result.confidential and confidential_token))
+                                    confidential=bool(confidential_token),
+                                    areas=[str(area) for area, _key in (result.objects or [])])
         return _remember(db, user, result, question=question, days=days, conversation=conversation,
                          confidential=bool(confidential_token))
 

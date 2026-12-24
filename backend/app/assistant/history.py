@@ -450,28 +450,41 @@ def _memory_client():
     return get_redis_sync()
 
 
+# Obergrenze eines Eintrags im Redis (Bytes, verschlüsselt): Redis teilt den Speicher mit Anmeldeschutz und
+# MFA-Flows (noeviction) - ein Gedächtnis darf nie viel Platz nehmen
+MEMORY_MAX_BYTES = 24_000
+
+
 def _memory_load(tenant_id: int, user_id: int) -> list[dict[str, Any]]:
-    from app.core.secret_crypto import decrypt_secret
+    from app.core.secret_crypto import decrypt_secret, looks_encrypted
 
     try:
         raw = _memory_client().get(_memory_key(tenant_id, user_id))
-        if not raw:
+        # Nur verschlüsselte Einträge (Klartext im Redis wird verworfen)
+        if not raw or not looks_encrypted(raw):
             return []
         entries = json.loads(decrypt_secret(raw))
     except Exception:  # noqa: BLE001 - flüchtiger Kontext: ohne ihn läuft die Frage für sich (nie mit Inhalt loggen)
         _logger.warning("assistant: Kurzgedächtnis nicht lesbar (ohne Kontext weiter)")
         return []
     now = time.time()
-    return [entry for entry in entries if isinstance(entry, dict) and now - float(entry.get("at", 0)) <= MEMORY_TTL_SECONDS][-MEMORY_PAIRS:]
+    # Eintrag gehört genau dieser Person in genau diesem Mandanten (kein umkopierter Eintrag)
+    return [entry for entry in entries if isinstance(entry, dict) and entry.get("t") == int(tenant_id) and entry.get("u") == int(user_id)
+            and now - float(entry.get("at", 0)) <= MEMORY_TTL_SECONDS][-MEMORY_PAIRS:]
 
 
-def memory_context(tenant_id: int, user_id: int, *, include_confidential: bool) -> Context:
-    """Kontext einer Folgefrage aus dem Kurzgedächtnis (gleiche Form wie ``history.context_pairs``)."""
+def memory_context(tenant_id: int, user_id: int, *, include_confidential: bool, areas: frozenset[str] | None = None) -> Context:
+    """Kontext einer Folgefrage aus dem Kurzgedächtnis (gleiche Form wie ``history.context_pairs``). ``areas``:
+    Bereiche, die die Person jetzt für Datenfragen hat - ein Paar mit Inhalten aus einem inzwischen entzogenen
+    Bereich geht nicht mehr mit (wie die erneute Prüfung im Verlauf)."""
     result = Context()
     entries = _memory_load(tenant_id, user_id)
     for entry in entries:
         if entry.get("c") and not include_confidential:
             result.withheld += 1
+            continue
+        used = set(entry.get("r") or [])
+        if areas is not None and not used <= set(areas):
             continue
         question, answer = str(entry.get("q") or ""), str(entry.get("a") or "")
         if answer:
@@ -482,24 +495,33 @@ def memory_context(tenant_id: int, user_id: int, *, include_confidential: bool) 
     return result
 
 
-def memory_remember(tenant_id: int, user_id: int, *, question: str, payload: dict[str, Any], confidential: bool) -> None:
-    """Paar merken (gezeigter Stand, eingesetzte Werte als «[Angabe]»), Ablauf 30 Minuten ab jetzt."""
+def memory_remember(tenant_id: int, user_id: int, *, question: str, payload: dict[str, Any], confidential: bool,
+                    areas: list[str] | None = None) -> None:
+    """Paar merken (gezeigter Stand, eingesetzte Werte als «[Angabe]», Bereiche der Quellen), Ablauf 30 Minuten
+    ab jetzt."""
     from app.core.secret_crypto import encrypt_secret
 
     answer = _answer_for_context(payload)
     if not answer:
         return
     entries = _memory_load(tenant_id, user_id)
-    entries.append({"id": secrets.token_hex(8), "q": question[: CONTEXT_QUESTION_CHARS],
-                    "a": answer[: CONTEXT_ANSWER_CHARS], "c": bool(confidential), "at": time.time()})
+    entries.append({"id": secrets.token_hex(8), "t": int(tenant_id), "u": int(user_id), "q": question[: CONTEXT_QUESTION_CHARS],
+                    "a": answer[: CONTEXT_ANSWER_CHARS], "c": bool(confidential), "r": sorted(set(areas or [])), "at": time.time()})
+    entries = entries[-MEMORY_PAIRS:]
     try:
-        _memory_client().set(_memory_key(tenant_id, user_id), encrypt_secret(json.dumps(entries[-MEMORY_PAIRS:])), ex=MEMORY_TTL_SECONDS)
+        value = encrypt_secret(json.dumps(entries, ensure_ascii=False))
+        while len(value) > MEMORY_MAX_BYTES and len(entries) > 1:
+            entries = entries[1:]
+            value = encrypt_secret(json.dumps(entries, ensure_ascii=False))
+        if len(value) > MEMORY_MAX_BYTES:
+            return
+        _memory_client().set(_memory_key(tenant_id, user_id), value, ex=MEMORY_TTL_SECONDS)
     except Exception:  # noqa: BLE001 - flüchtig: ohne Speicher keine Folgefrage, nie mit Inhalt loggen
         _logger.warning("assistant: Kurzgedächtnis nicht geschrieben")
 
 
 def memory_forget(tenant_id: int, user_id: int) -> None:
-    """Sofort löschen (z. B. Abmelden, «Neue Unterhaltung»)."""
+    """Sofort löschen: neue Unterhaltung (``follow_up`` aus) - sonst läuft der Eintrag nach 30 Minuten ab."""
     try:
         _memory_client().delete(_memory_key(tenant_id, user_id))
     except Exception:  # noqa: BLE001 - läuft ohnehin nach 30 Minuten ab

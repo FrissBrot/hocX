@@ -107,3 +107,25 @@ def test_at_most_three_pairs_and_inserted_values_masked():
     assert [question for question, _ in pairs] == ["Frage 2", "Frage 3", "Frage 4"]
     assert all("Anna" not in answer and history.INSERTED_PLACEHOLDER in answer for _, answer in pairs)
     history.memory_forget(tenant_id, user_id)
+
+
+def test_entries_bound_to_person_encrypted_and_filtered_by_area():
+    """Review: Klartext im Redis wird verworfen, ein umkopierter Eintrag gilt nicht für eine andere Person,
+    Paare aus einem entzogenen Bereich gehen nicht mehr mit, Einträge bleiben klein."""
+    import json
+
+    tenant_id, user_id, other = 987656, 123458, 123459
+    for person in (user_id, other):
+        history.memory_forget(tenant_id, person)
+    client = history._memory_client()
+    client.set(history._memory_key(tenant_id, user_id), json.dumps([{"q": "x", "a": "y", "t": tenant_id, "u": user_id}]), ex=60)
+    assert history.memory_context(tenant_id, user_id, include_confidential=False).pairs == []
+    history.memory_remember(tenant_id, user_id, question="Wann?", payload={"text": "Am Montag"}, confidential=False, areas=["events"])
+    client.set(history._memory_key(tenant_id, other), client.get(history._memory_key(tenant_id, user_id)), ex=60)
+    assert history.memory_context(tenant_id, other, include_confidential=False).pairs == []
+    assert history.memory_context(tenant_id, user_id, include_confidential=False, areas=frozenset({"events"})).pairs
+    assert history.memory_context(tenant_id, user_id, include_confidential=False, areas=frozenset({"todos"})).pairs == []
+    history.memory_remember(tenant_id, user_id, question="ä" * 5000, payload={"text": "ö" * 5000}, confidential=False)
+    assert len(client.get(history._memory_key(tenant_id, user_id))) <= history.MEMORY_MAX_BYTES
+    for person in (user_id, other):
+        history.memory_forget(tenant_id, person)
