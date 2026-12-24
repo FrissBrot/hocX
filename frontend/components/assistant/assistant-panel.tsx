@@ -33,6 +33,7 @@ import {
   type AssistantTarget,
 } from "@/lib/assistant/api";
 import { loadAssistantStatus, type AssistantQuota } from "@/lib/assistant/status";
+import { useShortcutLabel } from "@/lib/search/shortcuts";
 import type { EventImportResult } from "@/types/api";
 import { askAssistantStream, type AssistantStep } from "@/lib/assistant/stream";
 import { formatDate, formatDateTime, formatInteger, formatPercentNumber } from "@/lib/utils/format";
@@ -170,6 +171,7 @@ export function AssistantPanel({
   const [importCommitting, setImportCommitting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const importError = useImportError();
+  const shortcutLabel = useShortcutLabel();
   const undoImport = useImportUndo();
   const [historyItems, setHistoryItems] = useState<AssistantConversationSummary[] | null>(null);
   const [historyError, setHistoryError] = useState(false);
@@ -222,7 +224,8 @@ export function AssistantPanel({
 
   async function ask(question: string, confidentialToken?: string) {
     const text = question.trim();
-    if (!text || pending) return;
+    // Mit Anhang (Importmodus) geht nichts an den Anbieter - auch nicht über Beispielknöpfe
+    if (!text || pending || attachment) return;
     if (text.length > maxChars) {
       setMessages((current) => [...current, { key: nextKey++, role: "error", text: t("errors.tooLong", { max: maxChars }) }]);
       return;
@@ -410,10 +413,17 @@ export function AssistantPanel({
 
   // Enter sendet, Umschalt+Enter macht eine neue Zeile (nicht während einer Eingabehilfe/IME)
   function onInputKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    // Importmodus (1.19 I4): nie an den Anbieter. Bei «Text als Terminliste» macht Enter eine neue Zeile
+    // (Listen sind mehrzeilig), Strg/⌘+Enter erstellt den Vorschlag; bei einer Datei erstellt Enter ihn.
+    if (attachment) {
+      if (attachment.kind === "text" && !(event.ctrlKey || event.metaKey)) return;
       event.preventDefault();
-      void ask(draft);
+      void runImport();
+      return;
     }
+    event.preventDefault();
+    void ask(draft);
   }
 
   async function feedback(messageKey: number, questionId: string, value: 1 | -1) {
@@ -918,7 +928,7 @@ export function AssistantPanel({
               rows={1}
               aria-label={t("panel.inputLabel")}
               title={t("panel.sendHint")}
-              placeholder={attachment ? (attachment.kind === "file" ? t("import.placeholderFile") : t("import.placeholderText")) : placeholder}
+              placeholder={attachment ? (attachment.kind === "file" ? t("import.placeholderFile") : t("import.placeholderText", { shortcut: shortcutLabel("Enter") })) : placeholder}
               aria-describedby={`${hintId} ${footnoteId}`}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onInputKeyDown}

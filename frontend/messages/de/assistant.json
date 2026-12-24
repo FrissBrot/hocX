@@ -365,7 +365,7 @@
     "later": "kommt später",
     "localNote": "hocX liest die Datei hier, ohne KI und ohne dein Kontingent. Angelegt wird erst nach deiner Bestätigung.",
     "placeholderFile": "Was soll ich damit tun? (optional)",
-    "placeholderText": "Terminliste hier einfügen – eine Zeile je Termin",
+    "placeholderText": "Terminliste einfügen – eine Zeile je Termin, {shortcut} erstellt den Vorschlag",
     "create": "Vorschlag erstellen",
     "reading": "Liste wird gelesen …",
     "dropHere": "Datei hier ablegen",

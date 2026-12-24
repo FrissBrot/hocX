@@ -451,6 +451,10 @@ async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_th
                                                      "params": {"max_mb": event_image_import.MAX_IMAGE_BYTES // 1024 // 1024}})
     enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
     if event_image_import.is_image_or_pdf(raw_bytes, file.filename):
+        # Texterkennung: gemeinsame Grenze mit dem Bild-Import der Terminseite (nicht 10 + 10 je Stunde)
+        from app.api.routes.events import IMAGE_RATE_LIMIT, IMAGE_RATE_PERIOD_SECONDS
+
+        enforce_rate_limit(f"event-image-import:{user.user_id}", limit=IMAGE_RATE_LIMIT, period_seconds=IMAGE_RATE_PERIOD_SECONDS, fail_open=True)
         try:
             reading = event_image_import.read(raw_bytes, file.filename)
         except event_image_import.ImageImportError as exc:

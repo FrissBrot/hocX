@@ -156,7 +156,8 @@ bearbeiten, gibt es im Eingabefeld des Assistenten eine Büroklammer:
   ein PDF einer Terminliste. Du kannst die Datei auch auf den Assistenten ziehen oder ein
   Bildschirmfoto einfügen.
 - **Text als Terminliste deuten:** danach fügst du den Text (z. B. aus einer Nachricht) ins
-  Eingabefeld ein, eine Zeile je Termin.
+  Eingabefeld ein, eine Zeile je Termin. Enter macht hier eine neue Zeile; Strg+Enter (Mac: ⌘+Enter)
+  oder der Senden-Knopf erstellt den Vorschlag. Im Importmodus geht nichts an den KI-Anbieter.
 
 Mit **Vorschlag erstellen** liest hocX die Liste selbst – auf dem eigenen Server, **ohne KI** und
 ohne dein Kontingent; nichts geht an den Anbieter. Datum, Uhrzeit, Ort und Wiederholungen werden wie

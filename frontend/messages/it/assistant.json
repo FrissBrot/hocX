@@ -365,7 +365,7 @@
     "later": "in arrivo",
     "localNote": "hocX legge il file qui, senza IA e senza usare il tuo contingente. Nulla viene creato prima della tua conferma.",
     "placeholderFile": "Cosa devo farne? (facoltativo)",
-    "placeholderText": "Incolla qui l'elenco di eventi – una riga per evento",
+    "placeholderText": "Incolla l'elenco di eventi – una riga per evento, {shortcut} crea la proposta",
     "create": "Crea proposta",
     "reading": "Lettura dell'elenco …",
     "dropHere": "Rilascia il file qui",

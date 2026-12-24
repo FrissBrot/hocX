@@ -365,7 +365,7 @@
     "later": "coming later",
     "localNote": "hocX reads the file here, without AI and without using your quota. Nothing is created until you confirm.",
     "placeholderFile": "What should I do with it? (optional)",
-    "placeholderText": "Paste the list of events here – one line per event",
+    "placeholderText": "Paste the list of events – one line per event, {shortcut} creates the proposal",
     "create": "Create proposal",
     "reading": "Reading the list …",
     "dropHere": "Drop file here",

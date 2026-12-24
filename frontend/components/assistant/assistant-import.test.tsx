@@ -101,4 +101,21 @@ describe("Importe über den Assistenten (1.19 I4)", () => {
     expect(apiFetch.mock.calls[0][0]).toBe("/api/assistant/import/analyze-file");
     expect(apiFetch.mock.calls[0][1].body).toBeInstanceOf(FormData);
   });
+
+  it("Enter im Text-Importmodus geht nie an den Anbieter; Strg+Enter erstellt den Vorschlag", async () => {
+    apiFetch.mockResolvedValue(analysis);
+    render(<AssistantPanel onClose={vi.fn()} pageLabel="Termine" area="events" maxChars={500} importAvailable onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Datei oder Text anhängen" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Text als Terminliste deuten" }));
+    const box = screen.getByRole("textbox", { name: "Deine Frage" });
+    fireEvent.change(box, { target: { value: "14.3.2027 Waldtag" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(askMock).not.toHaveBeenCalled();
+    expect(apiFetch).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+    });
+    expect(askMock).not.toHaveBeenCalled();
+    expect(apiFetch.mock.calls[0][0]).toBe("/api/assistant/import/analyze-text");
+  });
 });
