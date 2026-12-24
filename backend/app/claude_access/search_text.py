@@ -118,3 +118,63 @@ def excerpt(text: str | None, words: list[str], *, masker=None, width: int = EXC
     start = max(0, min(center - width // 3, len(body) - width))
     end = start + width
     return ("… " if start > 0 else "") + body[start:end].strip() + (" …" if end < len(body) else "")
+
+
+# ── Wortstämme und Synonyme (1.19, QW8) ─────────────────────────────────────
+# Die Volltext-Werkzeuge suchen jedes Wort als Teilwort. Damit «Sponsoren» auch «Sponsoring» und «Mietvertrag»
+# auch «Pachtvertrag» findet, erweitert hocX jedes Wort, das das Modell selbst geschrieben hat, um seinen Wortstamm
+# und um Synonyme aus dem Grundstock der App-Suche (``services/search_synonyms``) und der eigenen Liste der
+# Organisation (Einstellungen › Suche). Ein Wort trifft, wenn eine seiner Schreibweisen vorkommt; alle Wörter
+# müssen weiterhin treffen. Nie erweitert werden Teile eines aufgelösten Platzhalters (Namen): sonst verriete ein
+# unscharfer Treffer etwas über den Namen (wie ``relaxed``).
+MAX_VARIANTS = 6
+# Kürzere Schreibweisen träfen als Teilwort fast alles («Rad» in «gerade»)
+MIN_VARIANT_CHARS = 4
+_SUFFIXES = ("ungen", "ingen", "ings", "ing", "ern", "en", "er", "es", "e", "n", "s")
+
+
+def stem(word: str) -> str | None:
+    """Einfacher Wortstamm (Endungen abschneiden, mindestens ``MIN_VARIANT_CHARS`` Zeichen) - als Teilwort
+    gesucht trifft er alle Formen («sponsoren», «sponsoring» -> «sponsor»). None, wenn nichts abfällt."""
+    folded = _fold(word)
+    if len(folded) <= MIN_VARIANT_CHARS or not folded.isalpha():
+        return None
+    for suffix in _SUFFIXES:
+        if folded.endswith(suffix) and len(folded) - len(suffix) >= MIN_VARIANT_CHARS:
+            return folded[: -len(suffix)]
+    return None
+
+
+def _synonym_groups(db, ctx) -> list[tuple[str, ...]]:
+    from app.services import search_synonyms
+
+    return [*search_synonyms.builtin_groups(), *search_synonyms.tenant_groups(db, ctx.tenant_id)]
+
+
+def variant_groups(db, ctx, words: list[str], visible_query: str | None) -> dict[str, list[str]]:
+    """Je Suchwort seine Schreibweisen (das Wort selbst zuerst, dann Wortstamm und Synonyme, höchstens
+    ``MAX_VARIANTS``). Nur Wörter aus ``visible_query`` (was das Modell geschrieben hat) werden erweitert."""
+    from app.services import search_synonyms
+
+    visible = {word.casefold() for word in terms(visible_query or "")}
+    candidates = [word for word in words if word.casefold() in visible and len(word) >= MIN_VARIANT_CHARS and not word.isdigit()]
+    groups = _synonym_groups(db, ctx) if candidates else []
+    folded = {word: _fold(word) for word in candidates}
+    synonyms = search_synonyms.expand(sorted(set(folded.values())), groups) if groups else {}
+    result: dict[str, list[str]] = {}
+    for word in words:
+        options = [word]
+        if word in folded:
+            base = folded[word]
+            root = stem(word)
+            extra = [root] if root else []
+            extra += [hit.term for hit in synonyms.get(base, [])]
+            if root:
+                extra += [hit.term for hit in search_synonyms.expand([root], groups).get(root, [])] if groups else []
+            for option in extra:
+                if option and len(option) >= MIN_VARIANT_CHARS and all(_fold(option) != _fold(seen) for seen in options):
+                    options.append(option)
+                if len(options) >= MAX_VARIANTS:
+                    break
+        result[word] = options
+    return result

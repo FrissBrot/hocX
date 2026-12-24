@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
-from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms
+from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms, variant_groups
 from app.claude_access.sources import protocol_search as search_source
 from app.claude_access.sources import protocols as source
 from app.claude_access.tools.common import (
@@ -143,13 +143,16 @@ def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Ou
     offset = offset_of(args.cursor)
     resolved = resolve_query(db, principal, "protocols", args.query)
     words = terms(resolved)
-    hits, relaxed_used = relaxed(lambda chosen: search_source.search(db, principal, chosen, date_from=args.date_from,
+    # 1.19 (QW8): je Wort auch Wortstamm und Synonyme (nur Wörter, die das Modell geschrieben hat)
+    variants = variant_groups(db, principal, words, args.query)
+    hits, relaxed_used = relaxed(lambda chosen: search_source.search(db, principal, [variants.get(word, [word]) for word in chosen],
+                                                                     date_from=args.date_from,
                                                                      date_to=args.date_to, template_id=args.template_id,
                                                                      offset=offset, limit=args.limit),
                                  words, args.query, offset=offset)
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort als «Person 3»)
-    locate = terms(args.query) + words
+    locate = terms(args.query) + words + [option for word in words for option in variants.get(word, [])[1:]]
     items = [
         {"protokoll": {"id": str(hit.protocol.public_id), "nummer": hit.protocol.protocol_number,
                        "titel": masked(masker, hit.protocol.title), "datum": hit.protocol.protocol_date.isoformat()},

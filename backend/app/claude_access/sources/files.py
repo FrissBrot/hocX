@@ -294,8 +294,9 @@ class TextHit:
     ocr_applied: bool = False
 
 
-def text_search(db: Session, principal: ToolContext, words: list[str], *, offset: int, limit: int) -> list[TextHit]:
-    """Dateien mit extrahiertem Text, in dem alle ``words`` vorkommen (Gross/klein, Akzente egal).
+def text_search(db: Session, principal: ToolContext, words: list[str | list[str]], *, offset: int, limit: int) -> list[TextHit]:
+    """Dateien mit extrahiertem Text, in dem alle ``words`` vorkommen (Gross/klein, Akzente egal); ein Wort kann
+    eine Gruppe von Schreibweisen sein (1.19, QW8: Wortstamm, Synonyme - eine genügt).
 
     Kandidaten kommen aus dem Text der aktuellen Dokumentversion (wie ``text_of``) und gehen im SQL
     (zweiter Schritt, IDs als Array) durch die Regel von ``verify`` (``_visible_ids``: Quellen, Cloud-Importe, Abgaben,
@@ -311,7 +312,7 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
     from app.services.document_text_search import text_hit_ids
 
     # Schritt 1: Text-Treffer (Trigramm-Index, hocx_document_text_hits), neueste zuerst, nur interne IDs
-    matching = text_hit_ids(db, principal.tenant_id, groups=[[escape_like(word)] for word in words], fold=True,
+    matching = text_hit_ids(db, principal.tenant_id, groups=[[escape_like(option) for option in ([word] if isinstance(word, str) else word)] for word in words], fold=True,
                             limit=_TEXT_MATCH_CAP)
     # Schritt 2: Rechte im SQL (wie verify), danach erst die Seite
     visible = _visible_ids(db, filters, principal, matching)
