@@ -31,7 +31,7 @@ import threading
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.orm import Session
@@ -43,6 +43,9 @@ from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.services.audit_service import AuditService
+from app.core.offload import run_coroutine_in_thread
+from app.api.routes.events import EventFreeImportTextRequest
+from app.schemas.event import EventFreeImportAnalysis
 
 router = APIRouter()
 audit = AuditService()
@@ -92,6 +95,12 @@ class FeedbackRequest(BaseModel):
     value: Literal[-1, 1]
 
 
+class TenantImportUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
 class TenantUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -104,6 +113,7 @@ def _status(db: Session, user: CurrentUser) -> dict:
     reason = settings_service.availability_reason(db, user, platform)
     access = settings_service.data_access(db, user, platform) if reason is None else None
     data_available = access is not None and access.reason is None
+    importable = reason is None and settings_service.import_reason(db, user, platform) is None
     # Stand des Monatskontingents der Organisation für die Anzeige im Dock («noch x von y Fragen»);
     # nur Zahlen der Organisation, nichts je Person
     quota = None
@@ -116,14 +126,18 @@ def _status(db: Session, user: CurrentUser) -> dict:
             "data_confidential": bool(data_available and access is not None and data_service.can_confirm(user, access)),
             "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
             # Verlauf (1630): wirksame Frist in Tagen (0 = kein Verlauf)
-            "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days)}
+            "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days),
+            # Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag, Ziele (heute nur Termine)
+            "import_available": importable,
+            "import_targets": ["events"] if importable else []}
 
 
 @router.get("/assistant/status")
 def get_assistant_status(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     if not user.can(P.ASSISTANT_USE):
         return {"available": False, "reason": "permission_missing", "max_question_chars": 0, "data_available": False,
-                "data_confidential": False, "tariffs": {}, "history_days": 0, "quota": None}
+                "data_confidential": False, "tariffs": {}, "history_days": 0, "quota": None, "import_available": False,
+                "import_targets": []}
     return _status(db, user)
 
 
@@ -279,6 +293,8 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
         },
         # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
         "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
+        # Importe über den Assistenten (1.19 I4): Schalter der Organisation, Ziele
+        "import": {"enabled": bool(row and row.import_enabled), "targets": ["events"]},
     }
 
 
@@ -350,6 +366,120 @@ def put_assistant_tenant_data(payload: TenantDataUpdate, db: Session = Depends(g
                        "confidential": confidential_saved, "finance": bool(payload.finance and confidential_saved)})
     db.commit()
     return _tenant(db, user)
+
+
+@router.put("/assistant/tenant/import")
+def put_assistant_tenant_import(payload: TenantImportUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Importe über den Assistenten (1.19 I4, E4): Ausschalten geht immer, Einschalten nur mit gebuchter
+    Funktion, angebotenem Assistenten und frischer Anmeldung. Ohne eigene Bestätigung: nichts geht an den
+    Anbieter, die Deutung ist lokal, angelegt wird nur über den Import mit dem Recht der Person."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    if payload.enabled:
+        require_feature(user, F.ASSISTANT)
+        reason = settings_service.offer_reason(db, user)
+        if reason is not None:
+            raise _unavailable(reason)
+        # Neue Möglichkeit für alle Personen der Organisation: frische Anmeldung wie bei den anderen Schaltern
+        require_recent_auth(user, kind=ADMIN, action="assistant.tenant_import_enable")
+    previous = settings_service.tenant_row(db, user.current_tenant_id)
+    settings_service.set_tenant_import(db, user.current_tenant_id, payload.enabled, actor_user_id=user.user_id)
+    audit.log(db, action="assistant.tenant_import_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",
+              details={"enabled": payload.enabled, "previous": bool(previous and previous.import_enabled)})
+    db.commit()
+    return _tenant(db, user)
+
+
+# ── Importe über den Assistenten (1.19 I4) ─────────────────────────────────────────────────────
+# Der Assistent schreibt nie: diese Routen deuten nur lokal (ohne Modell, ohne Anbieter, ohne Kontingent)
+# und geben einen Vorschlag zurück. Angelegt wird erst mit «Übernehmen» über POST /events/import-rows,
+# einen gewöhnlichen Aufruf der Person mit ihrem Recht «Termine bearbeiten» (Stapel, Audit, Rückgängig).
+
+IMPORT_FILES_PER_HOUR = 10
+
+
+def _require_import(db: Session, user: CurrentUser) -> None:
+    require_permission(user, P.ASSISTANT_USE)
+    require_permission(user, P.MEETINGS_EDIT)
+    reason = settings_service.import_reason(db, user)
+    if reason is not None:
+        raise HTTPException(status_code=403, detail={"code": "assistant_import_unavailable", "message": "Import nicht verfügbar",
+                                                     "params": {"reason": reason}})
+
+
+@router.post("/assistant/import/analyze-text", response_model=EventFreeImportAnalysis)
+def assistant_import_text(payload: EventFreeImportTextRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eingefügter Text im Dock (E13) → Terminvorschlag, lokal gedeutet (I2)."""
+    from app.api.routes import events as event_routes
+    from app.services import event_free_import, tabular_import
+
+    _require_import(db, user)
+    tabular_import.prepare_import(db, user)
+    try:
+        grid = event_free_import.grid_from_text(payload.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": f"free_import_{exc}", "message": str(exc)}) from exc
+    return event_routes._free_analysis(db, user, grid, source="assistant", filename=None, answers=payload.answers)
+
+
+@router.post("/assistant/import/analyze-file", response_model=EventFreeImportAnalysis)
+async def assistant_import_file(
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    return await run_coroutine_in_thread(_assistant_import_file_impl, file=file, answers=answers, db=db, user=user)
+
+
+async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Datei im Dock → Terminvorschlag: Excel/CSV/Text über die Tabellen-Sandbox (I2), Foto/PDF über die lokale
+    Texterkennung (I3). Höchstens 10 Dateien je Stunde und Person; nichts wird gespeichert."""
+    from app.api.routes import events as event_routes
+    from app.core.csv_limits import CsvTooManyRows
+    from app.core.rate_limit import enforce_rate_limit
+    from app.services import event_free_import, event_image_import, tabular_import
+
+    _require_import(db, user)
+    parsed_answers = event_routes._parse_answers(answers if isinstance(answers, str) else "")
+    tabular_import.prepare_import(db, user)
+    raw_bytes = await tabular_import.read_upload_limited(file, event_image_import.MAX_IMAGE_BYTES)
+    if raw_bytes is None:
+        raise HTTPException(status_code=413, detail={"code": "free_import_image_too_large", "message": "too large",
+                                                     "params": {"max_mb": event_image_import.MAX_IMAGE_BYTES // 1024 // 1024}})
+    enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
+    if event_image_import.is_image_or_pdf(raw_bytes, file.filename):
+        # Texterkennung: gemeinsame Grenze mit dem Bild-Import der Terminseite (nicht 10 + 10 je Stunde)
+        from app.api.routes.events import IMAGE_RATE_LIMIT, IMAGE_RATE_PERIOD_SECONDS
+
+        enforce_rate_limit(f"event-image-import:{user.user_id}", limit=IMAGE_RATE_LIMIT, period_seconds=IMAGE_RATE_PERIOD_SECONDS, fail_open=True)
+        try:
+            reading = event_image_import.read(raw_bytes, file.filename)
+        except event_image_import.ImageImportError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+        uncertain = {index + 1 for index in reading.layout.low_confidence_rows()}
+        try:
+            return event_free_import.analyze(
+                db, user, reading.layout.grid, source="assistant", filename=file.filename, answers=parsed_answers.as_answers(),
+                uncertain_source_rows=uncertain, reading=reading.summary(), **event_routes._import_scope(user, None),
+            )
+        except ValueError as exc:
+            code = str(exc) if str(exc) in event_free_import.ERROR_CODES else "free_import_unreadable"
+            raise HTTPException(status_code=400, detail={"code": code, "message": code}) from exc
+    if len(raw_bytes) > tabular_import.MAX_TABULAR_IMPORT_BYTES:
+        max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
+        raise HTTPException(status_code=413, detail={"code": "tabular_too_large", "message": "too large", "params": {"max_mb": max_mb}})
+    try:
+        grid = tabular_import.parse_grid(raw_bytes, file.filename)
+    except CsvTooManyRows as exc:
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
+    except tabular_import.TabularImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    return event_routes._free_analysis(db, user, grid, source="assistant", filename=file.filename, answers=parsed_answers)
 
 
 @router.put("/assistant/tenant/history")

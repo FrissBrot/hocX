@@ -24,6 +24,8 @@ export const GLOBAL_NAMESPACES = [
   "assistant",
   "auth",
   "common",
+  // Termin-Import (1.19 I1-I4): Vorschau, Rückfragen und Karten - auch im Assistent-Dock auf jeder Seite
+  "eventImport",
   // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite
   "inbox",
   "maintenance",

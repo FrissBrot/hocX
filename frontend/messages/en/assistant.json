@@ -230,7 +230,27 @@
     "statusOff": "Off",
     "statusNotBooked": "Not in plan",
     "discard": "Discard",
-    "enabledSaved": "Assistant turned on. Members see it right away."
+    "enabledSaved": "Assistant turned on. Members see it right away.",
+    "import": {
+      "title": "Imports via the assistant",
+      "on": "On",
+      "off": "Off",
+      "locked": "Switch on the assistant first.",
+      "switchLabel": "Import files via the assistant",
+      "switchHelp": "hocX reads the file and proposes entries. Nothing is created until the person confirms, with their permissions.",
+      "points": {
+        "0": "hocX reads Excel, CSV, text, photos and PDFs on its own server, without AI. Nothing goes to the provider, the quota is not used.",
+        "1": "Only people allowed to edit events see the import in the assistant; at most 10 files per hour and person.",
+        "2": "Every import is logged and can be undone for 30 days."
+      },
+      "targets": "Targets",
+      "targetEvents": "Events",
+      "targetLists": "Lists",
+      "targetMembers": "Members",
+      "later": "coming later",
+      "saved": "Saved",
+      "saveFailed": "Could not be saved"
+    }
   },
   "steps": {
     "label": "Progress",
@@ -329,5 +349,73 @@
     "emptyTitle": "Quota used up",
     "emptyText": "Questions about your data are paused until the month changes. Help questions about using hocX continue, with a daily limit per person.",
     "requestPackage": "Request a package"
+  },
+  "import": {
+    "attach": "Attach file or text",
+    "attachFile": "Attach file or photo",
+    "attachText": "Interpret text as list of events",
+    "textModeChip": "List of events as text",
+    "remove": "Remove attachment",
+    "targetsLabel": "What to import?",
+    "targets": {
+      "events": "Events",
+      "lists": "Lists",
+      "members": "Members"
+    },
+    "later": "coming later",
+    "localNote": "hocX reads the file here, without AI and without using your quota. Nothing is created until you confirm.",
+    "placeholderFile": "What should I do with it? (optional)",
+    "placeholderText": "Paste the list of events – one line per event, {shortcut} creates the proposal",
+    "create": "Create proposal",
+    "reading": "Reading the list …",
+    "dropHere": "Drop file here",
+    "textMessage": "List of events (text)",
+    "confirmTitle": "Import events?",
+    "confirmAction": "Create",
+    "proposal": {
+      "title": "Import proposal: events",
+      "local": "Interpreted without AI",
+      "tiles": {
+        "recognized": "recognised",
+        "ready": "ready",
+        "uncertain": "uncertain",
+        "duplicates": "already exist"
+      },
+      "assumptions": "Assumptions",
+      "column": "Column ‹{header}› = {field}",
+      "roles": {
+        "date": "Date",
+        "time": "Start",
+        "end_time": "End",
+        "title": "Title",
+        "location": "Location",
+        "tag": "Tag",
+        "description": "Note"
+      },
+      "questions": "{count, plural, one {# question in the preview} other {# questions in the preview}}",
+      "none": "I don't recognise any events. Is there a date on every line?",
+      "nothingCreated": "Nothing created yet.",
+      "used": "Imported.",
+      "discarded": "Discarded.",
+      "discard": "Discard",
+      "open": "Open preview"
+    },
+    "preview": {
+      "title": "Preview: events",
+      "back": "Back",
+      "importing": "Creating …"
+    },
+    "result": {
+      "title": "{count, plural, one {# event created} other {# events created}}",
+      "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
+      "undone": "Undone: {count} deleted{kept, plural, =0 {} other {, # kept}}.",
+      "showAll": "Show all",
+      "undo": "Undo"
+    },
+    "errors": {
+      "unavailable": "Imports via the assistant are not available to you right now.",
+      "failed": "The list could not be read."
+    },
+    "takePhoto": "Take photo"
   }
 }

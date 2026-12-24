@@ -28,6 +28,9 @@ export type AssistantStatus = {
   history_days?: number;
   /** Monatskontingent der Organisation (nur Zahlen; null ohne Zugang). */
   quota?: AssistantQuota | null;
+  /** Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag; Ziele (heute nur Termine). */
+  import_available?: boolean;
+  import_targets?: string[];
 };
 
 const STATUS_PATH = "/api/assistant/status";

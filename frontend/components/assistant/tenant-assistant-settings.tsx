@@ -103,6 +103,7 @@ export function TenantAssistantSettings({ initialSettings }: { initialSettings: 
         </div>
       </section>
       {settings.data ? <TenantAssistantData settings={settings} onSaved={setSettings} parentEnabled={settings.enabled} /> : null}
+      {settings.import ? <TenantAssistantImport settings={settings} onSaved={setSettings} parentEnabled={settings.enabled} /> : null}
       {settings.enabled || settings.usage.used > 0 ? (
         <p className="muted">
           {settings.enabled && settings.usage.quota > 0 ? <span className="num">{t("usage.bar", { used: settings.usage.used, quota: settings.usage.quota })} · </span> : null}
@@ -362,5 +363,64 @@ function TenantAssistantHistory({ settings, onSaved }: { settings: AssistantTena
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Importe über den Assistenten (1.19 I4, Brief 109, Entscheid E4): Standard aus. Die Person gibt dem Assistenten
+ * eine Datei, ein Foto oder einen Text; hocX deutet ihn hier, ohne KI und ohne Kontingent. Angelegt wird erst
+ * nach ihrer Bestätigung über den normalen Termin-Import, mit ihrem Recht «Termine bearbeiten».
+ */
+function TenantAssistantImport({
+  settings,
+  onSaved,
+  parentEnabled,
+}: {
+  settings: AssistantTenantSettings;
+  onSaved: (next: AssistantTenantSettings) => void;
+  parentEnabled: boolean;
+}) {
+  const t = useTranslations("assistant.settings.import");
+  const showToast = useToast();
+  const [saving, setSaving] = useState(false);
+  const enabled = Boolean(settings.import?.enabled);
+  const locked = !parentEnabled && !enabled;
+
+  async function toggle(next: boolean) {
+    setSaving(true);
+    try {
+      const saved = await browserApiFetch<AssistantTenantSettings>(ASSISTANT_API.tenantImport, { method: "PUT", body: JSON.stringify({ enabled: next }) });
+      onSaved(saved);
+      resetAssistantStatusCache();
+      showToast(t("saved"), "success");
+    } catch (error) {
+      showToast(error instanceof ApiError && error.message ? error.message : t("saveFailed"), "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className={`card section-stack assistant-step${locked ? " assistant-step-locked" : ""}`} aria-labelledby="assistant-import-title" data-search-anchor="assistant-import">
+      <header className="assistant-step-head">
+        <h2 id="assistant-import-title" className="section-title">{t("title")}</h2>
+        {enabled ? <Badge variant="success" dot>{t("on")}</Badge> : <Badge variant="neutral">{t("off")}</Badge>}
+      </header>
+      {locked ? <p className="muted">{t("locked")}</p> : null}
+      <Switch checked={enabled} onChange={(next) => void toggle(next)} label={t("switchLabel")} help={t("switchHelp")} disabled={locked || saving} />
+      <ul className="prose">
+        <li>{t("points.0")}</li>
+        <li>{t("points.1")}</li>
+        <li>{t("points.2")}</li>
+      </ul>
+      <div className="section-stack">
+        <span className="field-label">{t("targets")}</span>
+        <div className="status-row">
+          <Badge variant="success">{t("targetEvents")}</Badge>
+          <Badge variant="neutral">{t("targetLists")} · {t("later")}</Badge>
+          <Badge variant="neutral">{t("targetMembers")} · {t("later")}</Badge>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -31,7 +31,7 @@ export function EventImportBatchesModal({
   undoBatchId?: string | null;
   onUndone: (result: EventImportUndoResult) => void;
 }) {
-  const t = useTranslations("events.importBatches");
+  const t = useTranslations("eventImport.importBatches");
   const tCommon = useTranslations("common");
   const locale = useLocale();
   const showToast = useToast();
