@@ -456,6 +456,10 @@
       "finance_vat_consistency": {
         "title": "Prüfung des MWST-Ausweises",
         "description": "Rechnet täglich je Organisation die MWST jeder ausgestellten Rechnung aus den Positionen nach und vergleicht sie mit der Ausstellungs-Buchung (Debitoren, Ertrag, Steuerkonto). Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
+      },
+      "finance_payables_consistency": {
+        "title": "Prüfung der Lieferantenrechnungen",
+        "description": "Rechnet täglich je Organisation jede erfasste Lieferantenrechnung aus ihren Zeilen nach (Vorsteuer, Zahlungen, Buchungen auf Aufwand, Vorsteuer und Kreditoren). Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
       }
     },
     "kpis": {

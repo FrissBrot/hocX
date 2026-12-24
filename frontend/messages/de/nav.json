@@ -120,5 +120,6 @@
   "financeJournal": "Journal",
   "financeAssets": "Abschreibungen",
   "financeHandover": "Kassenübergabe",
-  "financePaymentOrders": "Zahlungsaufträge"
+  "financePaymentOrders": "Zahlungsaufträge",
+  "financeSupplierInvoices": "Lieferantenrechnungen"
 }

@@ -16,8 +16,13 @@ angeboten (``cross_book``); die Bestätigung bucht die Zahlung im Buch der Rechn
 (Regel 4) bleibt auf das Buch des Geldkontos beschränkt (sonst mehrdeutig). Kein automatischer
 Innentransfer (F-später).
 
-Nur Gutschriften (``amount_rappen > 0``) werden gegen Rechnungen abgeglichen; Belastungen laufen über
-Regel 5 (einfache Buchung). Mandantentrennung: jede Abfrage ist auf ``tenant_id``/``book_id`` gescoped;
+Nur Gutschriften (``amount_rappen > 0``) werden gegen Rechnungen abgeglichen. **Belastungen** (1.19 GP6) werden gegen
+offene **Lieferantenrechnungen** im Buch des Geldkontos abgeglichen, bevor Regel 5 greift:
+
+S1. EndToEndId der Zahlungsauftrag-Zeile (``PO{Auftrag}L{Zeile}``, von hocX im pain.001 vergeben) und Betrag = Zeile ≤ offen
+    ⇒ ``exact``; Rechnung schon bezahlt ⇒ ``unclear`` «Doppelzahlung».
+S2. Referenz (QRR/SCOR) = Referenz der Rechnung, Betrag = offen, IBAN der Gegenpartei leer oder gleich ⇒ ``exact``.
+S3. IBAN der Gegenpartei = IBAN der Rechnung und Betrag = offen, eindeutig ⇒ ``probable``. Mandantentrennung: jede Abfrage ist auf ``tenant_id``/``book_id`` gescoped;
 eine fremde Referenz wird nie gefunden.
 """
 
@@ -28,8 +33,13 @@ import unicodedata
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.entities import BankStatementLine, FinanceTransaction, Invoice, LedgerAccount
+import re
+
+from app.models.entities import BankStatementLine, FinanceTransaction, Invoice, LedgerAccount, PaymentOrder, PaymentOrderLine
+from app.models.supplier_invoice_entities import OPEN_STATUSES as _SUPPLIER_OPEN, SupplierInvoice
 from app.services import invoice_service
+
+_E2E_RE = re.compile(r"^PO(\d{1,18})L(\d{1,6})$")
 
 _OPEN_STATUS = ("issued", "partially_paid")
 _SETTLED_STATUS = ("paid", "credited")
@@ -128,6 +138,57 @@ def _suggestion(
     return data
 
 
+def _supplier_suggestion(*, confidence: str, reason: str, invoice: SupplierInvoice) -> dict:
+    return {
+        "type": "supplier_payment", "confidence": confidence, "reason": reason, "cross_book": False,
+        "supplier_invoice_public_id": str(invoice.public_id), "supplier_invoice_number": invoice.number,
+        "open_rappen": int(invoice.total_rappen) - int(invoice.paid_rappen),
+    }
+
+
+def _supplier_match(db: Session, line: BankStatementLine) -> dict | None:
+    """Regeln S1-S3 für eine Belastung (nur CHF, nur im Buch des Geldkontos)."""
+    debit = -int(line.amount_rappen)
+    cp_iban = (line.counterparty_iban or "").replace(" ", "").upper()
+    e2e = _E2E_RE.match((line.end_to_end_id or "").strip())
+    if e2e:
+        row = db.execute(
+            select(PaymentOrderLine, SupplierInvoice)
+            .join(PaymentOrder, PaymentOrder.id == PaymentOrderLine.order_id)
+            .join(SupplierInvoice, SupplierInvoice.id == PaymentOrderLine.supplier_invoice_id)
+            .where(PaymentOrder.id == int(e2e.group(1)), PaymentOrder.tenant_id == line.tenant_id,
+                   PaymentOrderLine.position == int(e2e.group(2)), SupplierInvoice.book_id == line.book_id)
+        ).first()
+        if row is not None:
+            po_line, invoice = row
+            open_rappen = int(invoice.total_rappen) - int(invoice.paid_rappen)
+            if invoice.status in _SUPPLIER_OPEN:
+                if debit == int(po_line.amount_rappen) and debit <= open_rappen:
+                    return _supplier_suggestion(confidence="exact", reason="supplier_order_line", invoice=invoice)
+                return _supplier_suggestion(confidence="unclear", reason="supplier_amount_differs", invoice=invoice)
+            if invoice.status == "paid":
+                return _supplier_suggestion(confidence="unclear", reason="supplier_double", invoice=invoice)
+    candidates = list(db.scalars(select(SupplierInvoice).where(
+        SupplierInvoice.tenant_id == line.tenant_id, SupplierInvoice.book_id == line.book_id,
+        SupplierInvoice.status.in_(_SUPPLIER_OPEN),
+    )))
+    reference = (line.reference or "").replace(" ", "").upper()
+    if reference:
+        by_ref = [inv for inv in candidates if inv.reference and inv.reference.upper() == reference
+                  and (not cp_iban or (inv.creditor_iban or "") == cp_iban)]
+        if len(by_ref) == 1:
+            invoice = by_ref[0]
+            if debit == int(invoice.total_rappen) - int(invoice.paid_rappen):
+                return _supplier_suggestion(confidence="exact", reason="supplier_reference", invoice=invoice)
+            return _supplier_suggestion(confidence="unclear", reason="supplier_amount_differs", invoice=invoice)
+    if cp_iban:
+        by_iban = [inv for inv in candidates if (inv.creditor_iban or "") == cp_iban
+                   and int(inv.total_rappen) - int(inv.paid_rappen) == debit]
+        if len(by_iban) == 1:
+            return _supplier_suggestion(confidence="probable", reason="supplier_iban_amount", invoice=by_iban[0])
+    return None
+
+
 def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> dict:
     """Berechnet den Abgleichsvorschlag für eine Zeile (verändert die Zeile NICHT). Reine Lesefunktion;
     der aufrufende Dienst schreibt ``suggestion``/``status``."""
@@ -163,6 +224,12 @@ def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> 
             invoice = matches[0]
             return _suggestion(type_="invoice_payment", confidence="probable", reason="name_amount",
                                invoice=invoice, open_rappen=_open_rappen(db, invoice), cross_book=False)
+
+    # Regeln S1-S3 (1.19 GP6): Belastung gegen eine offene Lieferantenrechnung im Buch des Geldkontos.
+    if amount < 0 and line.currency == "CHF":
+        supplier = _supplier_match(db, line)
+        if supplier is not None:
+            return supplier
 
     # Regel 5: einfache Buchung. Kategorie aus früherer Buchung derselben Gegenpartei oder Bankspesen.
     category = _previous_category(db, line)

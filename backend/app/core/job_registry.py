@@ -174,6 +174,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # MWST-Ausweis (1.19 MW): Aufstellung und Ausstellungs-Buchung jeder MWST-Rechnung täglich nachrechnen; ein Fund
     # lässt den Lauf fehlschlagen (Braucht Aufmerksamkeit), korrigiert wird nichts (services/invoice_vat_service.py)
     _loop("finance_vat_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Lieferantenrechnungen (1.19 GP6): Aufstellung, Zahlungen und Buchungen jeder Kreditorenrechnung täglich nachrechnen;
+    # ein Fund lässt den Lauf fehlschlagen, korrigiert wird nichts (services/supplier_invoice_integrity.py)
+    _loop("finance_payables_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),

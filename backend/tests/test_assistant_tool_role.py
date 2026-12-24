@@ -136,13 +136,14 @@ def test_tool_role_cannot_write_app_tables(db):
 # ── Finanzzahlen (1.18, Paket FK, Migration 1780) ──────────────────────────
 
 # Die Werkzeug-Rolle liest NUR die beiden Aggregat-Sichten, nie die Finanz-Basistabellen.
-_FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_assistant_finance_vat")
+_FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_assistant_finance_vat", "v_assistant_finance_payables")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
 # (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.
 _FINANCE_BASE_TABLES = ("invoice", "invoice_payment", "ledger_line", "ledger_entry", "ledger_account",
                         "finance_book", "fiscal_year", "dues_run", "dues_run_item",
-                        "bank_statement_line", "bank_statement_import")
+                        "bank_statement_line", "bank_statement_import",
+                        "supplier_invoice", "supplier_invoice_line", "supplier_invoice_payment")
 
 
 @pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_app und von dort per SET ROLE auf hocx_assistant")

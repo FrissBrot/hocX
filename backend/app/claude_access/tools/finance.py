@@ -234,3 +234,57 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
         "buecher": buecher,
     }
     return Output(data=data, area="finance")
+
+
+# --- Offene Posten Kreditoren (1.19 GP6) --------------------------------------------------------------------------
+
+class FinancePayablesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Optional auf ein Finanzbuch begrenzen (öffentliche Kennung); ohne Angabe alle Bücher.
+    book: uuid.UUID | None = None
+
+
+_PAYABLES_KEYS = {
+    "payables_open": "offen", "payables_overdue": "ueberfaellig", "payables_due_week": "diese_woche_faellig",
+    "payables_to_approve": "zur_freigabe",
+}
+
+
+@tool(
+    name="finance_payables", group="finance", channels=("assistant",), title="hocX: Lieferantenrechnungen",
+    area="finance", permission=P.FINANCES_READ, input_model=FinancePayablesInput,
+    description=(
+        "Von hocX gerechnete offene Posten Kreditoren je Buch: offene, überfällige und in den nächsten sieben Tagen "
+        "fällige Lieferantenrechnungen sowie solche zur Freigabe (Anzahl und offene Summe). Keine Lieferanten, "
+        "Rechnungsnummern oder IBAN. Beträge als Platzhalter [Betrag n]."
+    ),
+    assistant_description=(
+        "Lieferantenrechnungen (hocX rechnet): offene, überfällige, diese Woche fällige und zur Freigabe wartende "
+        "Rechnungen je Buch (Anzahl + offene Summe). Für «was schulden wir Lieferanten», «welche Rechnungen sind bald "
+        "fällig», «wie viel ist überfällig». Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+    ),
+)
+def finance_payables(db, principal: ToolContext, args: FinancePayablesInput) -> Output:
+    if not principal.user.has_feature("business_partners", write=False):
+        return Output(data={"stand": swiss_today().isoformat(), "zahlen": {"buecher": 0}, "buecher": [],
+                            "grundlage": "Lieferantenrechnungen sind in dieser Organisation nicht eingeschaltet"}, area="finance")
+    masker = principal.masker(db)
+    by_book: dict[uuid.UUID, dict[str, Any]] = {}
+    for row in source.finance_payables(db, principal, book=args.book):
+        entry = by_book.setdefault(row.book_public_id, {
+            "buch": masked(masker, row.book_name), "waehrung": row.currency, "zahlen": {},
+        })
+        key = _PAYABLES_KEYS.get(row.metric)
+        if key is None:
+            continue
+        entry["zahlen"][key] = row.item_count
+        entry[f"{key}_summe"] = _amount(masker, row.sum_rappen, row.currency)
+    buecher = list(by_book.values())
+    data = {
+        "stand": swiss_today().isoformat(),
+        "grundlage": "von hocX gerechnete offene Posten der Lieferantenrechnungen (keine Lieferanten, Nummern oder IBAN)",
+        "zahlen": {"buecher": len(buecher)},
+        "buecher": buecher,
+    }
+    return Output(data=data, area="finance")

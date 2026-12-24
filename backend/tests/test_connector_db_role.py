@@ -355,7 +355,8 @@ def test_connector_has_no_finance_access(db):
     Assistenten noch die Buchhaltungstabellen (1.18) sind für ``hocx_connector`` lesbar. (``finance_account``
     – Kontoname für Bussen-/Finanzblöcke – liest der Connector seit 1.9 bewusst, das bleibt.)"""
     with as_connector(db):
-        for name in ("v_assistant_finance_year", "v_assistant_finance_open", "v_assistant_finance_vat", "invoice", "invoice_payment",
+        for name in ("v_assistant_finance_year", "v_assistant_finance_open", "v_assistant_finance_vat", "v_assistant_finance_payables",
+                     "supplier_invoice", "supplier_invoice_line", "supplier_invoice_payment", "invoice", "invoice_payment",
                      "ledger_line", "ledger_entry", "finance_book", "fiscal_year", "dues_run",
                      "bank_statement_line", "bank_statement_import"):
             _denied(db, f"SELECT count(*) FROM public.{name}")  # noqa: S608 - fester Name

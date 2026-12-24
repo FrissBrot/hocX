@@ -393,6 +393,75 @@ async def add_journal_receipts(  # loop-ok: nur im Worker-Thread (core/offload.r
     return outcome
 
 
+async def add_supplier_invoice_receipts(  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread)
+    db: Session,
+    user: CurrentUser,
+    invoice_id: int,
+    files: list[tuple[str, bytes]],
+) -> UploadOutcome:
+    """Belege an eine Lieferantenrechnung hängen (1.19 GP6, committet). Wie :func:`add_journal_receipts`, nur über
+    ``supplier_invoice_id``. Auch an erfassten Rechnungen erlaubt (ergänzen); gelöscht werden sie dort nicht."""
+    import asyncio
+
+    from fastapi import HTTPException
+
+    from app import scanner
+    from app.core.config import settings
+    from app.models.supplier_invoice_entities import SupplierInvoice
+    from app.services.upload_lock import acquire_upload_lock
+    from app.services.upload_pipeline import MAX_UPLOAD_BYTES, ingest_file, upload_failure
+
+    tenant_id = user.current_tenant_id
+    prepared = [await asyncio.to_thread(_prepare, name, content) for name, content in files]
+    statuses = await scanner.scan_many([content for _name, content in prepared], host=settings.clamav_host, port=settings.clamav_port)
+    await acquire_upload_lock(db, tenant_id)
+    locked = db.scalar(
+        select(SupplierInvoice).where(SupplierInvoice.id == invoice_id, SupplierInvoice.tenant_id == tenant_id).with_for_update()
+    )
+    if locked is None:
+        raise ReceiptError("supplier_invoice_gone", 404)
+    existing = db.scalar(select(func.count()).select_from(FinanceReceipt).where(FinanceReceipt.supplier_invoice_id == locked.id)) or 0
+    outcome = UploadOutcome(created=[], rejected=[])
+    for (name, content), scan_status in zip(prepared, statuses):
+        if existing + len(outcome.created) >= MAX_RECEIPTS_PER_TRANSACTION:
+            outcome.rejected.append({"name": name, "status": "failed", "code": "too_many", "params": {"max": MAX_RECEIPTS_PER_TRANSACTION}})
+            continue
+        try:
+            result = ingest_file(
+                db,
+                tenant_id=tenant_id,
+                content=content,
+                original_filename=name or "beleg",
+                scan_status=scan_status,
+                sniff=lambda data, filename=name: (mime if (mime := receipt_mime(data, filename or "")) in RECEIPT_IMAGE_MIMES | {"application/pdf"} else None),
+                max_bytes=MAX_UPLOAD_BYTES,
+                storage_subdir_parts=(f"tenant-{tenant_id}", "receipts"),
+                enable_perceptual_dedupe=False,
+                enable_thumbnail=(receipt_mime(content, name or "") in RECEIPT_IMAGE_MIMES),
+                created_by=user.user_id,
+            )
+        except HTTPException as exc:
+            outcome.rejected.append(upload_failure(name or "beleg", exc))
+            continue
+        receipt = FinanceReceipt(tenant_id=tenant_id, supplier_invoice_id=locked.id, stored_file_id=result.stored_file.id, created_by=user.user_id)
+        db.add(receipt)
+        db.flush()
+        outcome.created.append(receipt)
+    db.commit()
+    return outcome
+
+
+def list_for_supplier_invoice(db: Session, user: CurrentUser, invoice_id: int) -> list[ReceiptRow]:
+    """Sichtbare Belege einer Lieferantenrechnung (Klassifizierung K5) mit Datei."""
+    rows = db.execute(
+        select(FinanceReceipt, StoredFile)
+        .join(StoredFile, StoredFile.id == FinanceReceipt.stored_file_id)
+        .where(FinanceReceipt.supplier_invoice_id == invoice_id, FinanceReceipt.tenant_id == user.current_tenant_id, visible_clause(user))
+        .order_by(FinanceReceipt.created_at, FinanceReceipt.id)
+    ).all()
+    return [ReceiptRow(receipt=r.FinanceReceipt, stored_file=r.StoredFile, created_by_name=None) for r in rows]
+
+
 # ── Löschen ──────────────────────────────────────────────────────────────────────────────
 
 
@@ -408,6 +477,13 @@ def delete_receipt(db: Session, receipt: FinanceReceipt, stored_file: StoredFile
         transaction = db.get(FinanceTransaction, receipt.transaction_id)
         if transaction is not None and is_frozen(db, transaction):
             raise ReceiptError("transaction_frozen")
+    elif receipt.supplier_invoice_id is not None:
+        # Beleg einer erfassten Lieferantenrechnung bleibt im Original erhalten (1.19 GP6); nur im Entwurf löschbar
+        from app.models.supplier_invoice_entities import SupplierInvoice
+
+        invoice = db.get(SupplierInvoice, receipt.supplier_invoice_id)
+        if invoice is not None and invoice.status != "draft":
+            raise ReceiptError("supplier_invoice_frozen")
     eraser = FileEraser()
     db.delete(receipt)
     db.flush()

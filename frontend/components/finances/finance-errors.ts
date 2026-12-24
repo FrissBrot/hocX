@@ -18,6 +18,8 @@ const CONFLICT_CODES = new Set([
   "journal_entry",
   // 1.19 MW: Steuerkonto der MWST, widersprüchliche MWST-Angaben (Datenbank-Prüfung)
   "vat_account_in_use", "vat_inconsistent",
+  // 1.19 GP6: Buchung einer Zahlung an eine Lieferantenrechnung
+  "supplier_invoice_payment",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set([
@@ -80,5 +82,7 @@ export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | 
   if (tx.locked_reason === "reversed") return t("locked.reversed");
   if (tx.locked_reason === "reversal") return t("locked.reversal");
   if (tx.locked_reason === "transfer_leg") return t("locked.transfer");
+  // 1.19 GP6: Zahlung einer Lieferantenrechnung - nur über die Rechnung bzw. den Bankabgleich rückgängig
+  if (tx.locked_reason === "supplier_invoice_payment") return t("locked.supplierPayment");
   return t("locked.fine", { name: detail });
 }

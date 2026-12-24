@@ -456,6 +456,10 @@
       "finance_vat_consistency": {
         "title": "Contrôle de l’indication de la TVA",
         "description": "Recalcule chaque jour, par organisation, la TVA de chaque facture émise à partir de ses positions et la compare à l’écriture d’émission (débiteurs, produits, compte d’impôt). Une anomalie fait échouer l’exécution ; rien n’est corrigé."
+      },
+      "finance_payables_consistency": {
+        "title": "Contrôle des factures fournisseurs",
+        "description": "Recalcule chaque jour, pour chaque organisation, chaque facture fournisseur saisie à partir de ses lignes (impôt préalable, paiements, écritures de charges, d’impôt préalable et de créanciers). Une anomalie fait échouer le passage ; rien n’est corrigé."
       }
     },
     "kpis": {

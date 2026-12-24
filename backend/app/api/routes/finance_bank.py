@@ -106,6 +106,8 @@ def _suggestion_read(suggestion: dict | None) -> sch.BankLineSuggestion | None:
         open_rappen=suggestion.get("open_rappen"),
         category_id=uuid.UUID(suggestion["category_public_id"]) if suggestion.get("category_public_id") else None,
         category_name=suggestion.get("category_name"),
+        supplier_invoice_id=uuid.UUID(suggestion["supplier_invoice_public_id"]) if suggestion.get("supplier_invoice_public_id") else None,
+        supplier_invoice_number=suggestion.get("supplier_invoice_number"),
     )
 
 
@@ -366,6 +368,27 @@ def assign_invoice(line_id: uuid.UUID, payload: sch.AssignInvoiceRequest,
     return _line_read(line)
 
 
+@router.post("/finance/bank/lines/{line_id}/assign-supplier-invoice", response_model=sch.BankLineRead)
+def assign_supplier_invoice(line_id: uuid.UUID, payload: sch.AssignInvoiceRequest,
+                            db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Belastung einer Lieferantenrechnung zuordnen (1.19 GP6): bucht die Zahlung im Buch des Geldkontos."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    require_feature(user, F.BUSINESS_PARTNERS)
+    line = _line_or_404(db, user, line_id)
+    try:
+        _confirm(db, user, line, override_supplier_invoice_public_id=payload.invoice_id)
+        db.commit()
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(line)
+    return _line_read(line)
+
+
 @router.post("/finance/bank/lines/{line_id}/book", response_model=sch.BankLineRead)
 def book_simple(line_id: uuid.UUID, payload: sch.BookSimpleRequest,
                 db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
@@ -405,6 +428,11 @@ def undo_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUs
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
     line = _line_or_404(db, user, line_id)
+    if line.supplier_invoice_payment_id is not None:
+        # Lieferantenzahlung (1.19 GP6): gleiche frische Bestätigung wie «Zahlung rückgängig» an der Rechnung
+        from app.services import finance_confirm
+
+        finance_confirm.require_confirmation(user, "finance.supplier_payment_reverse")
     try:
         bank_statement_service.undo_line(db, line, actor_user_id=user.user_id, today=swiss_today())
         db.commit()

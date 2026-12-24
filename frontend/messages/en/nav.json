@@ -120,5 +120,6 @@
   "financeJournal": "Journal",
   "financeAssets": "Depreciation",
   "financeHandover": "Cash handover",
-  "financePaymentOrders": "Payment orders"
+  "financePaymentOrders": "Payment orders",
+  "financeSupplierInvoices": "Supplier invoices"
 }

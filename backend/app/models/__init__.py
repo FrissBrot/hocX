@@ -429,6 +429,7 @@ __all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRo
 
 
 from app.models.project_entities import Project, ProjectType  # noqa: E402 - Projekt-Kern, Migration 2000_project_core
+from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoiceLine, SupplierInvoicePayment  # noqa: E402 - Lieferantenrechnungen, Migration 2100
 
 __all__ += ["Project", "ProjectType"]
 
