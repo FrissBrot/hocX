@@ -43,9 +43,11 @@ export function SourceMarkLayer() {
         if (Date.now() - started < 1_500) timer = window.setTimeout(tick, POLL_MS);
         return;
       }
-      const scope = markScope(document, mark);
       const waited = Date.now() - started;
-      const precise = Boolean(mark.block || mark.element);
+      // Block/Traktandum zuerst; fehlt er (Smartphone-Ansicht ohne Block-Kennungen), die ganze Seite
+      const exact = markScope(document, mark);
+      const precise = Boolean((mark.block || mark.element) && exact);
+      const scope = exact ?? (waited >= QUOTE_WAIT_MS ? markScope(document, { block: null, element: null }) : null);
       if (scope) {
         const result = applySourceMark(scope, mark.quote, { allowSection: precise && (waited >= QUOTE_WAIT_MS || !mark.quote), preciseScope: precise });
         if (result.found !== "none" || waited >= GIVE_UP_MS) {
