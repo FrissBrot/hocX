@@ -57,7 +57,7 @@ def lists_search(db, principal: ToolContext, args: ListsSearchInput) -> Output:
     query = resolve_query(db, principal, "protocols", args.query) if args.query else None
     # 1.19 (QW8): jedes Wort mit Wortstamm und Synonymen im Namen («Sponsoren» findet «Sponsoring»)
     words = terms(query) if query else []
-    variants = variant_groups(db, principal, words, args.query) if words else {}
+    variants = variant_groups(db, principal, words, args.query, "protocols") if words else {}
     rows = source.search(db, principal, query, offset=offset, limit=args.limit,
                          words=[variants.get(word, [word]) for word in words] or None)
     counts = source.entry_counts(db, [row.id for row in rows])

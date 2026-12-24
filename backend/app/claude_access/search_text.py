@@ -145,36 +145,52 @@ def stem(word: str) -> str | None:
     return None
 
 
-def _synonym_groups(db, ctx) -> list[tuple[str, ...]]:
+def _synonym_hits(db, ctx, words: list[str]) -> dict[str, list[str]]:
+    """Synonyme je (gefaltetem) Wort: Grundstock unscharf (fest, klein, ``search_synonyms.expand``), die eigene Liste
+    der Organisation nur exakt (Mengenvergleich, kein Levenshtein über eine präparierbare Liste - Security-Review F1)."""
     from app.services import search_synonyms
 
-    return [*search_synonyms.builtin_groups(), *search_synonyms.tenant_groups(db, ctx.tenant_id)]
+    result: dict[str, list[str]] = {word: [hit.term for hit in hits]
+                                    for word, hits in search_synonyms.expand(words, search_synonyms.builtin_groups()).items()}
+    for group in search_synonyms.tenant_groups(db, ctx.tenant_id):
+        members = set(group)
+        for word in words:
+            if word in members:
+                result.setdefault(word, []).extend(term for term in group if term != word)
+    return result
 
 
-def variant_groups(db, ctx, words: list[str], visible_query: str | None) -> dict[str, list[str]]:
+def _name_like(masker, value: str) -> bool:
+    """Schreibweise trifft einen bekannten Namen (Teil davon, ganzer Name darin oder maskierbar)."""
+    return masker.is_name_fragment(value) or masker.mask_unnumbered(value) != value or any(
+        len(part) >= 3 and masker.is_name_fragment(part) for part in _WORD.findall(value))
+
+
+def variant_groups(db, ctx, words: list[str], visible_query: str | None, area: str) -> dict[str, list[str]]:
     """Je Suchwort seine Schreibweisen (das Wort selbst zuerst, dann Wortstamm und Synonyme, höchstens
-    ``MAX_VARIANTS``). Nur Wörter aus ``visible_query`` (was das Modell geschrieben hat) werden erweitert."""
-    from app.services import search_synonyms
-
+    ``MAX_VARIANTS``). Nur Wörter aus ``visible_query`` (was das Modell geschrieben hat) werden erweitert. Mit
+    Namensmaskierung fällt jede Schreibweise weg, die einen bekannten Namen treffen könnte (Security-Review: sonst
+    machte «Müllers» -> Stamm «muller» aus einem abgelehnten Namen eine Suche nach ihm - Orakel)."""
     visible = {word.casefold() for word in terms(visible_query or "")}
     candidates = [word for word in words if word.casefold() in visible and len(word) >= MIN_VARIANT_CHARS and not word.isdigit()]
-    groups = _synonym_groups(db, ctx) if candidates else []
+    masker = ctx.masker(db) if candidates and ctx.mask_names_for(area) else None
     folded = {word: _fold(word) for word in candidates}
-    synonyms = search_synonyms.expand(sorted(set(folded.values())), groups) if groups else {}
+    roots = {word: stem(word) for word in candidates}
+    lookups = sorted({*folded.values(), *(root for root in roots.values() if root)})
+    synonyms = _synonym_hits(db, ctx, lookups) if lookups else {}
     result: dict[str, list[str]] = {}
     for word in words:
         options = [word]
         if word in folded:
-            base = folded[word]
-            root = stem(word)
-            extra = [root] if root else []
-            extra += [hit.term for hit in synonyms.get(base, [])]
-            if root:
-                extra += [hit.term for hit in search_synonyms.expand([root], groups).get(root, [])] if groups else []
+            root = roots[word]
+            extra = ([root] if root else []) + synonyms.get(folded[word], []) + (synonyms.get(root, []) if root else [])
             for option in extra:
-                if option and len(option) >= MIN_VARIANT_CHARS and all(_fold(option) != _fold(seen) for seen in options):
-                    options.append(option)
                 if len(options) >= MAX_VARIANTS:
                     break
+                if not option or len(option) < MIN_VARIANT_CHARS or any(_fold(option) == _fold(seen) for seen in options):
+                    continue
+                if masker is not None and _name_like(masker, option):
+                    continue
+                options.append(option)
         result[word] = options
     return result

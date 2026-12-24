@@ -3,7 +3,7 @@
 ``protocol_search``, ``file_text_search`` und ``lists_search`` erweitern Suchwörter um Wortstamm und
 Synonyme - aus dem Grundstock (im Code) und der eigenen Liste der Organisation (Einstellungen › Suche,
 ``search_synonym_group``, Migration 0217). Die Werkzeug-Rollen ``hocx_connector`` und ``hocx_assistant``
-lesen dafür diese Tabelle (nur SELECT). Die Policy ``tenant_isolation`` (ohne Rollenliste) gilt
+lesen dafür nur die Spalten ``id, tenant_id, position, terms`` (nicht die Anzeigeform ``words``). Die Policy ``tenant_isolation`` (ohne Rollenliste) gilt
 unverändert: nur Gruppen des gebundenen Mandanten. Keine Datenänderung.
 
 Revision ID: 2130_assistant_search_synonyms
@@ -27,9 +27,9 @@ def _if_role(role: str, statement: str) -> str:
 
 def upgrade() -> None:
     for role in ROLES:
-        op.execute(_if_role(role, f"GRANT SELECT ON TABLE public.search_synonym_group TO {role}"))  # sql-ok: feste Bezeichner
+        op.execute(_if_role(role, f"GRANT SELECT (id, tenant_id, position, terms) ON TABLE public.search_synonym_group TO {role}"))  # sql-ok: feste Bezeichner
 
 
 def downgrade() -> None:
     for role in ROLES:
-        op.execute(_if_role(role, f"REVOKE SELECT ON TABLE public.search_synonym_group FROM {role}"))  # sql-ok: feste Bezeichner
+        op.execute(_if_role(role, f"REVOKE SELECT (id, tenant_id, position, terms) ON TABLE public.search_synonym_group FROM {role}"))  # sql-ok: feste Bezeichner

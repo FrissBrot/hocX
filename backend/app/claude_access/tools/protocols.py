@@ -151,7 +151,7 @@ def protocol_search(db, principal: ToolContext, args: ProtocolSearchInput) -> Ou
     resolved = resolve_query(db, principal, "protocols", args.query)
     words = terms(resolved)
     # 1.19 (QW8): je Wort auch Wortstamm und Synonyme (nur Wörter, die das Modell geschrieben hat)
-    variants = variant_groups(db, principal, words, args.query)
+    variants = variant_groups(db, principal, words, args.query, "protocols")
     hits, relaxed_used = relaxed(lambda chosen: search_source.search(db, principal, [variants.get(word, [word]) for word in chosen],
                                                                      date_from=args.date_from,
                                                                      date_to=args.date_to, template_id=args.template_id,

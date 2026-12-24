@@ -27,7 +27,7 @@ def test_stem_cuts_common_endings_but_keeps_short_words():
 
 def test_variants_only_for_words_the_model_wrote(db, club):  # noqa: F811
     principal = _assistant(db, club["anna"])
-    table = variant_groups(db, principal, ["Mietvertrag", "Muster"], "Mietvertrag")
+    table = variant_groups(db, principal, ["Mietvertrag", "Muster"], "Mietvertrag", "protocols")
     assert "pachtvertrag" in table["Mietvertrag"]
     # «Muster» stammt aus einem aufgelösten Platzhalter (nicht im sichtbaren Suchtext): nie erweitert
     assert table["Muster"] == ["Muster"]
@@ -71,6 +71,17 @@ def test_names_never_match_even_with_variants(db, areas):  # noqa: F811
 
 
 def test_tool_roles_read_tenant_synonyms(db):
-    check = "SELECT has_table_privilege(:role, 'public.search_synonym_group', 'SELECT')"
+    check = "SELECT has_column_privilege(:role, 'public.search_synonym_group', :column, 'SELECT')"
     for role in ("hocx_assistant", "hocx_connector"):
-        assert db.execute(text(check), {"role": role}).scalar() is True, role
+        assert db.execute(text(check), {"role": role, "column": "terms"}).scalar() is True, role
+        # Nur die Spalten, die die Suche braucht - nicht die Anzeigeform
+        assert db.execute(text(check), {"role": role, "column": "words"}).scalar() is False, role
+
+
+def test_variants_never_build_a_known_name(db, club):  # noqa: F811
+    """Review: «Mustern» ist kein bekannter Name, sein Stamm «muster» aber Teil von «Anna Muster» - die Variante
+    fällt mit Namensmaskierung weg (kein Orakel über Stamm oder Synonym)."""
+    principal = _assistant(db, club["anna"])
+    options = variant_groups(db, principal, ["Mustern"], "Mustern", "protocols")["Mustern"]
+    assert options[0] == "Mustern" and not any("muster" in option.casefold() for option in options[1:])
+    assert _payload(_run(db, principal, "protocol_search", {"query": "Mustern"}))["treffer"] == []

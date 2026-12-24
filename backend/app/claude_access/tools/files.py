@@ -173,7 +173,7 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
     resolved = resolve_query(db, principal, "files", args.query)
     words = terms(resolved)
     # 1.19 (QW8): je Wort auch Wortstamm und Synonyme (nur Wörter, die das Modell geschrieben hat)
-    variants = variant_groups(db, principal, words, args.query)
+    variants = variant_groups(db, principal, words, args.query, "files")
     hits, relaxed_used = relaxed(lambda chosen: source.text_search(db, principal, [variants.get(word, [word]) for word in chosen],
                                                                    offset=offset, limit=args.limit),
                                  words, args.query, offset=offset)
