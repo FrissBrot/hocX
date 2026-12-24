@@ -221,7 +221,7 @@
       "id": "events.import_batches",
       "kind": "action",
       "route": "/events",
-      "title_key": "events.importBatches.open",
+      "title_key": "eventImport.importBatches.open",
       "permission": "meetings.edit",
       "feature": null,
       "docs": {
@@ -245,7 +245,7 @@
       "id": "events.import_free",
       "kind": "action",
       "route": "/events",
-      "title_key": "events.freeImport.open",
+      "title_key": "eventImport.freeImport.open",
       "permission": "meetings.edit",
       "feature": null,
       "docs": {
