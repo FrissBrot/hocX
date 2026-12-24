@@ -705,6 +705,8 @@
       "wordsCropped": "{count, plural, one {# word recognised} other {# words recognised}}, edge cropped",
       "fewWords": "I could read only little ({count, plural, one {# word} other {# words}}). Tip: photograph the sheet straight, bright and whole, or paste the list as text.",
       "checkHint": "Read from an image: please check dates and times. Rows read with low certainty are deselected."
-    }
+    },
+    "cardsLabel": "Recognised events",
+    "noDate": "no date"
   }
 }

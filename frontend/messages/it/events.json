@@ -705,6 +705,8 @@
       "wordsCropped": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}, bordo ritagliato",
       "fewWords": "Sono riuscito a leggere poco ({count, plural, one {# parola} other {# parole}}). Suggerimento: fotografa il foglio dritto, ben illuminato e intero, o incolla l'elenco come testo.",
       "checkHint": "Letto da un'immagine: controlla date e orari. Le righe lette con incertezza sono deselezionate."
-    }
+    },
+    "cardsLabel": "Eventi riconosciuti",
+    "noDate": "senza data"
   }
 }

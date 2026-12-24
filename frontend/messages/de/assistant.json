@@ -230,7 +230,27 @@
     "statusOff": "Aus",
     "statusNotBooked": "Nicht im Abo",
     "discard": "Verwerfen",
-    "enabledSaved": "Assistent eingeschaltet. Mitglieder sehen ihn ab sofort."
+    "enabledSaved": "Assistent eingeschaltet. Mitglieder sehen ihn ab sofort.",
+    "import": {
+      "title": "Importe über den Assistenten",
+      "on": "Ein",
+      "off": "Aus",
+      "locked": "Zuerst den Assistenten einschalten.",
+      "switchLabel": "Dateien über den Assistenten importieren",
+      "switchHelp": "hocX liest die Datei und schlägt Einträge vor. Angelegt wird erst nach Bestätigung der Person, mit ihren Rechten.",
+      "points": {
+        "0": "Excel, CSV, Text, Fotos und PDFs liest hocX auf dem eigenen Server, ohne KI. Nichts geht an den Anbieter, das Kontingent wird nicht belastet.",
+        "1": "Nur wer «Termine bearbeiten» darf, sieht den Import im Assistenten; höchstens 10 Dateien je Stunde und Person.",
+        "2": "Jeder Import steht im Protokoll und lässt sich 30 Tage lang rückgängig machen."
+      },
+      "targets": "Ziele",
+      "targetEvents": "Termine",
+      "targetLists": "Listen",
+      "targetMembers": "Mitglieder",
+      "later": "kommt später",
+      "saved": "Gespeichert",
+      "saveFailed": "Konnte nicht gespeichert werden"
+    }
   },
   "steps": {
     "label": "Fortschritt",
@@ -329,5 +349,73 @@
     "emptyTitle": "Kontingent aufgebraucht",
     "emptyText": "Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Hilfe-Fragen zur Bedienung gehen weiter, mit einem Tageslimit je Person.",
     "requestPackage": "Paket anfragen"
+  },
+  "import": {
+    "attach": "Datei oder Text anhängen",
+    "attachFile": "Datei oder Foto anhängen",
+    "attachText": "Text als Terminliste deuten",
+    "textModeChip": "Terminliste als Text",
+    "remove": "Anhang entfernen",
+    "targetsLabel": "Was importieren?",
+    "targets": {
+      "events": "Termine",
+      "lists": "Listen",
+      "members": "Mitglieder"
+    },
+    "later": "kommt später",
+    "localNote": "hocX liest die Datei hier, ohne KI und ohne dein Kontingent. Angelegt wird erst nach deiner Bestätigung.",
+    "placeholderFile": "Was soll ich damit tun? (optional)",
+    "placeholderText": "Terminliste hier einfügen – eine Zeile je Termin",
+    "create": "Vorschlag erstellen",
+    "reading": "Liste wird gelesen …",
+    "dropHere": "Datei hier ablegen",
+    "textMessage": "Terminliste (Text)",
+    "confirmTitle": "Termine übernehmen?",
+    "confirmAction": "Anlegen",
+    "proposal": {
+      "title": "Importvorschlag: Termine",
+      "local": "Ohne KI gedeutet",
+      "tiles": {
+        "recognized": "erkannt",
+        "ready": "bereit",
+        "uncertain": "unsicher",
+        "duplicates": "gibt es schon"
+      },
+      "assumptions": "Annahmen",
+      "column": "Spalte ‹{header}› = {field}",
+      "roles": {
+        "date": "Datum",
+        "time": "Beginn",
+        "end_time": "Ende",
+        "title": "Titel",
+        "location": "Ort",
+        "tag": "Tag",
+        "description": "Bemerkung"
+      },
+      "questions": "{count, plural, one {# Rückfrage in der Vorschau} other {# Rückfragen in der Vorschau}}",
+      "none": "Ich erkenne keine Termine. Steht in jeder Zeile ein Datum?",
+      "nothingCreated": "Noch nichts angelegt.",
+      "used": "Übernommen.",
+      "discarded": "Verworfen.",
+      "discard": "Verwerfen",
+      "open": "Vorschau öffnen"
+    },
+    "preview": {
+      "title": "Vorschau: Termine",
+      "back": "Zurück",
+      "importing": "Wird angelegt …"
+    },
+    "result": {
+      "title": "{count, plural, one {# Termin angelegt} other {# Termine angelegt}}",
+      "skipped": "{count, plural, one {# Zeile ausgelassen} other {# Zeilen ausgelassen}}",
+      "undone": "Rückgängig gemacht: {count} gelöscht{kept, plural, =0 {} other {, # bleiben}}.",
+      "showAll": "Alle anzeigen",
+      "undo": "Rückgängig"
+    },
+    "errors": {
+      "unavailable": "Importe über den Assistenten sind für dich gerade nicht verfügbar.",
+      "failed": "Die Liste konnte nicht gelesen werden."
+    },
+    "takePhoto": "Foto aufnehmen"
   }
 }

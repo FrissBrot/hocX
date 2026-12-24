@@ -60,6 +60,7 @@ export const HELP_TARGETS = {
   "package_request": { kind: "action", route: "/tenant-settings/abo?tab=assistant" },
   "privacy": { kind: "setting", route: "/tenant-settings/privacy" },
   "assistant_settings": { kind: "setting", route: "/tenant-settings/assistant" },
+  "assistant_import_settings": { kind: "setting", route: "/tenant-settings/assistant" },
   "security": { kind: "setting", route: "/tenant-settings/security" },
   "profile": { kind: "page", route: "/profile" },
   "profile.contact": { kind: "action", route: "/profile" },

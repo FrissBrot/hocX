@@ -1,21 +1,17 @@
 "use client";
 
-import { ChangeEvent, Fragment, useRef, useState } from "react";
+import { ChangeEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { EventImportCards, EventImportPreviewTable, ProposalNotices } from "@/components/events/event-import-proposal";
 import { useEventImportSelection } from "@/components/events/use-event-import-selection";
-import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/ui/data-table";
-import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Tabs } from "@/components/ui/tabs";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { formatDate } from "@/lib/utils/format";
 import type { EventFreeImportAnalysis, EventFreeImportAnswers, EventImportResult } from "@/types/api";
 
 /**
@@ -59,7 +55,6 @@ export function EventFreeImportDialog({
   const [text, setText] = useState("");
   const [input, setInput] = useState<Input | null>(null);
   const [answers, setAnswers] = useState<EventFreeImportAnswers>({ year: null, series: {} });
-  const [seriesDrafts, setSeriesDrafts] = useState<Record<string, { start: string; end: string }>>({});
   const [analysis, setAnalysis] = useState<EventFreeImportAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [committing, setCommitting] = useState(false);
@@ -136,15 +131,6 @@ export function EventFreeImportDialog({
     }
   }
 
-  function csvRowError(row: EventFreeImportAnalysis["preview"]["rows"][number]): string {
-    if (row.error_code && t.has(`csvErrors.${row.error_code}`)) {
-      // Zeile der Quelle (Text/Datei), nicht der Ergebnistabelle
-      const params = { ...(row.error_params ?? {}), row: row.source_row ?? row.error_params?.row ?? row.row_number };
-      return t(`csvErrors.${row.error_code}`, params as Record<string, string | number>);
-    }
-    return row.error ?? "";
-  }
-
   const inputTabs = [
     {
       id: "text",
@@ -188,32 +174,6 @@ export function EventFreeImportDialog({
 
   const preview = analysis?.preview ?? null;
   const counts = preview ? selection.selection(preview) : null;
-  const seriesById = new Map((analysis?.series ?? []).map((series) => [series.id, series]));
-  const rowsBySeries = new Map<string, NonNullable<typeof preview>["rows"]>();
-  for (const row of preview?.rows ?? []) {
-    if (!row.series_id) continue;
-    rowsBySeries.set(row.series_id, [...(rowsBySeries.get(row.series_id) ?? []), row]);
-  }
-
-  function yearAssumption() {
-    if (!analysis || analysis.year === null) return null;
-    const options = [analysis.year - 1, analysis.year, analysis.year + 1];
-    return (
-      <label className="event-free-import-year">
-        <span>{tFree(`year.${analysis.year_source ?? "next"}`, { year: analysis.year })}</span>
-        <Select
-          aria-label={tFree("year.change")}
-          value={String(analysis.year)}
-          onChange={(event) => input && void analyze(input, { ...answers, year: Number(event.target.value) })}
-        >
-          {options.map((year) => (
-            <option key={year} value={year}>{year}</option>
-          ))}
-        </Select>
-      </label>
-    );
-  }
-
   return (
     <Modal open={open} onClose={onClose} title={tFree("title")} description={tFree("description")} size="wide">
       <div className="grid tabular-import">
@@ -235,145 +195,17 @@ export function EventFreeImportDialog({
                   </span>
                 ) : null}
               </span>
-              <button type="button" className="button-secondary button-ghost" onClick={() => { setAnalysis(null); setSeriesDrafts({}); }}>
+              <button type="button" className="button-secondary button-ghost" onClick={() => setAnalysis(null)}>
                 {tFree("otherInput")}
               </button>
             </div>
 
-            {analysis.reading?.few_words ? <StatusBanner tone="warning" message={tFree("reading.fewWords", { count: analysis.reading.words })} /> : null}
-            {analysis.reading && !analysis.reading.few_words ? <p className="muted">{tFree("reading.checkHint")}</p> : null}
-
-            {analysis.questions.map((question) =>
-              question.kind === "year" ? (
-                <div key="year" className="event-free-import-question" role="group" aria-label={tFree("questions.yearTitle")}>
-                  <StatusBanner tone="warning" message={tFree("questions.year", { count: question.rows ?? 0 })} />
-                  <div className="event-free-import-question-actions">
-                    {(question.options ?? []).map((year) => (
-                      <button key={year} type="button" className="button-secondary" onClick={() => input && void analyze(input, { ...answers, year })}>
-                        {year}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null,
-            )}
-
-            {analysis.series.map((series) => {
-              const draft = seriesDrafts[series.id] ?? { start: series.start ?? "", end: series.end ?? "" };
-              return (
-                <div key={series.id} className="event-free-import-series" role="group" aria-label={tFree("series.title")}>
-                  <div className="event-free-import-series-head">
-                    <Badge variant={series.problem ? "warning" : "info"}>{tFree("series.badge")}</Badge>
-                    <span>{series.label}</span>
-                    {series.problem ? null : <span className="muted">{tFree("series.count", { count: series.count })}</span>}
-                  </div>
-                  {series.problem ? (
-                    <>
-                      <StatusBanner tone="warning" message={tFree(`series.problem.${series.problem}`, { max: 60 })} />
-                      <div className="event-free-import-series-fields">
-                        <label className="field-stack">
-                          <span className="field-label">{tFree("series.start")}</span>
-                          <DateInput value={draft.start} onChange={(value) => setSeriesDrafts((current) => ({ ...current, [series.id]: { ...draft, start: value } }))} />
-                        </label>
-                        <label className="field-stack">
-                          <span className="field-label">{tFree("series.end")}</span>
-                          <DateInput value={draft.end} onChange={(value) => setSeriesDrafts((current) => ({ ...current, [series.id]: { ...draft, end: value } }))} />
-                        </label>
-                        <button
-                          type="button"
-                          className="button-secondary"
-                          disabled={!draft.start || !draft.end || loading}
-                          onClick={() => input && void analyze(input, { ...answers, series: { ...answers.series, [series.id]: { start: draft.start, end: draft.end } } })}
-                        >
-                          {tFree("series.apply")}
-                        </button>
-                      </div>
-                    </>
-                  ) : null}
-                </div>
-              );
-            })}
-
-            <div className="status-row" aria-live="polite">
-              {yearAssumption()}
-              {preview.duplicate_count ? <Badge variant="neutral">{t("importModal.withDuplicates", { count: preview.duplicate_count })}</Badge> : null}
-              {loading ? <span className="muted">{tCommon("tabularImport.updatingPreview")}</span> : null}
-            </div>
+            <ProposalNotices analysis={analysis} answers={answers} loading={loading} onAnswer={(next) => input && void analyze(input, next)} />
 
             {selection.decisionsPanel(preview)}
 
-            <DataTable
-              columns={[
-                t("importModal.previewColumns.select"), t("importModal.previewColumns.startDate"), t("importModal.previewColumns.time"),
-                t("importModal.previewColumns.title"), t("importModal.previewColumns.location"), t("importModal.previewColumns.tag"),
-                t("importModal.previewColumns.status"),
-              ]}
-              emptyMessage={tFree("empty")}
-            >
-              {preview.rows.map((row, index) => {
-                const series = row.series_id ? seriesById.get(row.series_id) : undefined;
-                const firstOfSeries = Boolean(series) && preview.rows.findIndex((other) => other.series_id === row.series_id) === index;
-                const seriesRows = row.series_id ? rowsBySeries.get(row.series_id) ?? [] : [];
-                const allSelected = seriesRows.every((other) => selection.isSelected(other));
-                const time = [row.start_time, row.end_time].filter(Boolean).join("–");
-                return (
-                  <Fragment key={row.row_number}>
-                    {firstOfSeries && series ? (
-                      <tr className="event-free-import-series-row">
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={allSelected}
-                            onChange={() => selection.setRows(seriesRows, !allSelected)}
-                            aria-label={tFree("series.selectAll", { label: series.label })}
-                          />
-                        </td>
-                        <td colSpan={6}>
-                          <strong>{tFree("series.badge")}</strong> {series.label} <span className="muted">· {tFree("series.count", { count: seriesRows.length })}</span>
-                        </td>
-                      </tr>
-                    ) : null}
-                    <tr className={row.error ? "table-row-error" : selection.isSelected(row) ? undefined : "table-row-skipped"} title={row.raw ?? undefined}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={selection.isSelected(row)}
-                          disabled={Boolean(row.error)}
-                          onChange={() => selection.toggleRow(row)}
-                          aria-label={tFree("selectRow", { row: row.source_row ?? row.row_number, title: row.title ?? "" })}
-                        />
-                      </td>
-                      <td>
-                        {row.event_date ? formatDate(row.event_date) : <span className="muted">–</span>}
-                        {row.event_end_date ? ` – ${formatDate(row.event_end_date)}` : null}
-                      </td>
-                      <td>{time || <span className="muted">{tFree("allDay")}</span>}</td>
-                      <td>{row.title ?? <span className="muted">–</span>}</td>
-                      <td>
-                        {row.location ?? <span className="muted">–</span>}
-                        {row.location_suggestion ? <small className="muted event-import-suggestion">{t("importModal.locationSuggestion", { location: row.location_suggestion })}</small> : null}
-                      </td>
-                      <td>{row.tag ? <span className="pill">{row.tag}</span> : <span className="muted">–</span>}</td>
-                      <td>
-                        <div className="event-import-status">
-                          {row.error ? <Badge variant="danger">{csvRowError(row)}</Badge> : null}
-                          {!row.error && row.status === "duplicate" && row.duplicate ? (
-                            <Badge variant="neutral">
-                              {row.duplicate.kind === "existing" ? t("importModal.duplicateExisting", { title: row.duplicate.title }) : t("importModal.duplicateInFile", { row: row.duplicate.row_number })}
-                            </Badge>
-                          ) : null}
-                          {(row.notes ?? []).map((note) => (
-                            <Badge key={note.code} variant="warning">{tFree(`notes.${note.code}`, note.params)}</Badge>
-                          ))}
-                          {!row.error && row.status !== "duplicate" && !(row.notes ?? []).length ? <Badge variant="success">{t("importModal.rowValid")}</Badge> : null}
-                          {row.tag_new && !row.error ? <Badge variant="warning">{t("importModal.tagNew")}</Badge> : null}
-                        </div>
-                      </td>
-                    </tr>
-                  </Fragment>
-                );
-              })}
-            </DataTable>
+            <EventImportPreviewTable analysis={analysis} selection={selection} className="event-import-wide" />
+            <EventImportCards analysis={analysis} selection={selection} className="event-import-narrow" />
           </>
         ) : null}
 

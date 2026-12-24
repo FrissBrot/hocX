@@ -64,7 +64,8 @@ describe("EventFreeImportDialog (1.19 I2)", { timeout: 30_000 }, () => {
     expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ text: "jeden Dienstag Probe bis 12.1.", answers: { year: null, series: {} } });
     expect(await screen.findByText("Jahr: 2027 – passt zu den Wochentagen", {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "2026" })).toBeInTheDocument();
-    const group = screen.getByRole("checkbox", { name: "Alle Termine der Wiederholung «jeden Dienstag Probe» übernehmen" });
+    // Tabelle (breit) und Karten (schmal) stehen beide im DOM; CSS zeigt je nach Breite eine davon
+    const group = screen.getAllByRole("checkbox", { name: "Alle Termine der Wiederholung «jeden Dienstag Probe» übernehmen" })[0];
     expect(group).toBeChecked();
     // Ein Termin der Serie einzeln abwählen
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Zeile 1 übernehmen: Probe" })[0]);

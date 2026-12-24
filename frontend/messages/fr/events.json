@@ -705,6 +705,8 @@
       "wordsCropped": "{count, plural, one {# mot reconnu} other {# mots reconnus}}, bord recadré",
       "fewWords": "Je n'ai pu lire que peu de chose ({count, plural, one {# mot} other {# mots}}). Astuce : photographier la feuille droite, bien éclairée et en entier, ou coller la liste comme texte.",
       "checkHint": "Lu depuis une image : vérifie les dates et les heures. Les lignes lues avec incertitude sont désélectionnées."
-    }
+    },
+    "cardsLabel": "Événements reconnus",
+    "noDate": "sans date"
   }
 }

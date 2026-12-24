@@ -705,6 +705,8 @@
       "wordsCropped": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}, Rand zugeschnitten",
       "fewWords": "Ich konnte nur wenig lesen ({count, plural, one {# Wort} other {# Wörter}}). Tipp: das Blatt gerade, hell und ganz fotografieren oder die Liste als Text einfügen.",
       "checkHint": "Aus einem Bild gelesen: bitte Daten und Uhrzeiten prüfen. Unsicher gelesene Zeilen sind abgewählt."
-    }
+    },
+    "cardsLabel": "Erkannte Termine",
+    "noDate": "ohne Datum"
   }
 }

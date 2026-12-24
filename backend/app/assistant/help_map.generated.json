@@ -2065,6 +2065,42 @@
    }
   },
   {
+   "id": "assistant_import_settings",
+   "kind": "setting",
+   "route": "/tenant-settings/assistant",
+   "permission": "settings.manage",
+   "feature": "assistant",
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Importe über den Assistenten",
+    "en": "Imports via the assistant",
+    "fr": "Imports via l'assistant",
+    "it": "Importazioni tramite l'assistente"
+   },
+   "hint": {
+    "de": "Schalter «Dateien über den Assistenten importieren»: Datei, Foto oder Text im Assistenten → Terminvorschlag, ohne KI gedeutet.",
+    "en": "Switch «Import files via the assistant»: file, photo or text in the assistant → event proposal, interpreted without AI.",
+    "fr": "Interrupteur «Importer des fichiers via l'assistant» : fichier, photo ou texte dans l'assistant → proposition d'événements, interprétée sans IA.",
+    "it": "Interruttore «Importare file tramite l'assistente»: file, foto o testo nell'assistente → proposta di eventi, interpretata senza IA."
+   },
+   "keywords": {
+    "de": "assistent import datei foto termine übernehmen einschalten",
+    "en": "assistant import file photo events switch on",
+    "fr": "assistant import fichier photo événements activer",
+    "it": "assistente importazione file foto eventi attivare"
+   },
+   "docs": {
+    "page": "benutzer/assistent/",
+    "anchor": "import",
+    "title": "KI-Assistent"
+   }
+  },
+  {
    "id": "security",
    "kind": "setting",
    "route": "/tenant-settings/security",
