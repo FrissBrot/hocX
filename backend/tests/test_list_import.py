@@ -372,3 +372,24 @@ def test_preview_limits_person_values_per_file_and_dedupes_spellings(db, monkeyp
     with pytest.raises(HTTPException) as limited:
         _preview(db, user, definition, _csv("Aufgabe;Helfende\nA;\"X, Y, Z\"\n"))
     assert limited.value.detail["code"] == "list_import_too_many_values"
+
+
+# ── Fremdverwaltete Einträge (hitobito, P6) ─────────────────────────────────────────────────
+
+
+def test_update_by_key_column_skips_hitobito_managed_entry(db):
+    """Ein aus hitobito übernommener Eintrag ist in hocX gesperrt (Route, Import, Umwandlung, Verlauf):
+    der Import über die Schlüsselspalte darf ihn nicht überschreiben, sondern hängt die Zeile neu an."""
+    tenant = make_tenant(db, "Verwaltet")
+    definition = _people_list(db, tenant.id)
+    managed = make_list_entry(db, definition.id, sort_index=10, values={"k1": {"text_value": "Präsident"}})
+    managed.source = "hitobito"
+    db.flush()
+    user = _writer(db, tenant)
+    data = _csv("Aufgabe;Verantwortlich;Helfende\npräsident;;\n")
+
+    result = _import(db, user, definition, data, options={"key_column": "k1"})
+
+    db.refresh(managed)
+    assert managed.values_json == {"k1": {"text_value": "Präsident"}}
+    assert (result.created, result.updated) == (1, 0)
