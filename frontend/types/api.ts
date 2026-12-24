@@ -2419,6 +2419,8 @@ export type EventFreeImportAnalysis = {
   series: EventFreeImportSeries[];
   columns: { index: number; header: string; role: string }[];
   ignored_rows: number;
+  /** Bild/PDF (1.19 I3): was die lokale Texterkennung gelesen hat. */
+  reading?: { words: number; mean_confidence: number; pages: number; cropped: boolean; is_table: boolean; few_words: boolean } | null;
 };
 
 /** Antworten auf Rückfragen der Deutung (zustandslos, mit der nächsten Deutung gesendet). */

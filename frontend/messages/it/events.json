@@ -654,8 +654,8 @@
     "textHelp": "Una riga per evento. Nomi dei mesi, «sab 14.3.», «dalle 14 alle 17» e «ogni martedì fino al …» vengono riconosciuti.",
     "analyze": "Crea proposta",
     "analyzing": "Lettura …",
-    "fileTitle": "Excel, CSV o testo",
-    "fileHelp": "Anche senza nomi di colonna corrispondenti, con righe di titolo e intestazioni dei mesi.",
+    "fileTitle": "Excel, CSV, testo, foto o PDF",
+    "fileHelp": "Anche senza nomi di colonna corrispondenti, con righe di titolo e intestazioni dei mesi. hocX legge da sé foto e PDF (fino a 3 pagine), senza IA.",
     "analyzeFailed": "Non è stato possibile leggere l'elenco.",
     "pastedText": "Testo incollato",
     "recognized": "{count, plural, one {# evento riconosciuto} other {# eventi riconosciuti}}",
@@ -697,7 +697,14 @@
       "dateOrTime": "Data o ora?",
       "dateFarAway": "Data lontana – controlla l'anno",
       "overnight": "Termina il giorno dopo",
-      "seriesException": "Controlla le eccezioni della ripetizione"
+      "seriesException": "Controlla le eccezioni della ripetizione",
+      "ocrLowConfidence": "letto con incertezza"
+    },
+    "reading": {
+      "words": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}",
+      "wordsCropped": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}, bordo ritagliato",
+      "fewWords": "Sono riuscito a leggere poco ({count, plural, one {# parola} other {# parole}}). Suggerimento: fotografa il foglio dritto, ben illuminato e intero, o incolla l'elenco come testo.",
+      "checkHint": "Letto da un'immagine: controlla date e orari. Le righe lette con incertezza sono deselezionate."
     }
   }
 }

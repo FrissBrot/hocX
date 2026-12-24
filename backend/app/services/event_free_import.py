@@ -713,13 +713,15 @@ def _check_row(entry: ProposalRow, today: date) -> None:
 
 # Fehlercodes der Deutung (Frontend common.csvImportErrors.<code>)
 ERROR_CODES = frozenset({
+    "free_import_image_too_many_rows",
     "free_import_text_too_long", "free_import_text_too_many_lines", "free_import_too_many_rows", "free_import_unreadable",
     "free_import_too_large", "free_import_too_many_columns",
 })
 
 
 def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | None, answers: Answers,
-            tenant_id: int, column_map=None, people_allowed: bool = False, contacts_allowed: bool = False) -> dict:
+            tenant_id: int, column_map=None, people_allowed: bool = False, contacts_allowed: bool = False,
+            uncertain_source_rows: set[int] | None = None, reading: dict | None = None) -> dict:
     """Deutet das Raster mit den Orten und Tags, die die Person sieht, und prüft die Ergebnistabelle wie der
     Datei-Import (I1: Pflichtfelder, Personen, Dubletten, neue Tags). Gibt Vorschlag und Vorschau zurück;
     angelegt wird erst über ``POST /events/import-rows`` mit Auswahl."""
@@ -739,6 +741,10 @@ def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | Non
         )
     except ValueError as exc:
         raise ValueError(f"free_import_{exc}") from exc
+    # Bild/PDF (I3): unsicher gelesene Zeilen der Quelle markieren (auch Termine einer Wiederholung daraus)
+    for entry in proposal.rows:
+        if uncertain_source_rows and entry.source_row in uncertain_source_rows:
+            entry.uncertain.append(Note("ocrLowConfidence"))
     headers, cells = proposal.table()
     table = TabularData(format="csv", headers=headers, rows=cells, header_row=1)
     explicit_map = {name: name for name in FIELDS}
@@ -766,6 +772,7 @@ def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | Non
         "series": [series.as_dict() for series in proposal.series],
         "columns": proposal.columns,
         "ignored_rows": proposal.ignored_rows,
+        "reading": reading,
     }
 
 

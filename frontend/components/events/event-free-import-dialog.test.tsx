@@ -9,7 +9,7 @@ vi.mock("@/lib/api/client", () => ({ browserApiBaseUrl: "", LONG_RUNNING_TIMEOUT
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToast }));
 
 import { ConfirmProvider } from "@/contexts/confirm-context";
-import { EventFreeImportDialog } from "./event-free-import-dialog";
+import { EventFreeImportDialog, isImageOrPdf } from "./event-free-import-dialog";
 
 function row(row_number: number, date: string, overrides: Partial<EventFreeImportAnalysis["preview"]["rows"][number]> = {}) {
   return { row_number, event_date: date, event_end_date: null, tag: null, title: "Probe", description: null, participant_count: 0, error: null, status: "ready" as const, notes: [], ...overrides };
@@ -80,5 +80,15 @@ describe("EventFreeImportDialog (1.19 I2)", { timeout: 30_000 }, () => {
     expect(body.source).toBe("text");
     expect(body.options.selected_rows).toEqual([3]);
     expect(body.rows).toEqual(analysis.rows);
+  });
+});
+
+describe("isImageOrPdf (1.19 I3)", () => {
+  it("wählt die Bild-Route nur für Fotos und PDFs", () => {
+    expect(isImageOrPdf(new File(["x"], "programm.jpg", { type: "image/jpeg" }))).toBe(true);
+    expect(isImageOrPdf(new File(["x"], "aushang.HEIC", { type: "" }))).toBe(true);
+    expect(isImageOrPdf(new File(["x"], "liste.pdf", { type: "application/pdf" }))).toBe(true);
+    expect(isImageOrPdf(new File(["x"], "liste.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }))).toBe(false);
+    expect(isImageOrPdf(new File(["x"], "liste.csv", { type: "text/csv" }))).toBe(false);
   });
 });

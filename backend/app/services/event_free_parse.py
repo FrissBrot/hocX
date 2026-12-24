@@ -271,7 +271,8 @@ def _span(kind: str, match: re.Match[str]) -> DateSpan:
 
 
 def _looks_like_time(text: str) -> bool:
-    return bool(re.fullmatch(r"\d{1,2}[.:]\d{2}(?:\s*-\s*\d{1,2}[.:]\d{2})?", text.strip()))
+    """«14.30», «14.30-17.30», «14-16.30»: eher Uhrzeit(en) als ein unmögliches Datum."""
+    return bool(re.fullmatch(r"\d{1,2}(?:[.:]\d{2})?\s*-\s*\d{1,2}[.:]\d{2}|\d{1,2}[.:]\d{2}(?:\s*-\s*\d{1,2}[.:]\d{2})?", text.strip()))
 
 
 def find_date(text: str, *, prefolded: bool = False) -> DateSpan | None:
@@ -291,6 +292,9 @@ def find_date(text: str, *, prefolded: bool = False) -> DateSpan | None:
                 minutes = match.group("m1")
                 if re.match(r"\s*(?:uhr|h\b|-|bis)", rest) or (len(minutes) == 2 and int(minutes) > 12):
                     continue
+            # «14-16.30 Uhr», «18.30 h»: gefolgt von einer Zeiteinheit ist es eine Uhrzeit, kein Datum
+            if re.match(r"\s*(?:uhr|h\b|heures?\b|ore\b)", folded[match.end():match.end() + 8]):
+                continue
             candidates.append((start, priority, kind, match))
     error: DateError | None = None
     for _start, _priority, kind, match in sorted(candidates, key=lambda item: (item[0], item[1])):

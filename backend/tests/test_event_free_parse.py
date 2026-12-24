@@ -94,7 +94,7 @@ def test_impossible_dates_are_errors_never_reinterpreted(text):
 
 
 @pytest.mark.parametrize("text", [
-    "Probe 14.30-17.30", "12.30", "um 12.30 Uhr", "Gruppe 3", "Jahresprogramm 2027", "Waldweihnacht", "", "2026/27",
+    "Probe 14.30-17.30", "12.30", "um 12.30 Uhr", "14-16.30 Uhr", "Osterbasteln 14-16.30", "18.30 h", "Gruppe 3", "Jahresprogramm 2027", "Waldweihnacht", "", "2026/27",
     "Tel. 079 123 45 67", "Raum 3.14",
 ])
 def test_no_date_where_there_is_none(text):
@@ -290,6 +290,7 @@ def test_expand_is_capped():
     ("14.3. – Höck – Pfarreiheim", ["Höck", "Pfarreiheim"], None, None),
     ("Straßenfest Sa 14.3. Großmünster", ["Straßenfest", "Großmünster"], None, None),
     ("Probe 14.30-17.30 Aula", ["Probe", "Aula"], time(14, 30), time(17, 30)),
+    ("27. Osterbasteln 14-16.30 Uhr, Schulhaus", ["27. Osterbasteln", "Schulhaus"], time(14), time(16, 30)),
     ("19.12. | Chlaus | 18 Uhr | Pfarreiheim", ["Chlaus", "Pfarreiheim"], time(18), None),
     ("jeden Dienstag 19–21 Uhr Probe, Aula, bis 30.6.", ["Probe", "Aula"], time(19), time(21)),
 ])
