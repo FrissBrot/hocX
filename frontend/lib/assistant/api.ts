@@ -1,4 +1,5 @@
 import { browserApiFetch } from "@/lib/api/client";
+import type { AssistantSourceAnchor } from "@/lib/assistant/source-links";
 import { DOCS_PAGES } from "@/lib/docs";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 
@@ -50,7 +51,13 @@ export type AssistantAccess = {
 };
 
 /** A2 (1.17): Quelle einer Datenantwort mit Link in die App (`path` relativ, im Frontend geprüft). */
-export type AssistantDataSource = { id: string; title: string; date: string | null; path: string; area: string };
+export type AssistantDataSource = {
+  id: string; title: string; date: string | null; path: string; area: string;
+  /** 1.19: Fundstelle aus dem Quelltext (Block/Feld, wörtlicher Ausschnitt, Seite) - von hocX bestimmt. */
+  anchor?: AssistantSourceAnchor | null;
+  /** 1.19: relativer Pfad der PDF-Fassung bzw. des PDF-Originals einer Datei (nur wenn die Person sie öffnen darf). */
+  pdf?: string | null;
+};
 
 /** A2: Antwortstück; `inserted` = Wert, den hocX nach der Antwort statt eines Platzhalters eingesetzt hat. */
 export type AssistantSegment = { text: string; inserted: boolean };

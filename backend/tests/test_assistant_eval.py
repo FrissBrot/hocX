@@ -214,7 +214,8 @@ def test_list_sources_numbers_and_hidden_id_columns(db, offline):
     for secret in ("JV-10", "079 700", "eltern.", "2014-0"):
         assert secret not in result.text
     hits = run_tool(db, principal, "file_text_search", {"query": "Nachtruhe"})
-    assert '"pfad": "/files"' in hits.text
+    # 1.19: der Pfad öffnet die Datei (``/files?open=``), der Fundstellen-Anker geht nie hinaus
+    assert '"pfad": "/files?open=' in hits.text and '"anker"' not in hits.text
 
 
 def test_relative_periods_are_computed_by_hocx(db, offline):

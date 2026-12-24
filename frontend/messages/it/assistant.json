@@ -74,7 +74,9 @@
     "unavailable": "Questa risposta non è più disponibile: almeno una fonte non ti è più visibile (p. es. classificata più in alto, diritti modificati o eliminata).",
     "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}",
     "deepOffer": "La risposta si basa su quanto trovato al livello standard. In modo più approfondito l’assistente legge elenchi più lunghi e più passaggi.",
-    "deepOfferButton": "Prova in modo più approfondito (conta come {tariff, plural, one {# domanda} other {# domande}})"
+    "deepOfferButton": "Prova in modo più approfondito (conta come {tariff, plural, one {# domanda} other {# domande}})",
+    "sourcePdf": "Apre il PDF in una nuova scheda e cerca il passaggio",
+    "sourceMarked": "Apre la pagina ed evidenzia il passaggio"
   },
   "access": {
     "title": "Perché non lo vedi",
@@ -420,5 +422,10 @@
       "failed": "Non è stato possibile leggere l'elenco."
     },
     "takePhoto": "Scatta foto"
+  },
+  "sourceMark": {
+    "found": "Passaggio evidenziato. Esc rimuove l’evidenziazione.",
+    "section": "Sezione del passaggio evidenziata. Esc rimuove l’evidenziazione.",
+    "missing": "Il passaggio non è visibile in questa pagina."
   }
 }

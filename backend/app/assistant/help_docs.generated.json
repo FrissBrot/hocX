@@ -475,11 +475,20 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seite.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape entfernt die Markierung. Findet hocX den S",
    "part": 2
   },
   {
-   "id": "assistent#personen#11",
+   "id": "assistent#daten#11",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "atz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "part": 3
+  },
+  {
+   "id": "assistent#personen#12",
    "page": "benutzer/assistent/",
    "anchor": "personen",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#12",
+   "id": "assistent#finanzzahlen#13",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#13",
+   "id": "assistent#vertraulich#14",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -506,7 +515,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#14",
+   "id": "assistent#import#15",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -515,7 +524,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#15",
+   "id": "assistent#import#16",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#16",
+   "id": "assistent#einschalten#17",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#17",
+   "id": "assistent#einschalten#18",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#18",
+   "id": "assistent#kontingent#19",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -551,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#19",
+   "id": "assistent#pakete#20",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -560,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#20",
+   "id": "assistent#pakete#21",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -569,7 +578,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#21",
+   "id": "assistent#monatsgrenze#22",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -578,7 +587,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#22",
+   "id": "assistent#datenschutz#23",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -587,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#23",
+   "id": "assistent#datenschutz#24",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -596,7 +605,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#24",
+   "id": "assistent#datenschutz#25",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

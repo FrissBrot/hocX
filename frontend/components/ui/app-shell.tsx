@@ -84,6 +84,8 @@ const GlobalSearch = dynamic(() => import("@/components/search/global-search").t
 });
 
 // KI-Assistent (1.16, A1 Hilfe): Schublade und Spotlight erst bei Bedarf laden.
+// Fundstelle einer Assistenten-Quelle (1.19): klein, auf jeder Seite (die Quelle öffnet eine andere Seite)
+import { SourceMarkLayer } from "@/components/assistant/source-mark-layer";
 const AssistantPanel = dynamic(() => import("@/components/assistant/assistant-panel").then((m) => m.AssistantPanel), { ssr: false });
 const HelpSpotlight = dynamic(() => import("@/components/assistant/help-spotlight").then((m) => m.HelpSpotlight), { ssr: false });
 
@@ -893,6 +895,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
 
       {globalSearch}
       {shortcutHelp}
+      {canUseAssistant ? <SourceMarkLayer /> : null}
       {assistantOpen && assistantStatus ? (
         <AssistantPanel
           onClose={() => setAssistantOpen(false)}
