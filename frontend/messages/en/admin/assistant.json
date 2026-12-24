@@ -119,7 +119,21 @@
       "credits": "Credits",
       "yes": "Yes",
       "no": "No",
-      "empty": "No questions yet."
+      "empty": "No questions yet.",
+      "feedbackBy": "Feedback by path (30 days)",
+      "feedbackByHint": "Thumbs up/down and the fixed reasons for thumbs down by path, outcome and stage. No questions or texts.",
+      "feedbackPath": "Path",
+      "feedbackStage": "Stage",
+      "feedbackUp": "Up",
+      "feedbackDown": "Down",
+      "feedbackReasons": "Reasons",
+      "feedbackReasonCount": "{reason}: {count}",
+      "feedbackReason": {
+        "wrong": "Incorrect",
+        "incomplete": "Incomplete",
+        "nothing_found": "Nothing found",
+        "slow": "Too slow"
+      }
     },
     "budget": {
       "none": "No budget",

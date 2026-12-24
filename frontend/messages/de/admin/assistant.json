@@ -119,7 +119,21 @@
       "credits": "Credits",
       "yes": "Ja",
       "no": "Nein",
-      "empty": "Noch keine Fragen."
+      "empty": "Noch keine Fragen.",
+      "feedbackBy": "Rückmeldungen je Pfad (30 Tage)",
+      "feedbackByHint": "Daumen hoch/runter und die festen Gründe zu Daumen runter je Pfad, Ergebnis und Stufe. Keine Fragen oder Texte.",
+      "feedbackPath": "Pfad",
+      "feedbackStage": "Stufe",
+      "feedbackUp": "Hoch",
+      "feedbackDown": "Runter",
+      "feedbackReasons": "Gründe",
+      "feedbackReasonCount": "{reason}: {count}",
+      "feedbackReason": {
+        "wrong": "Falsch",
+        "incomplete": "Unvollständig",
+        "nothing_found": "Nichts gefunden",
+        "slow": "Zu langsam"
+      }
     },
     "budget": {
       "none": "Kein Budget",
