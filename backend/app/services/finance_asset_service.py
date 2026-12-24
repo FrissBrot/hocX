@@ -23,6 +23,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.models.entities import FinanceAsset, FinanceAssetDepreciation, FinanceBook, LedgerAccount, LedgerEntry, LedgerLine
 from app.schemas.journal import JournalLineWrite
 from app.services import depreciation_math, fiscal_year_service, journal_service, public_id_service
@@ -117,7 +118,7 @@ def build_plan(db: Session, asset: FinanceAsset, *, today: date | None = None) -
     """Abschreibungsplan einer Anlage mit Soll je Jahr und tatsächlich gebuchtem Stand. ``can_book``
     ist wahr, wenn das Jahr offen ist, noch nicht gebucht, der Plan für das Jahr > 0 Rappen vorsieht,
     die Anlage nicht archiviert und das Jahr nicht in der Zukunft liegt."""
-    today = today or datetime.now(UTC).date()
+    today = today or swiss_today()
     periods = depreciation_math.plan(
         asset.acquisition_value_rappen, asset.useful_life_years, asset.acquisition_date,
         first_year_mode=asset.first_year_mode,
@@ -264,7 +265,7 @@ def book_year(
     db: Session, tenant_id: int, asset: FinanceAsset, year: int, *, actor_user_id: int, today: date | None = None
 ) -> BookResult:
     """Die planmässige Abschreibung eines Jahres als Journalbuchung erfassen (idempotent je Jahr)."""
-    today = today or datetime.now(UTC).date()
+    today = today or swiss_today()
     if asset.is_archived:
         raise AssetError("Die Anlage ist archiviert.", code="asset_archived")
     require_double_book(db, tenant_id, asset.book_id)
@@ -316,7 +317,7 @@ def book_due_years(
 ) -> list[int]:
     """Alle bis heute fälligen, offenen und noch nicht gebuchten Jahre nachbuchen (Sammelaktion
     «Abschreibung buchen»). Geschlossene Jahre und 0-Rappen-Perioden werden übersprungen."""
-    today = today or datetime.now(UTC).date()
+    today = today or swiss_today()
     booked: list[int] = []
     for view in build_plan(db, asset, today=today):
         if view.can_book:

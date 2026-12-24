@@ -12,11 +12,12 @@ mandanten- und buchgescoped; die RLS der Tabellen ist die eigentliche Grenze.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.models.entities import FinanceAccount, PaymentOrder, PaymentOrderLine
 from app.services import pain001, public_id_service, qr_bill
 
@@ -265,7 +266,7 @@ def build_export(db: Session, order: PaymentOrder, *, mark_exported: bool = True
         initiating_party=order.debtor_name,
         debtor_name=order.debtor_name,
         debtor_iban=order.debtor_iban,
-        requested_execution_date=order.execution_date or date.today(),
+        requested_execution_date=order.execution_date or swiss_today(),
         lines=pain_lines,
         currency="CHF",
     )

@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 import typst
 from sqlalchemy.orm import Session
 
 from app.documents.renderer import FONTS_DIR, PACKAGES_DIR, PDF_STANDARD, TYPST_DIR
+from app.core.swiss_date import swiss_today
 from app.models.entities import Invoice
 from app.services import invoice_service, qr_bill
 
@@ -151,7 +152,7 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
             }
         )
 
-    issue = invoice.issue_date or date.today()
+    issue = invoice.issue_date or swiss_today()
     due = invoice.due_date or issue
     dates_line = f"{texts['invoice_date']}: {issue.strftime('%d.%m.%Y')} · {texts['due']}: {due.strftime('%d.%m.%Y')}"
     place_date = f"{creditor.get('town', '')}, {issue.strftime('%d.%m.%Y')}"
