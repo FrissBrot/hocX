@@ -3649,7 +3649,7 @@ class PaymentOrderLine(Base):
     message: Mapped[str | None] = mapped_column(Text)
     # Zeile aus einer Lieferantenrechnung (1.19 GP6, 2100): Empfänger/Betrag gesperrt, eine Rechnung höchstens einmal
     supplier_invoice_id: Mapped[int | None] = mapped_column(BigInteger)
-    # 2110: beim Übernehmen abgezogenes Skonto (Betrag + Skonto <= offen)
+    # 2120: beim Übernehmen abgezogenes Skonto (Betrag + Skonto <= offen)
     supplier_discount_rappen: Mapped[int | None] = mapped_column(BigInteger)
 
 
@@ -3864,7 +3864,7 @@ class BankStatementLine(Base):
     # 1.19 GP6 (2100): EndToEndId aus camt (Abgleich mit der Zahlungsauftrag-Zeile) und gebuchte Lieferantenzahlung
     end_to_end_id: Mapped[str | None] = mapped_column(Text)
     supplier_invoice_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("supplier_invoice_payment.id", ondelete="SET NULL"))
-    # 2110: mitgebuchtes Skonto der Lieferantenzahlung (für «Rückgängig»)
+    # 2120: mitgebuchtes Skonto der Lieferantenzahlung (für «Rückgängig»)
     supplier_discount_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("supplier_invoice_payment.id", ondelete="SET NULL"))
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

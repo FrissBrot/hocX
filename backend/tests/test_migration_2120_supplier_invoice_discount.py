@@ -1,6 +1,6 @@
-"""Deploy-naher Migrationstest für 2110_supplier_invoice_discount (Vorsteuer laut Beleg, Skonto, Abschreibung, 1.19 GP6b).
+"""Deploy-naher Migrationstest für 2120_supplier_invoice_discount (Vorsteuer laut Beleg, Skonto, Abschreibung, 1.19 GP6b).
 
-Schritt direkt vor dieser Migration (``2100_supplier_invoice``) mit einer erfassten, teilbezahlten Lieferantenrechnung
+Schritt direkt vor dieser Migration (``2110_assistant_import_switch``) mit einer erfassten, teilbezahlten Lieferantenrechnung
 (Zeile, Zahlung) und einer Zahlungsauftrag-Zeile daraus; dann ``upgrade head`` in EINER Transaktion, Rückbau und erneut
 Upgrade. Qualitätsregel Finanzen 10: Fingerabdruck der alten Spalten bleibt gleich, Bestandszahlungen sind ``payment``,
 neue Spalten leer; die neuen Regeln (Skonto-Bedingung, Skonto in der Auftragszeile) greifen.
@@ -16,7 +16,7 @@ from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgra
 
 pytestmark = pytest.mark.serial
 
-BEFORE = "2100_supplier_invoice"
+BEFORE = "2110_assistant_import_switch"
 IBAN = "CH9300762011623852957"
 _SEED = SeedColumns()
 
@@ -88,7 +88,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_with_supplier_data_downgrade_and_upgrade_again():
-    with deploy_db("m2110") as (url, engine):
+    with deploy_db("m2120") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BEFORE, _seed)
         _assert_upgraded(engine, ids)
