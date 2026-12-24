@@ -517,3 +517,8 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 .todo-reminder-rule { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-snug); }
 .todo-reminder-rule-icon { margin-top: 1px; }
 .todo-reminder-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+/* Sammelpendenz: Personen-Tabelle (Person · Anlass · Status · Frist · Busse) braucht auf grossen Bildschirmen mehr Breite */
+.todo-collective-modal.modal-wide { width: min(1320px, 100%); }
+.todo-collective-modal .todo-coll-table { min-width: 0; }
+.todo-collective-modal .todo-edit-main { overflow-x: auto; }

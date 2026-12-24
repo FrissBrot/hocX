@@ -10,7 +10,9 @@ vergeben, lokal, ohne externes Modell. Nicht abschaltbar.
 - aus dem, was hocX kennt (``KnownEntities``, je Frage mit der App-Rolle geladen): Personen (Anzeige-,
   Vor- und Nachname), Übernamen (``[Übername 3]`` = Übername von ``[Person 3]``), Name der eigenen
   Organisation, Partnerorganisationen (Vertrauen über geteilte Alben), Adressen und Orte aus
-  Kontaktdaten und Organisationsadresse, Geburtsdaten aus Kontaktdaten;
+  Kontaktdaten und Organisationsadresse, Geburtsdaten aus Kontaktdaten; seit 1.19 (Entscheid A14) die
+  Bezeichnungen der Einträge von Listen, aus denen Abgaben entstehen (Firmen, Sponsoren, Lieferanten -
+  ``[Eintrag 3]``), auch in Pendenzentiteln («Inserat: [Eintrag 3]»);
 - über feste Muster: E-Mail, Telefon (CH und international), IBAN, AHV-Nummer (756…), Post-/Kontonummer,
   Mitglieder- und andere Kennnummern (nur mit Stichwort davor, «Mitglieder-Nr. 1234»), Strasse mit
   Hausnummer, PLZ/Ort, Geldbeträge (CHF, Fr., Franken, EUR, €), Geburtsdaten mit Stichwort («geb.»).
@@ -65,6 +67,8 @@ KINDS: dict[str, str] = {
     "N": "Kennnummer",
     "H": "AHV-Nr.",
     "G": "Geburtsdatum",
+    # 1.19 (A14): Bezeichnung eines Listeneintrags, aus dem eine Abgabe entsteht (Firmen, Sponsoren)
+    "X": "Eintrag",
 }
 _LABEL_TO_KIND = {label.casefold(): code for code, label in KINDS.items()}
 _LABELS_RE = "|".join(re.escape(label) for label in sorted(KINDS.values(), key=len, reverse=True))
@@ -160,7 +164,8 @@ class KnownEntities:
     ``people``: (id, Vorname, Nachname, Anzeigename, Übername). ``organisations``: Name(n) der eigenen
     Organisation. ``partners``: Namen der Partnerorganisationen. ``addresses``: Strasse mit Nummer.
     ``places``: (PLZ, Ort). ``birthdates``: Geburtsdaten aus Kontaktdaten. Geschäftspartner (1.19): Personen
-    in ``people`` mit Schlüssel ``("bp", id)``, Firmen in ``partners``."""
+    in ``people`` mit Schlüssel ``("bp", id)``, Firmen in ``partners``. ``entries`` (1.19, A14): Bezeichnungen
+    der Einträge von Listen, aus denen Abgaben entstehen."""
 
     people: tuple[tuple, ...] = ()
     organisations: tuple[str, ...] = ()
@@ -168,6 +173,74 @@ class KnownEntities:
     addresses: tuple[str, ...] = ()
     places: tuple[tuple[str, str], ...] = ()
     birthdates: tuple[date, ...] = ()
+    entries: tuple[str, ...] = ()
+
+
+# Höchstens so viele Bezeichnungen je Mandant (A14): Obergrenze gegen Ausreisser (Regex und Kosten je Frage)
+MAX_KNOWN_ENTRIES = 5000
+# Bezeichnungs-Spalten dieser Typen sind Personen bzw. Termine (schon bekannt bzw. keine Namen)
+_ENTRY_SKIP_TYPES = frozenset({"participant", "participants", "event"})
+
+
+def _list_entry_labels(db, tenant_id: int) -> list[str]:
+    """Bezeichnungen der Einträge aller Listen, aus denen eine Abgabe entsteht
+    (``submission_assignment.source_type = 'list'``, z. B. Sponsoren, Lieferanten - je Eintrag eine Pendenz
+    «<Abgabe>: <Eintrag>»), auch deaktivierter Listen, dazu die Anlässe aus den Aufgaben solcher Pendenzen
+    (umbenannte/gelöschte Einträge bleiben als erledigte Pendenz stehen). Bewusst nicht alle Listen (Entscheid
+    A14 b statt c): Materiallisten bleiben für das Modell lesbar und durchsuchbar («Zelt»)."""
+    from sqlalchemy import select
+
+    from app.models import ProtocolTodo
+    from app.models.entities import ListDefinition, ListEntry, SubmissionAssignment
+    from app.services import list_columns
+
+    assignments = db.execute(select(SubmissionAssignment.id, SubmissionAssignment.title, SubmissionAssignment.list_definition_id).where(
+        SubmissionAssignment.tenant_id == tenant_id, SubmissionAssignment.source_type == "list",
+        SubmissionAssignment.list_definition_id.is_not(None))).all()
+    if not assignments:
+        return []
+    labels: list[str] = []
+    definitions = db.scalars(select(ListDefinition).where(
+        ListDefinition.tenant_id == tenant_id, ListDefinition.id.in_({row.list_definition_id for row in assignments})))
+    for definition in definitions:
+        column = list_columns.label_column(definition)
+        if column is None or column.value_type in _ENTRY_SKIP_TYPES:
+            continue
+        for values in db.scalars(select(ListEntry.values_json).where(ListEntry.list_definition_id == definition.id)
+                                 .order_by(ListEntry.id).limit(MAX_KNOWN_ENTRIES)):
+            label = list_columns.text_of(list_columns.get_value({"values_json": values}, column), column).strip()
+            if label:
+                labels.append(label)
+            if len(labels) >= MAX_KNOWN_ENTRIES:
+                return labels
+    titles = {row.id: row.title or "" for row in assignments}
+    for assignment_id, task in db.execute(select(ProtocolTodo.submission_assignment_id, ProtocolTodo.task).where(
+            ProtocolTodo.tenant_id == tenant_id, ProtocolTodo.submission_assignment_id.in_(list(titles)))
+            .order_by(ProtocolTodo.id.desc()).limit(MAX_KNOWN_ENTRIES)):
+        prefix = f"{titles.get(assignment_id, '')}: "
+        if task and prefix != ": " and task.startswith(prefix) and task[len(prefix):].strip():
+            labels.append(task[len(prefix):].strip())
+    return list(dict.fromkeys(labels))[:MAX_KNOWN_ENTRIES]
+
+
+# Rechtsform am Ende einer Firmenbezeichnung («Garage Zollinger GmbH» -> auch «Garage Zollinger»)
+_LEGAL_FORMS = frozenset({"ag", "gmbh", "sa", "sàrl", "sarl", "srl", "sagl", "kg", "klg", "co", "& co", "ltd", "inc", "e.v.", "genossenschaft"})
+
+
+def _entry_variants(name: str) -> list[str]:
+    """Ganze Bezeichnung, ohne Rechtsform am Ende und - wie bei Organisationen - ohne Gattungswort am Anfang."""
+    name = _nfc(name)
+    variants = [name]
+    words = name.split()
+    while len(words) > 1 and _fold(words[-1].strip(".,")) in _LEGAL_FORMS:
+        words = words[:-1]
+    short = " ".join(words).rstrip(",")
+    if short != name and len(short) >= 5:
+        variants.append(short)
+    for variant in _org_variants(short):
+        if variant not in variants:
+            variants.append(variant)
+    return variants
 
 
 def load_known_entities(db, tenant_id: int) -> KnownEntities:
@@ -243,7 +316,7 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
             places.append((row.postal_code or "", row.town or ""))
     people = people + tuple(partner_people)
     return KnownEntities(people=people, organisations=tuple(organisations), partners=tuple(partners), addresses=tuple(addresses),
-                         places=tuple(places), birthdates=tuple(births))
+                         places=tuple(places), birthdates=tuple(births), entries=tuple(_list_entry_labels(db, tenant_id)))
 
 
 def _birth_forms(day: date) -> list[str]:
@@ -354,6 +427,10 @@ class Pseudonymizer:
         # Teile und Übernamen nach den ganzen Namen: sie übernehmen keinen vorhandenen Schlüssel
         for value, entry in parts + nicknames:
             self._add(value, entry)
+        # Listeneinträge (A14) zuletzt: ein gleichlautender Personen-/Organisationsname bleibt Person/Organisation
+        for label in known.entries:
+            for variant in _entry_variants(label):
+                self._add(variant, _Entry("X", _fold(label), _nfc(label)))
         self._birth_iso = frozenset(day.isoformat() for day in known.birthdates)
         self._towns = SWISS_TOWNS | frozenset(_fold(town) for _zip, town in known.places if town)
         if self._entries:
@@ -643,8 +720,11 @@ class Pseudonymizer:
         return found if isinstance(found, int) else None
 
     def is_name_fragment(self, word: str) -> bool:
-        """``word`` steckt in einem bekannten Namen (Person, Übername, Organisation) - Suchtexte."""
+        """``word`` steckt in einem bekannten Namen (Person, Übername, Organisation) - Suchtexte. Listeneinträge
+        (A14) nur als ganzes Wort («Hubacher» aus «Bäckerei Hubacher», nicht «Zelt» aus «Zeltvermietung»)."""
         folded = _fold(word)
+        if folded and any(entry.kind == "X" and folded in _fold(key).split() for key, entry in self._entries.items()):
+            return True
         return bool(folded) and any(
             folded in _fold(key) for key, entry in self._entries.items() if entry.kind in ("P", "U", "O", "R")
         )

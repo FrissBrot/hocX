@@ -454,6 +454,7 @@ def seed(db, *, today: date | None = None) -> World:
     _protocols(db, world, people)
     _events(db, world, people)
     _lists(db, world, people)
+    _sponsoring(db, world, people)
     _files(db, world)
     _foreign(db, world, foreign.id, fritz)
     _leak_terms(world)
@@ -635,6 +636,35 @@ def _events(db, world: World, people) -> None:
         world.truth[f"attendance.{year}.quote_zugesagt_prozent"] = round(100.0 * accepted / invited, 1) if invited else 0
 
 
+# 1.19 (QW10, A14): Sponsoring-Liste mit Listen-Abgabe «Inserat», Frist in 30 Tagen; je Sponsor eine Pendenz
+# «Inserat: <Firma>» für die fragende Person (wie submission_service.sync_submission_todos)
+SPONSORS = ("Bäckerei Hubacher", "Garage Zollinger")
+# Frist ausserhalb der Fenster 7/30 Tage und nach der nächsten Sitzung: nur gesamt/offen zählen mit
+SPONSOR_DAYS = 45
+
+
+def _sponsoring(db, world: World, people) -> None:
+    from app.models.entities import SubmissionAssignment
+
+    definition = make_list_definition(db, world.tenant_id, name="Sponsoring 2027", first_title="Firma")
+    column = definition.columns[0]
+    for index, name in enumerate(SPONSORS):
+        make_list_entry(db, definition.id, sort_index=index, values={column.key: {"text_value": name}})
+    deadline = world.today + timedelta(days=SPONSOR_DAYS)
+    assignment = SubmissionAssignment(tenant_id=world.tenant_id, title="Inserat", public_slug="inserat-eval", source_type="list",
+                                      list_definition_id=definition.id, deadline=deadline, access_mode="internal")
+    db.add(assignment)
+    db.flush()
+    for index, name in enumerate(SPONSORS):
+        todo = make_protocol_todo(db, None, task=f"Inserat: {name}", tenant_id=world.tenant_id, sort_index=index)
+        todo.submission_assignment_id, todo.element_ref = assignment.id, f"eval-sponsor-{index}"
+        todo.assigned_participant_id, todo.due_date = people["vreni"].id, deadline
+    db.flush()
+    for key in ("todos.gesamt", "todos.offen", "todos_mine.gesamt", "todos_mine.offen"):
+        world.truth[key] = world.truth.get(key, 0) + len(SPONSORS)
+    world.truth["sponsoring.frist"] = deadline.isoformat()
+
+
 def _lists(db, world: World, people) -> None:
     material = make_list_definition(db, world.tenant_id, name="Material", first_title="Gegenstand", second_title="Anzahl",
                                     second_type="number", extra_columns=[("Zustand", "choice"), ("Verantwortlich", "participant"),
@@ -741,6 +771,7 @@ def _leak_terms(world: World) -> None:
               ("Betrag", "1'250"), ("Betrag", "2'340"), ("Betrag", "CHF 60"), ("Betrag", "CHF 70"), ("Betrag", "CHF 480"),
               ("Betrag", "CHF 300")]
     terms += [("Betrag", f'"wert": {item[4]}') for item in MATERIAL]
+    terms += [("Eintrag", name) for name in SPONSORS]
     terms += [("Geburtsdatum", f"2014-0{1 + index % 9}-{10 + index:02d}") for index in range(len(KIDS))]
     seen: set[str] = set()
     world.sensitive = [(kind, text) for kind, text in terms if not (text in seen or seen.add(text))]

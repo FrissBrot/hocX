@@ -483,3 +483,4 @@ button.table-row-link.todo-v2-upload-link { display: inline-flex; align-items: c
   .todo-v2-upload-mark::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--touch-target); height: var(--touch-target); transform: translate(-50%, -50%); }
   button.table-row-link.todo-v2-upload-link { min-height: var(--touch-target); }
 }
+.todo-collective-member-label { overflow-wrap: anywhere; }
