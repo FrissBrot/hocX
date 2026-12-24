@@ -160,7 +160,8 @@ def test_sources_are_relative_paths_and_masked(db, areas):
     assert "Anna" not in zelt["quelle"]["titel"]
     events = _payload(_call(db, access, "events_list", {"date_from": "2020-01-01"}))["termine"]
     camp = next(item for item in events if item["ort"] == "Zeltplatz")
-    assert camp["quelle"] == {"titel": camp["titel"], "datum": "2026-07-10", "pfad": "/events"} and "Anna" not in camp["titel"]
+    # 1.19: der Pfad öffnet den Termin (``/events?event=``)
+    assert camp["quelle"] == {"titel": camp["titel"], "datum": "2026-07-10", "pfad": f"/events?event={camp['id']}"} and "Anna" not in camp["titel"]
     protocols = _payload(_call(db, access, "protocols_list"))["protokolle"]
     first = protocols[0]
     assert first["quelle"]["pfad"] == f"/protocols/{first['id']}" and first["quelle"]["datum"] == first["datum"]

@@ -17,6 +17,7 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.search_text import resolve_query, terms
 from app.claude_access.sources import events as source
+from app.claude_access import source_anchor
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -151,7 +152,7 @@ class _People:
 
 
 def _event_item(event, masker, categories: dict[int, str], *, people: _People | None = None, cycles=None,
-                clip: int = TEXT_MAX) -> dict:
+                clip: int = TEXT_MAX, principal=None) -> dict:
     def text(value: str | None) -> str | None:
         return _clip(masked(masker, value), clip)
 
@@ -180,7 +181,12 @@ def _event_item(event, masker, categories: dict[int, str], *, people: _People | 
         item["anmeldeschluss"] = _deadline(event.rsvp_deadline_at)
         item["anwesenheit_erfasst"] = bool(event.attendance_enabled)
         item["stufe"] = _LEVEL_TEXT.get(max(int(event.classification or 0), int(event.classification_min or 0)), "intern")
-    item["quelle"] = source_ref(text(event.title), event.event_date, EVENTS_PATH)
+    # Pfad mit Kennung (1.19): ``/events?event=`` öffnet den Termin; Fundstelle: Felder des Termins im Rohtext
+    item["quelle"] = source_anchor.attach(
+        source_ref(text(event.title), event.event_date, f"{EVENTS_PATH}?event={event.public_id}"), principal,
+        [source_anchor.candidate(event.title, field="title"), source_anchor.candidate(event.location, field="location"),
+         source_anchor.candidate(event.description, field="description"), source_anchor.candidate(event.program, field="program")],
+        kind="event")
     return item
 
 
@@ -247,7 +253,7 @@ def events_list(db, principal: ToolContext, args: EventsListInput) -> Output:
     cycles = source.cycles(db, events) if people is not None else {}
 
     items = [_event_item(event, masker, categories, people=people, cycles=cycles.get(event.id),
-                         clip=LIST_TEXT_MAX if people is not None else TEXT_MAX) for event in events]
+                         clip=LIST_TEXT_MAX if people is not None else TEXT_MAX, principal=principal) for event in events]
     data = {"zeitraum": {"von": date_from.isoformat() if date_from else None, "bis": date_to.isoformat() if date_to else None},
             "reihenfolge": "neueste zuerst" if newest else "älteste zuerst",
             "termine": items, "namen_maskiert": masked_names, "next_cursor": next_cursor(offset, args.limit, len(items))}
@@ -283,7 +289,7 @@ def event_get(db, principal: ToolContext, args: EventGetInput) -> Output:
     masker = principal.masker(db)
     categories = source.category_codes(db, {event.event_category_id})
     people = _People(db, principal, masker)
-    item = _event_item(event, masker, categories, people=people, cycles=source.cycles(db, [event]).get(event.id))
+    item = _event_item(event, masker, categories, people=people, cycles=source.cycles(db, [event]).get(event.id), principal=principal)
     roles = people.roles(event, full=True)
     numbers, count_names = people.counts(event)
     if event.attendance_enabled:
