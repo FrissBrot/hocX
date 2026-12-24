@@ -368,7 +368,14 @@
     "free_import_too_many_rows": "This would give too many events (at most 2000).",
     "free_import_unreadable": "The list could not be read.",
     "free_import_too_large": "The list is too large to interpret. Please shorten or split it.",
-    "free_import_too_many_columns": "The text has too many columns (at most 50)."
+    "free_import_too_many_columns": "The text has too many columns (at most 50).",
+    "free_import_image_too_large": "The image is too large (at most {max_mb} MB).",
+    "free_import_image_unsupported": "hocX cannot read this format. Possible are JPG, PNG, WebP, HEIC and PDF.",
+    "free_import_ocr_unavailable": "Text recognition is not available on this server. Please paste the list as text.",
+    "free_import_ocr_busy": "Text recognition is busy. Please try again in a minute.",
+    "free_import_pdf_too_many_pages": "The PDF has too many pages (at most {max}).",
+    "free_import_image_too_many_rows": "The image has too many rows (at most {max}). Please split it.",
+    "rate_limited": "Too many attempts in a short time. Please try again later."
   },
   "keyboard": {
     "skipToContent": "Skip to content",

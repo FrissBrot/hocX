@@ -654,8 +654,8 @@
     "textHelp": "Eine Zeile je Termin. Monatsnamen, «Sa 14.3.», «14–17 Uhr» und «jeden Dienstag bis …» werden erkannt.",
     "analyze": "Vorschlag erstellen",
     "analyzing": "Wird gelesen …",
-    "fileTitle": "Excel, CSV oder Text",
-    "fileHelp": "Auch ohne passende Spaltennamen, mit Titelzeilen und Monats-Überschriften.",
+    "fileTitle": "Excel, CSV, Text, Foto oder PDF",
+    "fileHelp": "Auch ohne passende Spaltennamen, mit Titelzeilen und Monats-Überschriften. Fotos und PDFs (bis 3 Seiten) liest hocX selbst, ohne KI.",
     "analyzeFailed": "Die Liste konnte nicht gelesen werden.",
     "pastedText": "Eingefügter Text",
     "recognized": "{count, plural, one {# Termin erkannt} other {# Termine erkannt}}",
@@ -697,7 +697,14 @@
       "dateOrTime": "Datum oder Uhrzeit?",
       "dateFarAway": "Datum weit weg – Jahr prüfen",
       "overnight": "Ende am Folgetag",
-      "seriesException": "Ausnahmen der Wiederholung prüfen"
+      "seriesException": "Ausnahmen der Wiederholung prüfen",
+      "ocrLowConfidence": "unsicher gelesen"
+    },
+    "reading": {
+      "words": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}",
+      "wordsCropped": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}, Rand zugeschnitten",
+      "fewWords": "Ich konnte nur wenig lesen ({count, plural, one {# Wort} other {# Wörter}}). Tipp: das Blatt gerade, hell und ganz fotografieren oder die Liste als Text einfügen.",
+      "checkHint": "Aus einem Bild gelesen: bitte Daten und Uhrzeiten prüfen. Unsicher gelesene Zeilen sind abgewählt."
     }
   }
 }

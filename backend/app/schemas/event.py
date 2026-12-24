@@ -348,6 +348,15 @@ class EventFreeImportColumn(BaseModel):
     role: str
 
 
+class EventFreeImportReading(BaseModel):
+    words: int
+    mean_confidence: int
+    pages: int
+    cropped: bool
+    is_table: bool
+    few_words: bool
+
+
 class EventFreeImportAnalysis(BaseModel):
     """Vorschlag aus einer freien Liste (1.19 I2): Ergebnistabelle (für POST /events/import-rows), Vorschau
     wie beim Datei-Import und die Annahmen und Rückfragen der Deutung. Nichts ist angelegt."""
@@ -364,6 +373,8 @@ class EventFreeImportAnalysis(BaseModel):
     series: list[EventFreeImportSeries] = []
     columns: list[EventFreeImportColumn] = []
     ignored_rows: int = 0
+    # Bild/PDF (1.19 I3): was die lokale Texterkennung gelesen hat (ohne Inhalte)
+    reading: EventFreeImportReading | None = None
 
 
 class EventImportResult(BaseModel):
