@@ -175,7 +175,7 @@ class ProtocolElementService:
         """Umbenennen und Aus-/Einblenden laufen über ProtocolAgendaService (merkt die Abweichung
         von der Vorlage, Editor 1a); sort_index per PATCH ist veraltet (PUT element-order), zählt
         aber ebenfalls als eigene Reihenfolge des Protokolls."""
-        from app.services.protocol_agenda_service import ProtocolAgendaService
+        from app.services.protocol_agenda_service import AgendaError, ProtocolAgendaService
 
         protocol_element = self.repository.get(db, protocol_element_id)
         if protocol_element is None:
@@ -185,7 +185,9 @@ class ProtocolElementService:
             return protocol_element
         agenda = ProtocolAgendaService()
         # Wie Hinzufügen/Sortieren: Protokollzeile sperren, Element danach frisch laden
-        lock_row(db, db.get(Protocol, protocol_element.protocol_id))
+        if lock_row(db, db.get(Protocol, protocol_element.protocol_id)).status == "abgeschlossen":
+            # Abschluss lief gleichzeitig (die Route prüft den Status ohne Sperre)
+            raise AgendaError("protocol_closed", "Protocol is already abgeschlossen")
         protocol_element = lock_row(db, protocol_element)
         title = values.pop("section_name_snapshot", None)
         if title is not None:
