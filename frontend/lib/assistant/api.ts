@@ -13,6 +13,7 @@ export const ASSISTANT_API = {
   tenant: "/api/assistant/tenant",
   tenantData: "/api/assistant/tenant/data",
   tenantHistory: "/api/assistant/tenant/history",
+  tenantImport: "/api/assistant/tenant/import",
   history: "/api/assistant/history",
   admin: "/api/admin/assistant",
   adminPilot: "/api/admin/assistant/pilot",
@@ -255,6 +256,8 @@ export type AssistantTenantSettings = {
   data: AssistantTenantData;
   /** Verlauf (1.17): Wahl der Organisation (0 = aus) und Obergrenze der Plattform. */
   history: { days: number; max_days: number };
+  /** Importe über den Assistenten (1.19 I4): Schalter der Organisation (Standard aus), Ziele. */
+  import?: { enabled: boolean; targets: string[] };
 };
 
 export const ASSISTANT_HISTORY_DAYS = [0, 7, 30] as const;

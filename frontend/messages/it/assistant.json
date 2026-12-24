@@ -231,7 +231,27 @@
     "statusOff": "Disattivato",
     "statusNotBooked": "Non nell'abbonamento",
     "discard": "Annulla modifiche",
-    "enabledSaved": "Assistente attivato. I membri lo vedono subito."
+    "enabledSaved": "Assistente attivato. I membri lo vedono subito.",
+    "import": {
+      "title": "Importazioni tramite l'assistente",
+      "on": "Attivo",
+      "off": "Disattivo",
+      "locked": "Attiva prima l'assistente.",
+      "switchLabel": "Importare file tramite l'assistente",
+      "switchHelp": "hocX legge il file e propone voci. Nulla viene creato prima della conferma della persona, con i suoi diritti.",
+      "points": {
+        "0": "hocX legge Excel, CSV, testo, foto e PDF sul proprio server, senza IA. Nulla va al fornitore, il contingente non viene usato.",
+        "1": "Solo chi può modificare gli eventi vede l'importazione nell'assistente; al massimo 10 file all'ora per persona.",
+        "2": "Ogni importazione è registrata e si può annullare per 30 giorni."
+      },
+      "targets": "Destinazioni",
+      "targetEvents": "Eventi",
+      "targetLists": "Liste",
+      "targetMembers": "Membri",
+      "later": "in arrivo",
+      "saved": "Salvato",
+      "saveFailed": "Impossibile salvare"
+    }
   },
   "steps": {
     "label": "Avanzamento",
@@ -330,5 +350,73 @@
     "emptyTitle": "Quota esaurita",
     "emptyText": "Le domande sui vostri dati sono sospese fino al cambio del mese. Le domande di aiuto continuano, con un limite giornaliero per persona.",
     "requestPackage": "Richiedi un pacchetto"
+  },
+  "import": {
+    "attach": "Allega file o testo",
+    "attachFile": "Allega file o foto",
+    "attachText": "Interpreta il testo come elenco di eventi",
+    "textModeChip": "Elenco di eventi come testo",
+    "remove": "Rimuovi allegato",
+    "targetsLabel": "Cosa importare?",
+    "targets": {
+      "events": "Eventi",
+      "lists": "Liste",
+      "members": "Membri"
+    },
+    "later": "in arrivo",
+    "localNote": "hocX legge il file qui, senza IA e senza usare il tuo contingente. Nulla viene creato prima della tua conferma.",
+    "placeholderFile": "Cosa devo farne? (facoltativo)",
+    "placeholderText": "Incolla l'elenco di eventi – una riga per evento, {shortcut} crea la proposta",
+    "create": "Crea proposta",
+    "reading": "Lettura dell'elenco …",
+    "dropHere": "Rilascia il file qui",
+    "textMessage": "Elenco di eventi (testo)",
+    "confirmTitle": "Importare gli eventi?",
+    "confirmAction": "Crea",
+    "proposal": {
+      "title": "Proposta di importazione: eventi",
+      "local": "Interpretato senza IA",
+      "tiles": {
+        "recognized": "riconosciuti",
+        "ready": "pronti",
+        "uncertain": "incerti",
+        "duplicates": "esistono già"
+      },
+      "assumptions": "Ipotesi",
+      "column": "Colonna ‹{header}› = {field}",
+      "roles": {
+        "date": "Data",
+        "time": "Inizio",
+        "end_time": "Fine",
+        "title": "Titolo",
+        "location": "Luogo",
+        "tag": "Tag",
+        "description": "Osservazione"
+      },
+      "questions": "{count, plural, one {# domanda nell'anteprima} other {# domande nell'anteprima}}",
+      "none": "Non riconosco eventi. C'è una data in ogni riga?",
+      "nothingCreated": "Nulla è ancora stato creato.",
+      "used": "Importato.",
+      "discarded": "Scartato.",
+      "discard": "Scarta",
+      "open": "Apri anteprima"
+    },
+    "preview": {
+      "title": "Anteprima: eventi",
+      "back": "Indietro",
+      "importing": "Creazione …"
+    },
+    "result": {
+      "title": "{count, plural, one {# evento creato} other {# eventi creati}}",
+      "skipped": "{count, plural, one {# riga tralasciata} other {# righe tralasciate}}",
+      "undone": "Annullato: {count} eliminati{kept, plural, =0 {} other {, # restano}}.",
+      "showAll": "Mostra tutti",
+      "undo": "Annulla"
+    },
+    "errors": {
+      "unavailable": "Le importazioni tramite l'assistente non sono disponibili per te in questo momento.",
+      "failed": "Non è stato possibile leggere l'elenco."
+    },
+    "takePhoto": "Scatta foto"
   }
 }

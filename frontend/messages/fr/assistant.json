@@ -231,7 +231,27 @@
     "statusOff": "Désactivé",
     "statusNotBooked": "Pas dans l'abonnement",
     "discard": "Annuler les modifications",
-    "enabledSaved": "Assistant activé. Les membres le voient immédiatement."
+    "enabledSaved": "Assistant activé. Les membres le voient immédiatement.",
+    "import": {
+      "title": "Imports via l'assistant",
+      "on": "Activé",
+      "off": "Désactivé",
+      "locked": "Active d'abord l'assistant.",
+      "switchLabel": "Importer des fichiers via l'assistant",
+      "switchHelp": "hocX lit le fichier et propose des entrées. Rien n'est créé avant la confirmation de la personne, avec ses droits.",
+      "points": {
+        "0": "hocX lit Excel, CSV, texte, photos et PDF sur son propre serveur, sans IA. Rien ne part chez le fournisseur, le contingent n'est pas utilisé.",
+        "1": "Seules les personnes pouvant modifier les événements voient l'import dans l'assistant ; au plus 10 fichiers par heure et par personne.",
+        "2": "Chaque import est journalisé et peut être annulé pendant 30 jours."
+      },
+      "targets": "Cibles",
+      "targetEvents": "Événements",
+      "targetLists": "Listes",
+      "targetMembers": "Membres",
+      "later": "bientôt",
+      "saved": "Enregistré",
+      "saveFailed": "N'a pas pu être enregistré"
+    }
   },
   "steps": {
     "label": "Progression",
@@ -330,5 +350,73 @@
     "emptyTitle": "Quota épuisé",
     "emptyText": "Les questions sur vos données sont suspendues jusqu'au changement de mois. Les questions d'aide continuent, avec une limite quotidienne par personne.",
     "requestPackage": "Demander un paquet"
+  },
+  "import": {
+    "attach": "Joindre un fichier ou un texte",
+    "attachFile": "Joindre un fichier ou une photo",
+    "attachText": "Interpréter un texte comme liste d'événements",
+    "textModeChip": "Liste d'événements en texte",
+    "remove": "Retirer la pièce jointe",
+    "targetsLabel": "Que faut-il importer ?",
+    "targets": {
+      "events": "Événements",
+      "lists": "Listes",
+      "members": "Membres"
+    },
+    "later": "bientôt",
+    "localNote": "hocX lit le fichier ici, sans IA et sans utiliser ton contingent. Rien n'est créé avant ta confirmation.",
+    "placeholderFile": "Que dois-je en faire ? (facultatif)",
+    "placeholderText": "Colle la liste d'événements – une ligne par événement, {shortcut} crée la proposition",
+    "create": "Créer une proposition",
+    "reading": "Lecture de la liste …",
+    "dropHere": "Dépose le fichier ici",
+    "textMessage": "Liste d'événements (texte)",
+    "confirmTitle": "Importer les événements ?",
+    "confirmAction": "Créer",
+    "proposal": {
+      "title": "Proposition d'import : événements",
+      "local": "Interprété sans IA",
+      "tiles": {
+        "recognized": "reconnus",
+        "ready": "prêts",
+        "uncertain": "incertains",
+        "duplicates": "existent déjà"
+      },
+      "assumptions": "Hypothèses",
+      "column": "Colonne ‹{header}› = {field}",
+      "roles": {
+        "date": "Date",
+        "time": "Début",
+        "end_time": "Fin",
+        "title": "Titre",
+        "location": "Lieu",
+        "tag": "Tag",
+        "description": "Remarque"
+      },
+      "questions": "{count, plural, one {# question dans l'aperçu} other {# questions dans l'aperçu}}",
+      "none": "Je ne reconnais aucun événement. Chaque ligne contient-elle une date ?",
+      "nothingCreated": "Rien n'a encore été créé.",
+      "used": "Importé.",
+      "discarded": "Écarté.",
+      "discard": "Écarter",
+      "open": "Ouvrir l'aperçu"
+    },
+    "preview": {
+      "title": "Aperçu : événements",
+      "back": "Retour",
+      "importing": "Création …"
+    },
+    "result": {
+      "title": "{count, plural, one {# événement créé} other {# événements créés}}",
+      "skipped": "{count, plural, one {# ligne ignorée} other {# lignes ignorées}}",
+      "undone": "Annulé : {count} supprimés{kept, plural, =0 {} other {, # conservés}}.",
+      "showAll": "Tout afficher",
+      "undo": "Annuler"
+    },
+    "errors": {
+      "unavailable": "Les imports via l'assistant ne sont pas disponibles pour toi actuellement.",
+      "failed": "La liste n'a pas pu être lue."
+    },
+    "takePhoto": "Prendre une photo"
   }
 }

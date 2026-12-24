@@ -10894,6 +10894,14 @@ a.export-step-meta {
   gap: var(--space-2) var(--space-3);
 }
 
+/* Status-Badges einer Importzeile (Termin-Import, freie Liste, Assistent-Dock) */
+.event-import-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
 .event-import-suggestion {
   display: block;
 }
@@ -10942,6 +10950,62 @@ a.export-step-meta {
 
 .event-free-import-series-row td {
   background: var(--bg);
+}
+
+/* Vorschau als Karten (Brief 108): auf dem Smartphone statt der Tabelle, im Dock immer */
+.event-import-cards {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: var(--space-2);
+}
+
+.event-import-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+}
+
+.event-import-card-series {
+  margin-left: var(--space-4);
+}
+
+.event-import-card-skipped {
+  color: var(--muted);
+}
+
+.event-import-card-error {
+  border-color: var(--danger);
+}
+
+.event-import-card-group {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.event-import-card-body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.event-import-card-date {
+  font-size: var(--text-lg);
+}
+
+.event-import-card-title {
+  overflow-wrap: anywhere;
+}
+
+.event-import-card-raw {
+  overflow-wrap: anywhere;
 }
 
 .event-free-import-year {

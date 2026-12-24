@@ -219,6 +219,27 @@ def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[s
                                    "data_finance": bool(finance and confidential_on), "updated_by": actor_user_id})
 
 
+def set_tenant_import(db: Session, tenant_id: int, enabled: bool, *, actor_user_id: int) -> None:
+    """Importe über den Assistenten (1.19 I4, E4): Datei oder Text → lokal gedeuteter Vorschlag. Geht nicht
+    an den Anbieter; angelegt wird nur über den normalen Import mit dem Recht der Person."""
+    _upsert_tenant(db, tenant_id, {"import_enabled": enabled, "updated_by": actor_user_id})
+
+
+def import_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+    """Warum die Person dem Assistenten gerade keine Datei/Liste zum Import geben kann (None = kann).
+    Nötig (E4): Assistent nutzbar (inkl. «Assistent benutzen»), Schalter der Organisation, «Termine bearbeiten»."""
+    settings = settings or platform(db)
+    reason = availability_reason(db, user, settings)
+    if reason is not None:
+        return reason
+    row = tenant_row(db, user.current_tenant_id)
+    if row is None or not row.import_enabled:
+        return "import_disabled"
+    if not user.can(P.MEETINGS_EDIT):
+        return "permission_missing"
+    return None
+
+
 HISTORY_DAYS = (0, 7, 30)
 
 

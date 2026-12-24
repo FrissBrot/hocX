@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -27,16 +27,17 @@ function decisionOf(choice: TagChoice | undefined): EventImportTagDecision | nul
 }
 
 export function useEventImportSelection() {
-  const t = useTranslations("events");
+  const t = useTranslations("eventImport");
   const [toggled, setToggled] = useState<Set<number>>(new Set());
   const [tagChoices, setTagChoices] = useState<Record<string, TagChoice>>({});
   const [applyLocations, setApplyLocations] = useState(true);
 
-  function reset(next: EventImportPreview) {
+  // Stabil (useCallback): Aufrufer setzen die Auswahl in einem Effekt zurück, wenn eine neue Vorschau kommt
+  const reset = useCallback((next: EventImportPreview) => {
     setToggled(new Set());
     const keys = new Set((next.new_tags ?? []).map((tag) => tag.key));
     setTagChoices((current) => Object.fromEntries(Object.entries(current).filter(([key]) => keys.has(key))));
-  }
+  }, []);
 
   function isSelected(row: PreviewRow): boolean {
     if (row.error) return false;
