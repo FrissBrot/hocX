@@ -71,3 +71,18 @@ def search(db: Session, ctx: ToolContext, words: list[str], *, date_from: date |
         for doc, protocol, element_public_id, block_public_id in rows
     ]
 
+
+
+def blocks_of(db: Session, ctx: ToolContext, protocol: Protocol, *, limit: int = 80) -> list[tuple[uuid.UUID, uuid.UUID, str]]:
+    """Texte der Blöcke eines (schon geprüften) Protokolls aus dem Suchindex, in Dokumentreihenfolge:
+    (Traktandum, Block, Text) - nur für Fundstellen-Anker (1.19), nie für die Ausgabe an den Anbieter."""
+    rows = db.execute(
+        select(ProtocolElement.public_id, ProtocolElementBlock.public_id, ProtocolSearchDoc.body)
+        .select_from(ProtocolSearchDoc)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolSearchDoc.protocol_element_id)
+        .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolSearchDoc.protocol_element_block_id)
+        .where(ProtocolSearchDoc.tenant_id == ctx.tenant_id, ProtocolSearchDoc.protocol_id == protocol.id)
+        .order_by(ProtocolSearchDoc.element_sort, ProtocolSearchDoc.block_sort, ProtocolSearchDoc.id)
+        .limit(limit)
+    ).all()
+    return [(element_id, block_id, body or "") for element_id, block_id, body in rows]

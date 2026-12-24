@@ -16,7 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/contexts/confirm-context";
-import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { ApiError, browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { openRequestId, pdfSourceHref } from "@/lib/assistant/source-links";
+import { storeSourceMark } from "@/lib/assistant/source-mark";
+import { storeSearchHandoff } from "@/lib/search/handoff";
 import {
   deleteAssistantConversation,
   deleteAssistantHistory,
@@ -646,9 +649,27 @@ export function AssistantPanel({
                     {source.date ? <small className="num">{formatDate(source.date)}</small> : null}
                   </>
                 );
+                // 1.19: Fundstelle markieren - PDF im Browser-Viewer (Seite + Suchbegriff), sonst die hocX-Seite
+                const pdfHref = pdfSourceHref(source.pdf, source.anchor, browserApiBaseUrl);
+                const openId = openRequestId(path);
+                const openSource = () => {
+                  if (path && source.anchor) storeSourceMark(path, source.anchor);
+                  // Datei/Foto: wie die globale Suche (Name über sessionStorage, nie in der Adresse)
+                  if (openId) storeSearchHandoff({ id: openId, search: source.title });
+                  onClose();
+                };
                 return (
                   <li key={`${source.area}-${source.id}`}>
-                    {path ? <Link href={path as Route} className="assistant-chip assistant-data-source" onClick={onClose}>{label}</Link> : <span className="assistant-chip assistant-data-source">{label}</span>}
+                    {pdfHref ? (
+                      <a href={pdfHref} target="_blank" rel="noopener noreferrer" className="assistant-chip assistant-data-source"
+                        title={t("answer.sourcePdf")}>
+                        {label}
+                        <span className="visually-hidden">{t("answer.sourcePdf")}</span>
+                      </a>
+                    ) : path ? (
+                      <Link href={path as Route} className="assistant-chip assistant-data-source" onClick={openSource}
+                        title={source.anchor?.quote ? t("answer.sourceMarked") : undefined}>{label}</Link>
+                    ) : <span className="assistant-chip assistant-data-source">{label}</span>}
                   </li>
                 );
               })}
