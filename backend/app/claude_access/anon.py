@@ -176,30 +176,35 @@ class KnownEntities:
     entries: tuple[str, ...] = ()
 
 
-# Höchstens so viele Listeneinträge je Mandant (A14): Obergrenze nur gegen Ausreisser
-MAX_KNOWN_ENTRIES = 20000
+# Höchstens so viele Bezeichnungen je Mandant (A14): Obergrenze gegen Ausreisser (Regex und Kosten je Frage)
+MAX_KNOWN_ENTRIES = 5000
+# Bezeichnungs-Spalten dieser Typen sind Personen bzw. Termine (schon bekannt bzw. keine Namen)
+_ENTRY_SKIP_TYPES = frozenset({"participant", "participants", "event"})
 
 
 def _list_entry_labels(db, tenant_id: int) -> list[str]:
-    """Bezeichnungen (Text der Bezeichnungs-Spalte) der Einträge aller aktiven Listen, aus denen eine Abgabe
-    entsteht (``submission_assignment.source_type = 'list'``, z. B. Sponsoren, Lieferanten - je Eintrag eine
-    Pendenz «<Abgabe>: <Eintrag>»). Bewusst nicht alle Listen (Entscheid A14 b statt c): Materiallisten bleiben
-    für das Modell lesbar und durchsuchbar («Zelt»). Personen- und Termin-Bezeichnungen sind schon bekannt bzw.
-    keine Namen und bleiben aussen vor."""
+    """Bezeichnungen der Einträge aller Listen, aus denen eine Abgabe entsteht
+    (``submission_assignment.source_type = 'list'``, z. B. Sponsoren, Lieferanten - je Eintrag eine Pendenz
+    «<Abgabe>: <Eintrag>»), auch deaktivierter Listen, dazu die Anlässe aus den Aufgaben solcher Pendenzen
+    (umbenannte/gelöschte Einträge bleiben als erledigte Pendenz stehen). Bewusst nicht alle Listen (Entscheid
+    A14 b statt c): Materiallisten bleiben für das Modell lesbar und durchsuchbar («Zelt»)."""
     from sqlalchemy import select
 
+    from app.models import ProtocolTodo
     from app.models.entities import ListDefinition, ListEntry, SubmissionAssignment
     from app.services import list_columns
 
-    with_submission = set(db.scalars(select(SubmissionAssignment.list_definition_id).where(
+    assignments = db.execute(select(SubmissionAssignment.id, SubmissionAssignment.title, SubmissionAssignment.list_definition_id).where(
         SubmissionAssignment.tenant_id == tenant_id, SubmissionAssignment.source_type == "list",
-        SubmissionAssignment.list_definition_id.is_not(None))))
+        SubmissionAssignment.list_definition_id.is_not(None))).all()
+    if not assignments:
+        return []
     labels: list[str] = []
-    for definition in db.scalars(select(ListDefinition).where(ListDefinition.tenant_id == tenant_id, ListDefinition.is_active.is_(True))):
-        if definition.id not in with_submission:
-            continue
+    definitions = db.scalars(select(ListDefinition).where(
+        ListDefinition.tenant_id == tenant_id, ListDefinition.id.in_({row.list_definition_id for row in assignments})))
+    for definition in definitions:
         column = list_columns.label_column(definition)
-        if column is None or column.value_type != "text":
+        if column is None or column.value_type in _ENTRY_SKIP_TYPES:
             continue
         for values in db.scalars(select(ListEntry.values_json).where(ListEntry.list_definition_id == definition.id)
                                  .order_by(ListEntry.id).limit(MAX_KNOWN_ENTRIES)):
@@ -208,7 +213,34 @@ def _list_entry_labels(db, tenant_id: int) -> list[str]:
                 labels.append(label)
             if len(labels) >= MAX_KNOWN_ENTRIES:
                 return labels
-    return labels
+    titles = {row.id: row.title or "" for row in assignments}
+    for assignment_id, task in db.execute(select(ProtocolTodo.submission_assignment_id, ProtocolTodo.task).where(
+            ProtocolTodo.tenant_id == tenant_id, ProtocolTodo.submission_assignment_id.in_(list(titles)))
+            .order_by(ProtocolTodo.id.desc()).limit(MAX_KNOWN_ENTRIES)):
+        prefix = f"{titles.get(assignment_id, '')}: "
+        if task and prefix != ": " and task.startswith(prefix) and task[len(prefix):].strip():
+            labels.append(task[len(prefix):].strip())
+    return list(dict.fromkeys(labels))[:MAX_KNOWN_ENTRIES]
+
+
+# Rechtsform am Ende einer Firmenbezeichnung («Garage Zollinger GmbH» -> auch «Garage Zollinger»)
+_LEGAL_FORMS = frozenset({"ag", "gmbh", "sa", "sàrl", "sarl", "srl", "sagl", "kg", "klg", "co", "& co", "ltd", "inc", "e.v.", "genossenschaft"})
+
+
+def _entry_variants(name: str) -> list[str]:
+    """Ganze Bezeichnung, ohne Rechtsform am Ende und - wie bei Organisationen - ohne Gattungswort am Anfang."""
+    name = _nfc(name)
+    variants = [name]
+    words = name.split()
+    while len(words) > 1 and _fold(words[-1].strip(".,")) in _LEGAL_FORMS:
+        words = words[:-1]
+    short = " ".join(words).rstrip(",")
+    if short != name and len(short) >= 5:
+        variants.append(short)
+    for variant in _org_variants(short):
+        if variant not in variants:
+            variants.append(variant)
+    return variants
 
 
 def load_known_entities(db, tenant_id: int) -> KnownEntities:
@@ -385,10 +417,6 @@ class Pseudonymizer:
                 self._add(variant, _Entry("R", _fold(name), _nfc(name)))
         for address in known.addresses:
             self._add(address, _Entry("A", _fold(address), _nfc(address)))
-        # Listeneinträge (A14) nach Personen/Organisationen: ein gleichlautender Name bleibt Person/Organisation
-        for label in known.entries:
-            if _fold(label) not in self._folded:
-                self._add(label, _Entry("X", _fold(label), _nfc(label)))
         for zip_code, town in known.places:
             place = f"{_nfc(zip_code)} {_nfc(town)}".strip()
             if zip_code and town:
@@ -399,6 +427,10 @@ class Pseudonymizer:
         # Teile und Übernamen nach den ganzen Namen: sie übernehmen keinen vorhandenen Schlüssel
         for value, entry in parts + nicknames:
             self._add(value, entry)
+        # Listeneinträge (A14) zuletzt: ein gleichlautender Personen-/Organisationsname bleibt Person/Organisation
+        for label in known.entries:
+            for variant in _entry_variants(label):
+                self._add(variant, _Entry("X", _fold(label), _nfc(label)))
         self._birth_iso = frozenset(day.isoformat() for day in known.birthdates)
         self._towns = SWISS_TOWNS | frozenset(_fold(town) for _zip, town in known.places if town)
         if self._entries:
@@ -688,10 +720,13 @@ class Pseudonymizer:
         return found if isinstance(found, int) else None
 
     def is_name_fragment(self, word: str) -> bool:
-        """``word`` steckt in einem bekannten Namen (Person, Übername, Organisation) - Suchtexte."""
+        """``word`` steckt in einem bekannten Namen (Person, Übername, Organisation) - Suchtexte. Listeneinträge
+        (A14) nur als ganzes Wort («Hubacher» aus «Bäckerei Hubacher», nicht «Zelt» aus «Zeltvermietung»)."""
         folded = _fold(word)
+        if folded and any(entry.kind == "X" and folded in _fold(key).split() for key, entry in self._entries.items()):
+            return True
         return bool(folded) and any(
-            folded in _fold(key) for key, entry in self._entries.items() if entry.kind in ("P", "U", "O", "R", "X")
+            folded in _fold(key) for key, entry in self._entries.items() if entry.kind in ("P", "U", "O", "R")
         )
 
     def shown(self, internal: str) -> str:

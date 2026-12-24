@@ -105,6 +105,7 @@ CASES: list[tuple[str, list[str], list[str]]] = [
     ("Inserat: Bäckerei Hubacher bis 31.01.2027 abgeben.", ["Bäckerei Hubacher"], ["Inserat", "31.01.2027", "abgeben"]),
     ("Sponsoren anfragen: Garage Zollinger GmbH und café seeblick.", ["Garage Zollinger GmbH", "café seeblick"],
      ["Sponsoren anfragen"]),
+    ("Die Garage Zollinger zahlt das Inserat, Zelte bringt die Gruppe.", ["Garage Zollinger"], ["Inserat", "Zelte", "Gruppe"]),
     # ── Geburtsdaten ────────────────────────────────────────────────────
     ("Anna, geb. 14.03.1990, Jahrgang 1990.", ["Anna", "14.03.1990", "Jahrgang 1990"], []),
     ("Neues Mitglied: geboren am 2. Juli 2011.", ["2. Juli 2011"], ["Neues Mitglied"]),

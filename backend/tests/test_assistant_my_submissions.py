@@ -106,3 +106,20 @@ def test_list_get_masks_entries_of_lists_with_submissions(db, areas, fake_provid
     fake_provider.tool_replies = [[("list_get", {"list_id": str(definition.public_id)})], answer]
     service.ask(db, _user(db, anna), question="Wer steht auf der Liste Sponsoring?", area="lists", locale="de")
     assert "[Eintrag " in seen["text"] and not any(name in seen["text"] for name in SPONSORS)
+
+
+def test_known_entries_survive_deactivation_and_renaming(db, areas):  # noqa: F811
+    """Review: erledigte Pendenzen bleiben als Verlauf - ihr Anlass bleibt maskiert, auch wenn die Liste
+    deaktiviert oder der Eintrag umbenannt wurde; Personen behalten bei gleichem Namen ihren Personen-Platzhalter."""
+    from app.claude_access.anon import Pseudonymizer
+
+    definition, todos = _sponsoring(db, areas)
+    definition.is_active = False
+    todos[0].task = "Inserat: Metzgerei Altname"
+    db.flush()
+    known = load_known_entities(db, areas["tenant"].id)
+    assert "Metzgerei Altname" in known.entries and "Bäckerei Hubacher" in known.entries
+    anon = Pseudonymizer(known=known)
+    sent = anon.outgoing("Metzgerei Altname und Anna Muster, Muster und Zeltvermietung")
+    assert "Altname" not in sent and "Anna" not in sent and "[Person" in sent and "Zeltvermietung" in sent
+    assert not anon.is_name_fragment("Zelt") and anon.is_name_fragment("Hubacher")
