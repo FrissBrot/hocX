@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.claude_access.constants import FILE_TEXT_CHUNK
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
-from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms
+from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms, variant_groups
 from app.claude_access import source_anchor
 from app.claude_access.sources import files as source
 from app.claude_access.tools.common import (
@@ -172,10 +172,13 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
     offset = offset_of(args.cursor)
     resolved = resolve_query(db, principal, "files", args.query)
     words = terms(resolved)
-    hits, relaxed_used = relaxed(lambda chosen: source.text_search(db, principal, chosen, offset=offset, limit=args.limit),
+    # 1.19 (QW8): je Wort auch Wortstamm und Synonyme (nur Wörter, die das Modell geschrieben hat)
+    variants = variant_groups(db, principal, words, args.query, "files")
+    hits, relaxed_used = relaxed(lambda chosen: source.text_search(db, principal, [variants.get(word, [word]) for word in chosen],
+                                                                   offset=offset, limit=args.limit),
                                  words, args.query, offset=offset)
     masker = principal.masker(db) if principal.mask_names_for("files") else None
-    locate = terms(args.query) + words
+    locate = terms(args.query) + words + [option for word in words for option in variants.get(word, [])[1:]]
     items = [
         {"datei": {"id": str(hit.file_id), "name": masker.mask(hit.name) if masker else hit.name,
                    "datum": hit.created_at.date().isoformat() if hit.created_at else None},

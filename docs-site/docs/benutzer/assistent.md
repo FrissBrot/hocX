@@ -144,6 +144,10 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   Liste öffnen**. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie
   durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den
   nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.
+- **Ähnliche Wörter:** In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch
+  nach dem Wortstamm und nach Synonymen – aus dem Grundstock der hocX-Suche und aus eurer eigenen Liste unter
+  [Einstellungen › Suche & Synonyme](einstellungen.md#suche). So findet «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen
+  «Pachtvertrag».
 - **Beschlüsse:** hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen
   nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort

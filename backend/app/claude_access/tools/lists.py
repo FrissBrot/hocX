@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
-from app.claude_access.search_text import resolve_query
+from app.claude_access.search_text import resolve_query, terms, variant_groups
 from app.claude_access.sources import lists as source
 from app.claude_access import source_anchor
 from app.claude_access.tools.common import Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref
@@ -43,7 +43,7 @@ class ListsSearchInput(BaseModel):
     permission=P.MEETINGS_EDIT, input_model=ListsSearchInput,
     description=(
         "Findet die aktiven Listen der Organisation (z. B. Material, Ämtli, Gruppen): ID, Name, Anzahl Einträge. "
-        "query sucht im Namen. Den Inhalt liefert list_get."
+        "query sucht im Namen (jedes Wort, auch Wortstamm und Synonyme). Den Inhalt liefert list_get."
     ),
     assistant_description=(
         "Listen der Organisation finden (z. B. Material, Ämtli, Mitglieder, Gruppen): ID, Name, Anzahl Einträge. Für "
@@ -55,7 +55,11 @@ class ListsSearchInput(BaseModel):
 def lists_search(db, principal: ToolContext, args: ListsSearchInput) -> Output:
     offset = offset_of(args.cursor)
     query = resolve_query(db, principal, "protocols", args.query) if args.query else None
-    rows = source.search(db, principal, query, offset=offset, limit=args.limit)
+    # 1.19 (QW8): jedes Wort mit Wortstamm und Synonymen im Namen («Sponsoren» findet «Sponsoring»)
+    words = terms(query) if query else []
+    variants = variant_groups(db, principal, words, args.query, "protocols") if words else {}
+    rows = source.search(db, principal, query, offset=offset, limit=args.limit,
+                         words=[variants.get(word, [word]) for word in words] or None)
     counts = source.entry_counts(db, [row.id for row in rows])
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     items = [{"id": str(row.public_id), "name": masked(masker, row.name), "eintraege": counts.get(row.id, 0),
