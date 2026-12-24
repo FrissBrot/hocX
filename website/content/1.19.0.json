@@ -91,6 +91,20 @@
         "fr": "Saisir les factures fournisseurs et les suivre jusqu’au paiement : téléverser le justificatif, hocX propose montant, IBAN et référence du QR. Les factures ouvertes passent dans un ordre de paiement pour l’e-banking, hocX déduit l’escompte jusqu’à l’échéance, le relevé montre ce qui est payé. Sur demande, une deuxième personne valide chaque facture.",
         "it": "Registrare le fatture dei fornitori e seguirle fino al pagamento: caricare il giustificativo, hocX propone importo, IBAN e riferimento dal QR. Le fatture aperte confluiscono in un ordine di pagamento per l’e-banking, hocX deduce lo sconto fino alla scadenza, l’estratto conto mostra cosa è pagato. Su richiesta una seconda persona approva ogni fattura."
       }
+    },
+    {
+      "title": {
+        "de": "Assistent zeigt die Fundstelle",
+        "en": "Assistant shows the exact passage",
+        "fr": "L’assistant montre le passage exact",
+        "it": "L’assistente mostra il passaggio esatto"
+      },
+      "text": {
+        "de": "Ein Klick auf eine Quelle unter einer Antwort des Assistenten öffnet das Protokoll, die Pendenz, den Termin oder die Datei und markiert die Stelle, auf die sich die Antwort stützt. PDFs öffnen im Browser auf der richtigen Seite mit dem gesuchten Text. Die Stelle bestimmt hocX selbst, sie geht nie an den KI-Anbieter.",
+        "en": "Clicking a source below an assistant answer opens the minutes, task, event or file and highlights the passage the answer is based on. PDFs open in the browser on the right page with the text searched. hocX determines the passage itself; it is never sent to the AI provider.",
+        "fr": "Un clic sur une source sous une réponse de l’assistant ouvre le procès-verbal, la tâche, l’événement ou le fichier et met en évidence le passage sur lequel s’appuie la réponse. Les PDF s’ouvrent dans le navigateur à la bonne page avec le texte recherché. hocX détermine lui-même le passage, il n’est jamais envoyé au fournisseur d’IA.",
+        "it": "Un clic su una fonte sotto una risposta dell’assistente apre il verbale, il compito, l’evento o il file ed evidenzia il passaggio su cui si basa la risposta. I PDF si aprono nel browser alla pagina giusta con il testo cercato. hocX determina il passaggio da sé, non viene mai inviato al fornitore di IA."
+      }
     }
   ]
 }

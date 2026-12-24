@@ -48,9 +48,14 @@ from app.claude_access.constants import AREA_PERMISSION
 from app.claude_access.context import READ_PROOF_PERMISSIONS, Budget
 from app.claude_access.anon import KnownEntities, Pseudonymizer
 from app.claude_access.rights import cut_user
+from app.claude_access.source_anchor import ANCHOR_KEY
 from app.core.permissions import P
 from app.core.security import CurrentUser
 
+# Rückmeldung/Anwesenheit je Person an einem Termin (1.19, Entscheid A2): nur mit «Anwesenheit führen» der vollen
+# Rolle - gilt nur als Lesenachweis (``sources/events.attendance_rows``, Werkzeug ``event_get``), nie im gekürzten
+# Benutzer. Ohne das Recht nur die Zahlen (wie ``attendance_stats``).
+ATTENDANCE_PROOFS: frozenset[str] = frozenset({P.ATTENDANCE_MANAGE.value})
 # Leserechte des Assistenten: wie der Connector, aber ohne Fotos und Abgaben (Plan A2 1.4). Seit 1.18
 # (Paket FK) zusätzlich ``finances.read`` - ausschliesslich, damit das Werkzeug ``finance_numbers``
 # angeboten wird, wenn die Organisation «Fragen zu Finanzzahlen» eingeschaltet und die Person Leserecht
@@ -214,7 +219,10 @@ class AssistantPrincipal:
                         kennung = f"q{len(self.sources) + 1}"
                         self.sources[kennung] = {"title": item.get("titel"), "date": item.get("datum"), "path": item["pfad"],
                                                  "tool": self.current_tool}
-                        result[key] = {**item, "kennung": kennung}
+                        # Fundstellen-Anker (1.19): Rohtext bleibt bei hocX, geht nie an den Anbieter
+                        if isinstance(item.get(ANCHOR_KEY), dict):
+                            self.sources[kennung]["anchor"] = item[ANCHOR_KEY]
+                        result[key] = {**{name: entry for name, entry in item.items() if name != ANCHOR_KEY}, "kennung": kennung}
                     else:
                         result[key] = walk(item)
                 elif key == "zahlen":
@@ -275,7 +283,8 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
                        mfa_verified=bool(full_user.mfa_verified))
         level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
-    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS if full_user.can(P(permission)))
+    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS | ATTENDANCE_PROOFS
+                       if full_user.can(P(permission)))
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",
                               blocked_reason=blocked_reason, read_proofs=proofs, pseudonymizer=pseudonymizer,
                               confidential_level=level, limit_suffix=limit_suffix)

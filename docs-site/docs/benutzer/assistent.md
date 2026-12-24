@@ -120,6 +120,22 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
 - **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
+- **Fundstelle markieren:** Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf
+  die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,
+  der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die
+  Adresse der Seite.
+  - **Protokoll:** hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.
+    Der Fokus steht auf der Stelle; **Escape** entfernt die Markierung. Findet hocX den Satz nicht
+    (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.
+  - **Pendenz, Termin, Liste:** die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende
+    Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).
+  - **Datei:** PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in
+    ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und
+    Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit
+    Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter
+    dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines
+    Browsers.
+  - **Hilfe-Seiten:** öffnen die Hilfe beim passenden Abschnitt.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
 
 ### Finanzzahlen {#finanzzahlen}
@@ -134,6 +150,19 @@ Antwort wieder eingesetzt; **einzelne Buchungen, Namen, Rechnungsnummern und IBA
 hocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahlen-Karte mit dem Knopf zur
 gefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne
 diesen Schalter.
+
+### Termine {#termine-daten}
+
+Zu Terminen liest der Assistent seit 1.19 alle Felder, die du in der Terminansicht siehst: Datum und
+Zeiten, Ort, Beschreibung, Programm, Tag, Kategorie, Zyklus, Anmeldeschluss, die Zusatzfelder mit ihrem
+Namen aus *Einstellungen › Termine* (ausgeblendete Felder nie) und die Personen in **Organisation**,
+**Leitung**, **Teilnehmende** und den Spezialrollen. So beantwortet er Fragen wie «Wer hat den letzten
+Scharanlass organisiert?», «Wann ist der nächste Elternabend und wer leitet ihn?» oder «An welchen
+Terminen bin ich eingeteilt?». «Der letzte …» sucht er rückwärts ab heute, «der nächste …» vorwärts.
+Zu einem einzelnen Termin nennt er auch die Zahlen zur Anwesenheit (eingeladen, zugesagt, abgemeldet,
+anwesend). Wer zugesagt oder sich abgemeldet hat, sagt er nur, wenn du das Recht «Anwesenheit führen»
+hast; Abmeldegründe liest er nie. Namen gehen dabei wie überall nur als Platzhalter an den KI-Anbieter
+(siehe Datenschutz).
 
 ### Vertrauliche Inhalte {#vertraulich}
 

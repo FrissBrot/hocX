@@ -82,7 +82,7 @@ def attendance_stats(db, principal: ToolContext, args: AttendanceStatsInput) -> 
     masker = principal.masker(db) if principal.mask_names_for("events") else None
     events = [
         {"id": str(event.public_id), "titel": masked(masker, event.title), "datum": event.event_date.isoformat(),
-         "zahlen": _summary(summary), "quelle": source_ref(masked(masker, event.title), event.event_date, "/events")}
+         "zahlen": _summary(summary), "quelle": source_ref(masked(masker, event.title), event.event_date, f"/events?event={event.public_id}")}
         for event, summary in result.events
     ]
     total = _summary(result.total)
