@@ -56,7 +56,7 @@ class SupplierInvoice(Base):
     reference: Mapped[str | None] = mapped_column(Text)
     message: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(Text)
-    # 2130: «Vorsteuer laut Beleg» je Satz [{code, rate_bp, vat_rappen}] und Skonto-Bedingung (beides eingefroren)
+    # 2140: «Vorsteuer laut Beleg» je Satz [{code, rate_bp, vat_rappen}] und Skonto-Bedingung (beides eingefroren)
     vat_declared: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     discount_bp: Mapped[int | None] = mapped_column(Integer)
     discount_until: Mapped[date | None] = mapped_column(Date)
@@ -109,7 +109,7 @@ class SupplierInvoicePayment(Base):
     transaction_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), nullable=False, server_default=text("'{}'"), default=list)
     booked_split: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     reversed_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("supplier_invoice_payment.id"))
-    # 2130: payment (Geld) | discount (Skonto) | write_off (Abschreibung); Minderungen doppisch mit eigener Buchung
+    # 2140: payment (Geld) | discount (Skonto) | write_off (Abschreibung); Minderungen doppisch mit eigener Buchung
     kind: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'payment'"), default="payment")
     ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id"))
     vat_breakdown: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)

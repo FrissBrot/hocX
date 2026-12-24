@@ -1,7 +1,7 @@
 """Lieferantenrechnungen: Vorsteuer laut Beleg, Skonto, Abschreibung (1.19 GP6b)
 
-Revision ID: 2130_supplier_invoice_discount
-Revises: 2120_assistant_event_people
+Revision ID: 2140_supplier_invoice_discount
+Revises: 2130_assistant_search_synonyms
 Create Date: 2026-12-24
 
 Entscheide Nutzer 24.12.2026 zu GP6. Nur neue, leere Spalten und ersetzte Trigger-Funktionen, **keine Datenänderung**
@@ -27,8 +27,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "2130_supplier_invoice_discount"
-down_revision = "2120_assistant_event_people"
+revision = "2140_supplier_invoice_discount"
+down_revision = "2130_assistant_search_synonyms"
 branch_labels = None
 depends_on = None
 
