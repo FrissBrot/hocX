@@ -223,6 +223,14 @@ TODOS: list[tuple[str, str, str, int | None, str | None, list[str], int | None]]
     ("V-05/2026", "Lagerküche planen", "in_progress", 10, "heiri", ["Sommerlager"], None),
     ("L-03/2026", "Fotos vom Sommerlager 2026 sortieren", "in_progress", 20, "ueli", [], None),
 ]
+# Fälligkeit «nächste Sitzung» (1.19): Vorlage «Vorstand» mit der nächsten Sitzung in NEXT_SESSION_DAYS Tagen.
+# Eine offene in einem alten Protokoll (steht in Listen nach allen offenen) und eine in Arbeit, nicht Vreni
+NEXT_SESSION_DAYS = 12
+NEXT_SESSION_TITLE = "Nächste Vorstandssitzung"
+NEXT_SESSION_TODOS: list[tuple[str, str, str, str]] = [
+    ("V-05/2025", "Jahresrechnung für die Revision bereitstellen", "open", "chrigel"),
+    ("V-06/2026", "Offerte Lagerversicherung vorlegen", "in_progress", "heiri"),
+]
 
 # ── Termine ─────────────────────────────────────────────────────────────────
 CATEGORY = {"camp": 1, "group_session": 2, "leader_event": 3}
@@ -494,6 +502,28 @@ def _protocols(db, world: World, people) -> None:
             own["gesamt"] += 1
             own["offen"] += is_open
             own["ueberfaellig"] += bool(is_open and due is not None and due < 0)
+    # Fälligkeit «nächste Sitzung»: aufgelöst auf das Datum der nächsten Sitzung der Vorlage
+    session = make_event(db, world.tenant_id, title=NEXT_SESSION_TITLE, event_date=world.today + timedelta(days=NEXT_SESSION_DAYS),
+                         event_category_id=CATEGORY["leader_event"])
+    session.start_time, session.location = time(19, 30), "Pfadiheim"
+    templates["vorstand"].next_event_id = session.id
+    for offset, (number, task, status, assignee) in enumerate(NEXT_SESSION_TODOS):
+        if number not in blocks:
+            element = make_protocol_element(db, by_number[number].id, sort_index=20, section_name="Pendenzen")
+            blocks[number] = _block(db, element.id, "Pendenzen", {}, "todo").id
+        todo = make_protocol_todo(db, blocks[number], task=task, sort_index=len(TODOS) + offset)
+        todo.todo_status_id = status_ids[status]
+        todo.due_marker = "next_session"
+        todo.assigned_participant_id = people[assignee].id
+        counts["gesamt"] += 1
+        counts["offen"] += 1
+        counts["in_arbeit"] += status == "in_progress"
+        counts["faellig_30_tage"] += NEXT_SESSION_DAYS <= 30
+        counts["faellig_7_tage"] += NEXT_SESSION_DAYS <= 7
+    # Bis zur nächsten Sitzung (inklusive, mit überfälligen) bzw. genau an der nächsten Sitzung fällig
+    world.truth["todos.bis_naechste_sitzung"] = len(NEXT_SESSION_TODOS) + sum(
+        1 for _number, _task, status, due, *_ in TODOS if status in ("open", "in_progress") and due is not None and due <= NEXT_SESSION_DAYS)
+    world.truth["todos.an_naechster_sitzung"] = len(NEXT_SESSION_TODOS)
     world.truth.update({f"todos.{key}": value for key, value in counts.items()})
     world.truth.update({f"todos_mine.{key}": value for key, value in own.items()})
     for year, values in stats.items():
