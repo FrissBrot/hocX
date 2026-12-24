@@ -2233,6 +2233,11 @@
         },
         {
           "type": "test",
+          "path": "backend/tests/test_assistant_events_people.py",
+          "test": "test_events_list_sends_organisation_and_leadership_as_placeholders"
+        },
+        {
+          "type": "test",
           "path": "backend/tests/test_assistant_my_submissions.py",
           "test": "test_my_submissions_with_fields_and_sponsors_as_placeholders"
         }

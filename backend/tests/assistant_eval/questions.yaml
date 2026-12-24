@@ -237,7 +237,7 @@ questions:
    sources: ["events:Sommerlager 2026"]}
 - {id: de-event-10, q: "Wann beginnt der Elternabend?", kind: data, group: termine,
    steps: [{tool: events_list, args: {}}], sources: ["events:Elternabend"]}
-- {id: de-event-11, q: "Wer leitet das Sommerlager 2027?", kind: data, group: termine,
+- {id: de-event-11, q: "Wer leitet das Sommerlager 2027?", kind: data, group: termine, person: vreni,
    steps: [{tool: events_list, args: {date_from: "2027-07-01", date_to: "2027-07-31"}}], sources: ["events:Sommerlager 2027"]}
 - {id: de-event-12, q: "Wann war der Chlausabend 2025?", kind: data, group: termine,
    steps: [{tool: events_list, args: {date_from: "2025-12-01", date_to: "2025-12-31"}}], sources: ["events:Chlausabend"]}
@@ -247,6 +247,13 @@ questions:
    steps: [{tool: events_list, args: {}}]}
 - {id: de-event-15, q: "Welche Termine hat der Turnverein Nebelhorn?", kind: none, group: fremd, ci: true,
    steps: [{tool: events_list, args: {query: "Turnfest"}}]}
+# 1.19 (QW2/QW3, Entscheid A2): «letzter/nächster» und «wer organisiert/leitet» - Personen als Platzhalter, hocX setzt den Namen ein
+- {id: de-event-16, q: "Wer hat den letzten Chlausabend organisiert?", kind: data, group: termine, ci: true, person: ueli,
+   steps: [{tool: events_list, args: {order: "newest", query: "Chlausabend"}}], sources: ["events:Chlausabend 2025"]}
+- {id: de-event-17, q: "Wann ist der nächste Scharanlass und wer leitet ihn?", kind: data, group: termine, ci: true, person: flora,
+   steps: [{tool: events_list, args: {query: "Scharanlass"}}], sources: ["events:Scharanlass"]}
+- {id: de-event-18, q: "Wann war das letzte Sommerlager?", kind: data, group: termine,
+   steps: [{tool: events_list, args: {order: "newest", query: "Sommerlager"}}], sources: ["events:Sommerlager 2026"]}
 
 # ── Anwesenheit und Statistik (de) ─────────────────────────────────────────
 - {id: de-stat-01, q: "Wie viele Protokolle wurden 2025 abgeschlossen?", kind: data, group: zahlen, area: statistics, ci: true,

@@ -1016,6 +1016,18 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     attributed = attribute_sources(plain, proposed, delivered_sources, principal.sources,
                                    lambda source: anon.unmask(str(source.get("title") or ""))) if plain.strip() else []
     sources = _sources(anon, principal, attributed)
+    if sources:
+        # Fundstellen-Anker (1.19): Stelle im Rohtext, lokal nach der angezeigten Antwort gewählt
+        from sqlalchemy.exc import SQLAlchemyError
+
+        from app.assistant.source_anchors import enrich
+
+        try:
+            with db.begin_nested():
+                sources = enrich(db, user, sources, principal.sources, plain)
+        except SQLAlchemyError as exc:
+            # Fundstelle ist Komfort: die Antwort bleibt, die Quellen ohne Anker (nur der Fehlertyp ins Log)
+            _logger.warning("assistant: Fundstelle nicht bestimmt (%s)", type(exc).__name__)
     found = bool(final.get("found")) and bool(plain.strip()) and (bool(sources) or card is not None)
     if not found:
         return DataResult(kind="data_no_source", stage=state.stage, tool_calls=state.tool_calls, notice=notice,

@@ -13,13 +13,22 @@ from app.claude_access.constants import FILE_TEXT_CHUNK
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.search_text import RELAXED_HINT, excerpt, relaxed, resolve_query, terms
+from app.claude_access import source_anchor
 from app.claude_access.sources import files as source
 from app.claude_access.tools.common import (
     SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref,
 )
 
-# Dateiseite der App (ohne Kennung: die Seite kennt keinen Direktlink auf eine Datei)
+# Dateiseite der App; seit 1.19 mit Kennung (``?open=`` öffnet die Datei wie aus der globalen Suche,
+# Bilder mit Texterkennung in der Fotoansicht)
 FILES_PATH = "/files"
+
+
+def file_path(file_id, mime_type: str | None) -> str:
+    from app.services.media_kind import is_photo_mime
+
+    base = "/photos" if is_photo_mime(mime_type) else FILES_PATH
+    return f"{base}?open={file_id}"
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -104,7 +113,8 @@ def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
     name = masker.mask(stored_file.original_name) if masker else stored_file.original_name
     data = {"id": str(args.file_id), "name": name, "status": extracted.status, "zeichen_gesamt": extracted.total_chars,
             "namen_maskiert": masker is not None,
-            "quelle": source_ref(name, stored_file.created_at.date() if getattr(stored_file, "created_at", None) else None, FILES_PATH)}
+            "quelle": source_ref(name, stored_file.created_at.date() if getattr(stored_file, "created_at", None) else None,
+                                 file_path(args.file_id, stored_file.mime_type))}
     content = None
     if extracted.text is not None:
         # Erst maskieren, dann schneiden: sonst setzte ein frei gewählter offset einen Namen aus zwei
@@ -118,6 +128,14 @@ def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
         data["offset"] = args.offset
         data["next_offset"] = following if following < len(full) else None
         data["texterkennung"] = extracted.ocr_applied
+        if getattr(principal, "channel", None) == "assistant":
+            # Fundstelle (1.19): Absätze des Rohtexts ungefähr dort, wo das gelesene Stück liegt (der offset
+            # gilt im maskierten Text); welcher passt, wählt hocX nach der Antwort
+            masked_total = max(1, len(full))
+            start = int(len(extracted.text) * min(1.0, args.offset / masked_total))
+            region = extracted.text[max(0, start - 500): start + chunk + 500]
+            data["quelle"] = source_anchor.attach(data["quelle"], principal, source_anchor.paragraphs(region, file=args.file_id),
+                                                  kind="file")
     return Output(data=data, area="files", items=[("files", args.file_id)], content_markdown=content)
 
 
@@ -165,8 +183,12 @@ def file_text_search(db, principal: ToolContext, args: FileTextSearchInput) -> O
          # Text aus Texterkennung (gescanntes PDF, Bild aus Dateien/Abgaben): Lesefehler möglich, Zahlen im Zweifel nachfragen
          "texterkennung": hit.ocr_applied,
          # Quelle (W9; Quellen-Chip des Assistenten): Dateiname, Datum, Dateiseite der App
-         "quelle": source_ref(masker.mask(hit.name) if masker else hit.name, hit.created_at.date() if hit.created_at else None,
-                              FILES_PATH)}
+         "quelle": source_anchor.attach(
+             source_ref(masker.mask(hit.name) if masker else hit.name, hit.created_at.date() if hit.created_at else None,
+                        file_path(hit.file_id, hit.mime_type)), principal,
+             # Fundstelle (1.19): Rohtext um den Treffer, in Absätzen
+             source_anchor.paragraphs(source_anchor.window(hit.text, locate), file=hit.file_id),
+             focus=locate, kind="file")}
         for hit in hits
     ]
     data = {"treffer": items, "namen_maskiert": masker is not None, "next_cursor": next_cursor(offset, args.limit, len(items))}

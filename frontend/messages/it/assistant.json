@@ -71,7 +71,9 @@
       "area_none": "Per questa domanda non è abilitato alcun ambito. Trovi i contenuti qui:"
     },
     "unavailable": "Questa risposta non è più disponibile: almeno una fonte non ti è più visibile (p. es. classificata più in alto, diritti modificati o eliminata).",
-    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}"
+    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}",
+    "sourcePdf": "Apre il PDF in una nuova scheda e cerca il passaggio",
+    "sourceMarked": "Apre la pagina ed evidenzia il passaggio"
   },
   "access": {
     "title": "Perché non lo vedi",
@@ -417,5 +419,10 @@
       "failed": "Non è stato possibile leggere l'elenco."
     },
     "takePhoto": "Scatta foto"
+  },
+  "sourceMark": {
+    "found": "Passaggio evidenziato. Esc rimuove l’evidenziazione.",
+    "section": "Sezione del passaggio evidenziata. Esc rimuove l’evidenziazione.",
+    "missing": "Il passaggio non è visibile in questa pagina."
   }
 }

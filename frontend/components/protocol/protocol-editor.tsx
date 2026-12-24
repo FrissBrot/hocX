@@ -86,6 +86,7 @@ import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { createTextDraftStore, decideDraftRestore, settleDraftAfterSave, textDraftBaseKey, textDraftKey } from "@/components/protocol/text-drafts";
 import { useTextDraftEmptiness } from "@/components/protocol/use-text-draft";
 import { jumpToSection, prefersReducedMotion } from "@/components/protocol/document-scroll";
+import { peekSourceMark } from "@/lib/assistant/source-mark";
 import { createSectionSpy, type SectionSpy } from "@/components/protocol/section-spy";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
@@ -555,7 +556,9 @@ export function ProtocolEditor({
         // das Dokument oben beim ersten Punkt.
         isInitialScrollRef.current = true;
         shouldScrollToElementRef.current = true;
-        const id = data?.element_id;
+        // Quelle des Assistenten (1.19): zuerst zum Traktandum der Fundstelle (Markierung: SourceMarkLayer)
+        const marked = peekSourceMark(window.location.pathname)?.element;
+        const id = marked && initialElements.some((e) => e.id === marked) ? marked : data?.element_id;
         if (id && initialElements.some((e) => e.id === id)) {
           setSelectedElementId(id);
         }

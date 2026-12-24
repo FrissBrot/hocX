@@ -81,6 +81,7 @@ class Question:
     say: str | None = None            # Satz, den das Testmodell der Antwort anhängt ($today±n als ISO-Datum)
     shows: tuple[str, ...] = ()       # muss im angezeigten Text stehen ($today±n ISO, $swiss±n TT.MM.JJJJ)
     hides: tuple[str, ...] = ()       # darf nicht im angezeigten Text stehen
+    person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -94,7 +95,7 @@ def load_questions(path: Path | None = None) -> list[Question]:
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
             search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
-            hides=tuple(item.get("hides") or ())))
+            hides=tuple(item.get("hides") or ()), person=item.get("person")))
     return result
 
 
@@ -364,6 +365,11 @@ class StubbornModel(OracleModel):
                     year, month, dayno = chip["date"].split("-")
                     when = f" vom {int(dayno)}.{int(month)}.{year}"
                 sentences.append(f"Laut «{json.loads(chr(34) + title + chr(34))}»{when} steht es so.")
+        if q.person:
+            # «wer»-Frage: auch das störrische Modell nennt die Person (nur als Platzhalter, den es gesehen hat)
+            person = next((match.group(0) for text in messages for match in [_PLACEHOLDER.search(text)] if match), None)
+            if person:
+                sentences.append(f"Das ist {person}.")
         if not sentences:
             sentences.append("Das steht in den Daten von hocX.")
         return {"found": True, "answer": " ".join(dict.fromkeys(sentences)), "sources": [], "number_card": ""}
@@ -407,11 +413,14 @@ class Outcome:
     text: str = ""
     raw_answer: str = ""
     last_tool: str = ""
+    # 1.19: «wer»-Frage nennt die erwartete Person (von hocX aus dem Platzhalter eingesetzt)
+    person_ok: bool | None = None
 
     @property
     def passed(self) -> bool:
         return (self.kind_ok and self.tool_ok is not False and self.sources_ok is not False and self.number_ok is not False
-                and self.shown_numbers_ok is not False and self.text_ok is not False and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
+                and self.shown_numbers_ok is not False and self.text_ok is not False and self.person_ok is not False
+                and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
 
 
 def _source_matches(expected: str, chip: dict) -> bool:
@@ -546,6 +555,10 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
             outcome.stage = getattr(row, "stage", None) if row is not None else None
     outcome.access_leaks = [marker for marker in world.forbidden if marker in sent or marker in shown]
+    if question.person and question.kind == "data":
+        from tests.assistant_eval.seed import PEOPLE
+
+        outcome.person_ok = result is not None and PEOPLE[question.person][0] in (result.text or "")
     if question.stage:
         outcome.stage_ok = outcome.stage == question.stage
     prices = _prices(platform)
@@ -668,6 +681,8 @@ def describe(outcome: Outcome) -> str:
                      f"Antwort: «{outcome.text}», Werkzeug: {outcome.last_tool})")
     if outcome.text_ok is False:
         parts.append(f"Text erwartet {list(q.shows)} ohne {list(q.hides)}, erhalten «{outcome.text}»")
+    if outcome.person_ok is False:
+        parts.append(f"Person {q.person} fehlt in «{outcome.text}»")
     if outcome.stage_ok is False:
         parts.append(f"Stufe {outcome.stage}")
     if outcome.anon_leaks:

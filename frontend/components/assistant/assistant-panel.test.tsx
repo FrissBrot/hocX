@@ -9,12 +9,15 @@ const { askMock, statusMock, historyMock } = vi.hoisted(() => ({
 
 vi.mock("@/lib/api/client", () => ({
   ApiError: class ApiError extends Error {},
+  browserApiBaseUrl: "https://api.test",
   browserApiFetch: vi.fn(),
   LONG_RUNNING_TIMEOUT_MS: 1,
 }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a>,
+  default: ({ children, href, className, onClick }: { children: React.ReactNode; href: string; className?: string; onClick?: () => void }) => (
+    <a href={href} className={className} onClick={(event) => { event.preventDefault(); onClick?.(); }}>{children}</a>
+  ),
 }));
 vi.mock("@/lib/assistant/status", () => ({ loadAssistantStatus: statusMock }));
 vi.mock("@/lib/assistant/stream", () => ({ askAssistantStream: askMock }));
@@ -114,6 +117,37 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(screen.getByText("Sucht in der Hilfe …")).toBeTruthy();
     await act(async () => { resolve({ ...answer, kind: "answer", segments: [], text: "So geht es.", data_sources: [], sources: [] }); });
     await waitFor(() => expect(screen.getByText("So geht es.")).toBeTruthy());
+  });
+
+  it("1.19: Quelle öffnet die Fundstelle - Protokoll mit Markierung, Datei als PDF im neuen Tab", async () => {
+    const PROTOCOL = "11111111-2222-3333-4444-555555555555";
+    const DOC = "66666666-7777-8888-9999-000000000000";
+    const pdf = `/api/documents/${DOC}/versions/${DOC}/files/pdf`;
+    askMock.mockResolvedValue({
+      ...answer,
+      data_sources: [
+        { area: "protocols", id: "q1", title: "Vorstandssitzung", date: "2026-11-01", path: `/protocols/${PROTOCOL}`,
+          anchor: { block: PROTOCOL, element: PROTOCOL, quote: "Das Sommerlager findet in Hasliberg statt" } },
+        { area: "files", id: "q2", title: "Packliste.docx", date: null, path: `/files?open=${DOC}`, pdf,
+          anchor: { page: 2, quote: "Schlafsack mitnehmen" } },
+      ],
+    });
+    const { onClose } = renderPanel({ dataAvailable: true });
+    const input = screen.getByRole("textbox", { name: "Deine Frage" });
+    fireEvent.change(input, { target: { value: "Wo ist das Lager?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    const file = (await screen.findAllByRole("link", { name: /Packliste/ })).at(-1)!;
+    expect(file.getAttribute("href")).toBe(`https://api.test${pdf}#page=2&search=Schlafsack%20mitnehmen&phrase=true&:~:text=Schlafsack%20mitnehmen`);
+    expect(file.getAttribute("target")).toBe("_blank");
+    expect(file.getAttribute("rel")).toContain("noreferrer");
+    // Der Ausschnitt steht nie in der Adresse, nur im sessionStorage
+    const protocol = screen.getAllByRole("link", { name: /Vorstandssitzung/ }).find((link) => link.getAttribute("href") === `/protocols/${PROTOCOL}`)!;
+    expect(protocol).toBeTruthy();
+    fireEvent.click(protocol);
+    expect(JSON.parse(window.sessionStorage.getItem("hocx-source-mark") ?? "{}")).toMatchObject({
+      path: `/protocols/${PROTOCOL}`, block: PROTOCOL, quote: "Das Sommerlager findet in Hasliberg statt",
+    });
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("Schliessen-Knopf ruft onClose", () => {
