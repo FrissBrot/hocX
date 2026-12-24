@@ -39,6 +39,7 @@ from app.claude_access.config_schema import ConnectionConfig, parse_stored
 from app.claude_access.constants import AREA_PERMISSION, DATA_NOTICE, MAX_LIST_LIMIT, MAX_RESPONSE_CHARS
 from app.claude_access.context import Budget, ToolContext
 from app.claude_access.rights import cut_user
+from app.claude_access.source_anchor import strip as strip_anchors
 from app.core.config import settings
 from app.core.features_generated import F
 from app.core import passkey_policy
@@ -360,6 +361,8 @@ def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
     if annotate is not None:
         # A2: Kennungen je Frage für Quellen-Chips und Zahlen-Karte (vor ANON, siehe annotate_output)
         data = annotate(data)
+    # Fundstellen-Anker (1.19, Rohtext aus der Datenbank) gehen nie hinaus - in keinem Kanal
+    data = strip_anchors(data)
     data = anon.mask_data(data) if anon is not None else data
     content_markdown = output.content_markdown
     if anon is not None and content_markdown is not None:

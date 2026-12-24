@@ -11,6 +11,7 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.search_text import excerpt, resolve_query, terms
 from app.claude_access.sources import todos as source
+from app.claude_access import source_anchor
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -61,7 +62,7 @@ def _created_on(todo) -> date | None:
     return created.date() if created else None
 
 
-def _item(row, masker, words: list[str] | None = None) -> dict:
+def _item(row, masker, words: list[str] | None = None, principal=None) -> dict:
     todo = row.ProtocolTodo
     due = row.resolved_due_date or todo.due_date
 
@@ -89,7 +90,11 @@ def _item(row, masker, words: list[str] | None = None) -> dict:
         "sammelpendenz": {"erledigt": getattr(row, "collective_done", None) or 0, "personen": getattr(row, "collective_total", None) or 0}
         if getattr(todo, "parent_id", None) is not None else None,
         # Quelle (W9): Datum der Sitzung, sonst der Erfassung; der Pfad öffnet die Pendenz in der Liste
-        "quelle": source_ref(text(todo.task), row.protocol_date or _created_on(todo), f"/todos?todo={todo.public_id}"),
+        "quelle": source_anchor.attach(
+            source_ref(text(todo.task), row.protocol_date or _created_on(todo), f"/todos?todo={todo.public_id}"), principal,
+            # Fundstelle (1.19): Aufgabe und Beschreibung im Rohtext
+            [source_anchor.candidate(todo.task, field="task"), source_anchor.candidate(getattr(todo, "notes", None), field="notes")],
+            focus=list(words or []), kind="todo"),
     }
 
 
@@ -138,7 +143,7 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     masker = principal.masker(db) if masked else None
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort maskiert)
     locate = terms(args.query) + list(words) if args.query else None
-    items = [_item(row, masker, locate) for row in rows]
+    items = [_item(row, masker, locate, principal) for row in rows]
     # Zähler zuerst (die Ausgabe wird am Ende gekürzt), gezählt von hocX mit denselben Filtern
     total = source.count(db, principal, list_args) if (offset or len(items) >= args.limit) else offset + len(items)
     data = {"zahlen": {"insgesamt": total}, "pendenzen": items, "namen_maskiert": masked,

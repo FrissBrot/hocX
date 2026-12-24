@@ -10,6 +10,7 @@ from app.core.swiss_date import swiss_today
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.sources import events as source
+from app.claude_access import source_anchor
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -46,7 +47,7 @@ def _clip(value: str | None) -> str | None:
     return value if len(value) <= TEXT_MAX else value[:TEXT_MAX] + " […]"
 
 
-def _event_item(event, masker, categories: dict[int, str]) -> dict:
+def _event_item(event, masker, categories: dict[int, str], principal=None) -> dict:
     def text(value: str | None) -> str | None:
         return _clip(masked(masker, value))
 
@@ -58,7 +59,13 @@ def _event_item(event, masker, categories: dict[int, str]) -> dict:
         "ort": text(event.location), "beschreibung": text(event.description), "programm": text(event.program),
         "tag": masked(masker, event.tag), "kategorie": categories.get(event.event_category_id), "abgesagt": bool(event.is_cancelled),
         "personen_anzahl": source.people_count(event),
-        "quelle": source_ref(text(event.title), event.event_date, EVENTS_PATH),
+        # Pfad mit Kennung (1.19): ``/events?event=`` öffnet den Termin
+        "quelle": source_anchor.attach(
+            source_ref(text(event.title), event.event_date, f"{EVENTS_PATH}?event={event.public_id}"), principal,
+            # Fundstelle (1.19): Felder des Termins im Rohtext
+            [source_anchor.candidate(event.title, field="title"), source_anchor.candidate(event.location, field="location"),
+             source_anchor.candidate(event.description, field="description"), source_anchor.candidate(event.program, field="program")],
+            kind="event"),
     }
 
 
@@ -104,7 +111,7 @@ def events_list(db, principal: ToolContext, args: EventsListInput) -> Output:
     masker = principal.masker(db) if masked else None
     categories = source.category_codes(db, {event.event_category_id for event in events})
 
-    items = [_event_item(event, masker, categories) for event in events]
+    items = [_event_item(event, masker, categories, principal) for event in events]
     data = {"zeitraum": {"von": date_from.isoformat() if date_from else None, "bis": date_to.isoformat() if date_to else None},
             "termine": items, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(items))}
     if masked and (args.tag or args.query):
