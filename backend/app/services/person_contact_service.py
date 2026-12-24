@@ -27,7 +27,7 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -414,8 +414,11 @@ def apply_contact_exit(db: Session, *, tenant_id: int, user_id: int) -> dict[str
 
 
 def purge_tenant(db: Session, tenant_id: int, months: int, *, now: datetime | None = None) -> int:
-    """Verlaufszeilen älter als ``months`` Monate (30 Tage je Monat) löschen; der Stand bleibt."""
-    cutoff = (now or datetime.now(UTC)) - timedelta(days=30 * months)
+    """Verlaufszeilen älter als ``months`` Kalendermonate löschen (12 Monate = ein Jahr, wie bei den
+    übrigen Aufbewahrungsfristen); der Stand bleibt."""
+    from app.services.nonprofit_service import add_months
+
+    cutoff = add_months(now or datetime.now(UTC), -months)
     total = 0
     while True:
         ids = list(db.scalars(

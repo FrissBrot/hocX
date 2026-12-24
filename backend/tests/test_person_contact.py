@@ -347,6 +347,21 @@ def test_history_retention_is_unlimited_by_default_and_purges_only_with_a_period
     assert routes.get_participant_contact(participant_id=org.beat.public_id, db=db, user=org.verwaltung).town == "Thun"
 
 
+def test_history_purge_counts_calendar_months_not_30_day_blocks(db, org):
+    """12 Monate sind ein Kalenderjahr (wie bei den anderen Aufbewahrungsfristen), nicht 360 Tage."""
+    _patch(db, org, org.beat, town="Bern")
+    _patch(db, org, org.beat, town="Thun")
+    now = datetime(2027, 3, 1, 12, 0, tzinfo=UTC)
+    db.execute(text("UPDATE person_contact_change SET changed_at = :at WHERE user_id = :u AND new_value = 'Bern'"),
+               {"at": datetime(2026, 3, 3, 12, 0, tzinfo=UTC), "u": org.beat.id})  # 11 Monate und 26 Tage alt
+    db.execute(text("UPDATE person_contact_change SET changed_at = :at WHERE user_id = :u AND new_value = 'Thun'"),
+               {"at": datetime(2026, 2, 27, 12, 0, tzinfo=UTC), "u": org.beat.id})  # 12 Monate und 2 Tage alt
+    contacts.purge_tenant(db, org.tenant.id, 12, now=now)
+    remaining = db.scalars(select(PersonContactChange.new_value).where(PersonContactChange.user_id == org.beat.id)).all()
+    assert "Bern" in remaining
+    assert "Thun" not in remaining
+
+
 def test_purge_job_is_registered_with_its_own_lock():
     from app.core.job_registry import JOB_DEFINITIONS
     from app.core.lock_ids import BACKGROUND_LOCK_IDS
