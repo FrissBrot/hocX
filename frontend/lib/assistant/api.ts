@@ -233,6 +233,10 @@ export type AdminAssistantOverview = {
   outcomes_30d: Record<string, number>;
   areas_30d: { area: string; questions: number }[];
   feedback_30d: { up: number; down: number };
+  feedback_by_30d?: {
+    path: string; outcome: string; stage: string; questions: number; up: number; down: number;
+    reasons: Record<AssistantFeedbackReason, number>;
+  }[];
   errors_30d: { code: string; count: number }[];
   daily: { day: string; questions: number; answered: number; no_source: number; errors: number }[];
   tenants: { id: string; name: string; enabled: boolean; pilot: boolean; questions: number; credits: number }[];
@@ -283,8 +287,14 @@ export type AssistantTenantData = {
   finance: boolean;
 };
 
-export function sendAssistantFeedback(questionId: string, value: 1 | -1): Promise<void> {
-  return browserApiFetch<void>(ASSISTANT_API.feedback, { method: "POST", body: JSON.stringify({ question_id: questionId, value }) });
+// Feste Gründe zu Daumen runter (1.19, QW6) - wie backend service.FEEDBACK_REASONS, nie Freitext
+export const ASSISTANT_FEEDBACK_REASONS = ["wrong", "incomplete", "nothing_found", "slow"] as const;
+export type AssistantFeedbackReason = (typeof ASSISTANT_FEEDBACK_REASONS)[number];
+
+export function sendAssistantFeedback(questionId: string, value: 1 | -1, reason?: AssistantFeedbackReason): Promise<void> {
+  return browserApiFetch<void>(ASSISTANT_API.feedback, {
+    method: "POST", body: JSON.stringify({ question_id: questionId, value, ...(reason ? { reason } : {}) }),
+  });
 }
 
 const KNOWN_DOC_PATHS = new Set<string>(Object.values(DOCS_PAGES));

@@ -121,6 +121,8 @@ def _read(db: Session) -> dict:
         "outcomes_30d": metrics.outcomes(db, since=month_ago),
         "areas_30d": metrics.areas(db, since=month_ago),
         "feedback_30d": metrics.feedback(db, since=month_ago),
+        # 1.19 (QW6): Rückmeldungen je Pfad/Ergebnis/Stufe mit festen Gründen
+        "feedback_by_30d": metrics.feedback_breakdown(db, since=month_ago),
         "errors_30d": metrics.errors(db, since=month_ago),
         "daily": metrics.daily(db, since=(now - timedelta(days=29)).date()),
         "tenants": metrics.tenants(db, since=month_ago),

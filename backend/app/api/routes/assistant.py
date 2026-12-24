@@ -95,6 +95,8 @@ class FeedbackRequest(BaseModel):
 
     question_id: uuid.UUID
     value: Literal[-1, 1]
+    # 1.19 (QW6): fester Grund zu Daumen runter, kein Freitext
+    reason: Literal["wrong", "incomplete", "nothing_found", "slow"] | None = None
 
 
 class TenantImportUpdate(BaseModel):
@@ -267,7 +269,9 @@ def ask_assistant_stream(payload: AskRequest, db: Session = Depends(get_db), use
 @router.post("/assistant/feedback", status_code=204)
 def post_assistant_feedback(payload: FeedbackRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.ASSISTANT_USE)
-    if not service.record_feedback(db, user, payload.question_id, payload.value):
+    if payload.reason is not None and payload.value != -1:
+        raise HTTPException(status_code=422, detail={"code": "invalid", "message": "Grund nur zu Daumen runter.", "params": {}})
+    if not service.record_feedback(db, user, payload.question_id, payload.value, payload.reason):
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
     db.commit()
 

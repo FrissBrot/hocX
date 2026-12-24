@@ -55,6 +55,13 @@
     "feedbackUp": "Utile",
     "feedbackDown": "Pas utile",
     "feedbackThanks": "Merci pour le retour.",
+    "feedbackReasonLabel": "Qu’est-ce qui n’allait pas ?",
+    "feedbackReason": {
+      "wrong": "Faux",
+      "incomplete": "Incomplet",
+      "nothing_found": "Rien trouvé",
+      "slow": "Trop lent"
+    },
     "dataPaused": "Le contingent de votre organisation ne suffit plus ce mois-ci pour des questions sur vos données. Les questions d'aide sur l'utilisation de hocX restent possibles. En attendant, vous trouvez les contenus ici :",
     "deepQuota": "Le contingent ne suffit pas pour une analyse plus approfondie ; cette réponse provient du niveau standard.",
     "inserted": "inséré par hocX",

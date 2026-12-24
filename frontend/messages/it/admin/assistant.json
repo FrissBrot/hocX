@@ -119,7 +119,21 @@
       "credits": "Crediti",
       "yes": "Sì",
       "no": "No",
-      "empty": "Ancora nessuna domanda."
+      "empty": "Ancora nessuna domanda.",
+      "feedbackBy": "Riscontri per percorso (30 giorni)",
+      "feedbackByHint": "Pollice su/giù e i motivi fissi del pollice giù per percorso, esito e livello. Nessuna domanda né testo.",
+      "feedbackPath": "Percorso",
+      "feedbackStage": "Livello",
+      "feedbackUp": "Su",
+      "feedbackDown": "Giù",
+      "feedbackReasons": "Motivi",
+      "feedbackReasonCount": "{reason}: {count}",
+      "feedbackReason": {
+        "wrong": "Sbagliato",
+        "incomplete": "Incompleto",
+        "nothing_found": "Nulla trovato",
+        "slow": "Troppo lento"
+      }
     },
     "budget": {
       "none": "Nessun budget",
