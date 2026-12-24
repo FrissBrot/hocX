@@ -654,8 +654,8 @@
     "textHelp": "Une ligne par événement. Les noms de mois, «sam. 14.3.», «14h–17h» et «chaque mardi jusqu'au …» sont reconnus.",
     "analyze": "Créer une proposition",
     "analyzing": "Lecture …",
-    "fileTitle": "Excel, CSV ou texte",
-    "fileHelp": "Aussi sans noms de colonnes correspondants, avec lignes de titre et intertitres de mois.",
+    "fileTitle": "Excel, CSV, texte, photo ou PDF",
+    "fileHelp": "Aussi sans noms de colonnes correspondants, avec lignes de titre et intertitres de mois. hocX lit lui-même photos et PDF (jusqu'à 3 pages), sans IA.",
     "analyzeFailed": "La liste n'a pas pu être lue.",
     "pastedText": "Texte collé",
     "recognized": "{count, plural, one {# événement reconnu} other {# événements reconnus}}",
@@ -697,7 +697,14 @@
       "dateOrTime": "Date ou heure ?",
       "dateFarAway": "Date lointaine – vérifier l'année",
       "overnight": "Se termine le lendemain",
-      "seriesException": "Vérifier les exceptions de la répétition"
+      "seriesException": "Vérifier les exceptions de la répétition",
+      "ocrLowConfidence": "lu avec incertitude"
+    },
+    "reading": {
+      "words": "{count, plural, one {# mot reconnu} other {# mots reconnus}}",
+      "wordsCropped": "{count, plural, one {# mot reconnu} other {# mots reconnus}}, bord recadré",
+      "fewWords": "Je n'ai pu lire que peu de chose ({count, plural, one {# mot} other {# mots}}). Astuce : photographier la feuille droite, bien éclairée et en entier, ou coller la liste comme texte.",
+      "checkHint": "Lu depuis une image : vérifie les dates et les heures. Les lignes lues avec incertitude sont désélectionnées."
     }
   }
 }

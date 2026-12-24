@@ -25,7 +25,15 @@ import type { EventFreeImportAnalysis, EventFreeImportAnswers, EventImportResult
  * Datei-Import (Dubletten, neue Tags). Angelegt wird erst mit «… Termine übernehmen», über die Zeilen-Route
  * des Termin-Imports (Stapel, Rückgängig 30 Tage). Datei und Text bleiben im Browser.
  */
-const ACCEPT = ".csv,.xlsx,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const ACCEPT =
+  ".csv,.xlsx,.txt,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,text/csv,text/plain,application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif," +
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** Foto oder PDF (1.19 I3): lokale Texterkennung; Excel/CSV/Text: Tabellen-Deutung. Nur die Wahl der
+ * Route; geprüft wird im Backend nach Magic-Bytes. */
+export function isImageOrPdf(file: File): boolean {
+  return /^image\//.test(file.type) || file.type === "application/pdf" || /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(file.name);
+}
 const MAX_TEXT = 50_000;
 
 type Input = { kind: "text"; text: string } | { kind: "file"; file: File };
@@ -73,7 +81,8 @@ export function EventFreeImportDialog({
         const body = new FormData();
         body.append("file", next.file);
         body.append("answers", JSON.stringify(nextAnswers));
-        result = await browserApiFetch<EventFreeImportAnalysis>("/api/events/import-free/analyze-file", { method: "POST", body, timeoutMs: LONG_RUNNING_TIMEOUT_MS });
+        const route = isImageOrPdf(next.file) ? "/api/events/import-free/analyze-image" : "/api/events/import-free/analyze-file";
+        result = await browserApiFetch<EventFreeImportAnalysis>(route, { method: "POST", body, timeoutMs: LONG_RUNNING_TIMEOUT_MS });
       }
       setInput(next);
       setAnswers(nextAnswers);
@@ -109,7 +118,7 @@ export function EventFreeImportDialog({
           rows: analysis.rows,
           column_map: analysis.column_map,
           options: selection.options(preview),
-          source: input?.kind === "file" ? "file" : "text",
+          source: input?.kind === "file" ? (isImageOrPdf(input.file) ? "image" : "file") : "text",
         }),
         headers: { "Content-Type": "application/json" },
         timeoutMs: LONG_RUNNING_TIMEOUT_MS,
@@ -219,11 +228,20 @@ export function EventFreeImportDialog({
               <span>
                 <strong>{input?.kind === "file" ? input.file.name : tFree("pastedText")}</strong>
                 <span className="muted"> · {tFree("recognized", { count: preview.rows.length })}</span>
+                {analysis.reading ? (
+                  <span className="muted">
+                    {" · "}
+                    {tFree(analysis.reading.cropped ? "reading.wordsCropped" : "reading.words", { count: analysis.reading.words })}
+                  </span>
+                ) : null}
               </span>
               <button type="button" className="button-secondary button-ghost" onClick={() => { setAnalysis(null); setSeriesDrafts({}); }}>
                 {tFree("otherInput")}
               </button>
             </div>
+
+            {analysis.reading?.few_words ? <StatusBanner tone="warning" message={tFree("reading.fewWords", { count: analysis.reading.words })} /> : null}
+            {analysis.reading && !analysis.reading.few_words ? <p className="muted">{tFree("reading.checkHint")}</p> : null}
 
             {analysis.questions.map((question) =>
               question.kind === "year" ? (

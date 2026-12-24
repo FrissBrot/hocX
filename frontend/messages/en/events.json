@@ -654,8 +654,8 @@
     "textHelp": "One line per event. Month names, «Sat 14.3.», «2–5pm» and «every Tuesday until …» are recognised.",
     "analyze": "Create proposal",
     "analyzing": "Reading …",
-    "fileTitle": "Excel, CSV or text",
-    "fileHelp": "Also without matching column names, with title rows and month headings.",
+    "fileTitle": "Excel, CSV, text, photo or PDF",
+    "fileHelp": "Also without matching column names, with title rows and month headings. hocX reads photos and PDFs (up to 3 pages) itself, without AI.",
     "analyzeFailed": "The list could not be read.",
     "pastedText": "Pasted text",
     "recognized": "{count, plural, one {# event recognised} other {# events recognised}}",
@@ -697,7 +697,14 @@
       "dateOrTime": "Date or time?",
       "dateFarAway": "Date far away – check the year",
       "overnight": "Ends the next day",
-      "seriesException": "Check exceptions of the recurrence"
+      "seriesException": "Check exceptions of the recurrence",
+      "ocrLowConfidence": "read with low certainty"
+    },
+    "reading": {
+      "words": "{count, plural, one {# word recognised} other {# words recognised}}",
+      "wordsCropped": "{count, plural, one {# word recognised} other {# words recognised}}, edge cropped",
+      "fewWords": "I could read only little ({count, plural, one {# word} other {# words}}). Tip: photograph the sheet straight, bright and whole, or paste the list as text.",
+      "checkHint": "Read from an image: please check dates and times. Rows read with low certainty are deselected."
     }
   }
 }

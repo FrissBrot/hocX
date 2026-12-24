@@ -253,16 +253,16 @@
         "anchor": "freie-liste"
       },
       "hint": {
-        "de": "Termine aus einer beliebigen Liste übernehmen: Text einfügen oder Excel/CSV ohne hocX-Vorlage; Datum, Uhrzeit, Ort und Wiederholungen werden lokal erkannt.",
-        "en": "Import events from any list: paste text or use Excel/CSV without the hocX template; date, time, location and recurrences are recognised locally.",
-        "fr": "Reprendre des événements de n'importe quelle liste : coller du texte ou Excel/CSV sans modèle hocX ; date, heure, lieu et répétitions reconnus localement.",
-        "it": "Riprendere eventi da qualsiasi elenco: incollare testo o Excel/CSV senza modello hocX; data, ora, luogo e ripetizioni riconosciuti localmente."
+        "de": "Termine aus einer beliebigen Liste übernehmen: Text einfügen, Excel/CSV ohne hocX-Vorlage, Foto oder PDF; Datum, Uhrzeit, Ort und Wiederholungen werden lokal erkannt.",
+        "en": "Import events from any list: paste text, Excel/CSV without the hocX template, a photo or PDF; date, time, location and recurrences are recognised locally.",
+        "fr": "Reprendre des événements de n'importe quelle liste : texte collé, Excel/CSV sans modèle hocX, photo ou PDF ; date, heure, lieu et répétitions reconnus localement.",
+        "it": "Riprendere eventi da qualsiasi elenco: testo incollato, Excel/CSV senza modello hocX, foto o PDF; data, ora, luogo e ripetizioni riconosciuti localmente."
       },
       "keywords": {
-        "de": "liste text einfügen jahresprogramm whatsapp termine erkennen wiederholung jeden dienstag",
-        "en": "list paste text annual programme events recognise recurrence every tuesday",
-        "fr": "liste coller texte programme annuel événements reconnaître répétition chaque mardi",
-        "it": "elenco incollare testo programma annuale eventi riconoscere ripetizione ogni martedì"
+        "de": "liste text einfügen jahresprogramm whatsapp termine erkennen wiederholung jeden dienstag foto bild pdf aushang",
+        "en": "list paste text annual programme events recognise recurrence every tuesday photo image pdf notice",
+        "fr": "liste coller texte programme annuel événements reconnaître répétition chaque mardi photo image pdf affiche",
+        "it": "elenco incollare testo programma annuale eventi riconoscere ripetizione ogni martedì foto immagine pdf avviso"
       }
     },
     {

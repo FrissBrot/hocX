@@ -368,7 +368,14 @@
     "free_import_too_many_rows": "Daraus würden zu viele Termine (höchstens 2000).",
     "free_import_unreadable": "Die Liste konnte nicht gelesen werden.",
     "free_import_too_large": "Die Liste ist zu umfangreich zum Deuten. Bitte kürzen oder aufteilen.",
-    "free_import_too_many_columns": "Der Text hat zu viele Spalten (höchstens 50)."
+    "free_import_too_many_columns": "Der Text hat zu viele Spalten (höchstens 50).",
+    "free_import_image_too_large": "Das Bild ist zu gross (höchstens {max_mb} MB).",
+    "free_import_image_unsupported": "Dieses Format kann hocX nicht lesen. Möglich sind JPG, PNG, WebP, HEIC und PDF.",
+    "free_import_ocr_unavailable": "Die Texterkennung ist auf diesem Server nicht verfügbar. Bitte die Liste als Text einfügen.",
+    "free_import_ocr_busy": "Die Texterkennung ist ausgelastet. Bitte in einer Minute nochmals versuchen.",
+    "free_import_pdf_too_many_pages": "Das PDF hat zu viele Seiten (höchstens {max}).",
+    "free_import_image_too_many_rows": "Im Bild stehen zu viele Zeilen (höchstens {max}). Bitte aufteilen.",
+    "rate_limited": "Zu viele Versuche in kurzer Zeit. Bitte später nochmals."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",
