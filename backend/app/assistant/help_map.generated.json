@@ -3058,6 +3058,258 @@
    }
   },
   {
+   "id": "finances.supplier_invoices",
+   "kind": "page",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.read",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Lieferantenrechnungen",
+    "en": "Supplier invoices",
+    "fr": "Factures fournisseurs",
+    "it": "Fatture fornitori"
+   },
+   "hint": {
+    "de": "Erhaltene Lieferantenrechnungen erfassen, Beleg anhängen und als offene Posten bis zur Zahlung führen.",
+    "en": "Record received supplier invoices, attach the receipt and track them as open items until paid.",
+    "fr": "Saisir les factures fournisseurs reçues, joindre le justificatif et les suivre comme postes ouverts jusqu’au paiement.",
+    "it": "Registrare le fatture fornitori ricevute, allegare il giustificativo e seguirle come partite aperte fino al pagamento."
+   },
+   "keywords": {
+    "de": "lieferantenrechnung kreditoren kreditorenrechnung offene posten lieferant rechnung erhalten vorsteuer fällig",
+    "en": "supplier invoice payables creditor open items vendor bill input tax due",
+    "fr": "facture fournisseur créanciers postes ouverts fournisseur impôt préalable échéance",
+    "it": "fattura fornitore creditori partite aperte fornitore imposta precedente scadenza"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.supplier_invoices.new",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Lieferantenrechnung erfassen",
+    "en": "Record supplier invoice",
+    "fr": "Saisir une facture fournisseur",
+    "it": "Registrare fattura fornitore"
+   },
+   "hint": {
+    "de": "Neue Lieferantenrechnung mit Beleg erfassen; hocX liest den Beleg lokal und schlägt Felder vor.",
+    "en": "Record a new supplier invoice with receipt; hocX reads the receipt locally and suggests fields.",
+    "fr": "Saisir une nouvelle facture fournisseur avec justificatif ; hocX le lit localement et propose des champs.",
+    "it": "Registrare una nuova fattura fornitore con giustificativo; hocX lo legge localmente e propone i campi."
+   },
+   "keywords": {
+    "de": "lieferantenrechnung erfassen beleg qr texterkennung",
+    "en": "record supplier invoice receipt qr text recognition",
+    "fr": "saisir facture fournisseur justificatif qr reconnaissance texte",
+    "it": "registrare fattura fornitore giustificativo qr riconoscimento testo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.supplier_invoices.receipt",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Beleg wählen",
+    "en": "Choose receipt",
+    "fr": "Choisir un justificatif",
+    "it": "Scegliere giustificativo"
+   },
+   "hint": {
+    "de": "Beleg wählen oder fotografieren; IBAN, Referenz und Betrag aus dem QR-Zahlteil werden vorgeschlagen.",
+    "en": "Choose or photograph the receipt; IBAN, reference and amount from the QR payment part are suggested.",
+    "fr": "Choisir ou photographier le justificatif ; IBAN, référence et montant de la section paiement QR sont proposés.",
+    "it": "Scegliere o fotografare il giustificativo; IBAN, riferimento e importo della sezione pagamento QR vengono proposti."
+   },
+   "keywords": {
+    "de": "beleg foto pdf qr-rechnung zahlteil",
+    "en": "receipt photo pdf qr bill payment part",
+    "fr": "justificatif photo pdf facture qr",
+    "it": "giustificativo foto pdf fattura qr"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.supplier_invoices.capture",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Erfassen",
+    "en": "Record",
+    "fr": "Saisir",
+    "it": "Registrare"
+   },
+   "hint": {
+    "de": "Entwurf erfassen: danach unveränderlich und offen; mit Buchhaltung «Aufwand an Kreditoren».",
+    "en": "Record the draft: afterwards immutable and open; with accounting “expense to payables”.",
+    "fr": "Saisir le brouillon : ensuite non modifiable et ouvert ; avec comptabilité « charges à créanciers ».",
+    "it": "Registrare la bozza: poi non modificabile e aperta; con contabilità «costi a creditori»."
+   },
+   "keywords": {
+    "de": "erfassen buchen kreditoren",
+    "en": "record post payables",
+    "fr": "saisir comptabiliser créanciers",
+    "it": "registrare contabilizzare creditori"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.supplier_invoices.pay",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Zur Zahlung übernehmen",
+    "en": "Add to payment",
+    "fr": "Reprendre pour paiement",
+    "it": "Riprendere per il pagamento"
+   },
+   "hint": {
+    "de": "Gewählte Lieferantenrechnungen in einen Zahlungsauftrag (pain.001) übernehmen; hocX überweist nichts selbst.",
+    "en": "Add selected supplier invoices to a payment order (pain.001); hocX does not transfer anything itself.",
+    "fr": "Reprendre les factures fournisseurs choisies dans un ordre de paiement (pain.001) ; hocX ne vire rien lui-même.",
+    "it": "Riprendere le fatture fornitori scelte in un ordine di pagamento (pain.001); hocX non effettua bonifici."
+   },
+   "keywords": {
+    "de": "zahlung zahlungsauftrag pain001 bezahlen lieferant",
+    "en": "pay payment order pain001 supplier",
+    "fr": "payer ordre de paiement pain001 fournisseur",
+    "it": "pagare ordine di pagamento pain001 fornitore"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.supplier_invoices.approve",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Freigeben",
+    "en": "Approve",
+    "fr": "Valider",
+    "it": "Approvare"
+   },
+   "hint": {
+    "de": "Lieferantenrechnung nach dem Vier-Augen-Prinzip freigeben (nicht durch die erfassende Person).",
+    "en": "Approve a supplier invoice under the four-eyes principle (not by the person who recorded it).",
+    "fr": "Valider une facture fournisseur selon le principe des quatre yeux (pas par la personne qui l’a saisie).",
+    "it": "Approvare una fattura fornitore secondo il principio dei quattro occhi (non dalla persona che l’ha registrata)."
+   },
+   "keywords": {
+    "de": "freigabe vier-augen genehmigen",
+    "en": "approval four-eyes approve",
+    "fr": "validation quatre yeux approuver",
+    "it": "approvazione quattro occhi approvare"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.supplier_invoices.settings",
+   "kind": "action",
+   "route": "/finances/supplier-invoices",
+   "permission": "settings.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Einstellungen",
+    "en": "Settings",
+    "fr": "Paramètres",
+    "it": "Impostazioni"
+   },
+   "hint": {
+    "de": "Vier-Augen-Prinzip für Lieferantenrechnungen je Buch ein- oder ausschalten.",
+    "en": "Turn the four-eyes principle for supplier invoices on or off per book.",
+    "fr": "Activer ou désactiver le principe des quatre yeux pour les factures fournisseurs par livre.",
+    "it": "Attivare o disattivare il principio dei quattro occhi per le fatture fornitori per libro."
+   },
+   "keywords": {
+    "de": "einstellungen vier-augen freigabe",
+    "en": "settings four-eyes approval",
+    "fr": "paramètres quatre yeux validation",
+    "it": "impostazioni quattro occhi approvazione"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "lieferantenrechnungen",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.payment_orders",
    "kind": "page",
    "route": "/finances/payment-orders",

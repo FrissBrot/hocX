@@ -4,16 +4,16 @@ Neue Spalte ``assistant_tenant.import_enabled`` (Standard aus): die Organisation
 Assistenten eine Datei oder einen Text geben und daraus einen lokal gedeuteten Importvorschlag erhalten.
 Angelegt wird weiterhin nur über den normalen Import mit dem Recht der Person.
 
-Revision ID: 2100_assistant_import_switch
-Revises: 2090_event_import_batch
+Revision ID: 2110_assistant_import_switch
+Revises: 2100_supplier_invoice
 Create Date: 2026-12-24
 """
 
 import sqlalchemy as sa  # noqa: F401
 from alembic import op  # noqa: F401
 
-revision = "2100_assistant_import_switch"
-down_revision = "2090_event_import_batch"
+revision = "2110_assistant_import_switch"
+down_revision = "2100_supplier_invoice"
 branch_labels = None
 depends_on = None
 

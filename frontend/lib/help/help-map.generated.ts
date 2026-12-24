@@ -88,6 +88,13 @@ export const HELP_TARGETS = {
   "finances.assets": { kind: "page", route: "/finances/assets" },
   "finances.assets.new": { kind: "action", route: "/finances/assets" },
   "finances.assets.book": { kind: "action", route: "/finances/assets" },
+  "finances.supplier_invoices": { kind: "page", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.new": { kind: "action", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.receipt": { kind: "action", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.capture": { kind: "action", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.pay": { kind: "action", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.approve": { kind: "action", route: "/finances/supplier-invoices" },
+  "finances.supplier_invoices.settings": { kind: "action", route: "/finances/supplier-invoices" },
   "finances.payment_orders": { kind: "page", route: "/finances/payment-orders" },
   "finances.payment_orders.download": { kind: "action", route: "/finances/payment-orders" },
 } as const;
