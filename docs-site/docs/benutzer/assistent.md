@@ -78,7 +78,8 @@ oder Escape schliesst den Hinweis. Der Assistent klickt nie selbst und ändert n
 Fehlt dir für eine Seite ein Recht oder ist eine Funktion nicht im Abo, zeigt der Assistent die
 Karte **Darum siehst du das nicht**: welches Recht bzw. welche Funktion fehlt und **wer helfen
 kann** (Admins eurer Organisation). Rechte vergibt ein Admin unter *Einstellungen › Zugriff*
-(siehe [Rollen und Rechte](rollen.md)).
+(siehe [Rollen und Rechte](rollen.md)). Die Karte erscheint nur, wenn du nach deinem **eigenen**
+Zugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über andere Personen.
 
 ## Was der Assistent beantwortet {#themen}
 
@@ -120,10 +121,12 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
   wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).
-- **Gründlicher:** Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,
-  prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der
-  Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts
-  abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
+- **Gründlicher versuchen:** Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,
+  antwortet er mit dem, was er gefunden hat, und bietet den Knopf **Gründlicher versuchen** an (mit der
+  Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,
+  bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch
+  stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,
+  bleibt es bei der Standardstufe.
 - **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
 - **Fundstelle markieren:** Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf
@@ -143,6 +146,22 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
     Browsers.
   - **Hilfe-Seiten:** öffnen die Hilfe beim passenden Abschnitt.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
+
+### Personen und Zugriffe {#personen}
+
+Fragen wie «Wann ist [Name] ausgetreten?», «Ist [Name] noch Mitglied?» oder «In welcher Gruppe ist
+[Name]?» beantwortet der Assistent aus den Angaben der Person (Mitglied ja/nein, Eintritt, Austritt,
+Funktionen und Gruppen aus den Listen) – wenn du das Recht «Mitglieder ansehen» hast. Kontaktdaten,
+E-Mail und Geburtsdatum liest er dabei nie; Rollen nennt er nur, wenn du Mitglieder oder Logins verwaltest.
+
+Fragen wie «Kann [Name] die Finanzen sehen?», «Was darf [Name]?» oder «Wer kann Protokolle
+bearbeiten?» beantwortet er nur für Personen, die unter **Zugriff** Logins und Rollen verwalten
+(Recht «Benutzer & Rollen verwalten», mit zweitem Faktor angemeldet). Die Antwort nennt die Rollen der Person und je
+Bereich, ob sie ihn sehen bzw. bearbeiten darf, mit Grund: Recht aus einer Rolle, Funktion nicht im Abo,
+Konto ohne Login, deaktiviert oder ausgetreten. Finanzrechte gelten für alle Bücher der Organisation.
+Konten mit Rechten, die du selbst nicht hast, erscheinen nicht (wie bei **Ansehen als …**). Jede solche
+Abfrage steht im Verlauf der Organisation. Allen anderen antwortet der Assistent mit einem festen
+Hinweis, dass nur die Admins das sehen.
 
 ### Finanzzahlen {#finanzzahlen}
 

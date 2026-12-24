@@ -80,7 +80,7 @@ export type AssistantConfidentialOffer = {
   objects: { area: string; title: string; date: string | null }[];
 };
 
-export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none";
+export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none" | "access_admin_only";
 
 export type AssistantAnswer = {
   kind:
@@ -96,7 +96,9 @@ export type AssistantAnswer = {
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
   /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
-  notice?: "deep_quota" | "deep_used" | "advice" | null;
+  notice?: "deep_quota" | "deep_used" | "deep_offer" | "advice" | null;
+  /** 1.19: Tarif von «Gründlicher versuchen» (Stufe L), nur mit notice «deep_offer». */
+  deep_tariff?: number | null;
   segments?: AssistantSegment[];
   data_sources?: AssistantDataSource[];
   number_card?: AssistantNumberCard | null;

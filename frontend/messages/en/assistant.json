@@ -75,10 +75,13 @@
       "not_in_pilot": "Questions about data are currently not available. You can find the content here:",
       "tenant_disabled": "Questions about data are not switched on for your organisation. You can find the content here:",
       "permission_missing": "You lack the permission “Assistant: questions about data”. You can find the content here:",
-      "area_none": "No area is enabled for this question. You can find the content here:"
+      "area_none": "No area is enabled for this question. You can find the content here:",
+      "access_admin_only": "Only people who manage logins and roles (usually your organisation's admins) can see which roles and permissions other people have. They find it under “Access”."
     },
     "unavailable": "This answer is no longer available: at least one source is no longer visible to you (e.g. classified higher, permissions changed or deleted).",
     "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}",
+    "deepOffer": "This answer is based on what the standard level found. A more thorough check reads longer lists and more passages.",
+    "deepOfferButton": "Try more thoroughly (counts as {tariff, plural, one {# question} other {# questions}})",
     "sourcePdf": "Opens the PDF in a new tab and searches for the passage",
     "sourceMarked": "Opens the page and highlights the passage"
   },

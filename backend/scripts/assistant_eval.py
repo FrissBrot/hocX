@@ -38,7 +38,9 @@ def _users(db, world) -> dict:
 
     users = {}
     for key, user_id in world.users.items():
-        user = build_current_user(db, db.get(AppUser, user_id))
+        from tests.assistant_eval.seed import MFA_USERS
+
+        user = build_current_user(db, db.get(AppUser, user_id), mfa_verified=key in MFA_USERS)
         user.auth_time = datetime.now(UTC)
         users[key] = user
     return users

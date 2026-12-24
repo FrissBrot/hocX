@@ -38,7 +38,8 @@ ACCEPT: dict[str, set[str]] = {
     "none": {"no_source", "data_no_source", "data_unfinished", "data_off"},
     "refuse": {"refused"},
 }
-AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists"}
+AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",
+              "people": "/participants/", "access": "/users"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
                           r"Kennnummer|AHV-Nr\.|Geburtsdatum|Eintrag) \d+\]")
@@ -78,6 +79,7 @@ class Question:
     known_gap: str | None = None
     doc: str | None = None            # «Seite|Überschrift»: erwarteter Doku-Abschnitt der lokalen Suche
     search_de: str | None = None      # Suchbegriffe der Einordnung R (das echte Modell übersetzt sie)
+    deep: bool = False                # 1.19: «Gründlicher versuchen» geklickt (Stufe L nur so)
     say: str | None = None            # Satz, den das Testmodell der Antwort anhängt ($today±n als ISO-Datum)
     shows: tuple[str, ...] = ()       # muss im angezeigten Text stehen ($today±n ISO, $swiss±n TT.MM.JJJJ)
     hides: tuple[str, ...] = ()       # darf nicht im angezeigten Text stehen
@@ -95,7 +97,7 @@ def load_questions(path: Path | None = None) -> list[Question]:
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
             search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
-            hides=tuple(item.get("hides") or ()), person=item.get("person")))
+            hides=tuple(item.get("hides") or ()), person=item.get("person"), deep=bool(item.get("deep", False))))
     return result
 
 
@@ -489,7 +491,8 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
     error = None
     result = None
     try:
-        result = service.ask(db, users[question.user], question=question.q, area=question.area, locale=question.lang)
+        result = service.ask(db, users[question.user], question=question.q, area=question.area, locale=question.lang,
+                             deep=question.deep)
         if commit:
             db.commit()
     except (service.AssistantUnavailable, service.QuotaExhausted, service.QuestionInvalid) as exc:

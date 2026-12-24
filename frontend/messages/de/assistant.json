@@ -75,10 +75,13 @@
       "not_in_pilot": "Fragen zu Daten sind zurzeit nicht verfügbar. Die Inhalte findest du hier:",
       "tenant_disabled": "Fragen zu Daten sind für eure Organisation nicht eingeschaltet. Die Inhalte findest du hier:",
       "permission_missing": "Dir fehlt das Recht «Assistent: Fragen zu Daten». Die Inhalte findest du hier:",
-      "area_none": "Für diese Frage ist kein Bereich freigegeben. Die Inhalte findest du hier:"
+      "area_none": "Für diese Frage ist kein Bereich freigegeben. Die Inhalte findest du hier:",
+      "access_admin_only": "Welche Rollen und Rechte andere Personen haben, sehen nur Personen, die Logins und Rollen verwalten (meist die Admins eurer Organisation). Sie finden es unter «Zugriff»."
     },
     "unavailable": "Diese Antwort ist nicht mehr verfügbar: Mindestens eine Quelle ist für dich nicht mehr sichtbar (z. B. höher eingestuft, Rechte geändert oder gelöscht).",
     "contextWithheld": "{count, plural, one {Eine frühere Antwort mit vertraulichen Inhalten ging nicht als Kontext mit.} other {# frühere Antworten mit vertraulichen Inhalten gingen nicht als Kontext mit.}}",
+    "deepOffer": "Die Antwort stützt sich auf das, was die Standardstufe gefunden hat. Gründlicher liest der Assistent längere Listen und mehr Stellen.",
+    "deepOfferButton": "Gründlicher versuchen (zählt wie {tariff, plural, one {# Frage} other {# Fragen}})",
     "sourcePdf": "Öffnet das PDF in einem neuen Tab und sucht die Stelle",
     "sourceMarked": "Öffnet die Seite und markiert die Stelle"
   },
