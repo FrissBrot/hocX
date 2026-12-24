@@ -1545,6 +1545,20 @@
         "assistant.use"
       ]
     },
+    "POST /api/assistant/import/analyze-file": {
+      "handler": "assistant.assistant_import_file",
+      "requires": [
+        "assistant.use",
+        "meetings.edit"
+      ]
+    },
+    "POST /api/assistant/import/analyze-text": {
+      "handler": "assistant.assistant_import_text",
+      "requires": [
+        "assistant.use",
+        "meetings.edit"
+      ]
+    },
     "GET /api/assistant/status": {
       "handler": "assistant.get_assistant_status",
       "branches": [
@@ -1579,6 +1593,15 @@
     },
     "PUT /api/assistant/tenant/history": {
       "handler": "assistant.put_assistant_tenant_history",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "PUT /api/assistant/tenant/import": {
+      "handler": "assistant.put_assistant_tenant_import",
       "requires": [
         "settings.manage"
       ],

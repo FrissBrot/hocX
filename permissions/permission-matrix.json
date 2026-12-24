@@ -127,6 +127,20 @@
         "reader"
       ]
     },
+    "POST /api/assistant/import/analyze-file": {
+      "handler": "assistant.assistant_import_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/assistant/import/analyze-text": {
+      "handler": "assistant.assistant_import_text",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/assistant/tenant": {
       "handler": "assistant.get_assistant_tenant",
       "allowed": [
@@ -147,6 +161,12 @@
     },
     "PUT /api/assistant/tenant/history": {
       "handler": "assistant.put_assistant_tenant_history",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/assistant/tenant/import": {
+      "handler": "assistant.put_assistant_tenant_import",
       "allowed": [
         "admin"
       ]

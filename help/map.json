@@ -221,7 +221,7 @@
       "id": "events.import_batches",
       "kind": "action",
       "route": "/events",
-      "title_key": "events.importBatches.open",
+      "title_key": "eventImport.importBatches.open",
       "permission": "meetings.edit",
       "feature": null,
       "docs": {
@@ -245,7 +245,7 @@
       "id": "events.import_free",
       "kind": "action",
       "route": "/events",
-      "title_key": "events.freeImport.open",
+      "title_key": "eventImport.freeImport.open",
       "permission": "meetings.edit",
       "feature": null,
       "docs": {
@@ -1391,6 +1391,30 @@
         "en": "assistant ai enable",
         "fr": "assistant ia activer",
         "it": "assistente ia attivare"
+      }
+    },
+    {
+      "id": "assistant_import_settings",
+      "kind": "setting",
+      "route": "/tenant-settings/assistant",
+      "title_key": "assistant.settings.import.title",
+      "permission": "settings.manage",
+      "feature": "assistant",
+      "docs": {
+        "page": "benutzer/assistent/",
+        "anchor": "import"
+      },
+      "hint": {
+        "de": "Schalter «Dateien über den Assistenten importieren»: Datei, Foto oder Text im Assistenten → Terminvorschlag, ohne KI gedeutet.",
+        "en": "Switch «Import files via the assistant»: file, photo or text in the assistant → event proposal, interpreted without AI.",
+        "fr": "Interrupteur «Importer des fichiers via l'assistant» : fichier, photo ou texte dans l'assistant → proposition d'événements, interprétée sans IA.",
+        "it": "Interruttore «Importare file tramite l'assistente»: file, foto o testo nell'assistente → proposta di eventi, interpretata senza IA."
+      },
+      "keywords": {
+        "de": "assistent import datei foto termine übernehmen einschalten",
+        "en": "assistant import file photo events switch on",
+        "fr": "assistant import fichier photo événements activer",
+        "it": "assistente importazione file foto eventi attivare"
       }
     },
     {

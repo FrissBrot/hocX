@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1331 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 913
+- Routen gesamt: 1334 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 916
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 52
@@ -267,11 +267,14 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/assistant/history` | assistant.use |
 | `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
 | `GET /api/assistant/history/{conversation_id}` | assistant.use |
+| `POST /api/assistant/import/analyze-file` | assistant.use, meetings.edit |
+| `POST /api/assistant/import/analyze-text` | assistant.use, meetings.edit |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
 | `PUT /api/assistant/tenant/data` | settings.manage · Feature assistant |
 | `PUT /api/assistant/tenant/history` | settings.manage · Feature assistant |
+| `PUT /api/assistant/tenant/import` | settings.manage · Feature assistant |
 | `GET /api/attendance/circles` | attendance.manage oder templates.edit oder templates.manage |
 | `GET /api/attendance/people` | attendance.manage oder meetings.read |
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |

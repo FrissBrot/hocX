@@ -10,6 +10,7 @@ const { askMock, statusMock, historyMock } = vi.hoisted(() => ({
 vi.mock("@/lib/api/client", () => ({
   ApiError: class ApiError extends Error {},
   browserApiFetch: vi.fn(),
+  LONG_RUNNING_TIMEOUT_MS: 1,
 }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
 vi.mock("next/link", () => ({
