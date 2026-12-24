@@ -67,7 +67,10 @@ ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset(
 # sonst sähen andere Leseregeln Fotos. Kein Werkzeug hat ``photos.read`` als Recht im Kanal assistant.
 IMAGE_TEXT_PROOFS: frozenset[str] = frozenset({P.PHOTOS_READ.value})
 # Bereiche, die der Kanal überhaupt kennt (1.18: «finance», nur Aggregat-Zahlen, eigener Org-Schalter)
-ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance")
+# 1.19: «people» (Personen-Stammdaten, Lesenachweis participants.read) und «access» (Zugriffe anderer
+# Personen, Lesenachweis access.manage mit MFA-Nachweis) - beide folgen den Rechten der Person in der App,
+# kein eigener Org-Bereich (``settings_service.data_access``)
+ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance", "people", "access")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
 # Stufe L («Gründlicher», Plan 2.2): Listen bis 30 Zeilen; die Zeichen wachsen mit, sonst kürzte ``emit``
 # eine Liste mit 30 Zeilen wieder ab (Deckel der Eingabe-Tokens von L: 150'000)
@@ -80,6 +83,17 @@ _FILTERS: dict[str, Any] = {
     "events": EventFilter(all_events=True, mask_names=True),
     "files": FileFilter(all_files=True, mask_names=True, exclude_cloud_imports=True),
 }
+
+
+@dataclass(frozen=True)
+class AccessViewer:
+    """Was ``role_service.ensure_can_manage_account`` von der fragenden Person braucht (Schutzregel 1 für
+    ``person_access``/``access_who``): ihre vollen Rechte, Reichweiten und Stufe - nur zum Vergleich, nie
+    als Recht eines Werkzeugs (die Werkzeuge laufen weiter mit dem gekürzten Benutzer)."""
+
+    permissions: frozenset[str]
+    assigned_only: frozenset[str]
+    max_classification: int
 
 
 @dataclass
@@ -111,7 +125,14 @@ class AssistantPrincipal:
     # Verlauf (1630): (Bereich, Kennung) jedes Objekts, das tatsächlich an den Anbieter ging
     # (``policy.emit`` nach Nachprüfung, Stufe und ANON) - für die erneute Prüfung beim Öffnen
     emitted: list[tuple[str, Any]] = field(default_factory=list, repr=False, compare=False)
+    # 1.19: nur mit Lesenachweis access.manage (sonst None); Zugriffsabfragen dieser Frage fürs Audit
+    access_viewer: AccessViewer | None = field(default=None, repr=False, compare=False)
+    access_lookups: list[tuple[str, int | None, str | None]] = field(default_factory=list, repr=False, compare=False)
     channel: str = field(default="assistant", init=False)
+
+    def record_access_lookup(self, kind: str, person_id: int | None, area: str | None) -> None:
+        if len(self.access_lookups) < 20:
+            self.access_lookups.append((kind, person_id, area))
 
     def record_emitted(self, items) -> None:
         for area, public_id in items:
@@ -166,7 +187,12 @@ class AssistantPrincipal:
             return "area_not_in_channel"
         if area not in self.areas:
             return "area_capped"
-        if not self.user.can(AREA_PERMISSION[area]):
+        permission = AREA_PERMISSION[area]
+        if permission.value in READ_PROOF_PERMISSIONS:
+            # «people»/«access» (1.19): Recht der vollen Rolle als Lesenachweis, nie im gekürzten Benutzer
+            if permission.value not in self.read_proofs:
+                return "permission_missing"
+        elif not self.user.can(permission):
             return "permission_missing"
         return None
 
@@ -276,6 +302,13 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
         level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
     proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS if full_user.can(P(permission)))
+    if not full_user.mfa_verified:
+        # Zugriffe anderer Personen nur aus einer Sitzung mit zweitem Faktor (access.manage verlangt MFA)
+        proofs = proofs - {P.ACCESS_MANAGE.value}
+    viewer = None
+    if P.ACCESS_MANAGE.value in proofs:
+        viewer = AccessViewer(permissions=frozenset(full_user.permissions), assigned_only=frozenset(full_user.assigned_only),
+                              max_classification=int(full_user.max_classification))
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",
                               blocked_reason=blocked_reason, read_proofs=proofs, pseudonymizer=pseudonymizer,
-                              confidential_level=level, limit_suffix=limit_suffix)
+                              confidential_level=level, limit_suffix=limit_suffix, access_viewer=viewer)

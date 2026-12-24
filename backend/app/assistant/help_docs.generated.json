@@ -439,7 +439,7 @@
    "anchor": "berechtigungen",
    "page_title": "KI-Assistent",
    "heading": "Warum sehe ich etwas nicht?",
-   "text": "Fehlt dir für eine Seite ein Recht oder ist eine Funktion nicht im Abo, zeigt der Assistent die\nKarte Darum siehst du das nicht: welches Recht bzw. welche Funktion fehlt und wer helfen\nkann (Admins eurer Organisation). Rechte vergibt ein Admin unter Einstellungen › Zugriff\n(siehe Rollen und Rechte).",
+   "text": "Fehlt dir für eine Seite ein Recht oder ist eine Funktion nicht im Abo, zeigt der Assistent die\nKarte Darum siehst du das nicht: welches Recht bzw. welche Funktion fehlt und wer helfen\nkann (Admins eurer Organisation). Rechte vergibt ein Admin unter Einstellungen › Zugriff\n(siehe Rollen und Rechte). Die Karte erscheint nur, wenn du nach deinem eigenen\nZugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über andere Personen.",
    "part": 0
   },
   {
@@ -475,11 +475,20 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "schwierigen Frage auf der Standardstufe nicht fertig,\n prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "schwierigen Frage auf der Standardstufe nicht fertig,\n antwortet er zuerst mit dem, was er schon gefunden hat; erst wenn das nicht reicht, prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der\n Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts\n abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
    "part": 2
   },
   {
-   "id": "assistent#finanzzahlen#11",
+   "id": "assistent#personen#11",
+   "page": "benutzer/assistent/",
+   "anchor": "personen",
+   "page_title": "KI-Assistent",
+   "heading": "Personen und Zugriffe",
+   "text": "Fragen wie «Wann ist [Name] ausgetreten?», «Ist [Name] noch Mitglied?» oder «In welcher Gruppe ist\n[Name]?» beantwortet der Assistent aus den Angaben der Person (Mitglied ja/nein, Eintritt, Austritt,\nFunktionen und Gruppen aus den Listen) – wenn du das Recht «Mitglieder ansehen» hast. Kontaktdaten,\nE-Mail und Geburtsdatum liest er dabei nie; Rollen nennt er nur, wenn du Mitglieder oder Logins verwaltest.\nFragen wie «Kann [Name] die Finanzen sehen?», «Was darf [Name]?» oder «Wer kann Protokolle\nbearbeiten?» beantwortet er nur für Personen, die unter Zugriff Logins und Rollen verwalten\n(Recht «Benutzer & Rollen verwalten», mit zweitem Faktor angemeldet). Die Antwort nennt die Rollen der Person und je\nBereich, ob sie ihn sehen bzw. bearbeiten darf, mit Grund: Recht aus einer Rolle, Funktion nicht im Abo,\nKonto ohne Login, deaktiviert oder ausgetreten. Finanzrechte gelten für alle Bücher der Organisation.\nKonten mit Rechten, die du selbst nicht hast, erscheinen nicht (wie bei Ansehen als …). Jede solche\nAbfrage steht im Verlauf der Organisation. Allen anderen antwortet der Assistent mit einem festen\nHinweis, dass nur die Admins das sehen.",
+   "part": 0
+  },
+  {
+   "id": "assistent#finanzzahlen#12",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#12",
+   "id": "assistent#vertraulich#13",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#13",
+   "id": "assistent#einschalten#14",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -506,7 +515,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#14",
+   "id": "assistent#einschalten#15",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -515,7 +524,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#15",
+   "id": "assistent#kontingent#16",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#16",
+   "id": "assistent#pakete#17",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#17",
+   "id": "assistent#pakete#18",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#18",
+   "id": "assistent#monatsgrenze#19",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -551,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#19",
+   "id": "assistent#datenschutz#20",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -560,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#20",
+   "id": "assistent#datenschutz#21",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -569,7 +578,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#21",
+   "id": "assistent#datenschutz#22",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

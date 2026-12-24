@@ -344,6 +344,13 @@ def data_access(db: Session, user: CurrentUser, settings: Platform | None = None
         areas.add("finance")
     if not areas:
         return DataAccess(reason="area_none")
+    # 1.19: Personen-Stammdaten und Zugriffe anderer Personen folgen den Rechten der Person in der App
+    # (Personenseite bzw. «Logins & Rollen»), kein eigener Bereich der Organisation; nur zusammen mit
+    # mindestens einem freigegebenen Datenbereich. Zugriffe nur aus einer Sitzung mit zweitem Faktor.
+    if user.can(P.PARTICIPANTS_READ):
+        areas.add("people")
+    if user.can(P.ACCESS_MANAGE) and user.mfa_verified:
+        areas.add("access")
     return DataAccess(reason=None, areas=frozenset(areas), confidential=bool(row.data_confidential),
                       finance=finance_on)
 

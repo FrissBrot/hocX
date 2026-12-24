@@ -26,7 +26,7 @@ from app.core.security import build_current_user
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import AppUser
 from tests.assistant_eval import harness
-from tests.assistant_eval.seed import seed
+from tests.assistant_eval.seed import MFA_USERS, seed
 
 
 @pytest.fixture
@@ -54,7 +54,7 @@ def offline(db, monkeypatch):
     db.flush()
     users = {}
     for key, user_id in world.users.items():
-        user = build_current_user(db, db.get(AppUser, user_id))
+        user = build_current_user(db, db.get(AppUser, user_id), mfa_verified=key in MFA_USERS)
         user.auth_time = datetime.now(UTC)
         users[key] = user
     return world, users

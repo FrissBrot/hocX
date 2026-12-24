@@ -72,7 +72,7 @@ export type AssistantConfidentialOffer = {
   objects: { area: string; title: string; date: string | null }[];
 };
 
-export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none";
+export type AssistantDataReason = "platform_off" | "not_in_pilot" | "tenant_disabled" | "permission_missing" | "area_none" | "access_admin_only";
 
 export type AssistantAnswer = {
   kind:

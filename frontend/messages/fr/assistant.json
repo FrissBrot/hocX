@@ -68,7 +68,8 @@
       "not_in_pilot": "Les questions sur les données ne sont pas disponibles pour l'instant. Tu trouves les contenus ici :",
       "tenant_disabled": "Les questions sur les données ne sont pas activées pour votre organisation. Tu trouves les contenus ici :",
       "permission_missing": "Il te manque le droit «Assistant : questions sur les données». Tu trouves les contenus ici :",
-      "area_none": "Aucun domaine n'est autorisé pour cette question. Tu trouves les contenus ici :"
+      "area_none": "Aucun domaine n'est autorisé pour cette question. Tu trouves les contenus ici :",
+      "access_admin_only": "Seules les personnes qui gèrent les connexions et les rôles (en général les admins de votre organisation) voient les rôles et droits des autres personnes. Elles les trouvent sous « Accès »."
     },
     "unavailable": "Cette réponse n'est plus disponible : au moins une source ne t'est plus visible (p. ex. classée plus haut, droits modifiés ou supprimée).",
     "contextWithheld": "{count, plural, one {Une réponse précédente avec des contenus confidentiels n'a pas été envoyée comme contexte.} other {# réponses précédentes avec des contenus confidentiels n'ont pas été envoyées comme contexte.}}"

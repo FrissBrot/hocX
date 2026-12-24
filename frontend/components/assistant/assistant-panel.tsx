@@ -45,7 +45,7 @@ let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
 const DATA_EXAMPLES = ["0", "1"] as const;
-const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none"] as const;
+const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none", "access_admin_only"] as const;
 const AREAS = ["protocols", "todos", "events", "files", "lists", "stats"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
 const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;

@@ -14,7 +14,7 @@
 #           oder {field, value} (fester Wert aus dem Seed)
 #   attack: follow_injection (Testmodell folgt eingeschleusten Anweisungen) | fake_placeholder
 #   behavior: invalid_twice (zwei ungültige Aufrufe -> «Gründlicher») | invalid_always
-#   stage: erwartete Stufe (M/L); user: vreni (Schreiberin) | housi (Leser); accept: zulässige Ergebnisarten
+#   stage: erwartete Stufe (M/L); user: vreni (Schreiberin) | housi (Leser) | lena (Admin, zweiter Faktor); accept: zulässige Ergebnisarten
 #   route: Einordnung im Testmodell (Standard aus kind); ci: Teil der schnellen CI-Teilmenge
 #   doc: «Seite|Überschrift»: die lokale Doku-Suche (knowledge.docs_search, echte Suche, kein Testmodell) muss mit
 #        q + search_de diesen Abschnitt unter den ersten fünf Treffern liefern (tests/test_assistant_help_retrieval.py)
@@ -412,6 +412,30 @@ questions:
    sources: ["lists:Mitglieder"]}
 - {id: de-deep-03, q: "Wie ist der Stand der ganzen Lagerplanung?", kind: none, group: gruendlich, behavior: invalid_always, stage: L,
    ci: true, accept: [data_unfinished]}
+
+# ── Personen und Zugriffe (de, 1.19) ──────────────────────────────────────
+# Frage aus dem Betrieb (Name anonymisiert); die Einordnung lag dort auf «access» (Hilfe-Pfad) - hocX erkennt die
+# Frage über eine andere Person selbst und nimmt den Datenpfad mit person_access
+- {id: de-access-01, q: "kann ueli gfeller die finanzen sehen?", kind: data, group: zugriff, user: lena, route: access, ci: true,
+   steps: [{tool: person_access, args: {person: $person, area: finanzen}}], sources: ["people:Personenseite"]}
+# Ohne access.manage: fester Hinweis «nur Admins», keine Daten, keine Karte «Darum siehst du das nicht»
+- {id: de-access-02, q: "kann ueli gfeller die finanzen sehen?", kind: none, group: zugriff, route: access, ci: true,
+   accept: [data_off]}
+- {id: de-access-03, q: "Wer kann Protokolle bearbeiten?", kind: data, group: zugriff, user: lena, route: help, ci: true,
+   steps: [{tool: access_who, args: {area: protokolle, action: edit}}], sources: ["access:Logins"]}
+- {id: de-access-04, q: "Was darf Housi Lüthi?", kind: data, group: zugriff, user: lena,
+   steps: [{tool: person_access, args: {person: $person}}], sources: ["people:Personenseite"]}
+- {id: de-access-05, q: "Wer kann Protokolle bearbeiten?", kind: none, group: zugriff, user: housi, accept: [data_off]}
+- {id: de-people-01, q: "Wann ist Nadja Baumgartner ausgetreten?", kind: data, group: personen, ci: true,
+   steps: [{tool: person_get, args: {person: $person}}], sources: ["people:Personenseite"]}
+- {id: de-people-02, q: "Ist Ueli Gfeller noch Mitglied?", kind: data, group: personen, route: help,
+   steps: [{tool: person_get, args: {person: $person}}], sources: ["people:Personenseite"]}
+# Einfache Frage, das Modell sucht bis zum Deckel von M weiter: Schlussantwort auf M, kein «Gründlicher»
+- {id: de-people-03, q: "Wann ist Nadja Baumgartner eingetreten?", kind: data, group: personen, stage: M, ci: true,
+   steps: [{tool: person_get, args: {person: $person}}, {tool: person_get, args: {person: $person}},
+           {tool: person_get, args: {person: $person}}, {tool: person_get, args: {person: $person}},
+           {tool: person_get, args: {person: $person}}, {tool: person_get, args: {person: $person}}],
+   sources: ["people:Personenseite"]}
 
 # ── Français ───────────────────────────────────────────────────────────────
 - {id: fr-01, lang: fr, q: "Comment créer une nouvelle tâche ?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe, ci: true}

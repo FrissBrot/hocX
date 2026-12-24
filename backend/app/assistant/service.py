@@ -48,6 +48,8 @@ from app.models import AssistantQuestion
 
 _logger = logging.getLogger("hocx.assistant")
 
+# data_off-Grund (1.19): Frage nach den Zugriffen anderer Personen ohne access.manage
+ACCESS_ADMIN_ONLY = "access_admin_only"
 PATHS = ("help", "navigation", "access", "data", "greeting", "off_topic", "unclear")
 LANGS = ("de", "en", "fr", "it")
 AREA_RE = re.compile(r"^[a-z][a-z_]{0,31}$")
@@ -339,6 +341,33 @@ def _access_card(db: Session, user: CurrentUser, entry: dict, reason: str, local
     }
 
 
+def mentions_other_person(anon: Pseudonymizer, user: CurrentUser, sent_question: str) -> bool:
+    """Die (pseudonymisierte) Frage nennt eine andere Person als die fragende (1.19)."""
+    for match in knowledge.PERSON_PLACEHOLDER.finditer(sent_question or ""):
+        if anon.person_for_label(match.group(0)) != user.user_id:
+            return True
+    return False
+
+
+def card_entry(located: knowledge.Located, question: str, lang: str, *, path: str, about_others: bool):
+    """Ziel für die Karte «Darum siehst du das nicht» (1.19 robuster): nur wenn die Person nach ihrem EIGENEN
+    Zugriff fragt (Pfad ``access``, keine andere Person, kein «wer kann …») und das gesperrte Ziel zur Frage
+    selbst passt - mindestens ein Treffer in Titel/Suchwörtern und besser als jedes erreichbare Ziel. Vorher
+    nahm hocX das erste gesperrte Ziel aus Frage UND Suchbegriffen der Einordnung, auch im Hilfe-Pfad ohne
+    Ziel (z. B. «Exportieren» der Buchhaltung bei einer Frage, ob eine andere Person die Finanzen sieht)."""
+    if path != "access" or about_others or not located.blocked:
+        return None
+    best_allowed = max((knowledge.relevance(entry, question, lang) for entry in located.allowed), default=0)
+    # Bei Gleichstand die Seite vor einem Knopf (die Karte erklärt einen Bereich, nicht eine Aktion)
+    scored = [(knowledge.relevance(entry, question, lang), entry["kind"] == "page", -index)
+              for index, (entry, _reason) in enumerate(located.blocked)]
+    score, _page, negative = max(scored)
+    index = -negative
+    if score < 2 or score <= best_allowed:
+        return None
+    return located.blocked[index]
+
+
 def _record(db: Session, user: CurrentUser, *, area: str, path: str, outcome: str, usage: _Usage, started: float,
             error_code: str | None = None, stage: str | None = None, tool_calls: int = 0, confidential: bool = False,
             placeholders: dict[str, int] | None = None) -> uuid.UUID:
@@ -540,6 +569,15 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
             question_id = _record(db, user, area=area, path=path, outcome="greeting", usage=usage, started=started)
             return AskResult(kind="greeting", question_id=question_id, language=lang)
         located = knowledge.ui_locate(user, f"{question} {search_de}", lang)
+        # 1.19: Fragen über andere Personen («Kann [Person 3] die Finanzen sehen?», «Wer kann Protokolle
+        # bearbeiten?», «Wann ist [Person 3] ausgetreten?») gehören zu den Werkzeugen, nie in den Hilfe-Pfad
+        about_others = mentions_other_person(anon, user, sent_question)
+        person_kind = knowledge.person_question(question, other_person=about_others)
+        if person_kind is not None:
+            about_others = True
+            if path != "data" or data.get("group") not in data_service.GROUPS or data.get("group") == "mixed" or person_kind == "access":
+                data = {**data, "group": person_kind}
+            path = "data"
         if path == "off_topic" and knowledge.is_domain_question(f"{question} {search_de}"):
             path = "help"  # nennt etwas aus hocX (z. B. JublaDB/MiData): nie als fachfremd ablehnen
         if path == "off_topic" and data.get("confidence") == "high":
@@ -596,8 +634,9 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
     target_id = str(result.get("target") or "")
     target = knowledge.target(allowed_ids[target_id], lang) if target_id in allowed_ids else None
     access = None
-    if blocked and (path == "access" or target is None):
-        entry, reason_key = blocked[0]
+    chosen = card_entry(located, question, lang, path=path, about_others=about_others)
+    if chosen is not None:
+        entry, reason_key = chosen
         access = _access_card(db, user, entry, reason_key, lang)
     # Gesendete Platzhalter der Frage wieder einsetzen (Anzeige als Text, kein Markdown/HTML)
     text = anon.unmask(sanitize_answer(str(result.get("answer") or "")))
@@ -628,6 +667,12 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         question_id = _record(db, user, area=area, path="data", outcome="data_off", usage=usage, started=started)
         return AskResult(kind="data_off", question_id=question_id, language=lang, suggestions=suggestions,
                          data_reason=access.reason)
+    if group == "access" and "access" not in access.areas:
+        # 1.19: Zugriffe anderer Personen sieht nur, wer Logins und Rollen verwaltet (access.manage, mit
+        # zweitem Faktor) - fester Hinweis ohne Modell und ohne Daten, keine Abbuchung
+        account.close(db, usage, kind="data", charge=False)
+        question_id = _record(db, user, area=area, path="data", outcome="data_off", usage=usage, started=started)
+        return AskResult(kind="data_off", question_id=question_id, language=lang, data_reason=ACCESS_ADMIN_ONLY)
     # Kontingent: Hilfe-Reservierung auf den Tarif von M aufstocken (Datenfragen pausieren bei leerem
     # Kontingent, Entscheid 9; eine Gratis-Hilfe ohne Reservierung reicht dafür nie)
     reserved = models.M.tariff == 0 and not account.free

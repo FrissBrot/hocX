@@ -91,7 +91,13 @@ PEOPLE: dict[str, tuple[str, str, str | None, str | None]] = {
     "nadja": ("Nadja", "Baumgartner", None, None),
     "pesche": ("Pesche", "Siegenthaler", None, None),
     "tinu": ("Tinu", "Zürcher", None, None),
+    # 1.19: Administratorin (Logins & Rollen), fragt im Testset nach den Zugriffen anderer Personen
+    "lena": ("Lena", "Aeschlimann", None, "admin"),
 }
+# Ein- und Austritt (1.19, Werkzeug person_get): Nadja ist vor 30 Tagen ausgetreten
+MEMBERSHIP: dict[str, tuple[date | None, int | None]] = {"nadja": (date(2015, 8, 1), 30)}
+# Konten, deren Sitzung im Testlauf einen zweiten Faktor nachweist (access.manage verlangt MFA)
+MFA_USERS = frozenset({"lena"})
 FOREIGN_PERSON = ("Fritz", "Nebiker")
 
 # Kontaktdaten (nie an den Anbieter; Geburtsdaten nie, Telefon/Adresse nur als Platzhalter)
@@ -420,9 +426,13 @@ def seed(db, *, today: date | None = None) -> World:
         # Gespeichert wird E.164 (CHECK der Datenbank), geschrieben wird «079 …»
         db.add(PersonContact(user_id=people[key].id, tenant_id=tenant.id, phone_mobile=e164(phone), street=street, zip=zip_code,
                              town=town, birthdate=birth, country="CH"))
+    for key, (joined, left_days_ago) in MEMBERSHIP.items():
+        people[key].joined_at = joined
+        people[key].left_at = today - timedelta(days=left_days_ago) if left_days_ago is not None else None
     db.flush()
     world = World(tenant_id=tenant.id, foreign_tenant_id=foreign.id,
-                  users={"vreni": people["vreni"].id, "ueli": people["ueli"].id, "housi": people["housi"].id, "fritz": fritz.id},
+                  users={"vreni": people["vreni"].id, "ueli": people["ueli"].id, "housi": people["housi"].id, "lena": people["lena"].id,
+                         "fritz": fritz.id},
                   people={key: person.id for key, person in people.items()}, today=today)
     _setup_assistant(db, tenant.id, people["vreni"].id)
     _setup_assistant(db, foreign.id, fritz.id)

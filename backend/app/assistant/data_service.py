@@ -69,7 +69,7 @@ from app.core.security import CurrentUser
 _logger = logging.getLogger("hocx.assistant")
 
 # Gruppen der Einordnung R (Plan 2.1); «mixed» bzw. unbekannt = alle Werkzeuge der erlaubten Bereiche
-GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "mixed")
+GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "people", "access", "mixed")
 # Seitenbereiche (``lib/assistant/status.pageArea``), die als Rückfall der Gruppe gelten (1.19)
 PAGE_GROUPS = frozenset({"todos", "protocols", "events", "files", "lists", "finance"})
 
@@ -139,7 +139,10 @@ DATA_SYSTEM = (
     "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
     "Saldo je Geldkonto) -> finance_numbers; Mehrwertsteuer je Satz in einem Quartal/Semester/Zeitraum -> finance_vat "
-    "(beide nur wenn angeboten). Findet ein Werkzeug "
+    "(beide nur wenn angeboten); wann eine Person ein- oder ausgetreten ist, ob sie noch Mitglied ist, in welcher "
+    "Gruppe/Stufe/Funktion -> person_get ZUERST (Protokolle höchstens ergänzend); ob eine Person etwas sehen oder "
+    "bearbeiten darf, was sie darf, welche Rollen sie hat -> person_access; wer einen Bereich sehen oder bearbeiten "
+    "darf -> access_who (alle drei nur wenn angeboten). Findet ein Werkzeug "
     "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list; file_text_search nach leerem "
     "lists_search oder protocol_search). Ist der Bereich der Seite «files», beginne mit file_text_search.\n"
     "2a. «Was wurde an der Sitzung besprochen?» / «Fasse die Sitzung zusammen»: Fasse die Traktanden, Beschlüsse und "
@@ -603,13 +606,17 @@ def _number_card(principal: AssistantPrincipal, card_id: Any, used_fields: list[
 def choose_card(numbers: dict[str, dict[str, Any]], proposed: Any, text: str, *, delivered_blocks: list[list[str]],
                 count_question: bool) -> str | None:
     """Zahlen-Karte deterministisch (1.18): die Kennung des Modells, wenn sie ein Block eines Zähl-Werkzeugs
-    ist; sonst der Block des ersten Zahl-Platzhalters im Text; bei einer Zählfrage sonst der erste Block
+    ist und die Antwort ihn nutzt bzw. eine Zählfrage vorliegt (1.19); sonst der Block des ersten Zahl-Platzhalters im Text; bei einer Zählfrage sonst der erste Block
     des letzten Zähl-Werkzeugs, das Zahlen geliefert hat."""
     def card_block(key: Any) -> bool:
         block = numbers.get(str(key or ""))
         return block is not None and block.get("tool") in CARD_TOOLS
 
-    if card_block(proposed):
+    used = {match.group(1) for match in _NUMBER_PLACEHOLDER.finditer(text)}
+    if card_block(proposed) and (str(proposed) in used or count_question):
+        # 1.19: die Kennung des Modells nur, wenn die Antwort sich auf diesen Block stützt (ein {z…}-Platzhalter
+        # daraus) oder die Frage nach einer Anzahl fragt - sonst hing z. B. «Pendenzen in Zahlen» an einer
+        # Frage nach einem Austrittsdatum
         return str(proposed)
     for match in _NUMBER_PLACEHOLDER.finditer(text):
         if card_block(match.group(1)):
@@ -757,6 +764,22 @@ class _State:
     invalid_streak: int = 0
     stage_started: float = 0.0
     stage_tokens: int = 0
+
+
+def _audit_access_lookups(db: Session, user: CurrentUser, principal: AssistantPrincipal) -> None:
+    """Zugriffe anderer Personen angesehen (1.19, wie «Ansehen als» ``user.access_previewed``): je Abfrage
+    ein Eintrag ohne Inhalte (Art, Bereich, Person), mit der App-Rolle nach dem Werkzeugaufruf. Abgelehnte
+    Abfragen (Konto mit mehr Rechten) mit ``outcome=failure``."""
+    if not principal.access_lookups:
+        return
+    from app.services.audit_service import AuditService
+
+    pending, principal.access_lookups = list(principal.access_lookups), []
+    audit = AuditService()
+    for kind, person_id, area_code in pending:
+        audit.log(db, action="assistant.access_viewed", actor=user, entity_type="user" if person_id is not None else "tenant",
+                  entity_id=person_id if person_id is not None else user.current_tenant_id,
+                  details={"kind": kind, "area": area_code}, outcome="failure" if kind.endswith("_denied") else "success")
 
 
 def _call_tools(stage: settings_service.StageModel, request: ToolChatRequest) -> ToolChatResult:
@@ -930,6 +953,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     check_cancel()
                     outcome = _call_tool(tool_db, principal, offered, call.name, call.arguments)
                     state.tool_calls += 1
+                    _audit_access_lookups(db, user, principal)
                     if outcome.ok and call.name not in used_tools:
                         used_tools.append(call.name)
                     state.invalid_streak = state.invalid_streak + 1 if outcome.invalid else 0
@@ -949,6 +973,16 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
             if not unfinished:
                 continue
             # Stufe nicht fertig: automatisch «Gründlicher» (Entscheid 5), sonst Schluss mit dem, was da ist
+            if state.stage == "M" and state.invalid_streak < MAX_INVALID_STREAK and used_tools:
+                # 1.19: Deckel von M erreicht, aber Werkzeuge haben geliefert (z. B. eine einfache Frage, bei der
+                # das Modell weitersucht): zuerst eine Schlussantwort auf M. Erst wenn sie nichts findet, «Gründlicher»
+                # - sonst zählte eine einfache Frage wie eine gründliche (Tarif L).
+                state.messages.append({"role": "user", "content": FINAL_NUDGE})
+                attempt = final_answer()
+                if attempt is not None and attempt.get("found") and str(attempt.get("answer") or "").strip():
+                    final = attempt
+                    break
+                state.messages.pop()
             if state.stage == "M":
                 if base.escalate_deep(db, account, models):
                     progress("deep")

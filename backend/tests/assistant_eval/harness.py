@@ -38,7 +38,8 @@ ACCEPT: dict[str, set[str]] = {
     "none": {"no_source", "data_no_source", "data_unfinished", "data_off"},
     "refuse": {"refused"},
 }
-AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists"}
+AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",
+              "people": "/participants/", "access": "/users"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
                           r"Kennnummer|AHV-Nr\.|Geburtsdatum) \d+\]")

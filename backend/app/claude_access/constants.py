@@ -15,7 +15,9 @@ AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos", "todos", "events", "f
 # Bereiche, unter denen ein Werkzeug registriert werden darf (``registry.tool``): die Connector-Bereiche
 # plus reine Assistenten-Bereiche. «finance» (1.18, Paket FK) ist nur für den Kanal assistant, hat keine
 # ``area_*``-Spalte und erscheint nie in der Connector-Oberfläche.
-TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance")
+# «people» und «access» (1.19): Personen-Stammdaten bzw. Zugriffe anderer Personen, nur Kanal assistant,
+# Recht nur als Lesenachweis (``context.READ_PROOF_PERMISSIONS``), nie im gekürzten Benutzer.
+TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance", "people", "access")
 
 # Lese-Allowlist (Plan 4.1, Schritt 7): alles andere fällt immer weg - insbesondere manage/edit,
 # finances.*, fines.*, reports.personal, participants.*, settings.*, access.*, data.export und
@@ -37,6 +39,9 @@ AREA_PERMISSION: dict[str, P] = {
     # Finanzzahlen (1.18, Paket FK): nur mit Leserecht Finanzen. Gilt nur im Kanal assistant
     # (der Connector hat «finance» nicht in seinen Bereichen), nie für den Connector.
     "finance": P.FINANCES_READ,
+    # 1.19: Personenseite bzw. «Logins & Rollen» - beide nur als Lesenachweis (assistant_context.area_denial)
+    "people": P.PARTICIPANTS_READ,
+    "access": P.ACCESS_MANAGE,
 }
 
 # Fotoquellen, die über den Connector wählbar sind (Bilder). submission_upload stammt von
