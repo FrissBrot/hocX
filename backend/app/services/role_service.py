@@ -27,7 +27,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, exists, func, or_, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.permissions import (
@@ -328,10 +328,13 @@ def count_capable_admins(db: Session, tenant_id: int, *, excluding: set[int] | N
             )
         ),
     )
+    # Befristete Rollenzuweisung (1.18): abgelaufen zählt nie; ``lasting`` zählt nur unbefristete
+    # (läuft sie später ab, wäre der Mandant sonst ohne Administrator, wie beim Austrittsdatum).
+    assignment_valid = UserRole.expires_at.is_(None) if lasting else or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now())
     statement = (
         select(func.count(func.distinct(AppUser.id)))
         .select_from(AppUser)
-        .join(UserRole, UserRole.user_id == AppUser.id)
+        .join(UserRole, and_(UserRole.user_id == AppUser.id, assignment_valid))
         .join(TenantRole, TenantRole.id == UserRole.role_id)
         .where(
             AppUser.tenant_id == tenant_id, AppUser.is_active.is_(True), AppUser.login_enabled.is_(True), grants_access,
