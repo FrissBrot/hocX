@@ -72,7 +72,9 @@
       "access_admin_only": "Only people who manage logins and roles (usually your organisation's admins) can see which roles and permissions other people have. They find it under “Access”."
     },
     "unavailable": "This answer is no longer available: at least one source is no longer visible to you (e.g. classified higher, permissions changed or deleted).",
-    "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}"
+    "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}",
+    "deepOffer": "This answer is based on what the standard level found. A more thorough check reads longer lists and more passages.",
+    "deepOfferButton": "Try more thoroughly (counts as {tariff, plural, one {# question} other {# questions}})"
   },
   "access": {
     "title": "Why you can't see this",

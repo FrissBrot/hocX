@@ -174,10 +174,28 @@ def test_unfinished_deep_answer_has_no_tariff_notice(db, offline):
     oracle.start(question)
     provider.set_provider_override(oracle)
     try:
-        result = service.ask(db, users["vreni"], question=question.q, area="other", locale="de")
+        result = service.ask(db, users["vreni"], question=question.q, area="other", locale="de", deep=True)
     finally:
         provider.set_provider_override(None)
     assert result.kind == "data_unfinished" and result.notice is None and result.charged == 0
+
+
+def test_never_deep_automatically_only_offered(db, offline):
+    """Entscheid 24.12.2026: Stufe M nicht fertig -> kein automatisches «Gründlicher», sondern das Angebot
+    (``deep_offer`` mit Tarif von L); erst die Frage mit ``deep=True`` läuft auf L."""
+    world, users = offline
+    question = next(question for question in harness.load_questions() if question.id == "de-deep-04")
+    from app.assistant import provider
+
+    oracle = harness.OracleModel(world)
+    oracle.start(question)
+    provider.set_provider_override(oracle)
+    try:
+        result = service.ask(db, users["vreni"], question=question.q, area="other", locale="de")
+    finally:
+        provider.set_provider_override(None)
+    assert result.kind == "data_unfinished" and result.notice == data_service.DEEP_OFFER and result.charged == 0
+    assert result.deep_tariff == settings_service.DEFAULT_MODELS.L.tariff and result.payload()["deep_tariff"] == result.deep_tariff
 
 
 def test_list_sources_numbers_and_hidden_id_columns(db, offline):

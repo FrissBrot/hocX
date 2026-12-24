@@ -72,7 +72,9 @@
       "access_admin_only": "Solo chi gestisce accessi e ruoli (di solito gli admin della vostra organizzazione) vede quali ruoli e diritti hanno le altre persone. Li trova in «Accesso»."
     },
     "unavailable": "Questa risposta non è più disponibile: almeno una fonte non ti è più visibile (p. es. classificata più in alto, diritti modificati o eliminata).",
-    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}"
+    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}",
+    "deepOffer": "La risposta si basa su quanto trovato al livello standard. In modo più approfondito l’assistente legge elenchi più lunghi e più passaggi.",
+    "deepOfferButton": "Prova in modo più approfondito (conta come {tariff, plural, one {# domanda} other {# domande}})"
   },
   "access": {
     "title": "Perché non lo vedi",

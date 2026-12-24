@@ -174,6 +174,8 @@ class AskResult:
     # erneute Prüfung beim Öffnen (nie in der Antwort an die Person)
     conversation_id: uuid.UUID | None = None
     context_withheld: int = 0
+    # 1.19: Tarif von «Gründlicher versuchen» (nur mit notice «deep_offer»)
+    deep_tariff: int | None = None
     objects: list = field(default_factory=list, repr=False)
     tools: list = field(default_factory=list, repr=False)
 
@@ -185,6 +187,7 @@ class AskResult:
             "data_sources": self.data_sources, "number_card": self.number_card, "charged": self.charged,
             "confidential": self.confidential, "confidential_offer": self.confidential_offer, "data_reason": self.data_reason,
             "conversation_id": str(self.conversation_id) if self.conversation_id else None, "context_withheld": self.context_withheld,
+            "deep_tariff": self.deep_tariff,
         }
 
 
@@ -383,7 +386,7 @@ def _record(db: Session, user: CurrentUser, *, area: str, path: str, outcome: st
 
 
 def escalate_deep(db: Session, account: _Account, models: settings_service.ModelTable) -> bool:
-    """«Gründlicher» automatisch (Entscheid 14.12. Frage 5, A2): vor dem Hochstufen auf Stufe L die
+    """«Gründlicher» (seit 24.12.2026 nur nach Klick der Person, ``ask(deep=True)``): vor Stufe L die
     Reservierung auf deren Tarif aufstocken. False = Kontingent reicht nicht (oder Frage läuft ohne
     Abbuchung): nicht hochstufen, die Antwort trägt ``notice="deep_quota"``. Bei Erfolg gilt der
     Tarif von L für die Abrechnung."""
@@ -430,12 +433,13 @@ def _open_account(db: Session, user: CurrentUser, platform: settings_service.Pla
 
 
 def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None = None,
-        progress: data_service.Progress | None = None, cancel=None, conversation_id: uuid.UUID | None = None) -> AskResult:
+        progress: data_service.Progress | None = None, cancel=None, conversation_id: uuid.UUID | None = None,
+        deep: bool = False) -> AskResult:
     """Eine Frage. ``confidential_token``: Bestätigung «vertraulich» aus einer vorherigen Antwort
     (Datenfrage direkt, ohne Einordnung). ``progress``/``cancel``: Schritte und Abbruch (Stream).
     ``conversation_id``: Unterhaltung im Verlauf (nur wirksam, wenn die Organisation einen Verlauf hat)."""
     return _ask(db, user, question=question, area=area, locale=locale, confidential_token=confidential_token,
-                progress=progress, cancel=cancel, conversation_id=conversation_id)
+                progress=progress, cancel=cancel, conversation_id=conversation_id, deep=deep)
 
 
 def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: str, days: int, conversation,
@@ -461,7 +465,7 @@ def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: st
 
 
 def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None,
-         progress, cancel, conversation_id: uuid.UUID | None) -> AskResult:
+         progress, cancel, conversation_id: uuid.UUID | None, deep: bool = False) -> AskResult:
     started = time.monotonic()
     platform = settings_service.platform(db)
     reason = settings_service.availability_reason(db, user, platform)
@@ -507,7 +511,7 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
                          confidential=bool(confidential_token))
 
     # Schicht 0: Gruss/Dank ohne Modell
-    if not confidential_token and len(question) <= 40 and _is_greeting(question):
+    if not confidential_token and not deep and len(question) <= 40 and _is_greeting(question):
         question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started)
         return remember(AskResult(kind="greeting", question_id=question_id, language=lang))
 
@@ -520,7 +524,7 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
         result = _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started,
                          anon=anon, confirmed=confirmed if confidential_token else None, progress=progress, cancel=cancel,
                          context=history.context_parts(anon, context.pairs), context_withheld=context.withheld,
-                         context_bind=context.bind)
+                         context_bind=context.bind, deep=deep)
         result.context_withheld = context.withheld
         return remember(result)
     except ProviderError:
@@ -544,7 +548,7 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
 def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform,
             *, question: str, area: str, lang: str, started: float, anon: Pseudonymizer, confirmed: int | None = None,
             progress=None, cancel=None, context: list[str] | None = None, context_withheld: int = 0,
-            context_bind: str = "") -> AskResult:
+            context_bind: str = "", deep: bool = False) -> AskResult:
     models = platform.models
     sent_question = anon.outgoing(question)
     context = context or []
@@ -552,7 +556,15 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
         # Bestätigte Frage mit vertraulichen Inhalten: war schon als Datenfrage eingeordnet
         return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
                      lang=lang, group=None, started=started, anon=anon, located=None, confirmed=confirmed,
-                     progress=progress, cancel=cancel, context=context, context_withheld=0)
+                     progress=progress, cancel=cancel, context=context, context_withheld=0, deep=deep)
+    if deep:
+        # «Gründlicher versuchen» (1.19): die Person wiederholt eine Datenfrage ausdrücklich auf Stufe L - ohne
+        # neue Einordnung, direkt in den Datenpfad (alle Prüfungen der Datenfrage gelten unverändert)
+        kind = knowledge.person_question(question, other_person=mentions_other_person(anon, user, sent_question))
+        return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
+                     lang=lang, group=kind, started=started, anon=anon, located=None, confirmed=None,
+                     progress=progress, cancel=cancel, context=context, context_withheld=context_withheld,
+                     context_bind=context_bind, deep=True)
     try:
         if progress is not None:
             progress("routing")
@@ -657,7 +669,7 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
 def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform, *,
           question: str, sent_question: str, area: str, lang: str, group: str | None, started: float, anon: Pseudonymizer,
           located, confirmed: int | None, progress, cancel, context: list[str], context_withheld: int,
-          context_bind: str = "") -> AskResult:
+          context_bind: str = "", deep: bool = False) -> AskResult:
     """Datenfrage (A2): Vorprüfung ohne Modell, Kontingent der Stufe M, Werkzeug-Schleife, Abrechnung."""
     models = platform.models
     suggestions = [knowledge.target(entry, lang) for entry in located.allowed[:3]] if located is not None else []
@@ -702,7 +714,7 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
                                   # Objekte nennt (signiert); eine Bestätigung nur für frühere vertrauliche Paare
                                   # der Unterhaltung lässt die Werkzeuge bei «intern»
                                   confidential=bool(confirmed), progress=progress, cancel=cancel, context=context,
-                                  context_withheld=context_withheld, context_bind=context_bind)
+                                  context_withheld=context_withheld, context_bind=context_bind, deep=deep)
     except data_service.Cancelled:
         usage.credits = 0
         account.close(db, usage, kind="data", charge=False)
@@ -729,13 +741,19 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         # «Gründlicher beantwortet – zählt wie N Fragen» nur, wenn etwas abgebucht wird
         notice = None if result.notice == "deep_used" else result.notice
         return AskResult(kind=result.kind, question_id=question_id, language=lang, notice=notice, suggestions=suggestions,
-                         confidential_offer=result.confidential_offer, **trail)
+                         confidential_offer=result.confidential_offer, deep_tariff=_deep_tariff(notice, models), **trail)
     charged = account.tariff
     account.close(db, usage, kind="data", charge=True)
     question_id = _record(db, user, area=area, path="data", outcome="answered", usage=usage, started=started, **common)
     return AskResult(kind="data_answer", question_id=question_id, language=lang, text=result.text, segments=result.segments,
                      data_sources=result.sources, number_card=result.number_card, notice=result.notice, charged=charged,
-                     confidential=confirmed is not None, confidential_offer=result.confidential_offer, **trail)
+                     confidential=confirmed is not None, confidential_offer=result.confidential_offer,
+                     deep_tariff=_deep_tariff(result.notice, models), **trail)
+
+
+def _deep_tariff(notice: str | None, models: settings_service.ModelTable) -> int | None:
+    """Tarif im Knopf «Gründlicher versuchen» (nur mit dem Angebot)."""
+    return models.L.tariff if notice == data_service.DEEP_OFFER else None
 
 
 def account_stage(account: _Account) -> str:

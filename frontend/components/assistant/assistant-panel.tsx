@@ -222,7 +222,7 @@ export function AssistantPanel({
     return () => { cancelled = true; };
   }, []);
 
-  async function ask(question: string, confidentialToken?: string) {
+  async function ask(question: string, confidentialToken?: string, deep?: boolean) {
     const text = question.trim();
     // Mit Anhang (Importmodus) geht nichts an den Anbieter - auch nicht über Beispielknöpfe
     if (!text || pending || attachment) return;
@@ -230,7 +230,7 @@ export function AssistantPanel({
       setMessages((current) => [...current, { key: nextKey++, role: "error", text: t("errors.tooLong", { max: maxChars }) }]);
       return;
     }
-    if (!confidentialToken) setDraft("");
+    if (!confidentialToken && !deep) setDraft("");
     setMessages((current) => [...current, { key: nextKey++, role: "user", text, confidential: Boolean(confidentialToken) }]);
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -238,7 +238,7 @@ export function AssistantPanel({
     setSteps([]);
     try {
       const answer = await askAssistantStream(
-        { question: text, area, locale, confidential_token: confidentialToken ?? null, conversation_id: withHistory ? currentConversation : null },
+        { question: text, area, locale, confidential_token: confidentialToken ?? null, deep: Boolean(deep), conversation_id: withHistory ? currentConversation : null },
         { signal: controller.signal, onStep: (step) => setSteps((current) => [...current, step]) },
       );
       setMessages((current) => [...current, { key: nextKey++, role: "assistant", answer, question: text }]);
@@ -439,6 +439,12 @@ export function AssistantPanel({
   function askConfidential(messageKey: number, question: string, offer: AssistantConfidentialOffer) {
     setMessages((current) => current.map((message) => (message.key === messageKey && message.role === "assistant" ? { ...message, offerUsed: true } : message)));
     void ask(question, offer.token);
+  }
+
+  // «Gründlicher versuchen» (1.19): nie automatisch, nur nach diesem Klick; das Angebot gilt nur einmal
+  function askDeep(messageKey: number, question: string) {
+    setMessages((current) => current.map((message) => (message.key === messageKey && message.role === "assistant" ? { ...message, offerUsed: true } : message)));
+    void ask(question, undefined, true);
   }
 
   function areaLabel(value: string): string {
@@ -675,6 +681,16 @@ export function AssistantPanel({
         {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
         {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
         {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}
+        {answer.notice === "deep_offer" ? (
+          <div className="assistant-offer-action">
+            <Note>{t("answer.deepOffer")}</Note>
+            {message.offerUsed ? null : (
+              <button type="button" className="button-secondary" disabled={pending} onClick={() => askDeep(message.key, message.question)}>
+                <span>{t("answer.deepOfferButton", { tariff: answer.deep_tariff ?? 0 })}</span>
+              </button>
+            )}
+          </div>
+        ) : null}
         {answer.confidential_offer && (answer.confidential_offer.count > 0 || (answer.confidential_offer.context ?? 0) > 0)
           ? confidentialOfferCard(message, answer.confidential_offer) : null}
         {hasFeedback ? (

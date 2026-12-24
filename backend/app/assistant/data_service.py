@@ -11,9 +11,10 @@ Entscheide 14.12.2026 und Grundsatz Anonymisierung. Ablauf einer Frage, die die 
    Gruppe aus R. Jeder Aufruf des Modells läuft über ``executor.run_tool`` (Rechte, Bereich, Stufe,
    Eingabeprüfung, ``policy.emit`` mit ANON und Nachprüfung) in der Werkzeug-Session der eigenen
    Rolle ``hocx_assistant`` (zweite Linie). Deckel je Stufe: Modellaufrufe, Eingabe-Tokens, Zeit.
-3. **«Gründlicher» automatisch** (Entscheid 5): wird M nicht fertig (Deckel oder zwei ungültige
-   Aufrufe hintereinander), stockt hocX die Reservierung auf den Tarif von L auf und macht dort
-   weiter; reicht das Kontingent nicht, bleibt es bei M (Hinweis ``deep_quota``).
+3. **«Gründlicher» nur nach Klick** (Entscheid 24.12.2026, vorher automatisch): wird M nicht fertig
+   (Deckel oder zwei ungültige Aufrufe hintereinander), antwortet hocX mit dem, was da ist, und bietet
+   «Gründlicher versuchen» an (Hinweis ``deep_offer``). Erst die neue Frage mit ``deep=True`` stockt die
+   Reservierung auf den Tarif von L auf; reicht das Kontingent nicht, bleibt es bei M (``deep_quota``).
 4. **Schlussantwort** (JSON): ``found``, ``answer``, ``sources`` (Kennungen ``q…``), ``number_card``
    (``z…``). hocX prüft Kennungen gegen die gelieferten, setzt Zahlen aus den Zähl-Werkzeugen ein
    (``{z1.offen}``; unbekannter Platzhalter verwirft den Satz), entfernt Links, setzt gesendete
@@ -86,6 +87,8 @@ class Caps:
 CAPS: dict[str, Caps] = {"M": Caps(calls=5, tokens_in=40_000, seconds=60), "L": Caps(calls=8, tokens_in=150_000, seconds=120)}
 # Zwei ungültige Werkzeugaufrufe hintereinander beenden die Stufe
 MAX_INVALID_STREAK = 2
+# Hinweis «Gründlicher versuchen» (1.19): Stufe M wurde nicht fertig, Stufe L nur nach Klick
+DEEP_OFFER = "deep_offer"
 MAX_SOURCES = 6
 MAX_CARD_VALUES = 12
 MAX_OFFER_OBJECTS = 10
@@ -809,7 +812,7 @@ def _call_tools(stage: settings_service.StageModel, request: ToolChatRequest) ->
 def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
         platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
         confidential: bool, progress: Progress | None = None, cancel: threading.Event | None = None,
-        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "") -> DataResult:
+        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "", deep: bool = False) -> DataResult:
     """Werkzeug-Schleife einer Datenfrage (Stufe M, bei Bedarf L). ``usage``/``account`` aus
     ``service`` (Messung, Reservierung); abgerechnet wird dort."""
     from app.assistant import service as base
@@ -843,7 +846,7 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
             return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                         platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
                         progress=progress, cancel=cancel, context=context or [], context_withheld=context_withheld,
-                        context_bind=context_bind)
+                        context_bind=context_bind, deep=deep)
         finally:
             release_lease(tenant_scope, lease)
             release_lease("assistant_data", lease)
@@ -854,7 +857,7 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
 def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
          platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
          confidential: bool, progress: Progress | None, cancel: threading.Event | None, context: list[str],
-         context_withheld: int, context_bind: str) -> DataResult:
+         context_withheld: int, context_bind: str, deep: bool = False) -> DataResult:
     from app.assistant import service as base
     from app.services.event_service import swiss_today
 
@@ -924,6 +927,18 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
             parsed = _parse_final(model_call(final_call=True, fallback=True).text)
         return parsed
 
+    if deep:
+        # «Gründlicher versuchen» (1.19): Stufe L nur nach dem Klick der Person - Reservierung auf den Tarif von L
+        # aufstocken; reicht das Kontingent nicht, läuft die Frage auf M mit Hinweis
+        if base.escalate_deep(db, account, models):
+            state.stage = "L"
+            principal.deep = True
+            if shadow is not None:
+                shadow.deep = True
+            progress("deep")
+        else:
+            notice = "deep_quota"
+    offer_deep = False
     with ExitStack() as stack:
         tool_db = stack.enter_context(tool_session(principal.tenant_id, level=2 if confidential else 1))
         preview_db = stack.enter_context(tool_session(principal.tenant_id, level=2)) if shadow is not None else None
@@ -972,35 +987,19 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     unfinished = True
             if not unfinished:
                 continue
-            # Stufe nicht fertig: automatisch «Gründlicher» (Entscheid 5), sonst Schluss mit dem, was da ist
-            if state.stage == "M" and state.invalid_streak < MAX_INVALID_STREAK and used_tools:
-                # 1.19: Deckel von M erreicht, aber Werkzeuge haben geliefert (z. B. eine einfache Frage, bei der
-                # das Modell weitersucht): zuerst eine Schlussantwort auf M. Erst wenn sie nichts findet, «Gründlicher»
-                # - sonst zählte eine einfache Frage wie eine gründliche (Tarif L).
-                state.messages.append({"role": "user", "content": FINAL_NUDGE})
-                attempt = final_answer()
-                if attempt is not None and attempt.get("found") and str(attempt.get("answer") or "").strip():
-                    final = attempt
-                    break
-                state.messages.pop()
-            if state.stage == "M":
-                if base.escalate_deep(db, account, models):
-                    progress("deep")
-                    state.stage, state.calls, state.stage_tokens, state.invalid_streak = "L", 0, 0, 0
-                    # Stufe L liest Listen bis 30 Zeilen (Plan 2.2), auch in der stillen Nachprüfung
-                    principal.deep = True
-                    if shadow is not None:
-                        shadow.deep = True
-                    state.stage_started = time.monotonic()
-                    unfinished = False
-                    continue
-                notice = "deep_quota"
-            if state.invalid_streak >= MAX_INVALID_STREAK:
+            # Deckel oder zwei ungültige Aufrufe: nie automatisch «Gründlicher» (Entscheid 24.12.2026) - Schluss mit
+            # dem, was da ist; auf Stufe M bietet hocX «Gründlicher versuchen» an (Klick der Person, Tarif L)
+            if state.stage == "M" and not deep:
+                offer_deep = True
+            if state.invalid_streak >= MAX_INVALID_STREAK and not used_tools:
+                # Nur ungültige Aufrufe, nichts gefunden: keine Schlussantwort
                 final = None
             else:
                 state.messages.append({"role": "user", "content": FINAL_NUDGE})
                 final = final_answer()
             break
+    if notice is None and offer_deep:
+        notice = DEEP_OFFER
     if notice is None and state.stage == "L":
         notice = "deep_used"
     progress("answer")

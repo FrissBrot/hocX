@@ -72,7 +72,9 @@
       "access_admin_only": "Seules les personnes qui gèrent les connexions et les rôles (en général les admins de votre organisation) voient les rôles et droits des autres personnes. Elles les trouvent sous « Accès »."
     },
     "unavailable": "Cette réponse n'est plus disponible : au moins une source ne t'est plus visible (p. ex. classée plus haut, droits modifiés ou supprimée).",
-    "contextWithheld": "{count, plural, one {Une réponse précédente avec des contenus confidentiels n'a pas été envoyée comme contexte.} other {# réponses précédentes avec des contenus confidentiels n'ont pas été envoyées comme contexte.}}"
+    "contextWithheld": "{count, plural, one {Une réponse précédente avec des contenus confidentiels n'a pas été envoyée comme contexte.} other {# réponses précédentes avec des contenus confidentiels n'ont pas été envoyées comme contexte.}}",
+    "deepOffer": "La réponse s’appuie sur ce que le niveau standard a trouvé. De manière plus approfondie, l’assistant lit des listes plus longues et davantage de passages.",
+    "deepOfferButton": "Essayer de manière plus approfondie (compte comme {tariff, plural, one {# question} other {# questions}})"
   },
   "access": {
     "title": "Pourquoi tu ne vois pas cela",

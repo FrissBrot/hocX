@@ -115,10 +115,12 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   nach dem Thema und nennt die Fundstelle (Protokoll und Datum).
 - **Markierte Stellen:** Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort
   wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).
-- **Gründlicher:** Wird der Assistent mit einer schwierigen Frage auf der Standardstufe nicht fertig,
-  antwortet er zuerst mit dem, was er schon gefunden hat; erst wenn das nicht reicht, prüft er automatisch gründlicher (er liest dabei längere Listen, bis 30 Zeilen) und sagt das in der
-  Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Findet er auch so nichts, wird nichts
-  abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
+- **Gründlicher versuchen:** Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,
+  antwortet er mit dem, was er gefunden hat, und bietet den Knopf **Gründlicher versuchen** an (mit der
+  Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,
+  bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch
+  stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,
+  bleibt es bei der Standardstufe.
 - **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
 - Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
