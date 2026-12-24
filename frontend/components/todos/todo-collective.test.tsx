@@ -145,6 +145,12 @@ describe("Detail der Sammelpendenz (1.15, Paket C)", () => {
     expect(screen.queryByRole("button", { name: "Offene abbrechen und abschliessen" })).toBeNull();
   });
 
+  it("shows the submission field name below the person", () => {
+    const labelled = fromSubmission.map((member) => member.todo_id === "s1" ? { ...member, occasion_title: null, element_label: "Inserattext" } : member);
+    render(<TodoCollectiveModal todo={{ ...submissionParent, collective_members: labelled } as TodoListItem} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(screen.getByText("Inserattext")).toBeInTheDocument();
+  });
+
   it("shows amounts in the fine column only when the backend sends them", () => {
     const withAmounts = fromSubmission.map((member) => member.todo_id === "s2" ? { ...member, fine_running_amount: 10 } : member);
     render(<TodoCollectiveModal todo={{ ...submissionParent, collective_members: withAmounts } as TodoListItem} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
