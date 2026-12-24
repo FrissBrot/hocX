@@ -78,6 +78,13 @@
     "feedbackUp": "Hilfreich",
     "feedbackDown": "Nicht hilfreich",
     "feedbackThanks": "Danke für die Rückmeldung.",
+    "feedbackReasonLabel": "Was hat nicht gepasst?",
+    "feedbackReason": {
+      "wrong": "Falsch",
+      "incomplete": "Unvollständig",
+      "nothing_found": "Nichts gefunden",
+      "slow": "Zu langsam"
+    },
     "dataPaused": "Das Kontingent eurer Organisation reicht diesen Monat nicht für Fragen zu euren Daten. Hilfe-Fragen zur Bedienung gehen weiter. Bis dahin findest du die Inhalte hier:",
     "deepQuota": "Für eine gründlichere Auswertung reicht das Kontingent nicht; die Antwort stammt aus der Standardstufe.",
     "inserted": "von hocX eingesetzt",

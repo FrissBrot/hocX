@@ -27,6 +27,8 @@ import {
   loadAssistantConversation,
   loadAssistantHistory,
   safeAppPath,
+  ASSISTANT_FEEDBACK_REASONS,
+  type AssistantFeedbackReason,
   ASSISTANT_TOPIC_REASONS,
   ASSISTANT_TOPICS,
   type AssistantUnavailableTopic,
@@ -46,7 +48,7 @@ import { formatDate, formatDateTime, formatInteger, formatPercentNumber } from "
 
 type Message =
   | { key: number; role: "user"; text: string; confidential?: boolean }
-  | { key: number; role: "assistant"; answer: AssistantAnswer; question: string; feedback?: 1 | -1; offerUsed?: boolean }
+  | { key: number; role: "assistant"; answer: AssistantAnswer; question: string; feedback?: 1 | -1; feedbackReason?: AssistantFeedbackReason; offerUsed?: boolean }
   | { key: number; role: "error"; text: string }
   // Importe über den Assistenten (1.19 I4): Vorschlag bzw. Ergebnis, lokal gedeutet, nie im Verlauf
   | { key: number; role: "import"; item: ImportItem };
@@ -439,10 +441,10 @@ export function AssistantPanel({
     void ask(draft);
   }
 
-  async function feedback(messageKey: number, questionId: string, value: 1 | -1) {
-    setMessages((current) => current.map((message) => (message.key === messageKey && message.role === "assistant" ? { ...message, feedback: value } : message)));
+  async function feedback(messageKey: number, questionId: string, value: 1 | -1, reason?: AssistantFeedbackReason) {
+    setMessages((current) => current.map((message) => (message.key === messageKey && message.role === "assistant" ? { ...message, feedback: value, feedbackReason: reason } : message)));
     try {
-      await sendAssistantFeedback(questionId, value);
+      await sendAssistantFeedback(questionId, value, reason);
     } catch {
       // Rückmeldung ist freiwillig; ein Fehler ändert an der Antwort nichts
     }
@@ -794,7 +796,19 @@ export function AssistantPanel({
           ? confidentialOfferCard(message, answer.confidential_offer) : null}
         {hasFeedback ? (
           <div className="assistant-feedback" role="group" aria-label={t("answer.feedbackLabel")}>
-            {message.feedback ? (
+            {message.feedback === -1 && !message.feedbackReason ? (
+              <>
+                {/* 1.19 (QW6): optional ein fester Grund, nie Freitext */}
+                <span className="muted" role="status">{t("answer.feedbackReasonLabel")}</span>
+                {ASSISTANT_FEEDBACK_REASONS.map((reason, index) => (
+                  // Fokus auf den ersten Grund (der geklickte Daumen-Knopf verschwindet), Tastaturbedienung
+                  <button key={reason} type="button" className="button-ghost" autoFocus={index === 0}
+                    onClick={() => void feedback(message.key, answer.question_id!, -1, reason)}>
+                    {t(`answer.feedbackReason.${reason}`)}
+                  </button>
+                ))}
+              </>
+            ) : message.feedback ? (
               <span className="muted" role="status">{t("answer.feedbackThanks")}</span>
             ) : (
               <>

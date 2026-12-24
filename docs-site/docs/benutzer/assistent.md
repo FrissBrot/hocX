@@ -28,7 +28,9 @@ eurer Organisation enthalten ist und eure Organisation ihn eingeschaltet hat.
   prüfe im Zweifel die Quelle.
 - Unter jeder Antwort kannst du **Hilfreich** (Daumen hoch) oder **Nicht hilfreich** (Daumen runter) wählen. Gespeichert wird nur
   die Bewertung (die Frage und die Antwort nur im [Verlauf](#verlauf), falls eure Organisation ihn
-  gewählt hat).
+  gewählt hat). Nach **Nicht hilfreich** fragt der Assistent «Was hat nicht gepasst?» – du kannst einen festen
+  Grund wählen (**Falsch**, **Unvollständig**, **Nichts gefunden**, **Zu langsam**) oder es lassen. Einen eigenen
+  Text gibt es bewusst nicht. hocX wertet nur Zahlen aus (je Art der Frage), nie Fragen oder Antworten.
 
 Ohne Verlauf (Standard) wird die Unterhaltung nicht gespeichert und endet beim Neuladen der Seite.
 Jede Frage steht dann für sich.

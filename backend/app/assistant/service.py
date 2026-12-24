@@ -884,18 +884,25 @@ def account_stage(account: _Account) -> str:
     return "L" if account.kind == "deep" else "M"
 
 
-def record_feedback(db: Session, user: CurrentUser, question_id: uuid.UUID, value: int) -> bool:
-    """Daumen (ohne Kommentar, Entscheid 10.12.) nur für eigene Fragen des eigenen Mandanten."""
+# Fester Grund zu Daumen runter (1.19, QW6, Entscheid A11 b): nur Codes, nie Freitext - die Frage bleibt ungespeichert
+FEEDBACK_REASONS = ("wrong", "incomplete", "nothing_found", "slow")
+
+
+def record_feedback(db: Session, user: CurrentUser, question_id: uuid.UUID, value: int, reason: str | None = None) -> bool:
+    """Daumen (ohne Kommentar, Entscheid 10.12.) nur für eigene Fragen des eigenen Mandanten; zu Daumen runter
+    optional ein fester Grund-Code (``FEEDBACK_REASONS``). Daumen hoch löscht einen Grund."""
     from datetime import UTC, datetime, timedelta
 
     from sqlalchemy import update
 
     if value not in (-1, 1):
         raise ValueError("value")
+    if reason is not None and (value != -1 or reason not in FEEDBACK_REASONS):
+        raise ValueError("reason")
     updated = db.execute(
         update(AssistantQuestion)
         .where(AssistantQuestion.public_id == question_id, AssistantQuestion.tenant_id == user.current_tenant_id,
                AssistantQuestion.user_id == user.user_id, AssistantQuestion.at >= datetime.now(UTC) - timedelta(days=1))
-        .values(feedback=value)
+        .values(feedback=value, feedback_reason=reason)
     ).rowcount
     return bool(updated)

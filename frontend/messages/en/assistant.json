@@ -78,6 +78,13 @@
     "feedbackUp": "Helpful",
     "feedbackDown": "Not helpful",
     "feedbackThanks": "Thanks for the feedback.",
+    "feedbackReasonLabel": "What was wrong?",
+    "feedbackReason": {
+      "wrong": "Incorrect",
+      "incomplete": "Incomplete",
+      "nothing_found": "Nothing found",
+      "slow": "Too slow"
+    },
     "dataPaused": "Your organization's allowance for this month is not enough for questions about your data. Help questions about using hocX still work. Meanwhile, you can find the content here:",
     "deepQuota": "The allowance is not enough for a more thorough analysis; this answer comes from the standard level.",
     "inserted": "inserted by hocX",
