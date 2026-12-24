@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
+from app.schemas.finance import MAX_RAPPEN
 
 DecisionStatus = Literal["draft", "decided"]
 DecisionKind = Literal["income", "expense"]
@@ -24,14 +25,14 @@ class FinanceDecisionCreate(BaseModel):
     # Budgetiertes Ertrags-/Aufwandkonto oder -Gruppe.
     account_id: uuid.UUID
     title: Title
-    amount_rappen: int = Field(ge=0)
+    amount_rappen: int = Field(ge=0, le=MAX_RAPPEN)
     note: Note | None = None
 
 
 class FinanceDecisionUpdate(BaseModel):
     account_id: uuid.UUID | None = None
     title: Title | None = None
-    amount_rappen: int | None = Field(default=None, ge=0)
+    amount_rappen: int | None = Field(default=None, ge=0, le=MAX_RAPPEN)
     note: Note | None = None
     expected_lock_version: int | None = None
 

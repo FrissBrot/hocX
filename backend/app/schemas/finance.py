@@ -25,6 +25,8 @@ FinanceDecimal = Annotated[Decimal, PlainSerializer(_decimal_to_json_float, retu
 # Eingabegrenzen: Beträge passen in Numeric(15,2), Texte haben eine sinnvolle Länge. Sonst
 # endeten zu grosse Werte als 400/500 aus der Datenbank statt als 422 mit Feldhinweis.
 MAX_AMOUNT = Decimal("9999999999999.99")
+# Obergrenze für Rappen-Beträge in Anfragen (10 Mrd. CHF; bleibt weit unter BIGINT)
+MAX_RAPPEN = 10**12
 AccountName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 CurrencyLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 AccountDescription = Annotated[str, StringConstraints(max_length=2000)]
