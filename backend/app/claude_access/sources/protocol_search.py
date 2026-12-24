@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.claude_access.context import ToolContext
@@ -34,7 +34,7 @@ class Hit:
     body: str
 
 
-def search(db: Session, ctx: ToolContext, words: list[str], *, date_from: date | None, date_to: date | None,
+def search(db: Session, ctx: ToolContext, words: list[str | list[str]], *, date_from: date | None, date_to: date | None,
            template_id: uuid.UUID | None, offset: int, limit: int) -> list[Hit]:
     base = protocol_source._base(db, ctx)
     if base is None or not words:
@@ -57,9 +57,12 @@ def search(db: Session, ctx: ToolContext, words: list[str], *, date_from: date |
         .where(ProtocolSearchDoc.tenant_id == ctx.tenant_id, Protocol.tenant_id == ctx.tenant_id,
                ProtocolSearchDoc.protocol_id.in_(select(readable.c.id)))
     )
+    # Jedes Wort ist ein Text oder (1.19, QW8) eine Gruppe von Schreibweisen (Wortstamm, Synonyme): eine davon genügt
     for word in words:
-        pattern = func.concat("%", func.hocx_search_fold(escape_like(word)), "%")
-        statement = statement.where(ProtocolSearchDoc.haystack.like(pattern, escape=LIKE_ESCAPE))
+        options = [word] if isinstance(word, str) else list(word)
+        statement = statement.where(or_(*[
+            ProtocolSearchDoc.haystack.like(func.concat("%", func.hocx_search_fold(escape_like(option)), "%"), escape=LIKE_ESCAPE)
+            for option in options]))
     rows = db.execute(
         statement.order_by(Protocol.protocol_date.desc(), Protocol.id.desc(), ProtocolSearchDoc.element_sort,
                            ProtocolSearchDoc.block_sort, ProtocolSearchDoc.id)

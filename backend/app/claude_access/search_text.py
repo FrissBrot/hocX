@@ -118,3 +118,79 @@ def excerpt(text: str | None, words: list[str], *, masker=None, width: int = EXC
     start = max(0, min(center - width // 3, len(body) - width))
     end = start + width
     return ("… " if start > 0 else "") + body[start:end].strip() + (" …" if end < len(body) else "")
+
+
+# ── Wortstämme und Synonyme (1.19, QW8) ─────────────────────────────────────
+# Die Volltext-Werkzeuge suchen jedes Wort als Teilwort. Damit «Sponsoren» auch «Sponsoring» und «Mietvertrag»
+# auch «Pachtvertrag» findet, erweitert hocX jedes Wort, das das Modell selbst geschrieben hat, um seinen Wortstamm
+# und um Synonyme aus dem Grundstock der App-Suche (``services/search_synonyms``) und der eigenen Liste der
+# Organisation (Einstellungen › Suche). Ein Wort trifft, wenn eine seiner Schreibweisen vorkommt; alle Wörter
+# müssen weiterhin treffen. Nie erweitert werden Teile eines aufgelösten Platzhalters (Namen): sonst verriete ein
+# unscharfer Treffer etwas über den Namen (wie ``relaxed``).
+MAX_VARIANTS = 6
+# Kürzere Schreibweisen träfen als Teilwort fast alles («Rad» in «gerade»)
+MIN_VARIANT_CHARS = 4
+_SUFFIXES = ("ungen", "ingen", "ings", "ing", "ern", "en", "er", "es", "e", "n", "s")
+
+
+def stem(word: str) -> str | None:
+    """Einfacher Wortstamm (Endungen abschneiden, mindestens ``MIN_VARIANT_CHARS`` Zeichen) - als Teilwort
+    gesucht trifft er alle Formen («sponsoren», «sponsoring» -> «sponsor»). None, wenn nichts abfällt."""
+    folded = _fold(word)
+    if len(folded) <= MIN_VARIANT_CHARS or not folded.isalpha():
+        return None
+    for suffix in _SUFFIXES:
+        if folded.endswith(suffix) and len(folded) - len(suffix) >= MIN_VARIANT_CHARS:
+            return folded[: -len(suffix)]
+    return None
+
+
+def _synonym_hits(db, ctx, words: list[str]) -> dict[str, list[str]]:
+    """Synonyme je (gefaltetem) Wort: Grundstock unscharf (fest, klein, ``search_synonyms.expand``), die eigene Liste
+    der Organisation nur exakt (Mengenvergleich, kein Levenshtein über eine präparierbare Liste - Security-Review F1)."""
+    from app.services import search_synonyms
+
+    result: dict[str, list[str]] = {word: [hit.term for hit in hits]
+                                    for word, hits in search_synonyms.expand(words, search_synonyms.builtin_groups()).items()}
+    for group in search_synonyms.tenant_groups(db, ctx.tenant_id):
+        members = set(group)
+        for word in words:
+            if word in members:
+                result.setdefault(word, []).extend(term for term in group if term != word)
+    return result
+
+
+def _name_like(masker, value: str) -> bool:
+    """Schreibweise trifft einen bekannten Namen (Teil davon, ganzer Name darin oder maskierbar)."""
+    return masker.is_name_fragment(value) or masker.mask_unnumbered(value) != value or any(
+        len(part) >= 3 and masker.is_name_fragment(part) for part in _WORD.findall(value))
+
+
+def variant_groups(db, ctx, words: list[str], visible_query: str | None, area: str) -> dict[str, list[str]]:
+    """Je Suchwort seine Schreibweisen (das Wort selbst zuerst, dann Wortstamm und Synonyme, höchstens
+    ``MAX_VARIANTS``). Nur Wörter aus ``visible_query`` (was das Modell geschrieben hat) werden erweitert. Mit
+    Namensmaskierung fällt jede Schreibweise weg, die einen bekannten Namen treffen könnte (Security-Review: sonst
+    machte «Müllers» -> Stamm «muller» aus einem abgelehnten Namen eine Suche nach ihm - Orakel)."""
+    visible = {word.casefold() for word in terms(visible_query or "")}
+    candidates = [word for word in words if word.casefold() in visible and len(word) >= MIN_VARIANT_CHARS and not word.isdigit()]
+    masker = ctx.masker(db) if candidates and ctx.mask_names_for(area) else None
+    folded = {word: _fold(word) for word in candidates}
+    roots = {word: stem(word) for word in candidates}
+    lookups = sorted({*folded.values(), *(root for root in roots.values() if root)})
+    synonyms = _synonym_hits(db, ctx, lookups) if lookups else {}
+    result: dict[str, list[str]] = {}
+    for word in words:
+        options = [word]
+        if word in folded:
+            root = roots[word]
+            extra = ([root] if root else []) + synonyms.get(folded[word], []) + (synonyms.get(root, []) if root else [])
+            for option in extra:
+                if len(options) >= MAX_VARIANTS:
+                    break
+                if not option or len(option) < MIN_VARIANT_CHARS or any(_fold(option) == _fold(seen) for seen in options):
+                    continue
+                if masker is not None and _name_like(masker, option):
+                    continue
+                options.append(option)
+        result[word] = options
+    return result

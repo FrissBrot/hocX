@@ -40,11 +40,23 @@ def column_allowed(column: ListColumn) -> bool:
     return column.value_type in ALLOWED_TYPES and not _SENSITIVE_TITLE.search(_fold(column.title))
 
 
-def search(db: Session, ctx: ToolContext, query: str | None, *, offset: int, limit: int) -> list[ListDefinition]:
+def search(db: Session, ctx: ToolContext, query: str | None, *, offset: int, limit: int,
+           words: list[list[str]] | None = None) -> list[ListDefinition]:
+    """Aktive Listen; ``query`` als Teil des Namens oder (1.19, QW8) ``words``: je Wort eine Gruppe von
+    Schreibweisen (Wortstamm, Synonyme), alle Wörter müssen im Namen stehen («Sponsoren» findet «Sponsoring»)."""
+    from sqlalchemy import and_, func, or_
+
+    from app.core.sql_like import escape_like
+
     statement = select(ListDefinition).where(
         ListDefinition.tenant_id == ctx.tenant_id, ListDefinition.is_active.is_(True), ctx.clearance.allows(ListDefinition),
     )
-    if query:
+    if words:
+        name = func.hocx_search_fold(ListDefinition.name)
+        statement = statement.where(and_(*[
+            or_(*[name.like(func.concat("%", func.hocx_search_fold(escape_like(option)), "%"), escape=LIKE_ESCAPE) for option in group])
+            for group in words]))
+    elif query:
         statement = statement.where(ListDefinition.name.ilike(contains_pattern(query), escape=LIKE_ESCAPE))
     return list(db.scalars(statement.order_by(ListDefinition.name, ListDefinition.id).offset(offset).limit(limit)))
 
